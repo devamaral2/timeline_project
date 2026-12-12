@@ -64,7 +64,7 @@ for (const provider of ["anthropic", "openai", "openrouter"] as const) {
       },
       ai.fauxAssistantMessage(`Criei a tarefa do ${provider}.`),
     ]);
-    const { conversation } = await store.conversations.create({ userId: user, projectId: PROJECT });
+    const { conversation } = await store.conversations.create({ userId: user, projectId: PROJECT, title: "Ja tem nome" });
     const { run } = await store.enqueueTurn(conversation.id, {
       userId: user,
       turnId: `m-${provider}`,
@@ -104,7 +104,7 @@ test("o segundo turno da conversa leva a troca anterior ao modelo", async () => 
   const store = enqueuer();
   const resolved = await fauxFor("anthropic");
   const { ai, faux } = resolved;
-  const { conversation } = await store.conversations.create({ userId: user, projectId: PROJECT });
+  const { conversation } = await store.conversations.create({ userId: user, projectId: PROJECT, title: "Ja tem nome" });
   const model = { provider: "anthropic", model: "faux-model", effort: "medium" } as const;
   faux.setResponses([ai.fauxAssistantMessage("Prazer, Rafael.")]);
   const first = await store.enqueueTurn(conversation.id, { userId: user, turnId: "h1", payload: { text: "meu nome e Rafael", route: "model", model } });

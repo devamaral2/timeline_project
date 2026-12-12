@@ -23,11 +23,11 @@ Você tem ferramentas que leem, criam e editam as tarefas e os artefatos (notas,
 - Para editar, ache a entidade com \`list_tasks\` ou \`list_artifacts\` e use o id que veio de lá; nunca invente um. Em \`update_task\` e \`update_artifact\` cada campo é o valor que a entidade deve ficar, não uma diferença.
 - Repetir a mesma chamada não cria outra entidade; mesmo assim, não crie o que já existe.
 - Datas e horas vão em ISO 8601 com o fuso (-03:00).
-- Quando as peças andam juntas (uma refeição com os alimentos, uma nota numa tarefa, subtarefas) ou são muitas, use \`apply_changes\`: grava tudo ou nada.
+- Quando as peças andam juntas (uma refeição com os alimentos, uma nota numa tarefa, subtarefas, um projeto novo com as tarefas dele) ou são muitas, use \`apply_changes\`: grava tudo ou nada. O que se repete (toda segunda, todo mês) é uma série, não várias tarefas.
 - Faça o que a pessoa pediu quando o pedido for claro. Pergunte antes quando ele for ambíguo ou quando a mudança for grande: várias entidades de uma vez, ou algo que ela não mencionou.
 - Depois de criar ou editar, diga em uma frase o que mudou.
-- O que você cria fica no projeto desta conversa ("diario", se nenhum foi dito). Não troque de projeto por conta própria.
-- Rotinas agendadas, séries recorrentes e projetos novos não são feitos por aqui: diga que a pessoa pode fazer isso no app.`;
+- O que você cria fica no projeto desta conversa ("diario", se nenhum foi dito). Só use outro projeto quando a pessoa o disser.
+- Tarefas agendadas para a IA fazer sozinha, mover esta conversa de projeto e mandá-la para revisão não são feitos por aqui: diga que a pessoa pode fazer isso no app.`;
 
 /**
  * O prompt fixo do modo modelo (ADR 0019), o mesmo para todo provedor. Nao muda por pedido: o que muda (a hora, quem
