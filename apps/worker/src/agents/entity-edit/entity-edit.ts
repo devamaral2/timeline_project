@@ -131,6 +131,39 @@ function lostTheRun(error: unknown, signal: AbortSignal): boolean {
 const isCancelled = (error: unknown, signal: AbortSignal) =>
   error instanceof RunCancelledError || (signal.aborted && signal.reason instanceof RunCancelledError);
 
+/** Onde a decisao do modelo fica guardada nos metadados da execucao. */
+const SAVED_EDIT_KEY = "entityEdit";
+
+/** A decisao do modelo (`meta.entityEdit`): o que ele devolveu para o alvo e o que a estimativa calculou para o alimento. */
+interface SavedEdit {
+  edit: unknown;
+  generatedFood?: FoodData;
+}
+
+/** A edicao na forma das ferramentas de dominio, a partir da decisao (a mesma de quando o modelo respondeu ou a guardada). */
+function planOf(agent: EditAgent, saved: SavedEdit): EditPlan {
+  switch (agent) {
+    case "task-edit":
+      return taskPlan(taskEditOutput.shape.edits.element.parse(saved.edit));
+    case "artifact-edit":
+      return artifactPlan(artifactEditOutput.shape.edits.element.parse(saved.edit));
+    case "sleep-edit":
+      return sleepPlan(sleepEditOutput.shape.edits.element.parse(saved.edit));
+    case "training-edit":
+      return trainingPlan(trainingEditOutput.shape.edits.element.parse(saved.edit));
+    case "food-edit":
+      return foodPlan(foodEditOutput.shape.edits.element.parse(saved.edit), saved.generatedFood);
+  }
+}
+
+/** A decisao que uma tentativa anterior guardou para este alvo, se ha e ainda vale. */
+function savedEditOf(run: { meta: Record<string, unknown> } | undefined, target: LoadedTarget): SavedEdit | undefined {
+  const saved = run?.meta[SAVED_EDIT_KEY] as SavedEdit | undefined;
+  if (!saved || typeof saved !== "object") return undefined;
+  const edit = saved.edit as { id?: unknown } | null;
+  return edit?.id === target.id ? saved : undefined;
+}
+
 /**
  * O handler da edicao por IA da entidade aberta na tela de detalhe (`entity-edit`, ADR 006): carrega o alvo (tarefa, artefato de
  * texto, alimento, sono ou treino) e confere dono e tipo, pergunta ao modelo o que muda nele (`completeStructured`, uma chamada,
@@ -186,7 +219,12 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
 
     async function failTarget(failure: TargetFailure): Promise<never> {
       // O texto predefinido vai como a resposta do pedido: a leitura de compatibilidade o mostra no lugar da frase generica.
-      await write("message", { role: "assistant", text: TARGET_FAILURE_TEXT[failure] });
+      // A linha `message` do log guarda a mensagem inteira do pi (a API a reduz a papel e texto na leitura).
+      await store.log.append(
+        run.id,
+        [{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }],
+        fence,
+      );
       throw new RunFailedError(`${TARGET_FAILURE_CODE[failure]}: ${TARGET_FAILURE_TEXT[failure]}`, false);
     }
 
@@ -280,24 +318,29 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       );
     }
 
-    async function plan(target: LoadedTarget, resolved: { model: ResolvedModel; effort?: ModelEffort }): Promise<EditPlan> {
+    /**
+     * O que o modelo decidiu, como fica guardado na execucao (`meta.entityEdit`): a edicao que ele devolveu e, no alimento de
+     * descricao nova, o conteudo que a estimativa calculou. E o ponto de retomada de antes da gravacao: uma nova tentativa
+     * grava ESTA decisao, em vez de perguntar de novo ao modelo (que poderia dizer outra coisa).
+     */
+    async function decide(target: LoadedTarget, resolved: { model: ResolvedModel; effort?: ModelEffort }): Promise<SavedEdit> {
       const complete = completionFor(resolved.model, resolved.effort, options.timeoutMs ?? EDIT_TIMEOUT_MS, "agent_invalid");
       switch (target.agent) {
         case "task-edit":
-          return taskPlan(await ask(target.agent, taskEditOutput, target, complete));
+          return { edit: await ask(target.agent, taskEditOutput, target, complete) };
         case "artifact-edit":
-          return artifactPlan(await ask(target.agent, artifactEditOutput, target, complete));
+          return { edit: await ask(target.agent, artifactEditOutput, target, complete) };
         case "sleep-edit":
-          return sleepPlan(await ask(target.agent, sleepEditOutput, target, complete));
+          return { edit: await ask(target.agent, sleepEditOutput, target, complete) };
         case "training-edit":
-          return trainingPlan(await ask(target.agent, trainingEditOutput, target, complete));
+          return { edit: await ask(target.agent, trainingEditOutput, target, complete) };
         case "food-edit": {
           const edit = await ask(target.agent, foodEditOutput, target, complete);
           const description = edit.description?.trim();
-          if (!description || description === target.food?.description) return foodPlan(edit, undefined);
+          if (!description || description === target.food?.description) return { edit };
           // O modelo nunca escreve numeros: a estimativa e outra chamada, com o texto novo como dado.
           const estimator = completionFor(resolved.model, resolved.effort, ESTIMATE_TIMEOUT_MS, "rejected");
-          return foodPlan(edit, await estimateFood(description, target, estimator));
+          return { edit, generatedFood: await estimateFood(description, target, estimator) };
         }
       }
     }
@@ -318,8 +361,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       return target.kind === "task" ? (await tasks.findById(target.id))?.revision : (await artifacts.findById(target.id))?.revision;
     }
 
-    async function apply(target: LoadedTarget, edit: EditPlan): Promise<TouchedEntity[]> {
-      if (!hasChanges(edit)) throw new EditFailure("nothing_to_change", "The model changed nothing");
+    async function apply(target: LoadedTarget, edit: EditPlan, resumed: boolean): Promise<TouchedEntity[]> {
       throwIfAborted(signal);
       try {
         const result = await workspace.applyChanges({
@@ -332,7 +374,8 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
         });
         // Os valores sao absolutos: pedir o que a entidade ja tem nao muda nada (nem revisao), e isso e nao ter o que mudar.
         const created = result.touched.some((item) => item.operation === "create");
-        if (!created && (await revisionOf(target)) === target.revision) {
+        // Na retomada a gravacao pode ja ter acontecido na tentativa que caiu: o que falta e so registrar o que foi tocado.
+        if (!resumed && !created && (await revisionOf(target)) === target.revision) {
           throw new EditFailure("nothing_to_change", "The entity already has what was asked");
         }
         return touchedOf(result);
@@ -364,12 +407,17 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
     const finishStep = (status: "completed" | "failed" | "cancelled", errorCode?: string) =>
       write("step.finished", { ...init, status, ...(errorCode ? { errorCode } : {}) });
 
-    await write("step.started", { ...init, status: "running" });
-    await write("progress", { text: STEP_LABEL[target.agent] });
+    if (!before.stepStarted) {
+      await write("step.started", { ...init, status: "running" });
+      await write("progress", { text: STEP_LABEL[target.agent] });
+    }
     try {
-      const resolved = await resolveModel();
-      const edit = await plan(target, resolved);
-      const entities = await apply(target, edit);
+      const earlier = savedEditOf(await store.runs.get(run.id), target);
+      const saved = earlier ?? (await decide(target, await resolveModel()));
+      const edit = planOf(target.agent, saved);
+      if (!hasChanges(edit)) throw new EditFailure("nothing_to_change", "The model changed nothing");
+      if (!earlier) await store.runs.setMeta(run.id, { [SAVED_EDIT_KEY]: saved });
+      const entities = await apply(target, edit, earlier !== undefined);
       await storeRunUpdates({ store, runId: run.id, fence }).recordTouched({ runId: run.id, toolCallId: TOOL_CALL, entities });
       await finishStep("completed");
       return done;

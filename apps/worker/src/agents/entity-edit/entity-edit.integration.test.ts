@@ -462,7 +462,7 @@ describe("o alvo", () => {
         retryable: false,
       });
       const [answer] = await updatesOf(accepted.run.id, "message");
-      expect(answer?.payload).toEqual({ role: "assistant", text: "Não encontrei o item para editar." });
+      expect(answer?.payload).toEqual({ message: { role: "assistant", content: [{ type: "text", text: "Não encontrei o item para editar." }] } });
     }
     expect(faux.faux.state.callCount).toBe(0);
   });
@@ -547,14 +547,9 @@ describe("repetir a execucao nao duplica", () => {
     expect(await updatesOf(accepted.run.id, "step.finished")).toHaveLength(1);
   });
 
-  test("a queda depois da gravacao e antes do registro: a nova tentativa ve a subtarefa ja criada pela chave e nao a duplica", async () => {
-    const task = await tasks.save(Task.create({ userId: USER, name: "Pintar", status: "todo" }));
-    const subtask = { name: "Comprar a tinta", status: null, priority: null, startedAt: null, estimatedFinishAt: null, description: null };
-    const edit = reply({ edits: [{ ...noTask, id: task.id, priority: "high", subtasks: [subtask] }] });
-    faux.faux.setResponses([edit]);
-    const accepted = await accept("task", task.id);
-    // A gravacao acontece, e o registro do que tocou cai: o log nao tem o `entity.touched`.
-    const failing = new Proxy(store, {
+  /** Um log que recusa a atualizacao `entity.touched`: a gravacao em `app.db` aconteceu e o registro dela cai. */
+  const logThatDropsTouched = () =>
+    new Proxy(store, {
       get(target, property) {
         const value = Reflect.get(target, property, target) as unknown;
         if (property !== "log") return typeof value === "function" ? value.bind(target) : value;
@@ -570,14 +565,40 @@ describe("repetir a execucao nao duplica", () => {
         });
       },
     });
-    await expect(handler()({ ...context(accepted), store: failing })).rejects.toThrow("o log caiu");
+
+  test("a queda depois da gravacao e antes do registro: a nova tentativa usa a decisao guardada, mesmo se o modelo diria outra coisa, e nao duplica a subtarefa", async () => {
+    const task = await tasks.save(Task.create({ userId: USER, name: "Pintar", status: "todo" }));
+    const subtask = { name: "Comprar a tinta", status: null, priority: null, startedAt: null, estimatedFinishAt: null, description: null };
+    faux.faux.setResponses([reply({ edits: [{ ...noTask, id: task.id, priority: "high", subtasks: [subtask] }] })]);
+    const accepted = await accept("task", task.id);
+    await expect(handler()({ ...context(accepted), store: logThatDropsTouched() })).rejects.toThrow("o log caiu");
     expect(await tasks.findById(task.id)).toMatchObject({ priority: "high" });
 
-    faux.faux.setResponses([edit]);
+    // Outra tentativa perguntaria de novo e o modelo diria "baixa": a decisao que ja foi gravada manda.
+    faux.faux.setResponses([reply({ edits: [{ ...noTask, id: task.id, priority: "low" }] })]);
     await handler()(context(accepted));
 
+    expect(faux.faux.state.callCount).toBe(1);
+    expect(await tasks.findById(task.id)).toMatchObject({ priority: "high" });
     expect((await app.query("SELECT 1 FROM tasks WHERE created_by_run_id = $1", [accepted.run.id])).rows).toHaveLength(1);
     expect(await updatesOf(accepted.run.id, "entity.touched")).toHaveLength(2);
+    expect(await updatesOf(accepted.run.id, "usage")).toHaveLength(1);
+    expect(await updatesOf(accepted.run.id, "step.started")).toHaveLength(1);
+  });
+
+  test("a queda depois da gravacao de uma edicao so de campos: a nova tentativa registra o que foi tocado, sem falhar por nao ter o que mudar", async () => {
+    const task = await tasks.save(Task.create({ userId: USER, name: "Reunião", status: "todo" }));
+    faux.faux.setResponses([reply({ edits: [{ ...noTask, id: task.id, priority: "high" }] })]);
+    const accepted = await accept("task", task.id);
+    await expect(handler()({ ...context(accepted), store: logThatDropsTouched() })).rejects.toThrow("o log caiu");
+
+    await handler()(context(accepted));
+
+    expect((await tasks.findById(task.id))?.revision).toBe(task.revision + 1);
+    expect((await updatesOf(accepted.run.id, "entity.touched")).map((entry) => entry.payload)).toEqual([
+      { kind: "task", id: task.id, operation: "update", linkedTo: [] },
+    ]);
+    expect(faux.faux.state.callCount).toBe(1);
   });
 });
 
