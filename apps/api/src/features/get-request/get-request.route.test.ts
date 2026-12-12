@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { NotFoundError } from "../../common/http-errors";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import { getRequestRoute } from "./get-request.route";
 
 const KEY = "gateway-key-with-at-least-32-characters";
@@ -11,7 +11,7 @@ const detailed = { id: "r1", status: "completed", steps: [] };
 
 function setup(view: (id: string, actor: unknown) => Promise<unknown>) {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getRequestRoute({ view } as unknown as RequestOperations)], {
+  registerApiRoutes(app, [getRequestRoute({ view } as unknown as AgentRequests)], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });

@@ -2,11 +2,9 @@ import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { EntityBatchConflictError, TaskValidationError, type ArtifactLink, type Task } from "@repo/domain";
 import type { EntityBatch } from "@repo/domain";
-import { jobContext, type CurrentJob } from "@repo/domain/persistence";
 import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteJobStore } from "@repo/domain/persistence";
 import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { insertAgentTask } from "@repo/domain/persistence";
 import type { Tx } from "@repo/domain/persistence";
@@ -563,65 +561,6 @@ describe("SqliteEntityBatchWriter", () => {
       expect(await recurrences.findById(recurrence.id)).toBeNull();
       expect(await occurrenceIds()).toEqual([occurrences[0].id]);
       expect((await tasks.findById(occurrences[0].id))?.occurrence).toBeUndefined();
-    });
-  });
-
-  describe("dentro de um job", () => {
-    async function runningJob(): Promise<{ store: SqliteJobStore; current: CurrentJob }> {
-      const store = new SqliteJobStore(ctx.database, 3000, 3);
-      await store.enqueue({ kind: "agent-batch", userId: USER, actorId: USER, payload: {} });
-      const [job] = await store.claim(["agent-batch"], 1);
-      return { store, current: { id: job.id, token: job.leaseToken as string } };
-    }
-
-    test("o lote encerra o job na mesma transacao", async () => {
-      const { store, current } = await runningJob();
-      const created = trackedTask(USER, "Criado pelo job");
-
-      await jobContext.run(current, () => writer.commit(batchOf({ tasks: [{ op: "create", entity: created }] })));
-
-      expect(await store.get(current.id)).toMatchObject({ status: "succeeded", error: null });
-      expect(current.completed).toBe(true);
-      expect(await tasks.findById(created.id)).not.toBeNull();
-    });
-
-    test("com o lease vencido ou o job cancelado, o lote volta inteiro", async () => {
-      const losses = [
-        "UPDATE jobs SET lease_until = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 second')",
-        "UPDATE jobs SET lease_token = 'outro-worker'",
-        "UPDATE jobs SET status = 'cancelled'",
-      ];
-      for (const loss of losses) {
-        await ctx.reset();
-        const { current } = await runningJob();
-        const origin = await saved(trackedTask(USER, "Origem"));
-        const note = textArtifact(USER, "nasceria com o lote");
-        await exec(loss);
-
-        await expect(
-          jobContext.run(current, () =>
-            writer.commit(
-              batchOf({
-                artifacts: [{ op: "create", entity: note }],
-                tasks: [{ op: "update", entity: origin.revise({ name: "Nao deveria mudar" }), expectedRevision: 1 }],
-              }),
-            ),
-          ),
-          loss,
-        ).rejects.toThrow(/Job lease lost or cancelled/);
-
-        expect(current.completed, loss).toBeUndefined();
-        expect(await artifacts.findById(note.id), loss).toBeNull();
-        expect(await tasks.findById(origin.id), loss).toMatchObject({ name: "Origem", revision: 1 });
-      }
-    });
-
-    test("fora de um job, o lote nao toca na fila", async () => {
-      const { store, current } = await runningJob();
-
-      await writer.commit(batchOf({ tasks: [{ op: "create", entity: trackedTask(USER, "Sem job") }] }));
-
-      expect(await store.get(current.id)).toMatchObject({ status: "running" });
     });
   });
 });

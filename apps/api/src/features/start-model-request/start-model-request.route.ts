@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { modelModeEnabled, selectionProblem } from "../../api-core/requests/model-catalog";
-import { modelOwnerFor } from "../../api-core/requests/model-config";
+import { modelOwnerFor } from "../../api-core/requests/model-owner";
 import { startModelRequestBody } from "../../api-core/requests/request-input.schemas";
 import type { StartChatRequests } from "../../api-core/requests/start-chat-requests";
 import { ForbiddenError, NotFoundError } from "../../common/http-errors";

@@ -69,7 +69,6 @@ beforeAll(async () => {
     AI_AUTOMATION: "off",
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
-    AI_JOBS_POLL_MS: "60000",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",

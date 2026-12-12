@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { listRequestsLimitQuery } from "../../api-core/requests/request-input.schemas";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
 
@@ -15,7 +15,7 @@ export const listRequestsOperation = {
  * `GET /api/requests`: os pedidos do usuario, do mais novo para o mais antigo.
  * Passos nao entram, e o rastro fica no detalhe.
  */
-export function listRequestsRoute(requests: Pick<RequestOperations, "list">): ApiRoute {
+export function listRequestsRoute(requests: Pick<AgentRequests, "list">): ApiRoute {
   return {
     ...listRequestsOperation,
     handler: async ({ query, actor }) => {
