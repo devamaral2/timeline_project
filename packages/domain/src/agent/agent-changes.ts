@@ -1,5 +1,6 @@
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { ArtifactNotFoundError } from "../artifacts/errors/artifact.errors";
+import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
 import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
 import { EMPTY_FOOD_TOTALS } from "../artifacts/types/food-data";
 import type { SleepData } from "../artifacts/types/sleep-data";
@@ -146,6 +147,7 @@ export interface AgentChangesResult {
 export interface AgentChangeDependencies {
   tasks: Pick<TaskRepository, "findById">;
   artifacts: Pick<ArtifactRepository, "findById" | "listByUserId">;
+  workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
   projects: Pick<ProjectQuery, "find">;
   /** Ausente, o agente nao cria nem altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
