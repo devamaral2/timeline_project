@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
+import { AgentFilesService } from "@repo/agent-files";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";

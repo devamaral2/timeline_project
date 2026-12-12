@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, sep } from "node:path";
-import { InvalidInputError } from "../errors/agent.errors";
+import { AgentFileInputError, AgentFileNotFoundError } from "./errors";
 
 /**
  * Skills e agentes do Hermes como arquivos numa pasta compartilhada entre a API e o Hermes (ADR 0005).
@@ -36,13 +36,6 @@ export interface AgentFileBackup {
   path: string;
   createdAt: Date;
   sizeBytes: number;
-}
-
-export class AgentFileNotFoundError extends Error {
-  constructor(what: string) {
-    super(`Arquivo ou backup não encontrado: ${what}`);
-    this.name = "AgentFileNotFoundError";
-  }
 }
 
 interface Tracked {
@@ -227,7 +220,7 @@ export class AgentFilesService {
   write(path: string, text: string): Promise<AgentFileEntry[]> {
     return this.serial(async () => {
       this.assertTracked(path);
-      if (Buffer.byteLength(text, "utf8") > MAX_FILE_BYTES) throw new InvalidInputError("O arquivo passou do limite de 256 KB.");
+      if (Buffer.byteLength(text, "utf8") > MAX_FILE_BYTES) throw new AgentFileInputError("O arquivo passou do limite de 256 KB.");
       const current = this.tracked.get(path);
       if (current && !current.missing && current.text === text) return this.entries();
       if (current && !current.missing) await this.backup(path, current.text);
@@ -294,7 +287,7 @@ export class AgentFilesService {
   /** Escreve em arquivo temporario e renomeia: quem le (o Hermes) nunca ve o arquivo pela metade. */
   private async atomicWrite(path: string, text: string): Promise<void> {
     const target = join(this.dir, normalize(path));
-    if (!target.startsWith(this.dir + sep)) throw new InvalidInputError("Caminho fora da pasta.");
+    if (!target.startsWith(this.dir + sep)) throw new AgentFileInputError("Caminho fora da pasta.");
     await mkdir(dirname(target), { recursive: true });
     const temporary = `${target}.${process.pid}.tmp`;
     await writeFile(temporary, text, "utf8");

@@ -35,6 +35,8 @@ const packageAliases = {
   // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
   "@repo/routing": resolve("./packages/routing/src/index.ts"),
   "@repo/voice": resolve("./packages/voice/src/index.ts"),
+  // As skills e os agentes como arquivos (ADR 0005): so o sistema de arquivos, usado pela API e pelo worker.
+  "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
 };
 
 export default defineWorkspace([

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getServerEnv } from "../../../config/env";
 import type { AuthenticatedUser } from "../../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../errors/agent.errors";
-import { AgentFileNotFoundError } from "./agent-files.service";
+import { AgentFileNotFoundError } from "@repo/agent-files";
 
 /** So o dono, definido em `AGENT_CONFIG_OWNER_USER_ID`, le e altera; sem essa variavel ninguem altera. */
 export function assertConfigOwner(actor: AuthenticatedUser): void {

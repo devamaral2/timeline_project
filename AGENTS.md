@@ -5,6 +5,7 @@
 - `apps/api`: the HTTP API and the AI request machinery over the domain.
 - `apps/worker`: the second process of the API container (sibling of `apps/api`, neither imports the other): `agents` context (AI flows over `packages/agents`) and `domain` context (deterministic jobs over `packages/domain`), one folder per feature. `scripts/supervisor` migrates `app.db` and `agents.db` once and runs both apps with fail-fast; see `docs/runbook/worker.md`; the agent runs (create, SSE, cancel) are in `docs/runbook/agent-runs.md`.
 - `packages/runtime`: logger, root `.env` loading and the lifecycle sweeper clock, shared by `apps/api` and `apps/worker`.
+- `packages/agent-files`: the skill/agent markdown folder (`AGENT_FILES_DIR`, ADR 0005): list, read, backup-before-write, restore, confined to the folder (no symlinks, no `..`). Filesystem only, no DB, no `@repo/domain`, `@repo/agents` or pi; `apps/api` (routes, artifact reconciler) and `apps/worker` (the `agent-file-edit` run) both import it.
 - `packages/routing` (JEV routing) and `packages/voice` (spoken phrase to command): pure packages, no DB, no `@repo/domain`, `@repo/agents` or pi; they take injected ports and the worker calls them. `apps/api` imports only `@repo/agents/store`. Enforced by `test/arquitetura`.
 - `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks, artifacts, job queue). It never imports `apps/api` or an agents package.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.

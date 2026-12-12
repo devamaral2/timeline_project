@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AgentFileNotFoundError, AgentFilesService, parseFrontmatterDescription, parseFrontmatterTags } from "./agent-files.service";
+import { AgentFileNotFoundError } from "./errors";
+import { AgentFilesService, parseFrontmatterDescription, parseFrontmatterTags } from "./agent-files.service";
 
 let dir: string;
 let service: AgentFilesService;

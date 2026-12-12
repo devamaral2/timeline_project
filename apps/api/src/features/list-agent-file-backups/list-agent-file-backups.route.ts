@@ -1,5 +1,5 @@
 import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
-import type { AgentFilesService } from "../../api-core/agent/config/agent-files.service";
+import type { AgentFilesService } from "@repo/agent-files";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
 export const listAgentFileBackupsOperation = {

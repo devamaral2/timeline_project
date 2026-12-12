@@ -5,8 +5,8 @@
 # um volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
-# @repo/agents, @repo/routing, @repo/voice, @repo/runtime, @repo/sqlite e @repo/timeline, que sao workspaces irmaos
-# (o worker e quem usa @repo/routing e @repo/voice).
+# @repo/agents, @repo/agent-files, @repo/routing, @repo/voice, @repo/runtime, @repo/sqlite e @repo/timeline, que sao workspaces irmaos
+# (o worker e quem usa @repo/routing e @repo/voice; a API e o worker usam @repo/agent-files).
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
@@ -73,6 +73,7 @@ COPY --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --from=builder /app/packages/agents/dist ./packages/agents/dist
 COPY --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --from=builder /app/packages/voice/dist ./packages/voice/dist
+COPY --from=builder /app/packages/agent-files/dist ./packages/agent-files/dist
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/worker/dist ./apps/worker/dist
 # As migrations rodam no entrypoint, uma vez, antes dos processos (ADR 0024): o migrador as le de

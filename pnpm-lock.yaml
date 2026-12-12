@@ -73,6 +73,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.4.3)
+      '@repo/agent-files':
+        specifier: workspace:*
+        version: link:../../packages/agent-files
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
@@ -297,6 +300,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@repo/agent-files':
+        specifier: workspace:*
+        version: link:../../packages/agent-files
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
@@ -331,6 +337,15 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/agent-files:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
