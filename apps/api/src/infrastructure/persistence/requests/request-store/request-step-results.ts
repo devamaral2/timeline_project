@@ -5,7 +5,7 @@ import type { LinkRecord, NewEntity, RequestEntityRecord, StepThought } from "..
 import { enqueueJobInTransaction } from "@repo/domain/persistence";
 import { taskArtifactRelation, taskTaskRelation } from "@repo/domain/persistence";
 import { type Db, jsonMerge, NOW, sql, type Tx } from "@repo/sqlite";
-import { before, IN_PROGRESS } from "../agent-status-sql";
+import { before, IN_PROGRESS } from "@repo/domain/persistence";
 import { appendEntry } from "./request-entries";
 import { type Executor, inTransaction, ownerRow } from "./request-sql";
 

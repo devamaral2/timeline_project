@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
-import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
 import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
@@ -138,7 +137,7 @@ import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relatio
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
+import { SqliteDeployRuns } from "@repo/domain/persistence";
 import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
 import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
 import {
@@ -296,8 +295,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getDeployRun = new GetDeployRunUseCase(deployRuns);
     const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
     const readDeployLog = new ReadDeployLogUseCase(deployRuns);
-    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai: varredura periodica (ADR 0031).
-    const deploySweeper = new LifecycleSweeper(new SweepDeployRunsUseCase(deployRuns), options.logger ?? new Logger("DeploySweeper"), DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
+    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai (ADR 0031): a varredura roda no
+    // contexto `domain` do apps/worker, nao aqui.
 
     // O chat local e so registrado pela API (sem job, worker ou fila); o turno sem sinal de vida vira interrompido (ADR 0032).
     const localChats = new SqliteLocalChats(database);
@@ -415,7 +414,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
+      sweepers: [localChatSweeper, scheduleSweeper],
       database,
     });
 

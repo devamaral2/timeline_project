@@ -10,9 +10,9 @@ import {
   STOPPED_BEFORE_RUNNING,
   STOPPED_FROM_RUNNING,
   SUCCESS_AGENT_STATUSES,
-} from "@repo/domain";
-import type { AgentTaskStatus } from "@repo/domain";
-import { sqlList } from "@repo/domain/persistence";
+} from "../../agent-status";
+import type { AgentTaskStatus } from "../../sets";
+import { sqlList } from "../database/schema/sets";
 import { sql, type SqlFragment } from "@repo/sqlite";
 
 /**

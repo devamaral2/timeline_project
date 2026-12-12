@@ -1,5 +1,5 @@
 import type { DeployStepLogRead } from "@repo/contracts";
-import type { DeployRuns } from "../../api-core/deploy/deploy-runs";
+import type { DeployRuns } from "@repo/domain";
 import { TaskOwnershipError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 

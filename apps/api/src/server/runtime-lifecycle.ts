@@ -13,8 +13,8 @@ export interface RuntimeResources {
   fastify: { ready(): unknown; close(): Promise<void> };
   jobs: { start(): void; shutdown(): Promise<void> };
   /**
-   * As varreduras do ciclo de vida (deploy parado e retencao do log, ADR 0031; turno do chat local sem sinal de vida,
-   * ADR 0032): comecam com o polling e param primeiro.
+   * As varreduras do ciclo de vida que ainda rodam na API (turno do chat local sem sinal de vida, ADR 0032, e as
+   * tarefas agendadas vencidas, ADR 0036; a do deploy, ADR 0031, roda no apps/worker): comecam com o polling e param primeiro.
    */
   sweepers: readonly { start(): void; stop(): Promise<void> }[];
   database: { close(): void | Promise<void> };

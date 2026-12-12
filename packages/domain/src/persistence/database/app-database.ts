@@ -16,6 +16,18 @@ import {
  */
 export const APP_MIGRATIONS_DIR = resolve(__dirname, "../../../migrations");
 
+/** A raiz do monorepo, a partir de `src` ou de `dist` (cinco niveis acima de `persistence/database`). */
+const MONOREPO_ROOT = resolve(__dirname, "../../../../..");
+
+/**
+ * O arquivo SQLite de `app.db`. Sem valor, `.data/api.sqlite` na raiz do monorepo: cada worktree tem o seu. Um caminho
+ * relativo vale a partir da raiz. A API e o worker leem o mesmo valor (`API_DATABASE_PATH`).
+ */
+export function appDatabasePath(source: Record<string, string | undefined> = process.env): string {
+  const value = source.API_DATABASE_PATH;
+  return resolve(MONOREPO_ROOT, value === undefined || value === "" ? ".data/api.sqlite" : value);
+}
+
 export function loadAppMigrations(): Migration[] {
   return loadMigrations(APP_MIGRATIONS_DIR);
 }

@@ -33,6 +33,10 @@ export * from "./artifacts/errors/artifact.errors";
 
 export * from "./agent/errors/entity-batch.errors";
 
+export * from "./time-zone";
+export * from "./deploy/deploy-lifecycle";
+export * from "./deploy/deploy-runs";
+
 export * from "./recurrences/contracts/recurrence-rule";
 export * from "./recurrences/entities/recurrence.entity";
 export * from "./recurrences/errors/recurrence.errors";

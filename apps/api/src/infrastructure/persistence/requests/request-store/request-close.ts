@@ -6,7 +6,7 @@ import { enqueueJobInTransaction } from "@repo/domain/persistence";
 import { taskEntries, tasks, taskTaskRelation } from "@repo/domain/persistence";
 import { type Db, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { settleScheduledTask } from "../../scheduled-tasks/scheduled-run";
-import { before, onCloseSituation, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, IN_PROGRESS } from "../agent-status-sql";
+import { before, onCloseSituation, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, IN_PROGRESS } from "@repo/domain/persistence";
 import { appendEntry } from "./request-entries";
 import { closedRow, idRow, inTransaction, kindRow } from "./request-sql";
 import { startNextTurnIn } from "./request-start";

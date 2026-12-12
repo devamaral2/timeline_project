@@ -11,7 +11,7 @@ import { AGENT_STATUSES } from "@repo/domain";
 import { cancelJobsInTransaction } from "@repo/domain/persistence";
 import { tasks } from "@repo/domain/persistence";
 import { resolveProjectId } from "@repo/domain/persistence";
-import { OPEN_REQUEST } from "../requests/agent-status-sql";
+import { OPEN_REQUEST } from "@repo/domain/persistence";
 import { cancelRequest } from "../requests/request-store/request-close";
 import { isTurnOf } from "../requests/request-store/request-turns";
 import type { Db } from "@repo/domain/persistence";

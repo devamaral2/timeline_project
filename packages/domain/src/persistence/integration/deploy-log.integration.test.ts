@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import type { DeployRunSnapshot } from "@repo/contracts";
-import type { DeployLogCaps } from "../../../api-core/deploy/deploy-runs";
+import type { DeployLogCaps } from "../../deploy/deploy-runs";
 import { SqliteDeployRuns } from "../deploy/sqlite-deploy-runs";
-import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "../../testing/sqlite-test-context";
 
 /**
  * Os tetos do log de deploy com numeros pequenos (o teste HTTP prova a fiacao com o teto de verdade): o comeco fica, o

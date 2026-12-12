@@ -7,7 +7,7 @@ import { TaskNotFoundError } from "@repo/domain";
 import type { AgentTaskStatus } from "@repo/domain";
 import { localChats } from "@repo/domain/persistence";
 import { insertAgentTask } from "@repo/domain/persistence";
-import { onCloseSituation, OPEN_REQUEST } from "../requests/agent-status-sql";
+import { onCloseSituation, OPEN_REQUEST } from "@repo/domain/persistence";
 import { appendEntry } from "../requests/request-store/request-entries";
 import { chatRequestTitleOf } from "../requests/request-store/request-titles";
 import { turnMarks } from "../requests/request-store/request-turns";

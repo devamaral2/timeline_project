@@ -1,6 +1,6 @@
 import type { DeployLogAppendResult, DeployLogChunkInput } from "@repo/contracts";
-import { DeployRunInterruptedError } from "../../api-core/deploy/deploy-lifecycle";
-import { DeployLogRemovedError, type DeployRuns } from "../../api-core/deploy/deploy-runs";
+import { DeployRunInterruptedError } from "@repo/domain";
+import { DeployLogRemovedError, type DeployRuns } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /** O resultado do pedaco: anexou ou ja estava la (`size` e o tamanho atual), buraco (a API ainda tem `size`) ou nada a que anexar. */

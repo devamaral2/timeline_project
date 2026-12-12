@@ -1,7 +1,8 @@
-const OFFSET_MS = 3 * 60 * 60 * 1000;
+import { TIME_ZONE } from "@repo/domain";
 
-/** Fuso unico do produto: os textos de "hoje" e "agora" dos agentes saem dele. */
-export const TIME_ZONE = "America/Sao_Paulo";
+export { TIME_ZONE };
+
+const OFFSET_MS = 3 * 60 * 60 * 1000;
 
 /** A data e a hora por extenso, no fuso do usuario (entra no prompt dos agentes). */
 export function formatNow(now: Date): string {

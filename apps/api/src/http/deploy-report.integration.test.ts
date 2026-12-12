@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { DEPLOY_LOG_RETENTION_MS, DEPLOY_STALE_AFTER_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
-import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
+import { DEPLOY_LOG_RETENTION_MS, DEPLOY_STALE_AFTER_MS, SweepDeployRunsUseCase } from "@repo/domain";
+import { SqliteDeployRuns } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 

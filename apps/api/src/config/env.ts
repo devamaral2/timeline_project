@@ -1,5 +1,5 @@
 import { networkInterfaces } from "node:os";
-import { resolve } from "node:path";
+import { appDatabasePath } from "@repo/domain/persistence";
 import { z } from "zod";
 
 const serverSchema = z.object({
@@ -166,20 +166,13 @@ export function isLoopbackHost(host: string): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
 }
 
-/** A raiz do monorepo, a partir de `src/config` ou de `dist/config`. */
-const MONOREPO_ROOT = resolve(__dirname, "../../../..");
+export interface DatabaseEnv {
+  API_DATABASE_PATH: string;
+}
 
-const databaseSchema = z.object({
-  // O arquivo SQLite da API (ADR 0024). Sem valor, `.data/api.sqlite` na raiz do monorepo: cada worktree tem o seu.
-  API_DATABASE_PATH: z.string().min(1).default(resolve(MONOREPO_ROOT, ".data/api.sqlite")),
-});
-
-export type DatabaseEnv = z.infer<typeof databaseSchema>;
-
+/** O arquivo SQLite da API (ADR 0024, `app.db`): o default e a resolucao sao de `packages/domain`, que o worker tambem usa. */
 export function getDatabaseEnv(source?: Record<string, string | undefined>): DatabaseEnv {
-  const read = (key: keyof DatabaseEnv) => orUndefined(source?.[key] ?? process.env[key]);
-  const env = databaseSchema.parse({ API_DATABASE_PATH: read("API_DATABASE_PATH") });
-  return { API_DATABASE_PATH: resolve(MONOREPO_ROOT, env.API_DATABASE_PATH) };
+  return { API_DATABASE_PATH: appDatabasePath({ API_DATABASE_PATH: orUndefined(source?.API_DATABASE_PATH ?? process.env.API_DATABASE_PATH) }) };
 }
 
 const jobsSchema = z.object({

@@ -9,7 +9,7 @@ import { isFinalAgentStatus, startStatusOf } from "@repo/domain";
 import { AGENT_STATUSES, SUBTASK_RELATION } from "@repo/domain";
 import { enqueueJobInTransaction } from "@repo/domain/persistence";
 import { tasks, taskTaskRelation } from "@repo/domain/persistence";
-import { OPEN_REQUEST } from "../requests/agent-status-sql";
+import { OPEN_REQUEST } from "@repo/domain/persistence";
 import { insertAgentTask, newOrderedId } from "@repo/domain/persistence";
 import { appendEntry } from "../requests/request-store/request-entries";
 

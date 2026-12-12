@@ -1,5 +1,5 @@
 import { c, rowDecoder, sql } from "@repo/sqlite";
-import { OPEN_REQUEST } from "../requests/agent-status-sql";
+import { OPEN_REQUEST } from "@repo/domain/persistence";
 import type { Db } from "@repo/domain/persistence";
 
 const idRow = rowDecoder({ id: c.text });

@@ -9,7 +9,7 @@ import { RetryableJobError } from "../../../jobs/jobs.service";
 import { taskTaskRelation } from "@repo/domain/persistence";
 import { sqlList } from "@repo/domain/persistence";
 import { type Db, jsonMerge, NOW, sql, type Tx } from "@repo/sqlite";
-import { before } from "../agent-status-sql";
+import { before } from "@repo/domain/persistence";
 import { insertAgentTask } from "@repo/domain/persistence";
 import { appendEntry } from "./request-entries";
 import { inTransaction, ownerRow } from "./request-sql";

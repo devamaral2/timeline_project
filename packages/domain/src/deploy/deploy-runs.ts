@@ -1,5 +1,5 @@
 import type { DeployRunReportResult, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
-import { TIME_ZONE } from "../agent/time";
+import { TIME_ZONE } from "../time-zone";
 
 /**
  * A execucao do pipeline local de deploy como a API a guarda (ADR 0031): uma tarefa de agente `deploy` e o ultimo

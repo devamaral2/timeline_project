@@ -1,12 +1,12 @@
 import type { DeployRunReportResult, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { ulid } from "ulid";
-import { DeployRunInterruptedError, interruptedSnapshot } from "../../../api-core/deploy/deploy-lifecycle";
-import { DEPLOY_LOG_CAPS, DeployLogIncompleteError, type DeployLogCaps, type DeployRuns } from "../../../api-core/deploy/deploy-runs";
-import { before, onCloseSituation } from "../requests/agent-status-sql";
-import { deployLogChunks, deployRuns, tasks } from "@repo/domain/persistence";
-import { resolveProjectId } from "@repo/domain/persistence";
-import type { Db, Tx } from "@repo/domain/persistence";
+import { DeployRunInterruptedError, interruptedSnapshot } from "../../deploy/deploy-lifecycle";
+import { DEPLOY_LOG_CAPS, DeployLogIncompleteError, type DeployLogCaps, type DeployRuns } from "../../deploy/deploy-runs";
+import { deployLogChunks, deployRuns, tasks } from "../database/tables";
+import { resolveProjectId } from "../projects/resolve-project";
+import type { Db, Tx } from "../shared/tx";
+import { before, onCloseSituation } from "../tasks/agent-status-sql";
 
 const existingRow = rowDecoder({ taskId: c.text });
 const ownedRow = rowDecoder({ userId: c.text, snapshot: c.json<DeployRunSnapshot>() });
