@@ -44,8 +44,8 @@ async function store() {
     const { run } = await queue.enqueueRun({ userId: "u1", kind: "agent", payload: { prompt: "oi" } });
     const [job] = await queue.jobs.claim(["agent"], 1);
     const fence = { jobId: job.id, fencingToken: job.fencingToken };
-    await queue.events.append(run.id, [{ type: "routing.decision", payload: { destination: "agenda" } }], fence);
-    const events = await queue.events.read(run.id, { afterSeq: 1 });
+    await queue.log.append(run.id, [{ type: "routing.decision", payload: { destination: "agenda" } }], fence);
+    const events = await queue.log.read(run.id, { afterSeq: 1 });
     assert.deepEqual(
       events.map((event) => [event.seq, event.type]),
       [[2, "routing.decision"]],
@@ -123,9 +123,9 @@ async function assembler() {
     const done = await queue.runs.get(run.id);
     assert.equal(done.status, "succeeded", done.error ?? "");
     assert.equal(done.result.text, "feito");
-    const types = (await queue.events.read(run.id)).map((event) => event.type);
+    const types = (await queue.log.read(run.id)).map((event) => event.type);
     assert.ok(types.includes("tool.finished"), types.join(","));
-    assert.equal((await queue.events.transcript(run.id)).length, 5);
+    assert.equal((await queue.log.transcript(run.id)).length, 5);
     database.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
