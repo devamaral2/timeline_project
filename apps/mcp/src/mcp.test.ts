@@ -67,15 +67,32 @@ describe("MCP over HTTP", () => {
     expect((await fetch(`${baseUrl}/other`)).status).toBe(404);
   });
 
-  test("list_tracked_tasks tells the model that the deploy of the app is not a task, and the agenda filter does not offer it", async () => {
+  test("list_tracked_tasks says what it lists: the owner's to-dos, not agent work (deploy, saved pages, transcriptions, requests)", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const description = tools.find((tool) => tool.name === "list_tracked_tasks")?.description ?? "";
+
+    expect(description).toContain("not one of them");
+    expect(description).toContain("'save-content' and 'transcription'");
+    expect(description).not.toContain("requests to the agent");
+    expect(description).not.toContain("the agent's unfinished ones");
+  });
+
+  test("the agenda kind filter offers the person kinds and the request kinds the agenda still holds, nothing the API refuses", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
 
-    expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("not one of them");
-    expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("'save-content' and 'transcription'");
     const kind = tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] } | undefined;
-    expect(kind?.enum).toContain("request");
-    for (const offAgenda of ["deploy", "cron", "cron_run"]) expect(kind?.enum).not.toContain(offAgenda);
+    expect(kind?.enum).toEqual(["common", "meal", "sleep", "training", "request", "chat"]);
+  });
+
+  test("no list tool filters by actor: the agent's work no longer lives among the tasks", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+
+    for (const name of ["list_agenda_tasks", "list_tracked_tasks"]) {
+      expect(Object.keys(tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {}), name).not.toContain("actor");
+    }
   });
 
   test("exposes creation, read and edit tools, none that delete", async () => {
@@ -786,15 +803,15 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
-  test("list_agenda_tasks forwards the kind, the actor and the cursor", async () => {
+  test("list_agenda_tasks forwards the kind and the cursor, and no longer sends an actor", async () => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
     const client = await connect();
 
-    await client.callTool({ name: "list_agenda_tasks", arguments: { kind: "meal", actor: "human", cursor: "abc", limit: 10 } });
+    await client.callTool({ name: "list_agenda_tasks", arguments: { kind: "meal", actor: "agent", cursor: "abc", limit: 10 } });
 
     const url = new URL(fetchApi.mock.calls[0]?.[0] as string);
     expect(url.pathname).toBe("/api/tasks");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ kind: "meal", actor: "human", cursor: "abc", limit: "10" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ kind: "meal", cursor: "abc", limit: "10" });
     await client.close();
   });
 
