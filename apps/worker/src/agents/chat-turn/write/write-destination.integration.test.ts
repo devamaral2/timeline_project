@@ -215,6 +215,19 @@ describe("os exemplos-guia do pipeline antigo", () => {
     expect((await updates(run.id, "entity.touched")).length).toBe(4);
   });
 
+  test("treino em andamento ('vou caminhar agora'): tarefa training sem status, comeca agora e o servidor aplica a duracao padrao de 1h30", async () => {
+    const startedAt = iso(0);
+    faux.faux.setResponses(applies({ tasks: [{ name: "Caminhar", kind: "training", startedAt }] }, "Registrei a caminhada."));
+
+    const run = await runTurn("vou caminhar agora");
+
+    expect(run.status).toBe("succeeded");
+    const rows = await human("name, kind, status, started_at, estimated_finish_at");
+    expect(rows.rows).toMatchObject([{ name: "Caminhar", kind: "training", status: null }]);
+    const minutes = (new Date(String(rows.rows[0]?.estimated_finish_at)).getTime() - new Date(String(rows.rows[0]?.started_at)).getTime()) / 60_000;
+    expect(minutes).toBe(90);
+  });
+
   test("estudo: algo a fazer e uma tarefa acompanhada, sem inicio, com o prazo na meia-noite do dia", async () => {
     faux.faux.setResponses(
       applies({ tasks: [{ name: "Estudar", kind: "common", status: "todo", estimatedFinishAt: "2026-12-12T00:00:00-03:00" }] }, "Anotei: estudar hoje."),
