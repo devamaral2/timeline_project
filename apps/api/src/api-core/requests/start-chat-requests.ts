@@ -94,7 +94,8 @@ export class StartChatRequests {
     if (!target) throw new NotFoundError("Session not found");
     if (target.kind === "run") return { sourceRunId: target.run.id };
     if (target.conversation.kind !== "chat") throw new NotFoundError("Session not found");
-    return { conversationId: target.conversation.id, ...(readMeta(target.conversation.meta).model ? { model: readMeta(target.conversation.meta).model } : {}) };
+    const { model } = readMeta(target.conversation.meta);
+    return { conversationId: target.conversation.id, ...(model ? { model } : {}) };
   }
 
   private assertSelf(userId: string, actor: AuthenticatedUser): void {
