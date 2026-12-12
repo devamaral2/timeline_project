@@ -217,7 +217,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-accepted": { requestId: "req-new" },
     /**
      * Os dois 409 distintos de `POST /api/requests/{id}/cancel` (corpo `{ error }` do `HttpError`). Os textos são os de
-     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/dual-read-requests.ts`; o gerador não
+     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/agent-requests.ts`; o gerador não
      * importa `apps/api`, então são literais e o teste de integração da API é quem os trava.
      */
     "request-cancel-conflict-food": { error: "Delete the food artifact to stop its generation" },

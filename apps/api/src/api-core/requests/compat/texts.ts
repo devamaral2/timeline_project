@@ -1,8 +1,7 @@
 import type { ModelProvider, RequestErrorCode, RequestStatus } from "@repo/contracts";
 
 /**
- * Os textos predefinidos que o servidor escreve (todo rotulo do pedido ja vem pronto, o cliente so desenha). Sao copia dos
- * de `request-config`/`ui.json`, que a contracao (S28) apaga junto com o pipeline antigo: esta leitura nao depende deles.
+ * Os textos predefinidos que o servidor escreve (todo rotulo do pedido ja vem pronto, o cliente so desenha).
  */
 
 /** Falha de um passo: "Nao consegui concluir: <rotulo do passo>." */

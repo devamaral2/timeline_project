@@ -14,7 +14,6 @@ import type {
   RecurrenceChange,
   StagedChange,
 } from "../../ports";
-import { completeCurrentJob } from "../jobs/job-context";
 import { insertProject } from "../projects/insert-project";
 import { ensurePersonalProject } from "../projects/resolve-project";
 import {
@@ -57,7 +56,6 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       if (replayed) {
         // A repeticao de um lote que caiu antes de abrir a execucao do alimento a repara (a porta e idempotente).
         for (const artifact of replayed.artifacts) scheduleFoodGeneration(tx, artifact);
-        await completeCurrentJob(tx);
         return { replayed };
       }
 
@@ -119,7 +117,6 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       }
 
       await batch.afterWrite?.(tx);
-      await completeCurrentJob(tx);
       return {};
     });
   }

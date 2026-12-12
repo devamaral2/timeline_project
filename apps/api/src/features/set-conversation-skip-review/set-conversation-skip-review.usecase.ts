@@ -1,6 +1,8 @@
+import type { RequestDto } from "@repo/contracts";
+import { isOpenAgentStatus, reviewFlagsOf, type ReviewChoice, type Situation } from "@repo/domain";
+import type { ConversationRuntimeClient } from "../../api-core/agent-runs/conversation-runtime-client";
+import type { RequestTargets } from "../../api-core/requests/request-targets";
 import { NotFoundError } from "../../common/http-errors";
-import type { ReviewChoice, Situation } from "@repo/domain";
-import type { RequestStore } from "../../api-core/requests/request-store";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /** O que a ferramenta devolve ao agente: a escolha que ficou, a situacao (quando a conversa ja terminou) e a frase pronta. */
@@ -19,17 +21,30 @@ export const REVIEW_CHOICE_MESSAGES: Record<ReviewChoice, string> = {
 };
 
 /**
- * A escolha da conversa de chat para os proximos turnos (ADR 0026), uma de tres: Revisada (a chave "Pular revisao" que
- * ja existia, o padrao: o turno que termina bem fecha `reviewed`), Guardada (todo turno fecha `bookmarked`) ou as duas
- * desligadas (`to_review`). Ligar uma desliga a outra. Com a conversa ja fora de um turno, a situacao muda na hora;
- * com um turno em andamento, so a escolha muda e o fim do turno grava a situacao.
+ * `PUT /api/requests/:id/skip-review`: a escolha da conversa de chat para os proximos turnos (ADR 0026), uma de tres:
+ * Revisada (o padrao: o turno que termina bem fecha `reviewed`), Guardada (todo turno fecha `bookmarked`) ou as duas
+ * desligadas (`to_review`). Ligar uma desliga a outra. Mora em `agent_conversations.meta` (`skipReview`, `bookmarked`).
+ *
+ * Com a conversa ja fora de um turno a situacao vira a escolha na hora (`meta.situation`); com um turno aberto so a
+ * escolha muda, e a situacao se apaga (`null`) para o fim do turno derivar das flags. Uma situacao antiga na `meta` nunca
+ * sobrevive a uma escolha nova.
  */
 export class SetConversationSkipReviewUseCase {
-  constructor(private readonly requests: Pick<RequestStore, "setReviewChoice">) {}
+  constructor(
+    private readonly targets: Pick<RequestTargets, "resolve">,
+    private readonly runtime: Pick<ConversationRuntimeClient, "updateConversation">,
+    private readonly requests: { view(id: string, actor: AuthenticatedUser): Promise<RequestDto> },
+  ) {}
 
   async execute(input: { conversationId: string; choice: ReviewChoice }, actor: AuthenticatedUser): Promise<ConversationSkipReviewResult> {
-    const result = await this.requests.setReviewChoice(input.conversationId, actor.userId, input.choice);
-    if (!result) throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
-    return { ...result, choice: input.choice, message: REVIEW_CHOICE_MESSAGES[input.choice] };
+    const target = await this.targets.resolve(actor.userId, input.conversationId);
+    if (target?.kind !== "conversation") throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
+    const { id } = target.conversation;
+    const settled = !isOpenAgentStatus((await this.requests.view(id, actor)).status);
+    const flags = reviewFlagsOf(input.choice);
+    if (!(await this.runtime.updateConversation(actor.userId, id, { meta: { ...flags, situation: settled ? input.choice : null } }))) {
+      throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
+    }
+    return { ...flags, choice: input.choice, ...(settled ? { situation: input.choice } : {}), message: REVIEW_CHOICE_MESSAGES[input.choice] };
   }
 }

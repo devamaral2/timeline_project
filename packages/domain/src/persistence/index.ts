@@ -1,6 +1,6 @@
 /**
- * A persistencia SQLite de `app.db`: as tabelas, os repositorios e as consultas de tarefas, artefatos e projetos, e
- * a fila de jobs. Fica fora da entrada `@repo/domain` para que o modelo (entidades, regras e portas) nao puxe o banco.
+ * A persistencia SQLite de `app.db`: as tabelas, os repositorios e as consultas de tarefas, artefatos e projetos.
+ * Fica fora da entrada `@repo/domain` para que o modelo (entidades, regras e portas) nao puxe o banco.
  */
 export * from "./agent-batch/sqlite-entity-batch-writer";
 export * from "./agent-runs/sqlite-created-by-run.query";
@@ -18,8 +18,6 @@ export { sqlList } from "./database/schema/sets";
 export * from "./database/tables";
 export * from "./deploy/sqlite-deploy-runs";
 export * from "./idempotency/sqlite-idempotency.store";
-export * from "./jobs/job-context";
-export * from "./jobs/sqlite-job.store";
 export * from "./projects/insert-project";
 export * from "./projects/project-mark-rows";
 export * from "./projects/resolve-project";

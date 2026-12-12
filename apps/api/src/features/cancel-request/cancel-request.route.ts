@@ -1,6 +1,6 @@
 import type { ScheduledTaskStore } from "../../api-core/scheduled-tasks/scheduled-task-store";
 import { ConflictError } from "../../common/http-errors";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { CancelTranscriptionUseCase } from "../request-transcription/cancel-transcription.usecase";
 
@@ -18,7 +18,7 @@ export const cancelRequestOperation = {
  * nao se cancela como um pedido: cancela-se a execucao dela.
  */
 export function cancelRequestRoute(
-  requests: Pick<RequestOperations, "view" | "cancel">,
+  requests: Pick<AgentRequests, "view" | "cancel">,
   transcription: Pick<CancelTranscriptionUseCase, "execute">,
   scheduled?: Pick<ScheduledTaskStore, "get">,
 ): ApiRoute {

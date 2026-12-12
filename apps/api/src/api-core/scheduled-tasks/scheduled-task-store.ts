@@ -43,11 +43,9 @@ export interface NewScheduledTask {
   projectId?: string;
   schedule: Schedule;
   nextRunAt: Date | null;
-  /** A origem que torna a criacao idempotente (a chave do turno do chat, que a repete numa nova tentativa). */
-  createdFrom?: string;
 }
 
-export type CreateScheduledResult = { outcome: "created" | "existing"; taskId: string } | { outcome: "limit" };
+export type CreateScheduledResult = { outcome: "created"; taskId: string } | { outcome: "limit" };
 
 export interface ScheduledTaskEdit {
   /** Nome, instrucao e projeto vem juntos (a tarefa por inteiro) ou nenhum (so o agendamento). */
@@ -62,10 +60,8 @@ export type EditScheduledResult = "updated" | "not_found" | "limit";
 export type StartRunResult = { outcome: "started"; runId: string } | { outcome: "open" } | { outcome: "not_found" };
 
 export interface ScheduledTaskStore {
-  /** Cria se a pessoa tem menos de `maxActive` ativas, e e idempotente por `createdFrom` (ver `AgentsStore.schedules.createLimited`). */
+  /** Cria se a pessoa tem menos de `maxActive` ativas (ver `AgentsStore.schedules.createLimited`). */
   create(task: NewScheduledTask, maxActive: number): Promise<CreateScheduledResult>;
-  /** A tarefa que a origem `createdFrom` criou; `undefined` quando ela nao criou nenhuma. */
-  createdFrom(userId: string, origin: string): Promise<ScheduledTaskRecord | undefined>;
   get(userId: string, taskId: string): Promise<ScheduledTaskRecord | undefined>;
   /** Da mais nova para a mais antiga. */
   list(userId: string): Promise<ScheduledTaskRecord[]>;

@@ -2,9 +2,6 @@ import { c, rowDecoder, sql, type SqlFragment } from "@repo/sqlite";
 import { isPendingFood, type Artifact, type FoodGenerationRunsPort, type PendingFood } from "../../..";
 import type { Db, Tx } from "../../shared/tx";
 
-/** O tipo do job do pipeline antigo (`app.db`): so o consumidor que ainda esvazia o que ficou na fila no deploy o usa. */
-export const FOOD_GENERATION_JOB = "food-generation";
-
 const pendingFoodRow = rowDecoder({
   id: c.text,
   userId: c.text,

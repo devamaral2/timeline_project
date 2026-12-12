@@ -1,15 +1,11 @@
 import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost } from "./env";
+import { getDatabaseEnv, getServerEnv, isLoopbackHost } from "./env";
 
 test("reads server env from process env by key", () => {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
-  vi.stubEnv("OPENROUTER_MODEL", "openai/gpt-4o-mini");
 
-  expect(getServerEnv()).toMatchObject({
-    OPENROUTER_API_KEY: "test-openrouter-key",
-    OPENROUTER_MODEL: "openai/gpt-4o-mini",
-  });
+  expect(getServerEnv()).toMatchObject({ OPENROUTER_API_KEY: "test-openrouter-key" });
 });
 
 test("falls back to port 3001 when API_PORT is unset", () => {
@@ -39,12 +35,6 @@ test("puts the SQLite file of the API under the monorepo root unless told otherw
   expect(getDatabaseEnv({ API_DATABASE_PATH: "" }).API_DATABASE_PATH).toBe(resolve(root, ".data/api.sqlite"));
   expect(getDatabaseEnv({ API_DATABASE_PATH: "/data/api.sqlite" }).API_DATABASE_PATH).toBe("/data/api.sqlite");
   expect(getDatabaseEnv({ API_DATABASE_PATH: "tmp/x.sqlite" }).API_DATABASE_PATH).toBe(resolve(root, "tmp/x.sqlite"));
-});
-
-test("queue config has defaults and bounds concurrency", () => {
-  expect(getJobsEnv({}).AI_JOBS_CONCURRENCY).toBe(8);
-  expect(getJobsEnv({}).AI_JOBS_POLL_MS).toBe(500);
-  expect(() => getJobsEnv({ AI_JOBS_CONCURRENCY: "0" })).toThrow();
 });
 
 test("o MCP da agenda vale a porta da worktree, e MCP_URL manda sobre ela", () => {

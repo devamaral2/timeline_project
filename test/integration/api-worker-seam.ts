@@ -135,7 +135,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
-      AI_JOBS_POLL_MS: "60000",
       OPENROUTER_API_KEY: "",
       ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "",

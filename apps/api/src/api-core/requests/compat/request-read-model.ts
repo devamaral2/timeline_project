@@ -12,8 +12,7 @@ const CONVERSATION_SCAN_LIMIT = 200;
 const TITLE_CHARS = 80;
 
 /**
- * O resultado de procurar um pedido no `agents.db`. `found: false` nao diz que o pedido nao existe: diz que ele nao esta
- * aqui, e quem chama (D6 do plano da #352) tenta o armazenamento antigo, que ainda tem os pedidos criados antes da troca.
+ * O resultado de procurar um pedido no `agents.db`. `found: false`: o pedido nao esta aqui, e a rota responde 404.
  * `not_in_agents_db`: nem conversa nem execucao do usuario com esse id; `not_a_request`: e uma execucao do usuario, mas de
  * um tipo que nao e pedido (`general-agent`, `deploy`...).
  */
@@ -21,7 +20,7 @@ export type RequestLookup =
   | { found: true; request: RequestDto }
   | { found: false; reason: "not_in_agents_db" | "not_a_request" };
 
-/** O nome do pedido: o inicio do que o usuario pediu, numa linha (a mesma regra do armazenamento antigo). */
+/** O nome do pedido: o inicio do que o usuario pediu, numa linha. */
 export function requestTitleOf(text: string): string {
   const line = text.trim().replace(/\s+/g, " ");
   return line.length <= TITLE_CHARS ? line : `${line.slice(0, TITLE_CHARS - 1)}…`;
@@ -71,8 +70,7 @@ function mirrorOf(view: TurnView) {
 
 /**
  * `RequestDto` a partir do `agents.db` (conversas e execucoes) e do `app.db` (projeto, nomes e o que a execucao criou).
- * Puro: so conversa com as portas. O que a API de pedidos devolve hoje sai daqui para os pedidos novos; o armazenamento
- * antigo continua servindo os antigos (ver `dual-read.ts`).
+ * Puro: so conversa com as portas. O que a API de pedidos devolve sai daqui.
  */
 export class RequestReadModel {
   constructor(

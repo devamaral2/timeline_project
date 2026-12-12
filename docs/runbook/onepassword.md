@@ -27,10 +27,9 @@ Os scopes de produção são:
 
 - `api-runtime`: `AUTH_SERVICE_URL`, `AUTH_INTERNAL_SERVICE_KEY` (o banco é um
   arquivo SQLite no volume do pod, sem segredo; ADR 0024)
-  e, se usados, a chave e os modelos do OpenRouter. A fila de jobs de IA é uma
-  tabela do próprio banco ([ai-jobs.md](./ai-jobs.md)): não há URL de broker nem
-  prefixo de fila; `AI_JOBS_CONCURRENCY`, `AI_JOBS_LEASE_MS`,
-  `AI_JOBS_MAX_ATTEMPTS` e `AI_JOBS_POLL_MS` são opcionais.
+  e, se usados, as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`,
+  `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`). Não há fila de jobs de IA para
+  configurar: as execuções vivem no `agents.db` e o worker as lê de lá.
 - `auth-runtime`: `NODE_ENV`, `AUTH_DATABASE_URL`, `AUTH_ISSUER`,
   `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`,
   `AUTH_AUDIENCE`, `API_SERVICE_URL`, a chave interna e os limites de senha.
