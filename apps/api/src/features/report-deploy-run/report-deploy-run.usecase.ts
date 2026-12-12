@@ -1,16 +1,16 @@
 import type { DeployRunReportResult, DeployRunSnapshot } from "@repo/contracts";
-import { deployTaskName, type DeployRuns } from "@repo/domain";
+import type { DeployRunReports } from "../../api-core/deploy-reports/deploy-run-reports";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /**
  * O relato do estado da execucao de deploy (ADR 0031): o pipeline local manda o instantaneo inteiro, e a API cria a
- * tarefa de deploy na primeira vez e a atualiza nas seguintes. Quem chama e a chave de dispositivo do dono (a guarda da
- * rota); a tarefa nasce no nome dele.
+ * execucao `deploy` do `agents.db` na primeira vez e a atualiza nas seguintes. Quem chama e a chave de dispositivo do
+ * dono (a guarda da rota); a execucao nasce no nome dele. `taskId` do resultado e o id da execucao.
  */
 export class ReportDeployRunUseCase {
-  constructor(private readonly runs: DeployRuns) {}
+  constructor(private readonly reports: Pick<DeployRunReports, "report">) {}
 
   execute(runId: string, snapshot: DeployRunSnapshot, actor: AuthenticatedUser): Promise<DeployRunReportResult> {
-    return this.runs.report({ userId: actor.userId, runId, snapshot, taskName: deployTaskName(new Date(snapshot.startedAt)) });
+    return this.reports.report({ userId: actor.userId, runId, snapshot });
   }
 }

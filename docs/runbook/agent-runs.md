@@ -128,6 +128,30 @@ write nothing to `app.db`. The document write is `created_by_run_id` + `sha256(r
 creates a row (slot 1 for a recreated reading) and an in-place update otherwise, so a retry or a late worker never
 duplicates (`test/agent-runs/format-transcription.test.ts`).
 
+## The `agent-file-edit` run
+
+Kind `agent-file-edit` (`apps/worker/src/agents/agent-file-edit/`, payload `{path, request}`) is the owner asking, from the app,
+for a change to a skill or agent file under `AGENT_FILES_DIR` (ADR 0005, decision 6). It replaces the Hermes-only flow of
+`POST /api/ai/config/edit-request`; nothing enqueues it yet (that route flips in S21). The worker runs the general model
+with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_agent_file`): the prompt tells it to read the
+file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
+compromise the flow of the requests.
+
+- The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
+  already declared in `turbo.json`, `.env.example` and the 1Password `api-runtime` scope, which the worker shares). Without
+  the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
+- Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files the folder tracks can be read or
+  written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
+  only the run's `path`, never creates a file and refuses a text that loses the `---` header.
+- Every write keeps the previous text in `.backups/<path>/` first (retention 50, same as the API). The API also scans the
+  folder and does not store a backup twice when the worker already did. The `skill`/`agent` artifact follows the file through
+  the API's reconciler (hash updated within the poll of about 2 s); the run only records `entity.touched` for it.
+- Updates: `progress` ("Avaliando o impacto da mudanca"), `entity.touched` (the artifact, `update`) only when the file changed,
+  `usage` for catalog providers. `result` is `{outcome: "edited" | "declined", path, text}`; `text` is the model's answer.
+- A retry resumes the transcript; the file hash before the first attempt is kept in `meta.agentFile`, so a retry, a late worker
+  or a model that repeats the same edit never writes twice or duplicates the backup or the update
+  (`test/agent-runs/agent-file-edit.test.ts`).
+
 ## Through the proxies
 
 What was observed (2026-12-11), and what was not. Hops exercised with `curl -N` against a run held open, in this order:

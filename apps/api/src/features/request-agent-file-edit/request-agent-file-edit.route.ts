@@ -3,7 +3,7 @@ import type { RequestDto } from "@repo/contracts";
 import type { RequestOperations } from "../../api-core/requests/request-operations";
 import { clientMessageIdSchema } from "../../api-core/agent/agent-input.schemas";
 import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
-import type { AgentFilesService } from "../../api-core/agent/config/agent-files.service";
+import type { AgentFilesService } from "@repo/agent-files";
 import { getServerEnv } from "../../config/env";
 import { NotFoundError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
