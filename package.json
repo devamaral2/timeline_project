@@ -5,10 +5,10 @@
   "packageManager": "pnpm@11.24.0",
   "scripts": {
     "dev:prepare": "turbo run build --filter=@repo/worker^... && node scripts/supervisor/migrate.cjs",
-    "dev": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && turbo run dev\"",
+    "dev": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && exec turbo run dev\"",
     "dev:auth": "node scripts/onepassword/exec.mjs turbo run dev --filter=@repo/auth",
-    "dev:api": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && turbo run dev --filter=@repo/api --filter=@repo/worker\"",
-    "dev:worker": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && turbo run dev --filter=@repo/worker\"",
+    "dev:api": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && exec turbo run dev --filter=@repo/api --filter=@repo/worker\"",
+    "dev:worker": "node scripts/onepassword/exec.mjs sh -c \"pnpm run dev:prepare && exec turbo run dev --filter=@repo/worker\"",
     "dev:web": "node scripts/onepassword/exec.mjs turbo run dev --filter=@repo/web",
     "dev:mcp": "node scripts/onepassword/exec.mjs turbo run dev --filter=@repo/mcp",
     "transcriber:mode": "pnpm --filter @repo/transcriber run mode",

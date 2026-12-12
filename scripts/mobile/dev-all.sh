@@ -71,7 +71,7 @@ else
   # setsid dá ao backend um grupo de processos próprio: o Ctrl+C do terminal
   # passa pelo trap acima, que encerra o grupo inteiro (1Password, turbo, tsx).
   # `dev:prepare` migra app.db e agents.db antes: a API e o worker so abrem bancos ja migrados.
-  setsid node scripts/onepassword/exec.mjs sh -c 'pnpm run dev:prepare && turbo run dev "$@"' sh "${filters[@]}" < /dev/null &
+  setsid node scripts/onepassword/exec.mjs sh -c 'pnpm run dev:prepare && exec turbo run dev "$@"' sh "${filters[@]}" < /dev/null &
   backend_pid=$!
 fi
 
