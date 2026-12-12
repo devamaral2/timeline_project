@@ -74,7 +74,7 @@ data class TraceEntry(
 
 enum class TraceRunStatus { Running, Done, Failed }
 
-/** O rastro do pedido inteiro, para a aba "Processo" do chat; a rota por passos e a do Hermes falam a mesma forma. */
+/** O rastro do pedido inteiro, para a aba "Processo" do chat; a rota por passos e a do modelo falam a mesma forma. */
 data class AgentTrace(
     val status: TraceRunStatus,
     val startedAt: Instant?,
@@ -101,14 +101,15 @@ data class RequestStep(
 )
 
 /**
- * Por onde o pedido anda: `steps` desdobra em passos, `hermes` entrega ao Hermes e `model` ao modelo que a pessoa escolheu
- * (ADR 0019); `local` é o Claude Code da máquina de origem (ADR 0032), só para leitura; as outras duas o chat não mostra.
+ * Por onde o pedido anda: `steps` desdobra em passos e `model` entrega ao modelo que a pessoa escolheu (ADR 0019); `local` é
+ * o Claude Code da máquina de origem (ADR 0032), só para leitura; as outras duas o chat não mostra. Um código que o app não
+ * conhece (a rota `hermes` das conversas antigas, que o servidor ainda devolve) vira `steps`: a conversa abre como a do
+ * assistente, sem modo.
  */
 enum class RequestRoute(
     val code: String,
 ) {
     Steps("steps"),
-    Hermes("hermes"),
     Model("model"),
     Voice("voice"),
     Food("food"),
@@ -163,7 +164,7 @@ data class AgentRequest(
     val steps: List<RequestStep>,
     val entities: List<RequestEntity>,
     val entries: List<TraceEntry>,
-    /** A resposta do Hermes quando o pedido termina; ausente nos pedidos que só mexem na agenda. */
+    /** A resposta do agente quando o pedido termina; ausente nos pedidos que só mexem na agenda. */
     val message: String? = null,
     val route: RequestRoute = RequestRoute.Steps,
     /** O que o usuário escreveu ou falou. */
@@ -225,8 +226,6 @@ data class RequestTurn(
 data class TurnResponder(
     val provider: ModelProvider,
     val model: String? = null,
-    /** O turno foi feito pelo Hermes, que usou esse modelo. */
-    val hermes: Boolean = false,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */
@@ -290,11 +289,6 @@ interface AgentRequestRepository {
     /** Cancela o que o agente não terminou e devolve o pedido. O 409 sobe como [RequestCancelRefusedException]: [FoodRequestCancelException] (alimento), [LocalChatCancelException] (chat local) ou o genérico. */
     suspend fun cancel(id: String): AgentRequest
 }
-
-/** O Hermes está desligado nesta API (`AI_AUTOMATION`): a rota dele responde não encontrado. */
-class HermesOffException(
-    cause: Throwable? = null,
-) : Exception("O Hermes está desligado nesta API.", cause)
 
 /** O modo modelo está desligado nesta API (nenhum provedor com chave): as rotas dele respondem não encontrado. */
 class ModelOffException(

@@ -25,13 +25,7 @@ interface RequestsApi {
         @Body body: StartEditBody,
     ): StartRequestResponseDto
 
-    /** Responde 202 com o pedido inteiro; 404 quando o Hermes está desligado nesta API. */
-    @POST("api/requests/hermes")
-    suspend fun startHermes(
-        @Body body: StartHermesBody,
-    ): RequestDto
-
-    /** O corpo do Hermes mais a escolha do modelo (ADR 0019); 404 sem nenhum provedor com chave, 400 com provedor sem chave. */
+    /** O texto e a escolha do modelo (ADR 0019); responde 202 com o pedido inteiro; 404 sem nenhum provedor com chave, 400 com provedor sem chave. */
     @POST("api/requests/model")
     suspend fun startModel(
         @Body body: StartModelBody,

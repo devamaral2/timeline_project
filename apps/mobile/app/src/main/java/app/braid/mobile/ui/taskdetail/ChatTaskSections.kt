@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,9 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.R
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
@@ -195,11 +191,10 @@ internal fun ChatInfoSection(
     }
 }
 
-/** Um modelo: o Hermes, quando foi ele, a marca do provedor, com o nome dele para o leitor de tela, e o nome do modelo. */
+/** Um modelo: a marca do provedor, com o nome dele para o leitor de tela, e o nome do modelo. */
 @Composable
 private fun UsedModel(used: ConversationModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (used.hermes) HermesAgentMark()
         ProviderIcon(
             used.provider,
             Modifier.semantics {
@@ -209,19 +204,6 @@ private fun UsedModel(used: ConversationModel) {
         )
         ModelValue(used.provider, used.model)
     }
-}
-
-/**
- * O símbolo do Hermes Agent: o ícone do aplicativo dele (MIT, © 2025 Nous Research), a mesma imagem do web
- * (`hermes-agent-mark.tsx`). A marca é dos seus donos; aqui só diz que o Hermes fez o turno.
- */
-@Composable
-private fun HermesAgentMark() {
-    Image(
-        painterResource(R.drawable.hermes_agent),
-        contentDescription = "Hermes",
-        modifier = Modifier.size(17.dp).clip(RoundedCornerShape(3.dp)),
-    )
 }
 
 /** A marca do provedor e o nome dele. */

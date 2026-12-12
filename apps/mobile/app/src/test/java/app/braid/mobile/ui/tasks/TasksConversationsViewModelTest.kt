@@ -31,7 +31,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -131,16 +130,15 @@ class TasksConversationsViewModelTest {
         }
 
     @Test
-    fun `a legacy chat card and its request are one row, the request's, and a chat card the list does not confirm stays`() =
+    fun `a legacy chat card and its request are one row, the request's, and a chat card the list does not confirm is dropped`() =
         runTest {
             val state = newViewModel().settled()
 
             assertEquals(1, state.cards.orEmpty().count { it.id == "conv-both" })
             assertEquals("Conversa nas duas fontes", state.card("conv-both").name)
             assertEquals(TaskSituation.Bookmarked, state.card("conv-both").situation)
-            // O cartão que nenhum pedido da lista confirma (fora dos 50 mais novos) segue na lista: a conversa não some.
-            assertNotNull(state.cards.orEmpty().firstOrNull { it.id == "chat-card-only" })
-            assertEquals(TaskDrawerKey.Now, state.drawerOfRow("chat-card-only"))
+            // O cartão que nenhum pedido da lista confirma (fora dos 50 mais novos) sai: a lista não tem tarefa de agente (S29a).
+            assertNull(state.cards.orEmpty().firstOrNull { it.id == "chat-card-only" })
         }
 
     @Test
@@ -173,17 +171,46 @@ class TasksConversationsViewModelTest {
             val state = newViewModel().settled()
 
             assertFalse(state.failed)
-            assertEquals(listOf("conv-both", "chat-card-only", "human-1"), state.cards.orEmpty().map { it.id })
+            assertEquals(listOf("human-1"), state.cards.orEmpty().map { it.id })
         }
 
     @Test
-    fun `the person's own tasks do not read conversations`() =
+    fun `the person's own tasks do not read conversations, and the agents mode reads no tracked list`() =
         runTest {
             viewModes.repository.select(ViewMode.Human)
             val state = newViewModel().state.first { it.cards != null && it.viewMode == ViewMode.Human }
 
             assertTrue(state.cards.orEmpty().none { it.id == "conv-review" || it.id == "conv-local" })
             assertTrue(backend.requestsTo("GET", requestsPath).isEmpty())
+            assertEquals(
+                "human",
+                backend
+                    .requestsTo("GET", trackedPath)
+                    .last()
+                    .requestUrl!!
+                    .queryParameter("actor"),
+            )
+        }
+
+    @Test
+    fun `the agents mode lists only conversations, from the requests list, and never asks for the tracked list`() =
+        runTest {
+            viewModes.repository.select(ViewMode.Agent)
+            val state = newViewModel().state.first { it.cards != null && it.viewMode == ViewMode.Agent }
+
+            assertTrue(state.cards.orEmpty().all { it.kind == TaskKind.Chat && it.actor == TaskActor.Agent })
+            assertTrue(state.cards.orEmpty().any { it.id == "conv-review" })
+            assertTrue(backend.requestsTo("GET", trackedPath).isEmpty())
+        }
+
+    @Test
+    fun `a first read of the requests list that fails in the agents mode is an error of the screen`() =
+        runTest {
+            backend.route("GET", requestsPath, status(500))
+            viewModes.repository.select(ViewMode.Agent)
+            val state = newViewModel().state.first { it.failed && it.viewMode == ViewMode.Agent }
+
+            assertTrue(state.failed)
         }
 
     @Test

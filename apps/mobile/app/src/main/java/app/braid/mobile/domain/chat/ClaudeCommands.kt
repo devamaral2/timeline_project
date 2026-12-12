@@ -23,7 +23,7 @@ data class ClaudeCommand(
  * Claude Code com um deles nunca aparece, porque a mensagem não chegaria a ele (`APP_SLUGS` do web).
  */
 private val APP_SLUGS =
-    setOf("hermes", "modelo", "model", "claude", "openai", "openrouter", "app", "assistente", "sair") + ChatCommand.entries.map { it.slug }
+    setOf("modelo", "model", "claude", "openai", "openrouter", "app", "assistente", "sair") + ChatCommand.entries.map { it.slug }
 
 /** O `\s` do JS (o Unicode inteiro), que o `\s` da JVM não cobre. */
 private const val JS_SPACE = "[\\s\\p{Z}\\uFEFF]"

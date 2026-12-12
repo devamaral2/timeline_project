@@ -341,9 +341,9 @@ fun AppNavHost(
                         // Excluída, as execuções vão junto: voltar poderia cair numa delas.
                         onScheduledDeleted = { navController.openTab(MainTab.Tasks) },
                         // A prévia da conversa abre o chat com ela carregada, como o web; "Ver conversa" volta a este resumo.
-                        onOpenChat = { conversationId, hermes ->
+                        onOpenChat = { conversationId ->
                             menuOpen = false
-                            chat.openConversation(conversationId, hermes)
+                            chat.openConversation(conversationId)
                             chat.open()
                         },
                     )
@@ -352,9 +352,9 @@ fun AppNavHost(
                     ChatTaskPage(
                         onBack = { navController.popBackStack() },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        onOpenChat = { conversationId, hermes ->
+                        onOpenChat = { conversationId ->
                             menuOpen = false
-                            chat.openConversation(conversationId, hermes)
+                            chat.openConversation(conversationId)
                             chat.open()
                         },
                     )

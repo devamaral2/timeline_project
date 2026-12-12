@@ -116,32 +116,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "chat-hermes",
-      "actor": "agent",
-      "kind": "chat",
-      "status": "completed",
-      "priority": "medium",
-      "name": "Ideias para o fim de semana",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:40:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "hermes": true
-    },
-    {
       "id": "chat-local",
       "actor": "agent",
       "kind": "chat",

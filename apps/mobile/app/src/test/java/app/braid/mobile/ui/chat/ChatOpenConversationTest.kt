@@ -105,7 +105,7 @@ class ChatOpenConversationTest {
                 is ChatMessage.User -> "user:${it.text}"
                 is ChatMessage.Assistant -> "assistant:${it.text}"
                 is ChatMessage.Process -> "process:${it.request?.message}"
-                is ChatMessage.HermesSteps -> "steps"
+                is ChatMessage.AgentSteps -> "steps"
                 is ChatMessage.Error -> "error"
             }
         }
@@ -190,7 +190,7 @@ class ChatOpenConversationTest {
             assertNull(open.agentMode)
             assertEquals(conversationId, open.conversation?.id)
             assertEquals(4, open.messages.size)
-            // A rota vem do pedido: a linha da faixa não consulta a tarefa (que depois do corte nem existe) para saber do Hermes.
+            // A rota vem do pedido: a linha da faixa não consulta a tarefa (que depois do corte nem existe).
             assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.startsWith("/api/tasks") == true })
         }
 
@@ -210,43 +210,32 @@ class ChatOpenConversationTest {
         }
 
     @Test
-    fun `a conversation with Hermes opens in his mode and the next message goes to Hermes, in the same conversation`() =
+    fun `a conversation of the old hermes route opens as the default assistant and the next message continues it`() =
         runTest {
-            serve("chat-open-hermes")
-            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
+            serve("chat-open-legacy-hermes")
+            backend.route("POST", requestsPath, fixture("chat-open-accepted", 202))
             val chat = newViewModel()
 
-            chat.openConversation(chatId, hermes = true)
+            chat.openConversation(chatId)
             val open = chat.until { it.conversation != null }
 
-            assertEquals(ChatAgent.Hermes, open.agentMode)
-            assertEquals("Hermes", open.responderName)
+            assertNull(open.agentMode)
+            assertEquals("Assistente", open.responderName)
+            assertEquals(listOf(RequestRoute.Steps, RequestRoute.Steps), open.turns.map { it.route })
             assertEquals(
                 listOf(
                     "user:monte meus treinos da semana",
-                    "assistant:Criei os três treinos.",
+                    "process:Criei os três treinos.",
                     "user:passe o de quinta para sexta",
-                    "assistant:Pronto: foi para sexta.",
+                    "process:Pronto: foi para sexta.",
                 ),
                 open.shape(),
             )
             assertTrue(chat.send("obrigado"))
             chat.until { it.pending?.requestId != null }
-            val body = bodyOf(backend.requestsTo("POST", "$requestsPath/hermes").single())
+            val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
             assertEquals(chatId, body.getValue("sessionId").jsonPrimitive.content)
-        }
-
-    @Test
-    fun `a conversation the card says is not Hermes opens in the assistant mode even if the turn route is the Hermes fallback`() =
-        runTest {
-            serve("chat-open-hermes")
-            val chat = newViewModel()
-
-            chat.openConversation(chatId, hermes = false)
-            val open = chat.until { it.conversation != null }
-
-            assertNull(open.agentMode)
-            assertEquals("Assistente", open.responderName)
+            assertEquals(0, backend.requestsTo("POST", "$requestsPath/hermes").size)
         }
 
     @Test
@@ -438,30 +427,17 @@ class ChatOpenConversationTest {
         }
 
     @Test
-    fun `a strip row opens the conversation in the chat, with the Hermes rule from the card of the task`() =
+    fun `a strip row opens a conversation of the old hermes route by its first turn, without reading any task`() =
         runTest {
-            serve("chat-open-hermes")
-            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat-hermes"))
+            serve("chat-open-legacy-hermes")
             val chat = newViewModel()
 
             chat.openOther(chatId)
             val open = chat.until { it.conversation != null }
 
-            assertEquals(ChatAgent.Hermes, open.agentMode)
+            assertNull(open.agentMode)
             assertEquals(chatId, open.conversation?.id)
             assertEquals(4, open.messages.size)
-        }
-
-    @Test
-    fun `a strip row opens a Hermes conversation by the route of its first turn, without reading any task`() =
-        runTest {
-            serve("chat-open-hermes")
-            val chat = newViewModel()
-
-            chat.openOther(chatId)
-            val open = chat.until { it.conversation != null }
-
-            assertEquals(ChatAgent.Hermes, open.agentMode)
             assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.startsWith("/api/tasks") == true })
         }
 

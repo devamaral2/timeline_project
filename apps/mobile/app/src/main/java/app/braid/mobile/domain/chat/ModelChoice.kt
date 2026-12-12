@@ -89,14 +89,13 @@ fun modelFooter(
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode
 
-/** O que o chat diz enquanto espera a resposta do agente: "Falando com o Hermes", "Falando com Sonnet 5.5". */
+/** O que o chat diz enquanto espera a resposta do agente: "Falando com Sonnet 5.5". */
 fun pendingLabelOf(
     agent: ChatAgent,
     selection: ModelSelection?,
     options: ModelOptions?,
 ): String =
     when (agent) {
-        ChatAgent.Hermes -> "Falando com o Hermes"
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
         ChatAgent.Local -> "Lendo $LOCAL_ROUTE_NAME"
     }

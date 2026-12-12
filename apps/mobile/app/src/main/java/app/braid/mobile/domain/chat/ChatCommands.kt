@@ -6,8 +6,8 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Os agentes que respondem o chat: o Hermes (ADR 004) e o modelo que a pessoa escolhe (ADR 0019), por modo, e o Claude Code
- * da máquina de origem (ADR 0032), que o chat só lê e nunca é um modo em que se escreve.
+ * Os agentes que respondem o chat: o modelo que a pessoa escolhe (ADR 0019), por modo, e o Claude Code da máquina de origem
+ * (ADR 0032), que o chat só lê e nunca é um modo em que se escreve.
  */
 enum class ChatAgent(
     val code: String,
@@ -15,7 +15,6 @@ enum class ChatAgent(
     /** O nome no topo do chat e no rastro. */
     val title: String,
 ) {
-    Hermes("hermes", RequestRoute.Hermes, "Hermes"),
     Model("model", RequestRoute.Model, "Modelo"),
     Local("local", RequestRoute.Local, LOCAL_ROUTE_NAME),
     ;
@@ -27,15 +26,10 @@ enum class ChatAgent(
 }
 
 /**
- * Comandos de modo do chat. `/hermes` entra no modo do Hermes; `/modelo`, `/claude`, `/openai` e `/openrouter` entram no
- * modo modelo (os três últimos já escolhem o provedor; `/modelo` mantém o salvo). Com uma mensagem depois, já a enviam.
+ * Comandos de modo do chat. `/modelo`, `/claude`, `/openai` e `/openrouter` entram no modo modelo (os três últimos já escolhem o provedor; `/modelo` mantém o salvo). Com uma mensagem depois, já a enviam.
  * `/app` volta ao assistente da agenda.
  */
 sealed interface ChatModeCommand {
-    data class Hermes(
-        val text: String?,
-    ) : ChatModeCommand
-
     data class Model(
         val provider: ModelProvider?,
         val text: String?,
@@ -44,7 +38,7 @@ sealed interface ChatModeCommand {
     data object Leave : ChatModeCommand
 }
 
-private val AGENT_COMMAND = Regex("/(hermes|modelo|claude|openai|openrouter)(?:\\s+([\\s\\S]+))?", RegexOption.IGNORE_CASE)
+private val AGENT_COMMAND = Regex("/(modelo|claude|openai|openrouter)(?:\\s+([\\s\\S]+))?", RegexOption.IGNORE_CASE)
 private val LEAVE_COMMAND = Regex("/(?:app|assistente|sair)", RegexOption.IGNORE_CASE)
 
 /** O provedor que cada comando de modelo já escolhe; `/modelo` não escolhe nenhum e mantém o salvo. */
@@ -57,7 +51,7 @@ private val COMMAND_PROVIDERS =
     )
 
 /**
- * Lê `/hermes`, `/modelo`, `/claude`, `/openai`, `/openrouter` (com ou sem mensagem), `/app`, `/assistente` e `/sair`;
+ * Lê `/modelo`, `/claude`, `/openai`, `/openrouter` (com ou sem mensagem), `/app`, `/assistente` e `/sair`;
  * qualquer outro texto não é comando.
  */
 fun parseChatCommand(text: String): ChatModeCommand? {
@@ -65,7 +59,7 @@ fun parseChatCommand(text: String): ChatModeCommand? {
     AGENT_COMMAND.matchEntire(trimmed)?.let { match ->
         val name = match.groupValues[1].lowercase(Locale.ROOT)
         val rest = match.groupValues[2].trim().ifEmpty { null }
-        return if (name == "hermes") ChatModeCommand.Hermes(rest) else ChatModeCommand.Model(COMMAND_PROVIDERS[name], rest)
+        return ChatModeCommand.Model(COMMAND_PROVIDERS[name], rest)
     }
     if (LEAVE_COMMAND.matches(trimmed)) return ChatModeCommand.Leave
     return null

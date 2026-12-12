@@ -239,6 +239,11 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
     "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
+    /**
+     * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor ainda a devolve com esse codigo, que o app nao conhece. Ela
+     * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
+     */
+    "chat-open-legacy-hermes": openConversation({ route: "hermes", turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,

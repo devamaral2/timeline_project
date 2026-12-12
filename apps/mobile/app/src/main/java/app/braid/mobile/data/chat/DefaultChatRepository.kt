@@ -5,7 +5,6 @@ import app.braid.mobile.data.http.translatingStartFailures
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.requests.ReviewChoiceBody
 import app.braid.mobile.data.requests.ScreenContextDto
-import app.braid.mobile.data.requests.StartHermesBody
 import app.braid.mobile.data.requests.StartModelBody
 import app.braid.mobile.data.requests.StartRequestBody
 import app.braid.mobile.data.requests.toDomain
@@ -14,7 +13,6 @@ import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
-import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
@@ -42,25 +40,6 @@ class DefaultChatRepository
         ): String =
             call { api.start(StartRequestBody(userId, text, sessionId, clientMessageId, AgendaContext, selection?.toDto())).requestId }
                 .also { started.notifyStarted() }
-
-        override suspend fun sendHermes(
-            userId: String,
-            text: String,
-            sessionId: String?,
-            clientMessageId: String,
-        ): AgentRequest =
-            try {
-                call {
-                    api
-                        .startHermes(
-                            StartHermesBody(userId, text, sessionId, clientMessageId),
-                        ).toDomain()
-                }.also { started.notifyStarted() }
-            } catch (failure: ChatRequestException) {
-                // Desligado, a API responde 404 antes de ler o corpo.
-                if ((failure.cause as? HttpException)?.code() == HTTP_NOT_FOUND) throw HermesOffException(failure.cause)
-                throw failure
-            }
 
         override suspend fun sendModel(
             userId: String,

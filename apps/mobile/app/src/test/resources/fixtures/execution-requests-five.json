@@ -1,0 +1,97 @@
+[
+  {
+    "id": "five-1",
+    "kind": "chat",
+    "route": "steps",
+    "status": "running",
+    "title": "Treinos da semana",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:58:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "five-2",
+    "kind": "chat",
+    "route": "steps",
+    "status": "starting",
+    "title": "Resumir os e-mails da semana",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:50:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "five-3",
+    "kind": "chat",
+    "route": "steps",
+    "status": "queued",
+    "title": "Montar relatório",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:40:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "five-4",
+    "kind": "chat",
+    "route": "steps",
+    "status": "preparing",
+    "title": "Buscar passagens",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:30:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "five-5",
+    "kind": "chat",
+    "route": "steps",
+    "status": "running",
+    "title": "Planejar a viagem",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:10:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  }
+]

@@ -94,7 +94,7 @@ const situationCards = [
 
 /** A lista depois que o servidor trocou o status de uma tarefa: a releitura que o sucesso e o conflito trazem. */
 function reread(changes: Record<string, Record<string, unknown>>) {
-  return cards.map((item) => (changes[item.id] ? card({ ...item, ...changes[item.id] }) : item));
+  return cards.filter((item) => item.actor === "human").map((item) => (changes[item.id] ? card({ ...item, ...changes[item.id] }) : item));
 }
 
 const rules = [
@@ -190,20 +190,17 @@ const trackedWithChats = [
 export function taskListFixtures(): Record<string, unknown> {
   const rows = oneRowPerSeries(cards);
   return {
-    "task-list-all": cards,
+    /** O que `GET /api/tasks/tracked?actor=human` devolve (S29a): a lista de Tarefas só pede as tarefas de pessoa. */
+    "task-list-all": cards.filter((item) => item.actor === "human"),
     /** A resposta do servidor à busca por "contrato" (`q`): só a tarefa que casa. */
     "task-list-contrato": cards.filter((item) => item.id === "task-2"),
     "task-list-empty": [],
     "task-list-requests-conversations": requestsWithConversations,
+    /** A lista de pedidos depois que a conversa em andamento terminou. */
+    "task-list-requests-finished": requestsWithConversations.map((item) =>
+      item.id === "conv-running" ? conversation({ ...item, status: "completed", situation: "to_review" }) : item,
+    ),
     "task-list-tracked-with-chats": trackedWithChats,
-    "task-list-human": cards.filter((item) => item.actor === "human"),
-    "task-list-agents": cards.filter((item) => item.actor === "agent"),
-    /** A lista depois que os três pedidos abertos do agente terminaram. */
-    "task-list-agents-finished": reread({
-      "task-3": { status: "completed" },
-      "task-4": { status: "completed" },
-      "task-5": { status: "completed" },
-    }),
     /** Depois de "Reunião de planejamento" passar a "doing" (revisão 4) e a "done" (revisão 4), pelo próprio servidor. */
     "task-list-after-doing": reread({ "task-1": { status: "doing", revision: 4 } }),
     "task-list-after-done": reread({ "task-1": { status: "done", revision: 4 } }),
@@ -215,15 +212,14 @@ export function taskListFixtures(): Record<string, unknown> {
     /** A resposta do `PUT /api/tasks/:taskId/situation`: o cartão com a situação nova. */
     "task-situation-reviewed": card({ ...situationCards[1], situation: "reviewed" }),
     "task-situation-bookmarked": card({ ...situationCards[1], situation: "bookmarked" }),
-    "task-list-subtasks": subtaskCards,
+    /** O que `tracked?actor=human` devolve da hierarquia: sem a subtarefa de agente (S29a). */
+    "task-list-subtasks": subtaskCards.filter((item) => item.actor === "human"),
     /** A lista depois de "Comprar passagens" (revisão 3) passar a "done" (revisão 4), pelo próprio servidor. */
-    "task-list-subtasks-after-done": subtaskCards.map((item) => (item.id === "sub-2" ? card({ ...item, status: "done", revision: 4 }) : item)),
+    "task-list-subtasks-after-done": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "done", revision: 4 }) : item)),
     /** A releitura de um conflito: outra pessoa já tinha cancelado "Comprar passagens" (revisão 9). */
-    "task-list-subtasks-after-conflict": subtaskCards.map((item) => (item.id === "sub-2" ? card({ ...item, status: "cancel", revision: 9 }) : item)),
+    "task-list-subtasks-after-conflict": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "cancel", revision: 9 }) : item)),
     /** Sem a principal (por filtro de tag ou prioridade, ou por não ter status): as subtarefas voltam a ser linhas. */
-    "task-list-subtasks-no-parent": subtaskCards.filter((item) => item.id !== "trip"),
-    /** O filtro de executor "Agentes": só a subtarefa de agente chega, sem a principal de pessoa. */
-    "task-list-subtasks-agents": subtaskCards.filter((item) => item.actor === "agent"),
+    "task-list-subtasks-no-parent": subtaskCards.filter((item) => item.id !== "trip" && item.actor === "human"),
     /** Conteúdo guardado na lista: o vídeo à espera do serviço local fica na gaveta de execução (fora da lista) e a página guardada, sem situação, em Finalizadas. */
     "task-list-saved-content": {
       now: NOW,

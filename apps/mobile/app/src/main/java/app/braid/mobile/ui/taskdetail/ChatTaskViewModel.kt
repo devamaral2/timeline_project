@@ -57,9 +57,6 @@ sealed interface ChatTaskUiState {
 
         /** A conversa com o Claude Code da máquina de origem (ADR 0032): o app só a lê. */
         val local: Boolean get() = request.route == RequestRoute.Local
-
-        /** A conversa do Hermes: o chat que "Continuar de onde parou" abre desenha o robô. */
-        val hermes: Boolean get() = request.route == RequestRoute.Hermes
     }
 }
 

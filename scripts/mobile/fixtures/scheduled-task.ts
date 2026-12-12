@@ -348,8 +348,6 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
       code: SCHEDULED_LIMIT_CODE,
     },
     "scheduled-pending-conflict": { error: "Este envio ainda está em andamento." },
-    "task-list-scheduled-waiting": [card({ id: "task-cron", name: "Resumo da manhã", status: "queued", schedule: base })],
-    "task-list-scheduled-running": [card({ id: "task-cron", name: "Resumo da manhã", status: "running", schedule: base })],
     "scheduled-run-started": { runId: "run-open" },
     "request-scheduled-run": runRequest({
       message: answer,

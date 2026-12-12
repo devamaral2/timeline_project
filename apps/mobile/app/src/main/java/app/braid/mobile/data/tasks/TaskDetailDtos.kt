@@ -48,8 +48,6 @@ data class TaskDetailDto(
     val artifacts: List<TaskArtifactDto> = emptyList(),
     /** O provedor, o modelo e o esforço do pedido; o detalhe da tarefa `chat` mostra o provedor. */
     val model: ModelSelectionDto? = null,
-    /** `hermes: true` do contrato: a conversa com o Hermes; o detalhe desenha o robô ao lado da marca. */
-    val hermes: Boolean = false,
     /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
@@ -96,7 +94,6 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 project = project.toDomain(),
                 situation = TaskSituation.fromCode(situation),
                 model = model?.toDomain(),
-                hermes = hermes,
                 local = local,
                 schedule = schedule?.toDomain(),
             ),

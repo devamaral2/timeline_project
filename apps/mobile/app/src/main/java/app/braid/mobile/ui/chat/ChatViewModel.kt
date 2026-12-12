@@ -252,18 +252,14 @@ class ChatViewModel
 
         /**
          * Abre no chat uma conversa que já existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): lê os turnos e
-         * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela. [hermes] diz
-         * se a conversa é do Hermes (o cartão da tarefa sabe; a rota do turno não distingue o fallback do assistente da agenda).
+         * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela.
          * Sem a conversa, o chat avisa e fica como estava.
          */
-        fun openConversation(
-            id: String,
-            hermes: Boolean? = null,
-        ) = conversations.openConversation(id, hermes)
+        fun openConversation(id: String) = conversations.openConversation(id)
 
         /**
          * Tocar numa linha da faixa "Em andamento": abre a conversa no chat, o mesmo caminho do "Continuar de onde parou" do
-         * detalhe, com a regra do modo Hermes pelo campo `hermes` do cartão da tarefa. Sem o cartão, vale a rota do primeiro turno.
+         * detalhe; vale a rota do primeiro turno.
          */
         fun openOther(id: String) = conversations.openOther(id)
 

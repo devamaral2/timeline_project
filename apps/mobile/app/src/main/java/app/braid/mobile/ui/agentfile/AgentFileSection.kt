@@ -410,9 +410,9 @@ private fun EditSection(
     bar: EditBar,
     actions: AgentFileActions,
 ) {
-    if (bar.hermesOff) {
+    if (bar.notFound) {
         Text(
-            HERMES_OFF_TEXT,
+            NOT_FOUND_TEXT,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
@@ -425,7 +425,7 @@ private fun EditSection(
             AiEditBarModel(
                 draft = bar.draft,
                 placeholder = "Peça uma mudança neste arquivo",
-                fieldLabel = "Pedir ao Hermes uma edição neste arquivo",
+                fieldLabel = "Pedir ao agente uma edição neste arquivo",
                 statusText = bar.statusText,
                 context = AiEditContext(BraidIcons.fileText, "Pedido de edição", path.substringAfterLast('/')),
                 locked = bar.busy,

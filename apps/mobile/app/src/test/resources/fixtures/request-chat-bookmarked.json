@@ -24,7 +24,7 @@
   "turns": [
     {
       "id": "m1",
-      "route": "hermes",
+      "route": "model",
       "status": "completed",
       "text": "monte meus treinos da semana",
       "createdAt": "2026-09-14T14:48:00.000Z",

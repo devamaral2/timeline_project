@@ -1,102 +1,26 @@
 {
   "peek": 3,
-  "cases": {
-    "mixed": {
-      "input": "execution-list-mixed",
-      "runs": [
-        "run-newest",
-        "run-preparing",
-        "run-mid",
-        "run-old",
-        "run-nostart"
-      ]
-    },
-    "finished": {
-      "input": "execution-list-finished",
-      "runs": [
-        "run-preparing",
-        "run-mid",
-        "run-old",
-        "run-nostart"
-      ]
-    },
-    "single": {
-      "input": "execution-list-single",
-      "runs": [
-        "run-only"
-      ]
-    },
-    "empty": {
-      "input": "execution-list-empty",
-      "runs": []
-    },
-    "saved": {
-      "input": "execution-list-saved",
-      "runs": [
-        "page-running",
-        "video-waiting"
-      ]
-    },
-    "chat": {
-      "input": "execution-list-chat",
-      "runs": [
-        "run-mixed"
-      ]
-    },
-    "deploy": {
-      "input": "execution-list-deploy",
-      "runs": [
-        "deploy-running"
-      ]
-    }
-  },
   "conversations": {
-    "cards": "execution-list-with-conversations",
     "requests": "execution-requests-mixed",
     "runs": [
       {
         "id": "conv-new",
-        "name": "Treinos da semana",
-        "target": "conversation"
+        "name": "Treinos da semana"
       },
       {
         "id": "chat-dup",
-        "name": "Conversa nas duas fontes",
-        "target": "conversation"
-      },
-      {
-        "id": "run-task",
-        "name": "Resumir a semana",
-        "target": "task"
+        "name": "Conversa nas duas fontes"
       },
       {
         "id": "conv-local",
-        "name": "No Claude Code",
-        "target": "conversation"
+        "name": "No Claude Code"
       },
       {
         "id": "conv-queued",
-        "name": "E-mails da manhã",
-        "target": "conversation"
-      },
-      {
-        "id": "deploy-1",
-        "name": "Deploy braid",
-        "target": "task"
+        "name": "E-mails da manhã"
       }
     ],
-    "withoutRequests": [
-      {
-        "id": "run-task",
-        "name": "Resumir a semana",
-        "target": "task"
-      },
-      {
-        "id": "deploy-1",
-        "name": "Deploy braid",
-        "target": "task"
-      }
-    ]
+    "empty": []
   },
   "shown": [
     {

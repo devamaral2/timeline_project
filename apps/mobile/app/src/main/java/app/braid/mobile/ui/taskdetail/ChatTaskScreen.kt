@@ -33,7 +33,7 @@ import app.braid.mobile.domain.task.isOpenAgentStatus
 @Composable
 fun ChatTaskPage(
     onBack: () -> Unit,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
+    onOpenChat: (conversationId: String) -> Unit,
     onOpenProject: (String) -> Unit,
     viewModel: ChatTaskViewModel = hiltViewModel(),
 ) {
@@ -60,7 +60,7 @@ fun ChatTaskScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
+    onOpenChat: (conversationId: String) -> Unit,
     onOpenProject: (String) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
@@ -102,7 +102,7 @@ fun ChatTaskScreen(
 @Composable
 private fun ConversationBody(
     content: ChatTaskUiState.Content,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
+    onOpenChat: (conversationId: String) -> Unit,
     onOpenProject: (String) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
@@ -110,7 +110,7 @@ private fun ConversationBody(
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Message(it, alert = true) }
     Header(TaskKind.Chat, request.title, request, null, content.situationError, onSituationPick)
-    ChatConversationSection(request, content.now, local = content.local) { onOpenChat(request.id, content.hermes) }
+    ChatConversationSection(request, content.now, local = content.local) { onOpenChat(request.id) }
     ChatInfoSection(request, onOpenProject)
     TaskRecordSection(request.createdAt, request.updatedAt, content.now, changing = isOpenAgentStatus(request.status))
 }

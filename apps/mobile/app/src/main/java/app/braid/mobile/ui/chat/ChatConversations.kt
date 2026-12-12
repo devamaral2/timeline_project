@@ -46,15 +46,11 @@ internal class ChatConversations(
     /**
      * Abre no chat uma conversa que já existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): lê os turnos e
      * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela. Um turno em
-     * andamento é acompanhado como um recém-enviado. A conversa que estava na tela, se rodava, segue por trás. [hermes] diz
-     * se a conversa é do Hermes quando quem chama sabe (o resumo da conversa sabe; a rota do turno não distingue o fallback do
-     * assistente da agenda); sem isso vale a rota do primeiro turno.
+     * andamento é acompanhado como um recém-enviado. A conversa que estava na tela, se rodava, segue por trás.
+     * A rota do primeiro turno decide o modo (a conversa antiga de rota `hermes` abre como a do assistente, sem modo).
      * Sem a conversa, o chat avisa e fica como estava.
      */
-    fun openConversation(
-        id: String,
-        hermes: Boolean? = null,
-    ) {
+    fun openConversation(id: String) {
         if (userId == null) return
         // Já está na tela: não há o que carregar.
         if (sessionId == id) return
@@ -97,7 +93,7 @@ internal class ChatConversations(
             background -= id
             mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
             sessionId = id
-            showConversation(id, view, hermes)
+            showConversation(id, view)
         }
     }
 
@@ -105,7 +101,6 @@ internal class ChatConversations(
     fun showConversation(
         id: String,
         view: AgentRequest,
-        hermes: Boolean?,
     ) {
         val turns = view.conversationTurns()
         val mode = turns.firstOrNull()?.let { ChatAgent.of(it.route) }
@@ -132,12 +127,7 @@ internal class ChatConversations(
         val tail = turns.lastOrNull()?.takeIf { isOpenAgentStatus(it.status) }
         // O chat local só se lê: a rota do primeiro turno é a da conversa inteira, e não é um modo em que se escreve.
         val local = mode == ChatAgent.Local
-        val shownMode =
-            when {
-                mode == ChatAgent.Hermes && hermes == false -> null
-                local -> null
-                else -> mode
-            }
+        val shownMode = if (local) null else mode
         fixed = FixedConversation(id, shownMode, view.model)
         store.commit {
             it.copy(

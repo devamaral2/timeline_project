@@ -5,8 +5,10 @@ import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.executor.ViewMode
+import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawerKey
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.toNowLabel
 import app.braid.mobile.domain.time.AppClock
@@ -53,6 +55,7 @@ class TasksViewModelTest {
     private val patches = pipeline.getValue("patches").jsonObject
     private val now = Instant.parse(pipeline.getValue("now").jsonPrimitive.content)
     private val listPath = "/api/tasks/tracked"
+    private val requestsPath = "/api/requests"
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -126,15 +129,15 @@ class TasksViewModelTest {
             val state = viewModel.settled()
 
             val query = lastRead()
-            assertEquals(setOf<String>(), query.queryParameterNames)
+            assertEquals(setOf("actor"), query.queryParameterNames)
+            assertEquals("human", query.queryParameter("actor"))
             assertEquals(
-                // Pessoa antes de agente em cada gaveta; o trabalho em andamento (task-3, task-4) não está na lista.
+                // Só as tarefas de pessoa: a lista pede `actor=human` e as de agente não chegam (S29a).
                 mapOf(
-                    TaskDrawerKey.Now to listOf("task-1", "task-2", "series-a-2", "series-a-4", "task-5"),
+                    TaskDrawerKey.Now to listOf("task-1", "task-2", "series-a-2", "series-a-4"),
                     TaskDrawerKey.Continuous to listOf("task-13"),
                     TaskDrawerKey.Later to listOf("task-6", "task-7", "series-c-2"),
-                    // task-10 é uma tarefa agendada que falhou: acabou, vai para Finalizadas.
-                    TaskDrawerKey.Ended to listOf("task-8", "task-12", "series-b-2", "task-9", "task-10", "task-11"),
+                    TaskDrawerKey.Ended to listOf("task-8", "task-12", "series-b-2"),
                 ),
                 drawerIds(state),
             )
@@ -151,9 +154,9 @@ class TasksViewModelTest {
 
             assertEquals(1, state.drawers.flatMap { it.cards }.count { it.name == "Meditar" })
             assertEquals(1, state.drawers.flatMap { it.cards }.count { it.name == "Academia" })
-            // Para agora: duas tarefas da pessoa, as duas ocorrências de "Meditar" que ficam e a pergunta do agente.
-            assertEquals(5, state.toNowCount)
-            assertEquals("5 tarefas para agora", toNowLabel(state.toNowCount))
+            // Para agora: duas tarefas da pessoa e as duas ocorrências de "Meditar" que ficam.
+            assertEquals(4, state.toNowCount)
+            assertEquals("4 tarefas para agora", toNowLabel(state.toNowCount))
         }
 
     @Test
@@ -184,40 +187,33 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `no task in progress is in the list, and only agent work leaves the empty state quiet`() =
+    fun `every executor reads only the person's tasks, and the agents mode reads no tracked list at all`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
-            val state = newViewModel().settled()
-
-            assertTrue(state.cards.orEmpty().any { it.id == "task-3" })
-            assertTrue(state.drawers.flatMap { it.cards }.none { it.id == "task-3" || it.id == "task-4" })
-            assertFalse(state.tree.roots.any { it.id == "task-3" || it.id == "task-4" })
-            assertTrue(state.onlyAgentWork)
-        }
-
-    @Test
-    fun `the executor choice goes as the actor filter and a change re-reads the list`() =
-        runTest {
-            backend.route("GET", listPath) { request ->
-                when (request.requestUrl!!.queryParameter("actor")) {
-                    "agent" -> fixture("task-list-agents")
-                    "human" -> fixture("task-list-human")
-                    else -> fixture("task-list-all")
-                }
-            }
+            backend.route("GET", requestsPath, fixture("task-list-requests-conversations"))
             val viewModel = newViewModel()
             viewModel.settled()
-            assertNull(lastRead().queryParameter("actor"))
+            assertEquals("human", lastRead().queryParameter("actor"))
+            assertEquals(1, backend.requestsTo("GET", requestsPath).size)
+
+            viewModes.repository.select(ViewMode.Human)
+            val human =
+                viewModel.state.first { it.viewMode == ViewMode.Human && it.cards?.none { card -> card.kind == TaskKind.Chat } == true }
+            assertTrue(human.cards.orEmpty().none { it.kind == TaskKind.Chat })
+            assertEquals("human", lastRead().queryParameter("actor"))
+            assertEquals(1, backend.requestsTo("GET", requestsPath).size)
 
             viewModes.repository.select(ViewMode.Agent)
             val agents =
                 viewModel.state.first {
                     it.viewMode == ViewMode.Agent &&
-                        it.cards?.all { card -> card.actor.code == "agent" } == true
+                        it.cards?.all { card -> card.kind == TaskKind.Chat } == true
                 }
-
-            assertEquals("agent", lastRead().queryParameter("actor"))
+            // O modo Agentes lê só a lista de pedidos: nenhuma tarefa por trás (nem `tracked`).
+            assertEquals(2, reads())
+            assertEquals(2, backend.requestsTo("GET", requestsPath).size)
             assertTrue(agents.cards!!.isNotEmpty())
+            assertTrue(agents.cards!!.all { it.actor == TaskActor.Agent })
         }
 
     @Test
@@ -248,7 +244,7 @@ class TasksViewModelTest {
             awaitReads(before + 1)
             val filtered = viewModel.state.first { it.query == "contrato" && it.cards?.size == 1 }
 
-            assertEquals(setOf("q"), lastRead().queryParameterNames)
+            assertEquals(setOf("actor", "q"), lastRead().queryParameterNames)
             assertEquals("contrato", lastRead().queryParameter("q"))
             assertEquals(3, filtered.activeFilters)
             assertEquals(listOf("task-2"), filtered.cards!!.map { it.id })
@@ -325,7 +321,7 @@ class TasksViewModelTest {
     fun `clearing the filters drops chips and search but not the executor`() =
         runTest {
             backend.route("GET", listPath) { request ->
-                if (request.requestUrl!!.queryParameter("actor") == "human") fixture("task-list-human") else fixture("task-list-all")
+                fixture("task-list-all")
             }
             viewModes.repository.select(ViewMode.Human)
             val viewModel = newViewModel()
@@ -390,7 +386,7 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `the glyph of a person task opens the picker, whatever its status, and an agent task does not`() =
+    fun `the glyph of a person task opens the picker, whatever its status`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
@@ -412,8 +408,6 @@ class TasksViewModelTest {
             )
             viewModel.dismissStatusPicker()
 
-            viewModel.openStatusPicker(card(state, "task-3"))
-            assertNull(viewModel.state.value.statusPicker)
             assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-1").isEmpty())
         }
 
@@ -435,7 +429,7 @@ class TasksViewModelTest {
 
             assertEquals(patches.getValue("doing").jsonObject, patchBody("/api/tasks/task-1"))
             assertEquals(4, card(after, "task-1").revision)
-            assertEquals(listOf("task-1", "task-2", "series-a-2", "series-a-4", "task-5"), drawerIds(after).getValue(TaskDrawerKey.Now))
+            assertEquals(listOf("task-1", "task-2", "series-a-2", "series-a-4"), drawerIds(after).getValue(TaskDrawerKey.Now))
             assertNull(after.notice)
         }
 
@@ -522,9 +516,10 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `with an agent task open the list re-reads every 3 seconds in silence, only while visible`() =
+    fun `with a conversation in progress the list re-reads every 3 seconds in silence, only while visible`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("GET", requestsPath, fixture("task-list-requests-conversations"))
             val viewModel = newViewModel()
             viewModel.settled()
             val before = reads()
@@ -543,7 +538,7 @@ class TasksViewModelTest {
             val state = viewModel.state.first { it.cards != null }
 
             assertFalse(state.failed)
-            assertEquals(TaskStatus.Running, card(state, "task-3").status)
+            assertEquals(TaskStatus.Running, card(state, "conv-running").status)
 
             viewModel.setVisible(false)
             val whenLeft = reads()
@@ -553,10 +548,13 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `it stops re-reading when no agent task is left open`() =
+    fun `it stops re-reading when no conversation is left in progress`() =
         runTest {
             var finished = false
-            backend.route("GET", listPath) { if (finished) fixture("task-list-agents-finished") else fixture("task-list-all") }
+            backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("GET", requestsPath) {
+                if (finished) fixture("task-list-requests-finished") else fixture("task-list-requests-conversations")
+            }
             val viewModel = newViewModel()
             viewModel.setVisible(true)
             viewModel.settled()
@@ -564,42 +562,13 @@ class TasksViewModelTest {
 
             advanceTimeBy(3_000)
             runCurrent()
-            val state = viewModel.state.first { card(it, "task-3").status == TaskStatus.Completed }
+            val state = viewModel.state.first { card(it, "conv-running").status == TaskStatus.Completed }
             val readsNow = reads()
             advanceTimeBy(60_000)
             runCurrent()
 
-            assertEquals(TaskStatus.Completed, card(state, "task-3").status)
+            assertEquals(TaskStatus.Completed, card(state, "conv-running").status)
             assertEquals(readsNow, reads())
-        }
-
-    @Test
-    fun `a scheduled task waiting for its time re-reads every 30 seconds, and every 3 while it runs`() =
-        runTest {
-            var running = false
-            backend.route("GET", listPath) {
-                fixture(if (running) "task-list-scheduled-running" else "task-list-scheduled-waiting")
-            }
-            val viewModel = newViewModel()
-            viewModel.setVisible(true)
-            viewModel.settled()
-            val before = reads()
-            running = true
-
-            advanceTimeBy(29_999)
-            runCurrent()
-            // Espera de verdade, sem andar o relógio virtual: uma leitura disparada antes já teria chegado ao servidor.
-            Thread.sleep(200)
-            assertEquals(before, reads())
-            advanceTimeBy(1)
-            runCurrent()
-            viewModel.state.first { card(it, "task-cron").status == TaskStatus.Running }
-            val whenRunning = reads()
-            running = false
-
-            advanceTimeBy(3_000)
-            runCurrent()
-            awaitReads(whenRunning + 1)
         }
 
     @Test
@@ -607,6 +576,7 @@ class TasksViewModelTest {
         runTest {
             var broken = false
             backend.route("GET", listPath) { if (broken) status(503) else fixture("task-list-all") }
+            backend.route("GET", requestsPath, fixture("task-list-requests-conversations"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
             viewModel.settled()
@@ -621,7 +591,7 @@ class TasksViewModelTest {
 
             assertFalse(state.failed)
             assertNull(state.notice)
-            assertEquals(TaskStatus.Running, card(state, "task-3").status)
+            assertEquals(TaskStatus.Running, card(state, "conv-running").status)
         }
 
     @Test
@@ -645,7 +615,7 @@ class TasksViewModelTest {
             gate.open()
             val after = viewModel.state.first { !it.refreshing }
             assertEquals(2, reads())
-            assertEquals(setOf<String>(), lastRead().queryParameterNames)
+            assertEquals(setOf("actor"), lastRead().queryParameterNames)
             assertEquals(before.cards, after.cards)
             assertFalse(after.failed)
             assertNull(after.notice)

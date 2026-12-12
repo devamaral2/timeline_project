@@ -57,7 +57,7 @@ data class RequestDto(
     val entities: List<RequestEntityDto> = emptyList(),
     val errorCode: String? = null,
     val progress: String? = null,
-    /** A resposta do Hermes quando o pedido termina (`done`). */
+    /** A resposta do agente quando o pedido termina (`done`). */
     val message: String? = null,
     val trace: RequestTraceDto? = null,
     /** O provedor, o modelo e o esforço escolhidos para o pedido; ausente quando ele não levou escolha. */
@@ -86,12 +86,11 @@ data class ConversationSkipReviewDto(
     val message: String = "",
 )
 
-/** Quem respondeu um turno (`TurnResponderDto`). */
+/** Quem respondeu um turno (`TurnResponderDto`); o campo `hermes` que o servidor ainda manda não é lido. */
 @Serializable
 data class TurnResponderDto(
     val provider: String,
     val model: String? = null,
-    val hermes: Boolean = false,
 )
 
 /** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
@@ -204,16 +203,7 @@ data class StartEditBody(
     val model: ModelSelectionDto? = null,
 )
 
-/** `POST /api/requests/hermes`. */
-@Serializable
-data class StartHermesBody(
-    val userId: String,
-    val text: String,
-    val sessionId: String? = null,
-    val clientMessageId: String,
-)
-
-/** `POST /api/requests/model`: o corpo do Hermes mais a escolha do modelo. */
+/** `POST /api/requests/model`: o texto, a sessão, o id da mensagem e a escolha do modelo. */
 @Serializable
 data class StartModelBody(
     val userId: String,
@@ -372,7 +362,7 @@ private fun RequestTurnDto.toDomain() =
         errorCode = errorCode,
         progress = progress,
         trace = trace?.toDomain(),
-        answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model, by.hermes) } },
+        answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model) } },
     )
 
 private fun RequestEntityDto.toDomain() =

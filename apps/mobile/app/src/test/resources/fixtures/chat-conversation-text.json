@@ -27,7 +27,7 @@
         "turns": [
           {
             "id": "m1",
-            "route": "hermes",
+            "route": "model",
             "status": "completed",
             "text": "monte meus treinos da semana",
             "createdAt": "2026-09-14T14:48:00.000Z",
@@ -82,7 +82,7 @@
         "turns": [
           {
             "id": "m1",
-            "route": "hermes",
+            "route": "model",
             "status": "completed",
             "text": "monte meus treinos da semana",
             "createdAt": "2026-09-14T14:48:00.000Z",
@@ -138,7 +138,7 @@
         "turns": [
           {
             "id": "m1",
-            "route": "hermes",
+            "route": "model",
             "status": "completed",
             "text": "monte meus treinos da semana",
             "createdAt": "2026-09-14T14:48:00.000Z",
@@ -175,56 +175,9 @@
       "models": [
         {
           "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "hermes": false
+          "model": "claude-sonnet-5-5"
         }
       ]
-    },
-    {
-      "name": "hermes",
-      "request": {
-        "id": "chat-hermes",
-        "kind": "chat",
-        "route": "hermes",
-        "status": "completed",
-        "title": "Ideias para o fim de semana",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "reviewed",
-        "createdAt": "2026-09-14T14:48:00.000Z",
-        "updatedAt": "2026-09-14T14:52:00.000Z",
-        "text": "o que fazer no sábado?",
-        "steps": [],
-        "entities": [],
-        "turnId": "h1",
-        "skipReview": true,
-        "turns": [
-          {
-            "id": "h1",
-            "route": "hermes",
-            "status": "completed",
-            "text": "o que fazer no sábado?",
-            "createdAt": "2026-09-14T14:48:00.000Z",
-            "finishedAt": "2026-09-14T14:49:00.000Z",
-            "steps": [],
-            "entities": [],
-            "message": "Uma trilha curta."
-          }
-        ]
-      },
-      "view": {
-        "turnCount": 1,
-        "firstText": "o que fazer no sábado?",
-        "firstAt": "2026-09-14T14:48:00.000Z",
-        "lastAt": "2026-09-14T14:49:00.000Z"
-      },
-      "models": []
     },
     {
       "name": "bare",
@@ -391,55 +344,11 @@
             "answeredBy": {
               "provider": "openrouter"
             }
-          },
-          {
-            "id": "x6",
-            "route": "steps",
-            "status": "completed",
-            "text": "mensagem",
-            "createdAt": "2026-09-14T15:00:00.000Z",
-            "finishedAt": "2026-09-14T15:04:00.000Z",
-            "steps": [],
-            "entities": [],
-            "answeredBy": {
-              "provider": "openrouter",
-              "model": "deepseek/deepseek-v4.1-flash",
-              "hermes": true
-            }
-          },
-          {
-            "id": "x7",
-            "route": "steps",
-            "status": "completed",
-            "text": "mensagem",
-            "createdAt": "2026-09-14T15:00:00.000Z",
-            "finishedAt": "2026-09-14T15:04:00.000Z",
-            "steps": [],
-            "entities": [],
-            "answeredBy": {
-              "provider": "openrouter",
-              "model": "deepseek/deepseek-v4.1-flash",
-              "hermes": true
-            }
-          },
-          {
-            "id": "x8",
-            "route": "steps",
-            "status": "completed",
-            "text": "mensagem",
-            "createdAt": "2026-09-14T15:00:00.000Z",
-            "finishedAt": "2026-09-14T15:04:00.000Z",
-            "steps": [],
-            "entities": [],
-            "answeredBy": {
-              "provider": "openrouter",
-              "hermes": true
-            }
           }
         ]
       },
       "view": {
-        "turnCount": 9,
+        "turnCount": 6,
         "firstText": "mensagem",
         "firstAt": "2026-09-14T15:00:00.000Z",
         "lastAt": "2026-09-14T15:04:00.000Z"
@@ -447,23 +356,15 @@
       "models": [
         {
           "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "hermes": false
+          "model": "claude-sonnet-5-5"
         },
         {
           "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "hermes": false
+          "model": "deepseek/deepseek-v4.1-flash"
         },
         {
           "provider": "openrouter",
-          "model": "claude-sonnet-5-5",
-          "hermes": false
-        },
-        {
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "hermes": true
+          "model": "claude-sonnet-5-5"
         }
       ]
     }

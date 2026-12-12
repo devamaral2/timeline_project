@@ -6,8 +6,6 @@ import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatModeCommand
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
-import app.braid.mobile.domain.chat.HERMES_ENTER_TEXT
-import app.braid.mobile.domain.chat.HERMES_OFF_TEXT
 import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.isClaudeCode
@@ -17,7 +15,6 @@ import app.braid.mobile.domain.chat.providerOf
 import app.braid.mobile.domain.chat.providerOffText
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.EntityKind
-import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -40,8 +37,8 @@ internal class ChosenSelection(
 )
 
 /**
- * Enviar uma mensagem: o comando (`/hermes`, `/app`, `/modelo`...) ou o link de vídeo que ela é, ou o pedido que ela abre na
- * API (rota por passos, Hermes ou modelo), e "Tentar de novo" para a que falhou.
+ * Enviar uma mensagem: o comando (`/app`, `/modelo`...) ou o link de vídeo que ela é, ou o pedido que ela abre na
+ * API (rota por passos ou modelo), e "Tentar de novo" para a que falhou.
  */
 internal class ChatSender(
     private val store: ChatStore,
@@ -73,7 +70,7 @@ internal class ChatSender(
         val command = parseChatCommand(trimmed)
         val notice = { text: String -> ChatMessage.Assistant("$id-notice", text) }
 
-        // `/hermes` sozinho só liga o modo; `/app` o desliga. Nenhum dos dois vai ao servidor.
+        // `/app` desliga o modo e não vai ao servidor.
         if (command is ChatModeCommand.Leave && mutableState.value.agentMode != null) {
             store.commit {
                 it.copy(
@@ -84,17 +81,6 @@ internal class ChatSender(
             }
             return true
         }
-        if (command is ChatModeCommand.Hermes && command.text == null) {
-            store.commit {
-                it.copy(
-                    agentMode = ChatAgent.Hermes,
-                    messages =
-                        it.messages + ChatMessage.User(id, trimmed) + notice(HERMES_ENTER_TEXT),
-                )
-            }
-            return true
-        }
-        if (command is ChatModeCommand.Hermes) store.commit { it.copy(agentMode = ChatAgent.Hermes) }
 
         val agent = mutableState.value.agentMode
         // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
@@ -107,7 +93,6 @@ internal class ChatSender(
             when {
                 videoLink != null -> runTranscription(id, videoLink)
                 command is ChatModeCommand.Model -> enterModelMode(id, command.provider, command.text)
-                command is ChatModeCommand.Hermes -> runAgent(ChatAgent.Hermes, id, command.text ?: trimmed)
                 agent != null -> runAgent(agent, id, trimmed)
                 else -> sendOutsideMode(id, trimmed, sentEpoch)
             }
@@ -182,7 +167,7 @@ internal class ChatSender(
                 follower.watchInBackground(requestId, text)
                 return@launch
             }
-            // Uma sessão que não era conversa (um pedido do Hermes ou do modelo, só de leitura) passa a ser esta.
+            // Uma sessão que não era conversa (um pedido do modelo, só de leitura) passa a ser esta.
             sessionId = requestId
             store.rememberConversation(requestId, null, selection)
             val processId = "$id-process"
@@ -232,9 +217,9 @@ internal class ChatSender(
     }
 
     /**
-     * A mensagem a um agente de modo: vira um pedido na rota dele, com o id da mensagem (reenviar não abre outro) e a
-     * sessão; no modo modelo, com a escolha atual de provedor, modelo e esforço. Com o agente desligado a API responde
-     * 404: o chat avisa e sai do modo. [sentEpoch] é a conversa em que a mensagem foi escrita.
+     * A mensagem ao agente do modo modelo: vira um pedido na rota do modelo, com o id da mensagem (reenviar não abre
+     * outro), a sessão e a escolha atual de provedor, modelo e esforço. Com o modo desligado a API responde 404: o chat
+     * avisa e sai do modo. [sentEpoch] é a conversa em que a mensagem foi escrita.
      */
     fun runAgent(
         agent: ChatAgent,
@@ -254,7 +239,6 @@ internal class ChatSender(
                 try {
                     when (agent) {
                         ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
-                        ChatAgent.Hermes -> repository.sendHermes(user, text, session, id)
                         ChatAgent.Model -> {
                             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
                             selection = fixedModel ?: models.picker().selection
@@ -264,7 +248,7 @@ internal class ChatSender(
                 } catch (failure: Exception) {
                     // Um "+" no meio do envio descarta a falha: a conversa da tela é outra.
                     if (epoch != sent) return@launch
-                    if (failure is HermesOffException || failure is ModelOffException) {
+                    if (failure is ModelOffException) {
                         following -= id
                         store.commit {
                             it.copy(
@@ -272,16 +256,7 @@ internal class ChatSender(
                                 pending = null,
                                 messages =
                                     it.messages +
-                                        ChatMessage.Assistant(
-                                            "$id-${agent.code}",
-                                            if (agent ==
-                                                ChatAgent.Hermes
-                                            ) {
-                                                HERMES_OFF_TEXT
-                                            } else {
-                                                MODEL_OFF_TEXT
-                                            },
-                                        ),
+                                        ChatMessage.Assistant("$id-${agent.code}", MODEL_OFF_TEXT),
                             )
                         }
                         return@launch

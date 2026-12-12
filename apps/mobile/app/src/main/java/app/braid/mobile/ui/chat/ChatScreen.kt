@@ -739,7 +739,7 @@ private fun Conversation(
                         message.model?.let { ModelFooter(state.model.options, it) }
                     }
                 is ChatMessage.Process -> message.request?.let { ProcessAnswer(it, links, onClose) }
-                is ChatMessage.HermesSteps -> Unit
+                is ChatMessage.AgentSteps -> Unit
                 is ChatMessage.Error -> ErrorBubble(message, onRetry = if (free) ({ onRetry(message.id) }) else null)
             }
         }

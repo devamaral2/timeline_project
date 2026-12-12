@@ -1,7 +1,6 @@
 package app.braid.mobile.ui.navigation
 
 import app.braid.mobile.domain.execution.ExecutionRun
-import app.braid.mobile.domain.execution.ExecutionTarget
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import kotlinx.serialization.Serializable
@@ -83,14 +82,10 @@ data class ScheduledTaskEditRoute(
 data object NotificationsRoute
 
 /**
- * Aonde a linha da gaveta de execução leva: a conversa abre o resumo dela pelo id da conversa ([ConversationRoute], que lê só
- * `GET /api/requests/{id}`); as demais execuções abrem o detalhe da tarefa.
+ * Aonde a linha da gaveta de execução leva: toda linha é uma conversa, e abre o resumo dela pelo id ([ConversationRoute], que lê
+ * só `GET /api/requests/{id}`).
  */
-fun executionRunRoute(run: ExecutionRun): Any =
-    when (run.target) {
-        ExecutionTarget.Conversation -> ConversationRoute(run.id)
-        ExecutionTarget.Task -> TaskDetailRoute(run.id)
-    }
+fun executionRunRoute(run: ExecutionRun): Any = ConversationRoute(run.id)
 
 /**
  * Aonde a linha da lista de Tarefas leva: a conversa (tipo `chat`) abre o resumo dela pelo id ([ConversationRoute]); as demais

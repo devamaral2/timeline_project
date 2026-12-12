@@ -67,7 +67,6 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.scaledSpring
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
 import app.braid.mobile.domain.execution.ExecutionRun
-import app.braid.mobile.domain.execution.ExecutionTarget
 import app.braid.mobile.ui.chat.rememberReducedMotion
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.agentStatusIcon
@@ -318,7 +317,7 @@ private fun RunRow(
                     Modifier
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = if (row.run.target == ExecutionTarget.Conversation) "Abrir a conversa" else "Abrir a tarefa",
+                            onClickLabel = "Abrir a conversa",
                             onClick = onOpen,
                         ).semantics(mergeDescendants = true) {}
                 },

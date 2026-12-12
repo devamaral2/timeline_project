@@ -2,6 +2,9 @@ package app.braid.mobile.data.requests
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.domain.request.EditEntityType
+import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestStarted
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -57,11 +60,17 @@ class RequestStartedTest {
     fun `a chat message announces itself`() =
         runBlocking {
             backend.route("POST", "/api/requests", fixture("request-accepted", 202))
-            backend.route("POST", "/api/requests/hermes", fixture("chat-hermes-accepted", 202))
+            backend.route("POST", "/api/requests/model", fixture("request-chat", 202))
             started.signals.test {
                 chat.start("user-1", "oi", null, "msg-1", null)
                 awaitItem()
-                chat.sendHermes("user-1", "oi", null, "msg-2")
+                chat.sendModel(
+                    "user-1",
+                    "oi",
+                    null,
+                    "msg-2",
+                    ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-5", ModelEffort.Medium),
+                )
                 awaitItem()
             }
         }

@@ -11,7 +11,6 @@ import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
 import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.reminder.attempt
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
@@ -21,14 +20,12 @@ import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawer
 import app.braid.mobile.domain.task.TaskDrawerKey
-import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.drawerOf
 import app.braid.mobile.domain.task.drawersOf
 import app.braid.mobile.domain.task.hasOpenAgentTask
-import app.braid.mobile.domain.task.isAwaitingSchedule
 import app.braid.mobile.domain.task.listedCards
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
@@ -144,7 +141,6 @@ class TasksViewModel
         private var latestRequest = 0
         private var searchJob: Job? = null
         private val busyPolling = PollingLoop(viewModelScope)
-        private val idlePolling = PollingLoop(viewModelScope, SCHEDULED_IDLE_POLL_MS)
         private var visible = false
 
         /** A última leitura boa da lista de pedidos: a que falha numa batida não apaga as conversas que a tela já mostra. */
@@ -271,7 +267,7 @@ class TasksViewModel
             viewModelScope.launch {
                 try {
                     // A conversa não é tarefa: a situação dela se grava pela escolha da conversa, como no chat e no resumo.
-                    if (card.kind == TaskKind.Chat) requests.setReviewChoice(card.id, situation) else tasks.setSituation(card.id, situation)
+                    requests.setReviewChoice(card.id, situation)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -306,16 +302,12 @@ class TasksViewModel
         }
 
         /**
-         * Com tarefa de agente em aberto na lista, relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto e sem avisar de falha.
-         * Só aguardando o horário de uma tarefa agendada, relê a cada [SCHEDULED_IDLE_POLL_MS], para notar o começo.
-         * Para quando não sobra nenhuma das duas ou a tela sai de vista.
+         * Com conversa em aberto na lista, relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto e sem avisar de
+         * falha. Para quando não sobra nenhuma ou a tela sai de vista.
          */
         private fun syncPolling() {
             fun cards() = mutableState.value.cards.orEmpty()
             busyPolling.sync(active = { visible && hasOpenAgentTask(cards()) }) { refresh(quiet = true) }
-            idlePolling.sync(active = { visible && !hasOpenAgentTask(cards()) && cards().any(::isAwaitingSchedule) }) {
-                refresh(quiet = true)
-            }
         }
 
         /**
@@ -327,18 +319,23 @@ class TasksViewModel
             val request = ++latestRequest
             val current = mutableState.value
             try {
+                val actor = current.viewMode.actor
                 val list =
                     coroutineScope {
-                        // As conversas não são tarefa: vêm da lista de pedidos, que não falha a tela (só some a leitura nova).
+                        // As conversas não são tarefa: vêm da lista de pedidos (S29a, spec 346). "Você" só lê as tarefas de pessoa;
+                        // "Agentes" só as conversas, sem chamar `tracked`; "Todos" lê as duas fontes.
                         val fromRequests =
-                            if (current.viewMode.actor == TaskActor.Human) {
-                                null
-                            } else {
-                                async { attempt { requests.list(EXECUTION_REQUEST_LIMIT) } }
-                            }
-                        val tracked = tasks.tracked(current.query, current.viewMode.actor)
-                        fromRequests?.await()?.let { conversations = it }
-                        if (fromRequests == null) tracked else withConversations(tracked, conversations, current.query)
+                            if (actor == TaskActor.Human) null else async { attempt { requests.list(EXECUTION_REQUEST_LIMIT) } }
+                        // A leitura só das conversas que falha na primeira vez é erro da tela; depois mantém a última leitura boa.
+                        val read = fromRequests?.await()
+                        if (read != null) {
+                            conversations = read
+                        } else if (actor == TaskActor.Agent && conversations.isEmpty()) {
+                            error("A lista de pedidos não respondeu.")
+                        }
+                        // A tarefa de agente que sobrou no app.db não é mais linha: `tracked` só traz as de pessoa.
+                        val tracked = if (actor == TaskActor.Agent) emptyList() else tasks.tracked(current.query, TaskActor.Human)
+                        withConversations(tracked, if (fromRequests == null) emptyList() else conversations, current.query)
                     }
                 if (request != latestRequest) return
                 mutableState.update {

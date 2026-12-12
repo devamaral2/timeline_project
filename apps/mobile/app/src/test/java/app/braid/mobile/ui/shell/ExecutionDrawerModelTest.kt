@@ -1,8 +1,8 @@
 package app.braid.mobile.ui.shell
 
 import app.braid.mobile.core.network.BraidJson
-import app.braid.mobile.data.tasks.TaskCardDto
-import app.braid.mobile.data.tasks.toDomain
+import app.braid.mobile.data.requests.RequestDto
+import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
 import app.braid.mobile.domain.execution.executionRunsOf
 import app.braid.mobile.support.Fixtures
@@ -19,9 +19,9 @@ class ExecutionDrawerModelTest {
         executionRunsOf(
             BraidJson
                 .decodeFromString(
-                    ListSerializer(TaskCardDto.serializer()),
-                    Fixtures.text("execution-list-mixed"),
-                ).map(TaskCardDto::toDomain),
+                    ListSerializer(RequestDto.serializer()),
+                    Fixtures.text("execution-requests-five"),
+                ).map(RequestDto::toDomain),
         )
 
     private fun model(mode: ExecutionDrawerMode) = checkNotNull(executionDrawerModel(runs, mode))
@@ -65,7 +65,7 @@ class ExecutionDrawerModelTest {
 
         assertTrue(one.headerHidden)
         assertTrue(one.rows.all { it.hidden })
-        assertEquals("5 tarefas de agente em andamento, a mais recente é “Buscar passagens”. Mostrar três", one.expandLabel)
+        assertEquals("5 tarefas de agente em andamento, a mais recente é “Treinos da semana”. Mostrar três", one.expandLabel)
         assertEquals(ExecutionDrawerMode.Three, one.expandTarget)
     }
 

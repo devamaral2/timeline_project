@@ -65,15 +65,11 @@ class ChatFixturesTest {
                 assertEquals(case.toString(), ChatModeCommand.Leave, actual)
             } else {
                 val text = expected.jsonObject.getValue("text").let { if (it is JsonNull) null else it.jsonPrimitive.content }
-                val agent =
-                    expected.jsonObject
-                        .getValue("agent")
-                        .jsonPrimitive.content
                 val provider =
                     expected.jsonObject["provider"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let {
                         requireNotNull(ModelProvider.fromCodeOrNull(it))
                     }
-                val command = if (agent == "hermes") ChatModeCommand.Hermes(text) else ChatModeCommand.Model(provider, text)
+                val command = ChatModeCommand.Model(provider, text)
                 assertEquals(case.toString(), command, actual)
             }
         }
@@ -219,9 +215,9 @@ class ChatFixturesTest {
     private fun entriesOf(array: JsonArray): List<TraceEntry> = requestWith(trace = buildJsonObject { put("entries", array) }).entries
 
     @Test
-    fun `the Hermes steps are the thoughts and tools of the trace, minus what has not started`() {
-        for (case in cases("hermesStepsOf")) {
-            val actual = hermesStepsOf(entriesOf(case.args[0].jsonArray))
+    fun `the agent steps are the thoughts and tools of the trace, minus what has not started`() {
+        for (case in cases("agentChatStepsOf")) {
+            val actual = agentChatStepsOf(entriesOf(case.args[0].jsonArray))
             val expected = case.result.jsonArray.map { it.jsonObject }
             assertEquals(case.toString(), expected.map { it.string("id") }, actual.map { it.id })
             assertEquals(expected.map { it.string("kind") }, actual.map { it.kind.code })

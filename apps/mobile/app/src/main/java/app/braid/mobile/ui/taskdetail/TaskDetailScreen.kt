@@ -105,7 +105,7 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
+    onOpenChat: (conversationId: String) -> Unit = { _ -> },
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
     /** "Editar" da tarefa agendada, que tem o próprio formulário. */
