@@ -76,7 +76,7 @@ describe("deploy-release.sh com stubs", () => {
       mkdirSync(join(src, "ops/production"), { recursive: true });
       cpSync(join(HERE, file), join(src, "ops/production", file));
     }
-    for (const stub of ["backup", "check-auth-schema", "sync-hermes-skills"]) {
+    for (const stub of ["backup", "check-auth-schema"]) {
       write(join(src, `ops/production/${stub}.sh`), "#!/bin/bash\nexit 0\n");
     }
     for (const service of SERVICES) write(join(src, `apps/${service}/index.ts`), "1");
@@ -139,6 +139,11 @@ exit 0
     );
   });
   after(() => rmSync(root, { recursive: true, force: true }));
+
+  test("apaga a politica de rede antiga do MCP, sem falhar quando ela nao existe mais", () => {
+    const { calls } = deploy({ target: webChange });
+    assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found"));
+  });
 
   test("so o web mudou: constroi o web e reaproveita os outros tres", () => {
     const result = deploy({ target: webChange });

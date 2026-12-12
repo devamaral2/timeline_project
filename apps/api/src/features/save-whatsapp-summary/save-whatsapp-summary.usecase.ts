@@ -18,7 +18,7 @@ const NAME_MAX = 200;
  * encontrada ou criada (a fazer, às 18h), o resumo entra nela como artefato `whatsapp_summary` e a leitura volta para
  * a fazer. Salvar de novo no mesmo dia atualiza o mesmo resumo, em vez de criar outro.
  *
- * Quem chama é o Hermes, pelo MCP, por iniciativa dele: ele lê as conversas no WhatsApp, escreve o texto em fichas
+ * Quem chama é o agente, pelo MCP, por iniciativa dele: ele lê as conversas no WhatsApp, escreve o texto em fichas
  * (`docs/summary-cards.md`) e chama `save_whatsapp_summary`. A gravação é a execução `save-content` do `agents.db`
  * (#354, ordem da D11): nasce antes, o que nasce leva o id dela em `created_by_run_id` e ela fecha depois.
  */

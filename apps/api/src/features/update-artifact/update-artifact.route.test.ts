@@ -150,7 +150,7 @@ test("PATCH /api/artifacts/:artifactId recusa editar artefato de skill ou rotead
 
   expect(response.statusCode).toBe(400);
   expect(JSON.parse(response.body)).toEqual({
-    error: "Skill and agent artifacts follow the files; ask Hermes to change the file",
+    error: "Skill and agent artifacts follow the files; ask the agent to change the file",
   });
   await app.close();
 });

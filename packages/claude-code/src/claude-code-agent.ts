@@ -105,7 +105,7 @@ Você roda como o Claude Code da máquina do dono, com as ferramentas, as skills
 - Ninguém aprova ferramentas pelo app: o modo automático decide. Se uma ação for recusada, diga o que você queria fazer e o que faltou.
 - Não há perguntas interativas: quando precisar de uma escolha, pergunte no texto da resposta.`;
 
-/** O nome que o chat mostra para cada ferramenta nativa do Claude Code; as da agenda usam os nomes do Hermes. */
+/** O nome que o chat mostra para cada ferramenta nativa do Claude Code; as da agenda usam os nomes em portugues de `claude-code-labels.ts`. */
 const TOOL_LABELS: Record<string, string> = {
   Bash: "Rodou um comando",
   BashOutput: "Leu a saída de um comando",

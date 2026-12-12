@@ -87,7 +87,6 @@ beforeAll(async () => {
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
     // O worker fica parado: o job da formatacao continua na fila para ser observado.
     AI_JOBS_POLL_MS: "60000",
     OPENROUTER_API_KEY: "",

@@ -17,7 +17,6 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
       CLAUDE_CODE_ENTRYPOINT: "cli",
       OPENAI_API_KEY: "sk-oa",
       MCP_TOKEN: "mcp",
-      HERMES_API_KEY: "h",
       DATABASE_URL: "file:x",
       GITHUB_TOKEN: "gh",
       AWS_SECRET_ACCESS_KEY: "aws",

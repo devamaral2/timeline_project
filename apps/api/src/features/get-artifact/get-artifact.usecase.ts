@@ -43,7 +43,7 @@ export class GetArtifactUseCase {
     if (!date || !artifact.userId) return null;
     const earliest = shiftDayKey(date, -PREVIOUS_NIGHT_MAX_GAP_DAYS);
     // Da mais antiga para a mais recente: a anterior e a ultima data dentro da janela, e, havendo duas nessa data
-    // (a spec deixa de fora), vale a mais antiga, como na gravacao do Hermes.
+    // (a spec deixa de fora), vale a mais antiga, como na gravacao do agente.
     const candidates = sleepNightsOf(await this.artifactRepository.listByUserId(artifact.userId, { types: ["sleep"] }), artifact.userId)
       .filter((night) => night.artifact.id !== artifact.id && night.date < date && night.date >= earliest);
     const latest = candidates.at(-1)?.date;

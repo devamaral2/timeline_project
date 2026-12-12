@@ -11,8 +11,10 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-// Fora daqui, de proposito: `save_content*`, `deploy`, `cron` e `cron_run` ficam fora da agenda, e o filtro de tipo e o da agenda.
-const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request"] as const;
+// O filtro de tipo e o da agenda (`AGENDA_KINDS` da API). Depois da virada o trabalho do agente mora no `agents.db` e nao
+// cria mais tarefa: sobram `request` e `chat` so porque linhas antigas do `app.db` ainda tem esses tipos. Fora daqui, de
+// proposito: `cron_run` (a API recusa na agenda), `save_content*`, `deploy`, `cron` e os quatro pedidos por passos.
+const REQUEST_KINDS = ["request", "chat"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 // Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
 const AGENT_STATUSES = [
@@ -64,7 +66,6 @@ const idempotencyKey = z
   );
 const instant = z.string().datetime({ offset: true }).describe("ISO-8601 date-time with offset, e.g. 2026-11-03T07:00:00-03:00");
 const tags = z.array(z.string().min(1)).max(20).optional();
-const actor = z.enum(["human", "agent"]).optional().describe("Who carries the task out. Omit for both.");
 
 const humanKind = z.enum(HUMAN_KINDS).optional().describe("Omit for a common task.");
 const humanStatus = z.enum(HUMAN_STATUSES);
@@ -475,7 +476,6 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       inputSchema: {
         from: instant.optional(),
         to: instant.optional(),
-        actor,
         kind: z.enum([...HUMAN_KINDS, ...REQUEST_KINDS]).optional().describe("Only tasks of this kind."),
         tag: z.string().optional(),
         projectId: projectIdFilter,
@@ -505,11 +505,10 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_tracked_tasks",
     {
       description:
-        "List the owner's tracked tasks: the ones with a status (to-dos and requests to the agent), long-running ones included; a recurring series appears once, by its next open occurrence. The deploy of the app is not one of them: each run of the local pipeline is an agent run of kind 'deploy', outside the task lists. Neither are the pages saved to the daily reading and the YouTube transcription requests: they are agent runs of kinds 'save-content' and 'transcription'. All of them unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold'] (add 'preparing','queued','starting','running','waiting','awaiting_transcription' to include the agent's unfinished ones). 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
+        "List the owner's tracked tasks: the ones with a status (to-dos), long-running ones included; a recurring series appears once, by its next open occurrence. The work of the assistant is not one of them: the deploy of the app (each run of the local pipeline), the pages saved to the daily reading and the YouTube transcription requests are agent runs of kinds 'deploy', 'save-content' and 'transcription', outside the task lists. All tasks unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold']. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
       inputSchema: {
         status: z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional().describe("Match any of these statuses."),
         priority: z.array(z.enum(PRIORITIES)).min(1).optional().describe("Match any of these priorities."),
-        actor,
         tag: z.string().optional().describe("Exact tag, ignoring case."),
         q: z.string().optional().describe("Text to find in the task name, ignoring case."),
         projectId: projectIdFilter,

@@ -18,7 +18,6 @@ import type { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/cre
 import type { ScheduledTaskStore } from "../api-core/scheduled-tasks/scheduled-task-store";
 import { ScheduleFromChat } from "../api-core/scheduled-tasks/schedule-from-chat";
 import { ChatTitleWorker } from "../api-core/requests/chat-title-worker";
-import { HermesTurnWorker } from "../api-core/requests/hermes-turn-worker";
 import type { ConversationActions } from "../api-core/requests/conversation-actions";
 import { JevClient } from "../api-core/requests/jev.client";
 import { RouterArtifactsReconciler } from "../api-core/requests/jev-router-artifacts";
@@ -39,9 +38,8 @@ import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { OpenRouterTaskCommandParsingGateway } from "../api-core/tasks/gateways/openrouter-task-command-parsing.gateway";
 import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service";
-import { hermesMcpTarget, type ServerEnv } from "../config/env";
+import type { ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-agent/model-agent";
 import { ClaudeCodeAgent, claudeCodeEnabled, claudeCodeOwner } from "@repo/claude-code";
@@ -162,7 +160,7 @@ export interface RequestOperationsDeps {
   env: ServerEnv;
   /** Guardar um vídeo do YouTube pelo chat vira o pedido de transcrição (o mesmo da extensão). */
   transcribe?: Pick<RequestTranscriptionUseCase, "execute">;
-  /** Pôr a conversa num projeto e mandá-la para revisão, na rota por passos, sem o Hermes (ADR 0026). */
+  /** Pôr a conversa num projeto e mandá-la para revisão, na rota por passos, sem agente externo (ADR 0026). */
   conversation?: ConversationActions;
   /**
    * A criação da tarefa agendada pedida no chat, pelo mesmo caso de uso do formulário (ADR 0036), e a leitura do que um
@@ -208,18 +206,6 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     targetEdit: new RequestTargetEditWorker({
       ...workers, foodParsing, artifactBuilder: deps.artifactBuilder, files: deps.files,
     }),
-    // O Hermes desligado nao tem cliente: o fallback que chega a ele termina com o aviso.
-    hermes: new HermesTurnWorker(
-      store,
-      env.AI_AUTOMATION === "on"
-        ? new HermesClient({
-            url: env.HERMES_URL,
-            apiKey: env.HERMES_API_KEY,
-            mcp: hermesMcpTarget(env),
-          })
-        : undefined,
-      env.MCP_OWNER_USER_ID,
-    ),
     // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
     model: new ModelTurnWorker(store, modelAgent(env), undefined, claudeCodeAgent(env)),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),

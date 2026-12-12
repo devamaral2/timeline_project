@@ -66,7 +66,6 @@ beforeAll(async () => {
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     // Fora do loopback o CORS liga, como no main.ts.
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     AI_JOBS_POLL_MS: "60000",

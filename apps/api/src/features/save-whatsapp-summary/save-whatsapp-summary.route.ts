@@ -13,13 +13,13 @@ export const saveWhatsAppSummaryOperation = {
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
 
-/** Quem escreveu, quando é o Hermes pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
+/** Quem escreveu, quando é um agente pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
 const MODEL_PROVIDER_HEADER = "x-braid-model-provider";
 const MODEL_HEADER = "x-braid-model";
 
 /**
  * `POST /api/tasks/daily-reading/whatsapp-summary`: guarda o resumo do dia das conversas do WhatsApp na tarefa
- * "Leitura diária" do dia. Quem manda é o Hermes, pelo MCP, por iniciativa dele.
+ * "Leitura diária" do dia. Quem manda é o agente, pelo MCP, por iniciativa dele.
  */
 export function saveWhatsAppSummaryRoute(
   saveWhatsAppSummary: Pick<SaveWhatsAppSummaryUseCase, "execute">,

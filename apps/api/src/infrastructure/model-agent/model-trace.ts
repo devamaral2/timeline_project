@@ -1,5 +1,5 @@
 import type { AgentTraceDto, AgentTraceEntryDto, AgentTraceField } from "@repo/contracts";
-import { agendaToolLabel } from "../hermes/hermes-tool-labels";
+import { agendaToolLabel } from "@repo/claude-code";
 
 const MAX_ENTRIES = 150;
 const MAX_TEXT = 4_000;

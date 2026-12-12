@@ -42,8 +42,7 @@ test("a operacao e a de sempre: o documento da API nao muda", () => {
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/ai/config/edit-request", status: 202, authentication: "gateway-session" });
 });
 
-test("o dono abre o pedido: 202 com o pedido inteiro (RequestDto), e a execucao agent-file-edit espera o worker, mesmo com a AI_AUTOMATION desligada", async () => {
-  vi.stubEnv("AI_AUTOMATION", "off");
+test("o dono abre o pedido: 202 com o pedido inteiro (RequestDto), e a execucao agent-file-edit espera o worker", async () => {
   const app = setup();
 
   const response = await post(app, OWNER, BODY);

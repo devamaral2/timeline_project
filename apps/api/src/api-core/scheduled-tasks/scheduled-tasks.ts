@@ -51,7 +51,7 @@ export interface EndedRun {
   attempt: number;
   /**
    * Pode ter agido: registrou criacao, alteracao ou exclusao, ou fez o que nao fica ligado a ela (o turno chegou ao
-   * Hermes, ou o modo modelo rodou uma ferramenta que grava).
+   * agente, ou o modo modelo rodou uma ferramenta que grava).
    */
   acted: boolean;
 }

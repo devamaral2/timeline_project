@@ -14,12 +14,12 @@ export const saveWorkoutOperation = {
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 
-/** Quem escreveu, quando é o Hermes pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
+/** Quem escreveu, quando é um agente pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
 const MODEL_PROVIDER_HEADER = "x-braid-model-provider";
 const MODEL_HEADER = "x-braid-model";
 
 /**
- * `POST /api/tasks/workout`: guarda o treino que o Hermes leu do relógio, como artefato (`walking_running`,
+ * `POST /api/tasks/workout`: guarda o treino que o agente leu do relógio, como artefato (`walking_running`,
  * `treadmill` ou `free_training`) e tarefa de treino, no projeto Saúde.
  */
 export function saveWorkoutRoute(saveWorkout: Pick<SaveWorkoutUseCase, "execute">): ApiRoute {

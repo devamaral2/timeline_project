@@ -7,7 +7,6 @@ import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, typ
 import { FOOD_GENERATION_JOB } from "@repo/domain/persistence";
 import type { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import type { ModelTurnWorker } from "./model-turn-worker";
-import type { HermesTurnWorker } from "./hermes-turn-worker";
 import type { ChatTitlePayload, ChatTitleWorker } from "./chat-title-worker";
 import { loadAgentDefinition, uiConfig } from "./request-config";
 import type { RequestDispatcher } from "./request-dispatcher";
@@ -39,7 +38,6 @@ export interface RequestWorkers {
   finalizer: RequestFinalizer;
   editTarget: RequestEditTargetWorker;
   targetEdit: RequestTargetEditWorker;
-  hermes: HermesTurnWorker;
   model: ModelTurnWorker;
   voice: VoiceTaskWorker;
   /** O titulo da conversa, depois do primeiro turno. */
@@ -79,11 +77,6 @@ export class RequestOperations {
     }, { onFailure: this.failStep });
     this.jobs.register(REQUEST_JOBS.finalize, async (raw, context) => {
       await workers.finalizer.run(raw as StepPayload, context.signal);
-    }, { onFailure: this.failRequest() });
-    this.jobs.register(REQUEST_JOBS.hermes, async (raw, context) => {
-      await workers.hermes.run((raw as { requestId: string }).requestId, {
-        signal: context.signal, progress: (value) => context.progress(value),
-      });
     }, { onFailure: this.failRequest() });
     this.jobs.register(REQUEST_JOBS.model, async (raw, context) => {
       await workers.model.run((raw as { requestId: string }).requestId, {

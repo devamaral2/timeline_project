@@ -5,30 +5,27 @@
 
 #include "domain.h"
 
-// Which drawer a task belongs to, ported one to one from the web's
-// apps/web/src/lib/tasks/task-drawers.ts, execution-runs.ts and
-// packages/contracts/src/tasks/agent-status-groups.ts (ADRs 0023 and 0026).
+// Which drawer a request (a chat of the left bar) belongs to, from its status and Situation (ADRs 0023 and 0026;
+// the status groups of packages/contracts/src/tasks/agent-status-groups.ts).
 // Pure functions, no network.
 namespace Drawers {
 
 // The list drawers in screen order, plus the execution drawer that sits outside
-// the list. The desktop list draws Now (no header), Continuous
-// ("Contínuas", scheduled runs), Later and Ended.
-enum class Drawer { None, Now, Continuous, Later, Ended, Execution };
+// the list. The desktop list draws Now (no header), Later and Ended.
+enum class Drawer { None, Now, Later, Ended, Execution };
 
-QString key(Drawer drawer); // "none" "now" "continuous" "later" "ended" "execution"
+QString key(Drawer drawer); // "none" "now" "later" "ended" "execution"
 
 // The agent status groups (agent-status-groups.ts).
 bool isOpenAgentStatus(const QString &status);       // preparing queued starting running waiting awaiting_transcription
 bool isInProgressAgentStatus(const QString &status); // the same without waiting
 bool isFinalAgentStatus(const QString &status);      // completed interrupted failed cancelled rolled_back
 
-// Kinds the execution drawer never shows (step, cron).
+// Whether the request is a run in progress, for the execution drawer.
 bool isExecutionRun(const TaskItem &task);
 
-// drawerOf(card): no status -> None; agent: cron -> Continuous, in progress ->
-// Execution, waiting -> Now, final -> by situation (none -> Ended); human:
-// long running and not closed -> Continuous, else by status.
+// drawerOf(card): no status -> None; in progress -> Execution, waiting -> Now,
+// final -> by situation (none -> Ended).
 Drawer drawerOf(const TaskItem &task);
 
 // The execution runs, newest start first (no start sorts last), id descending on a tie.

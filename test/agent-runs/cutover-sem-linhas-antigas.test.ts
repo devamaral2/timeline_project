@@ -7,7 +7,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
 
 /**
  * O corte da criacao dos pedidos (S22b da #352), de ponta a ponta na costura API + worker: nenhuma rota de criacao abre o
- * pedido do armazenamento antigo. `POST /api/requests`, `/model`, `/edit`, `/voice`, `/hermes` e `/api/ai/config/edit-request`
+ * pedido do armazenamento antigo. `POST /api/requests`, `/model`, `/edit`, `/voice` e `/api/ai/config/edit-request`
  * (e o alimento que nasce pela rota de artefatos) nao deixam no `app.db` nenhuma tarefa de agente (`actor = 'agent'`: pedido,
  * passo, `build_request`, conversa) nem job da fila antiga, nem antes de o worker rodar nem depois de ele terminar; tudo o que
  * nasce esta no `agents.db`. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
@@ -55,10 +55,8 @@ test("cada rota de criacao abre so a execucao do agents.db, antes e depois de o 
   const voice = await post<{ requestId: string }>(user, "/api/requests/voice", { transcript: "voz-http-tarefa 1: comecei a estudar", clientMessageId: "c-3" });
   const edit = await post<{ requestId: string }>(user, "/api/requests/edit", { userId: user, text: "urgente", entityType: "task", entityId: "01ARZ3NDEKTSV4RRFFQ69G5FAX" });
   const food = await post<{ artifactId: string }>(user, "/api/artifacts", { type: "food", data: { inputText: "alimento-http-arroz cutover" } });
-  const hermes = await post(user, "/api/requests/hermes", { userId: user, text: "oi", clientMessageId: "c-5" });
 
   expect([chat.status, model.status, voice.status, edit.status, food.status, fileEdit.status]).toEqual([202, 202, 202, 202, 201, 202]);
-  expect(hermes.status).toBe(404);
   await appDbHoldsNoLegacyRequest();
   // Tudo o que nasceu esta no agents.db: um turno de chat, um de modelo, a fala, a edicao, o alimento e a edicao da skill.
   expect((await agents.runs.list(user, { limit: 100 })).map((run) => run.kind).sort()).toEqual(

@@ -25,7 +25,6 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
-    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
     void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
     void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
