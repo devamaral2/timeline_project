@@ -9,7 +9,7 @@ import { Artifact, Task } from "@repo/domain";
 import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { zonedTimeAt } from "@repo/timeline";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDomainDocumentWriter, type TranscriptionDocumentWriter } from "./document-writer";
 import { createFormatTranscriptionHandler, FORMAT_FAILED_MESSAGE, FORMAT_MODEL, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription";
 import { composeVideoArticle } from "./video-article";
@@ -110,6 +110,7 @@ beforeEach(async () => {
   agentsPath = path;
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const each of stores.splice(0)) each.database.close();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -543,6 +544,22 @@ describe("formatar a transcrição entregue", () => {
     expect(created.rows[0]).toMatchObject({ created_by_run_id: runId });
     expect((run.result as { artifactId: string }).artifactId).toBe(created.rows[0]?.id);
     expect(await bodyOf(String(created.rows[0]?.id))).toBe(FULL_BODY);
+  });
+
+  it("um erro depois de gravar na última tentativa (o log da execução) não troca o documento pronto pelo aviso de falha", async () => {
+    const model = await faux();
+    model.faux.setResponses(FORMAT_THEN_COMMENTS(model));
+    const request = await delivered();
+    const append = store.log.append.bind(store.log);
+    vi.spyOn(store.log, "append").mockImplementation(async (runId, entries, fence) => {
+      if (entries.some((entry) => entry.type === "entity.touched")) throw new Error("banco ocupado no log");
+      return append(runId, entries, fence);
+    });
+
+    const { finished } = await format({ model }, request, { maxAttempts: 1 });
+
+    expect(await bodyOf(request.artifactId)).toBe(FULL_BODY);
+    expect(await finished()).toMatchObject({ status: "failed" });
   });
 
   it("um erro que não é do modelo na última tentativa deixa o aviso de falha no documento (o job que morreu)", async () => {

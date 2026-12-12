@@ -2,13 +2,16 @@ import {
   completeStructured,
   type JobContext,
   type JobHandler,
+  LeaseLostError,
   ModelUnavailableError,
   resolveBuiltinModel,
+  RunCancelledError,
   RunFailedError,
   type ModelSelection,
   type ResolvedModel,
   type RetryPolicy,
   StructuredCompletionError,
+  WorkerShutdownError,
 } from "@repo/agents";
 import { agentRunPayloadSchemas } from "@repo/contracts/agent-runs";
 import type { TranscriptionResult } from "@repo/contracts";
@@ -128,6 +131,9 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       throw new RunFailedError(FORMAT_FAILED_MESSAGE, false);
     };
 
+    /** Depois de gravar o documento, nada o troca pelo aviso de falha: o que falhar dai em diante so repete a execucao. */
+    let placedDocument = false;
+
     try {
       await update("progress", { text: "Formatando a transcrição" });
 
@@ -138,6 +144,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
         format = await ask(formatReplySchema, "transcription_format", FORMAT_SYSTEM, formatPrompt(result, segments), resolved);
       } catch (error) {
         if (signal.aborted) throw signal.reason ?? error;
+        if (isStopSignal(error)) throw error;
         if (error instanceof StructuredCompletionError || error instanceof ModelUnavailableError) return await fail();
         throw error;
       }
@@ -151,6 +158,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
           if (!commentsSummary) throw new Error("empty summary");
         } catch (error) {
           if (signal.aborted) throw signal.reason ?? error;
+          if (isStopSignal(error)) throw error;
           // So a secao some: o motivo do provedor nao vai a lugar nenhum.
           commentsSummary = undefined;
           commentsSummaryFailed = true;
@@ -162,17 +170,22 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       const markdown = composeTranscriptionDocument(video.videoId, result, segments, format, commentsSummary);
       const article = articleOf(markdown);
       const placed = await place(article, FORMAT_MODEL);
+      placedDocument = true;
       if (placed.changed) await recordTouched(update, placed, article.name);
       return { outcome: "completed", artifactId: placed.artifactId, readingTaskId: placed.readingTaskId, commentsSummaryFailed } satisfies FormatTranscriptionResult;
     } catch (error) {
       // O job que esgota as tentativas nao fica com o documento provisorio para sempre: na ultima, o aviso de falha.
-      if (!signal.aborted && !(error instanceof RunFailedError) && isLastAttempt(job)) {
+      if (!placedDocument && !signal.aborted && !isStopSignal(error) && !(error instanceof RunFailedError) && isLastAttempt(job)) {
         await place(articleOf(FORMAT_FAILED_TEXT)).catch(() => undefined);
       }
       throw error;
     }
   };
 }
+
+/** O fim que o worker decide (cancelamento, desligamento, lease perdido): nunca vira falha do modelo nem aviso no documento. */
+const isStopSignal = (error: unknown) =>
+  error instanceof LeaseLostError || error instanceof RunCancelledError || error instanceof WorkerShutdownError;
 
 const isLastAttempt = (job: JobContext["job"]) => job.attempts >= job.maxAttempts;
 
