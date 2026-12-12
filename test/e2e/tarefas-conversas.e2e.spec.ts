@@ -84,10 +84,12 @@ test("the tasks screen has no agent row: a food generation request and a finishe
   await list.getByRole("button", { name: /Finalizadas/ }).click();
   await expect(list.getByRole("link", { name: new RegExp(title) })).toHaveAttribute("href", `/${owner.id}/conversas/${conversationId}`);
 
-  // Cada linha da tela e uma tarefa de pessoa ou uma conversa: nenhum endereco leva a uma execucao de agente.
+  // Cada linha da tela e uma tarefa de pessoa ou uma conversa (as dos outros cenarios do arquivo tambem estao la): nenhum
+  // endereco leva a uma execucao de agente.
   const hrefs = await list.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(hrefs.length).toBeGreaterThanOrEqual(2);
-  for (const href of hrefs) expect(href).toMatch(new RegExp(`^/${owner.id}/(tarefas/${taskId}|conversas/${conversationId})$`));
+  for (const href of hrefs) expect(href).toMatch(new RegExp(`^/${owner.id}/(tarefas/${taskId}|conversas/[0-9A-Z]+)$`));
+  expect(hrefs).toContain(`/${owner.id}/conversas/${conversationId}`);
   expect(hrefs.some((href) => href?.includes(foodRun.id))).toBe(false);
   // A lista de tarefas acompanhadas e lida so com as de pessoa.
   expect(trackedQueries.length).toBeGreaterThan(0);
