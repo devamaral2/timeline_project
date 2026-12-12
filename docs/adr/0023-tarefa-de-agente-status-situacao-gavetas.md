@@ -44,7 +44,7 @@ trabalha, nem a execução que parou no meio da que falhou.
    - em andamento: `preparing`, `queued`, `starting`, `running`, `awaiting_transcription`;
    - final: `completed`, `interrupted`, `failed`, `cancelled`, `rolled_back`;
    - sucesso: `completed`.
-   Estão em `apps/api/src/domain/agent-status.ts`, `packages/contracts/src/tasks/agent-status-groups.ts` (web) e
+   Estão em `packages/domain/src/agent-status.ts`, `packages/contracts/src/tasks/agent-status-groups.ts` (web) e
    `domain/task/AgentStatusGroups.kt` (Android). O MCP não depende dos contratos e guarda a sua cópia da lista no filtro
    de `list_tracked_tasks`.
 3. **O passo usa o mesmo conjunto**, sem `waiting`. Os mapas entre status de passo e status de rastro seguem: `completed`
@@ -69,7 +69,7 @@ trabalha, nem a execução que parou no meio da que falhou.
 ### Significado e quem grava
 
 Quem grava é sempre a API, e só no pedido ou no passo, de onde a tabela de transições (`canTransitionAgentStatus`,
-`apps/api/src/domain/agent-status.ts`) deixa chegar ao status novo. Uma gravação fora da lista é recusada (o pedido
+`packages/domain/src/agent-status.ts`) deixa chegar ao status novo. Uma gravação fora da lista é recusada (o pedido
 continua onde estava), e um status final não volta a ficar aberto: ele só segue para `rolled_back`. `finished_at` é
 gravado em todo status final.
 

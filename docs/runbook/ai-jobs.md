@@ -8,7 +8,7 @@ directly (`apps/api/src/infrastructure/persistence/jobs/postgres-job.store.ts`).
 
 Nothing has to be provisioned besides the database, a SQLite file
 ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)). The table is created by the
-API migration (`apps/api/migrations/0000_inicial.sql`), so every environment and
+API migration (`packages/domain/migrations/0000_inicial.sql`), so every environment and
 every worktree gets its own queue with its own file, and deleting the file
 deletes the queue.
 

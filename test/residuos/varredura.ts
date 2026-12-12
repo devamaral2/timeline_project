@@ -25,6 +25,8 @@ export const RAIZES = [
   "apps/api",
   "apps/auth",
   "apps/mcp",
+  // O dominio de app.db saiu de apps/api: continua varrido como quando morava la.
+  "packages/domain",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",

@@ -3,7 +3,7 @@ package app.braid.mobile.domain.task
 /*
  * Os quatro grupos de status de agente, num lugar só: o chat, as barras de edição por IA e de arquivo de agente, a tela
  * da tarefa de agente, os lembretes e a gaveta de subtarefas perguntam a eles em vez de comparar com um status só.
- * É a cópia, no app, de `apps/api/src/domain/agent-status.ts`. Trocar os valores de agente é trocar estes conjuntos.
+ * É a cópia, no app, de `packages/domain/src/agent-status.ts`. Trocar os valores de agente é trocar estes conjuntos.
  */
 
 /** O pedido ainda não terminou: espera, roda ou aguarda a pessoa. */

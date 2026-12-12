@@ -35,7 +35,8 @@ test("a migration do tipo deploy mantem as tarefas e os seis indices, e a tarefa
 
   const indexes = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[])
     .map((row) => row.name);
-  expect(indexes).toEqual(["tasks_agenda_idx", "tasks_created_by_run_idx", "tasks_idempotency_key_unique", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]);
+  // Os seis da reconstrucao voltam; migrations posteriores podem acrescentar os seus.
+  expect(indexes).toEqual(expect.arrayContaining(["tasks_agenda_idx", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]));
 
   // A execucao pertence a tarefa de deploy: apagar a tarefa apaga o estado dela.
   db.exec("INSERT INTO deploy_runs (user_id, run_id, task_id, snapshot) VALUES ('user-1', 'run-1', 'd1', '{}')");
