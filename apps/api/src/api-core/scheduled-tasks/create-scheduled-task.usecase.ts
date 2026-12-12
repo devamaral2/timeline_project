@@ -1,15 +1,15 @@
 import {
-  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput, type UpdateScheduledTaskInput,
+  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput, type Schedule, type UpdateScheduledTaskInput,
 } from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
-import { scheduleProblem } from "@repo/timeline";
+import { nextRuns, scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
-import { Task } from "@repo/domain";
+import { type ProjectQuery, ProjectNotFoundError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { TurnRef } from "../requests/request-store";
-import { requestClock } from "../tasks/request-clock";
-import { nextRunAtAfter, originOf, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
+import type { ScheduledTaskStore } from "./scheduled-task-store";
+import { originOf } from "./scheduled-tasks";
 
 /** O que responder quando a forma da entrada nao vale, pelo campo que falhou. */
 const INPUT_MESSAGES: Record<string, string> = {
@@ -47,41 +47,54 @@ export function scheduledLimitError(): ConflictError {
   );
 }
 
+/** Confere que o turno do chat que pede a tarefa ainda esta aberto: o cancelado nao cria nada (`AgentRunCancelledError`). */
+export interface TurnGuard {
+  assertOpen(turn: TurnRef): Promise<void>;
+}
+
+/** O proximo instante do agendamento depois de `now`, ou `null` quando nao ha mais vez nenhuma. */
+export function nextRunAfter(schedule: Schedule, now: Date): Date | null {
+  return nextRuns(schedule, now, 1)[0] ?? null;
+}
+
+/** O projeto escolhido tem de ser do usuario (sem ele, a tarefa vai para o pessoal); o que nao e dele nao existe para ele. */
+export async function assertOwnProject(projects: Pick<ProjectQuery, "list">, userId: string, projectId: string | undefined): Promise<void> {
+  if (projectId === undefined) return;
+  if (!(await projects.list(userId)).some((project) => project.id === projectId)) throw new ProjectNotFoundError();
+}
+
 /**
  * Cria a tarefa agendada do usuario, aguardando a primeira execucao. E o unico lugar das validacoes e do teto: quem
- * criar por outro caminho passa por aqui. A edicao usa as mesmas (`parseScheduledTaskInput`, `scheduledLimitError`).
+ * criar por outro caminho passa por aqui. A edicao usa as mesmas (`parseScheduledTaskInput`, `scheduledLimitError`). O
+ * chat do worker tem a mesma regra na ferramenta `create_scheduled_task`, sobre o mesmo store.
  */
 export class CreateScheduledTaskUseCase {
   constructor(
-    private readonly scheduled: Pick<ScheduledTasks, "create">,
+    private readonly scheduled: Pick<ScheduledTaskStore, "create">,
+    private readonly projects: Pick<ProjectQuery, "list">,
     private readonly clock: () => Date = () => new Date(),
+    private readonly turns?: TurnGuard,
   ) {}
 
-  /** `turn` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou; cancelado, nao cria. */
+  /** `turn` e o turno do chat (do pipeline antigo) que pediu a tarefa: repetido, devolve a que ele ja criou; cancelado, nao cria. */
   async execute(input: unknown, actor: AuthenticatedUser, turn?: TurnRef): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
+    await assertOwnProject(this.projects, actor.userId, projectId);
+    if (turn) await this.turns?.assertOpen(turn);
 
-    const data: ScheduledTaskData = {
-      schedule, nextRunAt: nextRunAtAfter(schedule, now), ...(turn ? { createdFrom: originOf(turn) } : {}),
-    };
-    const task = Task.create({
+    const result = await this.scheduled.create({
       userId: actor.userId,
-      actor: "agent",
-      kind: "cron",
-      status: "preparing",
       name,
-      description,
+      instruction: description,
       projectId,
-      notifyOffsetsMinutes: [],
-      data: { ...data },
-      // A data do registro e a do envio; o relogio do agendamento (`clock`) so conta horarios.
-      now: requestClock(),
-    });
-    const taskId = await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS, turn);
-    if (!taskId) throw scheduledLimitError();
-    return { taskId };
+      schedule,
+      nextRunAt: nextRunAfter(schedule, now),
+      ...(turn ? { createdFrom: originOf(turn) } : {}),
+    }, MAX_ACTIVE_SCHEDULED_TASKS);
+    if (result.outcome === "limit") throw scheduledLimitError();
+    return { taskId: result.taskId };
   }
 }

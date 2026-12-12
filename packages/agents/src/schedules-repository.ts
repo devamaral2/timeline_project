@@ -243,7 +243,9 @@ export class SchedulesRepository {
     return database.transaction(async (tx) => {
       const [state] = await this.statesIn(tx, userId, agentId);
       if (!state) return "not_found";
-      if (edit.reschedule && state.finished && (await activeCountIn(tx, userId, agentId)) >= options.maxActive) return "limit";
+      // A de uma vez que acabou, ou a que so roda por um "Executar agora" alem do teto, ocuparia uma vaga com o horario novo.
+      const needsSlot = state.finished || state.open?.meta.overLimit === true;
+      if (edit.reschedule && needsSlot && (await activeCountIn(tx, userId, agentId)) >= options.maxActive) return "limit";
       const at = now();
       if (edit.name !== undefined || edit.instruction !== undefined) {
         const config = { ...((state.agent.config as Record<string, unknown> | null) ?? {}) };

@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { sql } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
-import { SqliteScheduledTasks } from "../../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import { isOpenAgentStatus } from "@repo/domain";
+import { AgentsStoreScheduledTasks } from "../../infrastructure/agents/agents-store-scheduled-tasks";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import type { RequestAgentRunner } from "../requests/request-agent-runner";
@@ -21,23 +27,30 @@ const CREATED = "Criei a tarefa agendada “Resumo dos e-mails”.\n\nRegra: Tod
 
 let ctx: SqliteTestContext;
 let store: SqliteRequestStore;
+let agents: AgentsStore;
+let dir: string;
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  dir = mkdtempSync(join(tmpdir(), "schedule-from-chat-"));
+  agents = new AgentsStore(openAgentsDatabase(join(dir, "agents.sqlite")));
 }, 60_000);
 
 beforeEach(async () => {
   await ctx.reset();
+  await agents.database.execute(sql`DELETE FROM agents`);
   store = new SqliteRequestStore(ctx.db);
 });
 
 afterAll(async () => {
+  agents?.database.close();
   await ctx?.stop();
+  if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
 /** O despacho com o agendamento ligado; `route` e o que o JEV responde, `meanwhile` roda enquanto o agente "pensa". */
 function dispatcher(route: "schedule" | "write" = "schedule", meanwhile: () => Promise<unknown> = async () => {}) {
-  const scheduled = new SqliteScheduledTasks(ctx.db);
+  const scheduled = new AgentsStoreScheduledTasks(agents);
   const runner = {
     run: async () => {
       await meanwhile();
@@ -54,7 +67,12 @@ function dispatcher(route: "schedule" | "write" = "schedule", meanwhile: () => P
   const schedule = new ScheduleFromChat({
     runner, store, scheduled, clock,
     projects: new SqliteProjectQuery(ctx.db),
-    create: new CreateScheduledTaskUseCase(scheduled, clock),
+    create: new CreateScheduledTaskUseCase(scheduled, new SqliteProjectQuery(ctx.db), clock, {
+      assertOpen: async (turn) => {
+        const record = await store.find(turn.id);
+        if (!record || !isOpenAgentStatus(record.status) || (turn.turnId !== undefined && record.turnId !== turn.turnId)) throw new AgentRunCancelledError();
+      },
+    }),
   });
   return new RequestDispatcher(store, scriptedJev(() => dispatchAnswers(route)).client, { schedule });
 }
@@ -67,8 +85,7 @@ async function conversation(): Promise<string> {
   return requestId;
 }
 
-const scheduledTasks = async () =>
-  (await ctx.query("SELECT id FROM tasks WHERE user_id = $1 AND kind = 'cron'", [USER])).rows;
+const scheduledTasks = () => agents.schedules.list(USER);
 
 /** A resposta do assistente nao entra no banco ate `recover()`. */
 async function failTheAnswer(): Promise<() => Promise<unknown>> {

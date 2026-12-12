@@ -15,7 +15,7 @@ import { configModelFor, modelAgendaOwner } from "../api-core/requests/model-con
 import { modelSystemPrompt } from "../api-core/requests/model-prompt";
 import { ModelTurnWorker } from "../api-core/requests/model-turn-worker";
 import type { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
-import type { ScheduledTasks } from "../api-core/scheduled-tasks/scheduled-tasks";
+import type { ScheduledTaskStore } from "../api-core/scheduled-tasks/scheduled-task-store";
 import { ScheduleFromChat } from "../api-core/scheduled-tasks/schedule-from-chat";
 import { ChatTitleWorker } from "../api-core/requests/chat-title-worker";
 import { HermesTurnWorker } from "../api-core/requests/hermes-turn-worker";
@@ -171,7 +171,7 @@ export interface RequestOperationsDeps {
    * A criação da tarefa agendada pedida no chat, pelo mesmo caso de uso do formulário (ADR 0036), e a leitura do que um
    * turno já criou.
    */
-  scheduling?: { create: Pick<CreateScheduledTaskUseCase, "execute">; scheduled: Pick<ScheduledTasks, "createdFrom"> };
+  scheduling?: { create: Pick<CreateScheduledTaskUseCase, "execute">; scheduled: Pick<ScheduledTaskStore, "createdFrom"> };
 }
 
 /**

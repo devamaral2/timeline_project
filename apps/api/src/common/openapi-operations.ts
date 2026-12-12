@@ -629,6 +629,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
   },
+  "GET /api/requests/scheduled": {
+    tag: "Pedidos ao agente",
+    summary: "Lista as tarefas agendadas do usuário",
+    description:
+      "As tarefas agendadas (um agente com o agendamento, no `agents.db`), da mais nova para a mais antiga, cada uma com o agendamento, o próximo instante e as execuções mais recentes; o histórico completo (50) vem em `GET /api/requests/scheduled/{taskId}`. Só o dono enxerga. A lista de tarefas (`/api/tasks/tracked`) não traz mais tarefas agendadas.",
+    success: { status: 200, description: "As tarefas agendadas.", schema: "ScheduledTask", list: true },
+  },
   "POST /api/requests/scheduled": {
     tag: "Pedidos ao agente",
     summary: "Cria uma tarefa agendada",
@@ -671,7 +678,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",
     description:
-      "Cria uma execução agendada (subtarefa, no projeto da agendada) e roda a instrução pelo mesmo caminho de um pedido ao assistente. O `runId` é lido e cancelado como um pedido (`/api/requests/{runId}`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
     success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,

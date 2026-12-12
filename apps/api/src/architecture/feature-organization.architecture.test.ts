@@ -64,6 +64,7 @@ const MIGRATED = [
   "search-places",
   "create-scheduled-task",
   "get-scheduled-task",
+  "list-scheduled-tasks",
   "run-scheduled-task",
   "update-scheduled-task",
   "delete-scheduled-task",
