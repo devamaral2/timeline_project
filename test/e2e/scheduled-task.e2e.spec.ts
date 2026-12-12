@@ -41,7 +41,7 @@ test("a scheduled task is created, listed, run now, edited and deleted through t
     },
   };
 
-  const created = await page.request.post(webUrl("/api/requests/scheduled"), { data: body, headers: { "idempotency-key": `e2e-${name}` } });
+  const created = await page.request.post(webUrl("/api/requests/scheduled"), { data: body, headers: { "idempotency-key": crypto.randomUUID() } });
   expect(created.status()).toBe(201);
   const { taskId } = (await created.json()) as { taskId: string };
 
