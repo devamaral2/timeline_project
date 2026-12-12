@@ -58,3 +58,29 @@ export async function enqueueHeldRun(userId: string, prompt: string): Promise<st
     return run.id;
   });
 }
+
+/**
+ * Uma conversa de chat do `agents.db` com um turno, como o worker a deixaria: e como o cenario tem a conversa "da criacao
+ * nova" sem ligar `requestCreation: "agents"` na API do e2e (o `main.js` ainda nao tem essa chave, S22b a vira por padrao).
+ * O job nasce segurado (o worker nunca o pega) e, com `finished`, e fechado aqui com a resposta, pelas mesmas portas do
+ * worker: `jobs.complete` com a cerca do lease. Devolve o id da conversa, que e o que `GET /api/requests/:id` serve.
+ */
+export async function seedChatConversation(
+  userId: string,
+  options: { title: string; text: string; answer?: string; finished?: boolean },
+): Promise<string> {
+  return withAgentsStore(async (store) => {
+    const { conversation } = await store.conversations.create({ userId, title: options.title });
+    const { run, job } = await store.enqueueTurn(conversation.id, { userId, turnId: `${conversation.id}-t0`, payload: { text: options.text, route: "steps" } });
+    const at = new Date();
+    if (!options.finished) {
+      await store.database.execute(sql`UPDATE agent_jobs SET available_at = ${new Date(at.getTime() + 3_600_000)} WHERE id = ${job.id}`);
+      return conversation.id;
+    }
+    // Pega o job como o worker pega (running, com lease e cerca) e o fecha com a resposta.
+    await store.database.execute(sql`UPDATE agent_jobs SET status = 'running', attempts = 1, fencing_token = 1, lease_until = ${new Date(at.getTime() + 60_000)}, updated_at = ${at} WHERE id = ${job.id}`);
+    await store.database.execute(sql`UPDATE agent_runs SET status = 'running', started_at = ${at}, updated_at = ${at} WHERE id = ${run.id}`);
+    await store.jobs.complete({ jobId: job.id, fencingToken: 1 }, { status: "succeeded", result: { text: options.answer ?? "Pronto." } });
+    return conversation.id;
+  });
+}

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
-import { waitForRun } from "./agent-runs-seam";
+import { seedChatConversation, waitForRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -30,6 +30,9 @@ interface Seed {
   /** Uma tarefa agendada, para o detalhe e a edição dentro da área das execuções. */
   scheduledName: string;
   scheduledId: string;
+  /** Uma conversa de chat do `agents.db` (a criação nova): o resumo dela lê só `GET /api/requests/:id`. */
+  conversationTitle: string;
+  conversationId: string;
 }
 
 interface Scenario {
@@ -105,6 +108,12 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/tarefas/${seed.taskId}/editar`,
     ready: (page) => expect(page.getByRole("form", { name: "Campos da tarefa" })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/conversas/[conversationId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/conversas/${seed.conversationId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.conversationTitle })).toBeVisible(),
   },
   {
     route: "/[userId]/projetos/[projectId]",
@@ -221,7 +230,9 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     });
     expect(scheduled.status()).toBe(201);
     const scheduledId = ((await scheduled.json()) as { taskId: string }).taskId;
-    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId, scheduledName, scheduledId };
+    const conversationTitle = `Conversa da varredura ${stamp}`;
+    const conversationId = await seedChatConversation(userId, { title: conversationTitle, text: "Oi da varredura", finished: true });
+    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId, scheduledName, scheduledId, conversationTitle, conversationId };
   })();
   seeded.set(userId, seed);
   return seed;
