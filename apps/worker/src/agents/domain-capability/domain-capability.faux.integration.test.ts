@@ -181,7 +181,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
   });
 
   /** O processo cai depois de gravar em `app.db` e antes de registrar; o worker que assume repete a chamada com o mesmo `toolCallId`. */
-  async function crashAfterWriteThenTakeOver(toolCall: { name: string; args: Record<string, unknown> }, userPrompt: string) {
+  async function crashAfterWriteThenTakeOver(toolCall: { name: string; args: object }, userPrompt: string) {
     const { run, fence: fenceA } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();
     let attempts = 0;
@@ -192,7 +192,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
       },
     };
     const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates });
-    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall(toolCall.name, toolCall.args, { id: "call-1" })], { stopReason: "toolUse" })]);
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall(toolCall.name, toolCall.args as never, { id: "call-1" })], { stopReason: "toolUse" })]);
     const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: userPrompt, model, streamFn, capabilities: [domain] });
     workerA.catch(() => undefined);
     await waitFor(() => attempts === 1);
@@ -255,8 +255,8 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id });
     const edit = { id: training.id, workouts: [{ workoutCode: "running", duration: 30, calories: 300, pace: 5, distance: 6 }, { workoutCode: "free", duration: 10, calories: 50 }] };
     faux.setResponses([
-      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit, { id: "call-1" })], { stopReason: "toolUse" }),
-      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit, { id: "call-2" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit as never, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit as never, { id: "call-2" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("Treino corrigido."),
     ]);
 
