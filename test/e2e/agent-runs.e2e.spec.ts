@@ -1,14 +1,15 @@
 import { expect, type Page } from "@playwright/test";
-import { appendUpdates, assistantMessage, claimRun, finishRun, linkCreatedRecords, readRun } from "./agent-runs-seam";
+import { enqueueHeldRun, readRun, waitForRun } from "./agent-runs-seam";
 import { signedInTest } from "./signed-in-test";
-import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
+import { createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { webUrl } from "./web-url";
 
 /**
  * O assistente (`/{userId}/assistente`) e o historico de execucoes de agente (`/{userId}/execucoes`), com a pilha de
- * verdade: web (dev), gateway de auth e API em SQLite temporario. Nao ha worker nem modelo no e2e: `agent-runs-seam.ts` faz o
- * papel do worker pelo `agents.db`, e o stream SSE que a tela abre passa pelo `proxy.ts` e pelo rewrite do Next, pelo
- * gateway e chega a API. Cada turno da conversa e uma execucao.
+ * verdade: web (dev), gateway de auth e API em SQLite temporario. O worker de agentes tambem e o de verdade (processo a
+ * parte, `global-setup.ts`) e o modelo e o simulado de `model-mocks.mjs` (`AGENT_SCRIPTS`: o roteiro de cada cenario sai de
+ * uma palavra no prompt); `agent-runs-seam.ts` so le o `agents.db`. Cada turno da conversa e uma execucao. O stream SSE
+ * que as telas abrem passa pelo `proxy.ts` e pelo rewrite do Next, pelo gateway e chega a API.
  */
 const { test } = signedInTest(__filename);
 
@@ -16,6 +17,7 @@ const SHOTS = "/tmp/claude-1000/s/686408616634/scratchpad/fe";
 
 const conversation = (page: Page) => page.getByRole("list", { name: "Conversa da execução" });
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).locator("..");
+const process = (page: Page) => page.getByRole("list", { name: "Processo da execução" });
 
 /** Abre o assistente, manda uma mensagem (com o projeto, se houver) e devolve o id da execucao que ela abriu. */
 async function startRunThroughAssistant(page: Page, userId: string, prompt: string, projectName?: string): Promise<string> {
@@ -34,29 +36,30 @@ async function startRunThroughAssistant(page: Page, userId: string, prompt: stri
   return href!.split("/").pop()!;
 }
 
-/** Abre a execucao pelo endereco dela (a lista nao tem mais o formulario que levava a ela). */
-const openRun = (page: Page, userId: string, runId: string) => page.goto(webUrl(`/${userId}/execucoes/${runId}`));
+const turn = (page: Page) => page.getByRole("region", { name: "Turno 1" });
 
 test("sending from the assistant confirms at once, lists the run in the history with its project, and the project filter narrows the list", async ({ page, owner }) => {
   const stamp = Date.now();
   const projectName = `Casa ${stamp}`;
   const projectId = await createProjectThroughApi(page, projectName);
-  const tied = `Organizar a casa ${stamp}`;
-  const loose = `Pesquisar passagens ${stamp}`;
+  const tied = `agente-rapido Organizar a casa ${stamp}`;
+  const loose = `agente-rapido Pesquisar passagens ${stamp}`;
+  const waiting = `Esperando na fila ${stamp}`;
 
   const tiedId = await startRunThroughAssistant(page, owner.id, tied, projectName);
   const looseId = await startRunThroughAssistant(page, owner.id, loose);
+  await enqueueHeldRun(owner.id, waiting);
 
-  // O que foi gravado: execucao na fila, do usuario, ligada ao projeto so a primeira.
-  expect((await readRun(tiedId)).run).toMatchObject({ status: "queued", userId: owner.id, projectId });
-  expect((await readRun(looseId)).run).toMatchObject({ status: "queued", projectId: null });
+  // O que foi gravado: execucao do usuario, ligada ao projeto so a primeira (o worker pode ja ter comecado a rodar).
+  expect((await readRun(tiedId)).run).toMatchObject({ userId: owner.id, projectId });
+  expect((await readRun(looseId)).run).toMatchObject({ userId: owner.id, projectId: null });
 
-  // O historico: o botao do assistente leva a ele, e as duas estao la, na fila.
+  // O historico: o botao do assistente leva a ele; uma execucao que espera na fila (o worker nao a pega) fica em "Em andamento".
   await page.getByRole("link", { name: /Histórico de execuções/ }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
-  const running = page.getByRole("region", { name: "Execuções em andamento" });
-  await expect(running.getByRole("link", { name: tied })).toContainText("Na fila");
-  await expect(running.getByRole("link", { name: loose })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Execuções em andamento" }).getByRole("link", { name: waiting })).toContainText("Na fila");
+  await expect(page.getByRole("link", { name: tied })).toBeVisible();
+  await expect(page.getByRole("link", { name: loose })).toBeVisible();
 
   // O filtro por projeto mora no menu da barra, como nas outras listas: tocar na aba atual o abre.
   await page.getByRole("navigation", { name: "Navegação inferior" }).getByRole("link", { name: "Execuções" }).click();
@@ -64,30 +67,21 @@ test("sending from the assistant confirms at once, lists the run in the history 
   await menu.getByRole("button", { name: projectName }).click();
   await expect(page.getByRole("link", { name: tied })).toBeVisible();
   await expect(page.getByRole("link", { name: loose })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: waiting })).toHaveCount(0);
   await menu.getByRole("button", { name: "Limpar filtros" }).click();
   await expect(page.getByRole("link", { name: loose })).toBeVisible();
 });
 
 test("the assistant shows the answer live as the worker writes it, and a reload rebuilds the conversation from the saved thread", async ({ page, owner }) => {
-  const prompt = `Monte o plano da semana ${Date.now()}`;
-  // O fluxo de verdade: a mensagem abre a execucao, e o worker (a costura) a pega depois.
+  // O roteiro `agente-ao-vivo`: 3 s ate a ferramenta, depois o texto em tres pedacos com 6 s entre eles.
+  const prompt = `agente-ao-vivo ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
-  const fence = await claimRun(runId);
-  const turn = page.getByRole("region", { name: "Turno 1" });
-  await appendUpdates(runId, fence, [
-    { type: "message", payload: { message: { role: "system", content: "segredo do prompt" } } },
-    { type: "message", payload: { message: { role: "user", content: prompt } } },
-  ]);
-  await expect(page.getByText("segredo do prompt")).toHaveCount(0);
 
-  // Ao vivo e estrito: o texto entra no log com a tela ja aberta e aparece sem recarregar.
-  await appendUpdates(runId, fence, [{ type: "text", payload: { delta: "Segunda e terça: " } }]);
-  await expect(turn.getByText("Segunda e terça:")).toBeVisible();
-  await appendUpdates(runId, fence, [{ type: "tool.started", payload: { toolCallId: "call-1", name: "create_task", args: {} } }]);
+  // Ao vivo e estrito: o que o worker grava aparece no turno com a tela aberta, sem recarregar.
+  await expect(turn(page).getByText("Segunda e terça:")).toBeVisible();
+  await expect(turn(page).getByText("Quarta e quinta:")).toHaveCount(0);
   await page.getByRole("tab", { name: /Processo/ }).click();
-  const process = page.getByRole("region", { name: "Processo do turno 1" });
-  await expect(process.getByText("create_task")).toBeVisible();
-  await expect(process.getByText("em andamento")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Processo do turno 1" }).getByText("create_task")).toBeVisible();
   await page.getByRole("tab", { name: "Conversa" }).click();
 
   // Recarregar no meio: o turno volta do navegador, o log vem pelas paginas e o stream reabre pelo cursor.
@@ -95,36 +89,38 @@ test("the assistant shows the answer live as the worker writes it, and a reload 
   await page.reload();
   const reopened = await streamAfterReload;
   expect(Number(new URL(reopened.url()).searchParams.get("after"))).toBeGreaterThanOrEqual(4);
-  await expect(turn.getByText(prompt)).toHaveCount(1);
-  await expect(turn.getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(turn(page).getByText(prompt)).toHaveCount(1);
+  await expect(turn(page).getByText("Segunda e terça:")).toHaveCount(1);
 
-  // O que chega depois do recarregamento continua de onde parou: o texto soma ao rascunho e a mensagem o substitui.
-  await appendUpdates(runId, fence, [{ type: "text", payload: { delta: "revisar o orçamento." } }]);
-  await expect(turn.getByText("Segunda e terça: revisar o orçamento.")).toBeVisible();
-  await appendUpdates(runId, fence, [
-    { type: "tool.finished", payload: { toolCallId: "call-1", name: "create_task", isError: false } },
-    assistantMessage("Segunda e terça: revisar o orçamento."),
-  ]);
-  await finishRun(fence, { status: "succeeded", result: { text: "feito" } });
-  await expect(turn.getByText("Segunda e terça: revisar o orçamento.")).toHaveCount(1);
-  await expect(turn.getByRole("status")).toHaveCount(0);
+  // O que chega depois do recarregamento continua de onde parou: sem repetir o que ja tinha, e a mensagem final o substitui.
+  await expect(turn(page).getByText("Quarta e quinta:")).toBeVisible();
+  await expect(turn(page).getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(turn(page).getByText("Fim do plano.")).toBeVisible();
+  expect((await waitForRun(runId)).status).toBe("succeeded");
   await expect(page.getByRole("button", { name: "Parar" })).toHaveCount(0);
-
   await page.screenshot({ path: `${SHOTS}/assistente-resposta.png` });
+
+  // A conversa continua de pe depois de terminar: recarregar de novo a monta so pelas paginas.
+  await page.reload();
+  await expect(turn(page).getByText("Fim do plano.")).toHaveCount(1);
 });
 
-test("a run followed live through SSE shows each update as it is written, and a reload rebuilds it from the cursor with nothing lost or repeated", async ({ page, owner }) => {
-  const prompt = `Monte o plano da semana ${Date.now()}`;
+test("the Parar button of the assistant cancels the turn that is running", async ({ page, owner }) => {
+  // O roteiro `agente-trava`: o modelo nunca responde, a execucao so acaba quando o worker a aborta.
+  const runId = await startRunThroughAssistant(page, owner.id, `agente-trava ${Date.now()}`);
+  await waitForRun(runId, ["running"]);
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(turn(page).getByText("Execução interrompida.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar" })).toBeVisible();
+  expect((await waitForRun(runId)).status).toBe("cancelled");
+});
+
+test("a run followed live through SSE shows each update as the worker writes it, and a reload rebuilds it from the cursor with nothing lost or repeated", async ({ page, owner }) => {
+  const prompt = `agente-ao-vivo ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
-  const fence = await claimRun(runId);
-  // O que o worker grava ao comecar: o prompt do sistema (a API nao o envia) e o pedido da pessoa.
-  await appendUpdates(runId, fence, [
-    { type: "message", payload: { message: { role: "system", content: "segredo do prompt" } } },
-    { type: "message", payload: { message: { role: "user", content: prompt } } },
-  ]);
 
   // A resposta do stream pelo caminho inteiro (proxy.ts, rewrite do Next, gateway de auth, API): SSE de verdade, sem compressao.
-  const firstStream = page.waitForResponse((response) => /\/api\/agent-runs\/[^/]+\/stream/.test(response.url()));
+  const firstStream = page.waitForResponse((response) => /\/api\/agent-runs\/[^/]+\/stream/.test(response.url()) && response.url().includes(runId));
   await page.getByRole("link", { name: "Ver execução completa" }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/${runId}`));
   const streamResponse = await firstStream;
@@ -133,18 +129,18 @@ test("a run followed live through SSE shows each update as it is written, and a 
   expect(streamResponse.headers()["content-encoding"]).toBeUndefined();
   await expect(conversation(page).getByText(prompt)).toBeVisible();
   await expect(page.getByText("Ao vivo")).toBeVisible();
-  await expect(page.getByText("segredo do prompt")).toHaveCount(0);
+  // O prompt do sistema e do agente: a API nao o envia.
+  await expect(page.getByText("You are the assistant of a personal timeline app")).toHaveCount(0);
 
-  // Ao vivo e estrito: o texto entra no log com a tela ja aberta e aparece sem recarregar (um proxy que guardasse o corpo falharia aqui).
-  await appendUpdates(runId, fence, [{ type: "text", payload: { delta: "Segunda e terça: " } }]);
+  // Ao vivo e estrito: o que o worker grava aparece com a tela aberta, sem recarregar (um proxy que guardasse o corpo falharia aqui).
   await expect(conversation(page).getByText("Segunda e terça:")).toBeVisible();
-  await appendUpdates(runId, fence, [{ type: "tool.started", payload: { toolCallId: "call-1", name: "create_task", args: {} } }]);
+  await expect(conversation(page).getByText("Quarta e quinta:")).toHaveCount(0);
   await page.getByRole("tab", { name: /Processo/ }).click();
-  await expect(page.getByRole("list", { name: "Processo da execução" }).getByText("create_task")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Processo da execução" }).getByText("em andamento")).toBeVisible();
+  await expect(process(page).getByText("create_task")).toBeVisible();
+  await expect(process(page).getByText("concluída")).toBeVisible();
   await page.getByRole("tab", { name: "Conversa" }).click();
 
-  // Recarregar no meio: a conversa volta inteira pelas paginas e o stream reabre pelo cursor.
+  // Recarregar no meio (o segundo pedaco so chega 6 s depois): a conversa volta inteira pelas paginas e o stream reabre pelo cursor.
   const streamAfterReload = page.waitForRequest((request) => /\/api\/agent-runs\/[^/]+\/stream\?after=\d+/.test(request.url()));
   await page.reload();
   const reopened = await streamAfterReload;
@@ -152,110 +148,102 @@ test("a run followed live through SSE shows each update as it is written, and a 
   await expect(conversation(page).getByText(prompt)).toHaveCount(1);
   await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
   await page.getByRole("tab", { name: /Processo/ }).click();
-  await expect(page.getByRole("list", { name: "Processo da execução" }).getByText("create_task")).toHaveCount(1);
+  await expect(process(page).getByText("create_task")).toHaveCount(1);
   await page.getByRole("tab", { name: "Conversa" }).click();
   await expect(page.getByText("Ao vivo")).toBeVisible();
 
-  // O que chega depois do recarregamento continua de onde parou: o texto soma ao rascunho e a mensagem o substitui.
-  await appendUpdates(runId, fence, [{ type: "text", payload: { delta: "revisar o orçamento." } }]);
-  await expect(conversation(page).getByText("Segunda e terça: revisar o orçamento.")).toBeVisible();
-  await appendUpdates(runId, fence, [
-    { type: "tool.finished", payload: { toolCallId: "call-1", name: "create_task", isError: false } },
-    assistantMessage("Segunda e terça: revisar o orçamento."),
-  ]);
-  await expect(conversation(page).getByText("Segunda e terça: revisar o orçamento.")).toHaveCount(1);
-  await page.getByRole("tab", { name: /Processo/ }).click();
-  await expect(page.getByRole("list", { name: "Processo da execução" }).getByText("concluída")).toBeVisible();
-  await page.getByRole("tab", { name: "Conversa" }).click();
-
-  await finishRun(fence, { status: "succeeded", result: { text: "feito" } });
+  // O que chega depois do recarregamento continua de onde parou, sem repetir o que ja tinha.
+  await expect(conversation(page).getByText("Quarta e quinta:")).toBeVisible();
+  await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(conversation(page).getByText("Fim do plano.")).toBeVisible();
   await expect(heading(page).getByText("Concluída")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelar execução" })).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}/execucao-detalhe.png` });
   // O fim fecha o stream: nenhuma outra conexao e aberta por reconexao automatica.
   await expect(page.getByText("Ao vivo")).toHaveCount(0);
+  expect((await readRun(runId)).run?.status).toBe("succeeded");
+  await page.screenshot({ path: `${SHOTS}/execucao-detalhe.png` });
 
   // Abrir a execucao ja terminada de novo remonta a conversa so pelas paginas (sem stream, o 204 nunca aparece).
   const streams: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/stream")) streams.push(request.url()); });
   await page.reload();
-  await expect(conversation(page).getByText("Segunda e terça: revisar o orçamento.")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1 }).locator("..").getByText("Concluída")).toBeVisible();
+  await expect(conversation(page).getByText("Fim do plano.")).toHaveCount(1);
+  await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(conversation(page).getByText("Quarta e quinta:")).toHaveCount(1);
+  await expect(heading(page).getByText("Concluída")).toBeVisible();
   expect(streams).toEqual([]);
 });
 
 test("cancelling a running run shows the request with the worst-case wait until the worker stops it, and a queued run stops at once", async ({ page, owner }) => {
-  const runId = await startRunThroughAssistant(page, owner.id, `Rodar por muito tempo ${Date.now()}`);
-  const fence = await claimRun(runId);
-  await openRun(page, owner.id, runId);
+  // O roteiro `agente-trava`: o modelo nunca responde, a execucao so acaba quando o worker a aborta.
+  const runId = await startRunThroughAssistant(page, owner.id, `agente-trava ${Date.now()}`);
+  await waitForRun(runId, ["running"]);
+  await page.goto(webUrl(`/${owner.id}/execucoes/${runId}`));
   await expect(page.getByText("Ao vivo")).toBeVisible();
 
   await page.getByRole("button", { name: "Cancelar execução" }).click();
 
-  // Outro processo roda a execucao: a API so grava o pedido, e a tela diz "pedido" com a espera maxima da API (um terco do lease).
-  await expect(page.getByText(/Cancelamento pedido\. O agente para em até 20 s\./)).toBeVisible();
+  // Outro processo roda a execucao: a API so grava o pedido, e a tela diz "pedido" com a espera maxima da API (um terco do lease, 9 s no e2e).
+  await expect(page.getByText(/Cancelamento pedido\. O agente para em até 3 s\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelamento pedido" })).toBeDisabled();
-  expect((await readRun(runId)).job?.cancelRequested).toBe(true);
-  expect((await readRun(runId)).run?.status).toBe("running");
 
-  // O worker enxerga o pedido no heartbeat, aborta e fecha como cancelada: o stream traz o fim e a tela muda.
-  await finishRun(fence, { status: "cancelled" });
-  await expect(page.getByRole("heading", { level: 1 }).locator("..").getByText("Cancelada")).toBeVisible();
+  // O worker enxerga o pedido no heartbeat, aborta a chamada ao modelo e fecha como cancelada: o stream traz o fim e a tela muda.
+  await expect(heading(page).getByText("Cancelada")).toBeVisible();
   await expect(page.getByRole("button", { name: /Cancel/ })).toHaveCount(0);
-  expect((await readRun(runId)).run?.status).toBe("cancelled");
+  const stored = await readRun(runId);
+  expect(stored.run?.status).toBe("cancelled");
+  expect(stored.job?.cancelRequested).toBe(true);
 
-  // Na fila nao ha processo a esperar: cancela na hora.
-  const queuedId = await startRunThroughAssistant(page, owner.id, `Nunca vai rodar ${Date.now()}`);
-  await openRun(page, owner.id, queuedId);
+  // Na fila nao ha processo a esperar: cancela na hora (a execucao esta retida: o worker nao a pega).
+  const queuedId = await enqueueHeldRun(owner.id, `Nunca vai rodar ${Date.now()}`);
+  await page.goto(webUrl(`/${owner.id}/execucoes/${queuedId}`));
   await page.getByRole("button", { name: "Cancelar execução" }).click();
   await expect(page.getByText("Execução cancelada.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 }).locator("..").getByText("Cancelada")).toBeVisible();
+  await expect(heading(page).getByText("Cancelada")).toBeVisible();
   expect((await readRun(queuedId)).run?.status).toBe("cancelled");
 });
 
-test("the tasks and artifacts a run created are listed on its screen with links that open them", async ({ page, owner }) => {
+test("the tasks and artifacts a run created are listed on the run screen and on its turn, with links that open them", async ({ page, owner }) => {
+  // O roteiro `agente-cria-registros`: 5 s depois, o agente chama create_task e create_artifact pela capability de dominio do
+  // worker, que grava no app.db ja ligado a execucao (`created_by_run_id`), com o nome do carimbo do prompt.
   const stamp = Date.now();
-  const runId = await startRunThroughAssistant(page, owner.id, `Criar o que for preciso ${stamp}`);
+  const runId = await startRunThroughAssistant(page, owner.id, `agente-cria-registros ${stamp}`);
   const taskName = `Tarefa do agente ${stamp}`;
   const noteName = `Artefato do agente ${stamp}`;
   const otherTask = `Tarefa de outra origem ${stamp}`;
-  const taskId = await createTaskThroughApi(page, { name: taskName, status: "todo" });
-  const noteId = await createNoteThroughApi(page, noteName, "Texto escrito pelo agente.");
   await createTaskThroughApi(page, { name: otherTask, status: "todo" });
 
-  const fence = await claimRun(runId);
-  await page.goto(webUrl(`/${owner.id}/execucoes/${runId}`));
-  await expect(page.getByRole("heading", { name: /Produziu/ })).toHaveCount(0);
+  // No turno do assistente: o que a execucao produziu, com link.
+  const produced = page.getByRole("list", { name: "O que este turno produziu" });
+  await expect(produced.getByRole("link", { name: new RegExp(taskName) })).toBeVisible();
+  await expect(produced.getByRole("link", { name: new RegExp(noteName) })).toBeVisible();
 
-  // O agente grava no app.db e o log avisa que a ferramenta acabou: a tela relê o detalhe sem recarregar.
-  await linkCreatedRecords(runId, { taskIds: [taskId], artifactIds: [noteId] });
-  await appendUpdates(runId, fence, [
-    { type: "tool.started", payload: { toolCallId: "call-1", name: "create_task", args: {} } },
-    { type: "tool.finished", payload: { toolCallId: "call-1", name: "create_task", isError: false } },
-  ]);
+  await page.goto(webUrl(`/${owner.id}/execucoes/${runId}`));
   const taskLink = page.getByRole("link", { name: new RegExp(taskName) });
   const noteLink = page.getByRole("link", { name: new RegExp(noteName) });
+  await expect(page.getByRole("heading", { name: /Produziu/ })).toBeVisible();
   await expect(taskLink).toBeVisible();
   await expect(noteLink).toBeVisible();
+  // So o que ESTA execucao criou: outra tarefa do usuario nao entra.
   await expect(page.getByRole("link", { name: new RegExp(otherTask) })).toHaveCount(0);
+  expect((await waitForRun(runId)).status).toBe("succeeded");
 
+  const taskHref = await taskLink.getAttribute("href");
+  const noteHref = await noteLink.getAttribute("href");
   await taskLink.click();
-  await expect(page).toHaveURL(webUrl(`/${owner.id}/tarefas/${taskId}`));
+  await expect(page).toHaveURL(webUrl(taskHref!));
   await expect(page.getByRole("heading", { level: 1, name: taskName })).toBeVisible();
 
   await page.goBack();
   await page.getByRole("link", { name: new RegExp(noteName) }).click();
-  await expect(page).toHaveURL(webUrl(`/${owner.id}/notas/${noteId}`));
+  await expect(page).toHaveURL(webUrl(noteHref!));
   await expect(page.getByRole("heading", { level: 1, name: noteName })).toBeVisible();
-
-  await finishRun(fence, { status: "succeeded" });
 });
 
 test("agent runs stay off the task list and the agenda, and the Execuções tab leads to their own screen", async ({ page, owner }) => {
-  const prompt = `Só aparece na tela de execuções ${Date.now()}`;
+  const prompt = `agente-rapido só aparece na tela de execuções ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
-  const fence = await claimRun(runId);
-  await finishRun(fence, { status: "succeeded" });
+  await waitForRun(runId);
 
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.getByRole("navigation", { name: "Navegação inferior" })).toBeVisible();
@@ -270,17 +258,15 @@ test("agent runs stay off the task list and the agenda, and the Execuções tab 
 });
 
 test("another user cannot open a run that is not theirs", async ({ page, otherPage, owner, other }) => {
-  const runId = await startRunThroughAssistant(page, owner.id, `Segredo do dono ${Date.now()}`);
+  const runId = await startRunThroughAssistant(page, owner.id, `agente-rapido segredo do dono ${Date.now()}`);
   await otherPage.goto(webUrl(`/${other.id}/execucoes/${runId}`));
   await expect(otherPage.getByText("Execução não encontrada.")).toBeVisible();
 });
 
 test("the history splits finished runs by situation and a change made on the row survives a reload", async ({ page, owner }) => {
-  const prompt = `Revisar depois ${Date.now()}`;
+  const prompt = `agente-rapido revisar depois ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
-  const fence = await claimRun(runId);
-  await appendUpdates(runId, fence, [{ type: "message", payload: { message: { role: "user", content: prompt } } }, assistantMessage("Feito.")]);
-  await finishRun(fence, { status: "succeeded" });
+  await waitForRun(runId);
 
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   const toReview = page.getByRole("region", { name: "Para revisão" });

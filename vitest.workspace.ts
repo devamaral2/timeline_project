@@ -11,6 +11,7 @@ const resolve = (relativePath: string) =>
  */
 const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
+  "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
   "@repo/contracts/device-key": resolve("./packages/contracts/src/device-key.ts"),
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),

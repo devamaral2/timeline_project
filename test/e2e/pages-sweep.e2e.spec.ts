@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
-import { appendUpdates, assistantMessage, claimRun, finishRun } from "./agent-runs-seam";
+import { waitForRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -174,7 +174,7 @@ const CASES: PageCase[] = [
   },
 ];
 
-/** Páginas que não entram na varredura, cada uma com o motivo. Vazio de propósito: página nova entra em `CASES`. */
+/** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
 const EXCEPTIONS: Record<string, string> = {
   "/[userId]/execucoes/agendadas":
     "A lista chama GET /api/requests/scheduled, que a API ainda não tem (S26): o 404 vira console.error. Coberta por agent-runs.e2e.spec.ts (o aviso) e por scheduled.test.tsx (a lista, contra a API falsa).",
@@ -207,9 +207,8 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
-    const fence = await claimRun(runId);
-    await appendUpdates(runId, fence, [{ type: "message", payload: { message: { role: "user", content: runPrompt } } }, assistantMessage("Feito.")]);
-    await finishRun(fence, { status: "succeeded" });
+    // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
+    expect((await waitForRun(runId)).status).toBe("succeeded");
     const scheduledName = `Agendada da varredura ${stamp}`;
     const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
       data: {

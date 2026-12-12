@@ -125,7 +125,7 @@ function touch(touched: readonly TouchedEntity[], data: Record<string, unknown>)
 
 function stepEntry(state: Timeline, update: AgentRunUpdateDto, data: Record<string, unknown>, finished: boolean): TimelineEntry[] {
   const stepId = text(data.id) ?? `seq-${update.seq}`;
-  const failed = finished && (data.status === "failed" || text(data.errorCode) !== null);
+  const failed = finished && (data.status === "failed" || data.status === "cancelled" || data.status === "interrupted" || text(data.errorCode) !== null);
   const next: StepEntry = {
     kind: "step", seq: update.seq, stepId, agent: text(data.agent) ?? "", label: text(data.label) ?? stepId,
     state: finished ? (failed ? "failed" : "done") : "running", errorCode: text(data.errorCode),

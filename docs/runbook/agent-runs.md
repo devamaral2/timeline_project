@@ -121,11 +121,11 @@ run lives in the worker, and the final state arrives by the stream.
 
 ### Update vocabulary the web reads
 
-Besides `run.queued`, `run.started`, `text`, `message`, `tool.started`, `tool.finished`, `run.finished`, the reducer
-handles (assumed shapes, to be confirmed by the backend slices): `title {text}`, `progress {text}`, `step.started` and
-`step.finished {id, name, status?}`, `entity.touched {entity: "task"|"artifact"|"project", id, action, name?}`,
-`routing.decision {chosen, candidates?, reason?}`, `voice.parsed {transcript?, intent?}`, `usage {inputTokens,
-outputTokens, costUsd?}`, `answered.by {model, provider?}`. An unknown type is ignored, never an error.
+The vocabulary is the one in `packages/contracts/src/agent-runs/updates.ts` (`parseAgentRunUpdateData`); the reducer
+reads it loosely (an unknown type or a field out of shape is ignored, never an error), and `timeline.test.ts` checks the
+shapes against the contract. It shows `title`, `progress`, `step.started`/`step.finished`, `entity.touched`,
+`routing.decision`, `voice.parsed`, `usage` and `answered.by` besides the conversation and the tools. The run kinds are
+the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 
 ### Backend needs (what the web already reads but the API does not serve yet)
 
@@ -143,6 +143,5 @@ outputTokens, costUsd?}`, `answered.by {model, provider?}`. An unknown type is i
    of the task list, which stops serving `actor='agent'`.
 6. The new run `kind`s (`deploy`, `scheduled-run`, `transcription`, `save-content`, `local-chat-turn`) in the list, with
    counts of what each produced.
-7. The update types of the vocabulary above.
 
 Not done: voice input in the composer (the assistant takes text only).

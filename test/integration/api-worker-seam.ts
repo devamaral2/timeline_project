@@ -1,0 +1,278 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import type { createFauxModel } from "@repo/agents/testing";
+import type { ModelSelection, ResolvedModel } from "@repo/agents";
+import { openUpToDateAppDatabase } from "@repo/domain/persistence";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import type { SqliteDatabase } from "@repo/sqlite";
+import { setupServer } from "msw/node";
+import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createAgentsContext } from "../../apps/worker/src/agents";
+import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-mocks.mjs";
+
+/**
+ * A costura "API + worker" dos testes de integracao: a API de verdade (Fastify no loopback, `app.db` e `agents.db` temporarios)
+ * e o runtime do worker no MESMO processo de teste, cada um com as proprias conexoes aos dois bancos, como em producao.
+ * `apps/api` nao importa `apps/worker` (`test/arquitetura/fronteiras`), entao e daqui, de fora dos dois, que as suites que
+ * precisam dos dois juntos os importam: toda suite "API + worker" mora numa pasta de `test/` e usa este arquivo.
+ *
+ * O modelo do worker tem dois jeitos:
+ *  - `{ resolved }` (o de `createFauxModel` do `@repo/agents/testing`): o provedor roteirizado do pi, sem rede nem HTTP.
+ *    E o jeito dos testes que dirigem cada resposta do modelo em codigo.
+ *  - `{ http: true }`: o provedor `openrouter` de verdade do pi-ai, que faz chat completions por HTTP (SSE) contra o MESMO
+ *    mock do e2e (`test/e2e/model-mocks.mjs`, roteiros em `AGENT_SCRIPTS`), servido por MSW neste processo (`startHttpModelMock`).
+ *    E o jeito de provar o caminho de producao (resolucao do modelo, SDK, SSE) e de dividir os roteiros com o e2e.
+ */
+
+/** A chave de mentira do e2e: o provedor so precisa de uma credencial no ambiente para o modelo resolver. */
+const MOCK_API_KEY = "e2e-mocked-key";
+export const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
+export const DEFAULT_LEASE_MS = 900;
+
+export interface Frame {
+  id: number;
+  update: { seq: number; type: string; data: unknown };
+}
+
+export interface RunDto {
+  id: string;
+  status: string;
+  projectId: string | null;
+}
+
+export interface DetailDto extends RunDto {
+  project: { id: string; name: string } | null;
+  tasks: { id: string; name: string; createdByRunId: string | null; project: { id: string } }[];
+  artifacts: { id: string; name: string; createdByRunId: string | null }[];
+}
+
+export const FINAL_STATUSES = ["succeeded", "failed", "cancelled"];
+
+export const until = async (check: () => Promise<boolean> | boolean, timeoutMs = 15_000, what = "a condicao") => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error(`${what} nao veio a tempo`);
+};
+
+/** Um worker: as proprias conexoes aos dois bancos e o contexto `agents` do worker de verdade. */
+export interface SeamWorker {
+  store: AgentsStore;
+  appDatabase: SqliteDatabase;
+  stop(): Promise<void>;
+  /** Some sem se despedir: o agents.db deste worker fecha, o lease deixa de ser renovado. */
+  crash(): void;
+}
+
+export interface StartWorkerOptions {
+  /** O modelo roteirizado do pi (`createFauxModel`). */
+  resolved?: Awaited<ReturnType<typeof createFauxModel>>;
+  /** O provedor de verdade do pi-ai contra o mock HTTP: exige `startHttpModelMock()` antes. */
+  http?: boolean;
+  /** Outro `app.db` para este worker (os testes de queda seguram a escrita nele). */
+  appDatabase?: SqliteDatabase;
+  warnings?: string[];
+  /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
+  handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
+  pollMs?: number;
+}
+
+export interface ApiWorkerSeamOptions {
+  leaseMs?: number;
+  /** Variaveis extras da API de teste. */
+  apiEnv?: Record<string, string>;
+  /** O ritmo do SSE da API (o padrao do teste e curto). */
+  updates?: { pollMs: number; keepAliveMs: number };
+}
+
+export interface ApiWorkerSeam {
+  app: ApiTestApp;
+  appDb: SqliteTestContext;
+  /** O diretorio temporario do `agents.db` (e do `AGENT_FILES_DIR` da API de teste). */
+  dir: string;
+  agentsPath: string;
+  leaseMs: number;
+  heartbeatMs: number;
+  headers(userId: string): Record<string, string>;
+  call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }>;
+  /** Le o stream SSE de uma execucao ate ele fechar (ou ate `stopAfter` frames) e devolve os frames. */
+  readStream(
+    userId: string,
+    runId: string,
+    options?: { lastEventId?: number; after?: number; stopAfter?: number },
+  ): Promise<{ status: number; frames: Frame[]; contentType: string | null }>;
+  /** Espera a execucao chegar a um estado final e devolve o detalhe dela. */
+  finished(userId: string, runId: string): Promise<DetailDto>;
+  startWorker(options?: StartWorkerOptions): Promise<SeamWorker>;
+  /** Para o que ficou de pe (workers); chame no `afterEach`. */
+  stopWorkers(): Promise<void>;
+  /** Fecha a API e apaga os bancos temporarios; chame no `afterAll`. */
+  close(): Promise<void>;
+}
+
+export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Promise<ApiWorkerSeam> {
+  const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
+  const appDb = await createSqliteTestContext();
+  const dir = mkdtempSync(join(tmpdir(), "agent-runs-seam-"));
+  const agentsPath = join(dir, "agents.sqlite");
+  openAgentsDatabase(agentsPath).close();
+  const app = await createApiTestApp(
+    {
+      API_DATABASE_PATH: appDb.path,
+      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
+      AI_AUTOMATION: "off",
+      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
+      AGENT_FILES_DIR: dir,
+      AI_JOBS_POLL_MS: "60000",
+      OPENROUTER_API_KEY: "",
+      ANTHROPIC_API_KEY: "",
+      OPENAI_API_KEY: "",
+      WORKER_AGENTS_LEASE_MS: String(leaseMs),
+      ...options.apiEnv,
+    },
+    { agentsDatabasePath: agentsPath, agentRunUpdates: options.updates ?? { pollMs: 20, keepAliveMs: 200 } },
+  );
+
+  const headers = (userId: string): Record<string, string> => ({
+    "x-auth-gateway-key": GATEWAY_KEY,
+    "x-auth-user-id": userId,
+    "x-auth-session-id": `session-${userId}`,
+  });
+
+  async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
+    const response = await fetch(`${app.url}${path}`, {
+      method,
+      headers: { ...headers(userId), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, json: (text ? JSON.parse(text) : undefined) as T };
+  }
+
+  const workers: (() => Promise<void> | void)[] = [];
+  const seam: ApiWorkerSeam = {
+    app,
+    appDb,
+    dir,
+    agentsPath,
+    leaseMs,
+    heartbeatMs: leaseMs / 3,
+    headers,
+    call,
+    async readStream(userId, runId, streamOptions = {}) {
+      const query = streamOptions.after === undefined ? "" : `?after=${streamOptions.after}`;
+      const extra: Record<string, string> = streamOptions.lastEventId === undefined ? {} : { "last-event-id": String(streamOptions.lastEventId) };
+      const response = await fetch(`${app.url}/api/agent-runs/${runId}/stream${query}`, { headers: { ...headers(userId), ...extra } });
+      const contentType = response.headers.get("content-type");
+      if (response.status !== 200 || !response.body) return { status: response.status, frames: [], contentType };
+      const frames: Frame[] = [];
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let end: number;
+        while ((end = buffer.indexOf("\n\n")) >= 0) {
+          const block = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const id = /^id: (\d+)$/m.exec(block)?.[1];
+          const data = /^data: (.*)$/m.exec(block)?.[1];
+          if (id && data) frames.push({ id: Number(id), update: JSON.parse(data) });
+        }
+        if (streamOptions.stopAfter !== undefined && frames.length >= streamOptions.stopAfter) {
+          await reader.cancel();
+          break;
+        }
+      }
+      return { status: 200, frames, contentType };
+    },
+    async finished(userId, runId) {
+      await until(
+        async () => FINAL_STATUSES.includes((await call<RunDto>(userId, "GET", `/api/agent-runs/${runId}`)).json.status),
+        20_000,
+        `o fim da execucao ${runId}`,
+      );
+      return (await call<DetailDto>(userId, "GET", `/api/agent-runs/${runId}`)).json;
+    },
+    async startWorker(workerOptions = {}) {
+      const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs });
+      const appDatabase = openUpToDateAppDatabase(appDb.path);
+      const sink = workerOptions.warnings ?? [];
+      let agent: NonNullable<Parameters<typeof createAgentsContext>[0]["agent"]>;
+      if (workerOptions.http) {
+        // Sem `resolveModel`: o worker resolve o modelo no catalogo do pi-ai, como em producao. A API de teste zera as chaves
+        // de provedor do processo ao subir, entao a de mentira do mock volta aqui (a credencial sai do ambiente do processo).
+        process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
+        agent = { provider: AGENT_PROVIDER, model: AGENT_MODEL };
+      } else if (workerOptions.resolved) {
+        const { model, streamFn } = workerOptions.resolved;
+        agent = { provider: "faux", model: "faux", resolveModel: async (_selection: ModelSelection): Promise<ResolvedModel> => ({ model, streamFn }) };
+      } else {
+        throw new Error("startWorker precisa de `resolved` (modelo roteirizado) ou de `http` (mock HTTP do modelo)");
+      }
+      const context = createAgentsContext({
+        store,
+        appDatabase: workerOptions.appDatabase ?? appDatabase,
+        logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
+        pollMs: workerOptions.pollMs ?? 15,
+        agent,
+        handlers: workerOptions.handlers,
+      });
+      for (const feature of context.features) await feature.start();
+      let down = false;
+      const worker: SeamWorker = {
+        store,
+        appDatabase,
+        async stop() {
+          if (down) return;
+          down = true;
+          for (const feature of [...context.features].reverse()) await feature.stop();
+          store.database.close();
+          appDatabase.close();
+        },
+        crash() {
+          down = true;
+          store.database.close();
+        },
+      };
+      workers.push(async () => {
+        if (!down) await worker.stop();
+      });
+      return worker;
+    },
+    async stopWorkers() {
+      for (const close of workers.splice(0).reverse()) await close();
+    },
+    async close() {
+      await seam.stopWorkers();
+      await app.close();
+      await appDb.stop();
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+  return seam;
+}
+
+/**
+ * O mock HTTP do modelo (o mesmo `model-mocks.mjs` do e2e) servido por MSW neste processo, para o provedor `openrouter` do
+ * pi-ai que o worker resolve de verdade (`startWorker({ http: true })`). O que nao e do mock passa adiante (a API de teste
+ * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e. Devolve o que
+ * desfaz tudo: chame no `afterAll`.
+ */
+export function startHttpModelMock(): () => void {
+  const previous = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
+  const server = setupServer(...modelMockHandlers());
+  server.listen({ onUnhandledRequest: "bypass" });
+  return () => {
+    server.close();
+    if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = previous;
+  };
+}

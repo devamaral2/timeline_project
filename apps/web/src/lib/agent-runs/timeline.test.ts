@@ -1,3 +1,4 @@
+import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { AgentRunUpdateDto } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { applyUpdates, emptyTimeline } from "./timeline";
@@ -168,4 +169,27 @@ test("o que a execucao tocou nao se repete e criar seguido de alterar continua c
     { kind: "task", id: "t1", name: "Treino A (forca)", artifactType: null, operation: "create" },
     { kind: "artifact", id: "a1", name: "Notas", artifactType: "note", operation: "create" },
   ]);
+});
+
+test("o reducer le as formas que o contrato das atualizacoes define (o mesmo vocabulario que o worker grava)", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["title", { text: "Plano da semana" }],
+    ["step.started", { id: "s1", agent: "query", label: "Agenda", status: "running" }],
+    ["step.finished", { id: "s1", agent: "query", label: "Agenda", status: "completed" }],
+    ["routing.decision", { destination: "agent", confidence: 0.8, answers: {}, latencyMs: 12, model: null, source: "fallback" }],
+    ["voice.parsed", { command: { kind: "x" }, latencyMs: 5, model: "m" }],
+    ["entity.touched", { kind: "task", id: "t1", name: "Treino", operation: "create", linkedTo: [] }],
+    ["usage", { provider: "openrouter", model: "m", inputTokens: 10, outputTokens: 5, costUsd: 0.01 }],
+    ["answered.by", { provider: "openrouter", model: "m", effort: "low" }],
+    ["progress", { text: "Lendo a agenda" }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+  const state = applyUpdates(emptyTimeline(), wire.map(([type, data]) => update(type, data)));
+  expect(state.title).toBe("Plano da semana");
+  expect(state.progress).toBe("Lendo a agenda");
+  expect(state.touched).toHaveLength(1);
+  expect(state.usage).toMatchObject({ inputTokens: 10, outputTokens: 5 });
+  expect(state.answeredBy).toMatchObject({ model: "m", effort: "low" });
+  expect(state.entries.map((entry) => entry.kind)).toEqual(["step", "routing", "voice"]);
 });
