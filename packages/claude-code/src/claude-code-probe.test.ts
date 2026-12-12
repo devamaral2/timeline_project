@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { getServerEnv } from "../../config/env";
+import { claudeCodeEnvFrom } from "./claude-code-env";
 import { ClaudeCodeProbe } from "./claude-code-probe";
 import type { ClaudeAgentSdk } from "./claude-code-sdk";
 
@@ -12,7 +12,7 @@ function fakeSdk(init: () => Promise<Init>) {
   return { sdk: async () => ({ query }) as unknown as ClaudeAgentSdk, query, close };
 }
 
-const DEV = () => getServerEnv({ ANTHROPIC_API_KEY: "", NODE_ENV: "development", MCP_OWNER_USER_ID: "dono" });
+const DEV = () => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", NODE_ENV: "development", MCP_OWNER_USER_ID: "dono" });
 const SUBSCRIBED: Init = {
   account: { subscriptionType: "max", email: "dono@exemplo.com" },
   models: [{ value: "default", displayName: "Default (recommended)" }, { value: "haiku", displayName: "Haiku" }],
@@ -72,7 +72,7 @@ test("o claude que nao abre vira o motivo, e a leitura se repete logo", async ()
 
 test("fora de desenvolvimento nem abre o claude", async () => {
   const { sdk, query } = fakeSdk(async () => SUBSCRIBED);
-  const probe = new ClaudeCodeProbe(() => getServerEnv({ ANTHROPIC_API_KEY: "", NODE_ENV: "production" }), sdk);
+  const probe = new ClaudeCodeProbe(() => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", NODE_ENV: "production" }), sdk);
   expect(await probe.status()).toMatchObject({ available: false });
   expect(query).not.toHaveBeenCalled();
 });

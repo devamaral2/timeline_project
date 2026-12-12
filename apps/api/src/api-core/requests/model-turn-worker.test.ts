@@ -1,6 +1,6 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
-import type { ClaudeCodeChat, ClaudeCodeTurnInput } from "../../infrastructure/claude-code/claude-code-agent";
+import { type ClaudeCodeChat, type ClaudeCodeReply, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
 import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OWNER_ONLY_MESSAGE, MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
@@ -159,6 +159,9 @@ test("falha definitiva termina o pedido com o ultimo rastro; a que a fila repete
   expect(retried.store.require("01NEXT").status).toBe("running");
 });
 
+/** A resposta do Claude Code com o que o turno do worker tambem le (o consumo); a fila antiga so usa o texto e o rastro. */
+const claudeReply = (text: string): ClaudeCodeReply => ({ text, trace: trace("done"), usage: emptyUsage(), costUsd: 0 });
+
 const CLAUDE = { provider: "claude_code", model: "default", effort: "medium" } as const;
 
 function claudeSetup(claudeCode?: ClaudeCodeChat) {
@@ -175,7 +178,7 @@ test("com a assinatura do Claude o turno vai ao Claude Code, sem historico; a se
     owner: "user-1",
     chat: vi.fn(async (input: ClaudeCodeTurnInput) => {
       await input.onSession?.("sess-1");
-      return { text: "Contexto: 12%", trace: trace("done") };
+      return claudeReply("Contexto: 12%");
     }),
   };
   const { store, agent, run } = claudeSetup(claudeCode);
@@ -202,7 +205,7 @@ test("sem o Claude Code neste ambiente a escolha dele termina com o aviso, sem c
 });
 
 test("o turno do Claude Code de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {
-  const claudeCode = { owner: "dono", chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
+  const claudeCode = { owner: "dono", chat: vi.fn(async () => claudeReply("nao devia")) };
   const { store, agent, run } = claudeSetup(claudeCode);
 
   await run();
@@ -213,7 +216,7 @@ test("o turno do Claude Code de outra pessoa (nao o dono desta maquina) falha se
 });
 
 test("o turno do Claude Code que volta da fila ja rodando (a API reiniciou) termina sem repetir; o que nem comecou roda", async () => {
-  const claudeCode = { owner: "user-1", chat: vi.fn(async () => ({ text: "ok", trace: trace("done") })) };
+  const claudeCode = { owner: "user-1", chat: vi.fn(async () => claudeReply("ok")) };
   const { store, run } = claudeSetup(claudeCode);
   store.require("01CHAT").status = "running";
 

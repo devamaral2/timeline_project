@@ -2,10 +2,7 @@ import type {
   ModelEffort, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection,
 } from "@repo/contracts";
 import { getServerEnv, type ServerEnv } from "../../config/env";
-import { claudeCodeEnabled } from "../../infrastructure/claude-code/claude-code-env";
-import {
-  CLAUDE_CODE_DEFAULT_MODEL, claudeCodeProbe, type ClaudeCodeStatusSource,
-} from "../../infrastructure/claude-code/claude-code-probe";
+import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 
 /**
  * Os modelos que o seletor do modo modelo oferece (ADR 0019), por provedor, na ordem em que aparecem. Na Anthropic e
