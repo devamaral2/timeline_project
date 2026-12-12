@@ -37,6 +37,7 @@
     "compose:up": "docker compose -f infra/docker-compose.local.yml up -d",
     "compose:down": "docker compose -f infra/docker-compose.local.yml down",
     "agents:validate": ".agents/scripts/validate.sh",
+    "skills": "tsx packages/skills/src/bin.ts",
     "worktree:new": "node scripts/onepassword/exec.mjs bash scripts/worktree/setup.sh",
     "worktree:provision": "node scripts/onepassword/exec.mjs bash scripts/worktree/provision-env.sh",
     "caddy:sync": "bash scripts/worktree/caddy.sh sync",
@@ -64,7 +65,7 @@
     "pipeline": "bash scripts/pipeline/run.sh",
     "pipeline:install": "bash scripts/pipeline/install.sh",
     "pipeline:bootstrap": "bash scripts/pipeline/vps-bootstrap.sh",
-    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
+    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/skills.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
   },
   "dependencies": {
     "@1password/sdk": "^0.5.0",

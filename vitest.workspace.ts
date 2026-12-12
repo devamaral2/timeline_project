@@ -123,11 +123,21 @@ export default defineWorkspace([
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },
-  },  {
+  },
+  {
     resolve: { alias: packageAliases },
     test: {
       name: "sqlite",
       root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "skills",
+      root: "./packages/skills",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },

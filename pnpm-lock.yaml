@@ -296,6 +296,15 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  packages/skills:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/sqlite:
     devDependencies:
       '@types/node':

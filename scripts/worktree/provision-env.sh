@@ -137,6 +137,10 @@ step 4 "Bancos SQLite em .data/ (API e Auth)"
 mkdir -p .data
 echo "API em .data/api.sqlite e Auth em .data/auth.sqlite; as migrations do passo 5 criam os arquivos."
 
+# Os links do Claude e o `skills` do `.pi/settings.json` sao artefatos gerados e ficam fora do Git.
+# A worktree nasce com eles materializados para o `pnpm agents:validate` passar de primeira.
+pnpm run --silent skills sync >/dev/null 2>&1 || echo "aviso: nao foi possivel materializar as skills (pnpm skills sync)"
+
 # --- 5. migrations -------------------------------------------------------------
 step 5 "Migrations (API e Auth)"
 # As migrations importam os pacotes de workspace pelo dist/, que nao existe numa

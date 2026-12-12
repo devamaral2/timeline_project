@@ -24,6 +24,12 @@ done
 bash -n .agents/scripts/*.sh
 node --check .agents/browser/runner.mjs
 
+# As regras de skill — o contrato de cada skill, a distribuição declarada e os artefatos
+# que ela materializa (.claude/skills, .pi/settings.json) —, mais os catálogos de MCP e
+# plugins, vivem no motor (`packages/skills`). Aqui só se delega: o modo `--check` sai 1
+# em qualquer achado e imprime a linha acionável de cada um.
+pnpm run --silent skills doctor --check
+
 python3 - <<'PY'
 import pathlib
 import yaml
@@ -38,11 +44,6 @@ assert set(manifest['components']) == {
     'adapters', 'worktrees', 'scripts', 'docs'
 }
 
-skills_root = root / '.agents/skills'
-assert not skills_root.is_symlink(), 'skills root must be a real canonical directory'
-skills = sorted(skills_root.glob('*/SKILL.md'))
-assert skills, 'no canonical skills found'
-
 plugins = yaml.safe_load((root / '.agents/plugins/manifest.yaml').read_text())
 assert set(plugins['plugins']) == {'linear', 'gmail', 'github', 'ai-memory'}
 
@@ -51,32 +52,18 @@ assert set(events['events']) == {
     'session-start', 'user-prompt-submit', 'pre-tool-use', 'post-tool-use',
     'pre-compact', 'stop', 'session-end'
 }
-
-for skill_file in skills:
-    assert not skill_file.is_symlink(), skill_file
-    skill_dir = skill_file.parent
-    assert skill_dir.name == skill_dir.name.lower()
-    assert skill_dir.name.replace('-', '').isalnum(), skill_dir
-
-    skill_parts = skill_file.read_text().split('---', 2)
-    assert len(skill_parts) == 3 and skill_parts[0].strip() == '', skill_file
-    frontmatter = yaml.safe_load(skill_parts[1])
-    assert frontmatter['name'] == skill_dir.name, skill_file
-    assert frontmatter.get('description'), skill_file
-
-    metadata_file = skill_dir / 'agents/openai.yaml'
-    assert metadata_file.is_file(), f'missing Codex metadata: {metadata_file}'
-    metadata = yaml.safe_load(metadata_file.read_text())
-    interface = metadata['interface']
-    assert interface.get('display_name'), metadata_file
-    assert 25 <= len(interface.get('short_description', '')) <= 64, metadata_file
-    assert f"${skill_dir.name}" in interface.get('default_prompt', ''), metadata_file
 PY
 
 if command -v docker >/dev/null 2>&1; then
   docker compose --env-file .agents/environments/local/.env.example \
     -f .agents/environments/local/compose.yaml --profile ia-staging config --quiet
 fi
+
+# Regra do Git, não da skill: `.claude/skills` é artefato gerado por `pnpm skills sync`
+# (ADR 0038) e não pode entrar versionado — diretório, arquivo ou link simbólico. A regra
+# mora em `check-claude-skills.sh` para ser testável; o conteúdo do caminho (links e
+# manifesto) é o motor que confere, acima.
+bash .agents/scripts/check-claude-skills.sh
 
 git diff --check
 echo "IA infrastructure validation passed"
