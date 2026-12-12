@@ -134,6 +134,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
     // Playwright forwards these generated values to workers. No user-supplied test DB URL is needed.
     process.env.E2E_AUTH_DATABASE_PATH = authDatabasePath;
+    // Nao ha worker de agentes no e2e: o cenario conduz a execucao pelo agents.db e marca o que ela criou no app.db.
+    process.env.E2E_AGENTS_DATABASE_PATH = env.AGENTS_DATABASE_PATH;
+    process.env.E2E_API_DATABASE_PATH = env.API_DATABASE_PATH;
     process.env.E2E_WEB_URL = webUrl;
     return cleanup;
   } catch (error) {

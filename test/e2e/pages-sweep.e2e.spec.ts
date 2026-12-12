@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
+import { appendUpdates, assistantMessage, claimRun, finishRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -23,6 +24,9 @@ interface Seed {
   projectId: string;
   noteName: string;
   noteId: string;
+  /** Uma execução de agente que já terminou: a página abre pelo log, sem stream, que deixaria uma requisição em aberto. */
+  runPrompt: string;
+  runId: string;
 }
 
 interface Scenario {
@@ -112,6 +116,18 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.noteName })).toBeVisible(),
   },
   {
+    route: "/[userId]/execucoes",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes`,
+    ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.runPrompt })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/[runId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/${seed.runId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
+  },
+  {
     route: "/[userId]/notas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/notas/nova`,
@@ -157,7 +173,14 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     });
     const noteName = `Nota da varredura ${stamp}`;
     const noteId = await createNoteThroughApi(page, noteName, "Texto da nota para a varredura.");
-    return { taskName, taskId, projectName, projectId, noteName, noteId };
+    const runPrompt = `Execução da varredura ${stamp}`;
+    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+    expect(created.status()).toBe(201);
+    const runId = ((await created.json()) as { id: string }).id;
+    const fence = await claimRun(runId);
+    await appendUpdates(runId, fence, [{ type: "message", payload: { message: { role: "user", content: runPrompt } } }, assistantMessage("Feito.")]);
+    await finishRun(fence, { status: "succeeded" });
+    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId };
   })();
   seeded.set(userId, seed);
   return seed;

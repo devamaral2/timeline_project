@@ -39,14 +39,15 @@ host externo. Uma linha por arquivo (68 cenários na execução completa, contan
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
 | `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
 | `chat-hermes` / `chat-hermes-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
+| `agent-runs` | tela dedicada de execuções de agente (`/{userId}/execucoes`): iniciar pelo formulário com confirmação na hora, execução na fila com o projeto e filtro por projeto no menu da barra; acompanhar ao vivo pelo SSE (o texto aparece com a tela aberta, sem recarregar) e recarregar no meio, que reconstrói pelo log e reabre o stream do cursor sem perder nem repetir; cancelar (execução em andamento mostra "pedido" com a espera máxima até o worker fechá-la; na fila, para na hora); tarefas e artefatos criados com link que abre o registro; a lista de tarefas e a agenda não mostram execuções; outro usuário não abre a execução. Sem worker nem modelo: `agent-runs-seam.ts` faz o papel do worker pelo `agents.db` |
 | `pages-sweep` | toda página do web abre sem erro de página, `console.error` nem requisição externa, e toda rota nova precisa entrar na lista ou nas exceções |
-| `mobile-navigation` | barra inferior do celular (só no perfil `mobile`) |
+| `mobile-navigation` | barra inferior do celular (só no perfil `mobile`), com as quatro abas, a quarta (Execuções) inteira na largura de 390 px |
 
 Para a lista exata de títulos: `pnpm exec playwright test --config test/e2e/playwright.config.ts --list`.
 
 Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-in-test.ts` (`signedInTest`: `page`,
 `owner`, `other` e `otherPage` já logados; `E2eUser`, de `create-file-user.ts`, é o tipo do usuário), `login-screen.ts`
-(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `task-form.ts`
+(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `agent-runs-seam.ts` (o papel do worker de agentes: pega o job, grava o log, fecha a execução e liga tarefas e artefatos a ela; usa os repositórios do `agents.db`, sem pi, e o `global-setup` exporta `E2E_AGENTS_DATABASE_PATH` e `E2E_API_DATABASE_PATH` para ele), `task-form.ts`
 (`createTaskThroughForm`), `chat.ts` (`sendChatMessage`, `chat`, `chatStatus`), `timeline-day.ts` (`TIMELINE_ZONE`,
 `todayInTimeline`), `session-status.ts` (`browserGetStatus`) e `profiles.ts` (`MOBILE`).
 

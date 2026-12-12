@@ -154,6 +154,10 @@ _Avoid_: cron (como nome do conceito), automação, rotina do agente
 Tarefa de agente do tipo `cron_run`: uma vez em que a **Tarefa agendada** rodou, ou cada nova tentativa dessa vez. É subtarefa dela, com o seu próprio status, o que a IA respondeu e o que ela criou ou alterou. Não aparece em listagem nenhuma (agenda, lista de tarefas, projeto, lista de pedidos), só dentro da tarefa agendada; não tem situação e não entra na gaveta de execução (ADR 0036).
 _Avoid_: cron, rodada, job (que é o item da fila)
 
+**Execução de agente** (`agent_run`):
+Uma vez em que um agente do runtime de agentes (`packages/agents`, rodado pelo worker) trabalha num pedido de texto da pessoa, ligada ou não a um projeto. Mora no `agents.db`, com o log de atualizações dela (`AgentRunUpdate`: o pedido, o texto que o agente escreve, as ferramentas que chama, o fim) e o job que a roda; as tarefas e os artefatos que ela cria moram no `app.db` e apontam para ela por `created_by_run_id`. Tem cinco status: `queued`, `running`, `succeeded`, `failed`, `cancelled`. A pessoa a inicia, acompanha ao vivo e a cancela na tela própria **Execuções** (`/{userId}/execucoes`, a quarta aba da barra inferior), que não mistura com a lista de tarefas, a agenda nem a **Gaveta de execução**: uma execução de agente não é uma tarefa, e a tarefa de agente (**Pedido**, **Passo**) segue o caminho antigo. Cancelar uma execução que roda em outro processo é assíncrono: a tela diz "pedido" e a espera de pior caso (`maxLatencyMs`) até o worker enxergá-lo.
+_Avoid_: pedido (que é a tarefa de agente do chat), tarefa de agente, run, rodada, job (que é o item da fila do `agents.db`)
+
 **Passo**:
 Tarefa de agente em que um pedido se desdobra, executada por um agente interno. Liga-se ao pedido pela relação de passo e não aparece na lista de pedidos do usuário nem na agenda.
 _Avoid_: etapa, step do processo, processo
