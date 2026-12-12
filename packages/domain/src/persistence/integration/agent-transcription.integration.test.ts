@@ -1,6 +1,6 @@
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { AgentWorkspace, Task, type AgentChangesInput } from "../..";
+import { AgentWorkspace, Task, type EntityBatchWriter, type AgentChangesInput } from "../..";
 import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { SqliteProjectQuery } from "../projects/sqlite-project.query";
@@ -26,7 +26,7 @@ describe("o video do YouTube guardado pelo agente", () => {
   const link = `https://youtu.be/${ID}`;
   const canonical = `https://www.youtube.com/watch?v=${ID}`;
 
-  const build = (options: { planner?: boolean; batchWriter?: SqliteEntityBatchWriter | { commit: SqliteEntityBatchWriter["commit"] } } = {}) => {
+  const build = (options: { planner?: boolean; batchWriter?: EntityBatchWriter } = {}) => {
     const taskCards = new SqliteTaskCardQuery(ctx.db);
     const recurrences = new SqliteRecurrenceRepository(ctx.db);
     return new AgentWorkspace({

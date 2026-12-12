@@ -31,7 +31,7 @@ export interface AgentWorkspaceDependencies {
   tasks: TaskRepository;
   artifacts: ArtifactRepository;
   taskCards: Pick<TaskCardQuery, "tracked">;
-  projects: Pick<ProjectQuery, "find">;
+  projects: Pick<ProjectQuery, "find" | "list">;
   /** Os exercicios globais, que dao o nome do treino que o agente edita. Ausente, ele nao edita treinos. */
   workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
   /** Pede a transcricao do video do YouTube que uma nota so guarda. Ausente, a nota fica como nota. */

@@ -96,7 +96,7 @@ export class SqliteTranscriptionRequestPlanner implements TranscriptionRequestPl
       });
       tasks.push({ op: "create", entity: readingTask });
     } else {
-      const links = saved ? reading.artifactLinks : [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
+      const links = saved ? [...reading.artifactLinks] : [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
       // Pôr qualquer coisa numa leitura que ja existe a devolve para a fazer e apaga a conclusao: ha o que ler de novo.
       readingTask = reading.revise({ artifactLinks: links, status: "todo", finishedAt: null }, input.now);
       tasks.push({ op: "update", entity: readingTask, expectedRevision: reading.revision });

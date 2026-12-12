@@ -159,6 +159,8 @@ export interface AgentChangeDependencies {
   tasks: Pick<TaskRepository, "findById">;
   artifacts: Pick<ArtifactRepository, "findById" | "listByUserId">;
   workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
+  /** Ausente, a nota que so guarda um video do YouTube fica como nota (nao vira pedido de transcricao). */
+  transcriptions?: TranscriptionRequestPlanner;
   projects: Pick<ProjectQuery, "find" | "list">;
   /** Ausente, o agente nao cria nem altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
@@ -612,7 +614,7 @@ export class AgentChangeStager {
 
     const { rule, template } = newSeriesOf({ ...spec, location, projectId }, dayKeyOf(now, TIME_ZONE), TIME_ZONE);
     const recurrence = Recurrence.create(
-      { userId: this.input.userId, rule, template: resolveTemplate(this.input.userId, template, rule) },
+      { userId: this.input.userId, rule, template: { ...resolveTemplate(this.input.userId, template, rule) } },
       now,
     );
     const day = firstOccurrenceDay(recurrence, dayKeyOf(now, rule.timeZone));

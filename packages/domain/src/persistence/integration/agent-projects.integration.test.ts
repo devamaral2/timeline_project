@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { AgentWorkspace, ProjectValidationError, type AgentChangesInput } from "../..";
+import { AgentWorkspace, type EntityBatchWriter, ProjectValidationError, type AgentChangesInput } from "../..";
 import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { insertProject } from "../projects/insert-project";
@@ -20,7 +20,7 @@ describe("o projeto por nome no lote do agente", () => {
   let tasks: SqliteTaskRepository;
   let artifacts: SqliteArtifactRepository;
 
-  const build = (batchWriter = new SqliteEntityBatchWriter(ctx.db)) =>
+  const build = (batchWriter: EntityBatchWriter = new SqliteEntityBatchWriter(ctx.db)) =>
     new AgentWorkspace({
       tasks,
       artifacts,

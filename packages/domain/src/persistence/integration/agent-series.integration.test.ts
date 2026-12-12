@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { AgentWorkspace, type AgentChangesInput } from "../..";
+import { AgentWorkspace, type EntityBatchWriter, type AgentChangesInput } from "../..";
 import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { SqliteProjectQuery } from "../projects/sqlite-project.query";
@@ -21,7 +21,7 @@ describe("as series do agente em app.db", () => {
   // Quarta-feira, 04/11/2026, meio-dia em Sao Paulo.
   let now = new Date("2026-11-04T15:00:00.000Z");
 
-  const build = (batchWriter = new SqliteEntityBatchWriter(ctx.db)) =>
+  const build = (batchWriter: EntityBatchWriter = new SqliteEntityBatchWriter(ctx.db)) =>
     new AgentWorkspace({
       tasks,
       artifacts: new SqliteArtifactRepository(ctx.db),

@@ -56,7 +56,7 @@ describe("o template resolvido", () => {
 
   test("a ocorrencia copia o template e a janela da regra, e leva a procedencia so quando ela e dita", () => {
     const { rule, template } = newSeriesOf(series({ durationMinutes: 30 }), "2026-10-26", SP);
-    const recurrence = Recurrence.create({ userId: "u1", rule, template: resolveTemplate("u1", template, rule) });
+    const recurrence = Recurrence.create({ userId: "u1", rule, template: { ...resolveTemplate("u1", template, rule) } });
     const plain = buildOccurrence(recurrence, "2026-10-26");
     expect(plain).toMatchObject({ name: "Corrida", kind: "training", occurrence: { recurrenceId: recurrence.id, occurrenceOn: "2026-10-26" } });
     expect(plain.startedAt?.toISOString()).toBe("2026-10-26T10:00:00.000Z");
