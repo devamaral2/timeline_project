@@ -5,6 +5,8 @@ date: 2026-12-11
 
 # O worker é um segundo processo do mesmo container, sob um supervisor com fail-fast
 
+> Nota ([ADR 0039](./0039-dois-bancos-e-dois-processos.md)): as varreduras do chat local e das tarefas agendadas, que ficaram na API, e a de deploy, agora vivem no worker (`agents/reported-runs`, `agents/scheduled-tasks`); o contexto `domain` do worker é um esqueleto. O cancelamento do item 6 chega pela consulta própria de `WORKER_AGENTS_CANCEL_POLL_MS` (2 s), não pelo batimento do lease.
+
 ## Contexto
 
 A remodelação da arquitetura (spec #346) separa o domínio (`packages/domain`, `app.db`) dos agentes

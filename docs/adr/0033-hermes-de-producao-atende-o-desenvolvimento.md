@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: substituída
 date: 2026-12-08
 ---
 
 # O Hermes de produção também atende o desenvolvimento, com o MCP dito em cada pedido
+
+> Substituída pela [ADR 0044](./0044-o-hermes-sai-do-repositorio.md): o Hermes foi removido do repositório e do cluster.
 
 ## Contexto
 

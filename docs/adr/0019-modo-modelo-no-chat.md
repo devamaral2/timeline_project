@@ -5,6 +5,8 @@ date: 2026-11-19
 
 # O modo modelo no chat
 
+> Parcialmente substituída pela [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md): o modo modelo roda no worker, sobre o pi; o seletor, o catálogo, a restrição ao dono e os comandos seguem. Saem o `ModelAgent` com três SDKs, a conexão da API com o MCP por turno e a NetworkPolicy do item 10 ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)).
+
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): a assinatura pelo Claude Agent SDK,
 > rejeitada aqui, entra como o provedor `claude_code`, só na máquina do dono e em desenvolvimento.
 
@@ -86,4 +88,4 @@ canvas "Provedor, modelo e esforço".
   aposentado falha o turno até sair da lista. Os do OpenRouter se atualizam sozinhos.
 - Nas worktrees, o MCP age como o `MCP_OWNER_USER_ID` do 1Password, que não é o admin da base da worktree; ali o modo
   com ferramentas responde 403 até o dono da worktree ser o do MCP.
-- A NetworkPolicy mantém o nome `mcp-from-hermes-only` para o `kubectl apply` atualizar a política existente.
+- A NetworkPolicy mantinha o nome `mcp-from-hermes-only` para o `kubectl apply` atualizar a política existente; ela hoje é `mcp-from-api-only` (ADR 0044).

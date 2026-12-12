@@ -5,6 +5,8 @@ date: 2026-11-26
 
 # Conteúdo guardado: dois tipos de tarefa de agente, fora da agenda
 
+> Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): o conteúdo guardado e o pedido de transcrição são as execuções `save-content` e `transcription` do `agents.db`, não tarefas de agente do `app.db`; os tipos `save_content` e `save_content_with_transcription` só existem na leitura de `/api/requests/:id`.
+
 Parte da spec #39 (transcrição de vídeos do YouTube) e do ticket #40.
 
 ## Contexto

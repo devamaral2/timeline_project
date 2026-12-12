@@ -5,6 +5,8 @@ date: 2026-12-04
 
 # Tarefa de deploy: o pipeline local relata a execução ao Braid
 
+> Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a tarefa de deploy é a execução `deploy` do `agents.db` (`external_key` é o `runId`), lida em `GET /api/agent-runs/:runId/deploy` e na tela de Execuções. O protocolo de relato, a chave `deploy:report` e o log por deslocamento não mudaram; a varredura é do worker. **Correção:** o MCP `list_tracked_tasks` não devolve mais a tarefa de deploy (item 5 abaixo); as rotas `GET /api/tasks/:taskId/deploy*` e `PUT /api/tasks/:taskId/situation` são removidas com a migration 0020.
+
 Spec #249, entregue em oito tickets (#250 a #257): a tarefa, a chave e a rota do estado; o relator no pipeline; o log por
 deslocamento; o ciclo de vida e a limpeza dos logs; e o detalhe do deploy no web e no Android.
 
@@ -38,8 +40,8 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
    extensão) que falha chega como `warning` e não derruba o deploy. Nenhum outro status de agente é usado.
 5. **Fora da lista de pedidos.** O deploy não é pedido ao agente: `GET /api/requests` e a leitura e o cancelamento de um
    pedido o ignoram (404), como o passo. O MCP não o oferece no filtro de tipo da agenda (a rota o recusa com 400, como
-   `save_content`), mas `list_tracked_tasks` o devolve, e a descrição da ferramenta diz isso para o agente responder "o
-   deploy passou?".
+   `save_content`), e `list_tracked_tasks` o devolvia, com a descrição da ferramenta dizendo isso para o agente responder "o
+   deploy passou?" (hoje a execução `deploy` está fora das listas de tarefas, e o MCP não tem ferramenta de status de deploy).
    O usuário também não a edita nem a apaga: como toda tarefa de agente, `PATCH /api/tasks/:taskId` a recusa (400) e
    `DELETE /api/tasks/:taskId` não a encontra (404). Só o pipeline muda a tarefa, pelo relato.
 6. **Vocabulário.** "Sessão de deploy" é o grupo do pipeline e não é a **Sessão** do glossário; "Etapa de deploy" não é o
