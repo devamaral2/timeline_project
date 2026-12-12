@@ -12,7 +12,7 @@ agent writes tasks and artifacts in `app.db`, and the client follows it live. Th
 | `GET /api/agent-runs?projectId=&limit=` | The caller's runs, newest first. |
 | `GET /api/agent-runs/:runId` | The run, its project, and the tasks and artifacts whose `created_by_run_id` is the run. |
 | `POST /api/agent-runs/:runId/cancel` | `{ outcome: "cancelled" \| "requested" \| "finished", maxLatencyMs }`. |
-| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (the body of `PUT /api/tasks/:taskId/situation`, validated by the same `assertSituationBody`). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
+| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (validated by `assertSituationBody`; the old task route that took the same body is gone). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
 | `GET /api/agent-runs/:runId/updates?after=&limit=` | The log as pages, same cursor as the stream. |
 | `GET /api/agent-runs/:runId/stream` | SSE (`text/event-stream`). |
 
@@ -130,8 +130,8 @@ State after the cutover:
   every creation route and the worker and asserts that `app.db` holds no agent task and no job; `food-generation-trigger.test.ts`
   asserts it for the food.
 - Reads are `agents.db` only (`GET /api/requests`, `/:id`, `PUT :id/project`, `PUT :id/skip-review`, `POST :id/cancel`): an id
-  it does not know answers 404, including the id of a request that lived in `app.db`. The legacy rows are still in `app.db`,
-  untouched; deleting them is the app.db migration of S33.
+  it does not know answers 404, including the id of a request that lived in `app.db`. The legacy rows are deleted by migration 0020 of `app.db`
+  (S33, see "What the legacy removal left"); the cutover itself left them untouched.
 - The legacy job handlers and the `app.db` job queue (`JobsService`) are gone (S28): the API no longer runs any LLM pipeline and
   registers no job handler. A request that was still open in `app.db` when the S28 build started does not finish.
 - The turn status of a queued chat is `queued` (the legacy store said `preparing`); the requests of the new path are
@@ -141,7 +141,7 @@ State after the cutover:
 
 `agents.db` is the new source of truth for everything created after the cutover. Rolling back is redeploying the previous image:
 it comes up with its own creation path (legacy `app.db` rows and queue). Since S28 the previous image is the one before the
-deletion of that path: the legacy rows were never touched, so they keep working there. What was created in `agents.db` after
+deletion of that path: the legacy rows were never touched by the cutover, so they kept working there (up to migration 0020, which deletes them: see below). What was created in `agents.db` after
 the cutover stays there: a previous build that already has the dual-read of S22a (every build of the integration branch before this slice) still lists and opens those requests and
 conversations; a build older than S22a does not show them, but loses nothing (the file is not rewritten). Nothing needs to be
 copied or deleted, and there is no schema rollback of `agents.db`: its migration 0001 is additive. **Past migration 0020 of `app.db`
@@ -284,7 +284,7 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   another type, is `missing` or points to a file that left the folder is enqueued as an `entity-edit`, which ends `failed` with
   `invalid_input` (the same outcome as before). For a task target the run carries the task's project, so the request shows it.
 - Behaviour changes to tell the clients: `POST /api/ai/config/edit-request` no longer answers 404 when the old `AI_AUTOMATION`
-  was off (the variable is gone; web maps a 404 to `HermesOffError`, which now only means "file not found"). The `model` of an
+  was off (the variable is gone; web maps a 404 to `AgentFileNotFoundError`, "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
 - PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
@@ -442,7 +442,7 @@ What changes on a machine, once:
 
 Things that keep the word on purpose (a rename would break stored data or a contract): the `hermes/` folder inside
 `AGENT_FILES_DIR` (artifact `data.path` values start with `hermes/`), `route: "hermes"` / `hermes: true` of the legacy rows and the
-contracts until S33, and the SSH alias default `hermes-server` of `scripts/pipeline/vps-bootstrap.sh` (the name of the VPS in
+contracts (taken out of `packages/contracts` by S33), and the SSH alias default `hermes-server` of `scripts/pipeline/vps-bootstrap.sh` (the name of the VPS in
 the owner's `~/.ssh/config`).
 
 ## What changed for operators

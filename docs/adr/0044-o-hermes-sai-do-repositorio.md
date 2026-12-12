@@ -43,7 +43,7 @@ segundo executor, com o próprio volume, a própria chave e uma rota (`POST /api
    manda. Já o texto que a pessoa lê ("Pedir ao Hermes", "Pedido ao Hermes", "Planejar com o Hermes", "Passos do Hermes",
    "Arquivo do Hermes") **contraria o limite que a ADR 0008 fixou** (nenhum texto visível diz Hermes) e agora também diz uma
    coisa falsa, porque o agente que responde é o do Candeia. Trocar esses textos por "Candeia" é uma decisão de marca do dono,
-   fora desta troca de arquitetura; está registrada como pendência em `docs/mobile-parity.md`.
+   fora desta troca de arquitetura e ainda não feita (o `docs/mobile-parity.md` a lista como fora do escopo do Android, "a troca de Hermes por Candeia").
 5. **A produção precisa de um desmonte manual**, que o deploy não faz porque apaga a memória e as automações do Hermes: o
    Deployment, o Service, o Secret e o PVC dele e as unidades do systemd na VPS, mais o contêiner, o túnel e a regra de firewall
    no computador de desenvolvimento. Os comandos estão em `docs/runbook/agent-runs.md`, "Hermes removal (S27)".

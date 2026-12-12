@@ -8,15 +8,14 @@ supersedes: [0026]
 
 Substitui a [ADR 0026](./0026-tarefa-de-chat.md) (a conversa como tarefa de agente `chat`, e cada mensagem como turno
 dela) e, na [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md), os status de agente, a situação como campo da
-tarefa e as gavetas da lista e de execução que contavam tarefas de agente. Emenda, só com notas, as ADRs 0021, 0031, 0032,
-0033 e 0036 (ver "Notas nas outras ADRs"). Segue a [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md).
+tarefa e as gavetas da lista e de execução que contavam tarefas de agente. As notas sobre as ADRs 0021, 0031, 0032 e 0036 estão na [ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md) e a da 0033, na [ADR 0044](./0044-o-hermes-sai-do-repositorio.md). Segue a [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md).
 
 ## Contexto
 
 A conversa do assistente era uma tarefa `chat` em `app.db`, com os turnos como entradas (ADR 0026) e a revisão (a situação
 da ADR 0023) como campo da tarefa. Para a lista de tarefas, a agenda e as gavetas, uma conversa era uma tarefa de agente
 como as outras. Com as execuções no `agents.db`, essa tarefa seria uma cópia do que a execução já diz, e as tarefas de
-agente deixam de existir como entidade (tarefa é só de pessoa; ver "Consequências").
+agente deixam de existir como entidade (tarefa é só de pessoa).
 
 ## Decisão
 
@@ -56,16 +55,6 @@ agente deixam de existir como entidade (tarefa é só de pessoa; ver "Consequên
 9. **Os pedidos antigos e as tarefas de agente do `app.db` não são lidos.** A migration 0020 do `app.db` (S33) apaga as
    linhas de agente (`tasks` de `actor='agent'`, `task_entries`, `jobs`, a tabela do chat local): o dono autorizou, não há
    dado de produção a guardar. Os ids antigos respondem 404.
-
-## Notas nas outras ADRs
-
-- **0021 (conteúdo guardado):** os dois tipos de tarefa de agente viraram os runs `save-content` e `transcription`, fora do
-  `app.db`; ver a ADR 0043.
-- **0031 (deploy):** a tarefa de deploy é a execução `deploy`; `list_tracked_tasks` do MCP **não** a lista mais.
-- **0032 (chat local):** o chat local é uma conversa `local` e os turnos, `local-chat-turn`; a varredura é do worker.
-- **0033 (Hermes de produção no desenvolvimento):** o Hermes foi removido (ADR 0044).
-- **0036 (tarefa agendada):** o agendamento é uma linha de `agent_schedules` e a tarefa agendada, um agente; a execução é um
-  run `scheduled-run` (ADR 0043).
 
 ## Alternativas rejeitadas
 
