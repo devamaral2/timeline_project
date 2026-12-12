@@ -73,6 +73,8 @@ export interface IdleRunFilter {
   kind: string;
   /** As execucoes cujo ultimo sinal de vida (`updated_at`) e deste instante ou anterior. */
   idleSince: Date;
+  /** So as da fase; o filtro e do SQL, para as de outra fase nao encherem a pagina (`limit`) e esconderem estas. */
+  phase?: string;
   limit?: number;
 }
 
@@ -136,7 +138,9 @@ export class RunsRepository {
   async listIdle(filter: IdleRunFilter): Promise<AgentRun[]> {
     return this.context.database.all(
       sql`SELECT ${projection} FROM agent_runs
-        WHERE kind = ${filter.kind} AND status IN ('queued', 'running') AND updated_at <= ${filter.idleSince}
+        WHERE kind = ${filter.kind} AND status IN ('queued', 'running') AND updated_at <= ${filter.idleSince}${
+          filter.phase === undefined ? sql.empty : sql` AND phase = ${filter.phase}`
+        }
         ORDER BY updated_at, id LIMIT ${filter.limit ?? 200}`,
       decoder,
     );

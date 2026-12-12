@@ -18,8 +18,7 @@ export class SweepPlacingTranscriptionRunsUseCase {
   async execute(): Promise<{ cancelled: number }> {
     const idleSince = new Date(this.clock().getTime() - PLACING_STALE_AFTER_MS);
     let cancelled = 0;
-    for (const run of await this.store.runs.listIdle({ kind: TRANSCRIPTION_RUN_KIND, idleSince })) {
-      if (run.phase !== TRANSCRIPTION_PLACING_PHASE) continue;
+    for (const run of await this.store.runs.listIdle({ kind: TRANSCRIPTION_RUN_KIND, idleSince, phase: TRANSCRIPTION_PLACING_PHASE })) {
       // O job a segura na fila: sai dela na hora, e a execucao fecha junto.
       const outcome = await this.store.jobs.requestCancel(run.id, run.userId, { immediate: true });
       if (outcome === "cancelled") cancelled++;

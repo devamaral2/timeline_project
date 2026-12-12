@@ -77,3 +77,20 @@ test("a execucao recem-aberta, a que espera o servico local ha horas e a ja entr
   await late.stop();
   expect(await reload(waiting.id)).toMatchObject({ status: "queued", phase: "awaiting_transcription" });
 });
+
+test("mais de 200 pedidos esperando o servico local nao seguram a execucao parada em placing", async () => {
+  // As execucoes que esperam o servico local sao as mais antigas e enchem a primeira pagina de `listIdle`.
+  for (let index = 0; index < 205; index += 1) {
+    const { run } = await openTranscriptionRun(store, "u", { ...VIDEO, videoId: `v${String(index).padStart(10, "0")}` });
+    await markTranscriptionPlaced(store, "u", run.id, { readingTaskId: "t", artifactId: `a${index}` });
+  }
+  const stuck = (await openTranscriptionRun(store, "u", { ...VIDEO, videoId: "zzzzzzzzzzz" })).run;
+  const feature = sweeping(() => new Date(Date.now() + PLACING_STALE_AFTER_MS + MINUTE));
+
+  await feature.start();
+  try {
+    await until(async () => (await reload(stuck.id)).status === "cancelled");
+  } finally {
+    await feature.stop();
+  }
+});

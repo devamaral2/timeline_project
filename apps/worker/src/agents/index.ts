@@ -27,6 +27,7 @@ import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-ch
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
 import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
 import { createTranscriptionRunsPort } from "./reported-runs/transcription/transcription-runs-port";
+import { createExpiredLeasesFeature } from "./reported-runs/transcription/expired-leases";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
 import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
@@ -107,6 +108,9 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPlacingRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createExpiredLeasesFeature({
+        store: options.store, writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), logger: options.logger, intervalMs: options.reportedRunsSweepMs,
+      }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
