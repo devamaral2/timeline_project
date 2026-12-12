@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, test, vi } from "vitest";
 import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, getAgentRunDeploy, getAgentRunDeployStepLog, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
+import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./threads";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
@@ -35,6 +36,7 @@ const concrete = (route: string): string => route.replace(/\{[^}]+\}/g, "ID");
 
 const declaredRoutes: string[] = [
   ...Object.values(agentRunsRoutes),
+  ...Object.values(threadsRoutes),
   agentRunStreamRoute,
   ...Object.values(agentFilesRoutes),
   ...Object.values(artifactsRoutes),
@@ -204,6 +206,11 @@ const cases: Case[] = [
     listAgentRunUpdates: () => listAgentRunUpdates("ID", 0),
     getAgentRunDeploy: () => getAgentRunDeploy("ID"),
     getAgentRunDeployStepLog: () => getAgentRunDeployStepLog("ID", "ID", 0),
+  }),
+  ...casesOf("threads", threadsRoutes, {
+    listThreads: () => listThreads(),
+    getThread: () => getThread("ID"),
+    setThreadSituation: () => setThreadSituation("ID", null),
   }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),

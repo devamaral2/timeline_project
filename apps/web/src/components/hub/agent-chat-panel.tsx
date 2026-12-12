@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { TasksNavIcon } from "@/components/ui/nav-icons";
+import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
@@ -134,8 +134,8 @@ interface AgentChatPanelProps extends ReturnType<typeof useAgendaChat> {
   onClose?: () => void;
   /** Para onde leva cada registro da resposta; sem ela (o mockup), os registros sao so texto. */
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
-  /** Para onde leva "Ver conversa" (o resumo da conversa da tela); sem ela (o mockup) o botão fica desabilitado. */
-  conversationHref?: (conversationId: string) => string | undefined;
+  /** Para onde leva "Execuções" (a lista de threads, ADR 0045), no lugar do antigo check do topo; sem ela (o mockup) o botão fica desabilitado. */
+  runsHref?: string;
   /** A janela livre da agenda que abriu o chat: vai anexada ao campo e ao proximo pedido. */
   freeWindow?: FreeWindow | null;
   onClearFreeWindow?: () => void;
@@ -185,7 +185,7 @@ export function AgentChatPanel({
   onCommand,
   onClose,
   entityHref,
-  conversationHref,
+  runsHref,
   freeWindow = null,
   onClearFreeWindow,
   todayKey,
@@ -420,14 +420,11 @@ export function AgentChatPanel({
 
   return (
     <div className={styles.assistantPanel} data-chat-view={view}>
-      {/* O topo: a tarefa da conversa (o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no centro, como
+      {/* O topo: o link das Execuções (o ícone do robô) na ponta esquerda, o nome de quem responde no centro, como
           o "Tarefa" do detalhe, e o "+" da conversa nova no canto direito. Expandir e fechar só existem na largura do
           computador (no celular o painel ocupa a tela e fecha pela barra). */}
       <div className={styles.chatHeader}>
-        <ConversationTaskButton
-          href={chat.taskId ? conversationHref?.(chat.taskId) : undefined}
-          onOpen={onClose}
-        />
+        <ExecutionsLink href={runsHref} onOpen={onClose} />
         <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
           <button type="button" className={styles.chatIconButton} onClick={chat.startNewConversation} disabled={view === "home"} aria-label="Nova conversa">
@@ -603,21 +600,21 @@ export function AgentChatPanel({
 }
 
 /**
- * Leva ao resumo da conversa e fecha o painel. Sem conversa (a conversa nova, antes de a primeira mensagem ser aceita, ou o
- * mockup, sem para onde ir) o botão fica no lugar, desabilitado.
+ * Leva à lista de Execuções (as threads, ADR 0045) e fecha o painel: é o link que ocupa o lugar do antigo ícone de check no
+ * topo à esquerda. Sem endereço (o mockup, sem usuário) o botão fica no lugar, desabilitado.
  */
-function ConversationTaskButton({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
+function ExecutionsLink({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
   const className = `${styles.chatIconButton} ${styles.chatTask}`;
   if (!href) {
     return (
-      <button type="button" className={className} disabled aria-label="Ver conversa">
-        <TasksNavIcon />
+      <button type="button" className={className} disabled aria-label="Execuções">
+        <RunsNavIcon />
       </button>
     );
   }
   return (
-    <Link href={href} className={className} aria-label="Ver conversa" onClick={onOpen}>
-      <TasksNavIcon />
+    <Link href={href} className={className} aria-label="Execuções" onClick={onOpen}>
+      <RunsNavIcon />
     </Link>
   );
 }

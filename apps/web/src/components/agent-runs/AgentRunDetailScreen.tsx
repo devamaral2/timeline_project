@@ -177,6 +177,9 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
                 <Link href={`/${userId}/conversas/${detail.conversationId}`}>Abrir a conversa</Link>
               </DetailFact>
             ) : null}
+            <DetailFact label="Thread">
+              <Link href={`/${userId}/execucoes/threads/${encodeURIComponent(detail.threadId)}`}>Ver a thread</Link>
+            </DetailFact>
             <DetailFact label="Projeto">
               {detail.project ? <span><ProjectMark project={detail.project} /> {detail.project.name}</span> : "Sem projeto"}
             </DetailFact>

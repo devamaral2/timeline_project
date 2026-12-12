@@ -12,11 +12,11 @@ import { SharedViewBanner } from "./shared-view";
 import styles from "./shell.module.css";
 import { applyTheme, themeOf, type ThemeChoice } from "./theme-choice";
 
-/** As quatro abas (Agenda, Tarefas, Artefatos e Execuções) são as telas que têm a barra inferior; o detalhe, a edição e a criação não. */
+/** As três abas (Agenda, Tarefas e Artefatos) são as telas que têm a barra inferior; o detalhe, a edição e a criação não. */
 function isTabRoot(pathname: string | null, userId: string | undefined): boolean {
   if (!userId || !pathname) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
-  return path === `/${userId}` || path === `/${userId}/tarefas` || path === `/${userId}/notas` || path === `/${userId}/execucoes`;
+  return path === `/${userId}` || path === `/${userId}/tarefas` || path === `/${userId}/notas`;
 }
 
 export function AppShell({

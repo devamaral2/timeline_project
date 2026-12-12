@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
-import { AgentChatPanel, agentConversationHref, agentEntityHref, useAgendaChat } from "./agent-chat-panel";
+import { AgentChatPanel, agentEntityHref, useAgendaChat } from "./agent-chat-panel";
 
 // O chat com uma conversa carregada pelo detalhe da tarefa: mensagens em ordem, o botão da tarefa no topo, o nome de quem responde.
 const { session, net } = vi.hoisted(() => ({
@@ -49,7 +49,7 @@ function Harness() {
   const agenda = useAgendaChat({ live: true, pollMs: 5 });
   open = agenda.chat.openConversation;
   const entityHref = (entity: AgentChatEntityRef) => agentEntityHref("user-1", entity);
-  return <AgentChatPanel {...agenda} onClose={onClose} entityHref={entityHref} conversationHref={(id) => agentConversationHref("user-1", id)} />;
+  return <AgentChatPanel {...agenda} onClose={onClose} entityHref={entityHref} runsHref="/user-1/execucoes" />;
 }
 
 beforeEach(() => {
@@ -77,13 +77,16 @@ test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respost
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
 
-test("Ver conversa leva ao detalhe da mesma conversa (a rota de conversa, nao a de tarefa) e fecha o painel", async () => {
+test("o link Execucoes (no lugar do antigo check) leva a lista de threads e fecha o painel", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 
-  const link = screen.getByRole("link", { name: "Ver conversa" });
-  expect(link).toHaveAttribute("href", `/user-1/conversas/${CHAT}`);
+  const link = screen.getByRole("link", { name: "Execuções" });
+  expect(link).toHaveAttribute("href", "/user-1/execucoes");
+  // O check da tarefa saiu: o ícone é o do robô das Execuções, e "Ver conversa" não existe mais.
+  expect(link.querySelector("svg")).not.toBeNull();
+  expect(screen.queryByRole("link", { name: "Ver conversa" })).not.toBeInTheDocument();
   // Só o ícone: a barra com o título da conversa saiu.
   expect(link).toHaveTextContent("");
   expect(screen.queryByText("Treinos da semana")).not.toBeInTheDocument();
@@ -141,38 +144,29 @@ test("com um turno em andamento o passo vai na linha de status; o + continua ati
   expect(screen.getByRole("button", { name: "Nova conversa" })).toBeEnabled();
 });
 
-test("o + limpa a conversa e desabilita o botao da conversa", async () => {
+test("o + limpa a conversa e o link das Execucoes continua no topo", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
 
-  expect(screen.queryByRole("link", { name: "Ver conversa" })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Ver conversa" })).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Execuções" })).toHaveAttribute("href", "/user-1/execucoes");
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
 
-test("na conversa nova o botao da conversa fica desabilitado e habilita quando a primeira mensagem cria a conversa", async () => {
+test("o link das Execucoes esta la mesmo na conversa nova, antes de a primeira mensagem criar a conversa", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
-  expect(screen.getByRole("button", { name: "Ver conversa" })).toBeDisabled();
 
+  expect(screen.getByRole("link", { name: "Execuções" })).toHaveAttribute("href", "/user-1/execucoes");
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
   await waitFor(() => expect(textbox).toBeEnabled());
-  // O comando de modo nao vai ao servidor: nao ha tarefa, o botao segue desabilitado.
-  fireEvent.change(textbox, { target: { value: "/modelo" } });
-  fireEvent.submit(textbox.closest("form") as HTMLFormElement);
-  expect(screen.getByRole("button", { name: "Ver conversa" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
-
   fireEvent.change(textbox, { target: { value: "criar um treino" } });
   fireEvent.submit(textbox.closest("form") as HTMLFormElement);
 
-  const link = await screen.findByRole("link", { name: "Ver conversa" });
-  const created = [...api.store.table<RequestDto>("requests").keys()].find((id) => id !== CHAT);
-  expect(link).toHaveAttribute("href", `/user-1/conversas/${created}`);
-  expect(screen.queryByRole("button", { name: "Ver conversa" })).not.toBeInTheDocument();
+  await waitFor(() => expect([...api.store.table<RequestDto>("requests").keys()].some((id) => id !== CHAT)).toBe(true));
+  expect(screen.getByRole("link", { name: "Execuções" })).toHaveAttribute("href", "/user-1/execucoes");
 });
 
 // O chat local (ADR 0032): a conversa com o Claude Code da maquina de origem, lida aqui e organizada, nunca continuada.

@@ -4,6 +4,7 @@ import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentRunFixture, agentRunsArea, FAKE_CANCEL_LATENCY_MS, runUpdate } from "@/test/fake-api/agent-runs";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 import { projectsArea } from "@/test/fake-api/projects";
+import { threadFixture } from "@/test/fake-api/threads";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { FakeStream } from "@/test/fake-stream";
 import { projectFixture } from "@/test/project-fixture";
@@ -168,6 +169,7 @@ test("a execucao que terminou tem a situacao no cabecalho, que muda pela pilula;
       agentRunFixture({ id: "run-5", status: "succeeded", prompt: "pagina salva", kind: "save-content" }),
     ],
     "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null }), runUpdate("run-5", 1, "run.finished", { status: "succeeded", error: null })],
+    "agent-threads": [threadFixture({ id: "thread-run-4", situation: "awaiting_review" })],
   });
   const first = render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
   const pill = await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ });
@@ -186,6 +188,7 @@ test("a pilula da situacao grava no servidor e, se ele recusa, volta ao que era 
   install({
     "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
     "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null })],
+    "agent-threads": [threadFixture({ id: "thread-run-4", situation: "awaiting_review" })],
   });
   render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
   fireEvent.click(await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ }));
@@ -227,4 +230,14 @@ test("a execução de uma conversa leva à conversa (/conversas/<id>), e a solta
   render(<AgentRunDetailScreen userId="user-1" runId="run-save" />);
   await screen.findByRole("list", { name: "Conversa da execução" });
   expect(screen.queryByRole("link", { name: "Abrir a conversa" })).toBeNull();
+});
+
+test("a execucao leva a thread dela, que e quem guarda a decisao", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-9", threadId: "t-9", status: "succeeded", prompt: "resumo" })],
+    "agent-run-updates": [runUpdate("run-9", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-9" />);
+
+  expect(await screen.findByRole("link", { name: "Ver a thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-9");
 });

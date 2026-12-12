@@ -1,4 +1,5 @@
 import { isFinishedAgentRun } from "@repo/contracts";
+import type { ThreadKind, ThreadSituation } from "@repo/contracts";
 import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
   agentRunDetailSchema,
@@ -31,8 +32,10 @@ const EPOCH = "2026-12-11T12:00:00.000Z";
 /** O cancelamento de quem roda em outro processo: a consulta de cancelamento do worker, 2 s por padrão, como na API. */
 export const FAKE_CANCEL_LATENCY_MS = 2_000;
 
+/** A thread da execucao semeada: uma propria, de mesmo id, a menos que o teste a ponha numa existente. */
 export function agentRunFixture(overrides: Partial<AgentRunDto> & { id: string }): AgentRunDto {
   return {
+    threadId: `thread-${overrides.id}`,
     kind: "general-agent",
     status: "queued",
     prompt: "organize a semana",
@@ -56,7 +59,7 @@ export function runUpdate(runId: string, seq: number, type: string, data: unknow
   return { id: `${runId}:${seq}`, runId, seq, type, at: EPOCH, data };
 }
 
-const runs = (store: FakeStore) => store.table<AgentRunDto>(RUNS);
+export const runs = (store: FakeStore) => store.table<AgentRunDto>(RUNS);
 const updatesOf = (store: FakeStore, runId: string) =>
   [...store.table<StoredUpdate>(UPDATES).values()].filter((row) => row.runId === runId).sort((a, b) => a.seq - b.seq);
 const isFinal = (run: AgentRunDto) => isFinishedAgentRun(run.status);
@@ -69,13 +72,34 @@ interface StoredConversation {
 }
 const CONVERSATIONS = "agent-conversations";
 
+/** A decisao da pessoa sobre a thread, quando o teste a semeou ou a rota a gravou (`agent-threads`, ver `threads.ts`). */
+export const THREADS = "agent-threads";
+/** O que a thread guarda alem das execucoes dela: o que o teste semeia (a rotina sem disparo, o titulo, o projeto) e a decisao. */
+export interface StoredThreadSituation {
+  id: string;
+  kind?: ThreadKind;
+  title?: string | null;
+  projectId?: string;
+  situation?: ThreadSituation | null;
+}
+const threadSituationOf = (store: FakeStore, threadId: string): ThreadSituation | null => store.table<StoredThreadSituation>(THREADS).get(threadId)?.situation ?? null;
+
+/** A execucao que terminou leva `meta.situation`, derivada da thread na escolha antiga, como a API faz para os clientes que a leem. */
+export function withSituation(store: FakeStore, run: AgentRunDto): AgentRunDto {
+  if (!isFinal(run)) return run;
+  const situation = threadSituationOf(store, run.threadId);
+  const old: TaskSituation = situation === "awaiting_review" ? "to_review" : situation === "reserved" ? "bookmarked" : "reviewed";
+  return { ...run, meta: { ...run.meta, situation: old } };
+}
+
 function list(request: FakeRequest, store: FakeStore): FakeResult {
   const projectId = request.query.get("projectId");
   const limit = Number(request.query.get("limit") ?? 50);
   const found = [...runs(store).values()]
     .filter((run) => (projectId ? run.projectId === projectId : true))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
-    .slice(0, limit);
+    .slice(0, limit)
+    .map((run) => withSituation(store, run));
   return { status: 200, body: found };
 }
 
@@ -90,7 +114,9 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
     projectId = conversation.projectId;
   } else if (input.projectId !== undefined && !fakeProjectById(store, input.projectId)) return { status: 404 };
   const id = store.nextId("run");
-  const run = agentRunFixture({ id, prompt: input.prompt, projectId, conversationId: input.conversationId ?? null, createdAt: new Date().toISOString() });
+  // A thread: a que o pedido nomeou, a conversa do turno ou uma propria, de mesmo id da execucao.
+  const threadId = input.threadId ?? input.conversationId ?? id;
+  const run = agentRunFixture({ id, threadId, prompt: input.prompt, projectId, conversationId: input.conversationId ?? null, createdAt: new Date().toISOString() });
   runs(store).set(id, run);
   store.table<StoredUpdate>(UPDATES).set(`${id}:1`, runUpdate(id, 1, "run.queued", { kind: run.kind }));
   return { status: 201, body: run };
@@ -100,7 +126,7 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
   const run = runs(store).get(request.params.runId ?? "");
   if (!run) return { status: 404 };
   const detail: AgentRunDetailDto = {
-    ...run,
+    ...withSituation(store, run),
     project: run.projectId ? (fakeProjectById(store, run.projectId) ?? null) : null,
     tasks: taskCardsCreatedByRun(store, run.id),
     artifacts: artifactsCreatedByRun(store, run.id),
@@ -124,9 +150,10 @@ function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
   if (!run) return { status: 404 };
   if (!isFinal(run)) return { status: 409 };
   const { situation } = request.body as { situation: TaskSituation };
-  const next = { ...run, meta: { ...run.meta, situation } };
-  runs(store).set(run.id, next);
-  return { status: 200, body: next };
+  // A escolha antiga vira a situacao da thread (Revisada limpa, Guardada reserva, Para revisar aguarda revisao), como na API.
+  const thread: ThreadSituation | null = situation === "to_review" ? "awaiting_review" : situation === "bookmarked" ? "reserved" : null;
+  store.table<StoredThreadSituation>(THREADS).set(run.threadId, { ...store.table<StoredThreadSituation>(THREADS).get(run.threadId), id: run.threadId, situation: thread });
+  return { status: 200, body: withSituation(store, run) };
 }
 
 function page(request: FakeRequest, store: FakeStore): FakeResult {

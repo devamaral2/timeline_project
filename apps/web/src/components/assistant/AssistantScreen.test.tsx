@@ -6,6 +6,7 @@ import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentRunFixture, agentRunsArea, runUpdate } from "@/test/fake-api/agent-runs";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 import { projectsArea } from "@/test/fake-api/projects";
+import { threadFixture } from "@/test/fake-api/threads";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { FakeStream } from "@/test/fake-stream";
 import { projectFixture } from "@/test/project-fixture";
@@ -44,7 +45,11 @@ beforeEach(() => {
 afterEach(() => FakeStream.uninstall());
 
 test("conversa vazia explica, e o histórico leva às execuções com o número das que esperam revisão", async () => {
-  install({ "agent-runs": [agentRunFixture({ id: "r1", status: "succeeded" }), agentRunFixture({ id: "r2", status: "failed" })] });
+  // A contagem é de threads aguardando revisão: a thread comum (r3) e a segunda execução da mesma thread (r2b) não somam.
+  install({
+    "agent-runs": [agentRunFixture({ id: "r1", status: "succeeded" }), agentRunFixture({ id: "r2", status: "failed" }), agentRunFixture({ id: "r2b", threadId: "thread-r2", status: "succeeded" }), agentRunFixture({ id: "r3", status: "succeeded" })],
+    "agent-threads": [threadFixture({ id: "thread-r1", situation: "awaiting_review" }), threadFixture({ id: "thread-r2", situation: "awaiting_review" })],
+  });
   render(<AssistantScreen userId="user-1" />);
 
   expect(screen.getByRole("heading", { name: "Do que você precisa?" })).toBeInTheDocument();
@@ -135,7 +140,7 @@ test("parar cancela o ultimo turno aberto e mostra que o pedido foi feito", asyn
 
 test("os icones embaixo da ultima resposta marcam a execucao como revisada ou guardada e desmarcam ao repetir", async () => {
   const a = finishedTurn("t-a", "oi", "Olá.");
-  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates, "agent-threads": [threadFixture({ id: "thread-t-a", situation: "awaiting_review" })] });
   startThread(["t-a"]);
   render(<AssistantScreen userId="user-1" />);
 
@@ -153,7 +158,7 @@ test("os icones embaixo da ultima resposta marcam a execucao como revisada ou gu
 
 test("marcar a ultima resposta grava a situacao no servidor, e a recusa desmarca e avisa", async () => {
   const a = finishedTurn("t-a", "oi", "Olá.");
-  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates, "agent-threads": [threadFixture({ id: "thread-t-a", situation: "awaiting_review" })] });
   startThread(["t-a"]);
   render(<AssistantScreen userId="user-1" />);
 

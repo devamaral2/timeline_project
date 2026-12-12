@@ -1,0 +1,36 @@
+/*
+ * A tela de Execucoes como lista de threads (ADR 0045). As linhas, o icone de status e a gaveta sao as de
+ * `agent-runs/run-parts.module.css`; aqui ficam so o que e da thread: a barra de busca, o grupo destacado, a faixa de
+ * controles e a contagem de execucoes.
+ */
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.search { flex: 1 1 180px; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.search::placeholder { color: var(--faint); }
+.projectFilter { flex: 0 1 180px; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; }
+.clear { height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--brand); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+
+/* O grupo que espera a pessoa fica na frente e com a cor da marca no titulo e na borda. */
+.group[data-highlight="true"] { padding: 4px 14px 6px; border: 1px solid color-mix(in oklab, var(--brand-accent) 38%, var(--line)); border-radius: 16px; background: color-mix(in oklab, var(--brand-accent) 7%, var(--card)); }
+.group[data-highlight="true"] > button { color: var(--brand-accent); }
+.threadRow { position: relative; display: block; min-height: 70px; padding: 13px 0; box-sizing: border-box; }
+.threadRow + .threadRow::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
+.threadLink { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 44px; color: inherit; }
+.threadLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+.count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+.noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
+
+/* A thread aberta: o cabecalho com a decisao e a lista das execucoes. */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.control { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.control[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 12%, var(--card)); color: var(--brand); }
+.control:disabled { opacity: .5; cursor: default; }
+.control svg { width: 16px; height: 16px; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.runList { list-style: none; margin: 0; padding: 0; }
+.runItem { position: relative; padding: 12px 0; }
+.runItem + .runItem::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
+.runLink { display: flex; flex-direction: column; gap: 6px; min-height: 44px; color: inherit; }
+.runLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+.runTop, .runBottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.opens { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }

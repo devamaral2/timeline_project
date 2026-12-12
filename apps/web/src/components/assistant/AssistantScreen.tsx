@@ -51,7 +51,11 @@ export function AssistantScreen({ userId }: { userId: string }) {
 
   useEffect(() => {
     load().catch(() => {});
-    listProjects().then(setProjects, () => {});
+    // Toda execução tem projeto: o da pessoa (o pessoal) já vem escolhido, e quem quiser troca. Sem lista, o servidor põe o padrão.
+    listProjects().then((found) => {
+      setProjects(found);
+      setProjectId((current) => current || found.find((project) => project.personal)?.id || "");
+    }, () => {});
   }, [load]);
 
   const active = useMemo(() => activeRuns(runs), [runs]);
@@ -71,7 +75,8 @@ export function AssistantScreen({ userId }: { userId: string }) {
   const last = lastId ? infos[lastId] : undefined;
   const pending = Boolean(lastId && last && last.status !== null && !isFinishedAgentRun(last.status));
   const steps = turns.reduce((sum, runId) => sum + (infos[runId]?.steps ?? 0), 0);
-  const toReview = useMemo(() => groupByDrawer(finishedRuns(runs), situations.situationOf).to_review.length, [runs, situations]);
+  // O que espera revisão são threads (ADR 0045): uma thread com várias execuções conta uma vez.
+  const toReview = useMemo(() => new Set(groupByDrawer(finishedRuns(runs), situations.situationOf).to_review.map((run) => run.threadId)).size, [runs, situations]);
 
   // A conversa desce até a última fala quando chega texto novo.
   const lastSeen = turns.length;
@@ -179,7 +184,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
           maxLength={20000}
         />
         <select className={styles.project} value={projectId} onChange={(event) => setProjectId(event.target.value)} aria-label="Projeto da execução">
-          <option value="">Sem projeto</option>
+          <option value="">Projeto padrão</option>
           {projects.map((project) => (
             <option key={project.id} value={project.id}>{project.name}</option>
           ))}
