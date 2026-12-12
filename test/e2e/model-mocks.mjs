@@ -237,6 +237,16 @@ async function agentCompletionResponse(body, signal) {
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const SCHEDULE_PHRASE = /resuma meus e-mails/i;
+// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe a resposta do JEV. `jev-query`,
+// `jev-write` e `jev-config` respondem `yes` so naquela pergunta; `jev-incerto` junto faz esse `yes` vir incerto;
+// `jev-fora` faz o JEV responder 503. Sem palavra, todas `no` (o pedido vai ao agente geral).
+const JEV_ROUTE_WORDS = [
+  { word: /jev-query/i, route: "query" },
+  { word: /jev-write/i, route: "write" },
+  { word: /jev-config/i, route: "config" },
+];
+const JEV_UNCERTAIN_WORD = /jev-incerto/i;
+const JEV_DOWN_WORD = /jev-fora/i;
 const hermesOrigin = () => new URL(process.env.HERMES_URL ?? "http://hermes.e2e.test").origin;
 
 /** run_id -> { message, attempt } da execucao. */
@@ -278,11 +288,18 @@ function sseStream(events, signal) {
 export const modelMockHandlers = () => [
   http.post(JEV_ENDPOINT, async ({ request }) => {
     const { state, questions = {} } = await request.json();
-    const scheduling = SCHEDULE_PHRASE.test(String(state?.message ?? ""));
+    const message = String(state?.message ?? "");
+    // JEV fora do ar: o roteamento cai no agente geral (`reason: jev_provider`).
+    if (JEV_DOWN_WORD.test(message)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
+    const scheduling = SCHEDULE_PHRASE.test(message);
+    const uncertain = JEV_UNCERTAIN_WORD.test(message);
+    const routed = JEV_ROUTE_WORDS.find(({ word }) => word.test(message))?.route;
     const answers = Object.fromEntries(
       Object.keys(questions).map((name) => {
-        const choice = scheduling && name === "schedule" ? "yes" : "no";
-        return [name, { type: "choice", choice, confidence: 1, probabilities: { [choice]: 1 } }];
+        const choice = (scheduling && name === "schedule") || name === routed ? "yes" : "no";
+        // Incerto: o `yes` do destino vem com probabilidade 0,6, abaixo do minimo (0,85): a decisao cai no agente geral.
+        const probability = uncertain && name === routed ? 0.6 : 1;
+        return [name, { type: "choice", choice, confidence: probability, probabilities: { [choice]: probability } }];
       }),
     );
     return HttpResponse.json({ model: "jev-e2e", answers });
