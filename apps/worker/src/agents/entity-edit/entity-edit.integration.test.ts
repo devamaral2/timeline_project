@@ -496,6 +496,94 @@ describe("o alvo", () => {
   });
 });
 
+describe("o retrato do alvo que o modelo recebe", () => {
+  const promptFor = async (entityType: EntityType, id: string, reply: unknown) => {
+    const seen: string[] = [];
+    faux.faux.setResponses([
+      (ctx: unknown) => {
+        seen.push(JSON.stringify(ctx));
+        return faux.ai.fauxAssistantMessage(JSON.stringify(reply));
+      },
+    ]);
+    await handler()(context(await accept(entityType, id, "mude isto"))).catch(() => undefined);
+    return seen[0] ?? "";
+  };
+
+  test("tarefa: nome, descricao, etiquetas e horarios do alvo", async () => {
+    const task = await tasks.save(
+      Task.create({ userId: USER, name: "Reunião", description: "pauta", startedAt: new Date("2026-10-25T12:00:00Z"), tags: ["trabalho"] }),
+    );
+    const prompt = await promptFor("task", task.id, { edits: [] });
+    for (const piece of ["Reunião", "pauta", "trabalho", "2026-10-25T12:00:00.000Z"]) expect(prompt).toContain(piece);
+  });
+
+  test("texto: o texto atual; sono: a noite inteira; alimento: itens e totais", async () => {
+    const text = await seedArtifact("text", { body: "texto atual" }, "Nota", ["leitura"]);
+    expect(await promptFor("artifact", text.id, { edits: [] })).toContain("texto atual");
+    const night = { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, awakenings: 0 };
+    const sleep = await seedArtifact("sleep", night, "Noite de 02/12");
+    const sleepPrompt = await promptFor("sleep_artifact", sleep.id, { edits: [] });
+    for (const piece of ["Noite de 02/12", "2026-12-02", "01:44", "05:01", "awakenings"]) expect(sleepPrompt).toContain(piece);
+    const food = await seedArtifact("food", foodData(321, { description: "arroz e feijao" }), "Almoço");
+    const foodPrompt = await promptFor("food_artifact", food.id, { edits: [] });
+    for (const piece of ["arroz e feijao", "totalCaloriesKcal", "321"]) expect(foodPrompt).toContain(piece);
+  });
+
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"])("o alvo artifact aceita um artefato %s", async (type) => {
+    const resumo = await seedArtifact(type, { body: "texto atual" }, "Resumo");
+    faux.faux.setResponses([reply({ edits: [{ id: resumo.id, name: null, content: "texto novo", tags: null }] })]);
+
+    await handler()(context(await accept("artifact", resumo.id)));
+
+    expect((await artifacts.findById(resumo.id))?.data).toEqual({ body: "texto novo" });
+  });
+
+  test.each([
+    ["artifact", "router", { body: "regras" }],
+    ["food_artifact", "sleep", { trackedSleepTime: 1, score: 1 }],
+  ] as const)("%s contra um artefato %s: tipo que nao bate, sem chamar o modelo", async (entityType, type, data) => {
+    const other = await seedArtifact(type, data);
+
+    await expect(handler()(context(await accept(entityType, other.id)))).rejects.toMatchObject({
+      message: "invalid_input: Esse item não é do tipo esperado para a edição.",
+      retryable: false,
+    });
+    expect(faux.faux.state.callCount).toBe(0);
+  });
+});
+
+describe("o passo nao fica aberto", () => {
+  test("a ultima tentativa que falha por tempo fecha o passo como falho; a que ainda tem tentativa o deixa aberto", async () => {
+    const task = await tasks.save(Task.create({ userId: USER, name: "Reunião", status: "todo" }));
+    const slow = await createFauxModel({ tokensPerSecond: 8 });
+    slow.faux.setResponses([slow.ai.fauxAssistantMessage(`{"edits":[{"id":"${task.id}","name":"${"palavra ".repeat(200)}"}]}`)]);
+    const last = await accept("task", task.id, "renomeia", { maxAttempts: 1 });
+
+    await expect(
+      createEntityEditHandler({ appDatabase: app.database, agent: { provider: "teste", model: "faux", resolveModel: async () => slow }, timeoutMs: 50 })(context(last)),
+    ).rejects.toMatchObject({ name: "RunFailedError" });
+
+    expect((await updatesOf(last.run.id, "step.finished")).map((entry) => entry.payload)).toMatchObject([{ status: "failed", errorCode: "internal" }]);
+  });
+
+  test("com tentativas sobrando o passo continua aberto e a nova tentativa nao o reabre", async () => {
+    const task = await tasks.save(Task.create({ userId: USER, name: "Reunião", status: "todo" }));
+    const slow = await createFauxModel({ tokensPerSecond: 8 });
+    slow.faux.setResponses([slow.ai.fauxAssistantMessage(`{"edits":[{"id":"${task.id}","name":"${"palavra ".repeat(200)}"}]}`)]);
+    const first = await accept("task", task.id, "renomeia", { maxAttempts: 3 });
+    const failing = createEntityEditHandler({ appDatabase: app.database, agent: { provider: "teste", model: "faux", resolveModel: async () => slow }, timeoutMs: 50 });
+
+    await expect(failing(context(first))).rejects.toMatchObject({ name: "RunFailedError", retryable: true });
+    expect(await updatesOf(first.run.id, "step.finished")).toHaveLength(0);
+
+    faux.faux.setResponses([reply({ edits: [{ ...noTask, id: task.id, priority: "high" }] })]);
+    await handler()(context(first));
+
+    expect(await updatesOf(first.run.id, "step.started")).toHaveLength(1);
+    expect((await updatesOf(first.run.id, "step.finished")).map((entry) => entry.payload)).toMatchObject([{ status: "completed" }]);
+  });
+});
+
 describe("o modelo escolhido pelo usuario", () => {
   test("o provedor, o modelo e o esforco do pedido valem no lugar do ambiente", async () => {
     const task = await tasks.save(Task.create({ userId: USER, name: "x", status: "todo" }));

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   completeStructured,
+  type JobContext,
   type JobHandler,
   LeaseLostError,
   type ModelSelection,
@@ -126,6 +127,13 @@ function lostTheRun(error: unknown, signal: AbortSignal): boolean {
     signal.reason instanceof LeaseLostError ||
     signal.reason instanceof WorkerShutdownError
   );
+}
+
+/** A falha ja e definitiva? A que repetir nao resolve e a da ultima tentativa fecham o passo; o lease perdido e o desligamento, nao. */
+function isFinal(error: unknown, context: JobContext): boolean {
+  if (lostTheRun(error, context.signal)) return false;
+  if (error instanceof RunFailedError && !error.retryable) return true;
+  return context.job.attempts >= context.job.maxAttempts;
 }
 
 const isCancelled = (error: unknown, signal: AbortSignal) =>
@@ -416,6 +424,8 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       const saved = earlier ?? (await decide(target, await resolveModel()));
       const edit = planOf(target.agent, saved);
       if (!hasChanges(edit)) throw new EditFailure("nothing_to_change", "The model changed nothing");
+      // Os metadados nao tem a posse do job: quem ja foi avisado de que a perdeu nao sobrescreve a decisao de outro worker.
+      throwIfAborted(signal);
       if (!earlier) await store.runs.setMeta(run.id, { [SAVED_EDIT_KEY]: saved });
       const entities = await apply(target, edit, earlier !== undefined);
       await storeRunUpdates({ store, runId: run.id, fence }).recordTouched({ runId: run.id, toolCallId: TOOL_CALL, entities });
@@ -431,8 +441,8 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
         await finishStep("failed", error.code).catch(() => undefined);
         throw new RunFailedError(error.message, false);
       }
-      // O erro do modelo que repetir nao resolve fecha o passo; o resto (rede, tempo) sobe para o worker tentar de novo.
-      if (error instanceof RunFailedError && !error.retryable) await finishStep("failed", "internal").catch(() => undefined);
+      // A falha definitiva (a que repetir nao resolve, ou a da ultima tentativa) fecha o passo; a outra sobe para o worker tentar de novo.
+      if (isFinal(error, context)) await finishStep("failed", "internal").catch(() => undefined);
       throw error;
     }
   };
