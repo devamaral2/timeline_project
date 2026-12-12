@@ -83,7 +83,8 @@ class TasksOnlyPersonViewModelTest {
             assertTrue(state.cards.orEmpty().none { it.kind == TaskKind.Chat })
             assertTrue(state.cards.orEmpty().all { it.actor == TaskActor.Human })
             assertTrue(backend.requestsTo("GET", requestsPath).isEmpty())
-            assertEquals("human", backend.requestsTo("GET", trackedPath).last().requestUrl!!.queryParameter("actor"))
+            val lastRead = backend.requestsTo("GET", trackedPath).last()
+            assertEquals("human", lastRead.requestUrl!!.queryParameter("actor"))
         }
 
     @Test

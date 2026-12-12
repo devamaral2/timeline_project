@@ -183,7 +183,7 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `the list is only the person's tasks - the executor stored for the artifacts never adds conversations or reads the requests list`() =
+    fun `the list is only the person's tasks - the stored executor never adds conversations or reads the requests list`() =
         runTest {
             viewModes.repository.select(ViewMode.Agent)
             backend.route("GET", listPath, fixture("task-list-all"))
