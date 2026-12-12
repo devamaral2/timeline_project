@@ -134,6 +134,7 @@ describe("rota de stream (SSE)", () => {
     const url = await serve(
       streamRoute(async (_request, signal) =>
         (async function* (): AsyncGenerator<ApiStreamFrame> {
+          yield { comment: "start" };
           opened();
           await untilAborted(signal);
           aborted = true;
@@ -144,7 +145,7 @@ describe("rota de stream (SSE)", () => {
     const controller = new AbortController();
     const response = await fetch(`${url}/api/stream/x`, { headers: session, signal: controller.signal });
     await open;
-    await readUntil(response, (text) => text.includes(": open"));
+    await readUntil(response, (text) => text.includes(": start"));
     controller.abort();
     await tick(100);
 
