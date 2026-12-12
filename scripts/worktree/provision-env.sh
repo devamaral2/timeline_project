@@ -161,7 +161,7 @@ pnpm --filter @repo/auth run create-admin
 # Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
 bash "$SCRIPT_DIR/transcriber-key.sh"
 # O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
-# admin: sem isto, o que o Hermes cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
+# admin: sem isto, o que o MCP cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
   ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
   if [ "$(read_env_var "$ENV_FILE" MCP_OWNER_USER_ID)" != "$ADMIN_USER_ID" ]; then

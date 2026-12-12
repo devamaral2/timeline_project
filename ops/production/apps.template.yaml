@@ -196,7 +196,7 @@ spec:
     - {port: 3002, targetPort: 3002}
 ---
 # Servidor MCP da agenda (ADR 004): cria, le e edita entidades do dono, sem apagar.
-# Alcancavel apenas pelos pods do Hermes e da API, que o usa no modo Claude do chat
+# Alcancavel apenas pelos pods da API, que o usa no modo Claude do chat
 # (ADR 0019; NetworkPolicy abaixo); sem Ingress.
 apiVersion: apps/v1
 kind: Deployment
@@ -247,17 +247,15 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mcp-from-hermes-only
+  name: mcp-from-api-only
   namespace: braid
 spec:
   podSelector:
     matchLabels: {app: mcp}
   policyTypes: [Ingress]
-  # O nome ficou do tempo em que so o Hermes chegava aqui; renomear deixaria a politica antiga no cluster.
+  # Antes se chamava mcp-from-hermes-only e tambem aceitava o pod do Hermes. O deploy-release.sh apaga o objeto antigo.
   ingress:
     - from:
-        - podSelector:
-            matchLabels: {app: hermes}
         - podSelector:
             matchLabels: {app: api}
       ports:

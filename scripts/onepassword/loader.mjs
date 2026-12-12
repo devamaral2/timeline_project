@@ -16,17 +16,13 @@ const INITIAL_VALUES = {
   AI_JOBS_LEASE_MS: "60000",
   AI_JOBS_MAX_ATTEMPTS: "4",
   AI_JOBS_POLL_MS: "500",
-  // Rota do Hermes (ADR 004): desligada, e o Hermes local no loopback.
-  AI_AUTOMATION: "off",
-  HERMES_URL: "http://127.0.0.1:8642",
-  HERMES_TARGET: "local",
-  // ADR 0005: pasta de skills e agentes do Hermes, a mesma que o compose do Hermes monta em /opt/agent-files.
+  // ADR 0005: pasta de skills e agentes que o agente le e edita.
   AGENT_FILES_DIR: resolve(homedir(), ".braid", "agent-files"),
 };
 // Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir.
 // O modo modelo (ADR 0019) liga cada provedor cuja chave existe; o token do MCP liga as ferramentas da agenda dele.
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
-  "HERMES_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
+  "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
   // Servico local de transcricao (apps/transcriber): roda no computador de casa, nao em `pnpm dev`.
   "TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN",
   // Pipeline local (scripts/pipeline): o relato do deploy so liga quando o par existe; nao e de `pnpm dev`.
@@ -45,9 +41,6 @@ const SCOPES = Object.freeze({
     optional: [
       "OPENROUTER_API_KEY",
       "OPENROUTER_MODEL",
-      "AI_AUTOMATION",
-      "HERMES_URL",
-      "HERMES_API_KEY",
       "AGENT_FILES_DIR",
       "AGENT_CONFIG_OWNER_USER_ID",
       "JEV_API_KEY",
@@ -82,13 +75,7 @@ const SCOPES = Object.freeze({
       "AUTH_PASSWORD_WINDOW_SECONDS",
     ],
   },
-  // Container do Hermes (ADR 004): imagem de terceiros, sem o loader dentro.
-  // O valor chega por `secrets:exec` (local) ou pelo Secret `hermes-env` (VPS).
-  "hermes-runtime": {
-    required: ["HERMES_API_KEY", "OPENROUTER_API_KEY", "MCP_TOKEN"],
-    optional: [],
-  },
-  // Servidor MCP que o Hermes usa para criar entidades (ADR 004). Age sempre como
+  // Servidor MCP da agenda, que o Claude Code usa para criar entidades (ADR 004). Age sempre como
   // MCP_OWNER_USER_ID. Em producao API_SERVICE_URL vem do Environment, porque o
   // fallback do loader aponta para 127.0.0.1.
   "mcp-runtime": {
@@ -135,11 +122,6 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
-  // Liga a rota do Hermes so nesta worktree, sem mexer no 1Password.
-  "AI_AUTOMATION",
-  "HERMES_URL",
-  // Aponta so esta worktree para o Hermes de producao (ADR 0033).
-  "HERMES_TARGET",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",

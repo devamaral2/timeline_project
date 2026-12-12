@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, missingRequired } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -210,7 +210,6 @@ test("defines minimal production scopes without requiring mobile or test variabl
   // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
   assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));
   assert.deepEqual(scopeKeys("web-build").required, ["BACKEND_URL", "AUTH_SERVICE_URL"]);
-  assert.deepEqual(scopeKeys("hermes-runtime").required, ["HERMES_API_KEY", "OPENROUTER_API_KEY", "MCP_TOKEN"]);
   assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
 });
 
@@ -244,18 +243,6 @@ test("the default scope loads the deploy report keys when present but does not r
     assert.ok(scope.optional.includes(key));
     assert.ok(!scope.required.includes(key));
   }
-});
-
-test("the default scope loads the Hermes key when present but does not require it", () => {
-  const scope = defaultScope();
-
-  assert.ok(scope.optional.includes("HERMES_API_KEY"));
-  assert.ok(!scope.required.includes("HERMES_API_KEY"));
-  assert.ok(scope.required.includes("AUTH_KEY_ENCRYPTION_KEY"));
-});
-
-test("the Hermes target has a local default, so no Environment needs it", () => {
-  assert.deepEqual(missingRequired(["HERMES_TARGET"], new Map(), {}), []);
 });
 
 test("the default scope does not require anything from PostgreSQL", () => {
