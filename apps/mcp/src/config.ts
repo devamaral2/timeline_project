@@ -5,7 +5,7 @@ const schema = z.object({
   MCP_PORT: z.coerce.number().int().positive().default(3900),
   // 127.0.0.1 por padrao; no cluster o Deployment define 0.0.0.0 e a NetworkPolicy limita quem chega.
   MCP_HOST: z.string().min(1).default("127.0.0.1"),
-  /** Bearer que o Hermes apresenta. Gerado por ambiente; nunca o mesmo da chave do gateway. */
+  /** Bearer que o cliente do MCP (o Claude Code) apresenta. Gerado por ambiente; nunca o mesmo da chave do gateway. */
   MCP_TOKEN: z.string().min(32),
   /** Endereco da API (apps/api), sem barra final. */
   API_SERVICE_URL: z.string().url(),
