@@ -269,7 +269,7 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     await report(user, runId, snapshot());
 
     const run = await app.runtime.agents?.runs.findByExternalKey(user, "deploy", runId);
-    expect((run?.payload as { status: string }).status).toBe("completed");
+    expect(run?.payload).toMatchObject({ status: "completed" });
     expect(run?.status).toBe("succeeded");
   });
 
