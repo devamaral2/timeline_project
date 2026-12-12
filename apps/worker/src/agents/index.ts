@@ -12,6 +12,8 @@ import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
+import { createDomainDocumentWriter } from "./format-transcription/document-writer";
+import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 
@@ -53,6 +55,10 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         store: options.store,
         handlers: {
           [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
+          [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({
+            writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
+            resolveModel: options.agent?.resolveModel,
+          }),
           [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
           ...options.handlers,
         },
