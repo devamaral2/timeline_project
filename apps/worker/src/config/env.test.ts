@@ -46,4 +46,13 @@ describe("o ambiente do worker", () => {
       expect(() => getWorkerEnv({ [key]: value })).toThrow(key);
     },
   );
+
+  test("o provedor e o modelo do agente vem do ambiente, e sem eles ficam ausentes", () => {
+    expect(getWorkerEnv({}).agentLlmProvider).toBeUndefined();
+    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: " ", AGENT_LLM_MODEL: "" }).agentLlmModel).toBeUndefined();
+    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: "openrouter", AGENT_LLM_MODEL: "anthropic/claude" })).toMatchObject({
+      agentLlmProvider: "openrouter",
+      agentLlmModel: "anthropic/claude",
+    });
+  });
 });

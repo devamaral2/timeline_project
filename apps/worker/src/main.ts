@@ -30,9 +30,11 @@ async function bootstrap(): Promise<void> {
     contexts: [
       createAgentsContext({
         store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs }),
+        appDatabase,
         logger,
         pollMs: env.agentsPollMs,
         concurrency: env.agentsConcurrency,
+        agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
       }),
       createDomainContext({ database: appDatabase, logger, deploySweepMs: env.deploySweepMs }),
     ],

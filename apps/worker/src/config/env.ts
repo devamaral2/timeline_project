@@ -1,4 +1,4 @@
-import { agentsDatabasePath } from "@repo/agents/store";
+import { agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
 import { DEPLOY_SWEEP_INTERVAL_MS } from "@repo/domain";
 import { appDatabasePath } from "@repo/domain/persistence";
 
@@ -13,6 +13,13 @@ export interface WorkerEnv {
   /** O lease de cada job pego; o batimento (e o cancelamento vindo de outro processo) e um terco dele. */
   agentsLeaseMs: number;
   deploySweepMs: number;
+  /**
+   * O provedor e o modelo do agente geral (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`), do catalogo do pi-ai. As credenciais
+   * saem das variaveis do provedor (`OPENROUTER_API_KEY`...). Sem eles, o worker sobe e recusa cada execucao com a
+   * razao: nao ha chave nem modelo no codigo.
+   */
+  agentLlmProvider?: string;
+  agentLlmModel?: string;
 }
 
 type Source = Record<string, string | undefined>;
@@ -25,6 +32,11 @@ function positiveInteger(source: Source, key: string, fallback: number): number 
   return value;
 }
 
+function text(source: Source, key: string): string | undefined {
+  const value = source[key]?.trim();
+  return value === undefined || value === "" ? undefined : value;
+}
+
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */
 export function getWorkerEnv(source: Source = process.env): WorkerEnv {
   return {
@@ -32,7 +44,9 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentsDatabasePath: agentsDatabasePath(source),
     agentsPollMs: positiveInteger(source, "WORKER_AGENTS_POLL_MS", 500),
     agentsConcurrency: positiveInteger(source, "WORKER_AGENTS_CONCURRENCY", 4),
-    agentsLeaseMs: positiveInteger(source, "WORKER_AGENTS_LEASE_MS", 60_000),
+    agentsLeaseMs: agentsLeaseMs(source),
     deploySweepMs: positiveInteger(source, "WORKER_DEPLOY_SWEEP_MS", DEPLOY_SWEEP_INTERVAL_MS),
+    agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
+    agentLlmModel: text(source, "AGENT_LLM_MODEL"),
   };
 }

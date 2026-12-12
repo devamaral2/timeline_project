@@ -1,29 +1,55 @@
-import type { JobHandler } from "@repo/agents";
+import type { JobHandler, ModelSelection, ResolvedModel } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
+import { AgentWorkspace } from "@repo/domain";
+import {
+  SqliteArtifactRepository,
+  SqliteProjectQuery,
+  SqliteTaskCardQuery,
+  SqliteTaskRepository,
+} from "@repo/domain/persistence";
 import type { LogSink } from "@repo/runtime";
+import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
+import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 
 export interface AgentsContextOptions {
+  /** O `agents.db`, aberto ja migrado. */
   store: AgentsStore;
+  /** O `app.db`, aberto ja migrado: a capability de dominio dos agentes escreve nele. */
+  appDatabase: SqliteDatabase;
   logger: LogSink;
   pollMs?: number;
   concurrency?: number;
-  /** Os handlers dos fluxos de IA. Cada fluxo mora numa pasta propria deste contexto e entra aqui pelo `main.ts`. */
+  /** O modelo do agente geral. Ausente, o worker sobe e recusa as execucoes dele. */
+  agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
+  /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
   handlers?: Readonly<Record<string, JobHandler>>;
 }
 
 /**
- * O contexto `agents`: os fluxos de IA, sobre `packages/agents` e o `agents.db`. Hoje so tem o laco que pega os jobs;
- * cada fluxo novo (uma pasta por feature) registra o handler do tipo de job dele.
+ * O contexto `agents`: os fluxos de IA, sobre `packages/agents` e o `agents.db`. O laco que pega os jobs e o handler de cada
+ * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
  */
 export function createAgentsContext(options: AgentsContextOptions): WorkerContext {
+  const workspace = new AgentWorkspace({
+    tasks: new SqliteTaskRepository(options.appDatabase),
+    artifacts: new SqliteArtifactRepository(options.appDatabase),
+    taskCards: new SqliteTaskCardQuery(options.appDatabase),
+    projects: new SqliteProjectQuery(options.appDatabase),
+  });
+  if (!options.agent?.provider || !options.agent.model) {
+    options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
+  }
   return {
     name: "agents",
     features: [
       createAgentJobsFeature({
         store: options.store,
-        handlers: options.handlers ?? {},
+        handlers: {
+          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
+          ...options.handlers,
+        },
         logger: options.logger,
         pollMs: options.pollMs,
         concurrency: options.concurrency,
