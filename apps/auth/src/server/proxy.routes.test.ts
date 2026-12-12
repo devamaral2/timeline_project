@@ -625,4 +625,19 @@ describe("proxy Fastify: stream (SSE) da API", () => {
     expect(seen["x-auth-user-id"]).toBe("user-1");
     expect(seen["x-auth-gateway-key"]).toBe("gateway-key");
   });
+
+  it("desligar o gateway com um stream aberto termina logo, sem esperar o cliente", async () => {
+    const upstream = await startSseUpstream();
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+    const response = await fetch(`${proxy.base}/api/agent-runs/run-1/stream`, { headers: { authorization: `Bearer ${accessToken()}` } });
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    await reader.read();
+
+    const started = Date.now();
+    await proxy.server.close();
+    proxy = undefined;
+
+    expect(Date.now() - started).toBeLessThan(2000);
+    await reader.cancel().catch(() => undefined);
+  });
 });

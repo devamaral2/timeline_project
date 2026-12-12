@@ -387,7 +387,7 @@ describe("queda do worker", () => {
     held.release();
   });
 
-  test("o worker atrasado que acorda depois escreve em app.db com a mesma chave e nao duplica; o agents.db o recusa", async () => {
+  test("o worker atrasado que acorda depois escreve em app.db com a mesma chave e nao duplica", async () => {
     const { run, detail, held, user, workerA, heldDb } = await crashAndRecover("before");
 
     expect(detail.status).toBe("succeeded");
@@ -400,7 +400,8 @@ describe("queda do worker", () => {
 
     expect(await taskRows(run.id)).toHaveLength(1);
     expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json.tasks).toHaveLength(1);
-    // O log da execucao nao ganhou nada do atrasado: o fencing protege o agents.db.
+    // O log da execucao nao ganhou nada do atrasado (aqui porque o agents.db dele fechou; o fencing de um worker vivo que perdeu
+    // o lease esta provado em packages/agents/src/run-agent.integration.test.ts, "retomada depois de uma queda").
     expect((await readStream(user, run.id)).frames).toEqual(before);
     expect((await call<RunDto>(user, "GET", `/api/agent-runs/${run.id}`)).json.status).toBe("succeeded");
     void workerA;

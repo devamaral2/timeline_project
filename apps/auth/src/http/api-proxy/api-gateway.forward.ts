@@ -3,6 +3,17 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { RuntimeEnv } from "../../config/env";
 
+/**
+ * Os streams abertos. Um stream mantem a conexao viva: sem aborta-los antes, `close()` do servidor esperaria o cliente ir
+ * embora (ate a tolerancia do desligamento do pod). Um processo tem um servidor, entao o conjunto e do modulo.
+ */
+const openStreams = new Set<AbortController>();
+
+/** Aborta o upstream de todo stream aberto; o servidor chama ao fechar. */
+export function abortOpenGatewayStreams(): void {
+  for (const controller of openStreams) controller.abort();
+}
+
 const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", SHARE_TOKEN_HEADER];
 
 /**
@@ -57,11 +68,14 @@ export async function forwardToApi(
   });
   if (upstream.body && isStreamResponse(upstream)) {
     reply.header("x-accel-buffering", "no");
+    openStreams.add(abort);
     const stream = Readable.fromWeb(upstream.body as never);
+    // O upstream que cai ou e abortado derruba a resposta ao cliente, que reconecta com o cursor.
     stream.once("error", () => reply.raw.destroy());
     reply.send(stream);
     // O handler so termina com o stream: se voltasse antes, o Fastify mandaria uma segunda resposta, vazia, no lugar dele.
     await new Promise<void>((resolve) => reply.raw.once("close", resolve));
+    openStreams.delete(abort);
     return;
   }
   reply.raw.off("close", onClientClose);

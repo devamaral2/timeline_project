@@ -59,19 +59,27 @@ environment variable, e.g. `OPENROUTER_API_KEY`) choose the model of the general
 worker still starts, logs a warning, and fails each run with a clear, non-retryable error naming the two variables.
 Nothing is read from code; tests use pi's scripted provider.
 
-## Through the proxies (checked on 2026-12-11)
+## Through the proxies
 
-Chain observed with `curl -N` against a run held open: real API, then the Next rewrite (`/api/:path*`, run with
-`next dev --webpack`), then Caddy `reverse_proxy` (same directive the worktree aliases use). Frames reached the client
-as written, 10 s apart, at every hop; with `Accept-Encoding: gzip` there was no `Content-Encoding` (the response is
-`Cache-Control: no-cache, no-transform`) and `: keep-alive` arrived every 15 s. The auth gateway hop is covered by
-`apps/auth/src/server/proxy.routes.test.ts` (first frame before the upstream ends, client disconnect aborts the
-upstream). What this does **not** cover and needs a look at the first production rollout:
+What was observed (2026-12-11), and what was not. Hops exercised with `curl -N` against a run held open, in this order:
+real API, then a scratch Next dev server (`next dev --webpack`, only the `/api/:path*` rewrite of `apps/web/next.config.ts`,
+without `apps/web/src/proxy.ts`), then a scratch plain-HTTP Caddy with the same `reverse_proxy` directive the worktree
+aliases use. At each of those hops the frames arrived as written (10 s apart), `: keep-alive` arrived every 15 s, and
+with `Accept-Encoding: gzip` the response carried no `Content-Encoding` (it is `Cache-Control: no-cache, no-transform`).
 
-- Traefik: the manifests in this repo configure no `Buffering` middleware and no response timeout, so nothing should
-  hold the stream; confirm with `curl -N` against production once.
-- Cloudflare: responses without data for about 100 s are closed with a 524 on the standard plans; the 15 s keep-alive
-  stays well inside that. Cloudflare passes `text/event-stream` through without buffering; if a stream ever arrives all at
-  once, check for a Cloudflare rule that compresses or rewrites it.
+Not exercised: the auth gateway and the real alias `https://<worktree>.braid.local:8443` in the curl path. They need a
+login, and the seeded admin password (`ADMIN_PASSWORD`) lives in 1Password, not in `.env.local`. The gateway hop is
+covered by `apps/auth/src/server/proxy.routes.test.ts` (the first frame arrives before the upstream ends, a client
+that leaves aborts the upstream, closing the server with an open stream returns at once). To repeat the check by hand:
+log in at `http://localhost:<AUTH_PORT>/auth/login`, then `curl -N -H "Authorization: Bearer <token>"
+https://<worktree>.braid.local:8443/api/agent-runs/<runId>/stream` and watch the frames arrive one by one.
+
+Expectations for production that were **not** verified (run the same `curl -N` once at the first rollout):
+
+- Traefik: the manifests in this repo configure no `Buffering` middleware and no response timeout, so nothing in them
+  should hold the stream.
+- Cloudflare: a response with no data for about 100 s is closed with a 524 on the standard plans; the 15 s keep-alive is
+  meant to stay well inside that. If a stream ever arrives all at once, look for a Cloudflare rule that compresses or
+  rewrites it.
 - The browser authenticates through the cookie that `apps/web/src/proxy.ts` turns into `Authorization: Bearer`, so a
-  same-origin `EventSource` works; it cannot set headers, which is why the cursor also exists as `?after=`.
+  same-origin `EventSource` should work; it cannot set headers, which is why the cursor also exists as `?after=`.
