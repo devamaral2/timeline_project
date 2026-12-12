@@ -30,7 +30,7 @@ async function run(ctx: TurnContext) {
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.events.transcript(ctx.run.id));
   const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
-  const extras = chatCapabilities(ctx);
+  const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
     const answer = await ctx.runAgent({

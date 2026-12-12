@@ -9,11 +9,13 @@ import type { TurnContext } from "./destination";
  * `active: [..., ...chatCapabilities(ctx).map(c => c.name)]`). Uma capability nova do chat entra nesta lista, e nao em cada destino.
  * Algumas dependem do turno (a conversa da execucao): sem o que precisam, nao entram.
  */
-export function chatCapabilities(ctx: TurnContext): AgentCapability[] {
+export function chatCapabilities(ctx: TurnContext, options: { scheduling?: boolean } = {}): AgentCapability[] {
   const conversationActions = createConversationActionsCapability({
     store: ctx.store,
     projects: new SqliteProjectQuery(ctx.domain.database),
     run: ctx.run,
   });
-  return [ctx.scheduling.capability(), ...(conversationActions ? [conversationActions] : [])];
+  // A escrita de entidades cria series (recorrencia do usuario), nao tarefas agendadas do agente: la a ferramenta de agendar confundiria as duas.
+  const scheduling = options.scheduling === false ? [] : [ctx.scheduling.capability()];
+  return [...scheduling, ...(conversationActions ? [conversationActions] : [])];
 }
