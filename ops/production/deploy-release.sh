@@ -28,6 +28,8 @@ bash ops/production/check-auth-schema.sh "$ROOT"
 source ops/production/service-changes.sh
 FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
+# A imagem `api` tambem leva o `apps/worker` (um container, dois processos sob scripts/supervisor): as entradas dela em
+# service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/supervisor.
 SERVICES=(api auth mcp web)
 declare -A TAG
 running_tag() {
@@ -63,8 +65,8 @@ for svc in "${SERVICES[@]}"; do
   fi
 done
 
-# A API e o auth migram o proprio arquivo SQLite na subida do pod (ADR 0024 e 0025), com uma copia antes de cada
-# mudanca de schema.
+# O entrypoint do pod da API migra app.db e agents.db uma vez antes de subir a API e o worker (ADR 0024); o auth migra
+# o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
 
 docker save "braid-api:$SHA" "braid-auth:$SHA" "braid-web:$SHA" "braid-mcp:$SHA" -o /opt/braid/images.tar
 k3s ctr images import /opt/braid/images.tar

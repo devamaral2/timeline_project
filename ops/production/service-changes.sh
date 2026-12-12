@@ -22,7 +22,8 @@ SHARED_INPUTS=(
 )
 
 declare -A SERVICE_INPUTS=(
-  [api]="apps/api packages/contracts packages/domain packages/sqlite packages/timeline"
+  # A imagem da API leva o worker e o supervisor (#350): os tres sao o mesmo container.
+  [api]="apps/api apps/worker packages/agents packages/contracts packages/domain packages/runtime packages/sqlite packages/timeline scripts/supervisor"
   [auth]="apps/auth packages/contracts packages/sqlite"
   [mcp]="apps/mcp"
   [web]="apps/web packages/contracts packages/theme packages/timeline"

@@ -5,8 +5,9 @@ metadata:
   namespace: braid
 spec:
   replicas: 1
-  # O banco da API e um arquivo SQLite no volume do pod, com um escritor so (ADR 0024): o pod novo so sobe depois
-  # que o antigo saiu, para os dois nunca abrirem o arquivo ao mesmo tempo.
+  # Os bancos da API e do worker (app.db e agents.db) sao arquivos SQLite no volume do pod (ADR 0024): o pod novo so sobe
+  # depois que o antigo saiu, para dois pods nunca abrirem os arquivos ao mesmo tempo. Dentro do pod, a API e o worker
+  # (dois processos Node, sob scripts/supervisor) abrem os mesmos arquivos, cada um com a sua conexao.
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: api}
@@ -28,12 +29,16 @@ spec:
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
+            # O backup le o caminho daqui (ops/production/backup.sh).
+            - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
           volumeMounts:
             - {name: data, mountPath: /data}
           envFrom:
             - secretRef: {name: onepassword-loader}
           ports:
             - {containerPort: 3001}
+          # As sondas so veem a porta da API. Um worker caido nao aparece aqui: quem cobre isso e o supervisor, que para a
+          # API e sai com erro quando o worker sai (fail-fast), e o pod reinicia inteiro.
           startupProbe:
             tcpSocket: {port: 3001}
             periodSeconds: 5
@@ -44,9 +49,10 @@ spec:
           livenessProbe:
             tcpSocket: {port: 3001}
             periodSeconds: 20
+          # Dois processos Node no mesmo container: a API (768Mi sozinha) e o worker, que carrega o runtime dos agentes (pi).
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 768Mi}
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {cpu: "1", memory: 1280Mi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
