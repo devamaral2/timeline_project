@@ -1,5 +1,6 @@
 import { artifactModelOf } from "@repo/domain";
 import { isCatalogProvider, type ModelChoice, RunFailedError } from "@repo/agents";
+import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, WRITE_CAPABILITY } from "../write/write-capability";
@@ -29,14 +30,15 @@ async function run(ctx: TurnContext) {
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.events.transcript(ctx.run.id));
   const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
+  const extras = chatCapabilities(ctx);
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn: resolved.streamFn,
       instructions: writeInstructions(now),
-      capabilities: [capability],
-      active: [WRITE_CAPABILITY],
+      capabilities: [capability, ...extras],
+      active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
       prompt: writePrompt({ text: promptOf(ctx.turn.text), history, screen: ctx.turn.context, context }),
       maxTurns: MAX_TURNS,
     });
