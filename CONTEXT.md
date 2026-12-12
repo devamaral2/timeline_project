@@ -115,11 +115,11 @@ Tarefa executada por um agente a partir de algo que o usuário pediu no chat ou 
 _Avoid_: prompt, comando, tarefa do agente
 
 **Conteúdo guardado**:
-Tarefa de agente que registra o que o botão da extensão ou o botão "Adicionar vídeo" guardou, em vez de um pedido de conversa. Tem dois tipos: `save_content`, a página de texto guardada (nasce e termina `completed`), e `save_content_with_transcription`, o vídeo do YouTube guardado para transcrever (nasce no status `awaiting_transcription`, à espera do serviço local). Aparece na lista de pedidos e na lista de tarefas, nunca na agenda (ADR 0021), e nunca tem situação (ADR 0023): terminada, cai em Finalizadas; esperando a transcrição ou rodando, aparece na gaveta de execução.
+Registro do que o botão da extensão ou o botão "Adicionar vídeo" guardou, em vez de um pedido de conversa. Desde a S25 (#354) novos conteúdos guardados são execuções do `agents.db` (`save-content` e `transcription`), não tarefas de agente em `app.db`; as linhas antigas continuam como estão. A API de pedidos ainda os mostra com os tipos abaixo. Tem dois tipos: `save_content`, a página de texto guardada (nasce e termina `completed`), e `save_content_with_transcription`, o vídeo do YouTube guardado para transcrever (nasce no status `awaiting_transcription`, à espera do serviço local). Aparece na lista de pedidos e na lista de tarefas, nunca na agenda (ADR 0021), e nunca tem situação (ADR 0023): terminada, cai em Finalizadas; esperando a transcrição ou rodando, aparece na gaveta de execução.
 _Avoid_: pedido de página, favorito, clipe
 
 **Lease de transcrição**:
-A reserva por tempo limitado (5 minutos) que o serviço local faz de um pedido de transcrição. Ele a renova enquanto trabalha, mandando a etapa e a porcentagem; se vence (o computador desligou), o pedido volta para a fila. A entrega, com o resultado ou com a falha, a encerra: o resultado leva o pedido a `running` (formatação com o Haiku) e a falha o leva a `failed`, com um código fechado (`too_large`, `private`, `unavailable`, `no_audio`, `failed`) que o documento mostra por extenso.
+A reserva por tempo limitado (5 minutos) que o serviço local faz de um pedido de transcrição. Ele a renova enquanto trabalha, mandando a etapa e a porcentagem; se vence (o computador desligou), o pedido volta para a fila. A entrega, com o resultado ou com a falha, a encerra: o resultado fecha a execução `transcription` e enfileira a execução `transcription-format` (formatação com o Haiku) e a falha o leva a `failed`, com um código fechado (`too_large`, `private`, `unavailable`, `no_audio`, `failed`) que o documento mostra por extenso.
 _Avoid_: trava, lock, reserva do job
 
 **Serviço local de transcrição**:

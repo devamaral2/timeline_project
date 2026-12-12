@@ -206,7 +206,8 @@ export class AgentChangeStager {
   /** O pedido de transcricao de um video guardado: tarefas e documento que entram no lote e o que roda na transacao dele. */
   private readonly videoTasks: StagedChange<Task>[] = [];
   private readonly videoArtifactUpdates: StagedChange<Artifact>[] = [];
-  private readonly videoWrites: ((tx: unknown) => Promise<void>)[] = [];
+  /** O que o pedido de transcricao faz depois que o lote confirma: liberar a execucao dele. */
+  private readonly videoCommits: ((outcome: { replayed: boolean }) => Promise<void>)[] = [];
   private readonly videoTouched: AgentTouched[] = [];
   private videoSaved = false;
   private readonly taskIds: string[] = [];
@@ -281,10 +282,12 @@ export class AgentChangeStager {
           .map(({ entity, expectedRevision }) => ({ op: "update" as const, entity, expectedRevision })),
       ],
       subtasks: [...this.subtasks],
-      ...(this.videoWrites.length > 0
-        ? { afterWrite: async (tx: unknown) => { for (const write of this.videoWrites) await write(tx); } }
-        : {}),
     };
+  }
+
+  /** Depois que o lote confirmou (tambem o reenviado): o que a chamada deixou para fazer fora da transacao de `app.db`. */
+  async afterCommit(replayed: boolean): Promise<void> {
+    for (const run of this.videoCommits) await run({ replayed });
   }
 
   /**
@@ -530,7 +533,7 @@ export class AgentChangeStager {
       projectId,
     });
     this.videoTasks.push(...plan.tasks);
-    if (plan.afterWrite) this.videoWrites.push(plan.afterWrite);
+    if (plan.afterCommit) this.videoCommits.push(plan.afterCommit);
     let artifact: Artifact | undefined;
     for (const change of plan.artifacts) {
       if (change.op === "create") artifact = change.entity;

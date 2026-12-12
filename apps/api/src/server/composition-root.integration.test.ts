@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { REQUEST_JOBS } from "../api-core/requests/request-steps";
-import { TRANSCRIPTION_FORMAT_JOB } from "../api-core/transcription/transcription-requests";
 import { documentedOperations } from "../common/openapi-operations";
 import { FOOD_GENERATION_JOB } from "@repo/domain/persistence";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
@@ -12,13 +11,12 @@ import { declaredOperationKey } from "./declared-operations";
 /**
  * O runtime como o `main.ts` o monta: um worker unico, um registro por handler,
  * handlers antes do polling e shutdown explicito. A fila e o Postgres de
- * verdade; o job escolhido (`video-transcription-format`) e o unico que nao
- * chama provedor quando o pedido nao existe.
+ * verdade; o job escolhido (`chat-title`) e o que nao chama provedor quando o
+ * pedido nao existe. A formatacao da transcricao ja nao e um job da API: o worker a roda (S17, S25).
  */
 
 const GATEWAY_KEY = "worker-gateway-key-with-32-characters!!";
 const ALL_HANDLERS = [
-  TRANSCRIPTION_FORMAT_JOB,
   FOOD_GENERATION_JOB,
   ...Object.values(REQUEST_JOBS),
 ];
@@ -47,10 +45,10 @@ function newRuntime(): Promise<ApiRuntime> {
 
 const enqueueFormat = (runtime: ApiRuntime): Promise<string> =>
   runtime.jobs.enqueue({
-    kind: TRANSCRIPTION_FORMAT_JOB,
+    kind: REQUEST_JOBS.chatTitle,
     userId: `worker-user-${randomUUID()}`,
     actorId: `worker-user-${randomUUID()}`,
-    payload: { requestId: "01ARZ3NDEKTSV4RRFFQ69G5FAV" },
+    payload: { requestId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", provisional: "Titulo" },
   });
 
 beforeAll(async () => {

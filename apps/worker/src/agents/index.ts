@@ -24,6 +24,9 @@ import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-genera
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
+import { createTranscriptionRunsPort } from "./reported-runs/transcription/transcription-runs-port";
+import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
+import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
@@ -64,7 +67,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     projects: new SqliteProjectQuery(options.appDatabase),
     recurrences,
     workouts: new SqliteWorkoutCatalog(options.appDatabase),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ db: options.appDatabase, taskCards, artifacts, recurrences }),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(options.store), taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
     places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
@@ -95,6 +98,8 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         concurrency: options.concurrency,
       }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createPlacingRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],

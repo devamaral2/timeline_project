@@ -214,6 +214,7 @@ export class AgentWorkspace {
       if (!(error instanceof EntityBatchConflictError)) throw error;
       done = await attempt();
     }
+    await done.stager.afterCommit(done.stored.replayed !== undefined);
     return done.stager.result(done.stored.replayed);
   }
 

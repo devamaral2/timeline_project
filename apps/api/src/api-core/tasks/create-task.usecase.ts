@@ -46,6 +46,8 @@ export function parseInstant(value: string | undefined): Date | undefined {
 /** `derivedArtifacts: false` nao cria o alimento que uma tarefa de refeicao implicaria: quem cria artefatos e outro passo. */
 export interface PrepareTaskOptions {
   derivedArtifacts?: boolean;
+  /** A execucao do `agents.db` que cria a tarefa (proveniencia, `created_by_run_id`). */
+  createdByRunId?: string;
 }
 
 export function isHumanTaskKind(value: unknown): value is HumanTaskKind {
@@ -182,6 +184,7 @@ export class CreateTaskUseCase {
       artifactLinks: links,
       // Quem grava confere que o projeto e do usuario; ausente, a tarefa fica em `diario`.
       projectId: input.projectId,
+      ...(options.createdByRunId ? { createdByRunId: options.createdByRunId } : {}),
     });
 
     const subtasks = await planSubtasks(
