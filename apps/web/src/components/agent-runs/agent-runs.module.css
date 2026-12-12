@@ -38,7 +38,7 @@
 .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
 .status[data-status="running"] { color: var(--ink); }
 .status[data-status="running"]::before { background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; }
-.status[data-status="succeeded"]::before { background: var(--meal, var(--brand-accent)); }
+.status[data-status="succeeded"]::before { background: var(--brand); }
 .status[data-status="failed"] { color: var(--destructive); }
 .status[data-status="failed"]::before { background: var(--destructive); }
 @keyframes pulse { 50% { opacity: .35; } }

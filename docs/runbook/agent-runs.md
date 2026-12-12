@@ -67,7 +67,19 @@ without `apps/web/src/proxy.ts`), then a scratch plain-HTTP Caddy with the same 
 aliases use. At each of those hops the frames arrived as written (10 s apart), `: keep-alive` arrived every 15 s, and
 with `Accept-Encoding: gzip` the response carried no `Content-Encoding` (it is `Cache-Control: no-cache, no-transform`).
 
-Not exercised: the auth gateway and the real alias `https://<worktree>.braid.local:8443` in the curl path. They need a
+Then, in the browser (#353): `test/e2e/agent-runs.e2e.spec.ts` opens the run screen with Playwright, so a real
+`EventSource` goes same-origin through `apps/web/src/proxy.ts` (cookie to `Authorization`), the Next `/api/:path*` rewrite
+(`next dev`), the auth gateway and the API, none of them scratch. The stream answers 200 `text/event-stream` with no
+`Content-Encoding`; an update written to `agents.db` while the screen is open shows up without a reload (a hop that held
+the body would fail there); after a reload the screen pages the log from `seq` 0 and reopens the stream at
+`?after=<cursor>` with each text shown exactly once; the screen closes the stream itself on `run.finished`, so the
+204 reconnect never happens in the normal path (a closed stream that is not final is reopened from the last cursor, and a
+stream the browser gave up on is checked against the run detail first, which also renews an expired session, something
+`EventSource` cannot do). The e2e drives the run through the `agents.db` store (no worker, no model).
+Still not exercised there: `next start` (production build, where Next compresses by default: the API's
+`Cache-Control: no-transform` is what is meant to keep the stream out of it) and the real alias below.
+
+Not exercised by `curl`: the auth gateway and the real alias `https://<worktree>.braid.local:8443` in the curl path. They need a
 login, and the seeded admin password (`ADMIN_PASSWORD`) lives in 1Password, not in `.env.local`. The gateway hop is
 covered by `apps/auth/src/server/proxy.routes.test.ts` (the first frame arrives before the upstream ends, a client
 that leaves aborts the upstream, closing the server with an open stream returns at once). To repeat the check by hand:
@@ -82,4 +94,15 @@ Expectations for production that were **not** verified (run the same `curl -N` o
   meant to stay well inside that. If a stream ever arrives all at once, look for a Cloudflare rule that compresses or
   rewrites it.
 - The browser authenticates through the cookie that `apps/web/src/proxy.ts` turns into `Authorization: Bearer`, so a
-  same-origin `EventSource` should work; it cannot set headers, which is why the cursor also exists as `?after=`.
+  same-origin `EventSource` works (verified in the e2e above); it cannot set headers, which is why the cursor also
+  exists as `?after=`.
+
+## The web screen
+
+`/{userId}/execucoes` (list, start form, project and status filter in the bar menu) and `/{userId}/execucoes/{runId}`
+(detail). The client is `apps/web/src/lib/api/agent-runs.ts`; the stream is the only route not called through
+`authedFetch` (`agentRunStreamUrl`). The detail reads the run, then pages `/updates` from 0 until the page is short,
+rebuilds the conversation (`lib/agent-runs/timeline.ts`, a pure reducer that ignores any `seq` at or below the cursor, so
+the page and the stream may overlap) and, if the run is not final, opens `EventSource` at `?after=<cursor>`. The text
+deltas (`text`) are a draft that the assistant `message` of the turn replaces. Cancelling shows "requested" with
+`maxLatencyMs` when the run lives in the worker, and the final state arrives by the stream.
