@@ -26,6 +26,7 @@ interface Regra {
 }
 
 const NOMES: Record<string, string> = {
+  "packages/contracts": "@repo/contracts",
   "packages/domain": "@repo/domain",
   "packages/agents": "@repo/agents",
   "packages/sqlite": "@repo/sqlite",
@@ -33,12 +34,19 @@ const NOMES: Record<string, string> = {
   "apps/worker": "@repo/worker",
 };
 
+const PI = "@earendil-works";
+
 const REGRAS: readonly Regra[] = [
   // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
   { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker"] },
   { area: "packages/agents", areas: ["packages/domain"] },
   { area: "apps/api", areas: ["apps/worker"] },
   { area: "apps/worker", areas: ["apps/api"] },
+  // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
+  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
+  // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
+  { area: "apps/api", areas: [], modulos: [PI] },
+  { area: "packages/domain", areas: [], modulos: [PI] },
   {
     area: "packages/contracts",
     // O dominio e os agentes guardam em SQLite: importar um deles traz o banco junto.

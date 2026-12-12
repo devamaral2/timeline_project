@@ -1,0 +1,368 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AgentsStore } from "./agents-store";
+import type { AgentCapability } from "./capability";
+import { LeaseLostError, RunCancelledError, RunFailedError } from "./errors";
+import type { AnyAgentTool } from "./pi";
+import { runAgent } from "./run-agent";
+import { createFauxModel } from "./testing/faux";
+import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
+
+const LEASE_MS = 1000;
+let temp: TempAgentsDatabase;
+let store: AgentsStore;
+let clock: number;
+
+beforeEach(() => {
+  clock = Date.UTC(2026, 11, 11, 12, 0, 0);
+  temp = openTempAgentsDatabase();
+  store = new AgentsStore(temp.database, { now: () => new Date(clock), leaseMs: LEASE_MS, retryDelayMs: () => 0 });
+});
+afterEach(() => temp.cleanup());
+
+interface Deferred<T = void> {
+  promise: Promise<T>;
+  resolve(value: T): void;
+}
+function deferred<T = void>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+/** Enfileira uma execucao e pega o job, como o worker faz. */
+async function startRun(kind = "agent") {
+  const { run } = await store.enqueueRun({ userId: "u1", kind, payload: { prompt: "oi" } });
+  const [job] = await store.jobs.claim([kind], 1);
+  if (!job) throw new Error("no job");
+  return { run, job, fence: { jobId: job.id, fencingToken: job.fencingToken } };
+}
+
+/** Pega o job de novo depois de o lease vencer: o worker que assume a execucao. */
+async function takeOver() {
+  clock += LEASE_MS + 1;
+  await store.jobs.recover();
+  const [job] = await store.jobs.claim(["agent"], 1);
+  if (!job) throw new Error("no job to take over");
+  return { job, fence: { jobId: job.id, fencingToken: job.fencingToken } };
+}
+
+function tool(name: string, execute: AnyAgentTool["execute"], extra: Partial<AnyAgentTool> = {}): AnyAgentTool {
+  return {
+    name,
+    label: name,
+    description: name,
+    parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+    execute,
+    ...extra,
+  };
+}
+const text = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
+const capabilityOf = (...tools: AnyAgentTool[]): AgentCapability => ({ name: "teste", tools });
+
+const eventTypes = async (runId: string) => (await store.events.read(runId)).map((event) => event.type);
+
+describe("execucao de um agente", () => {
+  it("roda o ciclo completo e grava o log em ordem, com a mensagem do assistente antes da ferramenta", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const seenByTool: string[][] = [];
+    const lookup = tool("lookup", async (id, params: { text: string }) => {
+      // A ferramenta ja encontra a mensagem do assistente (com a chamada dela) gravada.
+      seenByTool.push(await eventTypes(run.id));
+      return text(`achei ${params.text} (${id})`);
+    });
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: "reuniao" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Reuniao encontrada."),
+    ]);
+
+    const result = await runAgent({
+      store,
+      runId: run.id,
+      fence,
+      prompt: "ache a reuniao",
+      model,
+      streamFn,
+      capabilities: [capabilityOf(lookup)],
+    });
+
+    expect(result).toMatchObject({ text: "Reuniao encontrada.", turns: 2, resumed: false });
+    const events = await store.events.read(run.id);
+    expect(events.map((event) => event.seq)).toEqual(events.map((_, index) => index + 1));
+    const types = events.map((event) => event.type);
+    expect(types.filter((type) => type !== "text")).toEqual([
+      "run.queued",
+      "message", // sistema
+      "message", // usuario
+      "message", // assistente, com a chamada
+      "tool.started",
+      "tool.finished",
+      "message", // resultado da ferramenta
+      "message", // assistente, a resposta
+    ]);
+    expect(seenByTool[0]).toEqual(["run.queued", "message", "message", "message", "tool.started"]);
+    expect(await store.events.transcript(run.id)).toHaveLength(5);
+  });
+
+  it("junta os deltas de texto em poucas linhas, que somadas dao a resposta", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const answer = "palavra ".repeat(200);
+    faux.setResponses([ai.fauxAssistantMessage(answer)]);
+
+    await runAgent({ store, runId: run.id, fence, prompt: "fale", model, streamFn, deltaFlushChars: 500 });
+
+    const deltas = (await store.events.read(run.id)).filter((event) => event.type === "text");
+    expect(deltas.map((event) => (event.payload as { delta: string }).delta).join("")).toBe(answer);
+    expect(deltas.length).toBeLessThan(10);
+  });
+
+  it("uma resposta com erro do provedor nao entra na transcricao e a execucao falha, podendo repetir", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "provedor fora" })]);
+
+    await expect(runAgent({ store, runId: run.id, fence, prompt: "oi", model, streamFn })).rejects.toThrow(
+      new RunFailedError("provedor fora"),
+    );
+
+    const events = await store.events.read(run.id);
+    expect(events.map((event) => event.type)).toContain("message.discarded");
+    // So a transcricao boa: sem prompt de sistema nem ferramentas nao ha mensagem de sistema, so a do usuario.
+    expect(await store.events.transcript(run.id)).toHaveLength(1);
+  });
+
+  it("o teto de turnos falha a execucao sem nova tentativa", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const noop = tool("noop", async () => text("ok"));
+    faux.setResponses(
+      [1, 2, 3].map((n) =>
+        ai.fauxAssistantMessage([ai.fauxToolCall("noop", { text: "x" }, { id: `c${n}` })], { stopReason: "toolUse" }),
+      ),
+    );
+
+    await expect(
+      runAgent({ store, runId: run.id, fence, prompt: "loop", model, streamFn, capabilities: [capabilityOf(noop)], maxTurns: 2 }),
+    ).rejects.toMatchObject({ name: "RunFailedError", retryable: false });
+  });
+});
+
+describe("retomada depois de uma queda", () => {
+  it("o worker que assume re-executa a chamada sem resposta com o mesmo toolCallId e termina a execucao", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const calls: string[] = [];
+    const hang = deferred();
+    // A primeira vez a ferramenta nao volta (o processo caiu no meio); na segunda, responde.
+    const slow = tool("slow", async (id) => {
+      calls.push(id);
+      if (calls.length === 1) await hang.promise;
+      return text(`feito ${id}`);
+    });
+    const capabilities = [capabilityOf(slow)];
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("slow", { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ]);
+
+    const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: "va", model, streamFn, capabilities });
+    const lostA = workerA.then(
+      () => "terminou",
+      (error: unknown) => error,
+    );
+    await waitFor(() => calls.length === 1);
+
+    // O worker A some: o lease vence, e B assume.
+    const { fence: fenceB } = await takeOver();
+    faux.setResponses([ai.fauxAssistantMessage("Tudo certo.")]);
+    const resultB = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "va", model, streamFn, capabilities });
+    await store.jobs.complete(fenceB, { status: "succeeded", result: resultB });
+
+    expect(calls).toEqual(["call-1", "call-1"]);
+    expect(resultB).toMatchObject({ text: "Tudo certo.", resumed: true });
+    const transcript = (await store.events.transcript(run.id)) as { role: string; toolCallId?: string }[];
+    expect(transcript.map((message) => message.role)).toEqual(["system", "user", "assistant", "toolResult", "assistant"]);
+    expect(transcript[3]?.toolCallId).toBe("call-1");
+    expect(await eventTypes(run.id)).toContain("run.resumed");
+
+    // O worker A acorda tarde: o que ele tenta gravar e recusado e a execucao dele termina com a perda do lease.
+    const before = await store.events.read(run.id);
+    hang.resolve();
+    expect(await lostA).toBeInstanceOf(LeaseLostError);
+    expect(await store.events.read(run.id)).toEqual(before);
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
+  });
+
+  it("uma ferramenta marcada replay never nao roda de novo: o modelo recebe o aviso", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    let runs = 0;
+    const hang = deferred();
+    const charge = tool(
+      "charge",
+      async () => {
+        runs += 1;
+        await hang.promise;
+        return text("cobrado");
+      },
+      { replay: "never" },
+    );
+    const capabilities = [capabilityOf(charge)];
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("charge", { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ]);
+    const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: "cobre", model, streamFn, capabilities });
+    workerA.catch(() => undefined);
+    await waitFor(() => runs === 1);
+
+    const { fence: fenceB } = await takeOver();
+    let seen = "";
+    faux.setResponses([
+      (context) => {
+        const last = context.messages.at(-1) as { content: { text: string }[]; isError: boolean };
+        seen = `${last.isError}:${last.content[0]?.text}`;
+        return ai.fauxAssistantMessage("ok");
+      },
+    ]);
+    await runAgent({ store, runId: run.id, fence: fenceB, prompt: "cobre", model, streamFn, capabilities });
+
+    expect(runs).toBe(1);
+    expect(seen).toMatch(/^true:The call to charge was interrupted by a restart/);
+    hang.resolve();
+  });
+
+  it("uma tentativa que falhou antes de qualquer resposta boa recomeca da mensagem do usuario", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "queda de rede" })]);
+    await expect(runAgent({ store, runId: run.id, fence: fenceA, prompt: "oi", model, streamFn })).rejects.toBeInstanceOf(
+      RunFailedError,
+    );
+
+    const { fence: fenceB } = await takeOver();
+    faux.setResponses([ai.fauxAssistantMessage("oi de volta")]);
+    const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "oi", model, streamFn });
+
+    expect(result).toMatchObject({ text: "oi de volta", resumed: true });
+    const roles = ((await store.events.transcript(run.id)) as { role: string }[]).map((message) => message.role);
+    expect(roles).toEqual(["user", "assistant"]);
+  });
+
+  it("uma execucao cuja resposta final ja foi gravada termina sem chamar o modelo de novo", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage("pronto")]);
+    await runAgent({ store, runId: run.id, fence: fenceA, prompt: "oi", model, streamFn });
+    // A tentativa caiu depois da resposta e antes de fechar o job.
+    const { fence: fenceB } = await takeOver();
+    const callsBefore = faux.state.callCount;
+
+    const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "oi", model, streamFn });
+
+    expect(result).toMatchObject({ text: "pronto", resumed: true });
+    expect(faux.state.callCount).toBe(callsBefore);
+  });
+
+  it("o worker que perdeu o lease antes de gravar a resposta nao executa a ferramenta", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const release = deferred();
+    let executed = 0;
+    const sideEffect = tool("side_effect", async () => {
+      executed += 1;
+      return text("feito");
+    });
+    faux.setResponses([
+      async () => {
+        await release.promise;
+        return ai.fauxAssistantMessage([ai.fauxToolCall("side_effect", { text: "x" }, { id: "call-1" })], {
+          stopReason: "toolUse",
+        });
+      },
+    ]);
+    const workerA = runAgent({
+      store,
+      runId: run.id,
+      fence: fenceA,
+      prompt: "va",
+      model,
+      streamFn,
+      capabilities: [capabilityOf(sideEffect)],
+    });
+    const outcomeA = workerA.then(
+      () => "terminou",
+      (error: unknown) => error,
+    );
+    await waitFor(() => faux.state.callCount === 1);
+
+    await takeOver();
+    release.resolve();
+
+    expect(await outcomeA).toBeInstanceOf(LeaseLostError);
+    expect(executed).toBe(0);
+  });
+});
+
+describe("cancelamento", () => {
+  it("o AbortSignal chega a ferramenta em andamento e a execucao termina cancelada, sem gravar mais nada", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const controller = new AbortController();
+    let toolSignal: AbortSignal | undefined;
+    let started = false;
+    const waits = tool("waits", async (_id, _params, signal) => {
+      toolSignal = signal;
+      started = true;
+      await new Promise<void>((resolve) => signal?.addEventListener("abort", () => resolve(), { once: true }));
+      return text("interrompida");
+    });
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("waits", { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ]);
+    const running = runAgent({
+      store,
+      runId: run.id,
+      fence,
+      signal: controller.signal,
+      prompt: "espere",
+      model,
+      streamFn,
+      capabilities: [capabilityOf(waits)],
+    });
+    const outcome = running.then(
+      () => "terminou",
+      (error: unknown) => error,
+    );
+    await waitFor(() => started);
+    const before = await store.events.read(run.id);
+
+    controller.abort(new RunCancelledError());
+
+    expect(await outcome).toBeInstanceOf(RunCancelledError);
+    expect(toolSignal?.aborted).toBe(true);
+    const types = (await store.events.read(run.id)).slice(before.length).map((event) => event.type);
+    expect(types).not.toContain("message");
+  });
+
+  it("um signal ja abortado nem chama o modelo", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn } = await createFauxModel();
+    const controller = new AbortController();
+    controller.abort(new RunCancelledError());
+
+    await expect(
+      runAgent({ store, runId: run.id, fence, signal: controller.signal, prompt: "oi", model, streamFn }),
+    ).rejects.toBeInstanceOf(RunCancelledError);
+    expect(faux.state.callCount).toBe(0);
+  });
+});
+
+async function waitFor(condition: () => boolean, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("waitFor: timed out");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}

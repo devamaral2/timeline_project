@@ -23,6 +23,9 @@ const packageAliases = {
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
   "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
   "@repo/domain": resolve("./packages/domain/src/index.ts"),
+  // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
+  "@repo/agents": resolve("./packages/agents/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -151,6 +154,16 @@ export default defineWorkspace([
     test: {
       name: "domain",
       root: "./packages/domain",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agents",
+      root: "./packages/agents",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],
