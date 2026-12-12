@@ -5,6 +5,7 @@ import { ConversationNotFoundError } from "./errors";
 import { appendInTransaction, RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
 import type { AgentJob, AgentRun } from "./records";
+import { RunLogsRepository } from "./run-logs-repository";
 import { findRunByExternalKeyIn, getRunIn, insertRun } from "./run-insert";
 import {
   type RecordedRun,
@@ -149,6 +150,8 @@ export class AgentsStore {
   readonly log: RunEventsRepository;
   readonly jobs: JobsRepository;
   readonly conversations: ConversationsRepository;
+  /** O log por fluxo de bytes (o das etapas do deploy), distinto do log de atualizacoes (`log`). */
+  readonly runLogs: RunLogsRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -165,6 +168,7 @@ export class AgentsStore {
     this.log = this.events;
     this.jobs = new JobsRepository(this.context);
     this.conversations = new ConversationsRepository(this.context);
+    this.runLogs = new RunLogsRepository(this.context);
   }
 
   /**
