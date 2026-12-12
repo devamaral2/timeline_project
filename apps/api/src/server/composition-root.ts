@@ -327,7 +327,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
-    const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime);
+    const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime, cancelTranscription);
     const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime);
     const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
 
