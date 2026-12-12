@@ -2,7 +2,7 @@ import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "./chat-turn";
@@ -25,6 +25,7 @@ beforeAll(async () => {
     artifacts: new SqliteArtifactRepository(app.db),
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
+    batchWriter: new SqliteEntityBatchWriter(app.db),
   });
 }, 60_000);
 afterAll(async () => {

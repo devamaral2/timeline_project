@@ -11,6 +11,7 @@ import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
 /**
@@ -96,10 +97,8 @@ export interface TurnUpdates {
   touched(entity: TouchedEntity): Promise<boolean>;
 }
 
-/** Onde a capability de dominio registra o que tocou; e o que `TurnDomain.capability` liga ao log da execucao. */
-export interface TouchedRecorder {
-  recordTouched(input: { runId: string; toolCallId: string; entities: readonly TouchedEntity[] }): Promise<void>;
-}
+/** Onde a capability de dominio registra o que tocou (a porta dela); `TurnUpdates` a implementa sobre o log da execucao. */
+export type TouchedRecorder = RunUpdatesPort;
 
 /** O que o destino pode fazer em `app.db`: o espaco de trabalho do dominio e a capability de ferramentas ja ligada a execucao. */
 export interface TurnDomain {

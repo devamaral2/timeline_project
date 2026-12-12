@@ -2,6 +2,7 @@ import { LeaseLostError, RunCancelledError } from "@repo/agents";
 import { AgentsStore, type JobFence } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import type { TouchedEntity as PortEntity } from "../domain-capability/run-updates-port";
 import type { TouchedEntity } from "./destination";
 import { createTurnUpdates } from "./updates";
 
@@ -161,7 +162,7 @@ test("touched grava uma vez por (tipo, id, operacao) e uma nova montagem do escr
 test("recordTouched (a porta da capability de dominio) registra cada entidade tocada sem repetir", async () => {
   const { run, fence } = await startRun();
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal: new AbortController().signal });
-  const entities: TouchedEntity[] = [{ kind: "task", id: "t1", operation: "create", linkedTo: [] }];
+  const entities: PortEntity[] = [{ kind: "task", id: "t1", operation: "create", linkedTo: [] }];
   const input = { runId: run.id, toolCallId: "call-1", entities };
 
   await updates.recordTouched(input);

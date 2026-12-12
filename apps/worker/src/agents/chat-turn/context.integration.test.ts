@@ -2,7 +2,7 @@ import { DEFAULT_EFFORT, type ModelSelection, ModelUnavailableError, RunFailedEr
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { z } from "zod";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -26,6 +26,7 @@ beforeAll(async () => {
     artifacts: new SqliteArtifactRepository(app.db),
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
+    batchWriter: new SqliteEntityBatchWriter(app.db),
   });
 }, 60_000);
 afterAll(async () => {
@@ -179,6 +180,18 @@ describe("domain", () => {
     const rows = await app.query<{ name: string; user_id: string; created_by_run_id: string }>("SELECT name, user_id, created_by_run_id FROM tasks");
     expect(rows.rows).toEqual([{ name: "Marcar o dentista", user_id: "u1", created_by_run_id: run.id }]);
     expect(ctx.domain.workspace).toBe(workspace);
+  });
+
+  test("o que a ferramenta cria e registrado no log do turno como entity.touched, e repetir a chamada nao duplica", async () => {
+    const { ctx, run } = await turnContext(undefined, payload("oi"), "a");
+    const create = ctx.domain.capability().tools?.find((tool) => tool.name === "create_task");
+    if (!create) throw new Error("create_task ausente");
+
+    await create.execute("call-1", { name: "Ligar para o banco" }, ctx.signal);
+    await create.execute("call-1", { name: "Ligar para o banco" }, ctx.signal);
+
+    const touched = (await store.log.read(run.id)).filter((entry) => entry.type === "entity.touched");
+    expect(touched.map((entry) => entry.payload)).toMatchObject([{ kind: "task", operation: "create", linkedTo: [] }]);
   });
 });
 

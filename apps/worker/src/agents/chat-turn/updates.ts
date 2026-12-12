@@ -102,7 +102,8 @@ export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & To
     touched,
     async recordTouched(input) {
       if (input.runId !== runId) throw new Error(`recordTouched for the run ${input.runId} on the turn of ${runId}`);
-      for (const entity of input.entities) await touched(entity);
+      // O esquema de `entity.touched` confere o que a porta deixa solto (o `artifactType` e um texto la): invalido, a escrita recusa.
+      for (const entity of input.entities) await touched(entity as TouchedEntity);
     },
   };
 }

@@ -90,15 +90,13 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       database: input.appDatabase,
       capability(options = {}) {
         const marked = options.model ?? (model.choice ? artifactModelOf(model.choice.provider, model.choice.model) : undefined);
-        // A porta que registra o que a ferramenta tocou entra por espalhamento: a capability a le quando a aceita.
-        const wiring = { updates };
         return createDomainCapability({
           workspace: input.workspace,
           userId: run.userId,
           runId: run.id,
           projectId: run.projectId ?? undefined,
           model: marked,
-          ...wiring,
+          updates,
         });
       },
     },
