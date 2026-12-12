@@ -1,4 +1,4 @@
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { Artifact } from "@repo/domain";
 import type { ArtifactRepository } from "@repo/domain";
 import { dispatchConfig } from "./request-config";

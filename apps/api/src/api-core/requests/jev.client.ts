@@ -1,4 +1,4 @@
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { z } from "zod";
 import { getServerEnv } from "../../config/env";
 import type { ChoiceQuestion } from "./request-config";

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { CreateRecurrenceInput } from "@repo/contracts";
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { Artifact, Task, RecurrenceRevisionConflictError, type Recurrence } from "@repo/domain";
 import { InMemoryTaskCardQuery } from "../tasks/testing/in-memory-task-card.query";
 import type { InMemoryTaskDatabase } from "../tasks/testing/in-memory-task-database";

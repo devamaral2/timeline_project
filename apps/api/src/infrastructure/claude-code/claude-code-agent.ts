@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentTraceDto, AgentTraceField, ModelEffort, ModelSelection } from "@repo/contracts";
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { getServerEnv, type ServerEnv } from "../../config/env";
 import { agendaToolLabel } from "../hermes/hermes-tool-labels";
 import { ModelRequestError, type ModelReply } from "../model-agent/model-agent";

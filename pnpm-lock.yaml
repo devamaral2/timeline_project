@@ -79,6 +79,9 @@ importers:
       '@repo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@repo/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
@@ -332,6 +335,15 @@ importers:
       ulid:
         specifier: ^3.0.1
         version: 3.0.2
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/runtime:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0

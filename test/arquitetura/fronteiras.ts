@@ -30,6 +30,7 @@ const NOMES: Record<string, string> = {
   "packages/domain": "@repo/domain",
   "packages/agents": "@repo/agents",
   "packages/sqlite": "@repo/sqlite",
+  "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
 };

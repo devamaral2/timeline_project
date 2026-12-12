@@ -1,6 +1,5 @@
-import { Logger } from "./common/logger";
+import { loadRootEnv, Logger } from "@repo/runtime";
 import { getDatabaseEnv, getServerEnv } from "./config/env";
-import { loadRootEnv } from "./config/load-env";
 import { createApiRuntime } from "./server/composition-root";
 
 /**

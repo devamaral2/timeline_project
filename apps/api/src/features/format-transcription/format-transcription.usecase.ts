@@ -1,5 +1,5 @@
 import { artifactModelOf, type ArtifactModel } from "@repo/domain";
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import type { ModelSelection, TranscriptionResult } from "@repo/contracts";
 import { z } from "zod";
 import {

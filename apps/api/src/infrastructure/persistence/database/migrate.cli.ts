@@ -1,5 +1,5 @@
 import { getDatabaseEnv } from "../../../config/env";
-import { loadRootEnv } from "../../../config/load-env";
+import { loadRootEnv } from "@repo/runtime";
 import { openApiDatabase } from "./api-database";
 
 /**

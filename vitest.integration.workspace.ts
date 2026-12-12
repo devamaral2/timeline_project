@@ -20,6 +20,8 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
   "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),

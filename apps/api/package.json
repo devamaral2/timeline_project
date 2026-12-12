@@ -16,6 +16,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
+    "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
     "@scalar/client-side-rendering": "^0.3.10",

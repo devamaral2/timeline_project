@@ -1,4 +1,4 @@
-import type { LogSink } from "../common/logger";
+import type { LogSink } from "./logger";
 
 /**
  * O relogio de uma varredura do ciclo de vida (deploy, ADR 0031; chat local, ADR 0032; tarefa agendada, ADR 0036): varre

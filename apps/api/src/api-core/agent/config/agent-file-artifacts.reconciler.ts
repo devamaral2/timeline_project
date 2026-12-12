@@ -1,4 +1,4 @@
-import { Logger } from "../../../common/logger";
+import { Logger } from "@repo/runtime";
 import { Artifact, isAgentFileArtifactType, type AgentFileData } from "@repo/domain";
 import type { ArtifactRepository } from "@repo/domain";
 import type { AgentFileEntry, AgentFilesService } from "./agent-files.service";

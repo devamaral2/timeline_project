@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { DEPLOY_SWEEP_INTERVAL_MS } from "../api-core/deploy/deploy-lifecycle";
 import { LifecycleSweeper } from "./lifecycle-sweeper";
+
+/** O intervalo da varredura de deploy, so como numero redondo de exemplo. */
+const DEPLOY_SWEEP_INTERVAL_MS = 60_000;
 
 afterEach(() => vi.useRealTimers());
 

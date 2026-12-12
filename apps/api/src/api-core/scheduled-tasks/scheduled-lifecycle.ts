@@ -1,4 +1,4 @@
-import type { LogSink } from "../../common/logger";
+import type { LogSink } from "@repo/runtime";
 import type { ScheduledTasks } from "./scheduled-tasks";
 
 /** De quanto em quanto tempo a API confere as tarefas vencidas; o combinado e ao menos uma vez por minuto (ADR 0036). */

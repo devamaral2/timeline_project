@@ -1,4 +1,4 @@
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import type { ModelSelection } from "@repo/contracts";
 import { isChatKind, isScheduledRunKind } from "@repo/domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";

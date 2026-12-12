@@ -19,6 +19,8 @@ const packageAliases = {
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
   "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
@@ -147,6 +149,15 @@ export default defineWorkspace([
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "runtime",
+      root: "./packages/runtime",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
     },
   },
   {

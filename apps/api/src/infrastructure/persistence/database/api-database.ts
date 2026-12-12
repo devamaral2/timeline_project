@@ -1,4 +1,4 @@
-import { Logger } from "../../../common/logger";
+import { Logger } from "@repo/runtime";
 import { openAppDatabase, type OpenAppDatabaseOptions } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 

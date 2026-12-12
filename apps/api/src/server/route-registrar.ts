@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
-import { Logger, type LogSink } from "../common/logger";
+import { Logger, type LogSink } from "@repo/runtime";
 import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";

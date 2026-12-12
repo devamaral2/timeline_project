@@ -1,4 +1,4 @@
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { RecurrenceRevisionConflictError, type Recurrence } from "@repo/domain";
 import type { ArtifactRepository, RecurrenceRepository } from "@repo/domain";
 import { dayKeyOf, expandOccurrences, shiftDayKey } from "@repo/timeline";

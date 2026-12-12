@@ -1,4 +1,4 @@
-import { Logger } from "../../common/logger";
+import { Logger } from "@repo/runtime";
 import { setTimeout as delay } from "node:timers/promises";
 import { getJobsEnv, type JobsEnv } from "../../config/env";
 import { SqliteJobStore, retryDelay, type Job } from "@repo/domain/persistence";
