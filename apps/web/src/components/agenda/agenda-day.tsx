@@ -27,11 +27,10 @@ type AgendaEntry =
   | { kind: "task"; task: ExampleTask; index: number; startMs: number }
   | { kind: "free"; slot: FreeSlot };
 
-/** O tempo livre é só de pessoa: uma tarefa do agente não divide nem encurta uma janela. A prévia sem cartão conta como de pessoa. */
+/** O tempo livre que sobra entre as tarefas da janela; ele nunca vem da API. */
 function agendaRowsOf(tasks: readonly ExampleTask[], dayKey: string, showFreeTime: boolean): AgendaEntry[] {
   const spans = tasks.map((task) => spanForExample(task, dayKey));
-  const personSpans = tasks.filter((task) => task.card?.actor !== "agent").map((task) => spanForExample(task, dayKey));
-  const freeSlots = showFreeTime ? freeTimeSlots(personSpans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
+  const freeSlots = showFreeTime ? freeTimeSlots(spans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
   const rows: AgendaEntry[] = [
     ...tasks.map((task, index): AgendaEntry => ({ kind: "task", task, index, startMs: spans[index].startMs })),
     ...freeSlots.map((slot): AgendaEntry => ({ kind: "free", slot })),
@@ -120,7 +119,6 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                     end={end ?? null}
                     duration={cardDurationLabel(card)}
                     kind={card.kind}
-                    actor={card.actor}
                     status={card.status ?? null}
                     priority={card.priority}
                     project={card.project}
@@ -143,7 +141,6 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                   end={end ?? null}
                   duration={task.duration || null}
                   kind={task.type as TaskCardDto["kind"]}
-                  actor="human"
                   status={tracking?.status ?? null}
                   priority={tracking?.priority}
                   position={timing.position as AgendaRowPosition}

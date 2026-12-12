@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestEditEntityType } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { modelSelectionForRequest } from "@/lib/agent-chat/model-selection-store";
@@ -84,7 +84,7 @@ export function useEntityAiEdit({ userId, entityType, entityId, onEdited, pollMs
         setRequest(view);
         if (!isOpenRequest(view.status)) {
           busy.current = false;
-          if (isSuccessAgentStatus(view.status)) {
+          if (isSuccessRequestStatus(view.status)) {
             setPhase("done");
             if (view.entities.length > 0) onEditedRef.current();
           } else {

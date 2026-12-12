@@ -184,7 +184,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       try {
         const from = zonedDayStart(rangeStart).toISOString();
         const to = zonedDayEnd(rangeEnd).toISOString();
-        const loaded = await listAgenda({ from, to, actor: viewMode.actor });
+        // O trabalho de agente não é tarefa e não está na agenda: no modo dos agentes ela fica vazia.
+        const loaded = viewMode.actor === "agent" ? [] : await listAgenda({ from, to });
 
         if (cancelled) return;
         // Uma tarefa que veio da noite anterior tambem tem chave fora da janela; esse dia

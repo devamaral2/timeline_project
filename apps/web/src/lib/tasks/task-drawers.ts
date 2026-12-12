@@ -1,6 +1,6 @@
-import { isClosedStatus, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus } from "@repo/contracts";
-import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto, TaskSituation } from "@repo/contracts";
-import { isScheduledRun } from "./scheduled-task";
+import { isClosedStatus, isFinalRequestStatus, isInProgressRequestStatus, isOpenRequestStatus } from "@repo/contracts";
+import type { HumanTaskStatus, TaskSituation } from "@repo/contracts";
+import { isAgentCard, type ListCard } from "./agent-card";
 
 /**
  * As quatro gavetas da lista de tarefas, pela ação que a tarefa pede: Para agora, Contínuas, Para depois e
@@ -18,7 +18,7 @@ export interface TaskDrawer {
   /** Para depois e Finalizadas vêm fechadas; abrem ao toque. */
   collapsedByDefault: boolean;
   /** Os cartões da gaveta: primeiro os de pessoa, depois os de agente, cada grupo na ordem recebida. */
-  cards: TaskCardDto[];
+  cards: ListCard[];
 }
 
 const DRAWERS: readonly Omit<TaskDrawer, "cards">[] = [
@@ -52,37 +52,39 @@ const SITUATION_DRAWER: Record<TaskSituation, ListDrawerKey> = {
  * a tarefa longa de pessoa que ainda não acabou; a de uma única vez que terminou vai para Finalizadas. Sem status
  * (referência) não há gaveta, nem para a execução agendada, que mora no detalhe da tarefa agendada.
  */
-export function drawerOf(card: TaskCardDto): DrawerKey | null {
-  if (card.status === undefined || isScheduledRun(card)) return null;
-  if (card.actor === "agent") {
-    const status = card.status as AgentTaskStatus;
-    if (card.kind === "cron") return isFinalAgentStatus(status) ? "ended" : "continuous";
-    if (isInProgressAgentStatus(status)) return "execution";
-    if (isOpenAgentStatus(status)) return "now";
+export function drawerOf(card: ListCard): DrawerKey | null {
+  if (card.status === undefined) return null;
+  if (isAgentCard(card)) {
+    const { status } = card;
+    // `preparing` é a agendada que ainda não rodou: nada dela está em andamento nem terminou.
+    if (card.kind === "cron") return status !== "preparing" && isFinalRequestStatus(status) ? "ended" : "continuous";
+    if (status === "preparing") return "now";
+    if (isInProgressRequestStatus(status)) return "execution";
+    if (isOpenRequestStatus(status)) return "now";
     return card.situation ? SITUATION_DRAWER[card.situation] : "ended";
   }
-  if (card.longRunning && !isClosedStatus("human", card.status)) return "continuous";
-  return HUMAN_DRAWER[card.status as HumanTaskStatus];
+  if (card.longRunning && !isClosedStatus(card.status)) return "continuous";
+  return HUMAN_DRAWER[card.status];
 }
 
 /**
  * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução,
- * e as execuções da tarefa agendada, que moram no detalhe dela (senão a linha cresce a cada horário). Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
+ * Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
  */
-export function listedCards(cards: readonly TaskCardDto[]): TaskCardDto[] {
-  return cards.filter((card) => drawerOf(card) !== "execution" && !isScheduledRun(card));
+export function listedCards(cards: readonly ListCard[]): ListCard[] {
+  return cards.filter((card) => drawerOf(card) !== "execution");
 }
 
 /**
  * Reparte as linhas nas quatro gavetas, na ordem da tela. Em cada uma a pessoa vem antes do agente. Cartão em
  * andamento, sem status ou de gaveta vazia não é devolvido. Quem tira as subtarefas antes é `nestSubtasks`.
  */
-export function drawersOf(cards: readonly TaskCardDto[]): TaskDrawer[] {
+export function drawersOf(cards: readonly ListCard[]): TaskDrawer[] {
   return DRAWERS.map((drawer) => {
     const inDrawer = cards.filter((card) => drawerOf(card) === drawer.key);
     return {
       ...drawer,
-      cards: [...inDrawer.filter((card) => card.actor !== "agent"), ...inDrawer.filter((card) => card.actor === "agent")],
+      cards: [...inDrawer.filter((card) => !isAgentCard(card)), ...inDrawer.filter(isAgentCard)],
     };
   }).filter((drawer) => drawer.cards.length > 0);
 }

@@ -1,4 +1,4 @@
-import { isOpenAgentStatus } from "@repo/contracts";
+import { isOpenRequestStatus } from "@repo/contracts";
 import type { ClaudeCommandDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { claudeCommandsSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -219,7 +219,7 @@ function currentTurn(request: RequestDto): RequestTurnDto {
     status: request.status,
     text: request.text ?? "",
     createdAt: request.updatedAt,
-    ...(isOpenAgentStatus(request.status) ? {} : { finishedAt: request.updatedAt }),
+    ...(isOpenRequestStatus(request.status) ? {} : { finishedAt: request.updatedAt }),
     steps: request.steps,
     entities: request.entities,
     ...(request.message ? { message: request.message } : {}),
@@ -383,7 +383,6 @@ function list(request: FakeRequest, store: FakeStore): FakeResult {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) return { status: 400 };
   // Lista sem `trace`, como a API; do mais novo para o mais antigo. A tarefa agendada e as execuções ficam de fora.
   const items = [...requests(store).values()]
-    .filter((item) => item.kind !== "cron" && item.kind !== "cron_run")
     .sort((a, b) => (a.id < b.id ? 1 : -1))
     .slice(0, limit)
     .map((item) => ({ ...item, trace: undefined }));
@@ -405,7 +404,7 @@ function setSkipReview(request: FakeRequest, store: FakeStore): FakeResult {
   if (current?.kind !== "chat") return { status: 404 };
   const body = request.body as z.infer<typeof skipReviewBody>;
   const choice = "choice" in body ? body.choice : body.skipReview ? "reviewed" : "to_review";
-  const situation = !isOpenAgentStatus(current.status) ? choice : current.situation;
+  const situation = !isOpenRequestStatus(current.status) ? choice : current.situation;
   const skipReview = choice === "reviewed";
   const bookmarked = choice === "bookmarked";
   const next = requestSchema.parse({ ...current, skipReview, bookmarked, ...(situation ? { situation } : {}), updatedAt: new Date().toISOString() }) as RequestDto;
@@ -427,7 +426,7 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   if (!current) return { status: 404 };
   // Pedido de alimento se apaga pelo artefato: o cálculo não para por aqui.
   if (current.route === "food") return { status: 409 };
-  if (!isOpenAgentStatus(current.status)) return { status: 200, body: current };
+  if (!isOpenRequestStatus(current.status)) return { status: 200, body: current };
   const cancelled = requestSchema.parse({
     ...current,
     status: "cancelled",

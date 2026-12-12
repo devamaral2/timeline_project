@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { ArrowUp, FileText, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -140,21 +140,21 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
 
   const failed = followed?.status === "failed";
   const message = lost ? LOST_TEXT
-    : followed && isSuccessAgentStatus(followed.status) ? (followed.message ?? null)
+    : followed && isSuccessRequestStatus(followed.status) ? (followed.message ?? null)
     : failed ? agentFailureText(followed.errorCode ?? "internal")
     : (followed && agentEndText(followed.status)) || null;
   const shown = error ?? message;
   const hasFailure = error !== null || failed || lost;
   const state: HermesState = speech.listening ? "listening"
     : sending || open ? "thinking"
-    : followed && isSuccessAgentStatus(followed.status) ? "done"
+    : followed && isSuccessRequestStatus(followed.status) ? "done"
     : hasFailure ? "error"
     : "idle";
   const statusText = speech.listening ? "Ouvindo…"
     : sending ? "Enviando o pedido…"
     : lost ? "Não consegui acompanhar o pedido"
     : open ? (followed?.progress ?? (followed ? runningStepLabel(followed) : undefined) ?? "Entendendo o pedido…")
-    : followed && isSuccessAgentStatus(followed.status) ? "Pronto"
+    : followed && isSuccessRequestStatus(followed.status) ? "Pronto"
     : failed ? "Não deu certo"
     : (followed && agentEndLabel(followed.status)) || "Esperando o seu pedido";
   const canDismiss = finished || lost;

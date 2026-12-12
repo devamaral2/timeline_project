@@ -1,6 +1,6 @@
 "use client";
 
-import { isOpenAgentStatus, type AgentTaskStatus, type Schedule, type ScheduledTaskDto, type TaskCardDto } from "@repo/contracts";
+import { isOpenRequestStatus, type Schedule, type ScheduledTaskDto } from "@repo/contracts";
 import { Pencil, Play, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
@@ -39,7 +39,7 @@ export interface ScheduledTaskRoutes {
 
 interface ScheduledTaskDetailViewProps {
   userId: string;
-  task: Pick<TaskCardDto, "id" | "kind" | "name" | "description" | "project" | "status" | "createdAt" | "updatedAt">;
+  task: Pick<ScheduledTaskDto, "id" | "kind" | "name" | "description" | "project" | "status" | "createdAt" | "updatedAt">;
   routes: ScheduledTaskRoutes;
   /** O puxão na tela: relê a tarefa e, junto, o agendamento (`alsoRead`). */
   onPull: (alsoRead?: () => Promise<void>) => Promise<void>;
@@ -64,8 +64,8 @@ export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }
   const runs = data?.runs ?? [];
   // A leitura da tarefa agendada é mais nova que a tarefa que abriu a tela.
   const { name, description, project } = data ?? task;
-  const status = (data?.status ?? task.status) as AgentTaskStatus;
-  const running = status === "running" || runs.some((run) => isOpenAgentStatus(run.status));
+  const status = data?.status ?? task.status;
+  const running = status === "running" || runs.some((run) => isOpenRequestStatus(run.status));
   const manual = useRunNow(task.id, reloadAfterWrite);
 
   // Em execução, ou com uma gravação por ler, relê a cada intervalo curto; aguardando um horário marcado ou uma nova

@@ -18,7 +18,7 @@ export async function loadNotificationSources(nowMs: number): Promise<Notificati
   };
   const [agenda, tracked] = await Promise.all([
     listAgenda(range).catch((): TaskCardDto[] => []),
-    listTrackedTasks({ actor: "human" }).catch((): TaskCardDto[] => []),
+    listTrackedTasks().catch((): TaskCardDto[] => []),
   ]);
 
   const byId = new Map<string, NotificationSource>();

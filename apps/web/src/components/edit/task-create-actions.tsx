@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, TaskDto } from "@repo/contracts";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -90,7 +90,7 @@ export function TaskCreateActions({ text, userId, projectId, onCreated, close, p
         if (!alive.current) return;
         request = await getRequest(requestId);
       }
-      if (!isSuccessAgentStatus(request.status)) {
+      if (!isSuccessRequestStatus(request.status)) {
         if (alive.current) setPhase({ kind: "failed", message: request.message ?? ASK_FAILED });
         return;
       }

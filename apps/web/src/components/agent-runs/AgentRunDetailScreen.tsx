@@ -227,9 +227,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
 
 function TaskLink({ card, userId }: { card: TaskCardDto; userId: string }) {
   const { Icon } = visualForItemType(card.kind);
-  const status = card.actor === "agent" && card.status
-    ? agentStatusNames[card.status as keyof typeof agentStatusNames]
-    : taskStatusName("human", (card.status ?? null) as Parameters<typeof taskStatusName>[1]);
+  const status = taskStatusName("human", card.status ?? null);
   return <LinkRow icon={<Icon {...detailIcon} />} title={card.name} sub={`Tarefa · ${status}`} href={`/${userId}/tarefas/${card.id}`} />;
 }
 

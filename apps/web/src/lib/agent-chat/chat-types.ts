@@ -1,4 +1,4 @@
-import type { AgentTaskStatus, AgentTraceDto, ArtifactType, ModelSelection, RequestDto } from "@repo/contracts";
+import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus } from "@repo/contracts";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
 
@@ -66,7 +66,7 @@ export interface AgentChatPending {
 export interface AgentChatOther {
   id: string;
   title: string;
-  status: AgentTaskStatus;
+  status: RequestStatus;
 }
 
 /**

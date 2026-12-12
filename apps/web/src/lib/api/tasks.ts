@@ -27,13 +27,10 @@ export const tasksRoutes = {
 export interface AgendaWindow {
   from: string;
   to: string;
-  actor?: "human" | "agent";
   tag?: string;
 }
 
 export interface TrackedFilters {
-  /** Só a tarefa de pessoa: depois do corte (S22b) o trabalho de agente não é mais tarefa e a lista só guarda o legado. */
-  actor?: "human";
   status?: TaskStatus[];
   priority?: TaskPriority[];
   tag?: string;
@@ -50,7 +47,7 @@ export async function listAgenda(window: AgendaWindow): Promise<TaskCardDto[]> {
   let cursor: string | undefined;
   do {
     const page = await apiRequest<AgendaPageDto>("GET", "/api/tasks", {
-      query: { from: window.from, to: window.to, actor: window.actor, tag: window.tag, cursor },
+      query: { from: window.from, to: window.to, tag: window.tag, cursor },
     });
     items.push(...page.items);
     cursor = page.nextCursor;
@@ -61,7 +58,6 @@ export async function listAgenda(window: AgendaWindow): Promise<TaskCardDto[]> {
 export function listTrackedTasks(filters: TrackedFilters = {}): Promise<TaskCardDto[]> {
   return apiRequest<TaskCardDto[]>("GET", "/api/tasks/tracked", {
     query: {
-      actor: filters.actor,
       status: filters.status,
       priority: filters.priority,
       tag: filters.tag,

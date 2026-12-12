@@ -1,16 +1,13 @@
-import type { TaskActor, TaskCardDto, TaskStatus } from "@repo/contracts";
+import type { TaskCardDto } from "@repo/contracts";
 import { formatTime, longDate, taskDayKeysOf, weekday } from "@repo/timeline";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
 import type { ExampleTask } from "./agenda-examples";
 
-/** Tarefas de agente que a grade nunca mostra (ADR 0021, 0031 e 0036); a lista de pedidos mostra as duas de conteúdo guardado. */
-const OFF_AGENDA_KINDS: readonly TaskCardDto["kind"][] = ["step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"];
-
-/** Um cartão que tem horário e entra na grade: tarefa longa e os tipos fora da agenda ficam de fora mesmo quando a resposta os traz. */
+/** Um cartão que tem horário e entra na grade: a tarefa longa fica de fora mesmo quando a resposta a traz. */
 export type AgendaCard = TaskCardDto & { startedAt: string };
 
 export function isAgendaCard(card: TaskCardDto): card is AgendaCard {
-  return card.startedAt !== undefined && !card.longRunning && !OFF_AGENDA_KINDS.includes(card.kind);
+  return card.startedAt !== undefined && !card.longRunning;
 }
 
 /**
@@ -71,9 +68,4 @@ export function agendaCardPosition(card: TaskCardDto, now: number): AgendaRowPos
 /** O topo da Agenda: o dia escolhido como "Quarta-feira, 2 de dezembro", sem o ano. */
 export function agendaHeading(dayKey: string): string {
   return `${weekday(dayKey)}, ${longDate(dayKey).replace(/ de \d{4}$/, "")}`;
-}
-
-/** O status que a linha mostra: a tarefa de agente sem status da API aparece "na fila"; a de pessoa fica como veio. */
-export function agendaRowStatus(actor: TaskActor, status: TaskStatus | null | undefined): TaskStatus | null {
-  return actor === "agent" ? (status ?? "queued") : (status ?? null);
 }

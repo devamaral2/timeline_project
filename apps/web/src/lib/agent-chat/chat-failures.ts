@@ -1,5 +1,5 @@
-import { isCancelledAgentStatus, isInterruptedAgentStatus } from "@repo/contracts";
-import type { AgentTaskStatus } from "@repo/contracts";
+import { isCancelledRequestStatus, isInterruptedRequestStatus } from "@repo/contracts";
+import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 
@@ -33,9 +33,9 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
 };
 
 /** O pedido que o usuario cancelou ou que o servidor interrompeu termina com o seu proprio aviso; os demais, com o codigo de erro. */
-export function endCode(status: AgentTaskStatus): "cancelled" | "interrupted" | undefined {
-  if (isCancelledAgentStatus(status)) return "cancelled";
-  if (isInterruptedAgentStatus(status)) return "interrupted";
+export function endCode(status: RequestStatus): "cancelled" | "interrupted" | undefined {
+  if (isCancelledRequestStatus(status)) return "cancelled";
+  if (isInterruptedRequestStatus(status)) return "interrupted";
   return undefined;
 }
 
@@ -45,13 +45,13 @@ export function agentFailureText(code: ChatFailureCode): string {
 }
 
 /** O aviso do pedido que terminou cancelado ou interrompido ("Pedido cancelado."); `undefined` para os demais status. */
-export function agentEndText(status: AgentTaskStatus): string | undefined {
+export function agentEndText(status: RequestStatus): string | undefined {
   const code = endCode(status);
   return code ? agentFailureText(code) : undefined;
 }
 
 /** O mesmo aviso sem o ponto final, para a linha de estado ("Pedido cancelado"). */
-export function agentEndLabel(status: AgentTaskStatus): string | undefined {
+export function agentEndLabel(status: RequestStatus): string | undefined {
   return agentEndText(status)?.replace(/\.$/, "");
 }
 

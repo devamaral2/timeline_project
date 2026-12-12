@@ -1,6 +1,6 @@
 "use client";
 
-import type { AgentTaskStatus, ScheduledTaskDto } from "@repo/contracts";
+import type { ScheduledTaskDto } from "@repo/contracts";
 import { scheduleLabel } from "@repo/timeline";
 import { CalendarClock, Plus } from "lucide-react";
 import Link from "next/link";
@@ -69,7 +69,7 @@ export function ScheduledTasksScreen({ userId }: { userId: string }) {
               <li key={task.id} className={styles.run}>
                 <Link href={scheduledDetailHref(userId, task.id)} className={styles.runTitle}>{task.name}</Link>
                 <span className={styles.runMeta}>
-                  <span>{scheduledTaskStatusName((task.status ?? "queued") as AgentTaskStatus)}</span>
+                  <span>{scheduledTaskStatusName(task.status)}</span>
                   <span>{scheduleLabel(task.schedule)}</span>
                   {task.nextRunAt ? <span className={styles.when}>próxima: {momentLabel(task.nextRunAt)}</span> : null}
                   <ProjectLine project={task.project} markFirst />

@@ -1,6 +1,6 @@
 import type { RequestDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { EntityRows, requestEntityRef } from "./entity-rows";
 import styles from "@/components/shell/shell.module.css";
@@ -22,7 +22,7 @@ interface ProcessAnswerProps {
 export function ProcessAnswer({ request, entityHref, onOpenEntity }: ProcessAnswerProps) {
   if (!request || isOpenRequest(request.status)) return null;
   const result = request.steps.find((step) => step.result)?.result;
-  const text = isSuccessAgentStatus(request.status) ? request.message : undefined;
+  const text = isSuccessRequestStatus(request.status) ? request.message : undefined;
   const entities = request.entities.map(requestEntityRef);
   if (!text && !result && entities.length === 0) return null;
   return (

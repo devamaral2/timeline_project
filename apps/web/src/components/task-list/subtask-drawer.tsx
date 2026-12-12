@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { countsAsDone, isClosedStatus } from "@repo/contracts";
 import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
+import { isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
 import { cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
 import type { SubtaskTree } from "@/lib/tasks/task-groups";
@@ -20,14 +21,14 @@ function progressText(done: number, total: number): string {
 }
 
 interface DrawerProps {
-  parent: TaskCardDto;
+  parent: ListCard;
   tree: SubtaskTree;
   userId: string;
   now: Date;
   /** As tarefas com a gaveta fechada (a principal e, dentro dela, as subtarefas que têm as suas). Sem estar aqui, a gaveta vem aberta. */
   closedIds: readonly string[];
   onToggle: (taskId: string) => void;
-  onStatusClick: (card: TaskCardDto, anchor: HTMLElement) => void;
+  onStatusClick: (card: ListCard, anchor: HTMLElement) => void;
 }
 
 /**
@@ -38,9 +39,10 @@ interface DrawerProps {
  */
 export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, onStatusClick }: DrawerProps) {
   const readOnly = useReadOnly();
-  const subtasks = tree.subtasksOf(parent.id);
+  // Só tarefas de pessoa têm subtarefa.
+  const subtasks = tree.subtasksOf(parent.id).filter((card): card is TaskCardDto => !isAgentCard(card));
   const open = !closedIds.includes(parent.id);
-  const done = subtasks.filter((subtask) => countsAsDone(subtask.actor, subtask.status)).length;
+  const done = subtasks.filter((subtask) => countsAsDone(subtask.status)).length;
   const filled = (done / subtasks.length) * PIE_LENGTH;
   return (
     <div className={styles.tree}>
@@ -86,7 +88,7 @@ export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, 
                   <Link
                     href={`/${userId}/tarefas/${card.id}`}
                     className={styles.name}
-                    data-closed={isClosedStatus(card.actor, card.status) ? "true" : "false"}
+                    data-closed={isClosedStatus(card.status) ? "true" : "false"}
                   >
                     {card.name}
                   </Link>

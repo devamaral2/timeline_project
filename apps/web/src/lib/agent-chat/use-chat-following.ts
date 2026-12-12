@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -61,7 +61,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
             changed = true;
           }
           // O modelo pode mexer em qualquer registro: a resposta dele sempre atualiza a agenda.
-          if (!open && agentOf(view.route) && isSuccessAgentStatus(view.status)) changed = true;
+          if (!open && agentOf(view.route) && isSuccessRequestStatus(view.status)) changed = true;
           if (changed) onEntitiesChangedRef.current?.();
           if (!open) {
             leave();
@@ -157,7 +157,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const finishRequest = useCallback(
     (id: string, view: RequestDto) => {
       applyView(id, view);
-      if (isSuccessAgentStatus(view.status)) {
+      if (isSuccessRequestStatus(view.status)) {
         followingRef.current.delete(id);
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {

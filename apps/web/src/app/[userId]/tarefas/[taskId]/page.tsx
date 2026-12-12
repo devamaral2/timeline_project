@@ -99,7 +99,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }, [taskId]);
 
   // A conversa publica o puxão dela (lê o pedido).
-  usePullRefresh(pull, Boolean(taskId) && task?.actor !== "agent" && !conversationOnly);
+  usePullRefresh(pull, Boolean(taskId) && !conversationOnly);
 
   function frame(children: ReactNode) {
     return (
@@ -120,13 +120,8 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
-  // A tarefa de agente deixou de ser tarefa (S29b): a conversa abre no detalhe próprio, que lê só o pedido, e o resto
-  // (agendada, execução, deploy, pedido) é execução de agente, na área das execuções. Sobra a tarefa de pessoa.
-  if (task.actor === "agent") {
-    return task.kind === "chat"
-      ? <ChatTaskDetailView userId={userId} conversationId={task.id} />
-      : frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
-  }
+  // A tarefa de agente deixou de ser tarefa (S29b, 0020): a conversa abre no detalhe próprio, que lê só o pedido, e o resto
+  // é execução de agente, na área das execuções. Sobra a tarefa de pessoa.
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }
 

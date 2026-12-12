@@ -4,6 +4,7 @@ import { CalendarClock, ChevronDown, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HumanTaskStatus, RequestDto, TaskCardDto, TaskSituation } from "@repo/contracts";
+import { type AgentCard, isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSituationPicker } from "@/components/tasks/task-situation-picker";
@@ -57,7 +58,7 @@ const SEARCH_DEBOUNCE_MS = 250;
  */
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
-  const [cards, setCards] = useState<TaskCardDto[] | null>(null);
+  const [cards, setCards] = useState<ListCard[] | null>(null);
   /** As conversas do `agents.db`, que a lista de tarefas acompanhadas não traz: abrem em `/conversas/<id>`. */
   const [conversationIds, setConversationIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState(false);
@@ -70,7 +71,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
   /** A tarefa cujo glifo foi tocado: a escolha de status fica aberta para ela. */
   const [statusCard, setStatusCard] = useState<TaskCardDto | null>(null);
   const [statusAnchor, setStatusAnchor] = useState<HTMLElement | null>(null);
-  const [situationCard, setSituationCard] = useState<TaskCardDto | null>(null);
+  const [situationCard, setSituationCard] = useState<AgentCard | null>(null);
   const [situationAnchor, setSituationAnchor] = useState<HTMLElement | null>(null);
   /** As fichas escolhidas na gaveta de filtros. */
   const [selection, setSelection] = useState<FacetSelection>({});
@@ -106,7 +107,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
       // app.db não vira linha. As conversas vêm da lista de pedidos, que não falha a tela (a leitura que falha deixa as de
       // antes); só no modo de agentes, sem leitura anterior, a falha dela é a da tela. Quem só vê as tarefas de pessoa não as lê.
       const [tracked, requests] = await Promise.all([
-        viewMode.actor === "agent" ? [] : listTrackedTasks({ q: query || undefined, actor: "human" }),
+        viewMode.actor === "agent" ? [] : listTrackedTasks({ q: query || undefined }),
         viewMode.actor === "human"
           ? null
           : listRequests(CONVERSATION_REQUEST_LIMIT).catch((cause: unknown) => {
@@ -155,15 +156,16 @@ export function TaskListScreen({ userId }: { userId: string }) {
     setQuery("");
   }
 
-  /** O glifo de uma tarefa de pessoa abre a escolha de status. Tarefa de agente não muda status. */
-  function openStatusPicker(card: TaskCardDto, anchor: HTMLElement) {
-    if (saving || card.actor !== "human") return;
+  /** O glifo de uma tarefa de pessoa abre a escolha de status. A linha de agente não muda status. */
+  function openStatusPicker(card: ListCard, anchor: HTMLElement) {
+    if (saving || isAgentCard(card)) return;
     setStatusAnchor(anchor);
     setStatusCard(card);
   }
 
   /** O glifo da esquerda de um pedido de agente que terminou abre a escolha da situação. */
-  function openSituationPicker(card: TaskCardDto, anchor: HTMLElement) {
+  function openSituationPicker(card: ListCard, anchor: HTMLElement) {
+    if (!isAgentCard(card)) return;
     setSituationAnchor(anchor);
     setSituationCard(card);
   }
@@ -195,8 +197,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
 
   /** Troca a situação de uma tarefa de agente na própria lista, sem reler: a mudança aparece na hora. */
   function showSituation(taskId: string, situation: TaskSituation | undefined, onlyIf?: TaskSituation | undefined) {
-    const apply = (list: TaskCardDto[] | null) =>
-      list?.map((item) => (item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item)) ?? null;
+    const apply = (list: ListCard[] | null) =>
+      list?.map((item) => (isAgentCard(item) && item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item)) ?? null;
     setCards(apply);
     // A conversa também muda na última leitura dos pedidos, para uma releitura que falhe não trazer de volta a situação velha.
     requestsRef.current = requestsRef.current.map((item) => (item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item));
@@ -207,7 +209,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
    * conflito a tratar, só a falha. Só a conversa tem situação na lista, e grava pela escolha da conversa
    * (`PUT /api/requests/:id/skip-review`), como o chat e o resumo.
    */
-  async function changeSituation(card: TaskCardDto, situation: TaskSituation) {
+  async function changeSituation(card: AgentCard, situation: TaskSituation) {
     setSituationCard(null);
     if (situation === card.situation) return;
     setNotice(null);

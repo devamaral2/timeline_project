@@ -1,6 +1,6 @@
-import { isInProgressAgentStatus } from "@repo/contracts";
+import { isInProgressRequestStatus } from "@repo/contracts";
 import { isConversation } from "./conversation-cards";
-import type { AgentTaskStatus, ProjectDto, RequestDto } from "@repo/contracts";
+import type { ProjectDto, RequestDto, RequestStatus } from "@repo/contracts";
 
 /**
  * O que a gaveta de execução lê: as conversas com turno em andamento, da mais recente para a mais antiga, e quantas linhas
@@ -31,7 +31,7 @@ export function drawerGrows(from: ExecutionDrawerMode, to: ExecutionDrawerMode):
 export interface ExecutionRun {
   id: string;
   name: string;
-  status: AgentTaskStatus;
+  status: RequestStatus;
   project: ProjectDto;
   /** Quando começou. */
   startedAt: string;
@@ -48,7 +48,7 @@ const fromConversation = (request: RequestDto): ExecutionRun => ({
 });
 
 /** A conversa (do `agents.db` ou a local) com turno em andamento. A que espera a pessoa (`waiting`) não é trabalho. */
-const isOpenConversation = (request: RequestDto) => isConversation(request) && isInProgressAgentStatus(request.status);
+const isOpenConversation = (request: RequestDto) => isConversation(request) && isInProgressRequestStatus(request.status);
 
 /**
  * As conversas que a gaveta mostra, da que começou há menos tempo para a que começou há mais; o desempate é o id. Abrem

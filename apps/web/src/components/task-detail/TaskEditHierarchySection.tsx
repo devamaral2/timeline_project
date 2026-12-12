@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
+import type { TaskCardDto, HumanTaskStatus } from "@repo/contracts";
 import { DetailMessage, DetailSection } from "@/components/detail/detail-parts";
 import { AddButton, RemoveButton, editStyles as edit } from "@/components/edit/edit-parts";
 import { TaskPickerDialog } from "@/components/edit/task-picker-dialog";
@@ -208,9 +208,6 @@ function LinkedTasksPicker({ title, addLabel, searchLabel, removeLabel, emptyLab
 
 /** O glifo só mostra o status: ligar uma tarefa na hierarquia não muda o status de nenhuma das duas. */
 function LinkedTaskGlyph({ card }: { card: TaskCardDto }) {
-  if (card.actor === "agent") {
-    return <TaskStatusGlyph actor="agent" status={card.status as AgentTaskStatus} size={22} />;
-  }
   const status = (card.status ?? null) as HumanTaskStatus | null;
   return <TaskStatusGlyph actor="human" status={status} size={22} />;
 }

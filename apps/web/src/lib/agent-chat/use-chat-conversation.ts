@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -121,7 +121,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const as = turnView(view, turn);
         const agent = agentOf(turn.route);
         const running = isOpenRequest(turn.status);
-        const success = isSuccessAgentStatus(turn.status);
+        const success = isSuccessRequestStatus(turn.status);
         const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
         const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
         opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });

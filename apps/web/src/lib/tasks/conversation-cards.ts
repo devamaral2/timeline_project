@@ -1,4 +1,5 @@
 import type { RequestDto, TaskCardDto } from "@repo/contracts";
+import type { AgentCard, ListCard } from "./agent-card";
 import { plainText } from "./agenda-search";
 
 /**
@@ -15,7 +16,7 @@ export const CONVERSATION_REQUEST_LIMIT = 50;
 export const isConversation = (request: RequestDto): boolean => request.kind === "chat";
 
 /** A conversa da lista de pedidos como o cartão de agente da lista de Tarefas; o id é o da conversa. */
-export function conversationCardOf(request: RequestDto): TaskCardDto {
+export function conversationCardOf(request: RequestDto): AgentCard {
   return {
     id: request.id,
     actor: "agent",
@@ -41,7 +42,7 @@ export function conversationCardOf(request: RequestDto): TaskCardDto {
 
 /** A lista de Tarefas: os cartões e quais deles são conversa do pedido (abrem em `/conversas/<id>`). */
 export interface TaskListWithConversations {
-  cards: TaskCardDto[];
+  cards: ListCard[];
   conversationIds: ReadonlySet<string>;
 }
 
@@ -55,7 +56,7 @@ export function withConversations(tracked: readonly TaskCardDto[], requests: rea
   const text = plainText(query);
   const shown = requests.filter(isConversation).filter((request) => plainText(request.title).includes(text));
   return {
-    cards: [...shown.map(conversationCardOf), ...tracked.filter((card) => card.actor !== "agent")],
+    cards: [...shown.map(conversationCardOf), ...tracked],
     conversationIds: new Set(shown.map((request) => request.id)),
   };
 }
