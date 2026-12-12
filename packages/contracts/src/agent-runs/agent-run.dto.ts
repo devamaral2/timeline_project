@@ -13,8 +13,9 @@ export interface AgentRunMeta {
   /** O titulo curto que o agente deu a execucao; sem ele, quem mostra usa a primeira linha do pedido. */
   title?: string;
   /**
-   * So a resposta de `PUT /api/agent-runs/:runId/situation` o traz: a situacao da thread da execucao, na linguagem antiga
-   * (`awaiting_review` = `to_review`, `reserved` = `bookmarked`, `finished` = `reviewed`). Nao e guardada na execucao (ADR 0045).
+   * A situacao da thread da execucao terminada, na linguagem antiga, para os clientes que ainda a leem (a lista, o detalhe e a
+   * resposta de `PUT /api/agent-runs/:runId/situation` a trazem): `awaiting_review` = `to_review`, `reserved` = `bookmarked`, o
+   * resto = `reviewed`. Nao e guardada na execucao (ADR 0045).
    */
   situation?: TaskSituation;
   /** O endereco de que a execucao veio (conteudo guardado, transcricao). */
