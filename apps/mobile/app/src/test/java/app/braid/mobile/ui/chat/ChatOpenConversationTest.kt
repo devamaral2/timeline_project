@@ -3,8 +3,6 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -89,7 +87,6 @@ class ChatOpenConversationTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
-                DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat
@@ -193,6 +190,8 @@ class ChatOpenConversationTest {
             assertNull(open.agentMode)
             assertEquals(conversationId, open.conversation?.id)
             assertEquals(4, open.messages.size)
+            // A rota vem do pedido: a linha da faixa não consulta a tarefa (que depois do corte nem existe) para saber do Hermes.
+            assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.startsWith("/api/tasks") == true })
         }
 
     @Test
@@ -454,29 +453,16 @@ class ChatOpenConversationTest {
         }
 
     @Test
-    fun `a strip row of an assistant conversation that fell back to Hermes keeps the assistant, as the card says`() =
+    fun `a strip row opens a Hermes conversation by the route of its first turn, without reading any task`() =
         runTest {
             serve("chat-open-hermes")
-            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat"))
-            val chat = newViewModel()
-
-            chat.openOther(chatId)
-            val open = chat.until { it.conversation != null }
-
-            assertNull(open.agentMode)
-        }
-
-    @Test
-    fun `a strip row without the card falls back to the route of the first turn`() =
-        runTest {
-            serve("chat-open-hermes")
-            backend.route("GET", "/api/tasks/$chatId", status(404))
             val chat = newViewModel()
 
             chat.openOther(chatId)
             val open = chat.until { it.conversation != null }
 
             assertEquals(ChatAgent.Hermes, open.agentMode)
+            assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.startsWith("/api/tasks") == true })
         }
 
     @Test

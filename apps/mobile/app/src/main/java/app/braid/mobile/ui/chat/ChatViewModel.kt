@@ -17,7 +17,6 @@ import app.braid.mobile.domain.speech.GrantedMicrophone
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.NoSpeechRecognizer
 import app.braid.mobile.domain.speech.SpeechRecognizer
-import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.dayKeyOf
@@ -53,14 +52,13 @@ class ChatViewModel
         polling: ChatPolling,
         private val models: ModelSelector,
         transcription: TranscriptionRepository,
-        tasks: TaskDetailRepository,
         private val speech: SpeechRecognizer = NoSpeechRecognizer,
         microphone: MicrophonePermission = GrantedMicrophone,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope)
         private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
-        private val conversations = ChatConversations(store, follower, repository, tasks, viewModelScope)
+        private val conversations = ChatConversations(store, follower, repository, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
         private val claudeCommands = ClaudeCommandCatalog(repository, clock)
 
