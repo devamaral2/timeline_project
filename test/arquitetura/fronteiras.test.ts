@@ -15,6 +15,8 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "apps/api").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/contracts").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
@@ -104,6 +106,87 @@ describe("regras de fronteira", () => {
   it("os agentes podem usar o pi, o sqlite compartilhado e o proprio store", () => {
     escrever("packages/agents/src/a.ts", `import { Agent } from "@earendil-works/pi-agent-core";\nimport { db } from "@repo/sqlite";\nimport "./store";`);
     escrever("packages/agents/package.json", JSON.stringify({ dependencies: { "@earendil-works/pi-ai": "1.9.1", "@repo/sqlite": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe.each(["packages/routing", "packages/voice"])("%s (sem banco, sem dominio, sem agentes, sem pi)", (area) => {
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-agent-core",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["domain", "agents", "sqlite"])("nao importa o pacote irmao %s pelo caminho relativo", (irmao) => {
+      escrever(`${area}/src/a.ts`, `export * from "../../${irmao}/src/index";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ../../${irmao}/src/index`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(
+        `${area}/package.json`,
+        JSON.stringify({ dependencies: { "@repo/agents": "workspace:*" }, devDependencies: { "@repo/sqlite": "workspace:*" } }),
+      );
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/agents`, `${area}/package.json -> @repo/sqlite`]);
+    });
+
+    it("aceita o que e puro: o proprio codigo, o zod, o node que nao e banco e o contrato", () => {
+      escrever(`${area}/src/a.ts`, `import { z } from "zod";\nimport { randomUUID } from "node:crypto";\nimport type { C } from "@repo/contracts";\nimport "./b";`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["packages/domain", "@repo/routing"],
+    ["packages/domain", "@repo/voice"],
+    ["packages/agents", "@repo/routing"],
+    ["packages/agents", "@repo/voice"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+    escrever(`${area}/src/b.ts`, `import { y } from "../../${proibido.slice("@repo/".length)}/src/index";`);
+
+    expect(atravessadas()).toEqual([
+      `${area}/src/a.ts -> ${proibido}`,
+      `${area}/src/b.ts -> ../../${proibido.slice("@repo/".length)}/src/index`,
+    ]);
+  });
+
+  it("o worker usa o roteamento e a voz; a API tambem os pode usar", () => {
+    escrever("apps/worker/src/a.ts", `import { r } from "@repo/routing";\nimport { v } from "@repo/voice";`);
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/routing": "workspace:*", "@repo/voice": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it.each([
+    ["@repo/agents", "@repo/agents"],
+    ["@repo/agents/testing", "@repo/agents/testing"],
+    ["@repo/agents/catalog", "@repo/agents/catalog"],
+    ["../../../packages/agents/src/index", "../../../packages/agents/src/index"],
+  ])("a API so importa @repo/agents/store: %s e recusado", (importado, alvo) => {
+    escrever("apps/api/src/a.ts", `import { x } from "${importado}";`);
+
+    expect(atravessadas()).toEqual([`apps/api/src/a.ts -> ${alvo}`]);
+  });
+
+  it("a API importa @repo/agents/store e declara @repo/agents no package.json", () => {
+    escrever("apps/api/src/a.ts", `import { AgentsStore } from "@repo/agents/store";\nimport type { R } from "@repo/agents/store";`);
+    escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/agents": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);
   });
