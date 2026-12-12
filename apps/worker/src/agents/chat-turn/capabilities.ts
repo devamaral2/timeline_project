@@ -1,0 +1,19 @@
+import type { AgentCapability } from "@repo/agents";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { createConversationActionsCapability } from "./conversation-actions/conversation-actions";
+import type { TurnContext } from "./destination";
+
+/**
+ * As capabilities do turno de conversa que NAO sao da capability de dominio (as ferramentas da conversa, a tarefa agendada...):
+ * o agente geral, a escrita e o modo modelo as montam daqui, uma lista so (`capabilities: [..., ...chatCapabilities(ctx)]` e
+ * `active: [..., ...chatCapabilities(ctx).map(c => c.name)]`). Uma capability nova do chat entra nesta lista, e nao em cada destino.
+ * Algumas dependem do turno (a conversa da execucao): sem o que precisam, nao entram.
+ */
+export function chatCapabilities(ctx: TurnContext): AgentCapability[] {
+  const conversationActions = createConversationActionsCapability({
+    store: ctx.store,
+    projects: new SqliteProjectQuery(ctx.domain.database),
+    run: ctx.run,
+  });
+  return [ctx.scheduling.capability(), ...(conversationActions ? [conversationActions] : [])];
+}

@@ -29,6 +29,13 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
+- `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada
+  a usuario, projeto e execucao do turno e com a posse do job (a tarefa so e gravada se o worker ainda tem o job e o cancelamento
+  nao foi pedido, na mesma transacao). **Quem monta o chat a monta** (o agente geral em `destinations/agent.ts` e o modo modelo
+  do pi em `model/pi-turn.ts`); a execucao agendada (`scheduled-tasks/scheduled-run.ts`) **nao**: uma tarefa agendada nao cria
+  outra por dentro (teste de invariante em `scheduled-run.integration.test.ts`). O prompt vem da propria capability
+  (`instruction`), nao de `GENERAL_AGENT_INSTRUCTIONS`, que a execucao agendada tambem usa. Idempotente por `runId:toolCallId`
+  (`agent_schedules.meta.createdFrom`); o teto de 20 ativas e o intervalo de 15 minutos voltam como texto para o modelo explicar.
 - `ctx.model`: `requested` (`payload.model`), `fallback` (ambiente + esforco padrao), `choice` e `resolve(choice?)`, que
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
 - `ctx.history()`: a pergunta e a resposta dos ultimos 20 turnos que terminaram antes deste, na ordem.
@@ -90,3 +97,24 @@ configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolh
 (`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
 primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
+
+## Capabilities do chat e as acoes da conversa (S26b)
+
+`capabilities.ts` (`chatCapabilities(ctx)`) e a **lista unica** das capabilities do turno que nao sao a de dominio: o agente geral
+(`destinations/agent.ts`), a escrita (`destinations/write.ts`) e o modo modelo no pi (`model/pi-turn.ts`) a montam com
+`capabilities: [..., ...extras]` e `active: [..., ...extras.map(nome)]`. Uma capability nova do chat (a tarefa agendada, S26) entra
+na lista, nao em cada destino. `config` passa pelo mesmo `runModelMode` e herda. O `claude_code` usa as ferramentas MCP (S30).
+
+`conversation-actions/` e a capability `conversation-actions`, com as duas ferramentas que o fluxo antigo tinha no MCP da agenda e
+na `ConversationActionsFromUseCases` da API:
+
+- `set_conversation_project({ project })`: o nome (ou o id) entre os projetos **do usuario da execucao**; grava
+  `agent_conversations.project_id`, como `PUT /api/requests/:id/project`. Nome que nao existe e erro da ferramenta (com os que
+  existem), nao muda nada e nunca cria projeto.
+- `send_conversation_to_review()`: grava na `meta` da conversa `skipReview: false`, `bookmarked: false` e `situation: null` (o que o
+  `PUT :id/skip-review` faz com o turno aberto); o fim do turno deixa a leitura compativel em `to_review`.
+- Nenhuma recebe id de conversa: a conversa e a da execucao (`run.conversationId`). Execucao sem conversa nao recebe a capability.
+- Idempotencia: o resultado de cada chamada fica em `run.meta` (`conversationAction:<toolCallId>`); repetir a mesma chamada
+  (retomada do runtime) devolve o resultado guardado e nao regrava, entao nao desfaz o que a pessoa mudou no app antes da retomada.
+  As gravacoes sao absolutas e, como o titulo, usam `store.conversations.update` (a tool call e cercada por `tool.started` e
+  `tool.finished`, conferidos pelo lease). Nao ha tipo de atualizacao novo no log: a mudanca aparece na leitura da conversa.

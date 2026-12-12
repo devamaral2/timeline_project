@@ -178,31 +178,33 @@ export class JobsRepository {
    */
   async requestCancel(runId: string, userId: string): Promise<CancelResult> {
     const { database, now } = this.context;
-    return database.transaction(async (tx) => {
-      const at = now();
-      const job = await tx.get(
-        sql`SELECT ${projection} FROM agent_jobs WHERE run_id = ${runId} AND user_id = ${userId}
-          ORDER BY id DESC LIMIT 1`,
-        decoder,
-      );
-      if (!job) return "not_found";
-      if (job.status === "queued") {
-        await tx.execute(
-          sql`UPDATE agent_jobs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${job.id}`,
-        );
-        await tx.execute(
-          sql`UPDATE agent_runs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${runId}`,
-        );
-        await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: "cancelled" } }], at);
-        return "cancelled";
-      }
-      if (job.status === "running") {
-        await tx.execute(sql`UPDATE agent_jobs SET cancel_requested = 1, updated_at = ${at} WHERE id = ${job.id}`);
-        return "requested";
-      }
-      return "finished";
-    });
+    return database.transaction((tx) => requestCancelIn(tx, runId, userId, now()));
   }
+}
+
+/** `requestCancel` na transacao de quem chama (excluir uma tarefa agendada cancela a execucao aberta junto). */
+export async function requestCancelIn(tx: Tx, runId: string, userId: string, at: Date): Promise<CancelResult> {
+  const job = await tx.get(
+    sql`SELECT ${projection} FROM agent_jobs WHERE run_id = ${runId} AND user_id = ${userId}
+      ORDER BY id DESC LIMIT 1`,
+    decoder,
+  );
+  if (!job) return "not_found";
+  if (job.status === "queued") {
+    await tx.execute(
+      sql`UPDATE agent_jobs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${job.id}`,
+    );
+    await tx.execute(
+      sql`UPDATE agent_runs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${runId}`,
+    );
+    await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: "cancelled" } }], at);
+    return "cancelled";
+  }
+  if (job.status === "running") {
+    await tx.execute(sql`UPDATE agent_jobs SET cancel_requested = 1, updated_at = ${at} WHERE id = ${job.id}`);
+    return "requested";
+  }
+  return "finished";
 }
 
 /** A execucao acompanha o job: quem o fecha, fecha as duas coisas na mesma transacao. */

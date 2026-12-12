@@ -9,7 +9,9 @@ import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import { LifecycleSweeper, Logger, type LogSink } from "@repo/runtime";
+import { isOpenAgentStatus } from "@repo/domain";
+import type { LogSink } from "@repo/runtime";
+import { AgentRunCancelledError } from "../api-core/agent/errors/agent.errors";
 import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -24,13 +26,16 @@ import { createRecurrenceRoute } from "../features/create-recurrence/create-recu
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
 import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
-import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
-import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
+import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
+import { listScheduledTasksRoute } from "../features/list-scheduled-tasks/list-scheduled-tasks.route";
+import { ListScheduledTasksUseCase } from "../features/list-scheduled-tasks/list-scheduled-tasks.usecase";
+import { ScheduledProjects } from "../features/list-scheduled-tasks/scheduled-projects";
 import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
 import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
@@ -123,6 +128,11 @@ import { startModelRequestAgentsRoute } from "../features/start-model-request/st
 import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
+import { startVoiceRequestAgentsRoute } from "../features/start-voice-request/start-voice-request.on-agents";
+import { startEditRequestAgentsRoute } from "../features/start-edit-request/start-edit-request.on-agents";
+import { requestAgentFileEditAgentsRoute } from "../features/request-agent-file-edit/request-agent-file-edit.on-agents";
+import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
+import { noStandaloneRunClient, type StandaloneRunClient } from "../api-core/agent-runs/standalone-run-client";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
 import { UpdateArtifactUseCase } from "../features/update-artifact/update-artifact.usecase";
 import { updateRecurrenceRoute } from "../features/update-recurrence/update-recurrence.route";
@@ -189,8 +199,6 @@ export interface ApiRuntime {
   jobs: JobsService;
   /** O registro unico dos handlers dos pedidos. */
   requestOperations: RequestOperations;
-  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
-  dueScheduledTasks: RunDueScheduledTasksUseCase;
   /**
    * O `agents.db` (so quando `agentsDatabasePath` foi dado): a API o abre ja migrado, e as rotas de `agent-runs` criam e
    * acompanham as execucoes dos agentes por ele, atras do `AgentRuntimeClient`.
@@ -222,6 +230,8 @@ export interface CreateApiRuntimeOptions {
    * Onde os pedidos de chat nascem (S20/S22b da #352): `legacy` (padrao) cria as tarefas do armazenamento antigo e o worker
    * da API as roda; `agents` cria os turnos `chat-turn` do `agents.db` (`POST /api/requests`, `/model`; o Hermes responde
    * 404) e o worker os roda. A S22b vira o padrao para `agents` e apaga o caminho antigo; a chave exige `agentsDatabasePath`.
+   * Na S21 a mesma chave leva tambem a edicao (`POST /api/requests/edit`), a fala (`/voice`) e o pedido de edicao de um
+   * arquivo de skill ou agente (`POST /api/ai/config/edit-request`) para as execucoes avulsas do `agents.db`.
    */
   requestCreation?: "legacy" | "agents";
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
@@ -278,16 +288,20 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateTask = new UpdateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter);
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
-    const scheduledTasks = new SqliteScheduledTasks(database);
-    // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
-    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
-    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
-    const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
-    const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
-    const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
-    const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
+    // A tarefa agendada vive no `agents.db` (S26); sem ele as rotas respondem 503. Quem a varre e roda e o worker.
+    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents) : unavailableScheduledTaskStore;
+    const scheduledProjects = new ScheduledProjects(projectQuery);
+    // O turno do pipeline antigo que pediu a tarefa so a cria enquanto continua aberto.
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock, {
+      assertOpen: async (turn) => {
+        const record = await requestStore.find(turn.id);
+        if (!record || !isOpenAgentStatus(record.status) || (turn.turnId !== undefined && record.turnId !== turn.turnId)) throw new AgentRunCancelledError();
+      },
+    });
+    const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
+    const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
-    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -319,7 +333,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // O worker unico da fila no SQLite da API: uma instancia por processo, um registro por handler.
     const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
     const jobs = new JobsService(jobStore, jobsEnv);
-    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
+    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks);
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -376,7 +390,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
-      scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
+      ...(agents ? { scheduling: { create: createScheduledTask, scheduled: scheduledTasks } } : {}),
     });
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
@@ -395,6 +409,14 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const requestTargets = new RequestTargets(requestSource);
     const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
     const dualReadRequests = new DualReadRequests(requestSource, requestAppData, new RequestOperationsLegacy(requestOperations), agentRuntime, requestTargets);
+    // A criacao das execucoes avulsas dos pedidos (S21): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
+    const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
+    const standaloneRequests = new StartStandaloneRequests(
+      standaloneRuns,
+      { tasks: taskRepository, artifacts: artifactRepository },
+      agentFiles,
+      (userId, id) => dualReadRequests.view(id, { userId }),
+    );
     // A criacao do chat sobre o `agents.db` (S20): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
     const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => dualReadRequests.view(id, { userId }));
     const agentsCreation = options.requestCreation === "agents";
@@ -449,11 +471,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(dualReadRequests),
       agentsCreation ? startRequestAgentsRoute(chatRequests) : startRequestRoute(requestOperations),
-      startEditRequestRoute(requestOperations),
+      agentsCreation ? startEditRequestAgentsRoute(standaloneRequests) : startEditRequestRoute(requestOperations),
       agentsCreation ? startHermesRequestGoneRoute() : startHermesRequestRoute(requestOperations),
       agentsCreation ? startModelRequestAgentsRoute(chatRequests) : startModelRequestRoute(requestOperations),
-      startVoiceRequestRoute(requestOperations),
+      agentsCreation ? startVoiceRequestAgentsRoute(standaloneRequests) : startVoiceRequestRoute(requestOperations),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
+      listScheduledTasksRoute(listScheduledTasks),
       createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
       getScheduledTaskRoute(getScheduledTask),
       updateScheduledTaskRoute(updateScheduledTask),
@@ -462,14 +485,14 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(dualReadRequests),
-      cancelRequestRoute(dualReadRequests, cancelTranscription),
+      cancelRequestRoute(dualReadRequests, cancelTranscription, agents ? scheduledTasks : undefined),
       setConversationProjectRoute(dualSetConversationProject),
       setConversationSkipReviewRoute(dualSetConversationSkipReview),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
-      requestAgentFileEditRoute(agentFiles, requestOperations),
+      agentsCreation ? requestAgentFileEditAgentsRoute(agentFiles, standaloneRequests) : requestAgentFileEditRoute(agentFiles, requestOperations),
       listAgentRunsRoute(listAgentRuns),
       createAgentRunRoute(createAgentRun),
       getAgentRunRoute(getAgentRun),
@@ -497,7 +520,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      sweepers: [scheduleSweeper],
+      sweepers: [],
       database: {
         close: () => {
           agents?.database.close();
@@ -512,7 +535,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       routes,
       jobs,
       requestOperations,
-      dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
       start: lifecycle.start,
