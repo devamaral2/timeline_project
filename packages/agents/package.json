@@ -17,6 +17,10 @@
       "types": "./dist/store.d.ts",
       "default": "./dist/store.js"
     },
+    "./store/testing": {
+      "types": "./dist/store-testing.d.ts",
+      "default": "./dist/store-testing.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"

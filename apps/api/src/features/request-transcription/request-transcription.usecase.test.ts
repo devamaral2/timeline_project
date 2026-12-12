@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { AgentsStoreTranscriptionRuns } from "../../api-core/transcription/agents-store-transcription-runs";
-import { openTempAgentsStore } from "../../api-core/transcription/testing/temp-agents-store";
+import { openTempAgentsStore } from "@repo/agents/store/testing";
 import { TRANSCRIPTION_RUN_KIND } from "../../api-core/transcription/transcription-runs";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
@@ -24,7 +24,7 @@ afterEach(() => {
 
 function setup(options: TasksKitOptions = {}) {
   const kit = createTasksKit({ ...options, clock: () => now });
-  const temp = openTempAgentsStore(() => now);
+  const temp = openTempAgentsStore({ now: () => now });
   cleanups.push(temp.cleanup);
   const runs = new AgentsStoreTranscriptionRuns(temp.store);
   const gate = new DailyReadingGate(

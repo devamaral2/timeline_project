@@ -28,6 +28,7 @@ const packageAliases = {
   "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
   "@repo/domain": resolve("./packages/domain/src/index.ts"),
   // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store/testing": resolve("./packages/agents/src/store-testing.ts"),
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),

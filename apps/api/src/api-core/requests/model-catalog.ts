@@ -1,6 +1,6 @@
 import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  CatalogModelLists as SharedModelLists, modelOptions as sharedModelOptions, providerKeysFromEnv, selectionProblem as sharedSelectionProblem,
+  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, MODEL_EFFORTS, modelOptions as sharedModelOptions, providerKeysFromEnv, selectionProblem as sharedSelectionProblem,
   type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
@@ -77,8 +77,8 @@ export async function modelOptions(
   }
   const first = providers[0];
   if (!first) return undefined;
-  const efforts = base?.efforts ?? ["low", "medium", "high", "max"];
-  return { providers, efforts: [...efforts], default: { provider: first.id, model: first.defaultModel, effort: base?.default.effort ?? "medium" } };
+  const efforts = base?.efforts ?? MODEL_EFFORTS;
+  return { providers, efforts: [...efforts], default: { provider: first.id, model: first.defaultModel, effort: base?.default.effort ?? DEFAULT_EFFORT } };
 }
 
 /** Por que uma escolha nao vale aqui; `undefined` quando vale. */

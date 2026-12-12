@@ -1,7 +1,7 @@
 import type { TranscriptionResult } from "@repo/contracts";
 import { afterEach, describe, expect, test } from "vitest";
 import { AgentsStoreTranscriptionRuns } from "./agents-store-transcription-runs";
-import { openTempAgentsStore } from "./testing/temp-agents-store";
+import { openTempAgentsStore } from "@repo/agents/store/testing";
 import {
   TRANSCRIPTION_DELIVERY_MAX_BYTES,
   TRANSCRIPTION_FORMAT_RUN_KIND,
@@ -46,7 +46,7 @@ function setup() {
   let current = new Date("2026-08-17T15:00:00.000Z");
   const clock = () => current;
   const kit = createTasksKit({ clock });
-  const temp = openTempAgentsStore(clock);
+  const temp = openTempAgentsStore({ now: clock });
   cleanups.push(temp.cleanup);
   const runs = new AgentsStoreTranscriptionRuns(temp.store);
   const gate = new DailyReadingGate(

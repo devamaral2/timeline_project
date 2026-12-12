@@ -1,4 +1,4 @@
-import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { createAgentsStoreOpener } from "@repo/agents/store/testing";
 import { createFauxModel } from "@repo/agents/testing";
 import type { TranscriptionResult } from "@repo/contracts";
 import { Artifact, Task } from "@repo/domain";
@@ -39,12 +39,8 @@ const FORMAT_REPLY = {
   hotMoments: [],
 };
 
-const stores: AgentsStore[] = [];
-const openStore = (options: ConstructorParameters<typeof AgentsStore>[1] = {}) => {
-  const store = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath), options);
-  stores.push(store);
-  return store;
-};
+const stores = createAgentsStoreOpener(() => seam.agentsPath);
+const openStore = stores.open;
 
 beforeAll(async () => {
   seam = await startApiWorkerSeam();
@@ -54,7 +50,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await seam.stopWorkers();
-  for (const store of stores.splice(0)) store.database.close();
+  stores.closeAll();
 });
 afterAll(() => seam.close());
 

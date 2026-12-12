@@ -1,7 +1,7 @@
 import type { TranscriptionResult } from "@repo/contracts";
 import { afterEach, describe, expect, test } from "vitest";
 import { AgentsStoreTranscriptionRuns } from "../../api-core/transcription/agents-store-transcription-runs";
-import { openTempAgentsStore } from "../../api-core/transcription/testing/temp-agents-store";
+import { openTempAgentsStore } from "@repo/agents/store/testing";
 import { TRANSCRIPTION_FORMAT_RUN_KIND } from "../../api-core/transcription/transcription-runs";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
@@ -29,7 +29,7 @@ afterEach(() => {
 function setup() {
   const clock = () => new Date("2026-08-17T15:00:00.000Z");
   const kit = createTasksKit({ clock });
-  const temp = openTempAgentsStore(clock);
+  const temp = openTempAgentsStore({ now: clock });
   cleanups.push(temp.cleanup);
   const runs = new AgentsStoreTranscriptionRuns(temp.store);
   const gate = new DailyReadingGate(

@@ -1,4 +1,4 @@
-import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { createAgentsStoreOpener } from "@repo/agents/store/testing";
 import { createFauxModel } from "@repo/agents/testing";
 import { openUpToDateAppDatabase } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -26,7 +26,11 @@ beforeAll(async () => {
   seam = await startApiWorkerSeam();
 }, 120_000);
 
-afterEach(() => seam.stopWorkers());
+const stores = createAgentsStoreOpener(() => seam.agentsPath);
+afterEach(async () => {
+  await seam.stopWorkers();
+  stores.closeAll();
+});
 afterAll(() => seam.close());
 
 const taskRows = async (runId: string) =>
@@ -284,9 +288,7 @@ async function post(userId: string, path: string, body: unknown, extra: Record<s
 }
 
 /** O `agents.db` da costura aberto de fora, como o worker o abre: onde as conversas sao criadas (nenhuma rota as cria ainda). */
-function openAgentsStore(): AgentsStore {
-  return new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
-}
+const openAgentsStore = () => stores.open();
 
 describe("fase, conversa e metadados da execucao", () => {
   test("a execucao solta sai com fase nula, sem conversa e sem metadados, na lista e no detalhe", async () => {
