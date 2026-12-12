@@ -1,4 +1,5 @@
 import { IN_PROGRESS_AGENT_STATUSES, isExecutionRun, isInProgressAgentStatus } from "@repo/contracts";
+import { isConversation } from "./conversation-cards";
 import type { AgentTaskStatus, ProjectDto, RequestDto, TaskCardDto, TaskStatus } from "@repo/contracts";
 
 /**
@@ -63,7 +64,7 @@ const fromConversation = (request: RequestDto): ExecutionRun => ({
 });
 
 /** A conversa (do `agents.db` ou a local) com turno em andamento. A que espera a pessoa (`waiting`) não é trabalho. */
-const isOpenConversation = (request: RequestDto) => request.kind === "chat" && isInProgressAgentStatus(request.status);
+const isOpenConversation = (request: RequestDto) => isConversation(request) && isInProgressAgentStatus(request.status);
 
 /**
  * As execuções que a gaveta mostra, da que começou há menos tempo para a que começou há mais; sem início, vai para o fim e

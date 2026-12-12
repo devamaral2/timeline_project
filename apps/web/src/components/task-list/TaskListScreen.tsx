@@ -2,7 +2,7 @@
 
 import { ChevronDown, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { TaskCardDto, HumanTaskStatus, TaskSituation } from "@repo/contracts";
+import type { HumanTaskStatus, RequestDto, TaskCardDto, TaskSituation } from "@repo/contracts";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSituationPicker } from "@/components/tasks/task-situation-picker";
@@ -10,9 +10,11 @@ import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
+import { listRequests, setConversationReview } from "@/lib/api/requests";
 import { listTrackedTasks, setTaskSituation, updateTask } from "@/lib/api/tasks";
 import { AGENT_REQUEST_POLL_MS, hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
 import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
+import { CONVERSATION_REQUEST_LIMIT, withConversations } from "@/lib/tasks/conversation-cards";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { taskFacetDefs } from "@/lib/tasks/task-facets";
@@ -56,6 +58,8 @@ const SEARCH_DEBOUNCE_MS = 250;
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
   const [cards, setCards] = useState<TaskCardDto[] | null>(null);
+  /** As conversas do `agents.db`, que a lista de tarefas acompanhadas não traz: abrem em `/conversas/<id>`. */
+  const [conversationIds, setConversationIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState(false);
   /** As gavetas que a pessoa virou: cada toque inverte o estado de partida da gaveta (aberta ou fechada). */
   const [flipped, setFlipped] = useState<ListDrawerKey[]>([]);
@@ -74,6 +78,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const [query, setQuery] = useState("");
   /** Só a resposta da consulta mais recente entra na tela: filtro trocado no meio não deixa lista velha. */
   const latestRequest = useRef(0);
+  /** A última leitura boa dos pedidos: a leitura que falha não apaga as conversas que já estão na tela. */
+  const requestsRef = useRef<RequestDto[]>([]);
   const router = useMotionRouter();
   const readOnly = useReadOnly();
   // O modo em uso filtra a lista pelo executor; trocá-lo relê a lista.
@@ -96,9 +102,17 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const refresh = useCallback(async (quiet = false): Promise<boolean> => {
     const request = ++latestRequest.current;
     try {
-      const list = await listTrackedTasks({ q: query || undefined, actor: viewMode.actor });
+      // As conversas não são tarefa: vêm da lista de pedidos, que não falha a tela (a leitura que falha deixa as de antes).
+      // Quem só vê as tarefas de pessoa não as lê.
+      const [tracked, requests] = await Promise.all([
+        listTrackedTasks({ q: query || undefined, actor: viewMode.actor }),
+        viewMode.actor === "human" ? null : listRequests(CONVERSATION_REQUEST_LIMIT).catch(() => null),
+      ]);
       if (request !== latestRequest.current) return true;
-      setCards(list);
+      if (requests) requestsRef.current = requests;
+      const merged = withConversations(tracked, viewMode.actor === "human" ? [] : requestsRef.current, query);
+      setCards(merged.cards);
+      setConversationIds(merged.conversationIds);
       setError(false);
       return true;
     } catch {
@@ -180,11 +194,14 @@ export function TaskListScreen({ userId }: { userId: string }) {
     const apply = (list: TaskCardDto[] | null) =>
       list?.map((item) => (item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item)) ?? null;
     setCards(apply);
+    // A conversa também muda na última leitura dos pedidos, para uma releitura que falhe não trazer de volta a situação velha.
+    requestsRef.current = requestsRef.current.map((item) => (item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item));
   }
 
   /**
    * A mudança aparece na hora e é desfeita se a gravação falhar. Vale a última gravação, sem revisão: não há
-   * conflito a tratar, só a falha.
+   * conflito a tratar, só a falha. A conversa (`chat`, tarefa ou não) grava pela escolha da conversa, como o chat e o
+   * resumo; as demais tarefas de agente, por `PUT /api/tasks/:id/situation`.
    */
   async function changeSituation(card: TaskCardDto, situation: TaskSituation) {
     setSituationCard(null);
@@ -192,7 +209,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
     setNotice(null);
     showSituation(card.id, situation);
     try {
-      await setTaskSituation(card.id, situation);
+      if (card.kind === "chat") await setConversationReview(card.id, situation);
+      else await setTaskSituation(card.id, situation);
     } catch {
       // Só desfaz se a linha ainda mostra a escolha que falhou: uma escolha mais nova não é apagada por esta.
       showSituation(card.id, card.situation, situation);
@@ -284,6 +302,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
                             ruleInPlaceOfTime={showsSeriesRule(card)}
                             onStatusClick={openStatusPicker}
                             onSituationClick={openSituationPicker}
+                            href={conversationIds.has(card.id) ? `/${userId}/conversas/${card.id}` : undefined}
                           >
                             {subtasks.length > 0 ? (
                               <SubtaskDrawer

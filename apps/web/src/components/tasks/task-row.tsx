@@ -29,6 +29,8 @@ export interface TaskRowProps {
    * que abre a escolha das três. Sem isto (a agenda), o lugar fica com o ponto inerte.
    */
   onSituationClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
+  /** Aonde o toque no resto da linha leva, quando não é o detalhe da tarefa: a conversa abre em `/{userId}/conversas/{id}`. */
+  href?: string;
   /** O que vem embaixo da linha, na largura dela (a gaveta das subtarefas na lista). */
   children?: ReactNode;
 }
@@ -40,7 +42,7 @@ export interface TaskRowProps {
  * do projeto. Tags descem para uma segunda linha neutra, com `+N` para o
  * excedente. O código do tipo não aparece na linha — fica no detalhe.
  */
-export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
+export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, href, children }: TaskRowProps) {
   const isAgent = card.actor === "agent";
   const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
@@ -85,7 +87,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
           <TaskStatusGlyph actor="human" status={humanStatus} />
         </button>
       )}
-      <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
+      <Link href={href ?? `/${userId}/tarefas/${card.id}`} className={styles.body}>
         <span className={styles.head} data-row-head>
           <TaskKindMark kind={card.kind} showCode={false} />
           <span className={styles.title}>{card.name}</span>

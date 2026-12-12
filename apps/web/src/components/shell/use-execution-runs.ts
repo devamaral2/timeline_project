@@ -4,14 +4,12 @@ import type { RequestDto, TaskCardDto } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listRequests, REQUEST_STARTED_SIGNAL } from "@/lib/api/requests";
 import { listTrackedTasks } from "@/lib/api/tasks";
+import { CONVERSATION_REQUEST_LIMIT } from "@/lib/tasks/conversation-cards";
 import { type ExecutionRun, executionRunsOf, EXECUTION_STATUS_FILTER } from "@/lib/tasks/execution-runs";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 
 /** De quanto em quanto tempo a gaveta se relê quando não há execução em andamento. */
 export const EXECUTION_IDLE_POLL_MS = 30_000;
-
-/** O teto da lista de pedidos da API: as conversas abertas que ficam fora das 50 mais novas não entram. */
-const REQUEST_LIST_LIMIT = 50;
 
 /**
  * As execuções de agente em andamento: as tarefas da lista de tarefas acompanhadas (executor agente, status em andamento)
@@ -34,7 +32,7 @@ export function useExecutionRuns(enabled: boolean): ExecutionRun[] {
   const refresh = useCallback(async () => {
     const [cards, requests] = await Promise.allSettled([
       listTrackedTasks({ actor: "agent", status: EXECUTION_STATUS_FILTER }),
-      listRequests(REQUEST_LIST_LIMIT),
+      listRequests(CONVERSATION_REQUEST_LIMIT),
     ]);
     // A próxima batida tenta de novo; a fonte que falhou segue com o que já mostrava.
     if (cards.status === "fulfilled") cardsRef.current = cards.value;
