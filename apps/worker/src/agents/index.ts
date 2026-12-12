@@ -11,6 +11,8 @@ import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
+import { createDomainDocumentWriter } from "./format-transcription/document-writer";
+import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 
 export interface AgentsContextOptions {
@@ -48,6 +50,10 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         store: options.store,
         handlers: {
           [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
+          [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({
+            writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
+            resolveModel: options.agent?.resolveModel,
+          }),
           ...options.handlers,
         },
         logger: options.logger,
