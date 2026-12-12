@@ -1,8 +1,7 @@
 # Helpers compartilhados pelos scripts de worktree. Precisa ser "sourced",
 # não executado diretamente.
 
-# O MCP de toda worktree escuta nesta faixa: e a unica que o firewall abre para o container do Hermes
-# (docs/runbook/hermes.md, secao 1.1). A primeira porta e a da principal, o padrao dos apps.
+# O MCP de toda worktree escuta nesta faixa de portas. A primeira porta e a da principal, o padrao dos apps.
 MCP_PORT_FIRST=3900
 MCP_PORT_LAST=3999
 

@@ -4,8 +4,8 @@ import { RouterArtifactsReconciler } from "../../api-core/agent/config/router-ar
 import { getServerEnv } from "../../config/env";
 
 /**
- * Mantem os artefatos `router` da roteadora em dia. Com `AGENT_FILES_DIR`, carrega a pasta na subida, acompanha as
- * edicoes e mantem os artefatos `skill`/`agent` em dia; sem ela, nada acontece.
+ * Mantem os artefatos `router` dos JEVs em dia. Com `AGENT_FILES_DIR`, carrega a pasta na subida, acompanha as
+ * edicoes do agente e mantem os artefatos `skill`/`agent` em dia; sem ela, nada acontece.
  *
  * O startup e o shutdown sao explicitos: o adaptador do lifecycle do processo chama `start` e `stop`.
  */

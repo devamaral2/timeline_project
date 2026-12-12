@@ -42,7 +42,7 @@ COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword
 COPY --from=pruner /app/.env.example ./.env.example
 
 # Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a
-# NetworkPolicy do cluster (so o Hermes chega), alem do Bearer.
+# NetworkPolicy do cluster (so a API chega), alem do Bearer.
 ENV MCP_HOST=0.0.0.0
 ENV MCP_PORT=3003
 EXPOSE 3003

@@ -75,7 +75,7 @@ terminal com permissão para instalar os shims do Corepack ou configure o pnpm
 ### 1.4 Docker
 
 O Docker não é necessário para a API nem para o Auth, que usam arquivos SQLite
-(ADR 0024 e 0025). Ele só serve ao Hermes e a serviços auxiliares.
+(ADR 0024 e 0025). Ele só serve a serviços auxiliares.
 
 Instale e inicie o Docker Desktop (macOS/Windows) ou o Docker Engine com o
 plugin Compose (Linux). Confirme:

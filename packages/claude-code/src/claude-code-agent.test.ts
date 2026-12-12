@@ -48,7 +48,7 @@ function input(overrides: Partial<ClaudeCodeTurnInput> = {}): ClaudeCodeTurnInpu
   };
 }
 
-test("o turno vira rastro e resposta: pensamento, ferramenta da agenda com o nome do Hermes, modelo, tokens e custo", async () => {
+test("o turno vira rastro e resposta: pensamento, ferramenta da agenda com o nome em portugues, modelo, tokens e custo", async () => {
   const { sdk, query } = fakeSdk([
     { type: "system", subtype: "init", session_id: "sess-1", model: "claude-haiku-5-5" },
     { type: "assistant", parent_tool_use_id: null, message: { content: [

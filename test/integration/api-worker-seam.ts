@@ -133,7 +133,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
     {
       API_DATABASE_PATH: appDb.path,
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AI_AUTOMATION: "off",
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
       OPENROUTER_API_KEY: "",

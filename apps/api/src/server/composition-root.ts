@@ -111,7 +111,6 @@ import { SetTaskSituationUseCase } from "../features/set-task-situation/set-task
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
-import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
@@ -357,7 +356,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, conversationRuntime, agentRequests);
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
-    // `/api/requests/edit|hermes|model|voice` vem antes de `:requestId/cancel`.
+    // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
@@ -405,7 +404,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listRequestsRoute(agentRequests),
       startRequestRoute(chatRequests),
       startEditRequestRoute(standaloneRequests),
-      startHermesRequestRoute(),
       startModelRequestRoute(chatRequests),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.

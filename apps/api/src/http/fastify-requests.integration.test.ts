@@ -63,7 +63,6 @@ beforeAll(async () => {
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
     OPENROUTER_API_KEY: "",
@@ -141,18 +140,14 @@ describe("pedidos pelo Fastify", () => {
     expect(missing.json).toEqual({ error: "Request not found" });
   });
 
-  test("o Hermes e o modo modelo sao 404 neste ambiente, antes de ler o corpo", async () => {
+  test("o modo modelo e 404 neste ambiente, antes de ler o corpo", async () => {
     const user = newUser();
     const headers = { ...session(user), origin: ORIGIN };
-
-    const hermes = await call("POST", "/api/requests/hermes", { headers, body: { garbage: true } });
-    expect(hermes.status).toBe(404);
-    expect(hermes.json).toEqual({ error: "Not Found" });
-    expect(hermes.headers.get("access-control-allow-origin")).toBe("*");
 
     const model = await call("POST", "/api/requests/model", { headers, body: { garbage: true } });
     expect(model.status).toBe(404);
     expect(model.json).toEqual({ error: "Not Found" });
+    expect(model.headers.get("access-control-allow-origin")).toBe("*");
 
     const options = await call("GET", "/api/requests/model/options", { headers });
     expect(options.status).toBe(404);
@@ -163,7 +158,6 @@ describe("pedidos pelo Fastify", () => {
     for (const [method, path] of [
       ["POST", "/api/requests"],
       ["POST", "/api/requests/edit"],
-      ["POST", "/api/requests/hermes"],
       ["POST", "/api/requests/model"],
       ["GET", "/api/requests/model/options"],
       ["POST", "/api/requests/voice"],

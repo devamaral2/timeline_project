@@ -117,11 +117,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue JEV -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
       JEV_API_KEY: "e2e-mocked-key",
-      AI_AUTOMATION: "on",
-      HERMES_URL: "http://hermes.e2e.test",
-      HERMES_API_KEY: "e2e-mocked-key",
-      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` faria a execucao agendada deles ser
-      // recusada antes do Hermes (ADR 0036). Vazio, a variavel do arquivo nao a substitui.
+      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` nao vale para eles. Vazio, a variavel
+      // do arquivo nao a substitui.
       MCP_OWNER_USER_ID: "",
       // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
       // do pi-ai simulado por `model-mocks.mjs` (o modelo existe no catalogo; a chave e a de mentira acima). A API e o worker

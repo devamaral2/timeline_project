@@ -14,13 +14,13 @@ export const saveSleepNightOperation = {
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 
-/** Quem escreveu, quando é o Hermes pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
+/** Quem escreveu, quando é um agente pelo MCP: os cabeçalhos do turno, como na criação de artefato. */
 const MODEL_PROVIDER_HEADER = "x-braid-model-provider";
 const MODEL_HEADER = "x-braid-model";
 
 /**
- * `POST /api/tasks/sleep-night`: guarda a noite de sono que o Hermes leu do relógio, como artefato de Sono e tarefa
- * "Dormir". Quem manda é o Hermes, pelo MCP, por iniciativa dele.
+ * `POST /api/tasks/sleep-night`: guarda a noite de sono que o agente leu do relógio, como artefato de Sono e tarefa
+ * "Dormir". Quem manda é o agente, pelo MCP, por iniciativa dele.
  */
 export function saveSleepNightRoute(saveSleepNight: Pick<SaveSleepNightUseCase, "execute">): ApiRoute {
   return {

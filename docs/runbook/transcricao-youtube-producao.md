@@ -25,8 +25,8 @@ Onde aparece `SEUDOMINIO`, use o domínio real da produção.
 ### O que mudou desde a nota do ai-memory
 
 A nota dizia que a PR #122 estava aberta. **Ela já entrou na `main`** (`b061b4d1`) e o deploy
-de produção desse commit terminou com sucesso (2026-11-28, 22:48 UTC). O deploy também copia as
-skills do Hermes (`ops/production/sync-hermes-skills.sh` roda dentro do `deploy-release.sh`),
+de produção desse commit terminou com sucesso (2026-11-28, 22:48 UTC). O deploy também copiava as
+skills do agente antigo (passo que saiu junto com ele, S27),
 então o item "rodar o sync das skills" da nota deixou de ser pendência manual.
 
 ### Estado conferido agora

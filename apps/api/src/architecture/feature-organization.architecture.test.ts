@@ -37,7 +37,6 @@ const MIGRATED = [
   "list-recurrences",
   "start-request",
   "start-edit-request",
-  "start-hermes-request",
   "start-model-request",
   "get-model-options",
   "start-voice-request",

@@ -100,7 +100,7 @@ test("a execucao roda a instrucao da tarefa com o agente geral: o que ele cria f
   expect(seen?.text).toMatch(/scheduled task "resumo"/);
   // O agente geral: dominio, web e sub-agente. Nenhuma ferramenta cria ou muda tarefa agendada, e nao ha MCP.
   expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
-  expect(seen?.tools.filter((name) => /schedul|cron|mcp|hermes/i.test(name))).toEqual([]);
+  expect(seen?.tools.filter((name) => /schedul|cron|mcp/i.test(name))).toEqual([]);
   const tasks = await app.query<{ name: string; created_by_run_id: string; user_id: string }>("SELECT name, created_by_run_id, user_id FROM tasks");
   expect(tasks.rows).toEqual([{ name: "Resumo do dia", created_by_run_id: run.id, user_id: "u1" }]);
   const touched = (await store.log.read(run.id, { afterSeq: 0, limit: 100 })).filter((entry) => entry.type === "entity.touched");

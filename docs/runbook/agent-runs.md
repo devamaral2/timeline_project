@@ -52,9 +52,9 @@ run one at a time, in order (conversations run in parallel with each other), and
 
 ### Chat creation on `/api/requests` (S20, the only path since the S22b cutover)
 
-`POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` are the routes in
-`apps/api/src/features/start-request/start-request.route.ts`, `start-model-request/start-model-request.route.ts` and
-`start-hermes-request/start-hermes-request.route.ts` (use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`).
+`POST /api/requests` and `POST /api/requests/model` are the routes in
+`apps/api/src/features/start-request/start-request.route.ts` and `start-model-request/start-model-request.route.ts`
+(use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`).
 Since the cutover (S22b) there is no `requestCreation` switch and no legacy route: these are the routes in the table of
 `composition-root.ts`, and without `agentsDatabasePath` (no `agents.db`) they answer 503. See "Cutover (S22b)" below.
 
@@ -71,7 +71,7 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
 - `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
   list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
   owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
-- `POST /api/requests/hermes` answers 404 before reading the body (the Hermes does not exist any more; S27 deletes the route).
+- The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
@@ -122,7 +122,7 @@ State after the cutover:
 - `POST /api/requests`, `/model`, `/edit`, `/voice` and `POST /api/ai/config/edit-request` create a run (or a conversation turn)
   in `agents.db` and nothing else. There is no switch: `CreateApiRuntimeOptions.requestCreation` and the legacy route factories
   (`startRequestRoute(requestOperations)` and its siblings) are gone, and `RequestOperations` no longer has `start`,
-  `startEdit`, `startHermes`, `startModel` or `startVoice`. `POST /api/requests/hermes` answers 404 (S20 behaviour, deleted by S27).
+  `startEdit`, `startModel` or `startVoice`.
   Without `AGENTS_DATABASE_PATH` the creation routes answer 503 (the container always has it).
 - No code path creates `tasks` rows with `actor = 'agent'` (request, step, `build_request`, chat, deploy, cron) or rows of
   the `jobs` table in `app.db` any more: chat turns, edits, voice, food generation, saved content, transcription, deploy
@@ -162,7 +162,8 @@ copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive
 
 ### What is still legacy (kept on purpose, with the slice that deletes it)
 
-- S27 (Hermes): the 404 route `POST /api/requests/hermes` and its OpenAPI entry, `HermesTurnWorker`, the Hermes client.
+- S27 (Hermes) is done: see "Hermes removal (S27)" below. What it left on purpose: the `hermes` flag/route values of
+  `packages/contracts` (S33).
 - S28 (done): the legacy LLM pipelines, `JobsService`, the `app.db` job queue code (`SqliteJobStore`, `job-context`), the dual-read
   fallback and `RequestStore`. The `jobs` table itself stays until S33.
 - S33: the app.db migration that deletes the legacy agent rows, the `RequestKind`/`RequestStatus` shrink in `packages/contracts`.
@@ -229,7 +230,7 @@ duplicates (`test/agent-runs/format-transcription.test.ts`).
 ## The `agent-file-edit` run
 
 Kind `agent-file-edit` (`apps/worker/src/agents/agent-file-edit/`, payload `{path, request}`) is the owner asking, from the app,
-for a change to a skill or agent file under `AGENT_FILES_DIR` (ADR 0005, decision 6). It replaces the Hermes-only flow of
+for a change to a skill or agent file under `AGENT_FILES_DIR` (ADR 0005, decision 6). It replaces the old flow (an external agent editing the folder) of
 `POST /api/ai/config/edit-request`, which enqueues it (S21, see "Standalone request runs" below). The worker runs the general model
 with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_agent_file`): the prompt tells it to read the
 file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
@@ -238,7 +239,7 @@ compromise the flow of the requests.
 - The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
   already declared in `turbo.json`, `.env.example` and the 1Password `api-runtime` scope, which the worker shares). Without
   the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
-- Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files the folder tracks can be read or
+- Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files (`hermes/` is the historical name of the folder inside `AGENT_FILES_DIR`, kept because artifacts store those paths) the folder tracks can be read or
   written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
   only the run's `path`, never creates a file and refuses a text that loses the `---` header.
 - Every write keeps the previous text in `.backups/<path>/` first (retention 50, same as the API). The API also scans the
@@ -274,8 +275,8 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   ends `failed` with `invalid_input` / `conflict`. A `skill_artifact` / `agent_artifact` whose artifact is not the caller's, has
   another type, is `missing` or points to a file that left the folder is enqueued as an `entity-edit`, which ends `failed` with
   `invalid_input` (the same outcome as before). For a task target the run carries the task's project, so the request shows it.
-- Behaviour changes to tell the clients: `POST /api/ai/config/edit-request` no longer answers 404 when `AI_AUTOMATION` is off (the
-  Hermes is gone; web maps that 404 to `HermesOffError`, which now only means "file not found"). The `model` of an
+- Behaviour changes to tell the clients: `POST /api/ai/config/edit-request` no longer answers 404 when the old `AI_AUTOMATION`
+  was off (the variable is gone; web maps a 404 to `HermesOffError`, which now only means "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
 - PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
@@ -405,3 +406,35 @@ the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
    counts of what each produced.
 
 Not done: voice input in the composer (the assistant takes text only).
+
+## Hermes removal (S27)
+
+The external Hermes agent is gone from the repository: the API client, the turn worker, `POST /api/requests/hermes`
+(now the generic 404), the `HERMES_*` and `AI_AUTOMATION` variables, `infra/docker-compose.hermes.yml`, `ops/hermes/**`,
+`ops/production/hermes*`, `ops/production/sync-hermes-skills.sh`, `ops/local/hermes-api-tunnel.service`, `scripts/hermes/**`,
+the `hermes:*` root scripts, the `hermes-runtime` 1Password scope and the Hermes runbooks. The skills it carried
+(`ops/hermes/skills/**`, `ops/hermes/cron/**`, the per-request MCP plugin) are in the git history before this change.
+
+What changes on a machine, once:
+
+1. **1Password Environment / `.env.local`**: delete `AI_AUTOMATION`, `HERMES_URL`, `HERMES_API_KEY`, `HERMES_TARGET`, `HERMES_MCP_URL`.
+   The API ignores them if they stay (nothing reads them), but `pnpm secrets:check` no longer lists them.
+2. **Development computer**: `docker rm -f braid-hermes` (and `docker volume rm` of its data if it is not wanted),
+   `systemctl --user disable --now hermes-api-tunnel.service` and remove `~/.config/systemd/user/hermes-api-tunnel.service`
+   if `hermes:producao:setup` ever installed it, and `sudo ufw delete` the rule `Hermes -> MCP das worktrees`
+   (`sudo ufw status numbered`).
+3. **Production VPS** (NOT done by the deploy; it destroys the Hermes memory and automations, so it is a deliberate step):
+   `sudo systemctl disable --now hermes-update.timer`; `kubectl -n braid delete deployment/hermes service/hermes`
+   (and `secret/hermes-env`, `pvc/hermes-data` only when the data is not wanted any more: irreversible);
+   remove `/opt/braid/bin/hermes-update.sh`, `/etc/systemd/system/hermes-update.{service,timer}`, `/opt/braid/k8s/hermes.yaml` and
+   the user units `hermes-api-forward.service` / `hermes-dashboard-forward.service`.
+4. **NetworkPolicy of the MCP**: it is now `mcp-from-api-only` (only the API pod reaches the MCP). `deploy-release.sh` runs
+   `kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found` right after `kubectl apply`, so the old object
+   (which also admitted the `hermes` pod) does not stay in the cluster. The rename is on purpose: keeping the old name would
+   have left a policy named after a pod that no longer exists.
+5. `ops/production/deploy-release.sh` no longer copies skills to the Hermes volume (the `sync-hermes-skills.sh` step is gone).
+
+Things that keep the word on purpose (a rename would break stored data or a contract): the `hermes/` folder inside
+`AGENT_FILES_DIR` (artifact `data.path` values start with `hermes/`), `route: "hermes"` / `hermes: true` of the legacy rows and the
+contracts until S33, and the SSH alias default `hermes-server` of `scripts/pipeline/vps-bootstrap.sh` (the name of the VPS in
+the owner's `~/.ssh/config`).

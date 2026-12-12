@@ -4,7 +4,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 
 /**
- * A noite de sono que o Hermes lê do relógio, pelo HTTP e com o SQLite de verdade: a primeira gravação cria o artefato
+ * A noite de sono que o agente lê do relógio, pelo HTTP e com o SQLite de verdade: a primeira gravação cria o artefato
  * e a tarefa "Dormir" ligados, e gravar de novo a mesma data atualiza os mesmos, sem duplicar.
  */
 
@@ -57,7 +57,6 @@ beforeAll(async () => {
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",

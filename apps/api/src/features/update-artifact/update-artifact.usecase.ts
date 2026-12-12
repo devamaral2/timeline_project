@@ -26,9 +26,9 @@ export class UpdateArtifactUseCase {
     const existing = await this.artifactRepository.findById(input.artifactId);
     if (!existing) throw new ArtifactNotFoundError(`Artifact not found: ${input.artifactId}`);
     if (existing.userId !== actor.userId) throw new ArtifactOwnershipError();
-    // O texto vive no arquivo; o artefato so o referencia. Mudar o arquivo e pedir ao Hermes (ADR 0005).
+    // O texto vive no arquivo; o artefato so o referencia. Mudar o arquivo e pedir ao agente (ADR 0005).
     if (isAgentFileArtifactType(existing.type)) {
-      throw new ArtifactValidationError("Skill and agent artifacts follow the files; ask Hermes to change the file");
+      throw new ArtifactValidationError("Skill and agent artifacts follow the files; ask the agent to change the file");
     }
     if (isRouterArtifactType(existing.type)) {
       throw new ArtifactValidationError("Router artifacts follow the JEV config and cannot be edited");

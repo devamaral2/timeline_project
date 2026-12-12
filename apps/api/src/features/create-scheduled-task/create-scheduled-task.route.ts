@@ -16,6 +16,6 @@ export const createScheduledTaskOperation = {
 export function createScheduledTaskRoute(create: Pick<CreateScheduledTaskUseCase, "execute">): ApiRoute {
   return {
     ...createScheduledTaskOperation,
-    handler: async ({ body, actor }) => create.execute(body, actor),
+    handler: ({ body, actor }) => create.execute(body, actor),
   };
 }

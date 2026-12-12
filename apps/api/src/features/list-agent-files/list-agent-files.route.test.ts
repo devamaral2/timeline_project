@@ -21,7 +21,7 @@ async function setup() {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("GET /api/ai/config (arquivos do Hermes)", () => {
+describe("GET /api/ai/config (arquivos do agente)", () => {
   test("o dono lista as skills e os agentes sem o texto", async () => {
     vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     const { app, entries } = await setup();

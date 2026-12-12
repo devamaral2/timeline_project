@@ -63,7 +63,6 @@ import {
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
-  startHermesRequestBody,
   startModelRequestBody,
   startRequestBody,
   startVoiceRequestBody,
@@ -134,7 +133,6 @@ export const documentedSchemas = {
   Request: requestSchema,
   StartRequestInput: startRequestBody,
   StartEditRequestInput: startEditRequestBody,
-  StartHermesRequestInput: startHermesRequestBody,
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   ClaudeCommands: claudeCommandsSchema,
@@ -178,7 +176,7 @@ export const documentedTags = [
     name: "Relato de deploy",
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
-  { name: "Configuração do agente", description: "Skills e agentes do Hermes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só o dono acessa." },
   { name: "Execuções de agente", description: "Abrir, acompanhar em tempo real (SSE com replay por cursor), detalhar e cancelar execuções do runtime de agentes (`agent_runs`)." },
 ] as const;
 
@@ -294,7 +292,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o resumo do WhatsApp na Leitura diária do dia",
     description:
-      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "WhatsAppSummaryInput",
     success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
     errors: { 400: invalid },
@@ -303,7 +301,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda a noite de sono lida do relógio",
     description:
-      "Recebe a noite que o Hermes leu do relógio: `date` (o dia em que a pessoa acordou, `AAAA-MM-DD`), `trackedSleepTime` (minutos), `score` (0 a 100) e, se vieram, os horários `bedtime` e `wakeTime` (`HH:MM` locais), os minutos de cada estágio, a frequência cardíaca de repouso e os despertares. Na primeira vez cria o artefato de Sono \"Noite de DD/MM\" e a tarefa de referência \"Dormir\" (de pessoa, tipo sono, sem status), que o cria, no projeto padrão; a tarefa vai de `bedtime` a `wakeTime` em `America/Sao_Paulo`, começando no dia anterior quando a pessoa deitou antes da meia-noite. Sem os dois horários, a tarefa termina em `wakeTime` (ou às 07:00 de `date`) e começa a duração do sono antes. Salvar de novo a mesma data substitui os dados da noite no mesmo artefato e reposiciona a mesma tarefa, sem criar outros, e mantém o nome que a pessoa deu ao artefato. Valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+      "Recebe a noite que o agente leu do relógio: `date` (o dia em que a pessoa acordou, `AAAA-MM-DD`), `trackedSleepTime` (minutos), `score` (0 a 100) e, se vieram, os horários `bedtime` e `wakeTime` (`HH:MM` locais), os minutos de cada estágio, a frequência cardíaca de repouso e os despertares. Na primeira vez cria o artefato de Sono \"Noite de DD/MM\" e a tarefa de referência \"Dormir\" (de pessoa, tipo sono, sem status), que o cria, no projeto padrão; a tarefa vai de `bedtime` a `wakeTime` em `America/Sao_Paulo`, começando no dia anterior quando a pessoa deitou antes da meia-noite. Sem os dois horários, a tarefa termina em `wakeTime` (ou às 07:00 de `date`) e começa a duração do sono antes. Salvar de novo a mesma data substitui os dados da noite no mesmo artefato e reposiciona a mesma tarefa, sem criar outros, e mantém o nome que a pessoa deu ao artefato. Valores inválidos são recusados com 400. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "SleepNightInput",
     success: { status: 200, description: "A noite está guardada; a resposta diz os ids e o que nasceu agora.", schema: "SleepNightResult" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
@@ -313,7 +311,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o treino lido do relógio",
     description:
-      "Recebe uma sessão que o Hermes leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato ou à tarefa. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP.",
+      "Recebe uma sessão que o agente leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato ou à tarefa. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o agente, pelo MCP.",
     body: "WorkoutSessionInput",
     success: { status: 200, description: "O treino está guardado; a resposta diz os ids e o que nasceu agora.", schema: "WorkoutSessionResult" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
@@ -601,13 +599,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
     errors: { 400: invalid, 503: agentRuntimeOff },
   },
-  "POST /api/requests/hermes": {
-    tag: "Pedidos ao agente",
-    summary: "Manda uma mensagem ao Hermes",
-    description: "O Hermes não existe mais (#352): a rota fica só para os clientes antigos descobrirem isso, e responde 404 sempre, antes de ler o corpo. Use `POST /api/requests`.",
-    success: { status: 202, description: "Nunca: o Hermes não existe mais.", schema: "Request" },
-    errors: { 404: "O Hermes não existe neste servidor." },
-  },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
     summary: "Lista os provedores e modelos do modo modelo",
@@ -750,7 +741,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Configuração do agente",
     summary: "Lista as skills e os agentes",
     description: ownerOnly,
-    success: { status: 200, description: "Os arquivos da pasta do Hermes, sem o texto.", schema: "AgentFileList" },
+    success: { status: 200, description: "Os arquivos da pasta de skills e agentes, sem o texto.", schema: "AgentFileList" },
   },
   "GET /api/ai/config/file": {
     tag: "Configuração do agente",
