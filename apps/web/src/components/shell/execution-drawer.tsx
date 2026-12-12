@@ -39,7 +39,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: ExecutionRun; in
       aria-hidden={hidden || undefined}
       inert={hidden || undefined}
     >
-      <Link href={`/${userId}/${card.target === "conversation" ? "conversas" : "tarefas"}/${card.id}`} className={styles.link}>
+      <Link href={`/${userId}/conversas/${card.id}`} className={styles.link}>
         {lead ? (
           <span className={styles.up} aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>

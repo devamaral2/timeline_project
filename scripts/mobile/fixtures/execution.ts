@@ -1,8 +1,9 @@
 /**
  * Fixtures da gaveta de execução (ticket 67): as respostas de `GET /api/tasks/tracked` com tarefas de agente em
  * andamento e, desde o S31c (spec 346), as de `GET /api/requests` com as conversas, validadas pelos schemas do contrato, e
- * as saídas das funções do web que decidem o que a gaveta mostra (`executionRunsOf(cards, requests)`, `shownRowCount`,
- * `drawerGrows`).
+ * as saídas das funções do web que decidem o que a gaveta mostra (`executionRunsOf(requests)`, `shownRowCount`,
+ * `drawerGrows`). Desde o S29a o web só lê a lista de pedidos: as listas de cartões abaixo (`execution-list-*`) seguem
+ * geradas porque o Android ainda as lê (S31b as tira), mas já não entram nas regras da gaveta calculadas pelo web.
  */
 import { requestSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { drawerGrows, executionRunsOf, shownRowCount, EXECUTION_PEEK, type ExecutionDrawerMode } from "../../../apps/web/src/lib/tasks/execution-runs";
@@ -142,21 +143,11 @@ export function executionFixtures(): Record<string, unknown> {
     /** As regras da gaveta, calculadas pelas funções do web sobre as listas acima. */
     "execution-rules": {
       peek: EXECUTION_PEEK,
-      cases: {
-        mixed: { input: "execution-list-mixed", runs: executionRunsOf(mixed).map((item) => item.id) },
-        finished: { input: "execution-list-finished", runs: executionRunsOf(afterFinish).map((item) => item.id) },
-        single: { input: "execution-list-single", runs: executionRunsOf(single).map((item) => item.id) },
-        empty: { input: "execution-list-empty", runs: executionRunsOf([]).map((item) => item.id) },
-        saved: { input: "execution-list-saved", runs: executionRunsOf(saved).map((item) => item.id) },
-        chat: { input: "execution-list-chat", runs: executionRunsOf(chats).map((item) => item.id) },
-        deploy: { input: "execution-list-deploy", runs: executionRunsOf(deploys).map((item) => item.id) },
-      },
-      /** As duas fontes juntas (S22d): a conversa vem do pedido e abre a conversa; o cartão `chat` não conta; um id nas duas vira uma linha. */
+      /** Só a lista de pedidos (S29a): a conversa em andamento vem do pedido e abre a conversa; o resto fica de fora. */
       conversations: {
-        cards: "execution-list-with-conversations",
         requests: "execution-requests-mixed",
-        runs: executionRunsOf(trackedWithConversations, requests).map((item) => ({ id: item.id, name: item.name, target: item.target })),
-        withoutRequests: executionRunsOf(trackedWithConversations, []).map((item) => ({ id: item.id, name: item.name, target: item.target })),
+        runs: executionRunsOf(requests).map((item) => ({ id: item.id, name: item.name })),
+        empty: executionRunsOf([]).map((item) => item.id),
       },
       shown: [0, 1, 2, 3, 4, 5, 9].flatMap((total) => MODES.map((mode) => ({ mode, total, shown: shownRowCount(mode, total) }))),
       grows: MODES.flatMap((from) => MODES.map((to) => ({ from, to, grows: drawerGrows(from, to) }))),
