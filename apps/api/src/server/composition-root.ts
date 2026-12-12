@@ -40,7 +40,6 @@ import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/dele
 import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
 import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
-import { hermesMayNotSchedule } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -121,7 +120,6 @@ import { SetTaskSituationUseCase } from "../features/set-task-situation/set-task
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
-import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
@@ -362,7 +360,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const reportLocalChat = new ReportLocalChatUseCase(agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
-    // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
+    // A conversa age sobre si mesma pelos casos de uso das ferramentas do agente: a rota por passos nao depende de nenhum servico externo.
     const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
     const requestOperations = createRequestOperations({
@@ -415,7 +413,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const dualSetConversationSkipReview = new DualReadSetConversationSkipReview(setConversationSkipReview, requestTargets, conversationRuntime, dualReadRequests);
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
-    // `/api/requests/edit|hermes|model|voice` vem antes de `:requestId/cancel`.
+    // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
@@ -463,12 +461,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listRequestsRoute(dualReadRequests),
       startRequestRoute(chatRequests),
       startEditRequestRoute(standaloneRequests),
-      startHermesRequestRoute(),
       startModelRequestRoute(chatRequests),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       listScheduledTasksRoute(listScheduledTasks),
-      createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
+      createScheduledTaskRoute(createScheduledTask),
       getScheduledTaskRoute(getScheduledTask),
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),

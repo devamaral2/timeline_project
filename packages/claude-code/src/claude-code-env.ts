@@ -72,7 +72,7 @@ const SESSION_PREFIX = "CLAUDE";
 const KEPT = new Set(["CLAUDE_CONFIG_DIR"]);
 /** Os segredos e a configuracao da propria API: o Claude Code roda comandos, e nada disso e dele. */
 const SECRET = /(^|_)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|SENHA|CREDENTIALS?)(_|$)/i;
-const API_PREFIXES = ["API_", "AUTH_", "MCP_", "HERMES_", "OPENROUTER_", "OPENAI_", "JEV_", "AI_", "AGENT_", "BRAID_", "DATABASE_"];
+const API_PREFIXES = ["API_", "AUTH_", "MCP_", "OPENROUTER_", "OPENAI_", "JEV_", "AI_", "AGENT_", "BRAID_", "DATABASE_"];
 /** O carregador do `tsx` e o modo da API nao sao do processo filho. */
 const NODE_KEYS = new Set(["NODE_ENV", "NODE_OPTIONS"]);
 

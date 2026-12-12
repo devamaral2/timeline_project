@@ -7,7 +7,7 @@ const ANCHOR_MARK = /^\s*\{#t-\d+\}/m;
 
 /**
  * O vídeo que um artefato novo só guarda, ou `null` quando ele é outra coisa. Guardar um vídeo do YouTube, venha de
- * onde vier (Hermes pelo MCP, o agente do chat, a API), vira o pedido de transcrição: é o único caminho que monta o
+ * onde vier (o agente pelo MCP, o agente do chat, a API), vira o pedido de transcrição: é o único caminho que monta o
  * documento das fichas por código, com o player e os trechos (`docs/summary-cards.md`).
  *
  * - `youtube_transcript` com o link de um vídeo e sem trecho marcado (`{#t-…}`): a transcrição que um modelo escreveria;

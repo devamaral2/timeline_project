@@ -317,7 +317,7 @@ describe("who and when", () => {
     const { useCase, batchWriter } = setup([skill, agent], [task("e1")]);
 
     await expect(useCase.execute({ artifactId: "skill", expectedRevision: 1, name: "Outro" }, actor)).rejects.toThrow(
-      "Skill and agent artifacts follow the files; ask Hermes to change the file",
+      "Skill and agent artifacts follow the files; ask the agent to change the file",
     );
     await expect(useCase.execute({ artifactId: "agent", expectedRevision: 7, taskIds: ["e1"] }, actor)).rejects.toThrow(
       ArtifactValidationError,

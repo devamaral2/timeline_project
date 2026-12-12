@@ -256,7 +256,6 @@ describe("sem o runtime", () => {
     const bare = await createApiTestApp({
       API_DATABASE_PATH: appDb.path,
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AI_AUTOMATION: "off",
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: seam.dir,
       AI_JOBS_POLL_MS: "60000",

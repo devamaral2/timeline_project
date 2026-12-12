@@ -1,6 +1,5 @@
 /**
- * Os nomes em portugues das ferramentas do MCP da agenda (`mcp__braid__*`) no chat. Copia de `MCP_LABELS` em
- * `apps/api/src/infrastructure/hermes/hermes-tool-labels.ts`, que fica la ate o Hermes sair (S28): um pacote nao importa um app.
+ * Os nomes em portugues das ferramentas do MCP da agenda (`mcp__braid__*`) no chat.
  */
 const AGENDA_LABELS: Record<string, string> = {
   create_task: "Criou uma tarefa",

@@ -1,6 +1,6 @@
 /**
- * Os prefixos que o texto de um turno pode trazer. O cliente (web e Android) resolve os comandos de modo (`/hermes`,
- * `/modelo`, `/claude`...) antes de enviar e escolhe a rota do turno (`steps` ou `model`); o servidor so entende:
+ * Os prefixos que o texto de um turno pode trazer. O cliente (web e Android) resolve os comandos de modo
+ * (`/modelo`, `/claude`...) antes de enviar e escolhe a rota do turno (`steps` ou `model`); o servidor so entende:
  *
  *  - `fallback: <pedido>`: o usuario escolheu o agente geral, sem a roteadora (ADR 0018);
  *  - `/app <pedido>` (ou `/assistente`): o comando de voltar ao assistente da agenda que o cliente nao tirou do texto.

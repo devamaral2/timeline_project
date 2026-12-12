@@ -82,7 +82,6 @@ describe("composition root", () => {
       for (const key of [
         "POST /api/requests",
         "POST /api/requests/edit",
-        "POST /api/requests/hermes",
         "POST /api/requests/model",
         "GET /api/requests/model/options",
         "POST /api/requests/voice",

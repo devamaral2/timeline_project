@@ -39,11 +39,11 @@ function sleepWindowOf(input: SleepNightInput): { startedAt: Date; estimatedFini
 }
 
 /**
- * Guarda no Braid a noite que o Hermes leu do relógio. A chave da noite é (dono, `date`) entre os artefatos de Sono:
+ * Guarda no Braid a noite que o agente leu do relógio. A chave da noite é (dono, `date`) entre os artefatos de Sono:
  * na primeira vez nascem o artefato "Noite de DD/MM" e a tarefa de referência "Dormir", que o cria, numa transação só;
  * salvar de novo a mesma data troca os dados da noite no mesmo artefato e reposiciona a mesma tarefa.
  *
- * Quem chama é o Hermes, pelo MCP, por iniciativa dele. Duas gravações ao mesmo tempo esperam uma pela outra: sem isso,
+ * Quem chama é o agente, pelo MCP, por iniciativa dele. Duas gravações ao mesmo tempo esperam uma pela outra: sem isso,
  * cada uma acharia que a noite ainda não existe.
  */
 export class SaveSleepNightUseCase {

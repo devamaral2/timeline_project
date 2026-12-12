@@ -85,7 +85,6 @@ beforeAll(async () => {
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-    AI_AUTOMATION: "off",
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     // O worker não deve reclamar os jobs criados durante a linha de base.
