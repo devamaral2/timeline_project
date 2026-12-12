@@ -179,6 +179,23 @@ describe("cancelamento", () => {
     expect(await store.jobs.requestCancel(run.id, "u1")).toBe("finished");
   });
 
+  it("uma falha com nova tentativa depois do pedido de cancelamento termina cancelada e nao trava a conversa", async () => {
+    const first = await enqueue({ concurrencyKey: "conversa-1" });
+    const next = await enqueue({ concurrencyKey: "conversa-1" });
+    const [job] = await store.jobs.claim(["agent"], 1);
+    const fence = { jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 };
+    expect(await store.jobs.requestCancel(first.run.id, "u1")).toBe("requested");
+
+    // O handler falha antes da proxima consulta do cancelamento ver o pedido.
+    await store.jobs.complete(fence, { status: "failed", error: "boom", retryable: true });
+
+    expect((await store.runs.get(first.run.id))?.status).toBe("cancelled");
+    expect((await store.jobs.get(fence.jobId))?.status).toBe("cancelled");
+    advance(10_000);
+    const claimed = await store.jobs.claim(["agent"], 5);
+    expect(claimed.map((claim) => claim.runId)).toEqual([next.run.id]);
+  });
+
   it("um job cancelado cujo worker sumiu termina cancelado, sem voltar para a fila", async () => {
     const { run } = await enqueue();
     await store.jobs.claim(["agent"], 1);

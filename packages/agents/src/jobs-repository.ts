@@ -171,9 +171,12 @@ export class JobsRepository {
       );
       if (!current) throw new LeaseLostError(fence.jobId);
 
-      const retry = outcome.status === "failed" && outcome.retryable && current.attempts < current.maxAttempts;
-      const jobStatus = retry ? "queued" : outcome.status;
-      const error = outcome.status === "failed" ? outcome.error : null;
+      // Pedido de cancelamento vence a nova tentativa: o job que falha por motivo passageiro depois do pedido termina
+      // cancelado, em vez de voltar para a fila (onde ninguem o cancelaria e a chave de concorrencia ficaria presa).
+      const cancelledByRequest = current.cancelRequested && outcome.status === "failed" && outcome.retryable;
+      const retry = !cancelledByRequest && outcome.status === "failed" && outcome.retryable && current.attempts < current.maxAttempts;
+      const jobStatus = cancelledByRequest ? "cancelled" : retry ? "queued" : outcome.status;
+      const error = cancelledByRequest ? null : outcome.status === "failed" ? outcome.error : null;
       const finished = jobStatus === "queued" ? null : at;
       await tx.execute(
         sql`UPDATE agent_jobs SET status = ${jobStatus}, error = ${error}, lease_until = NULL,
