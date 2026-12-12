@@ -19,7 +19,8 @@ const OTHER_PROJECT = "PB00000000000000000000001";
 const PERSONAL: ProjectDto = { id: PROJECT, name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };
 
 beforeAll(async () => {
-  seam = await startApiWorkerSeam();
+  // Lease folgado: a API e o worker dividem a thread do teste e, com a maquina carregada, o lease curto padrao vence no meio do turno.
+  seam = await startApiWorkerSeam({ leaseMs: 6000 });
   seam.appDb.database.handle.exec(`
     INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
       ('${OTHER_PROJECT}', 'query-other', 'diario', 1, 'wave'),
@@ -99,6 +100,8 @@ test("cancelar o turno de consulta em andamento fecha o passo e a execucao como 
   const done = await seam.finished(user, run.id);
 
   expect(done.status).toBe("cancelled");
+  // A API so pede o cancelamento; o worker o ve na consulta dele e e ele quem fecha o passo, um instante depois.
+  await until(async () => (await store.log.read(run.id)).some((entry) => entry.type === "step.finished"), 15_000, "o passo de consulta fechar");
   const finished = (await store.log.read(run.id)).find((entry) => entry.type === "step.finished");
   expect(finished?.payload).toMatchObject({ id: "query", status: "cancelled" });
 });
