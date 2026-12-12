@@ -91,7 +91,7 @@ test("the tasks screen has no agent row: a food generation request and a finishe
   for (const href of hrefs) expect(href).toMatch(new RegExp(`^/${owner.id}/(tarefas/${taskId}|conversas/[0-9A-Z]+)$`));
   expect(hrefs).toContain(`/${owner.id}/conversas/${conversationId}`);
   expect(hrefs.some((href) => href?.includes(foodRun.id))).toBe(false);
-  // A lista de tarefas acompanhadas e lida so com as de pessoa.
+  // A lista de tarefas acompanhadas nao filtra por executor: o app.db so tem tarefa de pessoa.
   expect(trackedQueries.length).toBeGreaterThan(0);
-  for (const query of trackedQueries) expect(new URLSearchParams(query).get("actor")).toBe("human");
+  for (const query of trackedQueries) expect(new URLSearchParams(query).has("actor")).toBe(false);
 });
