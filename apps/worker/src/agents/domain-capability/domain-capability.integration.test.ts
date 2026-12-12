@@ -5,8 +5,11 @@ import {
   SqliteArtifactRepository,
   SqliteEntityBatchWriter,
   SqliteProjectQuery,
+  SqliteRecurrenceRepository,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
+  SqliteTranscriptionRequestPlanner,
+  SqliteWorkoutCatalog,
   insertProject,
 } from "@repo/domain/persistence";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -22,11 +25,17 @@ let workspace: AgentWorkspace;
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  const artifacts = new SqliteArtifactRepository(ctx.db);
+  const taskCards = new SqliteTaskCardQuery(ctx.db);
+  const recurrences = new SqliteRecurrenceRepository(ctx.db);
   workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(ctx.db),
-    artifacts: new SqliteArtifactRepository(ctx.db),
-    taskCards: new SqliteTaskCardQuery(ctx.db),
+    artifacts,
+    taskCards,
     projects: new SqliteProjectQuery(ctx.db),
+    recurrences,
+    workouts: new SqliteWorkoutCatalog(ctx.db),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ db: ctx.db, taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(ctx.db),
   });
 }, 60_000);
@@ -300,5 +309,27 @@ describe("as ferramentas de edicao e o lote da capability de dominio", () => {
     await expect(tool.execute("call-4", { tasks: [{ name: "A", startedAt: "ontem" }] }, signal)).rejects.toThrow(/startedAt/);
     await expect(tool.execute("call-5", {}, signal)).rejects.toThrow(/nothing to change/);
     expect((await rows("tasks")).rowCount).toBe(0);
+  });
+
+  it("series e seriesEdits: a cadencia mal dita, o campo desconhecido e o projeto dito de dois jeitos sao recusados sem gravar", async () => {
+    const tool = toolOf(capabilityFor(), "apply_changes");
+
+    await expect(tool.execute("c1", { series: [{ name: "Corrida" }] }, signal)).rejects.toThrow(/frequency is required/);
+    await expect(tool.execute("c2", { series: [{ name: "Corrida", frequency: "weekly", weekdays: ["segunda"] }] }, signal)).rejects.toThrow(/weekdays/);
+    await expect(tool.execute("c3", { series: [{ name: "Corrida", frequency: "weekly", timeOfDay: "7h" }] }, signal)).rejects.toThrow(/HH:MM/);
+    await expect(tool.execute("c4", { series: [{ name: "Corrida", frequency: "daily", delete: true }] }, signal)).rejects.toThrow(/cannot delete anything/);
+    await expect(tool.execute("c5", { seriesEdits: [{ id: "x" }] }, signal)).rejects.toThrow(/nothing to change|at least one/);
+    await expect(
+      tool.execute("c6", { tasks: [{ name: "A", project: "Casa", projectId: "p1" }] }, signal),
+    ).rejects.toThrow(/project.*projectId/);
+    expect((await rows("tasks")).rowCount).toBe(0);
+    expect((await ctx.query("SELECT 1 FROM recurrences")).rowCount).toBe(0);
+  });
+
+  it("update_artifact recusa treino mal formado (codigo fora do catalogo, sem duracao) e workouts num artefato que nao e treino", async () => {
+    const tool = toolOf(capabilityFor(), "update_artifact");
+    await expect(tool.execute("c1", { id: "x", workouts: [{ workoutCode: "yoga", duration: 10 }] }, signal)).rejects.toThrow(/workoutCode/);
+    await expect(tool.execute("c2", { id: "x", workouts: [{ workoutCode: "running" }] }, signal)).rejects.toThrow(/duration is required/);
+    await expect(tool.execute("c3", { id: "x", workouts: "corrida" }, signal)).rejects.toThrow(/must be a list/);
   });
 });

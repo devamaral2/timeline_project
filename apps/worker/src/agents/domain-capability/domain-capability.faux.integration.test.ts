@@ -1,14 +1,17 @@
 import { runAgent } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
-import { AgentWorkspace } from "@repo/domain";
+import { AgentWorkspace, Artifact } from "@repo/domain";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import {
   SqliteArtifactRepository,
   SqliteEntityBatchWriter,
   SqliteProjectQuery,
+  SqliteRecurrenceRepository,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
+  SqliteTranscriptionRequestPlanner,
+  SqliteWorkoutCatalog,
 } from "@repo/domain/persistence";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDomainCapability } from "./domain-capability";
@@ -28,11 +31,17 @@ let clock: number;
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
+  const artifacts = new SqliteArtifactRepository(app.db);
+  const taskCards = new SqliteTaskCardQuery(app.db);
+  const recurrences = new SqliteRecurrenceRepository(app.db);
   workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(app.db),
-    artifacts: new SqliteArtifactRepository(app.db),
-    taskCards: new SqliteTaskCardQuery(app.db),
+    artifacts,
+    taskCards,
     projects: new SqliteProjectQuery(app.db),
+    recurrences,
+    workouts: new SqliteWorkoutCatalog(app.db),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ db: app.db, taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
 }, 60_000);
@@ -169,5 +178,95 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     expect(attempts).toBe(2);
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.entities.map((entity) => `${entity.operation}:${entity.kind}`)).toEqual(["create:task", "create:artifact"]);
+  });
+
+  /** O processo cai depois de gravar em `app.db` e antes de registrar; o worker que assume repete a chamada com o mesmo `toolCallId`. */
+  async function crashAfterWriteThenTakeOver(toolCall: { name: string; args: object }, userPrompt: string) {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    let attempts = 0;
+    const updates: RunUpdatesPort = {
+      recordTouched: async () => {
+        attempts += 1;
+        if (attempts === 1) await new Promise(() => undefined);
+      },
+    };
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates });
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall(toolCall.name, toolCall.args as never, { id: "call-1" })], { stopReason: "toolUse" })]);
+    const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: userPrompt, model, streamFn, capabilities: [domain] });
+    workerA.catch(() => undefined);
+    await waitFor(() => attempts === 1);
+    return {
+      run,
+      resume: async () => {
+        const { fence: fenceB } = await takeOver();
+        faux.setResponses([ai.fauxAssistantMessage("Pronto.")]);
+        return runAgent({ store, runId: run.id, fence: fenceB, prompt: userPrompt, model, streamFn, capabilities: [domain] });
+      },
+    };
+  }
+
+  it("o modelo cria uma serie e o worker que assume repete a chamada: uma serie e uma ocorrencia so", async () => {
+    const crashed = await crashAfterWriteThenTakeOver(
+      { name: "apply_changes", args: { series: [{ name: "Corrida", kind: "training", frequency: "weekly", weekdays: ["mon"], timeOfDay: "07:00" }] } },
+      "toda segunda corrida as 7",
+    );
+    expect((await app.query("SELECT 1 FROM recurrences")).rowCount).toBe(1);
+
+    const resumed = await crashed.resume();
+
+    expect(resumed).toMatchObject({ text: "Pronto.", resumed: true });
+    expect((await app.query("SELECT 1 FROM recurrences")).rowCount).toBe(1);
+    const occurrences = await app.query<{ idempotency_key: string; created_by_run_id: string }>(
+      "SELECT idempotency_key, created_by_run_id FROM tasks WHERE recurrence_id IS NOT NULL",
+    );
+    expect(occurrences.rows).toHaveLength(1);
+    expect(occurrences.rows[0]?.created_by_run_id).toBe(crashed.run.id);
+  });
+
+  it("o modelo cria um projeto novo com tarefa e o video do YouTube num lote so, e a repeticao nao duplica nada", async () => {
+    const crashed = await crashAfterWriteThenTakeOver(
+      {
+        name: "apply_changes",
+        args: {
+          tasks: [{ name: "Planejar a viagem", project: "Viagem ao Chile" }],
+          notes: [{ name: "Para ver depois", content: "https://youtu.be/dQw4w9WgXcQ" }],
+        },
+      },
+      "guarde o video e crie o projeto da viagem",
+    );
+    expect((await app.query("SELECT 1 FROM projects WHERE name = 'Viagem ao Chile'")).rowCount).toBe(1);
+
+    await crashed.resume();
+
+    expect((await app.query("SELECT 1 FROM projects WHERE name = 'Viagem ao Chile'")).rowCount).toBe(1);
+    expect((await app.query("SELECT 1 FROM tasks WHERE kind = 'save_content_with_transcription'")).rowCount).toBe(1);
+    expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'youtube_transcript'")).rowCount).toBe(1);
+    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(1);
+    expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'text'")).rowCount).toBe(0);
+  });
+
+  it("o modelo corrige o treino com a lista completa: o servidor da o nome e soma as calorias, e repetir nao muda nada", async () => {
+    const training = await new SqliteArtifactRepository(app.db).save(
+      Artifact.create({ userId: "u1", type: "training", data: { workouts: [], caloriesBurned: 0 } }),
+    );
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id });
+    const edit = { id: training.id, workouts: [{ workoutCode: "running", duration: 30, calories: 300, pace: 5, distance: 6 }, { workoutCode: "free", duration: 10, calories: 50 }] };
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit as never, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit as never, { id: "call-2" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Treino corrigido."),
+    ]);
+
+    await runAgent({ store, runId: run.id, fence, prompt: "corrija o treino", model, streamFn, capabilities: [domain] });
+
+    const stored = await new SqliteArtifactRepository(app.db).findById(training.id);
+    const data = stored?.data as { workouts: { workoutName: string }[]; caloriesBurned: number };
+    expect(data.caloriesBurned).toBe(350);
+    expect(data.workouts.map((workout) => workout.workoutName)).toEqual(["Corrida", "Livre"]);
+    // A segunda chamada (outro toolCallId, mesmos valores) nao mudou nada.
+    expect(stored?.revision).toBe(2);
   });
 });

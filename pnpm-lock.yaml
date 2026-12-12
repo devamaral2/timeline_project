@@ -400,6 +400,9 @@ importers:
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../sqlite
+      '@repo/timeline':
+        specifier: workspace:*
+        version: link:../timeline
       ulid:
         specifier: ^3.0.1
         version: 3.0.2

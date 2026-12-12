@@ -691,7 +691,8 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/requests/{requestId}": {
     tag: "Pedidos ao agente",
     summary: "Acompanha um pedido",
-    description: "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta.",
+    description:
+      "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta. O `agents.db` responde primeiro e o armazenamento antigo, para o id que ele não conhece. O id de uma conversa devolve a conversa inteira, com os turnos; o id de um turno (a execução) devolve a conversa dele, e o `id` da resposta é o da conversa.",
     success: { status: 200, description: "O pedido como está agora.", schema: "Request" },
     errors: { 404: "Pedido não encontrado." },
   },
@@ -699,7 +700,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Põe a conversa num projeto",
     description:
-      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda.",
+      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda. Vale para a conversa do `agents.db` (o id dela ou o de um turno) e para a do armazenamento antigo; a execução avulsa (voz, edição, alimento) não é conversa e responde 404.",
     body: "SetConversationProjectInput",
     success: { status: 200, description: "`moved: true` com o projeto que ficou, ou `moved: false` com os projetos que existem. `message` é a frase pronta.", schema: "ConversationProjectResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
@@ -708,7 +709,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Grava a escolha da conversa: Revisada, Guardada ou nenhuma",
     description:
-      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. A situação mudada em `PUT /api/tasks/{taskId}/situation` numa conversa muda a escolha do mesmo jeito.",
+      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. A situação mudada em `PUT /api/tasks/{taskId}/situation` numa conversa muda a escolha do mesmo jeito. Na conversa do `agents.db` (o id dela ou o de um turno) a escolha mora nos metadados da conversa.",
     body: "SetConversationSkipReviewInput",
     success: { status: 200, description: "A escolha que ficou (`skipReview`, `bookmarked`, `choice`), a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
@@ -716,7 +717,9 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/requests/{requestId}/cancel": {
     tag: "Pedidos ao agente",
     summary: "Cancela um pedido",
-    success: { status: 200, description: "O pedido, já cancelado ou no estado final em que estava.", schema: "Request" },
+    description:
+      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela.",
+    success: { status: 200, description: "O pedido, já cancelado, com o cancelamento pedido (`Cancelando`) ou no estado final em que estava.", schema: "Request" },
     errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
   },
 

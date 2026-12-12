@@ -33,6 +33,7 @@ export * from "./shared/classify-update-failure";
 export * from "./shared/tx";
 export * from "./shared/upsert-tag-ids";
 export * from "./tasks/agent-status-sql";
+export * from "./transcription/sqlite-transcription-request.planner";
 export * from "./tasks/agent-task-rows";
 export * from "./tasks/mappers/task-row.mapper";
 export * from "./tasks/queries/agenda-cursor";

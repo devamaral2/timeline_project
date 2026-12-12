@@ -1,10 +1,73 @@
+import { RunFailedError } from "@repo/agents";
+import { type Clock, decideRoute, forcedDecision, type RoutingDecision, type StructuredCompletion, toRunUpdate } from "@repo/routing";
+import { parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
+import { createJevCompletion } from "./jev/jev-completion";
+import { formatNow } from "./time";
+import { ensureChatTitle } from "./title/chat-title";
 
 /** Escolhe o nome do destino do turno. Pode gravar `routing.decision` e passos pelo `ctx`. */
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
 
+export interface ResolveDestinationDeps {
+  /** A chamada ao JEV: a porta `StructuredCompletion` da roteadora. */
+  complete: StructuredCompletion;
+  /** O relogio que mede a latencia da roteadora; padrao `Date.now`. */
+  clock?: Clock;
+}
+
 /**
- * A escolha padrao, sem roteadora: a rota `model` do payload vai ao destino `model` e a de passos ao `agent`. Dono: S09,
- * que a troca pela decisao da roteadora (`decideRoute`) e grava `routing.decision`.
+ * O modo modelo existe para este turno: ha uma escolha (a do usuario ou o padrao do ambiente) e o pi a resolve (modelo no
+ * catalogo e credencial). `claude_code` nao passa pelo pi: quem diz se esta de pe e o turno do provedor (S13).
  */
-export const defaultResolveDestination: ResolveDestination = (ctx) => (ctx.turn.route === "model" ? "model" : "agent");
+async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
+  const choice = ctx.model.choice;
+  if (!choice) return false;
+  if (choice.provider === "claude_code") return true;
+  try {
+    await ctx.model.resolve(choice);
+    return true;
+  } catch (error) {
+    if (ctx.signal.aborted) throw error;
+    if (error instanceof RunFailedError) return false;
+    throw error;
+  }
+}
+
+async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
+  if (parseFallbackCommand(ctx.turn.text) !== null) return forcedDecision("agent");
+
+  await ctx.setPhase("routing");
+  const asked = ctx.run.createdAt;
+  const decision = await decideRoute(
+    { message: promptOf(ctx.turn.text), screen: ctx.turn.context ?? null, askedAt: asked, nowLocal: formatNow(asked) },
+    { complete: deps.complete, clock: deps.clock, signal: ctx.signal },
+  );
+  // A configuracao entrega o turno ao modo modelo; sem ele neste ambiente o agente geral responde, como o despacho antigo fazia.
+  if (decision.destination === "config" && !(await modelModeAvailable(ctx))) {
+    return { ...decision, destination: "agent", confidence: 0, source: "fallback", reason: "model_unavailable" };
+  }
+  return decision;
+}
+
+/**
+ * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
+ * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
+ * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao. O titulo
+ * da conversa (`ensureChatTitle`) e gerado junto, para qualquer destino.
+ */
+export function createResolveDestination(deps: ResolveDestinationDeps): ResolveDestination {
+  const resolved = { complete: deps.complete, clock: deps.clock ?? Date.now };
+  async function route(ctx: TurnContext): Promise<string> {
+    if (ctx.turn.route === "model") return "model";
+    const decision = await decide(ctx, resolved);
+    await ctx.updates.write("routing.decision", toRunUpdate(decision).payload);
+    await ctx.setPhase(null);
+    return decision.destination;
+  }
+  // O titulo da conversa nasce junto com a escolha do destino, qualquer que seja ele (a rota de modelo tambem).
+  return async (ctx) => (await Promise.all([route(ctx), ensureChatTitle(ctx)]))[0];
+}
+
+/** O padrao de producao: a roteadora e o JEV de verdade (`JEV_API_KEY` lida do ambiente a cada turno; sem ela, agente geral). */
+export const defaultResolveDestination: ResolveDestination = createResolveDestination({ complete: createJevCompletion() });

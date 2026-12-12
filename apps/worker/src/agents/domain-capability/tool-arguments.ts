@@ -2,9 +2,18 @@ import {
   HUMAN_KINDS,
   HUMAN_STATUSES,
   PRIORITIES,
+  WEEKDAYS,
+  RECURRENCE_FREQUENCIES,
+  WORKOUT_CODES,
   type AgentArtifactEdit,
   type AgentArtifactFields,
   type AgentNewNote,
+  type AgentNewSeries,
+  type AgentSeriesEdit,
+  type AgentWorkoutInput,
+  type RecurrenceFrequency,
+  type Weekday,
+  type WorkoutCode,
   type AgentNewSubtask,
   type AgentNewTask,
   type AgentTaskEdit,
@@ -149,7 +158,7 @@ export function parseSleep(value: unknown, label: string): Partial<SleepData> | 
 
 const NEW_TASK_KEYS = [
   "name", "kind", "status", "priority", "longRunning", "startedAt", "estimatedFinishAt", "description", "location", "tags",
-  "projectId", "subtaskOf", "foods", "foodName", "sleep",
+  "projectId", "project", "subtaskOf", "foods", "foodName", "sleep",
 ] as const;
 
 export function parseNewTask(params: Params, label: string): AgentNewTask {
@@ -166,6 +175,7 @@ export function parseNewTask(params: Params, label: string): AgentNewTask {
     location: optionalText(params, "location", LOCATION_MAX),
     tags: optionalTags(params),
     projectId: optionalText(params, "projectId", ID_MAX),
+    project: optionalText(params, "project", NAME_MAX),
     subtaskOf: optionalInteger(params, "subtaskOf"),
     foods: optionalText(params, "foods", BODY_MAX),
     foodName: optionalText(params, "foodName", NAME_MAX),
@@ -173,7 +183,7 @@ export function parseNewTask(params: Params, label: string): AgentNewTask {
   };
 }
 
-const NOTE_KEYS = ["name", "content", "tags", "projectId", "taskIndex", "taskId"] as const;
+const NOTE_KEYS = ["name", "content", "tags", "projectId", "project", "taskIndex", "taskId"] as const;
 
 export function parseNote(params: Params, label: string): AgentNewNote {
   onlyKeys(params, NOTE_KEYS, label);
@@ -182,6 +192,7 @@ export function parseNote(params: Params, label: string): AgentNewNote {
     content: required(params, "content", BODY_MAX),
     tags: optionalTags(params),
     projectId: optionalText(params, "projectId", ID_MAX),
+    project: optionalText(params, "project", NAME_MAX),
     taskIndex: optionalInteger(params, "taskIndex"),
     taskId: optionalText(params, "taskId", ID_MAX),
   };
@@ -237,24 +248,26 @@ function parseSubtask(params: Params, label: string): AgentNewSubtask {
 }
 
 export function parseTaskEdit(params: Params, label: string): AgentTaskEdit {
-  onlyKeys(params, ["id", ...TASK_FIELD_KEYS, "subtasks"], label);
+  onlyKeys(params, ["id", ...TASK_FIELD_KEYS, "project", "subtasks"], label);
   const subtasks = objectList(params, "subtasks").map((item, index) => parseSubtask(item, `${label}.subtasks[${index}]`));
+  const project = optionalText(params, "project", NAME_MAX);
   const fields = parseTaskFields(params);
-  if (subtasks.length === 0) assertSomething(fields, label);
-  return { id: required(params, "id", ID_MAX), ...fields, ...(subtasks.length ? { subtasks } : {}) };
+  if (subtasks.length === 0 && project === undefined) assertSomething(fields, label);
+  return { id: required(params, "id", ID_MAX), ...fields, ...(project ? { project } : {}), ...(subtasks.length ? { subtasks } : {}) };
 }
 
-const ARTIFACT_FIELD_KEYS = ["name", "tags", "projectId", "content", "sleep"] as const;
+const ARTIFACT_FIELD_KEYS = ["name", "tags", "projectId", "content", "sleep", "workouts"] as const;
 
-export function parseArtifactFields(params: Params, label: string): AgentArtifactFields {
+export function parseArtifactFields(params: Params, label: string, allowEmpty = false): AgentArtifactFields {
   const fields: AgentArtifactFields = {
     name: optionalText(params, "name", NAME_MAX),
     tags: optionalTags(params),
     projectId: optionalText(params, "projectId", ID_MAX),
     content: optionalText(params, "content", BODY_MAX),
     sleep: parseSleep(params.sleep, `${label}.sleep`),
+    workouts: parseWorkouts(params.workouts, `${label}.workouts`),
   };
-  assertSomething(fields, label);
+  if (!allowEmpty) assertSomething(fields, label);
   return fields;
 }
 
@@ -264,6 +277,132 @@ export function parseArtifactUpdate(params: Params): AgentArtifactFields & { id:
 }
 
 export function parseArtifactEdit(params: Params, label: string): AgentArtifactEdit {
-  onlyKeys(params, ["id", ...ARTIFACT_FIELD_KEYS], label);
-  return { id: required(params, "id", ID_MAX), ...parseArtifactFields(params, label) };
+  onlyKeys(params, ["id", ...ARTIFACT_FIELD_KEYS, "project"], label);
+  const project = optionalText(params, "project", NAME_MAX);
+  return { id: required(params, "id", ID_MAX), ...(project ? { project } : {}), ...parseArtifactFields(params, label, project !== undefined) };
+}
+
+const WORKOUT_KEYS = ["workoutCode", "duration", "calories", "pace", "distance", "sets"] as const;
+const SET_KEYS = ["exercise", "repetitions", "weight"] as const;
+
+function finiteNumber(params: Params, key: string, label: string): number | undefined {
+  const value = params[key];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${label}.${key} must be a number`);
+  return value;
+}
+
+/** A lista COMPLETA de treinos que fica: `[]` limpa. Ausente (ou `null`) nao muda o treino. */
+export function parseWorkouts(value: unknown, label: string): AgentWorkoutInput[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value)) throw new Error(`"${label}" must be a list`);
+  return value.map((item, index): AgentWorkoutInput => {
+    const at = `${label}[${index}]`;
+    const params = asObject(item, at);
+    onlyKeys(params, WORKOUT_KEYS, at);
+    const duration = finiteNumber(params, "duration", at);
+    if (duration === undefined) throw new Error(`${at}.duration is required (minutes)`);
+    const sets = params.sets === undefined || params.sets === null ? undefined : objectList(params, "sets").map((set, at2) => {
+      const label2 = `${at}.sets[${at2}]`;
+      onlyKeys(set, SET_KEYS, label2);
+      return {
+        exercise: required(set, "exercise", NAME_MAX),
+        repetitions: finiteNumber(set, "repetitions", label2) ?? 0,
+        weight: finiteNumber(set, "weight", label2) ?? 0,
+      };
+    });
+    return {
+      workoutCode: optionalOneOf<WorkoutCode>(params, "workoutCode", WORKOUT_CODES) ?? failRequired(at, "workoutCode"),
+      duration,
+      calories: finiteNumber(params, "calories", at),
+      pace: finiteNumber(params, "pace", at),
+      distance: finiteNumber(params, "distance", at),
+      ...(sets ? { sets } : {}),
+    };
+  });
+}
+
+function failRequired(label: string, key: string): never {
+  throw new Error(`${label}.${key} is required`);
+}
+
+const SERIES_CADENCE_KEYS = ["frequency", "interval", "weekdays", "monthDay", "month", "timeOfDay", "durationMinutes", "startsOn", "endsOn"] as const;
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function optionalDay(params: Params, key: string): string | undefined {
+  const value = optionalText(params, key, 10);
+  if (value !== undefined && !DAY.test(value)) throw new Error(`The argument "${key}" must be a date, YYYY-MM-DD`);
+  return value;
+}
+
+function optionalIntegerIn(params: Params, key: string, min: number, max: number): number | undefined {
+  const value = optionalInteger(params, key);
+  if (value !== undefined && (value < min || value > max)) throw new Error(`The argument "${key}" must be between ${min} and ${max}`);
+  return value;
+}
+
+function parseWeekdays(params: Params): Weekday[] | undefined {
+  const value = params.weekdays;
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value) || value.some((day) => !WEEKDAYS.includes(day as Weekday))) {
+    throw new Error(`The argument "weekdays" must be a list of: ${WEEKDAYS.join(", ")}`);
+  }
+  return value as Weekday[];
+}
+
+/** O que dita a cadencia de uma serie; o que nao foi dito fica ausente e o servidor aplica o padrao. */
+function parseCadence(params: Params): Omit<AgentSeriesEdit, "id"> {
+  const timeOfDay = optionalText(params, "timeOfDay", 5);
+  if (timeOfDay !== undefined && !TIME_OF_DAY.test(timeOfDay)) throw new Error('The argument "timeOfDay" must be HH:MM');
+  return {
+    frequency: optionalOneOf<RecurrenceFrequency>(params, "frequency", RECURRENCE_FREQUENCIES),
+    interval: optionalIntegerIn(params, "interval", 1, 1000),
+    weekdays: parseWeekdays(params),
+    monthDay: optionalIntegerIn(params, "monthDay", 1, 31),
+    month: optionalIntegerIn(params, "month", 1, 12),
+    timeOfDay,
+    durationMinutes: optionalIntegerIn(params, "durationMinutes", 1, 60 * 24 * 366),
+    startsOn: optionalDay(params, "startsOn"),
+    endsOn: optionalDay(params, "endsOn"),
+  };
+}
+
+const NEW_SERIES_KEYS = ["name", "kind", "status", "priority", "description", "location", "tags", "projectId", "project", ...SERIES_CADENCE_KEYS] as const;
+
+export function parseNewSeries(params: Params, label: string): AgentNewSeries {
+  onlyKeys(params, NEW_SERIES_KEYS, label);
+  const { frequency, ...cadence } = parseCadence(params);
+  if (frequency === undefined) throw new Error(`${label}.frequency is required: ${RECURRENCE_FREQUENCIES.join(", ")}`);
+  return {
+    name: required(params, "name", NAME_MAX),
+    kind: optionalOneOf<HumanTaskKind>(params, "kind", HUMAN_KINDS),
+    status: optionalOneOf<HumanTaskStatus>(params, "status", HUMAN_STATUSES),
+    priority: optionalOneOf<TaskPriority>(params, "priority", PRIORITIES),
+    description: optionalText(params, "description", BODY_MAX),
+    location: optionalText(params, "location", LOCATION_MAX),
+    tags: optionalTags(params),
+    projectId: optionalText(params, "projectId", ID_MAX),
+    project: optionalText(params, "project", NAME_MAX),
+    frequency,
+    ...cadence,
+  };
+}
+
+const SERIES_EDIT_KEYS = ["id", "name", "description", "location", "priority", "tags", ...SERIES_CADENCE_KEYS] as const;
+
+export function parseSeriesEdit(params: Params, label: string): AgentSeriesEdit {
+  onlyKeys(params, SERIES_EDIT_KEYS, label);
+  const edit: AgentSeriesEdit = {
+    id: required(params, "id", ID_MAX),
+    name: optionalText(params, "name", NAME_MAX),
+    description: maybeEmptyText(params, "description", BODY_MAX),
+    location: maybeEmptyText(params, "location", LOCATION_MAX),
+    priority: optionalOneOf<TaskPriority>(params, "priority", PRIORITIES),
+    tags: optionalTags(params),
+    ...parseCadence(params),
+  };
+  const { id: _id, ...fields } = edit;
+  assertSomething(fields, label);
+  return edit;
 }

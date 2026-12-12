@@ -10,6 +10,22 @@ export type ConversationProjectResult =
   | { moved: false; projects: ProjectRef[]; message: string };
 
 /**
+ * O projeto que a pessoa disse entre os dela (o id ou o nome, sem ligar para caixa nem acento), ou o `moved: false` com os
+ * que existem. Quem acha o projeto confere tambem que ele e do usuario: o catalogo e dele.
+ */
+export function chooseProject(catalog: ProjectRef[], said: string): ProjectRef | Extract<ConversationProjectResult, { moved: false }> {
+  const project = catalog.find((candidate) => candidate.id === said.trim()) ?? findProjectByName(catalog, said);
+  if (project) return project;
+  return {
+    moved: false,
+    projects: catalog,
+    message: `Não encontrei o projeto "${said.trim()}". Os projetos que existem: ${catalog.map((candidate) => candidate.name).join(", ")}.`,
+  };
+}
+
+export const movedMessage = (project: ProjectRef): string => `A conversa está no projeto ${project.name}.`;
+
+/**
  * A conversa nasce no projeto `diario` e so passa a outro quando a pessoa pede no chat (ADR 0026). O agente entende
  * o pedido e chama isto com o que a pessoa disse; o servidor acha o projeto entre os dela. Um nome que nao existe nao
  * muda nada: a resposta lista os que existem.
@@ -26,18 +42,11 @@ export class SetConversationProjectUseCase {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     }
     const catalog = await this.projects.list(actor.userId);
-    const project = catalog.find((candidate) => candidate.id === input.project.trim())
-      ?? findProjectByName(catalog, input.project);
-    if (!project) {
-      return {
-        moved: false,
-        projects: catalog,
-        message: `Não encontrei o projeto "${input.project.trim()}". Os projetos que existem: ${catalog.map((candidate) => candidate.name).join(", ")}.`,
-      };
-    }
+    const project = chooseProject(catalog, input.project);
+    if ("moved" in project) return project;
     if (!(await this.requests.setProject(conversation.id, actor.userId, project))) {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     }
-    return { moved: true, project, message: `A conversa está no projeto ${project.name}.` };
+    return { moved: true, project, message: movedMessage(project) };
   }
 }
