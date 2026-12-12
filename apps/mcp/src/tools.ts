@@ -11,15 +11,7 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-// O filtro de tipo e o da agenda (`AGENDA_KINDS` da API). Depois da virada o trabalho do agente mora no `agents.db` e nao
-// cria mais tarefa: sobram `request` e `chat` so porque linhas antigas do `app.db` ainda tem esses tipos. Fora daqui, de
-// proposito: `cron_run` (a API recusa na agenda), `save_content*`, `deploy`, `cron` e os quatro pedidos por passos.
-const REQUEST_KINDS = ["request", "chat"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
-// Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
-const AGENT_STATUSES = [
-  "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
-] as const;
 const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
 /**
  * Os tipos de texto livre (`FREE_TEXT_ARTIFACT_TYPES` do contrato): o mesmo dado da nota, um texto em markdown.
@@ -476,7 +468,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       inputSchema: {
         from: instant.optional(),
         to: instant.optional(),
-        kind: z.enum([...HUMAN_KINDS, ...REQUEST_KINDS]).optional().describe("Only tasks of this kind."),
+        kind: z.enum(HUMAN_KINDS).optional().describe("Only tasks of this kind."),
         tag: z.string().optional(),
         projectId: projectIdFilter,
         cursor: z.string().optional().describe("The 'nextCursor' returned by the previous page."),
@@ -505,9 +497,9 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_tracked_tasks",
     {
       description:
-        "List the owner's tracked tasks: the ones with a status (to-dos), long-running ones included; a recurring series appears once, by its next open occurrence. The work of the assistant is not one of them: the deploy of the app (each run of the local pipeline), the pages saved to the daily reading and the YouTube transcription requests are agent runs of kinds 'deploy', 'save-content' and 'transcription', outside the task lists. All tasks unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold']. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
+        "List the owner's tracked tasks: the ones with a status (to-dos), long-running ones included; a recurring series appears once, by its next open occurrence. The work of the assistant is not one of them: the deploy of the app, the pages saved to the daily reading and the YouTube transcription requests are agent runs, outside the task lists. All tasks unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold']. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
       inputSchema: {
-        status: z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional().describe("Match any of these statuses."),
+        status: z.array(z.enum(HUMAN_STATUSES)).min(1).optional().describe("Match any of these statuses."),
         priority: z.array(z.enum(PRIORITIES)).min(1).optional().describe("Match any of these priorities."),
         tag: z.string().optional().describe("Exact tag, ignoring case."),
         q: z.string().optional().describe("Text to find in the task name, ignoring case."),

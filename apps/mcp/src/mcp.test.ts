@@ -78,12 +78,12 @@ describe("MCP over HTTP", () => {
     expect(description).not.toContain("the agent's unfinished ones");
   });
 
-  test("the agenda kind filter offers the person kinds and the request kinds the agenda still holds, nothing the API refuses", async () => {
+  test("the agenda kind filter offers only the person kinds, nothing the API refuses", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
 
     const kind = tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] } | undefined;
-    expect(kind?.enum).toEqual(["common", "meal", "sleep", "training", "request", "chat"]);
+    expect(kind?.enum).toEqual(["common", "meal", "sleep", "training"]);
   });
 
   test("no list tool filters by actor: the agent's work no longer lives among the tasks", async () => {
@@ -869,11 +869,21 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
-  test("list_tracked_tasks filters by each of the ten agent statuses and by the person statuses", async () => {
+  test("list_tracked_tasks refuses the agent statuses: only the seven person statuses are tasks", async () => {
+    const client = await connect();
+
+    for (const status of ["preparing", "queued", "starting", "running", "waiting", "completed", "interrupted", "failed", "cancelled", "rolled_back"]) {
+      const result = await client.callTool({ name: "list_tracked_tasks", arguments: { status: [status] } });
+      expect(result.isError, status).toBe(true);
+    }
+    expect(fetchApi).not.toHaveBeenCalled();
+    await client.close();
+  });
+
+  test("list_tracked_tasks filters by the person statuses", async () => {
     fetchApi.mockImplementation(async () => new Response("[]", { status: 200 }));
     const client = await connect();
     const statuses = [
-      "preparing", "queued", "starting", "running", "waiting", "completed", "interrupted", "failed", "cancelled", "rolled_back",
       "todo", "toDefine", "doing", "inHold", "done", "cancel", "missed",
     ];
 
