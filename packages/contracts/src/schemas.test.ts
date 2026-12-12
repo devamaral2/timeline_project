@@ -176,7 +176,7 @@ test("the request carries the situation, and the situation body takes one of the
   expect(setTaskSituationInputSchema.safeParse({}).success).toBe(false);
 });
 
-test("the request refuses the task-only statuses, the saved-content kinds and the Hermes route", () => {
+test("the request refuses the task-only statuses, the kinds of an agent task and the Hermes route", () => {
   const request = {
     id: "r1", kind: "request", route: "steps", status: "queued", title: "Vídeo", project: card.project,
     createdAt: "2026-11-26T12:00:00Z", updatedAt: "2026-11-26T12:00:00Z", steps: [], entities: [],
@@ -185,9 +185,10 @@ test("the request refuses the task-only statuses, the saved-content kinds and th
   for (const status of ["preparing", "starting", "awaiting_transcription", "rolled_back"]) {
     expect(requestSchema.safeParse({ ...request, status }).success, status).toBe(false);
   }
-  for (const kind of ["save_content", "save_content_with_transcription", "deploy", "cron"]) {
+  for (const kind of ["deploy", "cron", "step", "build_request"]) {
     expect(requestSchema.safeParse({ ...request, kind }).success, kind).toBe(false);
   }
+  expect(requestSchema.safeParse({ ...request, kind: "save_content_with_transcription" }).success).toBe(true);
   expect(requestSchema.safeParse({ ...request, route: "hermes" }).success).toBe(false);
   expect(requestSchema.safeParse({ ...request, kind: "cron_run" }).success).toBe(true);
 });

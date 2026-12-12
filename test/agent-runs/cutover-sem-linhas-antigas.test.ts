@@ -8,8 +8,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
 /**
  * O corte da criacao dos pedidos (S22b da #352), de ponta a ponta na costura API + worker: nenhuma rota de criacao abre o
  * pedido do armazenamento antigo. `POST /api/requests`, `/model`, `/edit`, `/voice` e `/api/ai/config/edit-request`
- * (e o alimento que nasce pela rota de artefatos) nao deixam no `app.db` nenhuma tarefa de agente (`actor = 'agent'`: pedido,
- * passo, `build_request`, conversa) nem job da fila antiga, nem antes de o worker rodar nem depois de ele terminar; tudo o que
+ * (e o alimento que nasce pela rota de artefatos) nao deixam no `app.db` nenhuma tarefa nem job da fila antiga (a 0020 apagou as tabelas), nem antes de o worker rodar nem depois de ele terminar; tudo o que
  * nasce esta no `agents.db`. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
  */
 let seam: ApiWorkerSeam;
@@ -34,11 +33,12 @@ afterAll(async () => {
 const post = <T = unknown>(user: string, path: string, body: unknown) => seam.call<T>(user, "POST", path, body);
 const rows = <T>(sql: string) => seam.appDb.query<T>(sql).then((result) => result.rows);
 
-/** O `app.db` nao guarda nada da maquina antiga: nem tarefa de agente (pedido, passo, construcao) nem job. */
+/** O `app.db` nao guarda nada da maquina antiga: nenhuma tarefa nasceu e as tabelas dela (a 0020) nem existem mais. */
 async function appDbHoldsNoLegacyRequest(): Promise<void> {
-  expect(await rows("SELECT id, kind FROM tasks WHERE actor = 'agent'")).toEqual([]);
-  expect(await rows("SELECT id, kind FROM tasks WHERE kind IN ('build_request', 'chat', 'step', 'request')")).toEqual([]);
-  expect(await rows("SELECT id, kind FROM jobs")).toEqual([]);
+  expect(await rows("SELECT id, kind FROM tasks")).toEqual([]);
+  expect(
+    await rows("SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('jobs', 'task_entries', 'local_chats', 'deploy_runs')"),
+  ).toEqual([]);
 }
 
 test("cada rota de criacao abre so a execucao do agents.db, antes e depois de o worker rodar", async () => {

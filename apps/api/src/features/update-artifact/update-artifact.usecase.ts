@@ -53,9 +53,8 @@ export class UpdateArtifactUseCase {
         })
       : undefined;
 
-    // So as tarefas de pessoa entram na lista: os pedidos ao agente que tocaram o artefato nao sao editados por aqui.
     const links = (await this.linkQuery.linksOf([existing.id])).get(existing.id) ?? [];
-    const current = links.filter((link) => link.actor === "human").map((link) => link.taskId);
+    const current = links.map((link) => link.taskId);
     const desired = input.taskIds !== undefined ? uniqueIds(input.taskIds) : current;
     const tasks = await planArtifactLinks(existing.id, current, desired, this.taskRepository, actor.userId);
 

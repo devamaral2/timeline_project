@@ -701,7 +701,7 @@ export const requestQueryResultSchema = z.object({
 /** `RequestStatus`: o que a leitura de um pedido devolve; as mesmas palavras que os clientes leem hoje. */
 export const requestStatusSchema = z.enum(["queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
 /** `RequestKind`: os tipos que uma execucao de agente tem como pedido na API de pedidos. */
-export const requestKindSchema = z.enum(["chat", "request", "cron_run"]);
+export const requestKindSchema = z.enum(["chat", "request", "cron_run", "save_content", "save_content_with_transcription"]);
 const requestStepSchema = z.object({
   id: z.string(),
   agent: z.string(),

@@ -76,74 +76,19 @@ describe("toTaskCardDto", () => {
     expect(card).not.toHaveProperty("missed");
   });
 
-  describe("the model choice of an agent request", () => {
-    const choice = { provider: "openrouter", model: "google/gemini-4-neon", effort: "medium" };
-    const agentOf = (status: "queued" | "completed", data: Record<string, unknown>, actor: "agent" | "human" = "agent") =>
-      Task.rehydrate({
-        id: "req-1", userId, actor, kind: actor === "agent" ? "request" : "common", status: actor === "agent" ? status : "todo",
-        priority: "medium", name: "Pedido", data, revision: 1,
-        createdAt: new Date("2026-08-01T10:00:00.000Z"), updatedAt: new Date("2026-08-01T10:00:00.000Z"),
-      });
+  test("the wire keeps actor human, and no field of an agent request reaches the card", () => {
+    const task = Task.create({ userId, name: "Almoço", startedAt, data: { route: "hermes", mode: "hermes", model: { provider: "anthropic", model: "m", effort: "high" } } });
 
-    test("carries the choice the request took", () => {
-      const card = toTaskCardDto({ task: agentOf("completed", { route: "model", model: choice }), project, artifactTypes: [] });
+    const card = toTaskCardDto({ task, project, artifactTypes: [] });
 
-      expect(card.model).toEqual(choice);
-    });
-
-    test("leaves it out when the request took none", () => {
-      const card = toTaskCardDto({ task: agentOf("queued", { route: "steps" }), project, artifactTypes: [] });
-
-      expect(card).not.toHaveProperty("model");
-    });
-
-    test("leaves it out on the Hermes route, which answers with its own model", () => {
-      const card = toTaskCardDto({ task: agentOf("completed", { route: "hermes", model: choice }), project, artifactTypes: [] });
-
-      expect(card).not.toHaveProperty("model");
-    });
-
-    const chatOf = (data: Record<string, unknown>) =>
-      Task.rehydrate({
-        id: "chat-1", userId, actor: "agent", kind: "chat", status: "completed", priority: "medium", name: "Conversa", data, revision: 1,
-        createdAt: new Date("2026-08-01T10:00:00.000Z"), updatedAt: new Date("2026-08-01T10:00:00.000Z"),
-      });
-
-    test("marks a conversation with Hermes, even while the turn in progress is on another route", () => {
-      const hermes = toTaskCardDto({ task: chatOf({ mode: "hermes", route: "hermes" }), project, artifactTypes: [] });
-      expect(hermes.hermes).toBe(true);
-      expect(hermes).not.toHaveProperty("model");
-
-      // O assistente da agenda que mandou um turno ao Hermes (fallback) segue sendo uma conversa do assistente.
-      const assistant = toTaskCardDto({ task: chatOf({ mode: "steps", route: "hermes", model: choice }), project, artifactTypes: [] });
-      expect(assistant).not.toHaveProperty("hermes");
-      expect(assistant.model).toEqual(choice);
-    });
-
-    test("a model conversation keeps the choice of its first turn", () => {
-      const card = toTaskCardDto({ task: chatOf({ mode: "model", route: "model", model: choice }), project, artifactTypes: [] });
-      expect(card.model).toEqual(choice);
-      expect(card).not.toHaveProperty("hermes");
-    });
-
-    test("leaves it out when the stored choice is not a whole one", () => {
-      const card = toTaskCardDto({ task: agentOf("completed", { route: "model", model: { provider: "anthropic" } }), project, artifactTypes: [] });
-
-      expect(card).not.toHaveProperty("model");
-    });
-
-    test("never shows a choice on a person's task", () => {
-      const card = toTaskCardDto({ task: agentOf("queued", { model: choice }, "human"), project, artifactTypes: [] });
-
-      expect(card).not.toHaveProperty("model");
-    });
+    expect(card.actor).toBe("human");
+    for (const gone of ["model", "hermes", "local", "schedule", "attempt", "situation"]) expect(card, gone).not.toHaveProperty(gone);
   });
 
   test("maps a tracked task without dates, with its status and its main task", () => {
     const task = Task.rehydrate({
       id: "task-1",
       userId,
-      actor: "human",
       kind: "common",
       status: "inHold",
       priority: "urgent",
@@ -174,16 +119,6 @@ describe("toTaskCardDto", () => {
     expect(card.estimatedFinishAt).toBeUndefined();
   });
 
-  test("maps a agent task with the agent kind and status", () => {
-    const task = Task.create({ userId, actor: "agent", kind: "search_request", status: "waiting", name: "Pesquisar voos" });
-
-    expect(toTaskCardDto({ task, project, artifactTypes: [] })).toMatchObject({
-      actor: "agent",
-      kind: "search_request",
-      status: "waiting",
-    });
-  });
-
   test("shows the series of an occurrence, with its rule and whether it was detached", () => {
     const task = Task.create({ userId, name: "Almoço", startedAt, occurrence: { ...occurrence, detached: true } });
 
@@ -202,7 +137,7 @@ describe("toTaskCardDto", () => {
 
   test("the lists of the dto are copies of the lists of the task", () => {
     const task = Task.rehydrate({
-      id: "task-1", userId, actor: "human", kind: "common", name: "x", startedAt, subtaskIds: ["s1"], notifyOffsetsMinutes: [5], revision: 1,
+      id: "task-1", userId, kind: "common", name: "x", startedAt, subtaskIds: ["s1"], notifyOffsetsMinutes: [5], revision: 1,
       createdAt: startedAt, updatedAt: startedAt,
     });
 
@@ -219,7 +154,6 @@ describe("toTaskDto", () => {
   const linked = Task.rehydrate({
     id: "task-1",
     userId,
-    actor: "human",
     kind: "common",
     name: "Reunião",
     startedAt,
@@ -289,8 +223,8 @@ describe("toTaskDto", () => {
 describe("toArtifactDto", () => {
   test("lists the tasks the artifact appears in when they are given, even if none", () => {
     const withTasks = toArtifactDto(artifact("a"), [
-      { taskId: "e1", relation: "creates", name: "Reunião", actor: "human", kind: "common", startedAt, estimatedFinishAt: startedAt },
-      { taskId: "e2", relation: "uses", name: "Projeto", actor: "human", kind: "common" },
+      { taskId: "e1", relation: "creates", name: "Reunião", kind: "common", startedAt, estimatedFinishAt: startedAt },
+      { taskId: "e2", relation: "uses", name: "Projeto", kind: "common" },
     ]);
 
     expect(withTasks.tasks).toEqual([
@@ -319,9 +253,9 @@ describe("toArtifactDto", () => {
   });
 
   test("a link without dates has no date keys", () => {
-    const link = toArtifactTaskLinkDto({ taskId: "e1", relation: "updates", name: "Pedido", actor: "agent", kind: "request" });
+    const link = toArtifactTaskLinkDto({ taskId: "e1", relation: "updates", name: "Pedido", kind: "common" });
 
-    expect(link).toEqual({ taskId: "e1", relation: "updates", name: "Pedido", actor: "agent", kind: "request" });
+    expect(link).toEqual({ taskId: "e1", relation: "updates", name: "Pedido", actor: "human", kind: "common" });
     expect(link).not.toHaveProperty("startedAt");
   });
 });

@@ -126,8 +126,6 @@ describe("Leitura diária pela extensão", () => {
     // O artefato e a leitura nasceram da execucao; nenhuma tarefa de agente foi gravada.
     const created = await ctx.query<{ created_by_run_id: string | null }>("SELECT created_by_run_id FROM artifacts WHERE id = $1", [artifactId]);
     expect(created.rows[0]?.created_by_run_id).toBe(runs[0]?.id);
-    const agentTasks = await ctx.query<{ count: number }>("SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND actor = 'agent'", [user]);
-    expect(agentTasks.rows[0]?.count).toBe(0);
   });
 
   test("a página entra na leitura do dia, e guardar de novo atualiza o mesmo artefato", async () => {
@@ -197,8 +195,6 @@ describe("pedido de transcrição", () => {
 
     // O pedido é a execução do agents.db; o app.db não ganha tarefa de agente (D9).
     expect(await agentsStore.runs.list(user, { kind: TRANSCRIPTION_RUN_KIND })).toHaveLength(1);
-    const agentTasks = await ctx.query<{ count: number }>("SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND actor = 'agent'", [user]);
-    expect(agentTasks.rows[0]?.count).toBe(0);
   });
 
   test("o pedido aparece na API de pedidos como save_content_with_transcription e se cancela por ela", async () => {

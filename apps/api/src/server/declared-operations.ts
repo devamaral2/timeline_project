@@ -11,8 +11,8 @@ import { createRecurrenceOperation } from "../features/create-recurrence/create-
 import { createTaskOperation } from "../features/create-task/create-task.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
 import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
-import { readDeployLogOperation, readTaskDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
-import { getDeployRunOperation, getTaskDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
+import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
+import { getDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
 import { reportLocalChatOperation } from "../features/report-local-chat/report-local-chat.route";
 import { reportDeployRunOperation } from "../features/report-deploy-run/report-deploy-run.route";
 import { deleteArtifactOperation } from "../features/delete-artifact/delete-artifact.route";
@@ -49,7 +49,6 @@ import { saveSleepNightOperation } from "../features/save-sleep-night/save-sleep
 import { saveWorkoutOperation } from "../features/save-workout/save-workout.route";
 import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
-import { setTaskSituationOperation } from "../features/set-task-situation/set-task-situation.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
 import { startRequestOperation } from "../features/start-request/start-request.route";
@@ -86,14 +85,11 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   renewTranscriptionLeaseOperation,
   deliverTranscriptionOperation,
   reportDeployRunOperation,
-  getTaskDeployRunOperation,
   appendDeployLogOperation,
-  readTaskDeployLogOperation,
   getDeployRunOperation,
   readDeployLogOperation,
   getTaskOperation,
   updateTaskOperation,
-  setTaskSituationOperation,
   deleteTaskOperation,
   listProjectsOperation,
   createProjectOperation,

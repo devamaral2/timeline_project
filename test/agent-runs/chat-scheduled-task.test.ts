@@ -5,7 +5,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worke
 
 /**
  * O chat cria a tarefa agendada (S26, ADR 0036) na costura API + worker: o turno de conversa (agente geral) chama
- * `create_scheduled_task`, a tarefa nasce no `agents.db` e a API a lista. Nenhuma linha `actor = 'agent'` nasce no `app.db`.
+ * `create_scheduled_task`, a tarefa nasce no `agents.db` e a API a lista. Nenhuma tarefa nasce no `app.db`.
  */
 let seam: ApiWorkerSeam;
 let agents: AgentsStore;
@@ -58,6 +58,6 @@ test("o assistente cria a tarefa agendada pelo chat: nasce no agents.db, a API a
   expect(listed.json[0]?.nextRunAt).toBeDefined();
   const [schedule] = await agents.schedules.list(user);
   expect(schedule?.meta.createdFrom).toBe(`${run.id}:call-1`);
-  // A tarefa agendada nao e linha de agente do `app.db`.
-  expect((await seam.appDb.query("SELECT id FROM tasks WHERE actor = 'agent'")).rows).toEqual([]);
+  // A tarefa agendada nao e linha do `app.db`.
+  expect((await seam.appDb.query("SELECT id FROM tasks")).rows).toEqual([]);
 });

@@ -18,8 +18,12 @@ export type RequestRoute = "steps" | "model" | "voice" | "food" | "local";
  */
 export type RequestStatus = "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled" | "interrupted";
 
-/** O tipo de um pedido na API de pedidos: a conversa, o pedido avulso e a execucao de uma tarefa agendada. */
-export type RequestKind = "chat" | "request" | "cron_run";
+/**
+ * O tipo de um pedido na API de pedidos: a conversa, o pedido avulso, a execucao de uma tarefa agendada e os dois pedidos
+ * que so se leem e se cancelam por id: o conteudo salvo (`save_content`) e a transcricao de video
+ * (`save_content_with_transcription`).
+ */
+export type RequestKind = "chat" | "request" | "cron_run" | "save_content" | "save_content_with_transcription";
 
 /** Por que um pedido falhou. */
 export type RequestErrorCode =

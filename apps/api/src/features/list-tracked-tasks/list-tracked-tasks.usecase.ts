@@ -10,8 +10,7 @@ import {
 export type ListTrackedTasksFilter = Omit<TrackedQueryParams, "userId">;
 
 /**
- * A lista de tarefas: as tarefas acompanhadas (com status), de pessoa e de
- * agente, incluindo as longas. Os filtros rodam no banco.
+ * A lista de tarefas: as tarefas acompanhadas (com status), incluindo as longas. Os filtros rodam no banco.
  */
 export class ListTrackedTasksUseCase {
   constructor(
@@ -20,14 +19,8 @@ export class ListTrackedTasksUseCase {
   ) {}
 
   async execute(input: ListTrackedTasksFilter | undefined, actor: AuthenticatedUser): Promise<TaskCardDto[]> {
-    // O visitante so le tarefas de pessoa.
-    if (actor.shared && input?.actor === "agent") return [];
     await this.recurrences.materialize(actor.userId, input?.to);
-    const cards = await this.taskCardQuery.tracked({
-      ...input,
-      ...(actor.shared ? { actor: "human" as const } : {}),
-      userId: actor.userId,
-    });
+    const cards = await this.taskCardQuery.tracked({ ...input, userId: actor.userId });
     return cards.map(toTaskCardDto);
   }
 }

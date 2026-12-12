@@ -76,11 +76,6 @@ const taskOf = async (userId: string, runRowId: string) => (await call("GET", `/
 const tasksOfKind = async (userId: string) =>
   ((await call("GET", "/api/agent-runs", { headers: session(userId) })).json as RunView[]).filter((run) => run.kind === "deploy");
 
-const deployRowsInAppDb = async () => ({
-  tasks: (await ctx.query<{ n: number }>("SELECT count(*) AS n FROM tasks WHERE kind = 'deploy'")).rows[0]?.n,
-  deployRuns: (await ctx.query<{ n: number }>("SELECT count(*) AS n FROM deploy_runs")).rows[0]?.n,
-});
-
 /** O que o varredor do worker faz com a execucao parada (a varredura em si e testada no worker): o `agents.db` e o mesmo. */
 async function interrupt(userId: string, runId: string): Promise<void> {
   const store = app.runtime.agents;
@@ -133,7 +128,6 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     });
     expect(run.finishedAt).toBeNull();
     // O relato nao cria linha no app.db: a execucao mora so no agents.db.
-    expect(await deployRowsInAppDb()).toEqual({ tasks: 0, deployRuns: 0 });
   });
 
   test("repetir o mesmo instantâneo não duplica: a mesma tarefa, sem criar de novo", async () => {

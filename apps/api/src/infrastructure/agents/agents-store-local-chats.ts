@@ -1,6 +1,6 @@
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { LocalChatReport, LocalChatReportResult, LocalChatTurnReport, LocalChatTurnStatus } from "@repo/contracts";
-import { canReportLocalTurn, isFinalAgentStatus, ProjectNotFoundError, type AgentTaskStatus, type ProjectQuery } from "@repo/domain";
+import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { localTurnStateOf, localTurnStatusOf } from "../../api-core/local-chat/local-turn-state";
 import type { LocalChats } from "../../api-core/local-chat/local-chats";
@@ -13,6 +13,21 @@ const CONVERSATION_KIND = "local";
 /** Por que o turno ficou `failed` ou `interrupted`: o desktop e quem sabe, a API so guarda o codigo que o pedido mostra. */
 const FAILED_ERROR = "internal: the local turn ended as failed on the desktop";
 const INTERRUPTED_ERROR = "unavailable: the desktop reported the turn as interrupted";
+
+/** Os estados de um turno que o desktop relata: abertos (`preparing`, `running`, `waiting`) e finais. */
+const isOpenTurn = (status: LocalChatTurnStatus): boolean => status === "preparing" || status === "running" || status === "waiting";
+const isFinalTurn = (status: LocalChatTurnStatus): boolean => !isOpenTurn(status);
+
+/**
+ * O que o desktop pode relatar de um turno da conversa local (ADR 0032), a partir do status que a API guarda dele. Um
+ * turno final esta fechado para sempre: o relato atrasado nao o reabre. De um turno aberto vale ir a um final (o Esc, o
+ * processo que morre) ou a um estado aberto que nao seja `preparing`: um turno aberto nunca volta a `preparing`.
+ */
+function canReportLocalTurn(from: LocalChatTurnStatus, to: LocalChatTurnStatus): boolean {
+  if (!isOpenTurn(from)) return false;
+  if (isFinalTurn(to)) return true;
+  return isOpenTurn(to) && to !== "preparing";
+}
 
 const isOpen = (run: Pick<AgentRun, "status">): boolean => run.status === "queued" || run.status === "running";
 
@@ -81,7 +96,7 @@ export class AgentsStoreLocalChats implements LocalChats {
     await this.store.conversations.update(context.conversationId, { meta: { situation: null } }, context.userId);
 
     const state = localTurnStateOf(turn.status);
-    const final = isFinalAgentStatus(turn.status);
+    const final = isFinalTurn(turn.status);
     const { run, created } = await this.store.recordRun({
       userId: context.userId,
       kind: TURN_KIND,
@@ -107,9 +122,9 @@ export class AgentsStoreLocalChats implements LocalChats {
     if (!isOpen(run)) return current;
 
     await this.rewriteMessage(context, run, turn.message);
-    if (turn.status === current || !canReportLocalTurn(current as AgentTaskStatus, turn.status as AgentTaskStatus)) return current;
+    if (turn.status === current || !canReportLocalTurn(current, turn.status)) return current;
     const state = localTurnStateOf(turn.status);
-    if (isFinalAgentStatus(turn.status)) {
+    if (isFinalTurn(turn.status)) {
       const settled = await this.store.settleRun(run.id, {
         status: state.status as "succeeded" | "failed" | "cancelled",
         phase: state.phase,

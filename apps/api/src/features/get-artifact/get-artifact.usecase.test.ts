@@ -33,8 +33,6 @@ test("returns the artifact of the actor with the tasks it appears in, oldest fir
       linked("undated", "uses"),
       linked("later", "uses", { startedAt: new Date("2026-08-18T15:00:00.000Z") }),
       linked("first", "creates", { startedAt: new Date("2026-08-17T15:00:00.000Z"), estimatedFinishAt: new Date("2026-08-17T16:00:00.000Z") }),
-      linked("request", "updates", { actor: "agent", kind: "request", status: "completed", startedAt: new Date("2026-08-19T15:00:00.000Z") }),
-      linked("step", "updates", { actor: "agent", kind: "step", status: "completed", startedAt: new Date("2026-08-16T15:00:00.000Z") }),
     ],
   );
 
@@ -62,7 +60,6 @@ test("returns the artifact of the actor with the tasks it appears in, oldest fir
       estimatedFinishAt: "2026-08-17T16:00:00.000Z",
     },
     { taskId: "later", relation: "uses", name: "later", actor: "human", kind: "common", startedAt: "2026-08-18T15:00:00.000Z" },
-    { taskId: "request", relation: "updates", name: "request", actor: "agent", kind: "request", startedAt: "2026-08-19T15:00:00.000Z" },
     { taskId: "undated", relation: "uses", name: "undated", actor: "human", kind: "common" },
   ]);
 });

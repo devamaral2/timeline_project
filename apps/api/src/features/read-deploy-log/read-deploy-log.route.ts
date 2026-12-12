@@ -11,14 +11,6 @@ export const readDeployLogOperation = {
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
 
-/** Compat por um slice (S23): o caminho antigo, onde `taskId` e o id da execucao. Sai em S28/S33. */
-export const readTaskDeployLogOperation = {
-  method: "GET",
-  path: "/api/tasks/:taskId/deploy/steps/:stepId/log",
-  status: 200,
-  authentication: "gateway-session",
-} as const satisfies ApiRouteOperation;
-
 function parseOffset(value: string | string[] | undefined): number {
   if (value === undefined) return 0;
   if (typeof value !== "string" || !/^\d{1,15}$/.test(value)) throw new InvalidInputError("offset must be a non-negative integer");
@@ -36,19 +28,6 @@ export function readDeployLogRoute(read: Pick<ReadDeployLogUseCase, "execute">):
       const offset = parseOffset(query.offset);
       const log = await read.execute(params.runId as string, params.stepId as string, offset, actor);
       if (!log) throw new HttpError(404, "Run or step not found");
-      return log;
-    },
-  };
-}
-
-/** `GET /api/tasks/:taskId/deploy/steps/:stepId/log`: a mesma leitura pelo caminho antigo. */
-export function readTaskDeployLogRoute(read: Pick<ReadDeployLogUseCase, "execute">): ApiRoute {
-  return {
-    ...readTaskDeployLogOperation,
-    handler: async ({ params, query, actor }): Promise<DeployStepLogRead> => {
-      const offset = parseOffset(query.offset);
-      const log = await read.execute(params.taskId as string, params.stepId as string, offset, actor);
-      if (!log) throw new HttpError(404, "Task or step not found");
       return log;
     },
   };

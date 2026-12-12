@@ -55,7 +55,6 @@ describe("criar e ler", () => {
     // Nasce no agents.db: o agente com a instrucao e a linha do agendamento, e nenhuma linha de agente no app.db.
     expect(await api.store.agents.get(taskId, userId)).toMatchObject({ name: "Resumo da manhã", config: { instruction: "Resuma o que está marcado para hoje." } });
     expect(await api.store.schedules.get(taskId, userId)).toMatchObject({ nextRunAt: new Date("2099-03-02T10:00:00.000Z"), enabled: true });
-    expect((await api.query("SELECT id FROM tasks WHERE actor = 'agent' AND user_id = $1", [userId])).rows).toEqual([]);
   });
 
   test("a lista traz as tarefas do usuário, da mais nova para a mais antiga, e a lista de tarefas e a agenda não as trazem", async () => {

@@ -1,6 +1,6 @@
 import { assertAgendaCursor, parseLimit } from "../../api-core/http-input-validation";
 import { parseEnum, parseInstant } from "../../api-core/list-filters";
-import { ACTORS, AGENDA_KINDS, type Actor, type TaskKind } from "@repo/domain";
+import { TASK_KINDS, type TaskKind } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { ListAgendaTasksUseCase } from "./list-agenda-tasks.usecase";
 
@@ -23,8 +23,7 @@ export function listAgendaTasksRoute(listAgendaTasks: ListAgendaTasksUseCase): A
         {
           from: parseInstant("from", query.from as string | undefined),
           to: parseInstant("to", query.to as string | undefined),
-          actor: parseEnum<Actor>("actor", query.actor as string | undefined, ACTORS),
-          kind: parseEnum<TaskKind>("kind", query.kind as string | undefined, AGENDA_KINDS),
+          kind: parseEnum<TaskKind>("kind", query.kind as string | undefined, TASK_KINDS),
           tag: (query.tag as string | undefined)?.trim().toLowerCase() || undefined,
           projectId: (query.projectId as string | undefined) || undefined,
           cursor,

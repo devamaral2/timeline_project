@@ -90,9 +90,9 @@ import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
 import { appendDeployLogRoute } from "../features/append-deploy-log/append-deploy-log.route";
 import { AppendDeployLogUseCase } from "../features/append-deploy-log/append-deploy-log.usecase";
-import { readDeployLogRoute, readTaskDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
+import { readDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
 import { ReadDeployLogUseCase } from "../features/read-deploy-log/read-deploy-log.usecase";
-import { getDeployRunRoute, getTaskDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
+import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
 import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
 import { reportLocalChatRoute } from "../features/report-local-chat/report-local-chat.route";
 import { ReportLocalChatUseCase } from "../features/report-local-chat/report-local-chat.usecase";
@@ -106,8 +106,6 @@ import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save
 import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
-import { setTaskSituationRoute } from "../features/set-task-situation/set-task-situation.route";
-import { SetTaskSituationUseCase } from "../features/set-task-situation/set-task-situation.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
@@ -154,7 +152,6 @@ import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteProjectRepository } from "@repo/domain/persistence";
 import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
-import { SqliteTaskRequestLinkQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
@@ -234,7 +231,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();
     const taskCardQuery = new SqliteTaskCardQuery(database);
-    const taskRequestLinkQuery = new SqliteTaskRequestLinkQuery(database);
     const projectQuery = new SqliteProjectQuery(database);
     const projectRepository = new SqliteProjectRepository(database);
     const artifactRepository = new SqliteArtifactRepository(database);
@@ -251,7 +247,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
 
     const createTask = new CreateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter, requestClock);
     const updateTask = new UpdateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter);
-    const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
+    const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     // A tarefa agendada vive no `agents.db` (S26); sem ele as rotas respondem 503. Quem a varre e roda e o worker.
     const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents) : unavailableScheduledTaskStore;
@@ -261,7 +257,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
-    const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
     const listProjects = new ListProjectsUseCase(projectQuery);
@@ -372,14 +367,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       deliverTranscriptionRoute(transcriptionWorker),
       reportDeployRunRoute(reportDeployRun),
       // Mais especificas que `/api/tasks/:taskId`: o detalhe de deploy pelo caminho antigo (o id da execucao); sai com as ultimas telas que o leem (S29b, S31b).
-      getTaskDeployRunRoute(getDeployRun),
       appendDeployLogRoute(appendDeployLog),
-      readTaskDeployLogRoute(readDeployLog),
       getDeployRunRoute(getDeployRun),
       readDeployLogRoute(readDeployLog),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
-      setTaskSituationRoute(setTaskSituation),
       deleteTaskRoute(deleteTask),
       listProjectsRoute(listProjects),
       createProjectRoute(createProject),

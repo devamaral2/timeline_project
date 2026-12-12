@@ -95,8 +95,6 @@ describe("o pedido de transcrição pela API e pelo worker", () => {
     expect(document?.id).toBe(artifactId);
     expect(document?.data).toContain("## Transcrição");
     expect(document?.data).toContain("**Ana:** Bem-vindos.");
-    const agentTasks = await seam.appDb.query<{ count: number }>("SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND actor = 'agent'", [USER]);
-    expect(agentTasks.rows[0]?.count).toBe(0);
   });
 
   test("o modelo de leitura dos pedidos devolve a execução como save_content_with_transcription", async () => {

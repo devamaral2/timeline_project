@@ -135,17 +135,6 @@ test("repeating the same main task is not a change of the hierarchy", async () =
   expect(database.edges).toEqual([{ parentId: "before", subtaskId: "task-1" }]);
 });
 
-test("a agent task can be the main task or a subtask of a human task, and is not revised", async () => {
-  const request = Task.create({ id: "request", userId: actor.userId, actor: "agent", kind: "request", status: "running", name: "Pedido" });
-  const { useCase, taskRepository, database } = setup({ tasks: [meeting(), request] });
-
-  await useCase.execute({ taskId: "task-1", expectedRevision: 1, parentTaskId: "request" }, actor);
-  await useCase.execute({ taskId: "task-1", expectedRevision: 2, parentTaskId: null, subtaskIds: ["request"] }, actor);
-
-  expect(database.edges).toEqual([{ parentId: "task-1", subtaskId: "request" }]);
-  expect(await taskRepository.findById("request")).toMatchObject({ parentId: "task-1", revision: 1 });
-});
-
 test("refuses a hierarchy that closes a cycle, and the task is not revised", async () => {
   const other = Task.create({ id: "other", userId: actor.userId, name: "Outro", status: "todo" });
   const { useCase, database } = setup({ tasks: [meeting(), other] });
@@ -191,7 +180,7 @@ test("rejects a task that belongs to another user, before looking at the revisio
 });
 
 test("rejects a stale revision before preparing or writing anything", async () => {
-  const stored = Task.rehydrate({ id: "task-1", userId: actor.userId, actor: "human", kind: "common", name: "Reunião", startedAt, revision: 3, createdAt: startedAt, updatedAt: startedAt });
+  const stored = Task.rehydrate({ id: "task-1", userId: actor.userId, kind: "common", name: "Reunião", startedAt, revision: 3, createdAt: startedAt, updatedAt: startedAt });
   const { useCase, database, batchWriter } = setup({ tasks: [stored] });
 
   await expect(
@@ -237,15 +226,6 @@ test("writes nothing, not even the hierarchy, when the edited task changed while
 
   expect(kit.database.tasks.find((task) => task.id === "task-1")).toMatchObject({ name: "Editado em outra aba", revision: 2 });
   expect(kit.database.edges).toEqual([]);
-});
-
-test("a agent task cannot be edited", async () => {
-  const request = Task.create({ id: "request", userId: actor.userId, actor: "agent", kind: "request", status: "running", name: "Pedido" });
-  const { useCase } = setup({ tasks: [request] });
-
-  await expect(useCase.execute({ taskId: "request", expectedRevision: 1, name: "Outro" }, actor)).rejects.toThrow(
-    "A agent task cannot be edited",
-  );
 });
 
 test("a wrong revision is a conflict even when only the project changes", async () => {

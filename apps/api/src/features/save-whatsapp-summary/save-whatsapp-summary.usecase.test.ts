@@ -50,7 +50,6 @@ test("sem a leitura do dia, ela nasce a fazer às 18h com o resumo do WhatsApp c
   const created = await taskRepository.findById(result.taskId);
   expect(created).toMatchObject({
     userId: actor.userId,
-    actor: "human",
     name: "Leitura diária",
     status: "todo",
     startedAt: sixPm,

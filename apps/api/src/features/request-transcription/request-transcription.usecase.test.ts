@@ -61,7 +61,6 @@ test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e
   const readingTask = await taskRepository.findById(result.taskId);
   expect(readingTask).toMatchObject({
     userId: actor.userId,
-    actor: "human",
     name: "Leitura diária",
     status: "todo",
     startedAt: sixPm,
@@ -73,7 +72,7 @@ test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e
   expect(bodyOf(artifact)).toBe(QUEUE_BODY);
 
   // O pedido é a execução do agents.db; o app.db não ganha tarefa de agente (D9).
-  expect(database.tasks.filter((task) => task.actor === "agent")).toEqual([]);
+  expect(database.tasks).toHaveLength(1);
   expect(await store.runs.get(result.requestId)).toMatchObject({
     userId: actor.userId,
     kind: TRANSCRIPTION_RUN_KIND,
@@ -102,7 +101,7 @@ test("com a leitura do dia concluída, o pedido a devolve para a fazer e liga o 
     revision: 2,
   });
   expect(revised?.finishedAt).toBeUndefined();
-  expect(database.tasks.filter((task) => task.actor === "human")).toHaveLength(1);
+  expect(database.tasks).toHaveLength(1);
 });
 
 test("o mesmo vídeo no mesmo dia, com o pedido esperando o serviço local, devolve o pedido que existe e não grava nada", async () => {

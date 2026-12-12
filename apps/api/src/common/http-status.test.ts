@@ -22,7 +22,6 @@ import {
   TaskNotFoundError,
   TaskOwnershipError,
   TaskRevisionConflictError,
-  TaskSituationNotAllowedError,
   TaskValidationError,
 } from "@repo/domain";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./http-errors";
@@ -47,7 +46,6 @@ test("os erros de dominio continuam na mesma tabela de status", () => {
   expect(httpStatusFor(new TaskOwnershipError())).toBe(403);
   expect(httpStatusFor(new TaskNotFoundError("Task not found"))).toBe(404);
   expect(httpStatusFor(new TaskRevisionConflictError("revision"))).toBe(409);
-  expect(httpStatusFor(new TaskSituationNotAllowedError())).toBe(409);
   expect(httpStatusFor(new ArtifactValidationError("data"))).toBe(400);
   expect(httpStatusFor(new ArtifactOwnershipError())).toBe(403);
   expect(httpStatusFor(new ArtifactNotFoundError("Artifact not found"))).toBe(404);

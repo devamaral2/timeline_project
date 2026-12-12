@@ -21,7 +21,6 @@ const MIGRATED = [
   "delete-task",
   "list-agenda-tasks",
   "list-tracked-tasks",
-  "set-task-situation",
   "create-project",
   "list-projects",
   "get-project-mark-catalog",

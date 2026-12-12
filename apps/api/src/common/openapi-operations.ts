@@ -52,7 +52,7 @@ import {
   updateRecurrenceInputSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
-import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "@repo/domain";
+import { TASK_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "@repo/domain";
 import { editRequestBody } from "../features/request-agent-file-edit/request-agent-file-edit.route";
 import {
   conversationProjectResultSchema, setConversationProjectBody,
@@ -241,8 +241,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: {
       from: instant("Início da janela."),
       to: instant("Fim da janela."),
-      actor: { description: "De quem é a tarefa.", enum: ACTORS },
-      kind: { description: "Só tarefas deste tipo.", enum: [...AGENDA_KINDS] },
+      kind: { description: "Só tarefas deste tipo.", enum: [...TASK_KINDS] },
       tag,
       projectId: projectFilter,
       cursor: { description: "O `nextCursor` da página anterior." },
@@ -256,7 +255,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Lista as tarefas",
     description: "As tarefas acompanhadas por status, com ou sem data. `status` e `priority` aceitam vários valores separados por vírgula.",
     query: {
-      actor: { description: "De quem é a tarefa.", enum: ACTORS },
       status: { description: `Um ou mais status, separados por vírgula: ${TASK_STATUSES.join(", ")}.` },
       priority: { description: `Uma ou mais prioridades, separadas por vírgula: ${PRIORITIES.join(", ")}.` },
       tag,
@@ -390,23 +388,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
     errors: { 404: "Execução não encontrada ou que não é de deploy.", 503: agentRuntimeOff },
   },
-  "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log": {
-    tag: "Tarefas",
-    summary: "Lê o log de uma etapa do deploy (caminho antigo)",
-    description:
-      "O mesmo que `GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log`, pelo caminho que as telas antigas leem: `taskId` é o id da execução de deploy (o `taskId` que o relato devolve). Fica por um slice e sai com a limpeza das rotas de tarefa. Execução que não existe, é de outro usuário ou não é de deploy, e etapa que o instantâneo não tem, respondem 404.",
-    query: { offset: { description: "De onde ler, em bytes do arquivo de log.", type: "integer", minimum: 0, default: 0 } },
-    success: { status: 200, description: "O log novo da etapa.", schema: "DeployStepLogRead" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada, que não é de deploy, ou sem essa etapa." },
-  },
-  "GET /api/tasks/{taskId}/deploy": {
-    tag: "Tarefas",
-    summary: "Lê o detalhe de deploy de uma execução (caminho antigo)",
-    description:
-      "O mesmo que `GET /api/agent-runs/{runId}/deploy`, pelo caminho que as telas antigas leem: `taskId` é o id da execução de deploy (o `taskId` que o relato devolve). Fica por um slice e sai com a limpeza das rotas de tarefa.",
-    success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
-    errors: { 404: "Tarefa não encontrada ou que não é de deploy." },
-  },
   "GET /api/tasks/{taskId}": {
     tag: "Tarefas",
     summary: "Lê uma tarefa",
@@ -420,14 +401,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "UpdateTaskInput",
     success: { status: 204, description: "A tarefa foi editada." },
     errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale },
-  },
-  "PUT /api/tasks/{taskId}/situation": {
-    tag: "Tarefas",
-    summary: "Define a situação do pedido de agente que terminou",
-    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma. Vale a última gravação, sem `expectedRevision`.",
-    body: "SetTaskSituationInput",
-    success: { status: 200, description: "O cartão da tarefa com a situação nova.", schema: "TaskCard" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, tarefa agendada, execução agendada ou ainda está aberta." },
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -723,7 +696,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Grava a escolha da conversa: Revisada, Guardada ou nenhuma",
     description:
-      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. A situação mudada em `PUT /api/tasks/{taskId}/situation` numa conversa muda a escolha do mesmo jeito. Na conversa do `agents.db` (o id dela ou o de um turno) a escolha mora nos metadados da conversa.",
+      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. Na conversa do `agents.db` (o id dela ou o de um turno) a escolha mora nos metadados da conversa.",
     body: "SetConversationSkipReviewInput",
     success: { status: 200, description: "A escolha que ficou (`skipReview`, `bookmarked`, `choice`), a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
@@ -810,7 +783,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PUT /api/agent-runs/{runId}/situation": {
     tag: "Execuções de agente",
     summary: "Define a situação da execução de agente que terminou",
-    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma, gravada em `meta.situation`. Vale a última gravação. O equivalente de `PUT /api/tasks/{taskId}/situation` para as execuções.",
+    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma, gravada em `meta.situation`. Vale a última gravação.",
     body: "SetTaskSituationInput",
     success: { status: 200, description: "A execução com a situação nova em `meta.situation`.", schema: "AgentRun" },
     errors: { 400: invalid, 404: "Execução não encontrada (não existe ou é de outro usuário).", 409: "A execução ainda está aberta (`queued` ou `running`).", 503: agentRuntimeOff },

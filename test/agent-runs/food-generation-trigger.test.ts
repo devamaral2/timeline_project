@@ -59,10 +59,10 @@ const requestOf = async (user: string, id: string) => {
   expect(requestSchema.parse(dto)).toEqual(dto);
   return dto;
 };
-/** Nada do pipeline antigo: nem pedido de construcao nem job no `app.db`. */
+/** Nada do pipeline antigo: nenhuma tarefa nasce e a fila de jobs do `app.db` nem existe mais (a 0020). */
 const noLegacyRows = async () => {
-  expect(await rows("SELECT 1 FROM tasks WHERE actor = 'agent'")).toHaveLength(0);
-  expect(await rows("SELECT 1 FROM jobs WHERE kind = 'food-generation'")).toHaveLength(0);
+  expect(await rows("SELECT 1 FROM tasks")).toHaveLength(0);
+  expect(await rows("SELECT name FROM sqlite_schema WHERE name = 'jobs'")).toHaveLength(0);
 };
 
 describe("a API", () => {

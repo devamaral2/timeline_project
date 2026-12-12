@@ -10,9 +10,9 @@ test("RequestStatus: the seven strings the clients parse today", () => {
   }
 });
 
-test("RequestKind: chat, request and the scheduled execution", () => {
-  expect(requestKindSchema.options).toEqual(["chat", "request", "cron_run"]);
-  for (const gone of ["deploy", "cron", "save_content", "save_content_with_transcription", "search_request", "voice"]) {
+test("RequestKind: chat, request, the scheduled execution and the two saved-content requests", () => {
+  expect(requestKindSchema.options).toEqual(["chat", "request", "cron_run", "save_content", "save_content_with_transcription"]);
+  for (const gone of ["deploy", "cron", "search_request", "voice", "build_request", "step"]) {
     expect(requestKindSchema.safeParse(gone).success).toBe(false);
   }
 });
@@ -20,5 +20,5 @@ test("RequestKind: chat, request and the scheduled execution", () => {
 test("the schemas and the exported types name the same values", () => {
   const statuses: readonly RequestStatus[] = requestStatusSchema.options;
   const kinds: readonly RequestKind[] = requestKindSchema.options;
-  expect([statuses.length, kinds.length]).toEqual([7, 3]);
+  expect([statuses.length, kinds.length]).toEqual([7, 5]);
 });

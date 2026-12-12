@@ -25,10 +25,10 @@ beforeAll(async () => {
     INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
       ('${OTHER_PROJECT}', 'query-other', 'diario', 1, 'wave'),
       ('${PROJECT}', 'query-user', 'diario', 1, 'wave');
-    INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-      ('BT00000000000000000000001', '${OTHER_PROJECT}', 'query-other', 'human', 'common', 'todo', 'Segredo do outro', NULL),
-      ('AT00000000000000000000001', '${PROJECT}', 'query-user', 'human', 'common', 'todo', 'Dentista', NULL),
-      ('AT00000000000000000000002', '${PROJECT}', 'query-user', 'human', 'common', 'doing', 'Reuniao', NULL);
+    INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+      ('BT00000000000000000000001', '${OTHER_PROJECT}', 'query-other', 'common', 'todo', 'Segredo do outro', NULL),
+      ('AT00000000000000000000001', '${PROJECT}', 'query-user', 'common', 'todo', 'Dentista', NULL),
+      ('AT00000000000000000000002', '${PROJECT}', 'query-user', 'common', 'doing', 'Reuniao', NULL);
   `);
 }, 120_000);
 afterEach(() => seam.stopWorkers());

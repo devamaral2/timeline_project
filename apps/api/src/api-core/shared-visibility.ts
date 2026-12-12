@@ -6,8 +6,6 @@ import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 
 const PRIVATE_ARTIFACT_TYPES: readonly string[] = ["router", "skill", "agent"];
 
-export const isSharedTask = (task: { actor: string }): boolean => task.actor === "human";
-
 export const isSharedArtifactType = (type: string): boolean => !PRIVATE_ARTIFACT_TYPES.includes(type);
 
 /** O trajeto costuma comecar e terminar na casa do dono: o visitante ve o treino sem ele (ADR 0035). */

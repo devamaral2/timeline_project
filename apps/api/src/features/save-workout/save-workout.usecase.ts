@@ -134,7 +134,7 @@ export class SaveWorkoutUseCase {
    */
   private async workoutTaskOf(artifactId: string): Promise<Task | undefined> {
     const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
-    const linked = links.find((link) => link.relation === "creates" && link.actor === "human");
+    const linked = links.find((link) => link.relation === "creates");
     if (!linked) return undefined;
     const [task] = await this.taskRepository.findByIds([linked.taskId]);
     return task?.artifactLinks.some((link) => link.artifactId === artifactId && link.relation === "creates") ? task : undefined;

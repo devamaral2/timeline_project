@@ -567,18 +567,6 @@ describe("hierarchy (the main task and the subtasks)", () => {
     expect((await kit.taskRepository.findById("p1"))?.subtaskIds).toEqual([]);
   });
 
-  test("a agent task can be on either end", async () => {
-    const child = taskWith({ id: "child", userId, name: "Pintar", status: "todo" });
-    const request = Task.create({ id: "request-1", userId, actor: "agent", kind: "request", status: "queued", name: "Pedido" });
-    const { merge } = setup([child], { tasks: [request] });
-
-    const asParent = await merge("child", { parentTaskId: "request-1" });
-    const asSubtask = await merge("child", { subtaskIds: ["request-1"] });
-
-    expect(asParent.subtasks).toEqual([{ op: "add", parentId: "request-1", subtaskId: "child" }]);
-    expect(asSubtask.subtasks).toEqual([{ op: "add", parentId: "child", subtaskId: "request-1" }]);
-  });
-
   test("refuses an end that does not exist, belongs to someone else or is the task itself", async () => {
     const child = taskWith({ id: "child", userId, name: "Pintar", status: "todo" });
     const theirs = Task.create({ id: "theirs", userId: "someone-else", name: "Deles", status: "todo" });

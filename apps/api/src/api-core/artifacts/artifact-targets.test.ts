@@ -117,15 +117,6 @@ test("every touched task must exist and belong to the user", async () => {
   await expect(planArtifactLinks("artifact-1", ["missing"], [], tasks, userId)).rejects.toThrow("Task not found: missing");
 });
 
-test("a agent task cannot gain an artifact by hand", async () => {
-  const request = Task.create({ id: "request", userId, actor: "agent", kind: "request", status: "running", name: "Pedido" });
-  const { tasks } = setup([request]);
-
-  await expect(planArtifactLinks("artifact-1", [], ["request"], tasks, userId)).rejects.toThrow(
-    "A agent task cannot be edited",
-  );
-});
-
 test("uniqueIds removes repeats, keeps the order and treats a missing list as empty", () => {
   expect(uniqueIds(["b", "a", "b"])).toEqual(["b", "a"]);
   expect(uniqueIds(undefined)).toEqual([]);

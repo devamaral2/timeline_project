@@ -108,7 +108,7 @@ export async function loadTarget(
   if (!agent) return { failure: "type_mismatch" };
   if (entityType === "task") {
     const task = await repositories.tasks.findById(id);
-    if (!task || task.userId !== userId || task.actor !== "human") return { failure: "not_found" };
+    if (!task || task.userId !== userId) return { failure: "not_found" };
     return { entityType, agent, id, kind: "task", revision: task.revision, snapshot: taskSnapshot(task) };
   }
   const artifact = await repositories.artifacts.findById(id);

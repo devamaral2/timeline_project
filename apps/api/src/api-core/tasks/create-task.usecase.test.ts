@@ -44,7 +44,6 @@ describe("reference and tracked defaults", () => {
     expect(taskId).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
     expect(saved).toMatchObject({
       userId: "auth-user-1",
-      actor: "human",
       kind: "common",
       name: "Reunião",
       description: "",
@@ -543,24 +542,6 @@ describe("hierarchy with other tasks", () => {
     const parent = await kit.taskRepository.findById("parent-1");
     expect(parent?.occurrence).toEqual(occurrence);
     expect(parent?.revision).toBe(1);
-  });
-
-  test("a agent task can be on either end of the hierarchy", async () => {
-    const request = Task.create({ id: "request-1", userId: actor.userId, actor: "agent", kind: "request", status: "queued", name: "Pedido" });
-    const kit = setup({ tasks: [request] });
-
-    const { taskId } = await kit.createTask.execute(
-      { name: "Parte do pedido", status: "todo", parentTaskId: "request-1" },
-      actor,
-    );
-    const { taskId: parentId } = await kit.createTask.execute(
-      { name: "Acima do pedido", status: "todo", subtaskIds: ["request-1"] },
-      actor,
-    );
-
-    expect((await kit.taskRepository.findById("request-1"))?.parentId).toBe(parentId);
-    expect((await kit.taskRepository.findById("request-1"))?.subtaskIds).toEqual([taskId]);
-    expect((await kit.taskRepository.findById("request-1"))?.revision).toBe(1);
   });
 
   test("refuses an end that does not exist or belongs to someone else", async () => {

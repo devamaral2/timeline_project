@@ -132,7 +132,7 @@ export class SaveSleepNightUseCase {
   /** A tarefa de pessoa, de tipo sono, que criou o artefato e ainda existe. */
   private async sleepTaskOf(artifactId: string): Promise<Task | undefined> {
     const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
-    const linked = links.find((link) => link.relation === "creates" && link.actor === "human" && link.kind === "sleep");
+    const linked = links.find((link) => link.relation === "creates" && link.kind === "sleep");
     if (!linked) return undefined;
     return (await this.taskRepository.findByIds([linked.taskId]))[0];
   }

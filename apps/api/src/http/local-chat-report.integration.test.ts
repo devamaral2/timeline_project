@@ -120,7 +120,6 @@ describe("a conversa local nasce e se atualiza pelo relato", () => {
     const sessionId = newSession();
     const first = turn({ message: "Por favor, corrija o teste do desktop" });
     const tasksBefore = await countRows("tasks");
-    const localChatsBefore = await countRows("local_chats");
 
     const created = await report(user, sessionId, { projectId, turns: [first] });
 
@@ -135,7 +134,6 @@ describe("a conversa local nasce e se atualiza pelo relato", () => {
       turns: [{ id: first.id, route: "local", status: "running", text: "Por favor, corrija o teste do desktop" }],
     });
     expect(await countRows("tasks")).toBe(tasksBefore);
-    expect(await countRows("local_chats")).toBe(localChatsBefore);
     const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string; kind: string }[];
     expect(tracked.find((card) => card.id === result.taskId)).toBeUndefined();
     expect(tracked.filter((card) => card.kind === "chat")).toEqual([]);

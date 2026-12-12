@@ -320,7 +320,6 @@ describe("recurrence templates", () => {
 
       expect(occurrence).toMatchObject({
         userId: "auth-user-1",
-        actor: "human",
         kind: "common",
         name: "Correr",
         description: "no parque",

@@ -1,4 +1,4 @@
-import type { AgentTaskStatus, Schedule } from "@repo/contracts";
+import type { Schedule, ScheduledRunStatus, ScheduledTaskStatus } from "@repo/contracts";
 
 /**
  * A tarefa agendada (ADR 0036, S26): um agente do `agents.db` (nome e instrucao) com a linha de agendamento, e cada vez
@@ -10,7 +10,7 @@ import type { AgentTaskStatus, Schedule } from "@repo/contracts";
 export interface ScheduledRun {
   id: string;
   /** O vocabulario do historico: `succeeded` e `completed`. */
-  status: AgentTaskStatus;
+  status: ScheduledRunStatus;
   /** Qual tentativa ela e, a partir de 1. */
   attempt: number;
   startedAt?: Date;
@@ -29,7 +29,7 @@ export interface ScheduledTaskRecord {
   schedule: Schedule;
   nextRunAt: Date | null;
   /** O status derivado do agendamento e da execucao (ver `scheduledTaskStatus`). */
-  status: AgentTaskStatus;
+  status: ScheduledTaskStatus;
   /** Quando a de uma unica vez acabou; ausente nas demais. */
   finishedAt?: Date;
   createdAt: Date;

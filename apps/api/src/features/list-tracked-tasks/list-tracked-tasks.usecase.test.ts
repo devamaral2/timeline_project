@@ -18,17 +18,15 @@ async function list(tasks: Task[], filter?: ListTrackedTasksFilter): Promise<str
 }
 
 describe("what the tracked list shows", () => {
-  test("tasks with a status, of people and agents, long-running ones included", async () => {
+  test("tasks with a status, long-running ones included", async () => {
     const ids = await list([
       task("review"),
       task("project", { longRunning: true }),
-      task("request", { actor: "agent", kind: "request", status: "running" }),
       Task.create({ id: "reference", userId: actor.userId, name: "Reunião", startedAt: at("2026-08-17T15:00:00.000Z") }),
-      task("step", { actor: "agent", kind: "step", status: "completed" }),
       Task.create({ id: "theirs", userId: "someone-else", name: "Deles", status: "todo" }),
     ]);
 
-    expect(ids).toEqual(["project", "request", "review"]);
+    expect(ids).toEqual(["project", "review"]);
   });
 
   test("orders by the start or, without one, by the deadline; tasks without dates come last", async () => {
@@ -74,18 +72,12 @@ describe("filters", () => {
     task("report", { name: "Relatório 100%", status: "doing", priority: "high", estimatedFinishAt: at("2026-08-20T12:00:00.000Z") }),
     task("missed", { name: "Dentista", status: "missed", priority: "low", startedAt: at("2026-08-10T12:00:00.000Z") }),
     task("project", { name: "Reforma", longRunning: true, tags: ["casa"] }),
-    task("request", { name: "Pesquisar voos", actor: "agent", kind: "search_request", status: "failed" }),
   ];
 
-  test("by executor", async () => {
-    expect(await list(tasks, { actor: "agent" })).toEqual(["request"]);
-    expect(await list(tasks, { actor: "human" })).toEqual(["missed", "pay-rent", "report", "project"]);
-  });
-
-  test("by status, of people or of agents; `missed` is a status like any other", async () => {
+  test("by status; `missed` is a status like any other", async () => {
     expect(await list(tasks, { status: ["missed"] })).toEqual(["missed"]);
-    expect(await list(tasks, { status: ["doing", "failed"] })).toEqual(["report", "request"]);
-    expect(await list(tasks, { status: [] })).toHaveLength(5);
+    expect(await list(tasks, { status: ["doing", "missed"] })).toEqual(["missed", "report"]);
+    expect(await list(tasks, { status: [] })).toHaveLength(4);
   });
 
   test("by priority", async () => {
@@ -104,7 +96,7 @@ describe("filters", () => {
 
   test("by long-running or not", async () => {
     expect(await list(tasks, { longRunning: true })).toEqual(["project"]);
-    expect(await list(tasks, { longRunning: false })).toEqual(["missed", "pay-rent", "report", "request"]);
+    expect(await list(tasks, { longRunning: false })).toEqual(["missed", "pay-rent", "report"]);
   });
 
   test("by a window over the start, or the deadline when there is no start; undated tasks stay out", async () => {
@@ -118,7 +110,7 @@ describe("filters", () => {
   });
 
   test("combined, and limited after ordering", async () => {
-    expect(await list(tasks, { actor: "human", tag: "casa", longRunning: false })).toEqual(["pay-rent"]);
+    expect(await list(tasks, { tag: "casa", longRunning: false })).toEqual(["pay-rent"]);
     expect(await list(tasks, { limit: 2 })).toEqual(["missed", "pay-rent"]);
   });
 });
@@ -171,7 +163,7 @@ describe("series", () => {
 });
 
 describe("wiring", () => {
-  test("passes the filters through to the query, scoped to the actor", async () => {
+  test("passes the filters through to the query, scoped to the user", async () => {
     const asked: TrackedQueryParams[] = [];
     const useCase = new ListTrackedTasksUseCase({
       tracked: async (params) => {
@@ -180,7 +172,6 @@ describe("wiring", () => {
       },
     });
     const filter: ListTrackedTasksFilter = {
-      actor: "human",
       status: ["todo", "doing"],
       priority: ["high"],
       tag: "casa",

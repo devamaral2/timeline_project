@@ -23,7 +23,6 @@ function rewrite(
   return Task.rehydrate({
     id: task.id,
     userId: task.userId,
-    actor: task.actor,
     kind: task.kind,
     status: task.status,
     priority: task.priority,

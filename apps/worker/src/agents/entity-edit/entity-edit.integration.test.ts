@@ -452,10 +452,9 @@ describe("training-edit: os treinos", () => {
 });
 
 describe("o alvo", () => {
-  test("outro id, outro dono, tarefa de agente ou entidade que nao existe: nao encontrado, sem chamar o modelo", async () => {
+  test("outro id, outro dono ou entidade que nao existe: nao encontrado, sem chamar o modelo", async () => {
     const stranger = await artifacts.save(Artifact.create({ userId: "user-2", type: "text", data: { body: "x" } }));
-    const agentTask = await tasks.save(Task.create({ userId: USER, name: "Pedido", actor: "agent", kind: "request", status: "running", startedAt: new Date() }));
-    for (const [type, id] of [["artifact", stranger.id], ["artifact", "nao-existe"], ["task", agentTask.id], ["task", "nao-existe"]] as const) {
+    for (const [type, id] of [["artifact", stranger.id], ["artifact", "nao-existe"], ["task", "nao-existe"]] as const) {
       const accepted = await accept(type, id);
       await expect(handler()(context(accepted))).rejects.toMatchObject({
         message: "invalid_input: Não encontrei o item para editar.",

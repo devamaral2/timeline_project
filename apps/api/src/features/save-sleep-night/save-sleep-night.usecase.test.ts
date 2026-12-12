@@ -50,7 +50,6 @@ describe("primeira gravação de uma noite", () => {
     const task = await taskRepository.findById(result.taskId);
     expect(task).toMatchObject({
       userId: actor.userId,
-      actor: "human",
       kind: "sleep",
       name: "Dormir",
       status: undefined,

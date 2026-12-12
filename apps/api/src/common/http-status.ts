@@ -23,7 +23,6 @@ import {
   TaskNotFoundError,
   TaskOwnershipError,
   TaskRevisionConflictError,
-  TaskSituationNotAllowedError,
   TaskValidationError,
 } from "@repo/domain";
 import { HttpError } from "./http-errors";
@@ -55,7 +54,6 @@ export function httpStatusFor(error: unknown): number {
   if (error instanceof TaskOwnershipError) return 403;
   if (error instanceof TaskNotFoundError) return 404;
   if (error instanceof TaskRevisionConflictError) return 409;
-  if (error instanceof TaskSituationNotAllowedError) return 409;
   if (error instanceof RecurrenceValidationError) return 400;
   if (error instanceof RecurrenceOwnershipError) return 403;
   if (error instanceof RecurrenceNotFoundError) return 404;

@@ -1,4 +1,4 @@
-import type { AgentRequestKind, ModelSelection, RequestRoute, TaskSituation } from "@repo/contracts";
+import type { RequestKind, ModelSelection, RequestRoute, TaskSituation } from "@repo/contracts";
 import { modelSelectionSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import type { CompatAgent, CompatRun } from "./ports";
@@ -10,7 +10,7 @@ import type { CompatAgent, CompatRun } from "./ports";
  * cancelam por id: nao entram na lista (`LISTED_STANDALONE_RUN_KINDS`).
  */
 export interface RequestShape {
-  kind: AgentRequestKind;
+  kind: RequestKind;
   route: RequestRoute;
 }
 
@@ -24,7 +24,7 @@ const REQUEST_RUN_KINDS = {
   "scheduled-run": "cron_run",
   "save-content": "save_content",
   transcription: "save_content_with_transcription",
-} as const satisfies Record<string, AgentRequestKind>;
+} as const satisfies Record<string, RequestKind>;
 
 /** O que a lista de pedidos mostra alem das conversas: as execucoes avulsas. A execucao agendada fica fora dela (ADR 0036). */
 export const LISTED_STANDALONE_RUN_KINDS = ["voice", "entity-edit", "food-generation", "agent-file-edit"] as const;
@@ -41,7 +41,7 @@ function chatRoute(payload: unknown): RequestRoute {
 
 export function shapeOf(run: Pick<CompatRun, "kind" | "payload">): RequestShape | undefined {
   if (!isRequestRunKind(run.kind)) return undefined;
-  const kind: AgentRequestKind = REQUEST_RUN_KINDS[run.kind];
+  const kind: RequestKind = REQUEST_RUN_KINDS[run.kind];
   switch (run.kind) {
     case "chat-turn":
       return { kind, route: chatRoute(run.payload) };

@@ -170,7 +170,7 @@ export class DailyReadingGate {
     const found: Task[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < AGENDA_PAGES_MAX; page++) {
-      const result = await this.taskCardQuery.agenda({ userId, from, to, actor: "human", cursor, limit: AGENDA_PAGE });
+      const result = await this.taskCardQuery.agenda({ userId, from, to, cursor, limit: AGENDA_PAGE });
       for (const { task } of result.items) {
         // A agenda traz tambem o que comecou antes e ainda toca o dia; a leitura do dia e a que comeca nele.
         if (task.startedAt && dayKeyOf(task.startedAt, TASK_TIME_ZONE) === day && isDailyReadingName(task.name)) found.push(task);

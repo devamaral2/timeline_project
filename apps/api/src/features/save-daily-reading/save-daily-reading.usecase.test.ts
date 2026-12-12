@@ -53,7 +53,6 @@ test("sem a leitura do dia, a tarefa nasce a fazer às 18h com a página como ar
   const created = await taskRepository.findById(result.taskId);
   expect(created).toMatchObject({
     userId: actor.userId,
-    actor: "human",
     name: "Leitura diária",
     status: "todo",
     startedAt: sixPm,
@@ -121,21 +120,20 @@ test("o nome da tarefa é reconhecido sem acento nem caixa, e as séries do dia 
   expect(materialized).toEqual([new Date("2026-08-18T02:59:59.999Z")]);
 });
 
-test("a leitura de outro dia, de outra pessoa, de agente ou com outro nome não serve", async () => {
+test("a leitura de outro dia, de outra pessoa ou com outro nome não serve", async () => {
   const { useCase, database } = setup({
     tasks: [
       task("ontem", "2026-08-17T02:30:00.000Z"),
       task("amanha", "2026-08-18T03:00:00.000Z"),
       task("deles", "2026-08-17T12:00:00.000Z", { userId: "someone-else" }),
       task("leitura", "2026-08-17T12:00:00.000Z", { name: "Leitura" }),
-      task("agente", "2026-08-17T12:00:00.000Z", { actor: "agent", kind: "request", status: "completed" }),
     ],
   });
 
   const result = await useCase.execute(page, actor);
 
   expect(result.taskCreated).toBe(true);
-  expect(database.tasks).toHaveLength(6);
+  expect(database.tasks).toHaveLength(5);
 });
 
 test("com duas leituras no dia, a página vai para a que começa mais cedo", async () => {
@@ -209,7 +207,6 @@ test("guardar uma página registra a execução save-content antes de gravar, e 
   expect(runs.failed).toEqual([]);
   // Nenhuma tarefa de agente: só a leitura da pessoa, e o artefato e a leitura nascem com o id da execução.
   expect(database.tasks).toHaveLength(1);
-  expect(database.tasks[0]?.actor).toBe("human");
   expect((await taskRepository.findById(result.taskId))?.createdByRunId).toBe("run-1");
   expect((await artifactRepository.findById(result.artifactId))?.createdByRunId).toBe("run-1");
 });
@@ -231,7 +228,7 @@ test("guardar de novo a mesma página registra outra execução, que atualiza o 
 
   expect(runs.begun.map((run) => run.runId)).toEqual(["run-1", "run-2"]);
   expect(second.artifactId).toBe(first.artifactId);
-  expect(database.tasks.filter((candidate) => candidate.actor === "human")).toHaveLength(1);
+  expect(database.tasks).toHaveLength(1);
   // O artefato conserva a proveniência de quem o criou.
   expect((await artifactRepository.findById(first.artifactId))?.createdByRunId).toBe("run-1");
 });

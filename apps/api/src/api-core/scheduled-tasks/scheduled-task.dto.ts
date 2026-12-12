@@ -1,4 +1,4 @@
-import type { AgentTaskStatus, ProjectDto, ScheduledTaskDto } from "@repo/contracts";
+import type { ProjectDto, ScheduledTaskStatus, ScheduledTaskDto } from "@repo/contracts";
 import type { ScheduledRun, ScheduledTaskRecord } from "./scheduled-task-store";
 
 /**
@@ -8,7 +8,7 @@ import type { ScheduledRun, ScheduledTaskRecord } from "./scheduled-task-store";
  */
 export type ScheduledStatusInput = { open: boolean; finished: boolean; ran: boolean; lastSucceeded: boolean };
 
-export function scheduledTaskStatus({ open, finished, ran, lastSucceeded }: ScheduledStatusInput): AgentTaskStatus {
+export function scheduledTaskStatus({ open, finished, ran, lastSucceeded }: ScheduledStatusInput): ScheduledTaskStatus {
   if (open) return "running";
   if (finished) return lastSucceeded ? "completed" : "failed";
   return ran ? "queued" : "preparing";

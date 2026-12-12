@@ -1,5 +1,5 @@
 import { type AgentRun, type AgentsStore, type ScheduledState, SCHEDULED_RUN_KIND } from "@repo/agents/store";
-import type { AgentTaskStatus } from "@repo/contracts";
+import type { ScheduledRunStatus } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { scheduledTaskStatus } from "../../api-core/scheduled-tasks/scheduled-task.dto";
 import type {
@@ -14,7 +14,7 @@ import type {
 } from "../../api-core/scheduled-tasks/scheduled-task-store";
 
 /** O vocabulario do historico da tarefa agendada: a execucao do `agents.db` tem cinco estados, e `succeeded` e `completed`. */
-function runStatusOf(run: AgentRun): AgentTaskStatus {
+function runStatusOf(run: AgentRun): ScheduledRunStatus {
   switch (run.status) {
     case "succeeded":
       return "completed";

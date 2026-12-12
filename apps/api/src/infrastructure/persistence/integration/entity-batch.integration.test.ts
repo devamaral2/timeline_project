@@ -6,12 +6,10 @@ import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
-import { insertAgentTask } from "@repo/domain/persistence";
 import type { Tx } from "@repo/domain/persistence";
 import {
   OTHER_USER,
   USER,
-  agentTask,
   countRows,
   dailyRecurrence,
   foodArtifact,
@@ -292,16 +290,6 @@ describe("SqliteEntityBatchWriter", () => {
       expect((await tasks.findById(existing.id))?.subtaskIds).toEqual([fresh.id]);
     });
 
-    test("uma ponta pode ser tarefa de agente", async () => {
-      const request = await saved(agentTask(USER, "Montar o cardapio", { kind: "build_request" }));
-      const person = await saved(trackedTask(USER, "Fazer as compras"));
-
-      await writer.commit(batchOf({ subtasks: subtasks([request.id, person.id]) }));
-
-      expect(await tasks.findById(request.id)).toMatchObject({ subtaskIds: [person.id], revision: 1 });
-      expect((await tasks.findById(person.id))?.parentId).toBe(request.id);
-    });
-
     test("a hierarquia nao revisa a tarefa editada no mesmo lote alem da propria edicao", async () => {
       const a = await saved(trackedTask(USER, "A"));
       const b = await saved(trackedTask(USER, "B"));
@@ -401,7 +389,7 @@ describe("SqliteEntityBatchWriter", () => {
   describe("afterWrite", () => {
     test("roda na mesma transacao: enxerga o que o lote gravou e o que ele grava entra junto", async () => {
       const created = trackedTask(USER, "Criado pelo passo");
-      const stepId = ulid();
+      const tagId = ulid();
       let seenInsideTransaction = 0;
       let seenOutsideTransaction = -1;
 
@@ -412,19 +400,14 @@ describe("SqliteEntityBatchWriter", () => {
             const tx = transaction as Tx;
             seenInsideTransaction = (await tx.execute(sql`SELECT 1 FROM tasks WHERE id = ${created.id}`)).rows.length;
             seenOutsideTransaction = await countRows(ctx.db, "tasks");
-            await insertAgentTask(tx, { id: stepId, userId: USER, kind: "step", status: "completed", name: "Passo", data: {} });
-            await tx.execute(
-              sql`INSERT INTO task_task_relation (from_task_id, to_task_id, relation) VALUES (${stepId}, ${created.id}, 'generates')`,
-            );
+            await tx.execute(sql`INSERT INTO tags (id, user_id, name) VALUES (${tagId}, ${USER}, 'gravada-depois')`);
           },
         }),
       );
 
       expect(seenInsideTransaction).toBe(1);
       expect(seenOutsideTransaction).toBe(0);
-      expect(await selectRows(ctx.db, "SELECT from_task_id, to_task_id, relation FROM task_task_relation")).toEqual([
-        { from_task_id: stepId, to_task_id: created.id, relation: "generates" },
-      ]);
+      expect(await selectRows(ctx.db, "SELECT name FROM tags")).toEqual([{ name: "gravada-depois" }]);
     });
 
     test("se ele falha, nada do lote fica", async () => {

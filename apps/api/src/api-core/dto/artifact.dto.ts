@@ -8,7 +8,7 @@ export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkD
     taskId: link.taskId,
     relation: link.relation,
     name: link.name,
-    actor: link.actor,
+    actor: "human", // o fio guarda o campo (clientes publicados o exigem); so ha tarefa de pessoa
     kind: link.kind,
     ...(link.startedAt ? { startedAt: link.startedAt.toISOString() } : {}),
     ...(link.estimatedFinishAt ? { estimatedFinishAt: link.estimatedFinishAt.toISOString() } : {}),

@@ -1,5 +1,5 @@
-import type { RequestDto } from "@repo/contracts";
-import { isOpenAgentStatus, reviewFlagsOf, type ReviewChoice, type Situation } from "@repo/domain";
+import { isOpenRequestStatus, type RequestDto } from "@repo/contracts";
+import { reviewFlagsOf, type ReviewChoice, type Situation } from "@repo/domain";
 import type { ConversationRuntimeClient } from "../../api-core/agent-runs/conversation-runtime-client";
 import type { RequestTargets } from "../../api-core/requests/request-targets";
 import { NotFoundError } from "../../common/http-errors";
@@ -40,7 +40,7 @@ export class SetConversationSkipReviewUseCase {
     const target = await this.targets.resolve(actor.userId, input.conversationId);
     if (target?.kind !== "conversation") throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     const { id } = target.conversation;
-    const settled = !isOpenAgentStatus((await this.requests.view(id, actor)).status);
+    const settled = !isOpenRequestStatus((await this.requests.view(id, actor)).status);
     const flags = reviewFlagsOf(input.choice);
     if (!(await this.runtime.updateConversation(actor.userId, id, { meta: { ...flags, situation: settled ? input.choice : null } }))) {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
