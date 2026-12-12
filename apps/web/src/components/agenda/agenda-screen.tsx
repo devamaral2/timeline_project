@@ -26,7 +26,6 @@ import { plainText } from "@/lib/tasks/agenda-search";
 import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { useNow } from "@/lib/tasks/use-now";
-import { useViewMode } from "@/lib/tasks/view-mode";
 import styles from "./agenda.module.css";
 import { agendaHeading, agendaTasksByDay } from "./agenda-data";
 import { AgendaDay } from "./agenda-day";
@@ -71,7 +70,6 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   const [loadState, setLoadState] = useState<"idle" | "loading" | "failed">("idle");
   const [refreshVersion, setRefreshVersion] = useState(0);
   // O modo em uso filtra a agenda pelo executor; trocá-lo relê a janela.
-  const viewMode = useViewMode();
   // A releitura silenciosa (a de quem puxa a tela) troca os dados sem voltar ao estado de carregando, para a tela não
   // piscar nem perder a rolagem.
   const silentReload = useRef(false);
@@ -177,8 +175,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       try {
         const from = zonedDayStart(rangeStart).toISOString();
         const to = zonedDayEnd(rangeEnd).toISOString();
-        // O trabalho de agente não é tarefa e não está na agenda: no modo dos agentes ela fica vazia.
-        const loaded = viewMode.actor === "agent" ? await Promise.resolve<TaskCardDto[]>([]) : await listAgenda({ from, to });
+        const loaded = await listAgenda({ from, to });
 
         if (cancelled) return;
         // Uma tarefa que veio da noite anterior tambem tem chave fora da janela; esse dia
@@ -214,7 +211,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       cancelled = true;
       pulled?.();
     };
-  }, [rangeEnd, rangeStart, ready, refreshVersion, user, userId, viewMode.actor]);
+  }, [rangeEnd, rangeStart, ready, refreshVersion, user, userId]);
 
   useEffect(() => {
     if (freshIds.size === 0) return;

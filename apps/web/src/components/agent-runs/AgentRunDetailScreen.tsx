@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ArtifactDto, type TaskCardDto, isFinishedAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
@@ -171,6 +172,11 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
             <DetailFact label="Tipo">
               <span className={styles.kindFact}><RunKindMark kind={detail.kind} />{kind.label}{model ? <span className={styles.modelHint}>· {model}</span> : null}</span>
             </DetailFact>
+            {isConversationKind(detail.kind) && detail.conversationId ? (
+              <DetailFact label="Conversa">
+                <Link href={`/${userId}/conversas/${detail.conversationId}`}>Abrir a conversa</Link>
+              </DetailFact>
+            ) : null}
             <DetailFact label="Projeto">
               {detail.project ? <span><ProjectMark project={detail.project} /> {detail.project.name}</span> : "Sem projeto"}
             </DetailFact>

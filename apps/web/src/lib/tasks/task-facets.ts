@@ -10,8 +10,8 @@ import { PRIORITY_ORDER } from "./task-filters";
 
 /**
  * As facetas das tarefas, para a gaveta de filtros da lista de tarefas e da agenda (`lib/filters/facets.ts`).
- * Funções puras: quem chama passa os cartões e o `now`. O executor (Você, Agentes) não está aqui: é o modo de
- * visualização, que o shell guarda e a consulta leva (`lib/tasks/view-mode.ts`).
+ * Funções puras: quem chama passa os cartões e o `now`. Só há tarefa de pessoa: o executor não é faceta (o
+ * modo de visualização `lib/tasks/view-mode.ts` é dos artefatos).
  */
 
 /** O nome de cada tipo de tarefa na ficha. Tipo que o app ainda não conhece aparece com o código do contrato. */

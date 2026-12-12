@@ -2,12 +2,11 @@ import { useSyncExternalStore } from "react";
 import { useReadOnly } from "@/lib/session/read-only-store";
 
 /**
- * Modo de visualização das listas (agenda e lista de tarefas). Três modos fixos:
- * as suas tarefas, as tarefas dos agentes e todos. Na gaveta de filtros é a fileira
- * "Quem" (Você, Agentes; sem escolha valem os dois). O modo em uso vai como filtro
- * de executor (`actor`) nas consultas e fica guardado no navegador. A barra inferior
- * não muda de cor com ele. Sem escolha guardada, ou com o armazenamento bloqueado,
- * vale "Todas as tarefas".
+ * Modo de visualização dos artefatos (aba Notas). Três modos fixos: os seus artefatos, os dos agentes (skills e agentes
+ * como arquivos) e todos. Na gaveta de filtros é a fileira "Quem" (Você, Agentes; sem escolha valem os dois). O modo em uso
+ * filtra por executor (`actor`) e fica guardado no navegador. A agenda e a lista de tarefas não o usam: só têm tarefa de
+ * pessoa (as conversas e as tarefas agendadas dos agentes moram em Execuções, #354). A barra inferior não muda de cor
+ * com ele. Sem escolha guardada, ou com o armazenamento bloqueado, vale "Todos".
  */
 
 export type ViewModeId = "human" | "agent" | "all";
@@ -20,9 +19,9 @@ export interface ViewMode {
 }
 
 export const VIEW_MODES: readonly ViewMode[] = [
-  { id: "human", label: "Todas as suas tarefas", actor: "human" },
-  { id: "agent", label: "Todas as tarefas de agentes", actor: "agent" },
-  { id: "all", label: "Todas as tarefas", actor: undefined },
+  { id: "human", label: "Todos os seus artefatos", actor: "human" },
+  { id: "agent", label: "Todos os artefatos de agentes", actor: "agent" },
+  { id: "all", label: "Todos os artefatos", actor: undefined },
 ];
 
 export const DEFAULT_VIEW_MODE_ID: ViewModeId = "all";

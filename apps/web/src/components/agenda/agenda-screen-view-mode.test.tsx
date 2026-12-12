@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { TaskDto } from "@repo/contracts";
 import { createFakeApi } from "@/test/fake-api";
@@ -63,18 +63,8 @@ test("sem escolha guardada, a agenda pede todas as tarefas", async () => {
   expect(lastAgendaQuery(api)).not.toHaveProperty("actor");
 });
 
-test("o modo de agentes deixa a agenda vazia e nem a lê: o trabalho de agente não é tarefa", async () => {
-  writeViewMode("agent");
-  const api = serve();
-  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
-
-  await waitFor(() => expect(screen.queryByText("Carregando sua agenda…")).toBeNull());
-  expect(api.calls.filter((call) => call.pathname === "/api/tasks")).toHaveLength(0);
-  expect(screen.queryByRole("link", { name: /Revisar proposta/ })).toBeNull();
-});
-
-test("o modo de pessoa lê a agenda sem filtro de executor", async () => {
-  writeViewMode("human");
+test.each(["human", "agent", "all"] as const)("o modo %s guardado no navegador (que é dos artefatos) não muda a agenda: ela lê sem filtro de executor", async (mode) => {
+  writeViewMode(mode);
   const api = serve();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
 

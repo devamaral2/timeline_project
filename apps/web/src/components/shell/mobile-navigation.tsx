@@ -125,9 +125,9 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   // a IA responde e mostra o desfecho (✓ ou !) por um instante.
   const lastMessageRole = (agendaChat.chat.messages ?? []).at(-1)?.role;
   const botState = useHermesBotState({ pending: Boolean(agendaChat.chat.pending), failed: lastMessageRole === "error" });
-  // Quem está escolhido (Você ou Agentes) também é filtro: acende o ponto da aba, como uma ficha ou a busca.
+  // Nos artefatos, quem está escolhido (Você ou Agentes) também é filtro: acende o ponto da aba, como uma ficha ou a busca.
   const viewMode = useViewMode();
-  const sectionFiltered = Boolean(sectionMenu?.filtered) || (!onRuns && viewMode.id !== "all");
+  const sectionFiltered = Boolean(sectionMenu?.filtered) || (onNotes && viewMode.id !== "all");
   const startNewConversationRef = useRef(agendaChat.chat.startNewConversation);
   startNewConversationRef.current = agendaChat.chat.startNewConversation;
 const openConversationRef = useRef(agendaChat.chat.openConversation);

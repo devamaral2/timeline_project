@@ -88,8 +88,9 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
 
   // O padrão são os dois marcados. Com os dois, tocar numa ficha a desmarca e fica a outra; com um só, qualquer toque
   // devolve os dois (ninguém marcado não existe).
-  // As execuções de agente não têm "Quem": o modo de visualização é das tarefas e dos artefatos.
-  const hasWho = !readOnly && section !== "runs";
+  // "Quem" só existe nos artefatos (os seus e os dos agentes): a agenda e as tarefas são só da pessoa (o que o agente faz
+  // mora nas execuções).
+  const hasWho = !readOnly && section === "notes";
   const narrowedWho = hasWho && viewMode.id !== "all";
   const pickWho = (other: "human" | "agent") => () => writeViewMode(narrowedWho ? "all" : other);
   const who: SectionFacet = {
