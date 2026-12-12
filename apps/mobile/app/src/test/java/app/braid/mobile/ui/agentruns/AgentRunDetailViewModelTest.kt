@@ -126,16 +126,10 @@ class AgentRunDetailViewModelTest {
             awaitReads(before + 1)
 
             finished = true
-            // A releitura roda em E/S de verdade: o relógio virtual anda de 3 em 3 s até a leitura do fim chegar.
-            repeat(100) {
-                if ((viewModel.state.value as? AgentRunDetailUiState.Content)?.detail?.run?.status != AgentRunStatus.Succeeded) {
-                    advanceTimeBy(3_000)
-                    runCurrent()
-                    withContext(Dispatchers.Default) { delay(20) }
-                }
-            }
-            val done = viewModel.state.value
-            assertEquals(AgentRunStatus.Succeeded, (done as AgentRunDetailUiState.Content).detail.run.status)
+            advanceTimeBy(3_000)
+            runCurrent()
+            val done = viewModel.state.first { (it as? AgentRunDetailUiState.Content)?.detail?.run?.status == AgentRunStatus.Succeeded }
+            assertTrue(done is AgentRunDetailUiState.Content)
             val readsNow = reads()
             advanceTimeBy(60_000)
             runCurrent()

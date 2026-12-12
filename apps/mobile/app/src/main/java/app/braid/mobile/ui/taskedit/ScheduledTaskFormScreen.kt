@@ -70,7 +70,7 @@ fun ScheduledTaskFormPage(
                 when {
                     onHumanKind != null -> "Nova tarefa"
                     onCreated != null -> "Nova tarefa agendada"
-                    else -> "Editar tarefa agendada"
+                    else -> "Editar tarefa"
                 },
             onBack = if (form == null) onLeave else null,
         )
