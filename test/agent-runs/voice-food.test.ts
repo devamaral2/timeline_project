@@ -15,8 +15,8 @@ import { type ApiWorkerSeam, type DetailDto, type RunDto, startApiWorkerSeam, st
 
 /**
  * Os fluxos `voice` e `food-generation` de ponta a ponta: a API de verdade e o runtime do worker no mesmo processo, sobre
- * `app.db` e `agents.db` temporarios. Nao ha rota que crie essas execucoes ainda (S21): quem as aceita aqui e o store do
- * `agents.db`, numa conexao a parte, como a API fara. A fala e a geracao falam com o modelo pelo caminho de producao (o
+ * `app.db` e `agents.db` temporarios. Aqui as execucoes `voice` e `food-generation` de teste entram pelo store do `agents.db`, numa conexao a parte
+ * (a API as cria pelas rotas, ver `requests-standalone-create` e `food-generation-trigger`). A fala e a geracao falam com o modelo pelo caminho de producao (o
  * provedor `openrouter` do pi-ai contra o mock HTTP do e2e) ou pelo provedor roteirizado, quando o teste dirige cada resposta.
  */
 let seam: ApiWorkerSeam;
@@ -153,16 +153,13 @@ describe("voz", () => {
       "SELECT id, name, revision, data FROM artifacts WHERE created_by_run_id = $1",
       [meal.id],
     )).rows;
-    expect(JSON.parse(food?.data ?? "{}")).toMatchObject({ description: "arroz e feijao", generation: { status: "pending" } });
+    // A execucao food-generation ja pode ter preenchido o alimento: o que nasce pendente e dito pelo payload dela (revisao 1).
+    expect(JSON.parse(food?.data ?? "{}")).toMatchObject({ description: "arroz e feijao" });
     expect(mealDetail.artifacts.map((artifact) => artifact.id)).toEqual([food?.id]);
 
-    // O gatilho que cria esta execucao (alimento que nasce pendente) e das fatias de corte; aqui a execucao e aceita a mao.
-    const generation = await accept(user, "food-generation", {
-      artifactId: food?.id,
-      expectedRevision: food?.revision,
-      name: food?.name,
-      description: "arroz e feijao",
-    });
+    // O alimento que nasce pendente abre a execucao food-generation depois do commit (S14b): o handler a pega e o preenche.
+    await until(async () => (await agents.runs.list(user, { kind: "food-generation", limit: 10 })).length === 1, 10_000, "a execucao food-generation");
+    const [generation] = await agents.runs.list(user, { kind: "food-generation", limit: 10 });
     const detail = await seam.finished(user, generation.id);
 
     expect(detail.status).toBe("succeeded");

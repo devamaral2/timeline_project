@@ -478,7 +478,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     const second = await start("segundo", { route: "hermes", job: "hermes-turn" });
     await store.beginSteps({ id: first.requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "one" }]);
     await store.start({ userId: "user-2", route: "steps", text: "de outro", job: "request-dispatch" });
-    // Um alimento pendente abre um pedido de construcao: tambem e um pedido do usuario.
+    // Um alimento pendente nao abre pedido de construcao no app.db (S14b: a execucao e do agents.db): nao ha pedido a mais.
     const food = Artifact.create({
       userId: USER, type: "food", name: "Almoço",
       data: { description: "banana", items: [], totals: { totalCaloriesKcal: 0, totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0, totalFiberGrams: 0 }, generation: { status: "pending" } },
@@ -491,14 +491,10 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     const list = await store.list(USER, 10);
 
     expect(list.map((request) => [request.route, request.kind, request.prompt]).sort()).toEqual([
-      ["food", "build_request", "banana"], ["hermes", "request", "segundo"], ["steps", "request", "primeiro"],
+      ["hermes", "request", "segundo"], ["steps", "request", "primeiro"],
     ]);
-    const mine = list.filter((request) => request.route !== "food").map((request) => request.id);
-    expect(mine).toEqual([second.requestId, first.requestId]);
+    expect(list.map((request) => request.id)).toEqual([second.requestId, first.requestId]);
     expect(await store.list(USER, 1)).toHaveLength(1);
-    // O alimento que o pedido de construcao altera aparece como entidade dele.
-    const build = list.find((request) => request.route === "food");
-    expect(await store.entities({ id: build?.id as string })).toMatchObject([{ kind: "artifact", id: food.id, operation: "update", finalized: true }]);
     // Um passo nunca e encontrado como pedido.
     const [step] = await store.steps({ id: first.requestId });
     expect(await store.find(step?.id as string)).toBeUndefined();

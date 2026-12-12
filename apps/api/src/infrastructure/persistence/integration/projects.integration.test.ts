@@ -159,14 +159,6 @@ describe("projetos", () => {
       expect((await projectOfTask(step)).id).toBe(personal.id);
     });
 
-    test("calculo de alimento", async () => {
-      const food = Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") });
-      await artifacts.save(food);
-
-      const [request] = await selectRows<{ id: string }>(ctx.db, "SELECT id FROM tasks WHERE kind = 'build_request'");
-      expect(await projectOfTask(request?.id as string)).toMatchObject({ user_id: USER, personal: true });
-    });
-
     test("tarefa criada por voz", async () => {
       const { requestId } = await store.start({ userId: USER, route: "voice", text: "comecei a estudar", job: "voice-task" });
       const task = Task.create({ userId: USER, name: "Estudar", startedAt: new Date("2026-10-25T15:00:00Z") });

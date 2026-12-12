@@ -264,7 +264,8 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect(ran.filter((kind) => kind.startsWith("request-")).sort()).toEqual([
     "request-dispatch", "request-finalize", "request-step",
   ]);
-  expect(ran).toContain("food-generation");
+  // O alimento pendente nao abre job nem pedido de construcao no app.db: a execucao food-generation nasce no agents.db (S14b).
+  expect(ran).not.toContain("food-generation");
   expect((await jobStatuses()).every((job) => job.status === "succeeded")).toBe(true);
 
   const view = await operations.view(requestId, actor);
@@ -290,17 +291,12 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect(stored?.revision).toBe(1);
   expect((await tasks.findById(swim?.id as string))?.revision).toBe(1);
 
-  // O alimento nasceu pendente e o pedido de construcao calculou os nutrientes.
+  // O alimento nasceu pendente; quem calcula os nutrientes e a execucao food-generation do agents.db (S14b), fora deste pipeline.
   const data = (await artifacts.findById(food?.id as string))?.data as FoodData;
-  expect(data).toMatchObject({ description: "300g de arroz", generation: { status: "completed" }, totals: { totalCaloriesKcal: 390 } });
-  expect(foodParsing.texts).toEqual(["300g de arroz"]);
+  expect(data).toMatchObject({ description: "300g de arroz", generation: { status: "pending" } });
+  expect(foodParsing.texts).toEqual([]);
   const list = await operations.list(actor);
-  expect(list.map((request) => [request.route, request.kind, request.status]).sort()).toEqual([
-    ["food", "build_request", "completed"], ["steps", "chat", "completed"],
-  ]);
-  const build = list.find((request) => request.route === "food");
-  expect(build).toMatchObject({ text: "300g de arroz", entities: [{ kind: "artifact", id: food?.id, operation: "update" }] });
-  expect(build?.trace).toBeUndefined();
+  expect(list.map((request) => [request.route, request.kind, request.status]).sort()).toEqual([["steps", "chat", "completed"]]);
 
   // Os pedidos e os passos nao aparecem na consulta do agente nem como tarefa de pessoa.
   const humans = await query("SELECT name FROM tasks WHERE actor = 'human' ORDER BY name");
@@ -728,7 +724,7 @@ test("projeto: o projectId das tres rotas vale sobre a sessao, e o projeto de ou
   expect((await query("SELECT 1 FROM tasks")).rows).toHaveLength(before);
 });
 
-test("projeto: o pedido de voz e o calculo de alimento ficam em personal, mesmo com outros projetos", async () => {
+test("projeto: o pedido de voz fica em personal, mesmo com outros projetos", async () => {
   await newProject("braid");
   const spoken = await operations.startVoice({ transcript: "comecei a estudar" }, actor);
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Refeição", "meal", 12, { foods: "300g de arroz", foodName: "Arroz" })] }));
@@ -738,8 +734,7 @@ test("projeto: o pedido de voz e o calculo de alimento ficam em personal, mesmo 
   const voice = await operations.view(spoken, actor);
   expect(voice.project).toMatchObject({ name: "diario", personal: true });
   expect(await projectOf(voice.entities[0]?.id as string)).toEqual({ name: "diario", personal: true });
-  const build = (await operations.list(actor)).find((request) => request.route === "food");
-  expect(build?.project).toMatchObject({ name: "diario", personal: true });
+  expect((await operations.list(actor)).find((request) => request.route === "food")).toBeUndefined();
   expect((await operations.view(written, actor)).project.name).toBe("dieta");
 });
 
@@ -800,7 +795,7 @@ test("ciclo de vida: o pedido entregue ao Hermes ou ao modo modelo vai a queued,
   expect(await historyOf(model)).toEqual(["preparing", "queued", "starting", "running", "completed"]);
 });
 
-test("ciclo de vida: o pedido que ja nasce com destino nasce queued e passa por starting e running (Hermes, modelo, voz e alimento)", async () => {
+test("ciclo de vida: o pedido que ja nasce com destino nasce queued e passa por starting e running (Hermes, modelo e voz)", async () => {
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "ok", trace });
   modelReply = async () => ({ text: "ok", trace });
@@ -817,8 +812,6 @@ test("ciclo de vida: o pedido que ja nasce com destino nasce queued e passa por 
   expect(await historyOf(hermes.id)).toEqual(lifecycle);
   expect(await historyOf(modelTurn.id)).toEqual(lifecycle);
   expect(await historyOf(voice)).toEqual(lifecycle);
-  const food = (await operations.list(actor)).find((request) => request.route === "food");
-  expect(await historyOf(food?.id as string)).toEqual(lifecycle);
 });
 
 test.each([["preparing"], ["queued"], ["starting"], ["waiting"]])("cancelar em %s deixa cancelled, com o codigo cancelled", async (status) => {
