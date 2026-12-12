@@ -74,7 +74,6 @@ class AgendaStatusViewModelTest {
     private fun newViewModel(now: Instant = weekNow): AgendaViewModel =
         AgendaViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
-            viewModes.repository,
             viewModes.freeTime,
             AppClock { now },
         ).also(created::add)

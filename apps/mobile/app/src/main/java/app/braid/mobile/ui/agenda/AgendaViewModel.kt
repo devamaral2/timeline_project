@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agenda.AgendaRow
 import app.braid.mobile.domain.agenda.FreeTimeRepository
 import app.braid.mobile.domain.agenda.agendaRowsOf
-import app.braid.mobile.domain.executor.ViewMode
-import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
 import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetSelectionCount
@@ -85,8 +83,6 @@ data class AgendaUiState(
     val statusPicker: TaskCard? = null,
     /** O aviso da última troca de status que não gravou; some quando a próxima começa. */
     val notice: String? = null,
-    /** De quem são as tarefas lidas: vem da escolha do menu, que vale para as três seções. */
-    val viewMode: ViewMode = ViewMode.Default,
     /** O texto da busca do menu: filtra pelo nome as tarefas já lidas, sem nova leitura; as fichas ([selection]) também. */
     val search: String = "",
     /** As fichas escolhidas na gaveta de filtros, por faceta. */
@@ -152,7 +148,6 @@ class AgendaViewModel
     @Inject
     constructor(
         private val tasks: TaskRepository,
-        private val modes: ViewModeRepository,
         private val freeTime: FreeTimeRepository,
         private val clock: AppClock,
     ) : ViewModel() {
@@ -166,17 +161,8 @@ class AgendaViewModel
         private var generation = 0
 
         init {
-            // A escolha guardada chega antes da primeira leitura; trocá-la depois relê a semana com o novo executor.
-            viewModelScope.launch {
-                var first = true
-                modes.mode.collect { mode ->
-                    if (first || mode != mutableState.value.viewMode) {
-                        mutableState.update { it.copy(viewMode = mode, tasksByDay = if (first) it.tasksByDay else emptyMap()) }
-                        load(silent = false)
-                    }
-                    first = false
-                }
-            }
+            // A agenda só tem tarefa de pessoa: o modo de visualização (Você, Agentes) é dos artefatos e não a muda.
+            load(silent = false)
             // O que foi guardado chega uma vez; depois só esta tela muda o interruptor.
             viewModelScope.launch {
                 val stored = freeTime.enabled.first()
@@ -340,7 +326,7 @@ class AgendaViewModel
                             tasks.agenda(
                                 zonedDayStart(window.first()),
                                 zonedDayEnd(window.last()),
-                                mutableState.value.viewMode.actor,
+                                null,
                             )
                         val byDay = agendaTasksByDay(cards)
                         val readAt = clock.now()

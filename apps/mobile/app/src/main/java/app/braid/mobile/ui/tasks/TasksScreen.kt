@@ -52,13 +52,11 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
-import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawer
 import app.braid.mobile.domain.task.TaskDrawerKey
-import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.showsSeriesRule
 import app.braid.mobile.domain.task.toNowLabel
 import app.braid.mobile.ui.agenda.ListSkeleton
@@ -73,17 +71,16 @@ import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import java.time.Instant
 
 /**
- * A lista de Tarefas: as tarefas com status, de pessoa e de agente, em quatro gavetas pela ação que cada uma pede (Para agora,
- * Contínuas, Para depois e Finalizadas). O trabalho que o agente ainda faz não está aqui: mora na gaveta de execução do shell.
+ * A lista de Tarefas: só as tarefas de pessoa, em quatro gavetas pela ação que cada uma pede (Para agora, Contínuas, Para depois
+ * e Finalizadas). As conversas e as tarefas agendadas dos agentes não são tarefa e não estão aqui (ticket #354, critério 1):
+ * moram em Execuções, e o que o agente ainda faz está na gaveta de execução do shell.
  */
 @Composable
 fun TasksScreen(
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
     onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
-    /** O atalho "Tarefas agendadas" (S31b, spec 346): a tarefa agendada vive no `agents.db` e não é linha da lista. */
-    onOpenScheduled: () -> Unit = {},
-    /** O atalho "Execuções": a lista das execuções de agente. */
+    /** O atalho "Execuções": o histórico das execuções de agente, onde moram as conversas e as tarefas agendadas. */
     onOpenRuns: () -> Unit = {},
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
@@ -92,9 +89,7 @@ fun TasksScreen(
     var firstResume by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         if (firstResume) firstResume = false else viewModel.onResume()
-        // A releitura das tarefas de agente abertas só anda com a tela à vista.
-        viewModel.setVisible(true)
-        onPauseOrDispose { viewModel.setVisible(false) }
+        onPauseOrDispose { }
     }
     // Um pedido do chat que mexeu em tarefas relê a lista.
     OnEntitiesChanged { viewModel.onResume() }
@@ -109,7 +104,6 @@ fun TasksScreen(
         TasksContent(
             state = state,
             onStatusClick = viewModel::openStatusPicker,
-            onSituationPick = viewModel::chooseSituation,
             onToggleDrawer = viewModel::toggleDrawer,
             onToggleSubtasks = viewModel::toggleSubtasks,
             onRetry = viewModel::retry,
@@ -117,7 +111,6 @@ fun TasksScreen(
             onNewTask = onNewTask,
             onOpenTask = onOpenTask,
             onOpenCard = onOpenCard,
-            onOpenScheduled = onOpenScheduled,
             onOpenRuns = onOpenRuns,
         )
     }
@@ -156,7 +149,6 @@ fun TasksScreen(
 fun TasksContent(
     state: TasksUiState,
     onStatusClick: (TaskCard) -> Unit,
-    onSituationPick: (TaskCard, TaskSituation) -> Unit,
     onToggleDrawer: (TaskDrawerKey) -> Unit,
     onToggleSubtasks: (String) -> Unit,
     onRetry: () -> Unit,
@@ -164,7 +156,6 @@ fun TasksContent(
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
     onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
-    onOpenScheduled: () -> Unit = {},
     onOpenRuns: () -> Unit = {},
 ) {
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
@@ -183,12 +174,9 @@ fun TasksContent(
             lineHeight = 16.sp,
             letterSpacing = 0.08.em,
         )
-        // As tarefas do agente (a agendada e as execuções) vivem fora da lista: os modos Todas e Agentes levam a elas.
-        if (state.viewMode != ViewMode.Human) {
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                UnderlinedAction("Tarefas agendadas", onClick = onOpenScheduled)
-                UnderlinedAction("Execuções", onClick = onOpenRuns)
-            }
+        // O que os agentes fazem (as conversas, as execuções e as tarefas agendadas) vive fora da lista: o atalho leva a Execuções.
+        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            UnderlinedAction("Execuções", onClick = onOpenRuns)
         }
         state.notice?.let { notice ->
             Text(
@@ -218,8 +206,6 @@ fun TasksContent(
                             action = "Limpar filtros",
                             onAction = onClearFilters,
                         )
-                    } else if (state.onlyAgentWork) {
-                        QuietLine("Nada pede a sua atenção agora.")
                     } else {
                         EmptyList(
                             title = "Nenhuma tarefa por aqui",
@@ -239,7 +225,6 @@ fun TasksContent(
                             onToggle = { onToggleDrawer(drawer.key) },
                             onToggleSubtasks = onToggleSubtasks,
                             onStatusClick = onStatusClick,
-                            onSituationPick = onSituationPick,
                             onOpenTask = onOpenTask,
                             onOpenCard = onOpenCard,
                         )
@@ -264,7 +249,6 @@ private fun DrawerSection(
     onToggle: () -> Unit,
     onToggleSubtasks: (String) -> Unit,
     onStatusClick: (TaskCard) -> Unit,
-    onSituationPick: (TaskCard, TaskSituation) -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenCard: (TaskCard) -> Unit,
 ) {
@@ -275,30 +259,15 @@ private fun DrawerSection(
             // O glifo de uma tarefa de pessoa, com qualquer status, abre a folha; o de agente é só leitura.
             val opensPicker = card.actor == TaskActor.Human
             val subtasks = tree.subtasksOf(card.id)
-            // O glifo da tarefa de agente que terminou abre a folha das três situações.
-            var situationSheetOpen by remember(card.id) { mutableStateOf(false) }
             TaskRow(
                 card = card,
                 now = now,
                 onClick = { onOpenCard(card) },
                 onStatusClick = if (opensPicker) ({ onStatusClick(card) }) else null,
-                onSituationClick = { situationSheetOpen = true },
                 ruleInPlaceOfTime = showsSeriesRule(card),
                 // Com subtarefas, a gaveta vem logo abaixo da linha.
                 bottomPadding = if (subtasks.isEmpty()) TASK_ROW_BOTTOM_PADDING else 0.dp,
             )
-            val situation = card.situation
-            if (situationSheetOpen && situation != null) {
-                TaskSituationSheet(
-                    taskName = card.name,
-                    current = situation,
-                    onPick = {
-                        situationSheetOpen = false
-                        onSituationPick(card, it)
-                    },
-                    onDismiss = { situationSheetOpen = false },
-                )
-            }
             if (subtasks.isNotEmpty()) {
                 SubtaskDrawer(
                     parent = card,
@@ -379,18 +348,6 @@ private fun DrawerHead(
                 modifier = Modifier.clearAndSetSemantics {},
             )
         },
-    )
-}
-
-/** A lista sem nada para fazer enquanto o agente trabalha: uma linha só, no tom do texto de apoio. */
-@Composable
-private fun QuietLine(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
     )
 }
 

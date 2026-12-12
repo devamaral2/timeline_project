@@ -431,7 +431,6 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
                         onOpenCard = { navController.navigate(taskCardRoute(it)) },
-                        onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
                         onOpenRuns = { navController.navigate(AgentRunsRoute) },
                     )
                 }
@@ -522,8 +521,8 @@ fun AppNavHost(
                     current = barTab,
                     menuOpen = menuOpen,
                     searching = searching,
-                    // Busca, ficha ou executor escolhido (Você ou Agentes) acendem o ponto da aba.
-                    filtered = model?.filtered == true || mode != ViewMode.All,
+                    // Busca, ficha ou, nos artefatos, o executor escolhido (Você ou Agentes) acendem o ponto da aba.
+                    filtered = model?.filtered == true || (barTab == MainTab.Documents && mode != ViewMode.All),
                     onSelectTab = { tab ->
                         when {
                             // Com o chat aberto, o toque numa aba só o fecha (e navega, se for outra).
