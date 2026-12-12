@@ -87,3 +87,7 @@ export class StandaloneCreationKit {
     rmSync(this.dir, { recursive: true, force: true });
   }
 }
+
+/** O que as rotas de criacao dizem em HTTP: o gateway de mentira e o usuario das chamadas. */
+export const GATEWAY_KEY = "gateway-key-with-at-least-32-characters";
+export const asUser = (userId: string): Record<string, string> => ({ "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": userId });
