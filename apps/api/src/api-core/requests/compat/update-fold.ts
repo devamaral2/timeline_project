@@ -135,7 +135,7 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
       }
       case "message": {
         const data = typed(update, "message");
-        if (!data || data.role !== "assistant") break;
+        if (data?.role !== "assistant") break;
         streamed = "";
         if (!data.text.trim()) break;
         if (data.toolCalls?.length) folded.comments.push({ seq: update.seq, at: update.at, text: data.text });
