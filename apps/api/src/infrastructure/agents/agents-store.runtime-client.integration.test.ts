@@ -253,19 +253,21 @@ describe("AgentsStoreRuntimeClient", () => {
   });
 
   describe("metadados", () => {
-    test("grava a situacao numa execucao que acabou, so do dono, e a mescla aos outros metadados", async () => {
+    test("grava metadados numa execucao que acabou, so do dono, e os mescla; a situacao e a da thread, nao a do meta", async () => {
       const store = open();
       const client = new AgentsStoreRuntimeClient(store);
       const run = await client.createRun({ userId: "u1", prompt: "a" });
       await store.runs.setMeta(run.id, { title: "Tinta" });
       await client.cancelRun("u1", run.id);
 
-      const updated = await client.setRunMeta("u1", run.id, { situation: "bookmarked" });
+      const updated = await client.setRunMeta("u1", run.id, { url: "https://example.com/a" });
 
-      expect(updated).toMatchObject({ id: run.id, status: "cancelled", meta: { title: "Tinta", situation: "bookmarked" } });
-      expect((await client.getRun("u1", run.id))?.meta).toEqual({ title: "Tinta", situation: "bookmarked" });
-      expect(await client.setRunMeta("u2", run.id, { situation: "reviewed" })).toBeUndefined();
-      expect(await client.setRunMeta("u1", "nao-existe", { situation: "reviewed" })).toBeUndefined();
+      expect(updated).toMatchObject({ id: run.id, status: "cancelled", meta: { title: "Tinta", url: "https://example.com/a" } });
+      // A execucao terminada traz a situacao da thread na linguagem antiga: sem decisao, e Revisada (ADR 0045).
+      expect((await client.getRun("u1", run.id))?.meta).toEqual({ title: "Tinta", url: "https://example.com/a", situation: "reviewed" });
+      expect(await client.setRunMeta("u2", run.id, { url: "https://example.com/b" })).toBeUndefined();
+      expect(await client.setRunMeta("u1", "nao-existe", { url: "https://example.com/b" })).toBeUndefined();
+      await store.threads.setSituation(run.threadId, "reserved", "u1");
       expect((await client.getRun("u1", run.id))?.meta.situation).toBe("bookmarked");
     });
   });
