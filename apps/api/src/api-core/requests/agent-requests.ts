@@ -3,31 +3,24 @@ import { ConflictError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { AgentRuntimeClient } from "../agent-runs/agent-runtime-client";
 import {
-  DEFAULT_REQUEST_LIST_LIMIT, getRequestDualRead, listRequestsDualRead, RequestReadModel, type CompatRun, type RequestAppData,
-  type RequestSource,
+  DEFAULT_REQUEST_LIST_LIMIT, RequestReadModel, type CompatRun, type RequestAppData, type RequestSource,
 } from "./compat";
-import type { LegacyRequests } from "./legacy-requests";
 import { type RequestTarget, RequestTargets } from "./request-targets";
 
 export const FOOD_CANCEL_CONFLICT = "Delete the food artifact to stop its generation";
 export const LOCAL_CANCEL_CONFLICT = "A local chat turn is cancelled on the desktop only; the API does not run it";
 
 /**
- * As rotas por id de `/api/requests` com a leitura dupla (S22a do plano da #352): o `agents.db` primeiro, o armazenamento
- * antigo para o id que ele nao conhece. `view`, `list` e `cancel` tem a forma de `RequestOperations`, entao as rotas que ja
- * existiam so trocam o que recebem.
- *
- * Qual dos dois responde a um id: se o `agents.db` tem uma conversa ou uma execucao de pedido do usuario com ele, e dele
- * (o id de um turno devolve a conversa inteira, ver `RequestTargets`); senao o armazenamento antigo decide, inclusive o 404.
- * A criacao ainda cria pedidos antigos: so a S22b a vira.
+ * As rotas por id de `/api/requests`, sobre o `agents.db` (a conversa e a execucao avulsa de pedido do usuario): ler,
+ * listar e cancelar. O id de um turno devolve a conversa inteira (ver `RequestTargets`); quem nao e do usuario e quem nao
+ * existe respondem o mesmo 404.
  */
-export class DualReadRequests {
+export class AgentRequests {
   private readonly readModel: RequestReadModel;
 
   constructor(
     private readonly source: RequestSource,
     app: RequestAppData,
-    private readonly legacy: LegacyRequests,
     private readonly runtime: Pick<AgentRuntimeClient, "cancelRun">,
     private readonly targets: RequestTargets = new RequestTargets(source),
   ) {
@@ -36,14 +29,14 @@ export class DualReadRequests {
 
   /** O pedido pelo id; quem nao e do usuario e quem nao existe respondem o mesmo 404. */
   async view(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
-    const request = await getRequestDualRead(this.readModel, this.legacy, actor.userId, id);
-    if (!request) throw new NotFoundError("Request not found");
-    return request;
+    const lookup = await this.readModel.get(actor.userId, id);
+    if (!lookup.found) throw new NotFoundError("Request not found");
+    return lookup.request;
   }
 
-  /** Os pedidos dos dois armazenamentos, do mais novo para o mais antigo, sem o rastro de cada um. */
+  /** Os pedidos do usuario, do mais novo para o mais antigo, sem o rastro de cada um. */
   list(actor: AuthenticatedUser, limit = DEFAULT_REQUEST_LIST_LIMIT): Promise<RequestDto[]> {
-    return listRequestsDualRead(this.readModel, this.legacy, actor.userId, limit);
+    return this.readModel.list(actor.userId, { limit });
   }
 
   /**
@@ -55,7 +48,7 @@ export class DualReadRequests {
    */
   async cancel(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
     const target = await this.targets.resolve(actor.userId, id);
-    if (!target) return this.legacy.cancel(id, actor);
+    if (!target) throw new NotFoundError("Request not found");
     const runId = await this.openRunOf(actor.userId, target);
     if (runId) await this.runtime.cancelRun(actor.userId, runId);
     return this.view(id, actor);

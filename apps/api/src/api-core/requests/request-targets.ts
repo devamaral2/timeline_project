@@ -1,8 +1,8 @@
 import { isRequestRunKind, type CompatConversation, type CompatRun, type RequestSource } from "./compat";
 
 /**
- * De quem e um id de `/api/requests/:id` (D6 do plano da #352): uma conversa do `agents.db`, uma execucao avulsa de pedido
- * (voz, edicao, alimento, execucao agendada) ou nenhuma das duas, e o id e do armazenamento antigo.
+ * De quem e um id de `/api/requests/:id`: uma conversa do `agents.db`, uma execucao avulsa de pedido
+ * (voz, edicao, alimento, execucao agendada) ou nenhuma das duas, e a rota responde 404.
  *
  * O id de um turno resolve para a conversa dele (`run` diz qual turno foi pedido): toda rota por id trata o turno como a
  * conversa, a mesma regra de `GET`, que devolve a conversa inteira.
@@ -28,7 +28,7 @@ export class RequestTargets {
   }
 }
 
-/** A fonte de quando a API nao abriu o `agents.db`: nao conhece nada, e todo id cai no armazenamento antigo. */
+/** A fonte de quando a API nao abriu o `agents.db`: nao conhece nada, e todo id responde 404. */
 export const NO_AGENTS_SOURCE: RequestSource = {
   getConversation: async () => undefined,
   getRun: async () => undefined,

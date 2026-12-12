@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Artifact } from "@repo/domain";
-import { RouterArtifactsReconciler, jevRouterArtifacts } from "./jev-router-artifacts";
+import { routerArtifacts } from "@repo/routing";
+import { RouterArtifactsReconciler } from "./router-artifacts.reconciler";
 
-function setup(owner: string | null = "owner", specs = jevRouterArtifacts) {
+function setup(owner: string | null = "owner", specs = routerArtifacts) {
   const stored: Artifact[] = [];
   const artifacts = {
     async save(artifact: Artifact) { stored.push(artifact); return artifact; },
@@ -12,9 +13,9 @@ function setup(owner: string | null = "owner", specs = jevRouterArtifacts) {
   return { stored, reconciler: new RouterArtifactsReconciler(artifacts, () => owner ?? undefined, specs) };
 }
 
-describe("jevRouterArtifacts", () => {
+describe("routerArtifacts", () => {
   it("writes the one JEV artifact with its parameters and the three questions", () => {
-    const specs = jevRouterArtifacts();
+    const specs = routerArtifacts();
     expect(specs.map((spec) => spec.name)).toEqual(["JEV · Despacho"]);
     expect(specs[0]?.body).toContain("Certeza mínima: 0.7");
     for (const question of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`### \`${question}\``);
