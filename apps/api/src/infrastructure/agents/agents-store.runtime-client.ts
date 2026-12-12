@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry } from "@repo/agents/store";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
+import { NotFoundError } from "../../common/http-errors";
 import { DEFAULT_AGENT_RUN_KIND } from "@repo/contracts";
 import type {
   AgentConversationRecord,
@@ -30,13 +31,19 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
   ) {}
 
   async createRun(request: CreateAgentRunRequest): Promise<AgentRunRecord> {
-    const { run } = await this.store.enqueueRun({
-      userId: request.userId,
-      kind: this.kind,
-      projectId: request.projectId,
-      payload: { prompt: request.prompt },
-    });
-    return toRecord(run);
+    try {
+      const { run } = await this.store.enqueueRun({
+        userId: request.userId,
+        kind: this.kind,
+        projectId: request.projectId,
+        ...(request.threadId ? { threadId: request.threadId } : {}),
+        payload: { prompt: request.prompt },
+      });
+      return toAgentRunRecord(run);
+    } catch (error) {
+      if (error instanceof ThreadNotFoundError) throw new NotFoundError("Thread not found");
+      throw error;
+    }
   }
 
   /**
@@ -52,7 +59,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         turnId: request.idempotencyKey ?? randomUUID(),
         payload: { prompt: request.prompt },
       });
-      return toRecord(run);
+      return toAgentRunRecord(run);
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
       throw error;
@@ -71,7 +78,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
       payload: request.payload,
       dedupeKey: request.dedupeKey,
     });
-    return { run: toRecord(run), created };
+    return { run: toAgentRunRecord(run), created };
   }
 
   /**
@@ -99,7 +106,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         turnId: request.turnId,
         payload: request.payload,
       });
-      return { run: toRecord(run), conversationId: run.conversationId ?? conversationId, created };
+      return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? conversationId, created };
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
       throw error;
@@ -113,16 +120,16 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
 
   async setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined> {
     const written = await this.store.runs.setMeta(runId, patch, { userId, allowFinished: true });
-    return written ? toRecord(written.run) : undefined;
+    return written ? toAgentRunRecord(written.run) : undefined;
   }
 
   async listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]> {
-    return (await this.store.runs.list(userId, filter)).map(toRecord);
+    return (await this.store.runs.list(userId, filter)).map(toAgentRunRecord);
   }
 
   async getRun(userId: string, runId: string): Promise<AgentRunRecord | undefined> {
     const run = await this.store.runs.get(runId, userId);
-    return run ? toRecord(run) : undefined;
+    return run ? toAgentRunRecord(run) : undefined;
   }
 
   async cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined> {
@@ -147,7 +154,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
   }
 }
 
-function toRecord(run: AgentRun): AgentRunRecord {
+export function toAgentRunRecord(run: AgentRun): AgentRunRecord {
   // O pedido da pessoa: o `prompt` do agente geral e o `text` do turno do chat, da edicao e da voz (o historico de
   // execucoes titula cada linha por ele).
   const payload = run.payload as { prompt?: unknown; text?: unknown } | null;
@@ -166,6 +173,7 @@ function toRecord(run: AgentRun): AgentRunRecord {
     finishedAt: run.finishedAt,
     phase: run.phase,
     conversationId: run.conversationId,
+    threadId: run.threadId,
     meta: run.meta,
   };
 }

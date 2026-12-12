@@ -60,6 +60,14 @@ export class SqliteProjectQuery implements ProjectQuery {
     return rows.map(toProjectRef);
   }
 
+  /**
+   * O projeto padrao das acoes de IA da pessoa: o pessoal (`diario`), criado na primeira necessidade (ADR 0045). E o que o
+   * `agents.db` recebe como `defaultProject` para que toda thread nasca com projeto.
+   */
+  defaultProjectId(userId: string): Promise<string> {
+    return this.db.transaction((tx) => ensurePersonalProject(tx, userId));
+  }
+
   find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {
     return findProject(this.db, userId, projectId);
   }

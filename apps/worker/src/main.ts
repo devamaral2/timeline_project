@@ -1,5 +1,5 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { openUpToDateAppDatabase } from "@repo/domain/persistence";
+import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { createAgentsContext } from "./agents";
@@ -29,7 +29,7 @@ async function bootstrap(): Promise<void> {
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
-        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs }),
+        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) }),
         appDatabase,
         logger,
         pollMs: env.agentsPollMs,

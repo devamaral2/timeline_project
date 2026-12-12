@@ -117,8 +117,8 @@ export class AgentsStoreLocalChats implements LocalChats {
       if (other.id === run.id) continue;
       await this.store.settleRun(other.id, { status: "failed", phase: "interrupted", error: INTERRUPTED_ERROR }, { userId: context.userId });
     }
-    // A escolha de situacao de uma conversa que terminou nao vale para o turno novo: o fim seguinte segue as flags.
-    await this.store.conversations.update(context.conversationId, { meta: { situation: null } }, context.userId);
+    // A decisao sobre a thread de uma conversa que terminou nao vale para o turno novo: a pessoa voltou a ela.
+    await this.store.threads.setSituation(context.conversationId, null, context.userId);
     return turn.status;
   }
 

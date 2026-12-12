@@ -49,10 +49,10 @@ describe("textOf", () => {
 });
 
 describe("readMeta", () => {
-  test("le chave a chave: a invalida some e as outras ficam", () => {
+  test("le chave a chave: a invalida some e as outras ficam; a revisao ja nao e da meta, e da thread", () => {
     expect(readMeta({
       skipReview: false, bookmarked: "sim", situation: "reviewed", model: { provider: "ninguem" }, sessionId: "s1", localSessionId: "", extra: 1,
-    })).toEqual({ skipReview: false, situation: "reviewed", sessionId: "s1" });
+    })).toEqual({ sessionId: "s1" });
   });
 });
 

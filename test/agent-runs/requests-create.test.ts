@@ -200,9 +200,9 @@ test("o id que a criacao devolve e o que as rotas por id e o MCP usam: a convers
 
   expect(moved.json).toMatchObject({ moved: true, project: { id: project } });
   expect(contract((await get(user, started.json.requestId)).json).project).toMatchObject({ id: project });
-  // O proximo turno herda o projeto novo (o primeiro, o mais antigo, ja tinha nascido no pessoal).
+  // O proximo turno herda o projeto novo; o primeiro, o mais antigo, ja tinha nascido no projeto padrao e a mudanca de projeto o leva junto.
   await post(user, "/api/requests", { userId: user, text: "e agora?", sessionId: started.json.requestId, clientMessageId: "p-2" });
-  expect((await store().runs.list(user, {})).map((run) => run.projectId)).toEqual([project, null]);
+  expect((await store().runs.list(user, {})).map((run) => run.projectId)).toEqual([project, project]);
 });
 
 test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, sessao de outro 404, outro usuario 403, a rota que saiu 404", async () => {

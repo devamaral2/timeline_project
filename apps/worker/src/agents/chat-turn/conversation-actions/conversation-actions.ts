@@ -1,6 +1,6 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
-import { findProjectByName, type ProjectQuery, type ProjectRef, reviewFlagsOf } from "@repo/domain";
+import { findProjectByName, type ProjectQuery, type ProjectRef } from "@repo/domain";
 
 export const CONVERSATION_ACTIONS_CAPABILITY = "conversation-actions";
 export const SET_PROJECT_TOOL = "set_conversation_project";
@@ -23,7 +23,7 @@ const appliedKey = (toolCallId: string): string => `conversationAction:${toolCal
 
 export interface ConversationActionsOptions {
   /** O `agents.db`: a conversa e os metadados da execucao. */
-  store: Pick<AgentsStore, "conversations" | "runs">;
+  store: Pick<AgentsStore, "conversations" | "runs" | "threads">;
   /** O catalogo de projetos do `app.db`; so o do usuario da execucao e consultado. */
   projects: Pick<ProjectQuery, "list">;
   /** O turno que chama: o usuario e a conversa saem dele, nunca de um argumento do modelo. */
@@ -105,14 +105,13 @@ export function createConversationActionsCapability(options: ConversationActions
     name: SEND_TO_REVIEW_TOOL,
     label: "Send conversation to review",
     description:
-      "Sends THIS chat conversation to review, when the owner asks for it: turns off Revisada and Guardada so the conversation stays 'to review' until the owner marks it. Never call it on your own initiative. Calling it again with the same tool call changes nothing.",
+      "Sends THIS chat conversation to review, when the owner asks for it: puts the conversation in the 'awaiting review' group until the owner decides it. Never call it on your own initiative. Calling it again with the same tool call changes nothing.",
     parameters: { type: "object", properties: {} },
     execute: async (toolCallId) =>
       textResult(
         await once(toolCallId, async () => {
-          // O turno esta aberto (e o que esta chamando): so a escolha muda e a situacao antiga se apaga; o fim do turno deriva dela.
-          const meta = { ...reviewFlagsOf("to_review"), situation: null };
-          if (!(await store.conversations.update(conversationId, { meta }, userId))) {
+          // A situacao e da thread da conversa (ADR 0045): Aguardando revisao. A mensagem seguinte da pessoa a tira dali.
+          if (!(await store.threads.setSituation(conversationId, "awaiting_review", userId))) {
             throw new Error(`Conversation not found: ${conversationId}`);
           }
           return SENT_TO_REVIEW_MESSAGE;

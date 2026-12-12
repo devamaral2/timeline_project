@@ -1,7 +1,7 @@
-import type { RequestDto, RequestTurnDto, TaskSituation } from "@repo/contracts";
+import type { RequestDto, RequestTurnDto, TaskSituation, ThreadSituation } from "@repo/contracts";
 import type { CompatAgent, CompatConversation, CompatRun, RequestAppData, RequestSource } from "./ports";
 import { mostActive, mostRecentlyActive } from "./ordering";
-import { LISTED_STANDALONE_RUN_KINDS, readMeta, type ConversationMeta } from "./request-shape";
+import { LISTED_STANDALONE_RUN_KINDS, readMeta } from "./request-shape";
 import { isFinalRequestStatus } from "./status-map";
 import { buildTurn, type TurnView } from "./turn-view";
 
@@ -30,13 +30,16 @@ export function requestTitleOf(text: string): string {
   return line.length <= TITLE_CHARS ? line : `${line.slice(0, TITLE_CHARS - 1)}…`;
 }
 
-/** O que o usuario decidiu do pedido, so quando ele terminou; a conversa segue as flags de revisao, as outras ficam `to_review`. */
-function situationOf(chat: boolean, status: TurnView["status"], meta: ConversationMeta): TaskSituation | undefined {
+/**
+ * A situacao do pedido na linguagem antiga (`TaskSituation`), so quando ele terminou: a decisao da pessoa na thread (Aguardando
+ * revisao, Reservados, Finalizadas) ou, sem ela, a thread comum: o que terminou bem esta revisado, o que nao, espera revisao.
+ */
+function situationOf(status: TurnView["status"], thread: ThreadSituation | null): TaskSituation | undefined {
   if (!isFinalRequestStatus(status)) return undefined;
-  if (meta.situation) return meta.situation;
-  if (!chat) return "to_review";
-  if (meta.bookmarked === true) return "bookmarked";
-  return meta.skipReview !== false && status === "completed" ? "reviewed" : "to_review";
+  if (thread === "awaiting_review") return "to_review";
+  if (thread === "reserved") return "bookmarked";
+  if (thread === "finished" || thread === "routines") return "reviewed";
+  return status === "completed" ? "reviewed" : "to_review";
 }
 
 function turnDto(view: TurnView): RequestTurnDto {
@@ -139,7 +142,7 @@ export class RequestReadModel {
     const project = await this.app.project(conversation.userId, conversation.projectId);
     const route = last?.route ?? (conversation.kind === "local" ? "local" : "model");
     const status = last?.status ?? "queued";
-    const situation = situationOf(true, status, meta);
+    const situation = situationOf(status, conversation.threadSituation);
     const localSessionId = conversation.kind === "local" ? conversation.externalKey ?? meta.localSessionId : undefined;
     const model = meta.model ?? last?.model;
     // O titulo provisorio nasce da primeira mensagem; a lista, que so le o ultimo turno, usa o texto dele.
@@ -155,8 +158,8 @@ export class RequestReadModel {
       ...(meta.sessionId ? { sessionId: meta.sessionId } : {}),
       ...(last ? { turnId: last.id } : {}),
       ...(localSessionId ? { localSessionId } : {}),
-      skipReview: meta.skipReview !== false && meta.bookmarked !== true,
-      bookmarked: meta.bookmarked === true,
+      skipReview: conversation.threadSituation !== "awaiting_review" && conversation.threadSituation !== "reserved",
+      bookmarked: conversation.threadSituation === "reserved",
       createdAt: conversation.createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
       ...(model ? { model } : {}),
@@ -169,7 +172,7 @@ export class RequestReadModel {
     if (!view) return undefined;
     const agent = view.shape.kind === "cron_run" ? await this.agentOf(run) : undefined;
     const meta = readMeta(run.meta);
-    const situation = view.shape.kind === "cron_run" ? undefined : situationOf(false, view.status, meta);
+    const situation = view.shape.kind === "cron_run" ? undefined : situationOf(view.status, run.threadSituation);
     const title = agent?.name ?? meta.title ?? view.title ?? (requestTitleOf(view.text ?? "") || "Pedido");
     return {
       id: run.id,

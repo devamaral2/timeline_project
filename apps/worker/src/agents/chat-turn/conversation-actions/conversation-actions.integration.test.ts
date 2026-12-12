@@ -124,24 +124,26 @@ describe("set_conversation_project", () => {
 });
 
 describe("send_conversation_to_review", () => {
-  test("desliga Revisada e Guardada e apaga a situacao antiga: a conversa fica para revisao, como o PUT skip-review com o turno aberto", async () => {
-    const { conversation, capability } = await open({ meta: { skipReview: true, bookmarked: true, situation: "bookmarked", title: "x" } });
+  test("a thread da conversa vai para Aguardando revisao, como o PUT skip-review com o turno aberto, e a meta da conversa nao muda", async () => {
+    const { conversation, capability } = await open({ meta: { title: "x" } });
+    await host.store.threads.setSituation(conversation!.id, "reserved", USER);
 
     const result = await toolOf(capability, SEND_TO_REVIEW_TOOL).execute("r1", {} as never);
 
     expect(textOf(result)).toBe("A conversa está para revisão: Revisada e Guardada ficaram desligadas.");
-    expect((await conversationOf(conversation!.id)).meta).toEqual({ skipReview: false, bookmarked: false, situation: null, title: "x" });
+    expect((await host.store.threads.get(conversation!.id, USER))?.situation).toBe("awaiting_review");
+    expect((await conversationOf(conversation!.id)).meta).toEqual({ title: "x" });
   });
 
   test("repetir a mesma chamada nao desfaz a escolha que a pessoa fez depois no app", async () => {
     const { conversation, capability } = await open();
     const tool = toolOf(capability, SEND_TO_REVIEW_TOOL);
     await tool.execute("r1", {} as never);
-    await host.store.conversations.update(conversation!.id, { meta: { skipReview: true, bookmarked: false, situation: null } }, USER);
+    await host.store.threads.setSituation(conversation!.id, "finished", USER);
 
     await tool.execute("r1", {} as never);
 
-    expect((await conversationOf(conversation!.id)).meta).toMatchObject({ skipReview: true });
+    expect((await host.store.threads.get(conversation!.id, USER))?.situation).toBe("finished");
   });
 
   test("a conversa sumiu: erro claro", async () => {

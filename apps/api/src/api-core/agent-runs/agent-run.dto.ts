@@ -29,6 +29,7 @@ export function toAgentRunDto(run: AgentRunRecord): AgentRunDto {
     finishedAt: run.finishedAt?.toISOString() ?? null,
     phase: run.phase,
     conversationId: run.conversationId,
+    threadId: run.threadId,
     meta: toAgentRunMeta(run.meta),
   };
 }

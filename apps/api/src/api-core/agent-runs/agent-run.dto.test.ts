@@ -6,11 +6,11 @@ import type { AgentRunRecord } from "./agent-runtime-client";
 const record = (overrides: Partial<AgentRunRecord> = {}): AgentRunRecord => ({
   id: "run-1", userId: "u1", kind: "general-agent", status: "succeeded", prompt: "pinte a sala", projectId: null,
   result: null, error: null, createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: null, finishedAt: null,
-  phase: null, conversationId: null, meta: {}, ...overrides,
+  phase: null, conversationId: null, threadId: "t1", meta: {}, ...overrides,
 });
 
 test("a fase e a conversa passam como estao, e a execucao solta sai com nulos e metadados vazios", () => {
-  expect(toAgentRunDto(record())).toMatchObject({ phase: null, conversationId: null, meta: {} });
+  expect(toAgentRunDto(record())).toMatchObject({ phase: null, conversationId: null, threadId: "t1", meta: {} });
   expect(toAgentRunDto(record({ phase: "awaiting_transcription", conversationId: "c1" }))).toMatchObject({
     phase: "awaiting_transcription",
     conversationId: "c1",

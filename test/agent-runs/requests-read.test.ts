@@ -345,13 +345,15 @@ describe("PUT /api/requests/:id/skip-review", () => {
     expect((await get(user, conversation.id)).json).toMatchObject({ situation: "to_review" });
   });
 
-  test("o corpo invalido e 400, e a execucao avulsa nao e conversa (404)", async () => {
+  test("o corpo invalido e 400, e a execucao avulsa decide a propria thread", async () => {
     const user = newUser();
     const { conversation } = await chat(user);
     const voice = (await agents.enqueueRun({ userId: user, kind: "voice", payload: { transcript: "x" } })).run;
 
     expect((await putSkipReview(user, conversation.id, { skipReview: true, choice: "reviewed" })).status).toBe(400);
-    expect((await putSkipReview(user, voice.id, { choice: "reviewed" })).status).toBe(404);
+    expect((await putSkipReview(user, voice.id, { choice: "bookmarked" })).status).toBe(200);
+    expect((await seam.call<{ situation: string | null }>(user, "GET", `/api/threads/${voice.threadId}`)).json.situation).toBe("reserved");
+    expect((await putSkipReview(user, "nao-existe", { choice: "reviewed" })).status).toBe(404);
   });
 
   test("o pedido de outra pessoa, e um id que nao existe, respondem 404 e a escolha nao muda", async () => {

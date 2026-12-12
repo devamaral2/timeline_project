@@ -8,7 +8,7 @@ import { CreateAgentRunUseCase } from "./create-agent-run.usecase";
 const actor = { userId: "u1" };
 const record = (overrides: Partial<AgentRunRecord> = {}): AgentRunRecord => ({
   id: "run-1", userId: "u1", kind: "general-agent", status: "queued", prompt: "oi", projectId: null, result: null, error: null,
-  createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: null, finishedAt: null, phase: null, conversationId: null, meta: {}, ...overrides,
+  createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: null, finishedAt: null, phase: null, conversationId: null, threadId: "t1", meta: {}, ...overrides,
 });
 
 function build(conversation?: AgentConversationRecord, ownProject = true) {

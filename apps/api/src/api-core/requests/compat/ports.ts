@@ -1,4 +1,4 @@
-import type { AgentRunStatus, ArtifactType, ProjectDto } from "@repo/contracts";
+import type { AgentRunStatus, ArtifactType, ProjectDto, ThreadSituation } from "@repo/contracts";
 
 /**
  * As portas da leitura compativel (`RequestDto` a partir de execucoes de agente). O modelo de leitura e puro: so conhece
@@ -17,8 +17,10 @@ export interface CompatConversation {
   projectId: string | null;
   /** O id da sessao local do Claude Code (`kind: "local"`), a chave do relato do desktop. */
   externalKey: string | null;
-  /** Modo, escolha de revisao e o que mais a conversa guarda (ver `ConversationMeta`). */
+  /** Modo e o que mais a conversa guarda (ver `ConversationMeta`). A escolha de revisao e a da thread (`threadSituation`). */
   meta: Record<string, unknown>;
+  /** A situacao da thread da conversa (ADR 0045): a decisao da pessoa; nulo, a conversa comum. */
+  threadSituation: ThreadSituation | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +33,9 @@ export interface CompatRun {
   status: AgentRunStatus;
   phase: string | null;
   conversationId: string | null;
+  /** A thread da execucao e a situacao dela. */
+  threadId: string;
+  threadSituation: ThreadSituation | null;
   projectId: string | null;
   agentId: string | null;
   payload: unknown;

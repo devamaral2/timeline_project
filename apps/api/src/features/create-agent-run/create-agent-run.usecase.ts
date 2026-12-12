@@ -10,7 +10,8 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 const TURN_CONVERSATION_KIND = "chat";
 
 /**
- * Abre uma execucao de agente do usuario. Solta, ligada a um projeto dele quando o pedido nomeia um. Com `conversationId`,
+ * Abre uma execucao de agente do usuario: abre a propria thread (no projeto que o pedido nomeia, ou no padrao da pessoa) ou,
+ * com `threadId`, entra na thread dela (404 se nao e do usuario). Com `conversationId`,
  * e o proximo turno da conversa: os turnos dela rodam um por vez, na ordem, e o projeto e o da conversa. A conversa que nao
  * existe, e de outro usuario ou e local responde 404, igual nos tres casos; criar a conversa fica fora desta rota.
  */
@@ -22,13 +23,16 @@ export class CreateAgentRunUseCase {
 
   /** `idempotencyKey`: o `Idempotency-Key` do cliente, que e a identidade do turno (so vale com conversa). */
   async execute(input: CreateAgentRunInput, actor: AuthenticatedUser, options: { idempotencyKey?: string } = {}): Promise<AgentRunDto> {
+    if (input.threadId !== undefined && (input.conversationId !== undefined || input.projectId !== undefined)) {
+      throw new InvalidInputError("threadId takes the project of the thread and is not combined with projectId or conversationId");
+    }
     if (input.conversationId !== undefined) return this.openTurn(input.conversationId, input, actor, options.idempotencyKey);
 
     // O projeto mora em `app.db` e a execucao em `agents.db`: a ligacao e logica, entao a posse se confere aqui.
     if (input.projectId !== undefined && !(await this.projects.find(actor.userId, input.projectId))) {
       throw new ProjectNotFoundError();
     }
-    const run = await this.runtime.createRun({ userId: actor.userId, prompt: input.prompt, projectId: input.projectId });
+    const run = await this.runtime.createRun({ userId: actor.userId, prompt: input.prompt, projectId: input.projectId, threadId: input.threadId });
     return toAgentRunDto(run);
   }
 

@@ -21,6 +21,7 @@ const run = {
   finishedAt: null,
   phase: null,
   conversationId: null,
+  threadId: "01H0THREADAAAAAAAAAAAAAAAA",
   meta: {},
 };
 

@@ -10,29 +10,29 @@ const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
 
 const record = (id: string, overrides: Partial<AgentRunRecord> = {}): AgentRunRecord => ({
   id, userId: "auth-user-1", kind: "general-agent", status: "succeeded", prompt: "pinte a sala", projectId: null, result: null,
-  error: null, createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: null, finishedAt: null, phase: null, conversationId: null,
+  error: null, createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: null, finishedAt: null, phase: null, conversationId: null, threadId: "t1",
   meta: {}, ...overrides,
 });
 
 /** So o que a rota usa do runtime: as execucoes na memoria, de cada dono. */
 function setup(runs: AgentRunRecord[]) {
   const stored = new Map(runs.map((run) => [run.id, run]));
+  const writes: { userId: string; threadId: string; situation: unknown }[] = [];
   const runtime = {
     getRun: async (userId: string, id: string) => (stored.get(id)?.userId === userId ? stored.get(id) : undefined),
-    setRunMeta: async (userId: string, id: string, patch: Record<string, unknown>) => {
-      const run = stored.get(id);
-      if (!run || run.userId !== userId) return undefined;
-      const next = { ...run, meta: { ...run.meta, ...patch } };
-      stored.set(id, next);
-      return next;
-    },
   } as unknown as AgentRuntimeClient;
+  const threads = {
+    writeSituation: async (userId: string, threadId: string, situation: unknown) => {
+      writes.push({ userId, threadId, situation });
+      return { situation } as never;
+    },
+  };
   const app = createFastifyInstance();
-  registerApiRoutes(app, [setAgentRunSituationRoute(new SetAgentRunSituationUseCase(runtime))], {
+  registerApiRoutes(app, [setAgentRunSituationRoute(new SetAgentRunSituationUseCase(runtime, threads))], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
-  return app;
+  return Object.assign(app, { writes });
 }
 
 async function put(app: ReturnType<typeof setup>, runId: string, body: unknown) {
@@ -40,15 +40,18 @@ async function put(app: ReturnType<typeof setup>, runId: string, body: unknown) 
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
 }
 
-test("PUT /api/agent-runs/:runId/situation grava qualquer das tres situacoes e devolve a execucao", async () => {
-  const app = setup([record("r1", { meta: { title: "Tinta" } })]);
+test("PUT /api/agent-runs/:runId/situation grava a situacao na thread da execucao e devolve a execucao com a escolha antiga", async () => {
+  const app = setup([record("r1", { threadId: "thread-1", meta: { title: "Tinta" } })]);
 
   const first = await put(app, "r1", { situation: "reviewed" });
   expect(first.status).toBe(200);
-  expect(first.body).toMatchObject({ id: "r1", status: "succeeded", meta: { title: "Tinta", situation: "reviewed" } });
+  expect(first.body).toMatchObject({ id: "r1", threadId: "thread-1", status: "succeeded", meta: { title: "Tinta", situation: "reviewed" } });
 
   const second = await put(app, "r1", { situation: "bookmarked" });
   expect(second.body).toMatchObject({ id: "r1", meta: { title: "Tinta", situation: "bookmarked" } });
+  await put(app, "r1", { situation: "to_review" });
+  // Revisada limpa a situacao, Guardada reserva e Para revisar espera revisao: o que a execucao em si nao guarda mais.
+  expect(app.writes.map((write) => [write.threadId, write.situation])).toEqual([["thread-1", null], ["thread-1", "reserved"], ["thread-1", "awaiting_review"]]);
   await app.close();
 });
 

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase, type AgentRun } from "@repo/agents/store";
-import type { ProjectDto, RequestDto } from "@repo/contracts";
+import type { ProjectDto, RequestDto, ThreadSituation } from "@repo/contracts";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { AgentsStoreRequestSource } from "./agents-store-request-source";
@@ -719,7 +719,7 @@ describe("conversa pela rota por passos", () => {
 describe("conversa pelo modo modelo", () => {
   test("ferramentas viram passos e rastro, o comentario no meio do trabalho vira uma entrada, e quem respondeu e o do log", async () => {
     const { conversation } = await store.conversations.create({
-      userId: USER, title: "Agenda de amanhã", meta: { bookmarked: true, model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+      userId: USER, title: "Agenda de amanhã", meta: { model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
     });
     name(conversation.id, "CONV");
     const run = await startTurn(conversation.id, "msg-1", {
@@ -733,6 +733,7 @@ describe("conversa pelo modo modelo", () => {
       { type: "text", payload: { delta: "Você tem " } },
       { type: "text", payload: { delta: "duas tarefas." } },
     ], { status: "succeeded" });
+    await store.threads.setSituation(conversation.id, "reserved", USER);
 
     const lookup = await model.get(USER, conversation.id);
 
@@ -861,7 +862,7 @@ describe("pedidos avulsos", () => {
           "personal": false,
         },
         "route": "voice",
-        "situation": "to_review",
+        "situation": "reviewed",
         "status": "completed",
         "steps": [],
         "text": "marcar dentista amanhã às nove",
@@ -993,7 +994,7 @@ describe("pedidos avulsos", () => {
         "updatedAt": "2026-09-14T14:48:01.000Z",
       }
     `);
-    expect(done.request).toMatchObject({ kind: "request", route: "food", status: "completed", situation: "to_review", title: "Pão de queijo" });
+    expect(done.request).toMatchObject({ kind: "request", route: "food", status: "completed", situation: "reviewed", title: "Pão de queijo" });
     expect(done.request.progress).toBeUndefined();
   });
 
@@ -1311,23 +1312,25 @@ describe("conversa local", () => {
 });
 
 describe("a situacao da conversa", () => {
-  async function closedConversation(meta: Record<string, unknown>, outcome: Parameters<AgentsStore["jobs"]["complete"]>[1], turnId: string) {
-    const { conversation } = await store.conversations.create({ userId: USER, meta });
+  async function closedConversation(thread: ThreadSituation | null, outcome: Parameters<AgentsStore["jobs"]["complete"]>[1], turnId: string) {
+    const { conversation } = await store.conversations.create({ userId: USER });
     const run = await startTurn(conversation.id, turnId, { text: "oi", route: "model" }, `RUN-${turnId}`);
     await work(run.id, "chat-turn", [text("olá")], outcome);
+    // A decisao vem depois do turno: uma mensagem nova tira a thread da situacao.
+    await store.threads.setSituation(conversation.id, thread, USER);
     const lookup = await model.get(USER, conversation.id);
     if (!lookup.found) throw new Error("a conversa devia existir");
     return lookup.request;
   }
 
   test.each([
-    ["sem escolha: Pular revisao nasce ligada e o turno que termina bem fecha reviewed", {}, { status: "succeeded" }, "reviewed", true, false],
-    ["Pular revisao desligada: to_review", { skipReview: false }, { status: "succeeded" }, "to_review", false, false],
-    ["guardada: bookmarked, e Pular revisao fica desligada", { bookmarked: true }, { status: "succeeded" }, "bookmarked", false, true],
-    ["o turno que falhou fica to_review mesmo com Pular revisao", { skipReview: true }, { status: "failed", error: "boom", retryable: false }, "to_review", true, false],
-    ["a escolha ja aplicada vale sobre a regra", { skipReview: true, situation: "bookmarked" }, { status: "succeeded" }, "bookmarked", true, false],
-  ] as const)("%s", async (_label, meta, outcome, situation, skipReview, bookmarked) => {
-    const request = await closedConversation(meta, outcome, `m-${situation}-${skipReview}-${Object.keys(meta).join("")}`);
+    ["thread comum: o turno que termina bem esta reviewed", null, { status: "succeeded" }, "reviewed", true, false],
+    ["Aguardando revisao: to_review, e Pular revisao fica desligada", "awaiting_review", { status: "succeeded" }, "to_review", false, false],
+    ["Reservados: bookmarked, e Pular revisao fica desligada", "reserved", { status: "succeeded" }, "bookmarked", false, true],
+    ["a thread comum cujo turno falhou fica to_review", null, { status: "failed", error: "boom", retryable: false }, "to_review", true, false],
+    ["Finalizadas: reviewed, mesmo com o turno que falhou", "finished", { status: "failed", error: "boom", retryable: false }, "reviewed", true, false],
+  ] as const)("%s", async (_label, thread, outcome, situation, skipReview, bookmarked) => {
+    const request = await closedConversation(thread, outcome, `m-${situation}-${skipReview}-${thread}`);
 
     expect(request).toMatchObject({ situation, skipReview, bookmarked });
   });

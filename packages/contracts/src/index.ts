@@ -37,5 +37,7 @@ export type * from "./agent/request.dto";
 export type * from "./agent/model.dto";
 export type * from "./agent-runs/agent-run.dto";
 export * from "./agent-runs/agent-run-status";
+export * from "./agent-runs/thread-situation";
+export type * from "./agent-runs/thread.dto";
 export type * from "./agent-runs/updates";
 export type * from "./agent-runs/kinds";

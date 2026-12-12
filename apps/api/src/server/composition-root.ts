@@ -125,6 +125,12 @@ import type { ApiDeclaredRoute } from "../http/api-route";
 import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
 import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
 import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
+import { getThreadRoute } from "../features/get-thread/get-thread.route";
+import { listThreadsRoute } from "../features/list-threads/list-threads.route";
+import { setThreadSituationRoute } from "../features/set-thread-situation/set-thread-situation.route";
+import { ThreadsService } from "../api-core/threads/threads.service";
+import { unavailableThreadStore } from "../api-core/threads/unavailable-thread-store";
+import { AgentsStoreThreads } from "../infrastructure/agents/agents-store-threads";
 import { setAgentRunSituationRoute } from "../features/set-agent-run-situation/set-agent-run-situation.route";
 import { SetAgentRunSituationUseCase } from "../features/set-agent-run-situation/set-agent-run-situation.usecase";
 import { cancelAgentRunRoute } from "../features/cancel-agent-run/cancel-agent-run.route";
@@ -222,7 +228,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
   let agents: AgentsStore | undefined;
   try {
-    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs() });
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId) });
     // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
     // D11). Sem o `agents.db` (so os testes sobem assim; o supervisor sempre o configura) a abertura falha e o aviso sai no log:
     // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.
@@ -328,7 +334,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
     const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime, cancelTranscription);
-    const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime);
+    const threads = new ThreadsService(agents ? new AgentsStoreThreads(agents) : unavailableThreadStore, (userId) => projectQuery.defaultProjectId(userId));
+    const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime, threads);
     const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
 
     // As rotas por id de `/api/requests` leem o `agents.db`. Sem ele a fonte nao conhece id nenhum e tudo responde 404.
@@ -348,7 +355,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
     const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }));
     const setConversationProject = new SetConversationProjectUseCase(requestTargets, conversationRuntime, projectQuery);
-    const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, conversationRuntime, agentRequests);
+    const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, threads, agentRequests);
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
@@ -423,6 +430,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       setAgentRunSituationRoute(setAgentRunSituation),
       listAgentRunUpdatesRoute(agentRunUpdates),
       streamAgentRunUpdatesRoute(agentRunUpdates),
+      listThreadsRoute(threads),
+      getThreadRoute(threads),
+      setThreadSituationRoute(threads),
     ];
 
     // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.

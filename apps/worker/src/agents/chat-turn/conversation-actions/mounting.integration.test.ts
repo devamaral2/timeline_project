@@ -86,7 +86,7 @@ test("o agente geral manda a conversa para revisao e a leitura do turno fica `to
   const run = await host.runTurn(runId, options);
 
   expect(run.status).toBe("succeeded");
-  expect((await conversationOf(conversation.id)).meta).toMatchObject({ skipReview: false, bookmarked: false, situation: null });
+  expect((await host.store.threads.get(conversation.id, USER))?.situation).toBe("awaiting_review");
 });
 
 test("execucao sem conversa: o modelo nao recebe as ferramentas", async () => {

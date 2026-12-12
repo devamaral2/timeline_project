@@ -98,28 +98,18 @@ export function modelOf(run: Pick<CompatRun, "payload">): ModelSelection | undef
 
 /**
  * O que a conversa guarda em `agent_conversations.meta`, lido chave a chave (uma chave invalida some, as outras ficam):
- * `skipReview` e `bookmarked` sao as escolhas "Pular revisao" e "Guardada"; `situation` e a escolha ja aplicada a uma
- * conversa fechada (sem ela, vale a regra das flags); `model` e a escolha do primeiro turno; `sessionId` liga a conversa
- * ao primeiro pedido da sessao.
+ * `model` e a escolha do primeiro turno; `sessionId` liga a conversa ao primeiro pedido da sessao. A escolha de revisao
+ * (`skipReview`, `bookmarked`, `situation`) nao mora mais aqui: e a situacao da thread (ADR 0045).
  */
 export interface ConversationMeta {
-  skipReview?: boolean;
-  bookmarked?: boolean;
-  situation?: TaskSituation;
   model?: ModelSelection;
   sessionId?: string;
   localSessionId?: string;
   title?: string;
 }
 
-const situationSchema = z.enum(["to_review", "reviewed", "bookmarked"]);
-
 export function readMeta(meta: Record<string, unknown>): ConversationMeta {
   const out: ConversationMeta = {};
-  if (typeof meta.skipReview === "boolean") out.skipReview = meta.skipReview;
-  if (typeof meta.bookmarked === "boolean") out.bookmarked = meta.bookmarked;
-  const situation = situationSchema.safeParse(meta.situation);
-  if (situation.success) out.situation = situation.data;
   const model = modelSelectionSchema.safeParse(meta.model);
   if (model.success) out.model = model.data;
   for (const key of ["sessionId", "localSessionId", "title"] as const) {

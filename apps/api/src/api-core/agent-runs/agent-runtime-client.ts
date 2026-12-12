@@ -18,6 +18,8 @@ export interface AgentRunRecord {
   phase: string | null;
   /** A conversa de que a execucao e um turno; `null` quando esta solta. */
   conversationId: string | null;
+  /** A thread a que a execucao pertence (ADR 0045). */
+  threadId: string;
   /** Como esta no banco: livre. Quem o devolve ao cliente o reduz as chaves tipadas (`toAgentRunDto`). */
   meta: Record<string, unknown>;
 }
@@ -44,6 +46,8 @@ export interface CreateAgentRunRequest {
   userId: string;
   prompt: string;
   projectId?: string;
+  /** Faz da execucao mais uma desta thread (a do usuario). `ThreadNotFound`: o cliente a trata como 404. */
+  threadId?: string;
 }
 
 /** Mais um turno de uma conversa que ja existe. */

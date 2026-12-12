@@ -800,6 +800,7 @@ export const agentRunSchema = z.object({
   finishedAt: z.string().nullable(),
   phase: z.string().nullable(),
   conversationId: z.string().nullable(),
+  threadId: z.string(),
   meta: agentRunMetaSchema,
 }).strict();
 
@@ -816,6 +817,52 @@ export const createAgentRunInputSchema = z.object({
   prompt: z.string().trim().min(1).max(20_000),
   projectId: z.string().min(1).max(128).optional(),
   conversationId: z.string().min(1).max(128).optional(),
+  threadId: z.string().min(1).max(128).optional(),
+}).strict();
+
+const threadSituationSchema = z.enum(["awaiting_review", "reserved", "routines", "finished"]);
+const threadKindSchema = z.enum(["chat", "local", "run", "routine"]);
+
+/** `ThreadLastRunDto`. */
+export const threadLastRunSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  status: agentRunStatusSchema,
+  phase: z.string().nullable(),
+  createdAt: z.string(),
+  finishedAt: z.string().nullable(),
+}).strict();
+
+/** `ThreadDto`. */
+export const threadSchema = z.object({
+  id: z.string(),
+  kind: threadKindSchema,
+  title: z.string().nullable(),
+  projectId: z.string(),
+  situation: threadSituationSchema.nullable(),
+  status: agentRunStatusSchema.nullable(),
+  phase: z.string().nullable(),
+  lastRun: threadLastRunSchema.nullable(),
+  runCount: z.number().int().min(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).strict();
+
+/** `GET /api/threads/:threadId` (`ThreadDetailDto`). */
+export const threadDetailSchema = z.object({
+  ...threadSchema.shape,
+  runs: z.array(agentRunSchema),
+}).strict();
+
+/** `GET /api/threads` (`ThreadPageDto`). */
+export const threadPageSchema = z.object({
+  items: z.array(threadSchema),
+  nextCursor: z.string().nullable(),
+}).strict();
+
+/** `PUT /api/threads/:threadId/situation` (`SetThreadSituationInput`). `routines` e do servidor. */
+export const setThreadSituationInputSchema = z.object({
+  situation: z.enum(["awaiting_review", "reserved", "finished"]).nullable(),
 }).strict();
 
 /** `AgentRunUpdateDto`. */
@@ -847,6 +894,10 @@ export const contractSchemas = {
   agentRunUpdate: agentRunUpdateSchema,
   agentRunUpdatesPage: agentRunUpdatesPageSchema,
   cancelAgentRunResult: cancelAgentRunResultSchema,
+  thread: threadSchema,
+  threadDetail: threadDetailSchema,
+  threadPage: threadPageSchema,
+  setThreadSituationInput: setThreadSituationInputSchema,
   modelOptions: modelOptionsSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,

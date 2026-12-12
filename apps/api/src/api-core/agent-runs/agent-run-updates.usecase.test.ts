@@ -38,7 +38,7 @@ class FakeRuntime implements AgentRuntimeClient {
     if (userId !== "u1" || runId !== "run-1") return undefined;
     return {
       id: "run-1", userId, kind: "general-agent", status: this.status, prompt: "oi", projectId: null, result: null,
-      error: null, createdAt: new Date(0), startedAt: null, finishedAt: null, phase: null, conversationId: null, meta: {},
+      error: null, createdAt: new Date(0), startedAt: null, finishedAt: null, phase: null, conversationId: null, threadId: "t1", meta: {},
     };
   }
   async cancelRun() {

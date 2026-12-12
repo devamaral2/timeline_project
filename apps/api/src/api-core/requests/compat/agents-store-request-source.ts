@@ -1,4 +1,4 @@
-import type { AgentRun, AgentConversation, AgentsStore, RunLogEntry } from "@repo/agents/store";
+import type { AgentRun, AgentConversation, AgentsStore, AgentThread, RunLogEntry } from "@repo/agents/store";
 import { isOpenAgentRun } from "@repo/contracts";
 import type { CompatAgent, CompatConversation, CompatRun, CompatUpdate, RequestSource } from "./ports";
 
@@ -45,8 +45,8 @@ export function toCompatUpdate(entry: RunLogEntry): CompatUpdate | undefined {
   };
 }
 
-function toConversation(conversation: AgentConversation): CompatConversation {
-  return { ...conversation };
+function toConversation(conversation: AgentConversation, thread: AgentThread | undefined): CompatConversation {
+  return { ...conversation, threadSituation: thread?.situation ?? null };
 }
 
 /**
@@ -57,8 +57,9 @@ function toConversation(conversation: AgentConversation): CompatConversation {
 export class AgentsStoreRequestSource implements RequestSource {
   constructor(private readonly store: AgentsStore) {}
 
-  getConversation(userId: string, id: string): Promise<CompatConversation | undefined> {
-    return this.store.conversations.get(id, userId).then((conversation) => conversation && toConversation(conversation));
+  async getConversation(userId: string, id: string): Promise<CompatConversation | undefined> {
+    const conversation = await this.store.conversations.get(id, userId);
+    return conversation ? toConversation(conversation, await this.store.threads.get(id, userId)) : undefined;
   }
 
   async getRun(userId: string, id: string): Promise<CompatRun | undefined> {
@@ -77,12 +78,14 @@ export class AgentsStoreRequestSource implements RequestSource {
   }
 
   async listConversations(userId: string, limit: number): Promise<CompatConversation[]> {
-    return (await this.store.conversations.list(userId, { limit })).map(toConversation);
+    const conversations = await this.store.conversations.list(userId, { limit });
+    return Promise.all(conversations.map(async (conversation) => toConversation(conversation, await this.store.threads.get(conversation.id, userId))));
   }
 
   async listStandaloneRuns(userId: string, kinds: readonly string[], limit: number): Promise<CompatRun[]> {
     const perKind = await Promise.all(kinds.map((kind) => this.store.runs.list(userId, { kind, limit })));
-    const runs = perKind.flat().filter((run) => run.conversationId === null);
+    // So a execucao que abre a propria thread e um pedido; a que outra causou (o calculo do alimento) e da thread de origem.
+    const runs = perKind.flat().filter((run) => run.conversationId === null && run.threadId === run.id);
     return Promise.all(runs.map((run) => this.toRun(run)));
   }
 
@@ -113,6 +116,7 @@ export class AgentsStoreRequestSource implements RequestSource {
   private async toRun(run: AgentRun): Promise<CompatRun> {
     const job = await this.store.jobs.forRun(run.id);
     const metaTurn = run.meta.turnId;
+    const thread = await this.store.threads.get(run.threadId, run.userId);
     return {
       id: run.id,
       userId: run.userId,
@@ -120,6 +124,8 @@ export class AgentsStoreRequestSource implements RequestSource {
       status: run.status,
       phase: run.phase,
       conversationId: run.conversationId,
+      threadId: run.threadId,
+      threadSituation: thread?.situation ?? null,
       projectId: run.projectId,
       agentId: run.agentId,
       payload: run.payload,

@@ -317,7 +317,7 @@ describe("fase, conversa e metadados da execucao", () => {
 });
 
 describe("a situacao da execucao", () => {
-  test("o dono grava qualquer das tres na execucao que acabou, e o detalhe e a lista a trazem em meta.situation", async () => {
+  test("o dono decide pela execucao que acabou, mas quem guarda e a thread: o PUT responde na linguagem antiga e a thread mostra a nova", async () => {
     const user = "seam-situation-1";
     const run = (await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "revise" })).json;
     await call(user, "POST", `/api/agent-runs/${run.id}/cancel`);
@@ -328,8 +328,12 @@ describe("a situacao da execucao", () => {
     const reviewed = await call<RunDto>(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "reviewed" });
     expect(reviewed.json).toMatchObject({ meta: { situation: "reviewed" } });
 
-    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json).toMatchObject({ meta: { situation: "reviewed" } });
-    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json[0]).toMatchObject({ id: run.id, meta: { situation: "reviewed" } });
+    // Revisada limpa a decisao da thread; a execucao em si nao guarda situacao nenhuma.
+    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json.meta).not.toHaveProperty("situation");
+    const threadId = (await call<{ threadId: string }>(user, "GET", `/api/agent-runs/${run.id}`)).json.threadId;
+    expect((await call<{ situation: string | null }>(user, "GET", `/api/threads/${threadId}`)).json.situation).toBeNull();
+    await call(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "bookmarked" });
+    expect((await call<{ situation: string | null }>(user, "GET", `/api/threads/${threadId}`)).json.situation).toBe("reserved");
   });
 
   test("execucao de outro usuario e inexistente sao 404, valor ou campo invalido e 400, e execucao ainda aberta e 409", async () => {

@@ -96,10 +96,14 @@ test("send_conversation_to_review: a conversa termina para revisao, e o PUT skip
   const request = await get(user, conversation.id);
   expect(request.json).toMatchObject({ status: "completed", skipReview: false, bookmarked: false, situation: "to_review" });
 
-  // A pessoa muda de ideia no app: a rota existente aplica na hora (a conversa ja terminou) e apaga a situacao antiga.
+  const thread = await seam.call<{ situation: string | null }>(user, "GET", `/api/threads/${conversation.id}`);
+  expect(thread.json.situation).toBe("awaiting_review");
+
+  // A pessoa muda de ideia no app: a rota existente decide a thread na hora (a conversa ja terminou).
   const reviewed = await seam.call<{ choice: string; situation?: string }>(user, "PUT", `/api/requests/${conversation.id}/skip-review`, { choice: "reviewed" });
   expect(reviewed.json).toMatchObject({ choice: "reviewed", situation: "reviewed" });
   expect((await get(user, conversation.id)).json).toMatchObject({ skipReview: true, situation: "reviewed" });
+  expect((await seam.call<{ situation: string | null }>(user, "GET", `/api/threads/${conversation.id}`)).json.situation).toBeNull();
 });
 
 test("uma conversa que nao pediu revisao termina revisada (o padrao nao muda)", async () => {

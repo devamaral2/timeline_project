@@ -12,7 +12,10 @@ export type AgentRunStatus = "queued" | "running" | "succeeded" | "failed" | "ca
 export interface AgentRunMeta {
   /** O titulo curto que o agente deu a execucao; sem ele, quem mostra usa a primeira linha do pedido. */
   title?: string;
-  /** A revisao do usuario sobre a execucao que terminou (`PUT /api/agent-runs/:runId/situation`). */
+  /**
+   * So a resposta de `PUT /api/agent-runs/:runId/situation` o traz: a situacao da thread da execucao, na linguagem antiga
+   * (`awaiting_review` = `to_review`, `reserved` = `bookmarked`, `finished` = `reviewed`). Nao e guardada na execucao (ADR 0045).
+   */
   situation?: TaskSituation;
   /** O endereco de que a execucao veio (conteudo guardado, transcricao). */
   url?: string;
@@ -43,6 +46,8 @@ export interface AgentRunDto {
   phase: string | null;
   /** A conversa de que a execucao e um turno; `null` quando ela esta solta. */
   conversationId: string | null;
+  /** A thread a que a execucao pertence (ADR 0045): a da conversa, a rotina, a que a causou ou a propria. */
+  threadId: string;
   meta: AgentRunMeta;
 }
 
@@ -59,8 +64,10 @@ export interface AgentRunDetailDto extends AgentRunDto {
 /** `POST /api/agent-runs`. */
 export interface CreateAgentRunInput {
   prompt: string;
-  /** Ausente, a execucao nao e de projeto nenhum. O projeto precisa ser do usuario. */
+  /** Ausente, vale o da thread, ou o projeto padrao da pessoa. O projeto precisa ser do usuario. */
   projectId?: string;
+  /** Faz da execucao mais uma da thread (a do usuario; senao 404). Ausente, a execucao abre a propria thread. */
+  threadId?: string;
   /**
    * Faz da execucao mais um turno desta conversa: os turnos de uma conversa rodam um por vez, na ordem. A conversa precisa
    * existir e ser do usuario (senao 404), e o `projectId`, quando vem, precisa ser o dela. Ausente, a execucao fica solta.

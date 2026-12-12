@@ -1,0 +1,50 @@
+import type { AgentsStore, AgentThread, ThreadSummary } from "@repo/agents/store";
+import type { AgentRunRecord } from "../../api-core/agent-runs/agent-runtime-client";
+import type { ThreadListQuery, ThreadRecord, ThreadStore } from "../../api-core/threads/thread-store";
+import { toAgentRunRecord } from "./agents-store.runtime-client";
+
+function toRecord({ thread, lastRun, runCount, lastActivityAt }: ThreadSummary): ThreadRecord {
+  return {
+    id: thread.id,
+    userId: thread.userId,
+    kind: thread.kind,
+    title: thread.title,
+    projectId: thread.projectId,
+    situation: thread.situation,
+    lastRun: lastRun
+      ? { id: lastRun.id, kind: lastRun.kind, status: lastRun.status, phase: lastRun.phase, createdAt: lastRun.createdAt, finishedAt: lastRun.finishedAt }
+      : null,
+    runCount,
+    createdAt: thread.createdAt,
+    lastActivityAt,
+  };
+}
+
+/** O `ThreadStore` sobre o `agents.db`. */
+export class AgentsStoreThreads implements ThreadStore {
+  constructor(private readonly store: AgentsStore) {}
+
+  async list(userId: string, query: ThreadListQuery) {
+    const page = await this.store.threads.list(userId, query);
+    return { items: page.items.map(toRecord), nextCursor: page.nextCursor };
+  }
+
+  async get(userId: string, id: string): Promise<ThreadRecord | undefined> {
+    const summary = await this.store.threads.summary(id, userId);
+    return summary ? toRecord(summary) : undefined;
+  }
+
+  async runs(userId: string, id: string, limit: number): Promise<AgentRunRecord[]> {
+    const recent = await this.store.runs.list(userId, { threadId: id, order: "desc", limit });
+    return recent.reverse().map(toAgentRunRecord);
+  }
+
+  async setSituation(userId: string, id: string, situation: AgentThread["situation"]): Promise<ThreadRecord | undefined> {
+    if (!(await this.store.threads.setSituation(id, situation, userId))) return undefined;
+    return this.get(userId, id);
+  }
+
+  async assignProject(userId: string, id: string, projectId: string): Promise<void> {
+    await this.store.threads.assignProject(id, projectId, userId);
+  }
+}
