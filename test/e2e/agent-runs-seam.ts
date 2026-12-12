@@ -1,13 +1,11 @@
-import { type AgentsStore as AgentsStoreType, type JobFence, type JobOutcome } from "../../packages/agents/dist/store";
-import { AgentsStore, openUpToDateAgentsDatabase } from "../../packages/agents/dist/store";
-import { openUpToDateAppDatabase } from "../../packages/domain/dist/persistence";
+import { AgentsStore, openUpToDateAgentsDatabase, type AgentRun, type AgentsStore as AgentsStoreType } from "../../packages/agents/dist/store";
 import { sql } from "../../packages/sqlite/dist";
 
 /**
- * A costura do e2e com o worker de agentes. O e2e nao sobe o worker (nem o modelo): a API e a tela sao as de verdade, e
- * quem faz o papel do worker e este modulo, pelos mesmos repositorios do `agents.db` que o worker usa (`@repo/agents/store`,
- * sem pi). O cenario pega o job da execucao (`claimRun`), grava o que o agente faria (`appendUpdates`), liga ao que ela
- * criou (`linkCreatedRecords`) e fecha (`finishRun`). Nenhum codigo de producao ganha um desvio para isso.
+ * A costura do e2e com o `agents.db`. O worker de verdade roda no e2e (`global-setup.ts`) com o modelo simulado de
+ * `model-mocks.mjs`: quem cria e conduz a execucao e ele, e o cenario so a le (`readRun`, `waitForRun`) pelos mesmos
+ * repositorios que o worker usa (`@repo/agents/store`, sem pi). O unico atalho de escrita e `enqueueHeldRun`: uma execucao
+ * na fila que o worker nao pega, para o que so existe enquanto ela espera. Nenhum codigo de producao ganha um desvio.
  */
 
 function agentsStore(): AgentsStoreType {
@@ -26,45 +24,6 @@ export async function withAgentsStore<T>(work: (store: AgentsStoreType) => Promi
   }
 }
 
-/**
- * Pega o job desta execucao, e so dele (um `claim` geral levaria o de outro cenario que roda ao mesmo tempo): job e
- * execucao passam a `running` e o lease e o fencing token sao os do `claim` de verdade, escritos do mesmo jeito.
- */
-export async function claimRun(runId: string): Promise<JobFence> {
-  return withAgentsStore(async (store) => {
-    const at = new Date();
-    const claimed = await store.database.transaction(async (tx) => {
-      const result = await tx.execute<{ id: string; fencingToken: number }>(
-        sql`UPDATE agent_jobs SET status = 'running', attempts = attempts + 1, fencing_token = fencing_token + 1,
-            lease_until = ${new Date(at.getTime() + store.leaseMs)}, updated_at = ${at}
-          WHERE run_id = ${runId} AND status = 'queued' AND cancel_requested = 0
-          RETURNING id, fencing_token AS "fencingToken"`,
-      );
-      if (result.rows.length > 0) {
-        await tx.execute(sql`UPDATE agent_runs SET status = 'running', started_at = coalesce(started_at, ${at}), updated_at = ${at} WHERE id = ${runId}`);
-      }
-      return result.rows[0];
-    });
-    if (!claimed) throw new Error(`Nao ha job na fila para a execucao ${runId}`);
-    return { jobId: claimed.id, fencingToken: claimed.fencingToken };
-  });
-}
-
-/** O que o agente faria: linhas do log, gravadas com o fencing token do job que o cenario pegou. */
-export async function appendUpdates(runId: string, fence: JobFence, entries: { type: string; payload?: unknown }[]): Promise<void> {
-  await withAgentsStore((store) => store.log.append(runId, entries, fence));
-}
-
-/** A mensagem do assistente como o runtime a grava: o formato do pi, do qual a API tira so o papel e o texto. */
-export const assistantMessage = (text: string) => ({
-  type: "message",
-  payload: { message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } },
-});
-
-export async function finishRun(fence: JobFence, outcome: JobOutcome): Promise<void> {
-  await withAgentsStore((store) => store.jobs.complete(fence, outcome));
-}
-
 /** A execucao como esta no `agents.db`, para o cenario conferir o que a tela pediu. */
 export async function readRun(runId: string) {
   return withAgentsStore(async (store) => ({
@@ -73,18 +32,29 @@ export async function readRun(runId: string) {
   }));
 }
 
-/**
- * Marca tarefas e artefatos que a API ja criou como feitos pela execucao (`created_by_run_id`, que o `POST` publico nao
- * aceita: so o agente grava esse campo). E o unico atalho do e2e no `app.db`.
- */
-export async function linkCreatedRecords(runId: string, records: { taskIds?: string[]; artifactIds?: string[] }): Promise<void> {
-  const path = process.env.E2E_API_DATABASE_PATH;
-  if (!path) throw new Error("E2E api database was not started by Playwright globalSetup");
-  const database = openUpToDateAppDatabase(path);
-  try {
-    for (const id of records.taskIds ?? []) await database.execute(sql`UPDATE tasks SET created_by_run_id = ${runId} WHERE id = ${id}`);
-    for (const id of records.artifactIds ?? []) await database.execute(sql`UPDATE artifacts SET created_by_run_id = ${runId} WHERE id = ${id}`);
-  } finally {
-    await database.close();
+const FINAL = new Set<AgentRun["status"]>(["succeeded", "failed", "cancelled"]);
+
+/** Espera o worker levar a execucao a um dos estados (padrao: um estado final) e devolve a execucao. */
+export async function waitForRun(runId: string, statuses?: readonly AgentRun["status"][], timeoutMs = 30_000): Promise<AgentRun> {
+  const accepts = (status: AgentRun["status"]) => (statuses ? statuses.includes(status) : FINAL.has(status));
+  const deadline = Date.now() + timeoutMs;
+  let last: AgentRun | undefined;
+  while (Date.now() < deadline) {
+    last = (await readRun(runId)).run;
+    if (last && accepts(last.status)) return last;
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  throw new Error(`A execucao ${runId} nao chegou a ${statuses?.join("|") ?? "um estado final"} (ultimo: ${last?.status ?? "nao existe"})`);
+}
+
+/**
+ * Uma execucao do agente geral que fica na fila: o job so fica disponivel daqui a uma hora, entao o worker nunca a pega
+ * dentro do cenario. Serve ao que so existe enquanto a execucao espera (a lista "Na fila", o cancelamento imediato).
+ */
+export async function enqueueHeldRun(userId: string, prompt: string): Promise<string> {
+  return withAgentsStore(async (store) => {
+    const { run, job } = await store.enqueueRun({ userId, kind: "general-agent", payload: { prompt } });
+    await store.database.execute(sql`UPDATE agent_jobs SET available_at = ${new Date(Date.now() + 3_600_000)} WHERE id = ${job.id}`);
+    return run.id;
+  });
 }

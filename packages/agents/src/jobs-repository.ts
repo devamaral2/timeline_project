@@ -88,6 +88,21 @@ export class JobsRepository {
   }
 
   /**
+   * Dos jobs que este worker roda, os que tem pedido de cancelamento valendo (o fencing token ainda e o dele). So le,
+   * pela conexao somente leitura: e a consulta barata que o worker repete a cada `cancelPollMs`.
+   */
+  async cancelRequested(fences: readonly JobFence[]): Promise<string[]> {
+    if (fences.length === 0) return [];
+    const rows = await this.context.database.all(
+      sql`SELECT id AS "id", fencing_token AS "fencingToken" FROM agent_jobs
+        WHERE id IN ${sql.in(fences.map((fence) => fence.jobId))} AND status = 'running' AND cancel_requested = 1`,
+      rowDecoder({ id: jobsTable.columns.id, fencingToken: jobsTable.columns.fencingToken }),
+    );
+    const mine = new Map(fences.map((fence) => [fence.jobId, fence.fencingToken]));
+    return rows.filter((row) => mine.get(row.id) === row.fencingToken).map((row) => row.id);
+  }
+
+  /**
    * Fecha o job e a execucao juntos, so se o worker ainda e o dono (`LeaseLostError` se nao for). Uma falha
    * `retryable` com tentativa sobrando devolve o job para a fila, com espera crescente; o log recebe o registro.
    */
@@ -158,7 +173,8 @@ export class JobsRepository {
 
   /**
    * Pede o cancelamento da execucao. O job que ainda espera na fila termina cancelado na hora; o que roda recebe o
-   * pedido e o worker o ve no proximo heartbeat (a latencia entre processos), ou na hora, no processo que o roda.
+   * pedido e o worker o ve na proxima consulta do cancelamento (`cancelPollMs`, 2 s por padrao: a latencia entre processos), ou
+   * na hora, no processo que o roda.
    */
   async requestCancel(runId: string, userId: string): Promise<CancelResult> {
     const { database, now } = this.context;

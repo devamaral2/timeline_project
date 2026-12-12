@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentsDatabasePath, agentsLeaseMs } from "./env";
+import { agentsCancelPollMs, agentsDatabasePath, agentsLeaseMs } from "./env";
 
 const root = resolve(__dirname, "../../..");
 
@@ -29,5 +29,22 @@ describe("agentsLeaseMs", () => {
   it("recusa um valor que nao e inteiro positivo", () => {
     expect(() => agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "0" })).toThrow(/WORKER_AGENTS_LEASE_MS/);
     expect(() => agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "abc" })).toThrow(/WORKER_AGENTS_LEASE_MS/);
+  });
+});
+
+describe("agentsCancelPollMs", () => {
+  it("sem valor, consulta o cancelamento a cada 2 s, qualquer que seja o lease", () => {
+    expect(agentsCancelPollMs({})).toBe(2000);
+    expect(agentsCancelPollMs({ WORKER_AGENTS_CANCEL_POLL_MS: "" })).toBe(2000);
+    expect(agentsCancelPollMs({ WORKER_AGENTS_LEASE_MS: "9000" })).toBe(2000);
+  });
+
+  it("le WORKER_AGENTS_CANCEL_POLL_MS, o mesmo valor do worker", () => {
+    expect(agentsCancelPollMs({ WORKER_AGENTS_CANCEL_POLL_MS: "500" })).toBe(500);
+  });
+
+  it("recusa um valor que nao e inteiro positivo", () => {
+    expect(() => agentsCancelPollMs({ WORKER_AGENTS_CANCEL_POLL_MS: "0" })).toThrow(/WORKER_AGENTS_CANCEL_POLL_MS/);
+    expect(() => agentsCancelPollMs({ WORKER_AGENTS_CANCEL_POLL_MS: "1.5" })).toThrow(/WORKER_AGENTS_CANCEL_POLL_MS/);
   });
 });

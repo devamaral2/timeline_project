@@ -1,6 +1,6 @@
-import type { JobStatus, RunStatus } from "./tables";
+import type { ConversationKind, JobStatus, RunStatus } from "./tables";
 
-export type { JobStatus, RunStatus };
+export type { ConversationKind, JobStatus, RunStatus };
 
 export interface Agent {
   id: string;
@@ -20,8 +20,16 @@ export interface AgentRun {
   /** O projeto do dominio, sem chave estrangeira: ele mora em outro banco. */
   projectId: string | null;
   status: RunStatus;
-  /** A entrada e os metadados da execucao: livre. */
+  /** O estado fino dentro do status (`preparing`, `waiting`, `interrupted`, ...): texto livre, nulo ate alguem o dizer. */
+  phase: string | null;
+  /** A conversa a que a execucao e um turno, ou nulo. */
+  conversationId: string | null;
+  /** A identidade que quem relata de fora escolheu: unica por usuario e tipo. */
+  externalKey: string | null;
+  /** A entrada da execucao: livre. */
   payload: unknown;
+  /** Metadados que a tela precisa e nao sao a entrada (tipo, titulo...): um objeto livre. */
+  meta: Record<string, unknown>;
   result: unknown;
   error: string | null;
   createdAt: Date;
@@ -73,4 +81,46 @@ export interface AgentJob {
 export interface JobFence {
   jobId: string;
   fencingToken: number;
+}
+
+export interface AgentConversation {
+  id: string;
+  userId: string;
+  kind: ConversationKind;
+  title: string | null;
+  /** O projeto logico do dominio. */
+  projectId: string | null;
+  /** A identidade escolhida por quem relata de fora (o `sessionId` local): unica por usuario e tipo. */
+  externalKey: string | null;
+  /** Modo, escolha de revisao e o que mais a conversa guarda: um objeto livre. */
+  meta: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Um pedaco do log de um fluxo de bytes: o deslocamento e o tamanho sao do arquivo de origem. */
+export interface LogChunk {
+  offset: number;
+  bytes: number;
+  text: string;
+  receivedAt: Date;
+}
+
+export interface AgentSchedule {
+  agentId: string;
+  userId: string;
+  projectId: string | null;
+  /** O agendamento, como o `@repo/timeline` o entende: livre para este pacote. */
+  schedule: unknown;
+  /** O proximo instante devido; nulo quando nao ha mais. */
+  nextRunAt: Date | null;
+  enabled: boolean;
+  /** A nova tentativa pendente da execucao que falhou: quando, e qual tentativa sera. */
+  retryAt: Date | null;
+  attempt: number;
+  lastRunId: string | null;
+  lastRunAt: Date | null;
+  meta: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
 }

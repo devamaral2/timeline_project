@@ -36,7 +36,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENTS_DATABASE_PATH` | `.data/agents.sqlite` | `agents.db`. |
 | `WORKER_AGENTS_POLL_MS` | 500 | How often the job loop looks at `agent_jobs`. |
 | `WORKER_AGENTS_CONCURRENCY` | 4 | Jobs running at once. |
-| `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job. |
+| `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
+| `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the deploy sweep runs. |
@@ -44,15 +45,18 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 
 ## Cancelling across processes
 
-The API asks for a cancel by writing `cancel_requested` on the job in `agents.db`. The worker only looks at it on the
-job heartbeat, which runs every third of the lease: **20 s with the default lease (60 s)**. The run stays `running` for
-that long after the request, then becomes `cancelled`. Lowering `WORKER_AGENTS_LEASE_MS` lowers the latency (a 9 s
-lease cancels within 3 s) and raises the write rate on `agents.db`. A cancel for a run in the same process (the worker
-itself, through `AgentWorker.cancel`) lands at once. The test
-`apps/worker/src/agents/agent-jobs/agent-jobs.integration.test.ts` measures it.
+The API asks for a cancel by writing `cancel_requested` on the job in `agents.db`. The worker looks at it on its own
+cancel poll, one read-only query for all the jobs it runs, every `WORKER_AGENTS_CANCEL_POLL_MS`: **2 s by default,
+whatever the lease** (60 s by default). The run stays `running` for at most that long after the request, then becomes
+`cancelled`. The lease heartbeat (a third of the lease) also sees the request, but it is no longer what sets the
+latency. Lowering the poll lowers the latency and raises the read rate on `agents.db` (reads cost no write lock). A
+cancel for a run in the same process (the worker itself, through `AgentWorker.cancel`) lands at once. The tests
+`packages/agents/src/agent-worker.integration.test.ts` (60 s lease, lands in 3 s or less) and
+`apps/worker/src/agents/agent-jobs/agent-jobs.integration.test.ts` measure it.
 
-The API reads `WORKER_AGENTS_LEASE_MS` too (the cancel latency it reports is a third of it). The runs, the SSE stream and
-the cancel endpoint are in `docs/runbook/agent-runs.md`.
+The API reads `WORKER_AGENTS_CANCEL_POLL_MS` too (the cancel latency it reports is that value): both processes must run
+with the same one for the number to be true (they do inside the one container). The runs, the SSE stream and the cancel
+endpoint are in `docs/runbook/agent-runs.md`.
 
 ## Development
 

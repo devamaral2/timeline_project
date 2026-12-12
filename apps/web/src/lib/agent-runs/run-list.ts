@@ -1,5 +1,6 @@
 import type { AgentRunDto, AgentRunStatus, ProjectDto } from "@repo/contracts";
 import type { FacetDef } from "@/lib/filters/facets";
+import { runKindMeta } from "./run-kinds";
 
 const STATUS_NAMES: Record<AgentRunStatus, string> = {
   queued: "Na fila",
@@ -34,6 +35,12 @@ export function agentRunFacetDefs(projects: readonly ProjectDto[]): FacetDef<Age
       labelOf: (value) => (value === NO_PROJECT ? "Sem projeto" : (names.get(value) ?? value)),
       // As fichas dos projetos seguem a ordem do usuario; "Sem projeto" fecha a fileira.
       order: [...projects.map((project) => project.id), NO_PROJECT],
+    },
+    {
+      id: "kind",
+      label: "Tipo",
+      valuesOf: (run) => [run.kind],
+      labelOf: (value) => runKindMeta(value).label,
     },
   ];
 }

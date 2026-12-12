@@ -19,6 +19,8 @@ export type DeployRunLoad = "loading" | "ready" | "missing" | "error";
 export function useDeployRun(
   taskId: string,
   onTick: () => Promise<void>,
+  /** Troca a rota da leitura (o deploy que vive numa execução do agente); sem ela é a da tarefa. */
+  readRun: (id: string) => Promise<DeployRunSnapshot> = getDeployRun,
 ): { run: DeployRunSnapshot | null; load: DeployRunLoad; reload: () => Promise<void> } {
   const [run, setRun] = useState<DeployRunSnapshot | null>(null);
   const [load, setLoad] = useState<DeployRunLoad>("loading");
@@ -31,7 +33,7 @@ export function useDeployRun(
   useEffect(() => {
     let cancelled = false;
     setLoad("loading");
-    getDeployRun(taskId).then(
+    readRun(taskId).then(
       (loaded) => {
         if (cancelled) return;
         setRun(loaded);
@@ -42,7 +44,7 @@ export function useDeployRun(
       },
     );
     return () => { cancelled = true; };
-  }, [taskId]);
+  }, [taskId, readRun]);
 
   const running = run !== null && isDeployRunning(run);
 
@@ -55,7 +57,7 @@ export function useDeployRun(
       busy = true;
       void (async () => {
         try {
-          const next = await getDeployRun(taskId);
+          const next = await readRun(taskId);
           if (cancelled) return;
           setRun(next);
           await tickRef.current();
@@ -70,12 +72,12 @@ export function useDeployRun(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [running, taskId]);
+  }, [running, taskId, readRun]);
 
   const reload = useCallback(async () => {
-    setRun(await getDeployRun(taskId));
+    setRun(await readRun(taskId));
     setLoad("ready");
-  }, [taskId]);
+  }, [taskId, readRun]);
 
   return { run, load, reload };
 }
