@@ -97,24 +97,24 @@ export function deployLogSize(api: FakeApi, taskId: string, stepId: string): num
   return logs(api.store).get(logKey(taskId, stepId))?.size ?? 0;
 }
 
-export const deployArea: FakeArea = {
-  name: "deploy",
-  routes: [
+/** As duas rotas de leitura do deploy sob `base` (`/api/tasks/:taskId`, ou `/api/agent-runs/:runId` depois da S23), com o id no parâmetro `param`. */
+function deployRoutes(base: string, param: string): FakeArea["routes"] {
+  return [
     {
       method: "GET",
-      path: "/api/tasks/:taskId/deploy",
+      path: `${base}/deploy`,
       output: deployRunSnapshotSchema,
       handle: (request, store) => {
-        const found = runs(store).get(request.params.taskId ?? "");
+        const found = runs(store).get(request.params[param] ?? "");
         return found ? { status: 200, body: found.snapshot } : { status: 404 };
       },
     },
     {
       method: "GET",
-      path: "/api/tasks/:taskId/deploy/steps/:stepId/log",
+      path: `${base}/deploy/steps/:stepId/log`,
       output: deployStepLogReadSchema,
       handle: (request, store) => {
-        const taskId = request.params.taskId ?? "";
+        const taskId = request.params[param] ?? "";
         const stepId = request.params.stepId ?? "";
         const found = runs(store).get(taskId);
         const step = found?.snapshot.sessions.flatMap((session) => session.steps).find((candidate) => candidate.id === stepId);
@@ -134,5 +134,13 @@ export const deployArea: FakeArea = {
         };
       },
     },
-  ],
-};
+  ];
+}
+
+export const deployArea: FakeArea = { name: "deploy", routes: deployRoutes("/api/tasks/:taskId", "taskId") };
+
+/**
+ * O mesmo detalhe de deploy, lido pela execução de agente (`kind: "deploy"`): `GET /api/agent-runs/:runId/deploy` e o
+ * log da etapa. Rotas que o backend ainda não tem (S23); as mesmas tabelas, com o id da execução no lugar do da tarefa.
+ */
+export const agentRunDeployArea: FakeArea = { name: "deploy da execução", routes: deployRoutes("/api/agent-runs/:runId", "runId") };

@@ -1,7 +1,7 @@
 "use client";
 
 import { type AgentRunDto, type ProjectDto, isFinishedAgentRun } from "@repo/contracts";
-import { Bot, ChevronDown, MessageSquarePlus } from "lucide-react";
+import { Bot, CalendarClock, ChevronDown, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
@@ -100,6 +100,10 @@ export function AgentRunsScreen({ userId }: { userId: string }) {
           </Link>
         </div>
         {runs ? <p className={styles.summary} role="status">{summary}</p> : null}
+        <Link href={`/${userId}/execucoes/agendadas`} className={styles.sideLink}>
+          <CalendarClock aria-hidden />
+          Tarefas agendadas
+        </Link>
       </section>
 
       <section className={`${page.body} ${styles.body}`} aria-label="Execuções de agente">
