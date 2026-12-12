@@ -4,8 +4,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { loadAppMigrations, openAppDatabase, openUpToDateAppDatabase, SqliteDeployRuns } from "@repo/domain/persistence";
-import { sql } from "@repo/sqlite";
+import { Task } from "@repo/domain";
+import { loadAppMigrations, openAppDatabase, openUpToDateAppDatabase, SqliteTaskRepository } from "@repo/domain/persistence";
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { type Launched, launch } from "./launch";
 
@@ -197,28 +197,30 @@ describe("desligamento", () => {
 });
 
 describe("os dois processos nos dois bancos ao mesmo tempo", () => {
-  test("o worker varre o app.db e recupera o agents.db enquanto outro cliente escreve nos dois, sem SQLITE_BUSY", async () => {
+  test("o worker varre a execucao de deploy e recupera o job no agents.db enquanto outro cliente escreve nos dois bancos, sem SQLITE_BUSY", async () => {
     const { supervisor, apiPid, workerPid } = await bootAndWait();
     const appDatabase = openUpToDateAppDatabase(appPath);
     const agentsDatabase = openUpToDateAgentsDatabase(agentsPath);
     try {
-      const runs = new SqliteDeployRuns(appDatabase);
+      const tasks = new SqliteTaskRepository(appDatabase);
       const queue = new AgentsStore(agentsDatabase, { leaseMs: 5 });
+      // O relogio do cliente que relata a execucao parada: ha 11 minutos.
+      const past = new AgentsStore(agentsDatabase, { now: () => new Date(Date.now() - 11 * 60_000) });
       const snapshot = {
         commit: "abc", message: "m", trigger: "timer", startedAt: "2026-12-04T13:00:05.000Z", finishedAt: null, status: "running", conclusion: null,
         sessions: [{ id: "checks", title: "Verificacoes", steps: [{ id: "unit", name: "unit", state: "running", light: false, startedAt: "2026-12-04T13:00:10.000Z", finishedAt: null, note: null, logBytes: 0 }] }],
       } as const;
 
-      // O app.db: uma execucao de deploy parada ha 11 minutos, que o contexto `domain` do worker deve interromper.
-      const stale = await runs.report({ userId: "u1", runId: "stale", snapshot: structuredClone(snapshot) as never, taskName: "Deploy stale" });
-      await appDatabase.execute(sql`UPDATE deploy_runs SET updated_at = ${new Date(Date.now() - 11 * 60_000)} WHERE run_id = 'stale'`);
+      // O agents.db: uma execucao de deploy parada ha 11 minutos, que a feature `reported-runs` do worker deve interromper.
+      const { run: stale } = await past.recordRun({ userId: "u1", kind: "deploy", externalKey: "stale", phase: "running", payload: structuredClone(snapshot) });
       // O agents.db: um job pego com lease de 5 ms e abandonado, que o contexto `agents` do worker deve devolver a fila.
       const { run } = await queue.enqueueRun({ userId: "u1", kind: "demo" });
       await queue.jobs.claim(["demo"], 1);
 
       // Enquanto isso, o cliente do teste escreve nos dois arquivos sem parar, como a API o fara.
       const writes = Array.from({ length: 40 }, async (_unused, index) => {
-        await runs.report({ userId: "u1", runId: `live-${index}`, snapshot: structuredClone(snapshot) as never, taskName: `Deploy live ${index}` });
+        await queue.recordRun({ userId: "u1", kind: "deploy", externalKey: `live-${index}`, phase: "running", payload: structuredClone(snapshot) });
+        await tasks.save(Task.create({ userId: "u1", name: `Tarefa ${index}`, status: "todo" }));
         await queue.enqueueRun({ userId: "u1", kind: "demo", dedupeKey: `k-${index}` });
       });
       await Promise.all(writes);
@@ -227,13 +229,13 @@ describe("os dois processos nos dois bancos ao mesmo tempo", () => {
       let interrupted = false;
       let requeued = false;
       while (Date.now() < deadline && !(interrupted && requeued)) {
-        const row = appDatabase.handle.prepare("SELECT status FROM tasks WHERE id = ?").get(stale.taskId) as { status: string };
-        interrupted = row.status === "interrupted";
+        const swept = await queue.runs.get(stale.id);
+        interrupted = swept?.status === "failed" && swept.phase === "interrupted";
         requeued = (await queue.runs.get(run.id))?.status === "queued" && (await queue.events.read(run.id)).some((event) => event.type === "job.lease_expired");
         if (!(interrupted && requeued)) await new Promise((resolveWait) => setTimeout(resolveWait, 50));
       }
 
-      expect(interrupted, "o worker interrompeu a execucao de deploy parada (app.db)").toBe(true);
+      expect(interrupted, "o worker interrompeu a execucao de deploy parada (agents.db)").toBe(true);
       expect(requeued, "o worker devolveu o job de lease vencido a fila (agents.db)").toBe(true);
       expect(alive(apiPid)).toBe(true);
       expect(alive(workerPid)).toBe(true);

@@ -21,7 +21,7 @@ describe("pendingFoodOf", () => {
       id: food.id, userId: "u1", name: "Almoço", revision: food.revision, projectId: food.projectId, description: "arroz e feijao",
     });
     expect(pendingFoodOf({ ...food, type: "sleep" } as never)).toBeUndefined();
-    expect(pendingFoodOf({ ...food, data: { ...food.data, generation: { status: "completed" } } } as never)).toBeUndefined();
+    expect(pendingFoodOf({ ...food, data: { ...(food.data as object), generation: { status: "completed" } } } as never)).toBeUndefined();
     expect(pendingFoodOf({ ...food, userId: undefined } as never)).toBeUndefined();
   });
 });

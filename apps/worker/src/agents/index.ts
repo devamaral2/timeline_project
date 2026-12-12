@@ -22,6 +22,8 @@ import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./f
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
+import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
+import { createReportedRunsFeature } from "./reported-runs/reported-runs";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
@@ -35,6 +37,8 @@ export interface AgentsContextOptions {
   logger: LogSink;
   pollMs?: number;
   concurrency?: number;
+  /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
+  reportedRunsSweepMs?: number;
   /** O modelo do agente geral. Ausente, o worker sobe e recusa as execucoes dele. */
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
@@ -62,6 +66,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     workouts: new SqliteWorkoutCatalog(options.appDatabase),
     transcriptions: new SqliteTranscriptionRequestPlanner({ db: options.appDatabase, taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
+    places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
   if (!options.agent?.provider || !options.agent.model) {
     options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
@@ -89,6 +94,8 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         pollMs: options.pollMs,
         concurrency: options.concurrency,
       }),
+      createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
   };

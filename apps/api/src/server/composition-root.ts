@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "@repo/agent-files";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
-import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
+import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
@@ -71,6 +71,8 @@ import { listRecurrencesRoute } from "../features/list-recurrences/list-recurren
 import { ListRecurrencesUseCase } from "../features/list-recurrences/list-recurrences.usecase";
 import { noConversationRuntimeClient } from "../api-core/agent-runs/conversation-runtime-client";
 import { DomainRequestAppData } from "../api-core/requests/app-request-data";
+import { AgentsStoreDeployRunReports } from "../api-core/deploy-reports/agents-store-deploy-run-reports";
+import { unavailableDeployRunReports } from "../api-core/deploy-reports/unavailable-deploy-run-reports";
 import { AgentsStoreRequestSource } from "../api-core/requests/compat";
 import { DualReadRequests } from "../api-core/requests/dual-read-requests";
 import { RequestOperationsLegacy } from "../api-core/requests/legacy-requests";
@@ -92,9 +94,9 @@ import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
 import { appendDeployLogRoute } from "../features/append-deploy-log/append-deploy-log.route";
 import { AppendDeployLogUseCase } from "../features/append-deploy-log/append-deploy-log.usecase";
-import { readDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
+import { readDeployLogRoute, readTaskDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
 import { ReadDeployLogUseCase } from "../features/read-deploy-log/read-deploy-log.usecase";
-import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
+import { getDeployRunRoute, getTaskDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
 import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
 import { reportLocalChatRoute } from "../features/report-local-chat/report-local-chat.route";
 import { ReportLocalChatUseCase } from "../features/report-local-chat/report-local-chat.usecase";
@@ -116,6 +118,10 @@ import { startEditRequestRoute } from "../features/start-edit-request/start-edit
 import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
+import { startRequestAgentsRoute } from "../features/start-request/start-request.on-agents";
+import { startModelRequestAgentsRoute } from "../features/start-model-request/start-model-request.on-agents";
+import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone";
+import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { startVoiceRequestAgentsRoute } from "../features/start-voice-request/start-voice-request.on-agents";
 import { startEditRequestAgentsRoute } from "../features/start-edit-request/start-edit-request.on-agents";
@@ -167,8 +173,7 @@ import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relatio
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { SqliteDeployRuns } from "@repo/domain/persistence";
-import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
+import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
 import {
   createAgentFiles,
@@ -344,18 +349,18 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
-    const deployRuns = new SqliteDeployRuns(database);
-    const reportDeployRun = new ReportDeployRunUseCase(deployRuns);
-    const getDeployRun = new GetDeployRunUseCase(deployRuns);
-    const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
-    const readDeployLog = new ReadDeployLogUseCase(deployRuns);
-    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai (ADR 0031): a varredura roda no
-    // contexto `domain` do apps/worker, nao aqui.
+    // O relato de deploy do pipeline mora no `agents.db` como execucao `deploy` (ADR 0031, #354): nada dele escreve no
+    // `app.db`. A execucao que some vira interrompida e o texto dos logs antigos sai na varredura `reported-runs` do
+    // contexto `agents` do apps/worker, nao aqui. Sem o `agents.db`, as rotas respondem 503.
+    const deployReports = agents ? new AgentsStoreDeployRunReports(agents) : unavailableDeployRunReports;
+    const reportDeployRun = new ReportDeployRunUseCase(deployReports);
+    const getDeployRun = new GetDeployRunUseCase(deployReports);
+    const appendDeployLog = new AppendDeployLogUseCase(deployReports);
+    const readDeployLog = new ReadDeployLogUseCase(deployReports);
 
-    // O chat local e so registrado pela API (sem job, worker ou fila); o turno sem sinal de vida vira interrompido (ADR 0032).
-    const localChats = new SqliteLocalChats(database);
-    const reportLocalChat = new ReportLocalChatUseCase(localChats);
-    const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
+    // O chat local e so registrado pela API no `agents.db` (sem job, worker ou fila); o turno sem sinal de vida vira
+    // interrompido pela varredura do worker (contexto `agents`, feature `reported-runs`, ADR 0032). Sem o `agents.db`, 503.
+    const reportLocalChat = new ReportLocalChatUseCase(agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -405,6 +410,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles,
       (userId, id) => dualReadRequests.view(id, { userId }),
     );
+    // A criacao do chat sobre o `agents.db` (S20): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
+    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => dualReadRequests.view(id, { userId }));
     const agentsCreation = options.requestCreation === "agents";
     const dualSetConversationProject = new DualReadSetConversationProject(setConversationProject, requestTargets, conversationRuntime, projectQuery);
     const dualSetConversationSkipReview = new DualReadSetConversationSkipReview(setConversationSkipReview, requestTargets, conversationRuntime, dualReadRequests);
@@ -425,9 +432,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       renewTranscriptionLeaseRoute(transcriptionWorker),
       deliverTranscriptionRoute(transcriptionWorker),
       reportDeployRunRoute(reportDeployRun),
-      // Mais especifica que `/api/tasks/:taskId`: o detalhe de deploy da tarefa.
-      getDeployRunRoute(getDeployRun),
+      // Mais especificas que `/api/tasks/:taskId`: o detalhe de deploy pelo caminho antigo (o id da execucao); sai em S28/S33.
+      getTaskDeployRunRoute(getDeployRun),
       appendDeployLogRoute(appendDeployLog),
+      readTaskDeployLogRoute(readDeployLog),
+      getDeployRunRoute(getDeployRun),
       readDeployLogRoute(readDeployLog),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
@@ -454,10 +463,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(dualReadRequests),
-      startRequestRoute(requestOperations),
+      agentsCreation ? startRequestAgentsRoute(chatRequests) : startRequestRoute(requestOperations),
       agentsCreation ? startEditRequestAgentsRoute(standaloneRequests) : startEditRequestRoute(requestOperations),
-      startHermesRequestRoute(requestOperations),
-      startModelRequestRoute(requestOperations),
+      agentsCreation ? startHermesRequestGoneRoute() : startHermesRequestRoute(requestOperations),
+      agentsCreation ? startModelRequestAgentsRoute(chatRequests) : startModelRequestRoute(requestOperations),
       agentsCreation ? startVoiceRequestAgentsRoute(standaloneRequests) : startVoiceRequestRoute(requestOperations),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
@@ -503,7 +512,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      sweepers: [localChatSweeper, scheduleSweeper],
+      sweepers: [scheduleSweeper],
       database: {
         close: () => {
           agents?.database.close();
