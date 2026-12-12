@@ -26,7 +26,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   query: "consultar registros",
   write: "criar ou atualizar registros",
   config: "configuração do app (modo modelo)",
-  agent: "tarefa de agente",
+  agent: "agente geral",
 };
 
 /** Por que o destino nao veio da roteadora. */

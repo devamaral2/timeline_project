@@ -75,7 +75,7 @@ describe("o turno de escrita pela costura", () => {
     expect(await rows("SELECT 1 FROM recurrences")).toHaveLength(1);
     expect(await rows("SELECT 1 FROM projects WHERE name = 'Viagem ao Chile' AND user_id = ?", [user])).toHaveLength(1);
     expect(await rows("SELECT 1 FROM artifacts WHERE type = 'food' AND created_by_run_id = ?", [run.id])).toHaveLength(1);
-    // O pedido de transcricao e a execucao `transcription` do agents.db, liberada depois do lote; nao ha tarefa de agente em app.db.
+    // O pedido de transcricao e a execucao `transcription` do agents.db, liberada depois do lote; nao ha linha de execucao de agente em app.db.
     expect(await rows("SELECT 1 FROM tasks WHERE kind = 'save_content_with_transcription'")).toHaveLength(0);
     expect(await store.runs.list(user, { kind: "transcription" })).toMatchObject([{ status: "queued", phase: "awaiting_transcription" }]);
     expect(await rows("SELECT 1 FROM artifacts WHERE type = 'text'")).toHaveLength(0);

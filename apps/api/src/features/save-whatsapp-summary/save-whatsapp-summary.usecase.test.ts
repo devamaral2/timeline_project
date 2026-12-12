@@ -59,7 +59,7 @@ test("sem a leitura do dia, ela nasce a fazer às 18h com o resumo do WhatsApp c
   expect(artifact).toMatchObject({ userId: actor.userId, type: "whatsapp_summary", name: "Conversas de hoje" });
   expect(bodyOf(artifact)).toBe(`${summary.markdown}\n`);
 
-  // A execução vem antes da gravação (D11), fecha com onde o resumo caiu e não deixa tarefa de agente.
+  // A execução vem antes da gravação (D11), fecha com onde o resumo caiu e não deixa linha de execução de agente.
   expect(commitsAtBegin).toEqual([0]);
   expect(runs.begun).toEqual([{ userId: actor.userId, runId: "run-1", payload: { source: "whatsapp-summary", title: "Conversas de hoje" } }]);
   expect(runs.finished).toEqual([{ runId: "run-1", place: { readingTaskId: result.taskId, artifactId: result.artifactId } }]);

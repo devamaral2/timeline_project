@@ -50,7 +50,7 @@ const bodyOf = (artifact: Artifact | null) => (artifact?.data as { body?: string
 const runsOf = async (store: ReturnType<typeof setup>["store"], userId = actor.userId) =>
   (await store.runs.list(userId, { kind: TRANSCRIPTION_RUN_KIND, limit: 50 })).reverse();
 
-test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e a execução aguardando, e nenhuma tarefa de agente", async () => {
+test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e a execução aguardando, e nenhuma linha de execução de agente", async () => {
   const { useCase, taskRepository, artifactRepository, batchWriter, database, store } = setup();
 
   const result = await useCase.execute({ url: VIDEO }, actor);
@@ -71,7 +71,7 @@ test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e
   expect(artifact).toMatchObject({ userId: actor.userId, type: "youtube_transcript", createdByRunId: result.requestId });
   expect(bodyOf(artifact)).toBe(QUEUE_BODY);
 
-  // O pedido é a execução do agents.db; o app.db não ganha tarefa de agente (D9).
+  // O pedido é a execução do agents.db; o app.db não ganha linha de execução de agente (D9).
   expect(database.tasks).toHaveLength(1);
   expect(await store.runs.get(result.requestId)).toMatchObject({
     userId: actor.userId,

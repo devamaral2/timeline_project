@@ -66,7 +66,7 @@ const documents = async () =>
   )).rows;
 
 describe("o pedido de transcrição pela API e pelo worker", () => {
-  test("pedir, reservar, entregar e formatar: o documento do pedido sai atualizado e nenhuma tarefa de agente nasce", async () => {
+  test("pedir, reservar, entregar e formatar: o documento do pedido sai atualizado e nenhuma linha de execucao de agente nasce", async () => {
     const requested = await post<{ requestId: string; artifactId: string; created: boolean }>("/api/tasks/transcription-requests", seam.headers(USER), { url: VIDEO });
     expect(requested.status).toBe(200);
     const { requestId, artifactId } = requested.json;

@@ -113,7 +113,7 @@ afterAll(async () => {
 });
 
 describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
-  test("o primeiro instantâneo cria a tarefa de agente em execução, com o nome pelo horário do início no fuso das tarefas", async () => {
+  test("o primeiro instantâneo cria a execução de agente em andamento, com o nome pelo horário do início no fuso das tarefas", async () => {
     const user = newUser();
 
     const first = await report(user, newRun(), snapshot());

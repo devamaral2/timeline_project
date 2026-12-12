@@ -33,7 +33,7 @@ afterAll(async () => {
 const post = <T = unknown>(user: string, path: string, body: unknown) => seam.call<T>(user, "POST", path, body);
 const rows = <T>(sql: string) => seam.appDb.query<T>(sql).then((result) => result.rows);
 
-/** O `app.db` nao guarda nada da maquina antiga: nenhuma tarefa de agente nasceu e as tabelas dela (a 0020) nem existem mais. */
+/** O `app.db` nao guarda nada da maquina antiga: nenhuma linha de execucao de agente nasceu e as tabelas dela (a 0020) nem existem mais. */
 async function appDbHoldsNoLegacyRequest(): Promise<void> {
   expect(await rows("SELECT id, kind FROM tasks WHERE kind NOT IN ('common', 'meal', 'sleep', 'training')")).toEqual([]);
   expect(

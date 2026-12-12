@@ -205,7 +205,7 @@ test("guardar uma página registra a execução save-content antes de gravar, e 
   ]);
   expect(runs.finished).toEqual([{ runId: "run-1", place: { readingTaskId: result.taskId, artifactId: result.artifactId } }]);
   expect(runs.failed).toEqual([]);
-  // Nenhuma tarefa de agente: só a leitura da pessoa, e o artefato e a leitura nascem com o id da execução.
+  // Nenhuma linha de execução de agente: só a leitura da pessoa, e o artefato e a leitura nascem com o id da execução.
   expect(database.tasks).toHaveLength(1);
   expect((await taskRepository.findById(result.taskId))?.createdByRunId).toBe("run-1");
   expect((await artifactRepository.findById(result.artifactId))?.createdByRunId).toBe("run-1");

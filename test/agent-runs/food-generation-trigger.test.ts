@@ -59,7 +59,7 @@ const requestOf = async (user: string, id: string) => {
   expect(requestSchema.parse(dto)).toEqual(dto);
   return dto;
 };
-/** Nada do pipeline antigo: nenhuma tarefa de agente nasce e a fila de jobs do `app.db` nem existe mais (a 0020). */
+/** Nada do pipeline antigo: nenhuma linha de execucao de agente nasce e a fila de jobs do `app.db` nem existe mais (a 0020). */
 const noLegacyRows = async () => {
   expect(await rows("SELECT 1 FROM tasks WHERE kind NOT IN ('common', 'meal', 'sleep', 'training')")).toHaveLength(0);
   expect(await rows("SELECT name FROM sqlite_schema WHERE name = 'jobs'")).toHaveLength(0);

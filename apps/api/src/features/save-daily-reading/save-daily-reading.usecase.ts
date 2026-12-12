@@ -16,7 +16,7 @@ import type { RequestTranscriptionUseCase } from "../request-transcription/reque
  *
  * Cada gravação é uma execução `save-content` do `agents.db` (#354, ordem da D11): ela nasce antes, o artefato e a leitura
  * que nascem levam o id dela em `created_by_run_id`, e ela fecha `succeeded` depois, com onde o conteúdo caiu. Não há mais
- * tarefa de agente `save_content` em `app.db`.
+ * linha de execução de agente `save_content` em `app.db`.
  */
 export class SaveDailyReadingUseCase {
   constructor(

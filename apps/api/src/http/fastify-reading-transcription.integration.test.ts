@@ -108,7 +108,7 @@ const jobOf = (runId: string) => agentsStore.jobs.forRun(runId);
 const formatRunOf = (userId: string, requestId: string) => agentsStore.runs.findByExternalKey(userId, TRANSCRIPTION_FORMAT_RUN_KIND, requestId);
 
 describe("Leitura diária pela extensão", () => {
-  test("guardar a página registra a execução save-content no agents.db, sem tarefa de agente em app.db", async () => {
+  test("guardar a página registra a execução save-content no agents.db, sem linha de execução de agente em app.db", async () => {
     const user = newUser();
     const headers = session(user);
 
@@ -123,7 +123,7 @@ describe("Leitura diária pela extensão", () => {
       payload: { source: "daily-reading", title: "Uma página", url: "https://example.com/uma-pagina" },
       result: { taskId, artifactId },
     });
-    // O artefato e a leitura nasceram da execucao; nenhuma tarefa de agente foi gravada.
+    // O artefato e a leitura nasceram da execucao; nenhuma linha de execução de agente foi gravada.
     const created = await ctx.query<{ created_by_run_id: string | null }>("SELECT created_by_run_id FROM artifacts WHERE id = $1", [artifactId]);
     expect(created.rows[0]?.created_by_run_id).toBe(runs[0]?.id);
   });
@@ -193,7 +193,7 @@ describe("pedido de transcrição", () => {
     expect(again.status).toBe(200);
     expect(again.json).toEqual({ ...(first.json as object), created: false });
 
-    // O pedido é a execução do agents.db; o app.db não ganha tarefa de agente (D9).
+    // O pedido é a execução do agents.db; o app.db não ganha linha de execução de agente (D9).
     expect(await agentsStore.runs.list(user, { kind: TRANSCRIPTION_RUN_KIND })).toHaveLength(1);
   });
 
