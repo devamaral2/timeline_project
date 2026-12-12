@@ -12,7 +12,7 @@ const project = {
 const record = (overrides: Partial<AgentRunRecord> = {}): AgentRunRecord => ({
   id: "run-1", userId: "u1", kind: "general-agent", status: "succeeded", prompt: "pinte a sala", projectId: "p1",
   result: { text: "feito" }, error: null, createdAt: new Date("2026-12-11T12:00:00Z"), startedAt: new Date("2026-12-11T12:00:01Z"),
-  finishedAt: new Date("2026-12-11T12:00:05Z"), ...overrides,
+  finishedAt: new Date("2026-12-11T12:00:05Z"), phase: null, conversationId: null, meta: {}, ...overrides,
 });
 
 function build(run: AgentRunRecord | undefined) {

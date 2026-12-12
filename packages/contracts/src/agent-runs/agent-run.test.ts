@@ -19,6 +19,9 @@ const run = {
   createdAt: "2026-12-11T12:00:00.000Z",
   startedAt: "2026-12-11T12:00:01.000Z",
   finishedAt: null,
+  phase: null,
+  conversationId: null,
+  meta: {},
 };
 
 test("uma execucao em andamento e uma que acabou tem a mesma forma, com datas nulas onde nao chegou", () => {
@@ -27,6 +30,20 @@ test("uma execucao em andamento e uma que acabou tem a mesma forma, com datas nu
   expect(agentRunSchema.parse(done)).toEqual(done);
   expect(agentRunSchema.safeParse({ ...run, status: "paused" }).success).toBe(false);
   expect(agentRunSchema.safeParse({ ...run, userId: "u1" }).success).toBe(false);
+});
+
+test("a fase, a conversa e os metadados tipados acompanham a execucao", () => {
+  const meta = { title: "Tinta", situation: "bookmarked", url: "https://exemplo.com", scheduledTaskId: "t1", attempt: 2 };
+  const turn = { ...run, phase: "awaiting_transcription", conversationId: "c1", meta };
+  expect(agentRunSchema.parse(turn)).toEqual(turn);
+  // Uma chave que o contrato nao conhece nao quebra quem le (os metadados crescem por tipo de execucao)...
+  expect(agentRunSchema.parse({ ...run, meta: { title: "x", novo: 1 } }).meta).toEqual({ title: "x" });
+  // ...mas um valor de tipo errado numa chave conhecida e recusado.
+  expect(agentRunSchema.safeParse({ ...run, meta: { situation: "lixo" } }).success).toBe(false);
+  expect(agentRunSchema.safeParse({ ...run, meta: { attempt: "2" } }).success).toBe(false);
+  expect(agentRunSchema.safeParse({ ...run, phase: 3 }).success).toBe(false);
+  expect(agentRunSchema.safeParse({ ...run, meta: undefined }).success).toBe(false);
+  expect(agentRunDetailSchema.parse({ ...turn, project: null, tasks: [], artifacts: [] }).conversationId).toBe("c1");
 });
 
 test("o detalhe leva o projeto e o que a execucao criou", () => {
@@ -38,6 +55,8 @@ test("o detalhe leva o projeto e o que a execucao criou", () => {
 test("o pedido de criacao exige o texto e aceita o projeto", () => {
   expect(createAgentRunInputSchema.parse({ prompt: "  oi  " })).toEqual({ prompt: "oi" });
   expect(createAgentRunInputSchema.parse({ prompt: "oi", projectId: "p1" })).toEqual({ prompt: "oi", projectId: "p1" });
+  expect(createAgentRunInputSchema.parse({ prompt: "oi", conversationId: "c1" })).toEqual({ prompt: "oi", conversationId: "c1" });
+  expect(createAgentRunInputSchema.safeParse({ prompt: "oi", conversationId: "" }).success).toBe(false);
   expect(createAgentRunInputSchema.safeParse({ prompt: "   " }).success).toBe(false);
   expect(createAgentRunInputSchema.safeParse({ prompt: "oi", userId: "u2" }).success).toBe(false);
 });
