@@ -18,7 +18,8 @@ import { declaredOperationKey } from "./declared-operations";
 const GATEWAY_KEY = "worker-gateway-key-with-32-characters!!";
 const ALL_HANDLERS = [
   FOOD_GENERATION_JOB,
-  ...Object.values(REQUEST_JOBS),
+  // O turno do agente externo nao tem mais handler (S27); a constante some com o pipeline antigo (S28).
+  ...Object.values(REQUEST_JOBS).filter((kind) => kind !== REQUEST_JOBS.hermes),
 ];
 let ctx: SqliteTestContext;
 let previousEnv: Record<string, string | undefined> = {};

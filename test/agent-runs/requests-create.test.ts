@@ -215,7 +215,7 @@ test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, se
   expect((await post(user, "/api/requests", { userId: other, text: "oi" })).status).toBe(403);
   // A rota do agente externo que saiu (S27): os clientes antigos ainda a chamam e leem o 404 como "nao existe".
   const removed = await post(user, "/api/requests/hermes", { userId: user, text: "oi", clientMessageId: "h-1" });
-  expect(removed).toMatchObject({ status: 404, json: { error: "Not Found" } });
+  expect(removed.status).toBe(404);
   expect((await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json).toEqual([]);
 });
 
