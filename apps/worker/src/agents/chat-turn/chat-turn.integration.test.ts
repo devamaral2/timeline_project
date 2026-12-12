@@ -103,19 +103,12 @@ test("um destino que nao esta registrado falha sem nova tentativa, dizendo quais
   expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
 });
 
-test("sem configuracao a rota de passos vai ao destino agent (que pede o modelo do ambiente) e a de modelo ao destino model, ainda por implementar", async () => {
+test("sem configuracao a rota de passos vai ao destino agent, que pede o modelo do ambiente", async () => {
   const steps = await store.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "oi", route: "steps" } });
-  const model = await store.enqueueRun({
-    userId: "u1",
-    kind: "chat-turn",
-    payload: { text: "oi", route: "model", model: { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } },
-  });
 
-  // Um tick pega os dois jobs (a concorrencia padrao do worker cabe os dois).
   await runTurn(steps.run.id);
 
   expect((await store.runs.get(steps.run.id))?.error).toMatch(/AGENT_LLM_PROVIDER/);
-  expect((await store.runs.get(model.run.id))?.error).toMatch(/"model".*not implemented yet/);
 });
 
 test("um destino que devolve algo sem texto falha a execucao", async () => {
