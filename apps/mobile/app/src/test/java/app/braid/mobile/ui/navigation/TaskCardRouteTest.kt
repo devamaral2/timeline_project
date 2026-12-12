@@ -9,7 +9,8 @@ import org.junit.Test
 
 /** Aonde a linha da lista de Tarefas leva (S31c, spec 346): a conversa abre o resumo dela pelo id; as demais, o detalhe da tarefa. */
 class TaskCardRouteTest {
-    private fun card(kind: TaskKind) = TaskCard("conv-9f3a", TaskActor.Agent, kind, TaskStatus.Completed, "Treinos", null, null, false, emptyList(), 0)
+    private fun card(kind: TaskKind) =
+        TaskCard("conv-9f3a", TaskActor.Agent, kind, TaskStatus.Completed, "Treinos", null, null, false, emptyList(), 0)
 
     @Test
     fun `a conversation row opens the conversation by its id`() {

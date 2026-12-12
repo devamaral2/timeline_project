@@ -83,7 +83,15 @@ class DefaultAgentRequestRepository
         private fun cancelRefusal(failure: HttpException): RequestCancelRefusedException {
             val reason =
                 runCatching {
-                    BraidJson.decodeFromString(CancelRefusalDto.serializer(), failure.response()?.errorBody()?.string().orEmpty()).error
+                    BraidJson
+                        .decodeFromString(
+                            CancelRefusalDto.serializer(),
+                            failure
+                                .response()
+                                ?.errorBody()
+                                ?.string()
+                                .orEmpty(),
+                        ).error
                 }.getOrNull()
             return when (reason) {
                 FOOD_CANCEL_CONFLICT -> FoodRequestCancelException(failure)

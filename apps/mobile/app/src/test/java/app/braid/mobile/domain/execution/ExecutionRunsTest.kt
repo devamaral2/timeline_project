@@ -148,7 +148,14 @@ class ExecutionRunsTest {
         assertEquals(expected, actual)
         val without =
             executionRunsOf(cards(case.getValue("cards").jsonPrimitive.content)).map { it.id }
-        assertEquals(case.getValue("withoutRequests").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }, without)
+        assertEquals(
+            case.getValue("withoutRequests").jsonArray.map {
+                it.jsonObject
+                    .getValue("id")
+                    .jsonPrimitive.content
+            },
+            without,
+        )
     }
 
     @Test

@@ -135,9 +135,21 @@ class ExecutionDrawerViewModelTest {
             val runs = viewModel.state.value.runs
             assertTrue(runs.all { it.target == ExecutionTarget.Conversation })
             // A lista de pedidos pede o teto da API.
-            assertEquals("50", backend.requestsTo("GET", requestsPath).first().requestUrl!!.queryParameter("limit"))
+            assertEquals(
+                "50",
+                backend
+                    .requestsTo("GET", requestsPath)
+                    .first()
+                    .requestUrl!!
+                    .queryParameter("limit"),
+            )
             // Não há tarefa nenhuma por trás dessas conversas: nada foi lido de `/api/tasks/<id>`.
-            assertTrue(backend.requests.none { it.requestUrl!!.encodedPath.startsWith("/api/tasks/") && it.requestUrl!!.encodedPath != listPath })
+            assertTrue(
+                backend.requests.none {
+                    it.requestUrl!!.encodedPath.startsWith("/api/tasks/") &&
+                        it.requestUrl!!.encodedPath != listPath
+                },
+            )
         }
 
     @Test
@@ -150,7 +162,9 @@ class ExecutionDrawerViewModelTest {
 
             val ids = viewModel.ids()
             assertEquals(listOf("conv-new", "chat-dup", "run-task", "conv-local", "conv-queued", "deploy-1"), ids)
-            val targets = viewModel.state.value.runs.associate { it.id to it.target }
+            val targets =
+                viewModel.state.value.runs
+                    .associate { it.id to it.target }
             assertEquals(ExecutionTarget.Conversation, targets["chat-dup"])
             assertEquals(ExecutionTarget.Task, targets["run-task"])
             assertEquals(ExecutionTarget.Task, targets["deploy-1"])
@@ -170,7 +184,12 @@ class ExecutionDrawerViewModelTest {
             advanceTimeBy(3_000)
             runCurrent()
             viewModel.state.first { it.runs.size == 5 }
-            assertEquals(ExecutionTarget.Task, viewModel.state.value.runs.first { it.id == "run-only" }.target)
+            assertEquals(
+                ExecutionTarget.Task,
+                viewModel.state.value.runs
+                    .first { it.id == "run-only" }
+                    .target,
+            )
         }
 
     @Test

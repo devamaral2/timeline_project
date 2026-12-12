@@ -87,7 +87,8 @@ class TasksConversationsViewModelTest {
 
     private fun TasksUiState.card(id: String): TaskCard = cards.orEmpty().first { it.id == id }
 
-    private fun TasksUiState.drawerOfRow(id: String): TaskDrawerKey? = drawers.firstOrNull { drawer -> drawer.cards.any { it.id == id } }?.key
+    private fun TasksUiState.drawerOfRow(id: String): TaskDrawerKey? =
+        drawers.firstOrNull { drawer -> drawer.cards.any { it.id == id } }?.key
 
     @Test
     fun `a conversation that exists only as a request appears in its drawer by the situation, with no task behind it`() =
@@ -102,7 +103,12 @@ class TasksConversationsViewModelTest {
             assertEquals(TaskDrawerKey.Ended, state.drawerOfRow("conv-local"))
             assertEquals(TaskDrawerKey.Later, state.drawerOfRow("conv-both"))
             // Nenhuma tarefa por trás: só a lista foi lida.
-            assertTrue(backend.requests.none { it.requestUrl!!.encodedPath.startsWith("/api/tasks/") && it.requestUrl!!.encodedPath != trackedPath })
+            assertTrue(
+                backend.requests.none {
+                    it.requestUrl!!.encodedPath.startsWith("/api/tasks/") &&
+                        it.requestUrl!!.encodedPath != trackedPath
+                },
+            )
         }
 
     @Test
@@ -150,7 +156,14 @@ class TasksConversationsViewModelTest {
         runTest {
             newViewModel().settled()
 
-            assertEquals("50", backend.requestsTo("GET", requestsPath).first().requestUrl!!.queryParameter("limit"))
+            assertEquals(
+                "50",
+                backend
+                    .requestsTo("GET", requestsPath)
+                    .first()
+                    .requestUrl!!
+                    .queryParameter("limit"),
+            )
         }
 
     @Test
@@ -182,7 +195,13 @@ class TasksConversationsViewModelTest {
             viewModel.search("CLAUDE")
             val narrowed = viewModel.state.first { it.query == "CLAUDE" && it.cards.orEmpty().none { card -> card.id == "conv-review" } }
 
-            assertEquals(listOf("conv-local"), narrowed.cards.orEmpty().filter { it.id.startsWith("conv-") }.map { it.id })
+            assertEquals(
+                listOf("conv-local"),
+                narrowed.cards
+                    .orEmpty()
+                    .filter { it.id.startsWith("conv-") }
+                    .map { it.id },
+            )
         }
 
     @Test
@@ -196,10 +215,24 @@ class TasksConversationsViewModelTest {
             assertEquals(TaskDrawerKey.Ended, viewModel.state.value.drawerOfRow("conv-review"))
             viewModel.state.first { !it.savingSituation }
 
-            val body = Json.parseToJsonElement(backend.requestsTo("PUT", "$requestsPath/conv-review/skip-review").single().body.clone().readUtf8()).jsonObject
+            val body =
+                Json
+                    .parseToJsonElement(
+                        backend
+                            .requestsTo("PUT", "$requestsPath/conv-review/skip-review")
+                            .single()
+                            .body
+                            .clone()
+                            .readUtf8(),
+                    ).jsonObject
             assertEquals("reviewed", body.getValue("choice").jsonPrimitive.content)
             assertTrue(backend.requests.none { it.requestUrl!!.encodedPath.endsWith("/situation") })
-            assertEquals(TaskSituation.Reviewed, viewModel.state.value.card("conv-review").situation)
+            assertEquals(
+                TaskSituation.Reviewed,
+                viewModel.state.value
+                    .card("conv-review")
+                    .situation,
+            )
             assertNull(viewModel.state.value.notice)
         }
 
@@ -213,7 +246,12 @@ class TasksConversationsViewModelTest {
             viewModel.chooseSituation(before.card("conv-review"), TaskSituation.Reviewed)
             viewModel.state.first { !it.savingSituation }
 
-            assertEquals(TaskSituation.ToReview, viewModel.state.value.card("conv-review").situation)
+            assertEquals(
+                TaskSituation.ToReview,
+                viewModel.state.value
+                    .card("conv-review")
+                    .situation,
+            )
             assertEquals(FAILED_SITUATION_NOTICE, viewModel.state.value.notice)
         }
 }

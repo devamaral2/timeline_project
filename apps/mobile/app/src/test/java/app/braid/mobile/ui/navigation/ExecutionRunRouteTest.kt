@@ -9,7 +9,8 @@ import org.junit.Test
 
 /** Aonde a linha da gaveta de execução leva (S31c, spec 346): a conversa abre o resumo dela pelo id; a tarefa, o detalhe. */
 class ExecutionRunRouteTest {
-    private fun run(target: ExecutionTarget) = ExecutionRun("conv-9f3a", "Treinos da semana", TaskStatus.Running, Project.Personal, null, target)
+    private fun run(target: ExecutionTarget) =
+        ExecutionRun("conv-9f3a", "Treinos da semana", TaskStatus.Running, Project.Personal, null, target)
 
     @Test
     fun `a conversation row opens the conversation by its id, not a task detail`() {

@@ -33,8 +33,8 @@ import app.braid.mobile.domain.task.listedCards
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
 import app.braid.mobile.domain.task.statusPatch
-import app.braid.mobile.domain.task.withConversations
 import app.braid.mobile.domain.task.taskFacetDefs
+import app.braid.mobile.domain.task.withConversations
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
