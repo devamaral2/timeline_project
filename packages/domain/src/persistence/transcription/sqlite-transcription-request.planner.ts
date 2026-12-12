@@ -115,19 +115,20 @@ export class SqliteTranscriptionRequestPlanner implements TranscriptionRequestPl
    * nao o plano) e a execucao passa a esperar o servico local.
    */
   private async placed(userId: string, requestId: string, day: string, sourceUrl: string): Promise<void> {
-    const reading = await this.readingOf(userId, day);
+    const reading = await this.readingOf(userId, day, false);
     const document = reading ? await this.documentOf(reading, sourceUrl, userId) : undefined;
     if (!reading || !document) return;
     await this.dependencies.runs.placed(userId, requestId, { readingTaskId: reading.id, artifactId: document.id });
   }
 
   /** A "Leitura diaria" de pessoa que comeca no dia; com mais de uma, a que comeca mais cedo. */
-  private async readingOf(userId: string, day: string): Promise<Task | undefined> {
+  private async readingOf(userId: string, day: string, materialize = true): Promise<Task | undefined> {
     const { taskCards, artifacts, recurrences, clock } = this.dependencies;
     const from = zonedDayStart(day, TIME_ZONE);
     const to = zonedDayEnd(day, TIME_ZONE);
     // A ocorrencia do dia de uma serie so existe depois de gerada.
-    if (recurrences) await materializeRecurrences({ recurrences, artifacts, clock }, userId, to);
+    // Depois do lote nao se gera nada: uma serie nova do mesmo lote se materializaria ate hoje.
+    if (recurrences && materialize) await materializeRecurrences({ recurrences, artifacts, clock }, userId, to);
 
     const found: Task[] = [];
     let cursor: string | undefined;
