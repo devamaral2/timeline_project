@@ -83,6 +83,8 @@ export interface StartWorkerOptions {
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
   chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
+  /** A varredura das tarefas agendadas do worker (`scheduled-tasks`): o intervalo e o relogio. Ausente, a de producao (30 s). */
+  scheduled?: Parameters<typeof createAgentsContext>[0]["scheduled"];
 }
 
 export interface ApiWorkerSeamOptions {
@@ -233,6 +235,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         agent,
         handlers: workerOptions.handlers,
         chatTurn: workerOptions.chatTurn,
+        scheduled: workerOptions.scheduled,
       });
       for (const feature of context.features) await feature.start();
       let down = false;
