@@ -22,6 +22,9 @@ class FakeRuntime implements AgentRuntimeClient {
   async createTurn(): Promise<AgentRunRecord | undefined> {
     throw new Error("n/a");
   }
+  async createConversationTurn(): Promise<undefined> {
+    throw new Error("n/a");
+  }
   async getConversation() {
     return undefined;
   }

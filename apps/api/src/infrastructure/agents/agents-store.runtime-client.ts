@@ -7,6 +7,8 @@ import type {
   AgentRunUpdateRecord,
   AgentRuntimeClient,
   CancelAgentRunOutcome,
+  ConversationTurn,
+  CreateConversationTurnRequest,
   CreateAgentRunRequest,
   CreateAgentTurnRequest,
   ReadUpdatesResult,
@@ -56,9 +58,41 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
     }
   }
 
+  /**
+   * O turno de chat (`chat-turn`) pelo caminho da conversa do store: a conversa nova nasce com a chave da primeira
+   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele. Um projeto no
+   * pedido vale sobre o da conversa.
+   */
+  async createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined> {
+    let conversationId = request.conversationId;
+    if (conversationId === undefined) {
+      const { conversation } = await this.store.conversations.create({
+        userId: request.userId,
+        kind: "chat",
+        ...(request.projectId ? { projectId: request.projectId } : {}),
+        ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
+        ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
+      });
+      conversationId = conversation.id;
+    } else if (request.projectId !== undefined) {
+      if (!(await this.store.conversations.update(conversationId, { projectId: request.projectId }, request.userId))) return undefined;
+    }
+    try {
+      const { run, created } = await this.store.enqueueTurn(conversationId, {
+        userId: request.userId,
+        turnId: request.turnId,
+        payload: request.payload,
+      });
+      return { run: toRecord(run), conversationId: run.conversationId ?? conversationId, created };
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
   async getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined> {
     const conversation = await this.store.conversations.get(conversationId, userId);
-    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId } : undefined;
+    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId, meta: conversation.meta } : undefined;
   }
 
   async setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined> {
