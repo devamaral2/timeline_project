@@ -109,6 +109,18 @@ describe("AgentsStoreRuntimeClient", () => {
     expect(run).toMatchObject({ phase: null, conversationId: null, meta: {} });
   });
 
+  test("o turno do chat e a execucao com texto no lugar de prompt trazem o pedido da pessoa: o historico das execucoes nao os chama so de 'Execucao'", async () => {
+    const store = open();
+    const client = new AgentsStoreRuntimeClient(store);
+    const { conversation } = await store.conversations.create({ userId: "u1" });
+
+    const { run: turn } = await store.enqueueTurn(conversation.id, { userId: "u1", turnId: "t-1", payload: { text: "Qual e o plano da semana?", route: "steps" } });
+    const { run: standalone } = await store.enqueueRun({ userId: "u1", kind: "save-content", payload: { url: "https://exemplo.com" } });
+
+    expect(await client.getRun("u1", turn.id)).toMatchObject({ prompt: "Qual e o plano da semana?" });
+    expect(await client.getRun("u1", standalone.id)).toMatchObject({ prompt: "" });
+  });
+
   describe("turnos de uma conversa", () => {
     const chat = async (store: AgentsStore, userId: string, extra: { projectId?: string; kind?: "chat" | "local" } = {}) =>
       (await store.conversations.create({ userId, ...extra })).conversation;

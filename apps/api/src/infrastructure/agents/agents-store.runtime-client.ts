@@ -148,7 +148,10 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
 }
 
 function toRecord(run: AgentRun): AgentRunRecord {
-  const prompt = (run.payload as { prompt?: unknown } | null)?.prompt;
+  // O pedido da pessoa: o `prompt` do agente geral e o `text` do turno do chat, da edicao e da voz (o historico de
+  // execucoes titula cada linha por ele).
+  const payload = run.payload as { prompt?: unknown; text?: unknown } | null;
+  const prompt = typeof payload?.prompt === "string" ? payload.prompt : payload?.text;
   return {
     id: run.id,
     userId: run.userId,
