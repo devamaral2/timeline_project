@@ -97,6 +97,18 @@ export default defineWorkspace([
     },
   },
   {
+    test: {
+      // O supervisor e o entrypoint do container, com processos e sinais de verdade (a API e o worker construidos).
+      name: "supervisor",
+      root: "./test/supervisor",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      hookTimeout: 240_000,
+      testTimeout: 60_000,
+      fileParallelism: false,
+    },
+  },
+  {
     resolve: { alias: packageAliases },
     test: {
       name: "auth-integration",
