@@ -3,13 +3,9 @@ import { ArtifactValidationError } from "../errors/artifact.errors";
 
 export type WorkoutCode = "walking" | "treadmill" | "running" | "weightlifting" | "free";
 
-const KNOWN_WORKOUT_CODES: readonly WorkoutCode[] = [
-  "walking",
-  "treadmill",
-  "running",
-  "weightlifting",
-  "free",
-];
+/** Os exercicios do catalogo global; o nome de cada um mora no artefato dele. */
+export const WORKOUT_CODES: readonly WorkoutCode[] = ["walking", "treadmill", "running", "weightlifting", "free"];
+const KNOWN_WORKOUT_CODES = WORKOUT_CODES;
 
 const CARDIO_WORKOUT_CODES: readonly WorkoutCode[] = ["walking", "treadmill", "running"];
 

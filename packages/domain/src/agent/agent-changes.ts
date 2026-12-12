@@ -1,5 +1,6 @@
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { ArtifactNotFoundError } from "../artifacts/errors/artifact.errors";
+import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
 import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
 import { EMPTY_FOOD_TOTALS } from "../artifacts/types/food-data";
 import type { SleepData } from "../artifacts/types/sleep-data";
@@ -7,6 +8,23 @@ import type { ArtifactModel } from "../artifacts/value-objects/artifact-model";
 import { ArtifactId } from "../artifacts/value-objects/artifact-id";
 import { ProjectNotFoundError } from "../projects/errors/project.errors";
 import type { ProjectQuery } from "../projects/ports/project-query";
+import type { RecurrenceRepository } from "../recurrences/ports/recurrence-repository";
+import { Recurrence } from "../recurrences/entities/recurrence.entity";
+import { RecurrenceNotFoundError } from "../recurrences/errors/recurrence.errors";
+import { buildOccurrence, resolveTemplate, storedTemplateOf } from "../recurrences/services/recurrence-templates";
+import { reviseSeries } from "../recurrences/services/revise-series";
+import {
+  changesNothing,
+  newSeriesOf,
+  planSeriesEdit,
+  type AgentNewSeries,
+  type AgentSeriesEdit,
+} from "../recurrences/services/series-rules";
+import { TIME_ZONE } from "../time-zone";
+import { ProjectPlan } from "./project-plan";
+import { youtubeSaveOf } from "./youtube-save";
+import type { TranscriptionRequestPlanner } from "./ports/transcription-planner";
+import { dayKeyOf, expandOccurrences, shiftDayKey } from "@repo/timeline";
 import type { HumanTaskKind, HumanTaskStatus, TaskPriority } from "../sets";
 import { DEFAULT_TASK_KIND, Task, type TaskCreateProps } from "../tasks/entities/task.entity";
 import { TaskNotFoundError } from "../tasks/errors/task.errors";
@@ -20,7 +38,7 @@ import {
   type AgentTaskFields,
   type PlaceResolver,
 } from "./agent-edits";
-import type { EntityBatch, SubtaskChange } from "./ports/entity-batch-writer";
+import type { EntityBatch, RecurrenceChange, StagedChange, SubtaskChange } from "./ports/entity-batch-writer";
 
 /**
  * Uma tarefa nova do lote. `subtaskOf` e a posicao, na mesma lista, da tarefa principal desta. Na refeicao (`kind: "meal"`)
@@ -40,6 +58,8 @@ export interface AgentNewTask {
   location?: string;
   tags?: string[];
   projectId?: string;
+  /** O projeto pelo nome (um que a pessoa ja tem ou um novo, criado no mesmo lote); nao se da junto com `projectId`. */
+  project?: string;
   subtaskOf?: number;
   foods?: string;
   foodName?: string;
@@ -52,6 +72,7 @@ export interface AgentNewNote {
   content: string;
   tags?: string[];
   projectId?: string;
+  project?: string;
   taskIndex?: number;
   taskId?: string;
 }
@@ -69,11 +90,14 @@ export interface AgentNewSubtask {
 
 export interface AgentTaskEdit extends AgentTaskFields {
   id: string;
+  /** O projeto para onde a tarefa vai, pelo nome; nao se da junto com `projectId`. */
+  project?: string;
   subtasks?: AgentNewSubtask[];
 }
 
 export interface AgentArtifactEdit extends AgentArtifactFields {
   id: string;
+  project?: string;
 }
 
 /**
@@ -95,6 +119,13 @@ export interface AgentChangesInput {
   notes?: readonly AgentNewNote[];
   taskEdits?: readonly AgentTaskEdit[];
   artifactEdits?: readonly AgentArtifactEdit[];
+  /**
+   * Series novas, depois de tudo o que ha acima (os `slot` das outras listas nao mexem). A serie nao tem chave propria: a
+   * primeira ocorrencia dela leva a chave da posicao (um `slot` por serie), e e ela que faz o reenvio nao gravar outra.
+   */
+  series?: readonly AgentNewSeries[];
+  /** Series alteradas, depois das novas (um `slot` por edicao, mesmo a que acabar sem mudar nada). */
+  seriesEdits?: readonly AgentSeriesEdit[];
 }
 
 /** Uma tarefa ou artefato que a chamada tocou; o nome e o de agora (o contrato de execucao o resolve na leitura). */
@@ -114,6 +145,12 @@ export interface AgentChangesResult {
   taskIds: string[];
   /** Os ids das notas novas, na ordem de `notes`. */
   noteIds: string[];
+  /** Os projetos que a chamada criou (nomes novos); vazio quando todos ja existiam ou na repeticao de uma chamada. */
+  createdProjects: { id: string; name: string }[];
+  /** Os ids das series novas, na ordem de `series`. A ocorrencia de cada uma esta em `touched`. */
+  seriesIds: string[];
+  /** Os ids das series alteradas por esta chamada, na ordem de `seriesEdits`; a que ja tinha os valores pedidos fica de fora. */
+  seriesEditedIds: string[];
   /** A chamada era a repeticao de uma ja gravada: nada foi gravado, e isto e o que ja existia. */
   replayed: boolean;
 }
@@ -121,7 +158,12 @@ export interface AgentChangesResult {
 export interface AgentChangeDependencies {
   tasks: Pick<TaskRepository, "findById">;
   artifacts: Pick<ArtifactRepository, "findById" | "listByUserId">;
-  projects: Pick<ProjectQuery, "find">;
+  workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
+  /** Ausente, a nota que so guarda um video do YouTube fica como nota (nao vira pedido de transcricao). */
+  transcriptions?: TranscriptionRequestPlanner;
+  projects: Pick<ProjectQuery, "find" | "list">;
+  /** Ausente, o agente nao cria nem altera series. */
+  recurrences?: Pick<RecurrenceRepository, "findById">;
   places?: PlaceResolver;
   clock?: () => Date;
 }
@@ -153,8 +195,20 @@ export class AgentChangeStager {
   private readonly updatedTasks = new Map<string, Target<Task>>();
   private readonly updatedArtifacts = new Map<string, Target<Artifact>>();
   private readonly subtasks: SubtaskChange[] = [];
+  private readonly createdSeries: { recurrence: Recurrence; key: string }[] = [];
+  /** A primeira ocorrencia de cada serie nova ou alterada: leva a chave da posicao e ancora o reenvio. */
+  private readonly createdOccurrences: Created<Task>[] = [];
+  private readonly editedSeries = new Map<string, { before: Recurrence; recurrence: Recurrence; fromDay: string }>();
+  private readonly seenSeriesEdits = new Set<string>();
   private readonly links: { artifactId: string; taskId: string }[] = [];
   private readonly checkedProjects = new Set<string>();
+  private projectPlan: ProjectPlan | undefined;
+  /** O pedido de transcricao de um video guardado: tarefas e documento que entram no lote e o que roda na transacao dele. */
+  private readonly videoTasks: StagedChange<Task>[] = [];
+  private readonly videoArtifactUpdates: StagedChange<Artifact>[] = [];
+  private readonly videoWrites: ((tx: unknown) => Promise<void>)[] = [];
+  private readonly videoTouched: AgentTouched[] = [];
+  private videoSaved = false;
   private readonly taskIds: string[] = [];
   private readonly noteIds: string[] = [];
 
@@ -165,14 +219,17 @@ export class AgentChangeStager {
 
   /** Prepara tudo o que a chamada pede. Qualquer recusa levanta o erro, e nada fica pela metade. */
   async stage(): Promise<void> {
-    const { tasks = [], notes = [], taskEdits = [], artifactEdits = [] } = this.input;
-    for (const list of [tasks, notes, taskEdits, artifactEdits]) {
+    const { tasks = [], notes = [], taskEdits = [], artifactEdits = [], series = [], seriesEdits = [] } = this.input;
+    for (const list of [tasks, notes, taskEdits, artifactEdits, series, seriesEdits]) {
       if (list.length > MAX_BATCH_ITEMS) throw new Error(`A call changes at most ${MAX_BATCH_ITEMS} items of each kind`);
     }
     await this.stageTasks(tasks);
     await this.stageNotes(notes);
     for (const edit of taskEdits) await this.stageTaskEdit(edit);
     for (const edit of artifactEdits) await this.stageArtifactEdit(edit);
+    // As series por ultimo: os `slot` delas vem depois dos das outras listas, entao as chaves de antes nao se mexem.
+    for (const item of series) await this.stageSeries(item);
+    for (const edit of seriesEdits) await this.stageSeriesEdit(edit);
   }
 
   /** Nada para gravar: so edicoes que ja estavam feitas (a repeticao de uma chamada). */
@@ -180,6 +237,12 @@ export class AgentChangeStager {
     return (
       this.createdTasks.length === 0 &&
       this.createdArtifacts.length === 0 &&
+      this.createdSeries.length === 0 &&
+      this.createdOccurrences.length === 0 &&
+      (this.projectPlan?.created.length ?? 0) === 0 &&
+      this.videoTasks.length === 0 &&
+      this.videoArtifactUpdates.length === 0 &&
+      this.editedSeries.size === 0 &&
       this.subtasks.length === 0 &&
       [...this.updatedTasks.values()].every((target) => !target.changed) &&
       [...this.updatedArtifacts.values()].every((target) => !target.changed)
@@ -194,19 +257,33 @@ export class AgentChangeStager {
     const tasks = this.createdTasks.map(({ entity }) => ({ op: "create" as const, entity: Task.create(entity) }));
     return {
       userId: this.input.userId,
+      projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
       artifacts: [
         ...this.createdArtifacts.map(({ entity }) => ({ op: "create" as const, entity })),
+        ...this.videoArtifactUpdates,
         ...[...this.updatedArtifacts.values()]
           .filter((target) => target.changed)
           .map(({ entity, expectedRevision }) => ({ op: "update" as const, entity, expectedRevision })),
       ],
+      recurrences: this.createdSeries.map(({ recurrence }) => recurrence),
+      recurrenceChanges: [...this.editedSeries.entries()].map(([, change]): RecurrenceChange => ({
+        op: "update",
+        recurrence: change.recurrence,
+        expectedRevision: change.before.revision,
+        fromDay: change.fromDay,
+      })),
       tasks: [
         ...tasks,
+        ...this.createdOccurrences.map(({ entity }) => ({ op: "create" as const, entity })),
+        ...this.videoTasks,
         ...[...this.updatedTasks.values()]
           .filter((target) => target.changed)
           .map(({ entity, expectedRevision }) => ({ op: "update" as const, entity, expectedRevision })),
       ],
       subtasks: [...this.subtasks],
+      ...(this.videoWrites.length > 0
+        ? { afterWrite: async (tx: unknown) => { for (const write of this.videoWrites) await write(tx); } }
+        : {}),
     };
   }
 
@@ -229,6 +306,14 @@ export class AgentChangeStager {
       finalId.set(entity.id, stored?.id ?? entity.id);
       names.set(entity.id, stored?.name ?? entity.name);
     }
+    for (const { entity, key } of this.createdOccurrences) {
+      const stored = taskByKey.get(key);
+      finalId.set(entity.id, stored?.id ?? entity.id);
+      names.set(entity.id, stored?.name ?? entity.name);
+    }
+    // A serie nao tem chave: o reenvio a acha pela ocorrencia que a chamada gravou.
+    const seriesId = (series: { recurrence: Recurrence; key: string }) =>
+      taskByKey.get(series.key)?.occurrence?.recurrenceId ?? series.recurrence.id;
     const id = (staged: string) => finalId.get(staged) ?? staged;
 
     const linkedTo = (kind: "task" | "artifact", stagedId: string) =>
@@ -239,6 +324,10 @@ export class AgentChangeStager {
     const touched: AgentTouched[] = [
       ...this.createdTasks.map(({ entity }): AgentTouched => ({
         kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: linkedTo("task", entity.id),
+      })),
+      ...this.videoTouched,
+      ...this.createdOccurrences.map(({ entity }): AgentTouched => ({
+        kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: [],
       })),
       ...this.createdArtifacts.map(({ entity }): AgentTouched => ({
         kind: "artifact", id: id(entity.id), name: names.get(entity.id) ?? entity.name, artifactType: entity.type,
@@ -256,6 +345,9 @@ export class AgentChangeStager {
       touched,
       taskIds: this.taskIds.map(id),
       noteIds: this.noteIds.map(id),
+      createdProjects: existing ? [] : (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
+      seriesIds: this.createdSeries.map(seriesId),
+      seriesEditedIds: [...this.editedSeries.keys()],
       replayed: existing !== undefined,
     };
   }
@@ -281,10 +373,14 @@ export class AgentChangeStager {
       }
     }
 
+    // Os projetos de todas as tarefas antes de montar qualquer uma: a subtarefa sem projeto proprio fica no da principal.
+    const spoken: (string | undefined)[] = [];
+    for (const spec of specs) spoken.push(await this.projectIdOf(spec));
+
     for (const [index, spec] of specs.entries()) {
       const id = ids[index] as string;
       const projectId =
-        spec.projectId ?? (spec.subtaskOf === undefined ? undefined : specs[spec.subtaskOf]?.projectId) ?? this.input.projectId;
+        spoken[index] ?? (spec.subtaskOf === undefined ? undefined : spoken[spec.subtaskOf]) ?? this.input.projectId;
       await this.assertProject(projectId);
 
       const tracked = spec.status !== undefined || spec.longRunning === true;
@@ -359,10 +455,13 @@ export class AgentChangeStager {
 
   private createdArtifact(artifact: Artifact, task?: TaskCreateProps & { id: string }): void {
     this.createdArtifacts.push({ entity: artifact, key: artifact.idempotencyKey as string });
-    if (task) {
-      (task.artifactLinks as ArtifactLink[]).push({ artifactId: artifact.id, relation: "creates", fromRecurrence: false });
-      this.links.push({ artifactId: artifact.id, taskId: task.id });
-    }
+    if (task) this.linkNew(artifact.id, task);
+  }
+
+  /** O artefato aparece numa tarefa nova do lote. */
+  private linkNew(artifactId: string, task: TaskCreateProps & { id: string }): void {
+    (task.artifactLinks as ArtifactLink[]).push({ artifactId, relation: "creates", fromRecurrence: false });
+    this.links.push({ artifactId, taskId: task.id });
   }
 
   private async stageNotes(notes: readonly AgentNewNote[]): Promise<void> {
@@ -376,23 +475,29 @@ export class AgentChangeStager {
         throw new Error(`taskIndex must be the position of a task of this call (got ${String(note.taskIndex)})`);
       }
       const existing = note.taskId === undefined ? undefined : await this.loadTask(note.taskId);
-      const projectId = note.projectId ?? this.input.projectId;
+      const said = await this.projectIdOf(note);
+      const projectId = said ?? this.input.projectId;
       await this.assertProject(projectId);
 
-      const artifact = Artifact.create({
-        id: ArtifactId.create(),
-        userId: this.input.userId,
-        name: note.name,
-        type: "text",
-        data: { body: note.content },
-        tags: note.tags,
-        projectId,
-        model: this.input.model,
-        createdByRunId: this.input.runId,
-        idempotencyKey: this.key(),
-      });
+      // Uma nota que so guarda um video do YouTube vira o pedido de transcricao dele, como pela extensao (spec #39).
+      const video = this.dependencies.transcriptions ? youtubeSaveOf("text", note.content) : null;
+      const artifact = video
+        ? await this.stageVideo(video.url, said)
+        : Artifact.create({
+            id: ArtifactId.create(),
+            userId: this.input.userId,
+            name: note.name,
+            type: "text",
+            data: { body: note.content },
+            tags: note.tags,
+            projectId,
+            model: this.input.model,
+            createdByRunId: this.input.runId,
+            idempotencyKey: this.key(),
+          });
       this.noteIds.push(artifact.id);
-      this.createdArtifact(artifact, destination);
+      if (!video) this.createdArtifact(artifact, destination);
+      else if (destination) this.linkNew(artifact.id, destination);
 
       if (existing) {
         const current = this.updatedTasks.get(existing.id)?.entity ?? existing;
@@ -405,9 +510,50 @@ export class AgentChangeStager {
     }
   }
 
+  /**
+   * O pedido de transcricao do video: o documento "Transcricao na fila" na Leitura diaria e a tarefa de agente que espera o
+   * servico local. Gasta duas chaves da chamada (o documento e o pedido), qualquer que seja o caminho, para que as das notas
+   * seguintes nao dependam do estado do banco. Um video por chamada: dois entrariam na mesma Leitura diaria do dia.
+   */
+  private async stageVideo(url: string, projectId: string | undefined): Promise<Artifact> {
+    const artifactKey = this.key();
+    const requestKey = this.key();
+    if (this.videoSaved) throw new Error("Save one YouTube video per call: give each video its own apply_changes call");
+    this.videoSaved = true;
+    const plan = await (this.dependencies.transcriptions as TranscriptionRequestPlanner).plan({
+      userId: this.input.userId,
+      runId: this.input.runId,
+      url,
+      requestKey,
+      artifactKey,
+      now: this.dependencies.clock?.() ?? new Date(),
+      projectId,
+    });
+    this.videoTasks.push(...plan.tasks);
+    if (plan.afterWrite) this.videoWrites.push(plan.afterWrite);
+    let artifact: Artifact | undefined;
+    for (const change of plan.artifacts) {
+      if (change.op === "create") artifact = change.entity;
+      else if (change.op === "update") {
+        artifact = change.entity;
+        this.videoArtifactUpdates.push(change);
+      }
+    }
+    if (artifact?.idempotencyKey === artifactKey) {
+      // O documento novo: leva a chave e e o que a repeticao da chamada reconhece.
+      this.createdArtifacts.push({ entity: artifact, key: artifactKey });
+    } else {
+      this.videoTouched.push({
+        kind: "artifact", id: plan.artifactId, name: plan.artifactName, artifactType: "youtube_transcript", operation: "update", linkedTo: [],
+      });
+    }
+    return artifact ?? ({ id: plan.artifactId } as Artifact);
+  }
+
   private async stageTaskEdit(edit: AgentTaskEdit): Promise<void> {
-    const { id, subtasks = [], ...fields } = edit;
+    const { id, subtasks = [], project, ...rest } = edit;
     const original = await this.loadTask(id);
+    const fields = { ...rest, projectId: await this.projectIdOf({ project, projectId: rest.projectId }) };
     await this.assertProject(fields.projectId);
     const current = this.updatedTasks.get(id)?.entity ?? original;
     const revised = await reviseTaskWith(current, fields, this.dependencies.places, this.dependencies.clock?.());
@@ -439,7 +585,8 @@ export class AgentChangeStager {
   }
 
   private async stageArtifactEdit(edit: AgentArtifactEdit): Promise<void> {
-    const { id, ...fields } = edit;
+    const { id, project, ...rest } = edit;
+    const fields = { ...rest, projectId: await this.projectIdOf({ project, projectId: rest.projectId }) };
     await this.assertProject(fields.projectId);
     const original = await this.dependencies.artifacts.findById(id);
     if (!original || original.userId !== this.input.userId) throw new ArtifactNotFoundError(`Artifact not found: ${id}`);
@@ -450,6 +597,72 @@ export class AgentChangeStager {
       expectedRevision: this.updatedArtifacts.get(id)?.expectedRevision ?? original.revision,
       changed: (this.updatedArtifacts.get(id)?.changed ?? false) || revised !== undefined,
     });
+  }
+
+
+  /**
+   * Uma serie nova: a regra do que foi dito (com os padroes do servidor), o template resolvido e a primeira ocorrencia de hoje
+   * em diante, que entra no mesmo lote com a chave da posicao. As demais saem da materializacao preguicosa.
+   */
+  private async stageSeries(spec: AgentNewSeries): Promise<void> {
+    const key = this.key();
+    const now = this.dependencies.clock?.() ?? new Date();
+    const said = spec.location?.trim();
+    const location = said ? ((await this.dependencies.places?.resolve(said)) ?? said) : undefined;
+    const projectId = (await this.projectIdOf(spec)) ?? this.input.projectId;
+    await this.assertProject(projectId);
+
+    const { rule, template } = newSeriesOf({ ...spec, location, projectId }, dayKeyOf(now, TIME_ZONE), TIME_ZONE);
+    const recurrence = Recurrence.create(
+      { userId: this.input.userId, rule, template: { ...resolveTemplate(this.input.userId, template, rule) } },
+      now,
+    );
+    const day = firstOccurrenceDay(recurrence, dayKeyOf(now, rule.timeZone));
+    if (!day) throw new Error("The recurrence has no occurrence from today on");
+    this.createdSeries.push({ recurrence, key });
+    this.stageOccurrence(recurrence, day, key);
+  }
+
+  /**
+   * Altera a serie de hoje em diante: as ocorrencias futuras que ninguem mexeu a mao saem e a primeira da regra nova entra neste
+   * lote. Os valores sao absolutos: a serie que ja esta como pedido nao muda (nem sobe a revisao), e o reenvio da chamada
+   * que a mudou e reconhecido pela chave da ocorrencia nova.
+   */
+  private async stageSeriesEdit(asked: AgentSeriesEdit): Promise<void> {
+    const key = this.key();
+    const { id } = asked;
+    if (this.seenSeriesEdits.has(id)) throw new Error(`The recurrence ${id} is changed more than once in this call: give all the changes in one edit`);
+    this.seenSeriesEdits.add(id);
+    if (changesNothing(asked)) return;
+
+    const repository = this.dependencies.recurrences;
+    if (!repository) throw new Error("Recurrences are not available in this workspace");
+    const current = await repository.findById(id);
+    if (!current || current.userId !== this.input.userId) throw new RecurrenceNotFoundError(`Recurrence not found: ${id}`);
+    // As ocorrencias que a serie leva embora sairiam do lote no meio de uma edicao delas.
+    for (const { entity } of this.updatedTasks.values()) {
+      if (entity.occurrence?.recurrenceId === id) {
+        throw new Error(`An occurrence of the recurrence ${id} is changed in this same call: change the series in another call`);
+      }
+    }
+
+    const said = asked.location?.trim();
+    const edit = said ? { ...asked, location: (await this.dependencies.places?.resolve(said)) ?? said } : asked;
+    const now = this.dependencies.clock?.() ?? new Date();
+    const { recurrence, fromDay } = reviseSeries(current, planSeriesEdit(current, edit, TIME_ZONE), now);
+    if (sameSeries(current, recurrence)) return;
+
+    this.editedSeries.set(id, { before: current, recurrence, fromDay });
+    const day = firstOccurrenceDay(recurrence, fromDay);
+    if (day) this.stageOccurrence(recurrence, day, key);
+  }
+
+  /** A primeira ocorrencia da serie, com a execucao e a chave; nasce subtarefa da principal do template, como as que a serie gera depois. */
+  private stageOccurrence(recurrence: Recurrence, day: string, key: string): void {
+    const occurrence = buildOccurrence(recurrence, day, undefined, { createdByRunId: this.input.runId, idempotencyKey: key });
+    this.createdOccurrences.push({ entity: occurrence, key });
+    const parentId = storedTemplateOf(recurrence).parentTaskId;
+    if (parentId) this.subtasks.push({ op: "add", parentId, subtaskId: occurrence.id });
   }
 
   /** So tarefas de pessoa do usuario: os pedidos e os passos do agente nao sao alvo de edicao. */
@@ -468,11 +681,41 @@ export class AgentChangeStager {
     });
   }
 
+  /**
+   * O projeto que a especificacao diz: o nome (achado entre os do usuario ou, sendo novo, planejado para nascer no lote) ou o id.
+   * O catalogo e lido uma vez, na primeira vez que um nome aparece.
+   */
+  private async projectIdOf(spec: { project?: string; projectId?: string }): Promise<string | undefined> {
+    if (spec.project === undefined) return spec.projectId;
+    if (spec.projectId !== undefined) throw new Error("Give project (the name) or projectId, not both");
+    this.projectPlan ??= new ProjectPlan(await this.dependencies.projects.list(this.input.userId));
+    return this.projectPlan.idOf(spec.project);
+  }
+
   private async assertProject(projectId: string | undefined): Promise<void> {
-    if (projectId === undefined || this.checkedProjects.has(projectId)) return;
+    // Um projeto planejado ainda nao existe no banco: o escritor o cria antes de tudo.
+    if (projectId === undefined || this.checkedProjects.has(projectId) || this.projectPlan?.isPlanned(projectId)) return;
     if (!(await this.dependencies.projects.find(this.input.userId, projectId))) throw new ProjectNotFoundError();
     this.checkedProjects.add(projectId);
   }
+}
+
+/** Quatro anos a frente cobrem ate o 29 de fevereiro: a primeira ocorrencia de qualquer regra valida cai ali. */
+function firstOccurrenceDay(recurrence: Recurrence, from: string): string | undefined {
+  return expandOccurrences(recurrence.rule, from, shiftDayKey(from, 366 * 4))[0];
+}
+
+/** A regra e o template iguais, sem contar a ordem das chaves. A marca d'agua e a revisao nao contam. */
+function sameSeries(left: Recurrence, right: Recurrence): boolean {
+  return canonical(left.rule) === canonical(right.rule) && canonical(left.template) === canonical(right.template);
+}
+
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, entry: unknown) =>
+    entry && typeof entry === "object" && !Array.isArray(entry)
+      ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => a.localeCompare(b)))
+      : entry,
+  );
 }
 
 function definedOnly<T extends object>(value: T): T {

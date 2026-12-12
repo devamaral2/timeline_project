@@ -11,6 +11,7 @@ import type {
   CreateAgentTurnRequest,
   ReadUpdatesResult,
 } from "../../api-core/agent-runs/agent-runtime-client";
+import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-core/agent-runs/conversation-runtime-client";
 
 /**
  * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
@@ -18,7 +19,7 @@ import type {
  * consulta do cancelamento (`cancelPollMs`, 2 s por padrao, independente do lease): a resposta do cancelamento diz
  * essa espera.
  */
-export class AgentsStoreRuntimeClient implements AgentRuntimeClient {
+export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient {
   constructor(
     private readonly store: AgentsStore,
     /** O tipo das execucoes que ela cria: o que escolhe o handler do worker. */
@@ -88,6 +89,11 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient {
       return update ? [update] : [];
     });
     return { updates, cursor: entries.at(-1)?.seq ?? afterSeq, drained: entries.length < limit };
+  }
+
+  async updateConversation(userId: string, conversationId: string, update: ConversationUpdate): Promise<boolean> {
+    const updated = await this.store.conversations.update(conversationId, update, userId);
+    return updated !== undefined;
   }
 }
 

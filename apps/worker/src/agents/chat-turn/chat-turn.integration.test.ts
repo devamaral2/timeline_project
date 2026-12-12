@@ -103,7 +103,7 @@ test("um destino que nao esta registrado falha sem nova tentativa, dizendo quais
   expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
 });
 
-test("sem configuracao a rota de passos vai ao destino agent e a de modelo ao destino model, ainda por implementar", async () => {
+test("sem configuracao a rota de passos vai ao destino agent (que pede o modelo do ambiente) e a de modelo ao destino model, ainda por implementar", async () => {
   const steps = await store.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "oi", route: "steps" } });
   const model = await store.enqueueRun({
     userId: "u1",
@@ -114,7 +114,7 @@ test("sem configuracao a rota de passos vai ao destino agent e a de modelo ao de
   // Um tick pega os dois jobs (a concorrencia padrao do worker cabe os dois).
   await runTurn(steps.run.id);
 
-  expect((await store.runs.get(steps.run.id))?.error).toMatch(/"agent".*not implemented yet/);
+  expect((await store.runs.get(steps.run.id))?.error).toMatch(/AGENT_LLM_PROVIDER/);
   expect((await store.runs.get(model.run.id))?.error).toMatch(/"model".*not implemented yet/);
 });
 

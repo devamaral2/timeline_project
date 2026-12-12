@@ -5,8 +5,11 @@ import {
   SqliteArtifactRepository,
   SqliteEntityBatchWriter,
   SqliteProjectQuery,
+  SqliteRecurrenceRepository,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
+  SqliteTranscriptionRequestPlanner,
+  SqliteWorkoutCatalog,
 } from "@repo/domain/persistence";
 import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -41,11 +44,17 @@ export interface AgentsContextOptions {
  * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
  */
 export function createAgentsContext(options: AgentsContextOptions): WorkerContext {
+  const artifacts = new SqliteArtifactRepository(options.appDatabase);
+  const taskCards = new SqliteTaskCardQuery(options.appDatabase);
+  const recurrences = new SqliteRecurrenceRepository(options.appDatabase);
   const workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(options.appDatabase),
-    artifacts: new SqliteArtifactRepository(options.appDatabase),
-    taskCards: new SqliteTaskCardQuery(options.appDatabase),
+    artifacts,
+    taskCards,
     projects: new SqliteProjectQuery(options.appDatabase),
+    recurrences,
+    workouts: new SqliteWorkoutCatalog(options.appDatabase),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ db: options.appDatabase, taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
   });
   if (!options.agent?.provider || !options.agent.model) {
