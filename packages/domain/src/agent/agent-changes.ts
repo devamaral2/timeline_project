@@ -21,6 +21,7 @@ import {
   type AgentSeriesEdit,
 } from "../recurrences/services/series-rules";
 import { TIME_ZONE } from "../time-zone";
+import { ProjectPlan } from "./project-plan";
 import { dayKeyOf, expandOccurrences, shiftDayKey } from "@repo/timeline";
 import type { HumanTaskKind, HumanTaskStatus, TaskPriority } from "../sets";
 import { DEFAULT_TASK_KIND, Task, type TaskCreateProps } from "../tasks/entities/task.entity";
@@ -55,6 +56,8 @@ export interface AgentNewTask {
   location?: string;
   tags?: string[];
   projectId?: string;
+  /** O projeto pelo nome (um que a pessoa ja tem ou um novo, criado no mesmo lote); nao se da junto com `projectId`. */
+  project?: string;
   subtaskOf?: number;
   foods?: string;
   foodName?: string;
@@ -67,6 +70,7 @@ export interface AgentNewNote {
   content: string;
   tags?: string[];
   projectId?: string;
+  project?: string;
   taskIndex?: number;
   taskId?: string;
 }
@@ -84,11 +88,14 @@ export interface AgentNewSubtask {
 
 export interface AgentTaskEdit extends AgentTaskFields {
   id: string;
+  /** O projeto para onde a tarefa vai, pelo nome; nao se da junto com `projectId`. */
+  project?: string;
   subtasks?: AgentNewSubtask[];
 }
 
 export interface AgentArtifactEdit extends AgentArtifactFields {
   id: string;
+  project?: string;
 }
 
 /**
@@ -136,6 +143,8 @@ export interface AgentChangesResult {
   taskIds: string[];
   /** Os ids das notas novas, na ordem de `notes`. */
   noteIds: string[];
+  /** Os projetos que a chamada criou (nomes novos); vazio quando todos ja existiam ou na repeticao de uma chamada. */
+  createdProjects: { id: string; name: string }[];
   /** Os ids das series novas, na ordem de `series`. A ocorrencia de cada uma esta em `touched`. */
   seriesIds: string[];
   /** Os ids das series alteradas por esta chamada, na ordem de `seriesEdits`; a que ja tinha os valores pedidos fica de fora. */
@@ -148,7 +157,7 @@ export interface AgentChangeDependencies {
   tasks: Pick<TaskRepository, "findById">;
   artifacts: Pick<ArtifactRepository, "findById" | "listByUserId">;
   workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
-  projects: Pick<ProjectQuery, "find">;
+  projects: Pick<ProjectQuery, "find" | "list">;
   /** Ausente, o agente nao cria nem altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
   places?: PlaceResolver;
@@ -189,6 +198,7 @@ export class AgentChangeStager {
   private readonly seenSeriesEdits = new Set<string>();
   private readonly links: { artifactId: string; taskId: string }[] = [];
   private readonly checkedProjects = new Set<string>();
+  private projectPlan: ProjectPlan | undefined;
   private readonly taskIds: string[] = [];
   private readonly noteIds: string[] = [];
 
@@ -219,6 +229,7 @@ export class AgentChangeStager {
       this.createdArtifacts.length === 0 &&
       this.createdSeries.length === 0 &&
       this.createdOccurrences.length === 0 &&
+      (this.projectPlan?.created.length ?? 0) === 0 &&
       this.editedSeries.size === 0 &&
       this.subtasks.length === 0 &&
       [...this.updatedTasks.values()].every((target) => !target.changed) &&
@@ -234,6 +245,7 @@ export class AgentChangeStager {
     const tasks = this.createdTasks.map(({ entity }) => ({ op: "create" as const, entity: Task.create(entity) }));
     return {
       userId: this.input.userId,
+      projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
       artifacts: [
         ...this.createdArtifacts.map(({ entity }) => ({ op: "create" as const, entity })),
         ...[...this.updatedArtifacts.values()]
@@ -315,6 +327,7 @@ export class AgentChangeStager {
       touched,
       taskIds: this.taskIds.map(id),
       noteIds: this.noteIds.map(id),
+      createdProjects: existing ? [] : (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
       seriesIds: this.createdSeries.map(seriesId),
       seriesEditedIds: [...this.editedSeries.keys()],
       replayed: existing !== undefined,
@@ -342,10 +355,14 @@ export class AgentChangeStager {
       }
     }
 
+    // Os projetos de todas as tarefas antes de montar qualquer uma: a subtarefa sem projeto proprio fica no da principal.
+    const spoken: (string | undefined)[] = [];
+    for (const spec of specs) spoken.push(await this.projectIdOf(spec));
+
     for (const [index, spec] of specs.entries()) {
       const id = ids[index] as string;
       const projectId =
-        spec.projectId ?? (spec.subtaskOf === undefined ? undefined : specs[spec.subtaskOf]?.projectId) ?? this.input.projectId;
+        spoken[index] ?? (spec.subtaskOf === undefined ? undefined : spoken[spec.subtaskOf]) ?? this.input.projectId;
       await this.assertProject(projectId);
 
       const tracked = spec.status !== undefined || spec.longRunning === true;
@@ -437,7 +454,7 @@ export class AgentChangeStager {
         throw new Error(`taskIndex must be the position of a task of this call (got ${String(note.taskIndex)})`);
       }
       const existing = note.taskId === undefined ? undefined : await this.loadTask(note.taskId);
-      const projectId = note.projectId ?? this.input.projectId;
+      const projectId = (await this.projectIdOf(note)) ?? this.input.projectId;
       await this.assertProject(projectId);
 
       const artifact = Artifact.create({
@@ -467,8 +484,9 @@ export class AgentChangeStager {
   }
 
   private async stageTaskEdit(edit: AgentTaskEdit): Promise<void> {
-    const { id, subtasks = [], ...fields } = edit;
+    const { id, subtasks = [], project, ...rest } = edit;
     const original = await this.loadTask(id);
+    const fields = { ...rest, projectId: await this.projectIdOf({ project, projectId: rest.projectId }) };
     await this.assertProject(fields.projectId);
     const current = this.updatedTasks.get(id)?.entity ?? original;
     const revised = await reviseTaskWith(current, fields, this.dependencies.places, this.dependencies.clock?.());
@@ -500,7 +518,8 @@ export class AgentChangeStager {
   }
 
   private async stageArtifactEdit(edit: AgentArtifactEdit): Promise<void> {
-    const { id, ...fields } = edit;
+    const { id, project, ...rest } = edit;
+    const fields = { ...rest, projectId: await this.projectIdOf({ project, projectId: rest.projectId }) };
     await this.assertProject(fields.projectId);
     const original = await this.dependencies.artifacts.findById(id);
     if (!original || original.userId !== this.input.userId) throw new ArtifactNotFoundError(`Artifact not found: ${id}`);
@@ -523,7 +542,7 @@ export class AgentChangeStager {
     const now = this.dependencies.clock?.() ?? new Date();
     const said = spec.location?.trim();
     const location = said ? ((await this.dependencies.places?.resolve(said)) ?? said) : undefined;
-    const projectId = spec.projectId ?? this.input.projectId;
+    const projectId = (await this.projectIdOf(spec)) ?? this.input.projectId;
     await this.assertProject(projectId);
 
     const { rule, template } = newSeriesOf({ ...spec, location, projectId }, dayKeyOf(now, TIME_ZONE), TIME_ZONE);
@@ -595,8 +614,20 @@ export class AgentChangeStager {
     });
   }
 
+  /**
+   * O projeto que a especificacao diz: o nome (achado entre os do usuario ou, sendo novo, planejado para nascer no lote) ou o id.
+   * O catalogo e lido uma vez, na primeira vez que um nome aparece.
+   */
+  private async projectIdOf(spec: { project?: string; projectId?: string }): Promise<string | undefined> {
+    if (spec.project === undefined) return spec.projectId;
+    if (spec.projectId !== undefined) throw new Error("Give project (the name) or projectId, not both");
+    this.projectPlan ??= new ProjectPlan(await this.dependencies.projects.list(this.input.userId));
+    return this.projectPlan.idOf(spec.project);
+  }
+
   private async assertProject(projectId: string | undefined): Promise<void> {
-    if (projectId === undefined || this.checkedProjects.has(projectId)) return;
+    // Um projeto planejado ainda nao existe no banco: o escritor o cria antes de tudo.
+    if (projectId === undefined || this.checkedProjects.has(projectId) || this.projectPlan?.isPlanned(projectId)) return;
     if (!(await this.dependencies.projects.find(this.input.userId, projectId))) throw new ProjectNotFoundError();
     this.checkedProjects.add(projectId);
   }
