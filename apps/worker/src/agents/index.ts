@@ -3,6 +3,7 @@ import type { AgentsStore } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteEntityBatchWriter,
   SqliteProjectQuery,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
@@ -13,6 +14,7 @@ import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { createDomainDocumentWriter } from "./format-transcription/document-writer";
 import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
+import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 
 export interface AgentsContextOptions {
@@ -27,6 +29,8 @@ export interface AgentsContextOptions {
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
   handlers?: Readonly<Record<string, JobHandler>>;
+  /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
+  chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
 }
 
 /**
@@ -39,6 +43,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     artifacts: new SqliteArtifactRepository(options.appDatabase),
     taskCards: new SqliteTaskCardQuery(options.appDatabase),
     projects: new SqliteProjectQuery(options.appDatabase),
+    batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
   });
   if (!options.agent?.provider || !options.agent.model) {
     options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
@@ -54,6 +59,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
           ...options.handlers,
         },
         logger: options.logger,

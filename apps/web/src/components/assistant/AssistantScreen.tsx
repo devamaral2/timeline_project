@@ -149,14 +149,14 @@ export function AssistantScreen({ userId }: { userId: string }) {
             turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="conversa" number={index + 1} onInfo={onInfo} />)
           )}
           {!pending && lastSituation ? (
-            <div className={styles.review} role="group" aria-label="Situação da conversa">
+            <fieldset className={styles.review} aria-label="Situação da conversa">
               <button type="button" className={styles.reviewButton} aria-pressed={lastSituation === "reviewed"} title="Marcar como revisada" aria-label="Marcar como revisada" onClick={() => review("reviewed")}>
                 <TaskSituationGlyph situation="reviewed" size={19} decorative />
               </button>
               <button type="button" className={styles.reviewButton} aria-pressed={lastSituation === "bookmarked"} title="Guardar para depois" aria-label="Guardar para depois" onClick={() => review("bookmarked")}>
                 <TaskSituationGlyph situation="bookmarked" size={19} decorative />
               </button>
-            </div>
+            </fieldset>
           ) : null}
         </PanePanel>
         <PanePanel idPrefix="chat" id="processo" current={pane}>

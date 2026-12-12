@@ -3,6 +3,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteEntityBatchWriter,
   SqliteProjectQuery,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
@@ -10,6 +11,7 @@ import {
 } from "@repo/domain/persistence";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agentWriteKey, createDomainCapability } from "./domain-capability";
+import type { RunUpdatesPort, TouchedEntity } from "./run-updates-port";
 
 /**
  * A capability de dominio do worker sobre o `app.db` de verdade: as ferramentas que o agente chama gravam `created_by_run_id`
@@ -25,6 +27,7 @@ beforeAll(async () => {
     artifacts: new SqliteArtifactRepository(ctx.db),
     taskCards: new SqliteTaskCardQuery(ctx.db),
     projects: new SqliteProjectQuery(ctx.db),
+    batchWriter: new SqliteEntityBatchWriter(ctx.db),
   });
 }, 60_000);
 beforeEach(async () => {
@@ -35,8 +38,22 @@ afterAll(async () => {
 });
 
 const signal = new AbortController().signal;
-const capabilityFor = (options: { runId?: string; userId?: string; projectId?: string } = {}) =>
-  createDomainCapability({ workspace, userId: options.userId ?? "u1", runId: options.runId ?? "run-1", projectId: options.projectId });
+const capabilityFor = (options: { runId?: string; userId?: string; projectId?: string; updates?: RunUpdatesPort } = {}) =>
+  createDomainCapability({
+    workspace,
+    userId: options.userId ?? "u1",
+    runId: options.runId ?? "run-1",
+    projectId: options.projectId,
+    updates: options.updates,
+  });
+/** A porta de atualizacoes na memoria: guarda o que cada chamada tocou, uma entrada por `(runId, toolCallId)`. */
+const recordingPort = () => {
+  const recorded = new Map<string, readonly TouchedEntity[]>();
+  const port: RunUpdatesPort = {
+    recordTouched: async ({ runId, toolCallId, entities }) => void recorded.set(`${runId}:${toolCallId}`, entities),
+  };
+  return { port, recorded };
+};
 const toolOf = (capability: ReturnType<typeof createDomainCapability>, name: string) => {
   const tool = capability.tools?.find((candidate) => candidate.name === name);
   if (!tool) throw new Error(`no tool ${name}`);
@@ -139,6 +156,149 @@ describe("as ferramentas da capability de dominio", () => {
     const tool = toolOf(capabilityFor(), "create_task");
     await expect(tool.execute("call-1", { name: 42 }, signal)).rejects.toThrow(/name/);
     await expect(tool.execute("call-1", { name: "ok", startedAt: "ontem" }, signal)).rejects.toThrow(/startedAt/);
+    expect((await rows("tasks")).rowCount).toBe(0);
+  });
+});
+
+describe("as ferramentas de edicao e o lote da capability de dominio", () => {
+  it("a capability nao oferece nenhuma ferramenta que apague, nem campo que apague", () => {
+    const tools = capabilityFor().tools ?? [];
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "apply_changes", "create_artifact", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task",
+    ]);
+    expect(tools.map((tool) => tool.name).join(" ")).not.toMatch(/delete|remove|erase/i);
+    expect(JSON.stringify(tools.map((tool) => tool.parameters))).not.toMatch(/delete|remove|erase/i);
+  });
+
+  it("update_task muda a tarefa, registra o que tocou e a repeticao nao muda nem conflita", async () => {
+    const { port, recorded } = recordingPort();
+    const capability = capabilityFor({ updates: port });
+    await toolOf(capability, "create_task").execute("call-1", { name: "Pagar a conta" }, signal);
+    const [task] = (await rows("tasks")).rows;
+
+    const first = await toolOf(capability, "update_task").execute("call-2", { id: task?.id, status: "done", name: "Conta paga" }, signal);
+    const again = await toolOf(capability, "update_task").execute("call-2", { id: task?.id, status: "done", name: "Conta paga" }, signal);
+
+    expect(textOf(first)).toContain("Task updated");
+    expect(textOf(again)).toContain("already had these values");
+    const [row] = (await ctx.query<{ name: string; status: string; revision: number }>("SELECT name, status, revision FROM tasks")).rows;
+    expect(row).toEqual({ name: "Conta paga", status: "done", revision: 2 });
+    expect(recorded.get("run-1:call-2")).toEqual([{ kind: "task", id: task?.id, operation: "update", linkedTo: [] }]);
+    expect(recorded.get("run-1:call-1")).toEqual([{ kind: "task", id: task?.id, operation: "create", linkedTo: [] }]);
+  });
+
+  it("update_task recusa a tarefa de outro usuario, argumento que nao existe e pedido sem campo, sem gravar", async () => {
+    await toolOf(capabilityFor({ userId: "outro", runId: "run-9" }), "create_task").execute("call-1", { name: "Alheia" }, signal);
+    const [theirs] = (await rows("tasks")).rows;
+    const tool = toolOf(capabilityFor(), "update_task");
+
+    await expect(tool.execute("call-2", { id: theirs?.id, name: "Minha" }, signal)).rejects.toThrow(/not found/i);
+    await expect(tool.execute("call-3", { id: theirs?.id, delete: true }, signal)).rejects.toThrow(/cannot delete anything/);
+    await expect(tool.execute("call-4", { id: theirs?.id }, signal)).rejects.toThrow(/nothing to change/);
+    await expect(tool.execute("call-5", { id: theirs?.id, status: "feito" }, signal)).rejects.toThrow(/status/);
+    expect((await ctx.query<{ name: string }>("SELECT name FROM tasks")).rows).toEqual([{ name: "Alheia" }]);
+  });
+
+  it("update_artifact muda o texto e o sono, e recusa content num artefato que nao e de texto", async () => {
+    const { port, recorded } = recordingPort();
+    const capability = capabilityFor({ updates: port });
+    await toolOf(capability, "create_artifact").execute("call-1", { name: "Lista", body: "- pao" }, signal);
+    const [note] = (await rows("artifacts", "created_by_run_id = 'run-1'")).rows;
+
+    await toolOf(capability, "update_artifact").execute("call-2", { id: note?.id, content: "- pao\n- leite", tags: ["casa"] }, signal);
+
+    const [row] = (await ctx.query<{ data: string; revision: number }>("SELECT data, revision FROM artifacts WHERE id = $1", [note?.id])).rows;
+    expect(JSON.parse(row?.data ?? "{}")).toEqual({ body: "- pao\n- leite" });
+    expect(recorded.get("run-1:call-2")).toEqual([{ kind: "artifact", id: note?.id, artifactType: "text", operation: "update", linkedTo: [] }]);
+
+    const sleepBatch = await toolOf(capability, "apply_changes").execute(
+      "call-3",
+      { tasks: [{ name: "Sono", kind: "sleep", sleep: { date: "2026-12-10", trackedSleepTime: 420, awakenings: 0 } }] },
+      signal,
+    );
+    expect(textOf(sleepBatch)).toContain("created artifact");
+    const [night] = (await rows("artifacts", "type = 'sleep'")).rows;
+    await toolOf(capability, "update_artifact").execute("call-4", { id: night?.id, sleep: { score: 88 } }, signal);
+    const [sleep] = (await ctx.query<{ data: string }>("SELECT data FROM artifacts WHERE id = $1", [night?.id])).rows;
+    expect(JSON.parse(sleep?.data ?? "{}")).toEqual({ date: "2026-12-10", trackedSleepTime: 420, awakenings: 0, score: 88 });
+    await expect(
+      toolOf(capability, "update_artifact").execute("call-5", { id: night?.id, content: "texto" }, signal),
+    ).rejects.toThrow(/free text/i);
+  });
+
+  it("apply_changes grava a refeicao com o alimento ligado e a nota na tarefa, uma chave por posicao, e registra o que tocou", async () => {
+    const { port, recorded } = recordingPort();
+    const capability = capabilityFor({ updates: port });
+
+    const result = await toolOf(capability, "apply_changes").execute(
+      "call-1",
+      {
+        tasks: [{ name: "Almoco", kind: "meal", foods: "arroz e feijao", foodName: "Prato feito" }, { name: "Preparar a pauta", status: "todo" }],
+        notes: [{ name: "Pauta", content: "# Pauta", taskIndex: 1 }],
+      },
+      signal,
+    );
+
+    const keys = [
+      ...(await ctx.query<{ idempotency_key: string }>("SELECT idempotency_key FROM tasks WHERE actor = 'human' AND idempotency_key IS NOT NULL")).rows,
+      ...(await ctx.query<{ idempotency_key: string }>("SELECT idempotency_key FROM artifacts WHERE created_by_run_id = 'run-1'")).rows,
+    ].map((row) => row.idempotency_key).sort();
+    expect(keys).toEqual([0, 1, 2, 3].map((slot) => agentWriteKey("run-1", "call-1", slot)).sort());
+    expect(textOf(result)).toContain("Changes saved");
+    const touched = recorded.get("run-1:call-1") ?? [];
+    expect(touched.map((entity) => `${entity.operation}:${entity.kind}${entity.artifactType ? `:${entity.artifactType}` : ""}`)).toEqual([
+      "create:task", "create:task", "create:artifact:food", "create:artifact:text",
+    ]);
+    expect(touched.every((entity) => !("name" in entity))).toBe(true);
+    const meal = touched[0];
+    const food = touched[2];
+    expect(meal?.linkedTo).toEqual([{ kind: "artifact", id: food?.id }]);
+    expect(food?.linkedTo).toEqual([{ kind: "task", id: meal?.id }]);
+  });
+
+  it("a mesma chamada de apply_changes, repetida ou de um worker atrasado, devolve as mesmas linhas e registra o mesmo", async () => {
+    const { port, recorded } = recordingPort();
+    const args = { tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }], notes: [{ name: "Nota", content: "oi", taskIndex: 0 }] };
+
+    const [one, two] = await Promise.all([
+      toolOf(capabilityFor({ updates: port }), "apply_changes").execute("call-1", args, signal),
+      toolOf(capabilityFor({ updates: port }), "apply_changes").execute("call-1", args, signal),
+    ]);
+    const before = recorded.get("run-1:call-1");
+    const third = await toolOf(capabilityFor({ updates: port }), "apply_changes").execute("call-1", args, signal);
+
+    expect((await rows("tasks", "actor = 'human'")).rowCount).toBe(1);
+    expect((await rows("artifacts", "created_by_run_id = 'run-1'")).rowCount).toBe(2);
+    expect([textOf(one), textOf(two)].filter((message) => message.includes("already saved"))).toHaveLength(1);
+    expect(textOf(third)).toContain("already saved");
+    expect(recorded.get("run-1:call-1")).toEqual(before);
+    expect(before).toHaveLength(3);
+  });
+
+  it("apply_changes e atomico: uma ligacao que falha nao deixa tarefa nem artefato, e o modelo recebe a razao", async () => {
+    const { port, recorded } = recordingPort();
+
+    await expect(
+      toolOf(capabilityFor({ updates: port }), "apply_changes").execute(
+        "call-1",
+        { tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }], notes: [{ name: "Nota", content: "oi", taskId: "nao-existe" }] },
+        signal,
+      ),
+    ).rejects.toThrow(/not found/i);
+
+    expect((await rows("tasks", "actor = 'human'")).rowCount).toBe(0);
+    expect((await rows("artifacts", "created_by_run_id = 'run-1'")).rowCount).toBe(0);
+    expect(recorded.size).toBe(0);
+  });
+
+  it("apply_changes recusa o que apagaria e os argumentos fora do formato, sem gravar", async () => {
+    const tool = toolOf(capabilityFor(), "apply_changes");
+
+    await expect(tool.execute("call-1", { deleteTasks: ["x"] }, signal)).rejects.toThrow(/cannot delete anything/);
+    await expect(tool.execute("call-2", { tasks: [{ name: "A", delete: true }] }, signal)).rejects.toThrow(/cannot delete anything/);
+    await expect(tool.execute("call-3", { tasks: [{ name: "A", kind: "voo" }] }, signal)).rejects.toThrow(/kind/);
+    await expect(tool.execute("call-4", { tasks: [{ name: "A", startedAt: "ontem" }] }, signal)).rejects.toThrow(/startedAt/);
+    await expect(tool.execute("call-5", {}, signal)).rejects.toThrow(/nothing to change/);
     expect((await rows("tasks")).rowCount).toBe(0);
   });
 });

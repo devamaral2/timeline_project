@@ -1,0 +1,130 @@
+import type { AgentRun, AgentConversation, AgentsStore, RunLogEntry } from "@repo/agents/store";
+import type { CompatAgent, CompatConversation, CompatRun, CompatUpdate, RequestSource } from "./ports";
+
+const PAGE = 500;
+
+interface TranscriptMessage {
+  role?: string;
+  content?: unknown;
+  toolName?: string;
+  isError?: boolean;
+}
+
+/** O texto de um conteudo do pi: uma string ou uma lista de blocos, dos quais so os de texto contam. */
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.flatMap((block: { type?: string; text?: string }) => (block.type === "text" && block.text ? [block.text] : [])).join("");
+}
+
+/**
+ * Uma linha do log vira uma atualizacao no vocabulario da API: a mensagem da transcricao e reduzida a papel e texto (o do
+ * sistema e o resto do formato do pi nao saem) e as demais vao como estao. E a mesma regra de `GET
+ * /api/agent-runs/:id/updates` (`AgentsStoreRuntimeClient`); quando as duas leituras passarem pelo mesmo cliente, esta
+ * copia sai. `undefined`: a linha so existe para o runtime retomar a execucao.
+ */
+export function toCompatUpdate(entry: RunLogEntry): CompatUpdate | undefined {
+  const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
+  const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
+  if (!message || message.role === "system") return undefined;
+  const toolCalls = Array.isArray(message.content)
+    ? message.content.flatMap((block: { type?: string; id?: string; name?: string }) =>
+      block.type === "toolCall" ? [{ id: block.id, name: block.name }] : [])
+    : [];
+  return {
+    ...base,
+    type: "message",
+    data: {
+      role: message.role === "toolResult" ? "tool" : message.role,
+      text: textOf(message.content),
+      ...(toolCalls.length ? { toolCalls } : {}),
+      ...(message.role === "toolResult" ? { toolName: message.toolName, isError: message.isError === true } : {}),
+    },
+  };
+}
+
+function toConversation(conversation: AgentConversation): CompatConversation {
+  return { ...conversation };
+}
+
+/**
+ * O `RequestSource` sobre o `agents.db`: as conversas, as execucoes (com o cancelamento pedido e o id do turno, que moram
+ * no job) e o log. Fica fora do modelo de leitura de proposito (o modelo so conhece as portas); S22a pode move-lo para onde
+ * a composicao ja abre o `AgentsStore`.
+ */
+export class AgentsStoreRequestSource implements RequestSource {
+  constructor(private readonly store: AgentsStore) {}
+
+  getConversation(userId: string, id: string): Promise<CompatConversation | undefined> {
+    return this.store.conversations.get(id, userId).then((conversation) => conversation && toConversation(conversation));
+  }
+
+  async getRun(userId: string, id: string): Promise<CompatRun | undefined> {
+    const run = await this.store.runs.get(id, userId);
+    return run ? this.toRun(run) : undefined;
+  }
+
+  async turnsOf(userId: string, conversationId: string): Promise<CompatRun[]> {
+    const runs = await this.store.runs.list(userId, { conversationId, order: "asc", limit: 1000 });
+    return Promise.all(runs.map((run) => this.toRun(run)));
+  }
+
+  async lastTurnOf(userId: string, conversationId: string): Promise<CompatRun | undefined> {
+    const [run] = await this.store.runs.list(userId, { conversationId, order: "desc", limit: 1 });
+    return run ? this.toRun(run) : undefined;
+  }
+
+  async listConversations(userId: string, limit: number): Promise<CompatConversation[]> {
+    return (await this.store.conversations.list(userId, { limit })).map(toConversation);
+  }
+
+  async listStandaloneRuns(userId: string, kinds: readonly string[], limit: number): Promise<CompatRun[]> {
+    const perKind = await Promise.all(kinds.map((kind) => this.store.runs.list(userId, { kind, limit })));
+    const runs = perKind.flat().filter((run) => run.conversationId === null);
+    return Promise.all(runs.map((run) => this.toRun(run)));
+  }
+
+  async readUpdates(userId: string, runId: string): Promise<CompatUpdate[]> {
+    const updates: CompatUpdate[] = [];
+    let afterSeq = 0;
+    for (;;) {
+      const entries = await this.store.log.read(runId, { afterSeq, limit: PAGE, userId });
+      for (const entry of entries) {
+        const update = toCompatUpdate(entry);
+        if (update) updates.push(update);
+      }
+      if (entries.length < PAGE) return updates;
+      afterSeq = entries[entries.length - 1]?.seq ?? afterSeq;
+    }
+  }
+
+  async getAgent(userId: string, agentId: string): Promise<CompatAgent | undefined> {
+    const agent = await this.store.agents.get(agentId, userId);
+    return agent ? { id: agent.id, name: agent.name, config: agent.config } : undefined;
+  }
+
+  private async toRun(run: AgentRun): Promise<CompatRun> {
+    const job = await this.store.jobs.forRun(run.id);
+    const metaTurn = run.meta.turnId;
+    return {
+      id: run.id,
+      userId: run.userId,
+      kind: run.kind,
+      status: run.status,
+      phase: run.phase,
+      conversationId: run.conversationId,
+      projectId: run.projectId,
+      agentId: run.agentId,
+      payload: run.payload,
+      meta: run.meta,
+      result: run.result,
+      error: run.error,
+      createdAt: run.createdAt,
+      updatedAt: run.updatedAt,
+      finishedAt: run.finishedAt,
+      turnId: typeof metaTurn === "string" && metaTurn ? metaTurn : (job?.dedupeKey ?? null),
+      cancelRequested: job?.cancelRequested === true && (run.status === "queued" || run.status === "running"),
+    };
+  }
+}
