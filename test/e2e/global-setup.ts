@@ -6,8 +6,11 @@ import { join, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
+import { AGENT_MODEL, AGENT_PROVIDER } from "./model-mocks.mjs";
 
 const root = resolve(__dirname, "../..");
+/** O lease dos jobs de agente no e2e: curto para o cancelamento (heartbeat a cada um terco) aparecer em segundos. */
+const AGENTS_LEASE_MS = 9000;
 const exec = promisify(execFile);
 
 async function freePort(): Promise<number> {
@@ -47,6 +50,16 @@ async function ready(url: string, process: { child: ChildProcess; logs: () => st
     await new Promise((ok) => setTimeout(ok, 500));
   }
   throw new Error(`E2E service did not become ready: ${url}\n${process.logs()}`);
+}
+
+/** O worker nao tem porta HTTP: pronto e a linha que ele escreve depois de abrir os dois bancos e subir os contextos. */
+async function workerReady(process: { child: ChildProcess; logs: () => string }): Promise<void> {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (process.child.exitCode !== null) throw new Error(`E2E worker exited: ${process.logs()}`);
+    if (process.logs().includes("Worker pronto")) return;
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
+  throw new Error(`E2E worker did not become ready\n${process.logs()}`);
 }
 
 async function stop(child: ChildProcess): Promise<void> {
@@ -110,11 +123,18 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` faria a execucao agendada deles ser
       // recusada antes do Hermes (ADR 0036). Vazio, a variavel do arquivo nao a substitui.
       MCP_OWNER_USER_ID: "",
+      // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
+      // do pi-ai simulado por `model-mocks.mjs` (o modelo existe no catalogo; a chave e a de mentira acima). A API e o worker
+      // leem o mesmo lease: dele sai a espera maxima que a tela mostra no cancelamento (um terco). Fila olhada a cada 100 ms.
+      AGENT_LLM_PROVIDER: AGENT_PROVIDER,
+      AGENT_LLM_MODEL: AGENT_MODEL,
+      WORKER_AGENTS_LEASE_MS: String(AGENTS_LEASE_MS),
+      WORKER_AGENTS_POLL_MS: "100",
       WEB_PORT: String(webPort),
       E2E_NEXT_BUILD_ID: nextBuildId,
     };
 
-    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/auth", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
+    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
     // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
       command(["run", "db:migrate"], env),
@@ -128,15 +148,19 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
     processes.push(auth.child);
     await ready(`${authUrl}/health/ready`, auth);
+    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], env);
+    processes.push(worker.child);
+    await workerReady(worker);
     const web = start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" });
     processes.push(web.child);
     await ready(webUrl, web);
 
     // Playwright forwards these generated values to workers. No user-supplied test DB URL is needed.
     process.env.E2E_AUTH_DATABASE_PATH = authDatabasePath;
-    // Nao ha worker de agentes no e2e: o cenario conduz a execucao pelo agents.db e marca o que ela criou no app.db.
+    // O worker de agentes roda no e2e: o cenario cria a execucao pela tela ou pela API e le o resultado no agents.db.
     process.env.E2E_AGENTS_DATABASE_PATH = env.AGENTS_DATABASE_PATH;
-    process.env.E2E_API_DATABASE_PATH = env.API_DATABASE_PATH;
+    // O processo do worker: a fumaca confere que ele e outro que o do teste.
+    process.env.E2E_WORKER_PID = String(worker.child.pid);
     process.env.E2E_WEB_URL = webUrl;
     return cleanup;
   } catch (error) {
