@@ -11,6 +11,11 @@
 .emptyTitle { composes: emptyTitle from "../ui/page.module.css"; }
 .emptyText { composes: emptyText from "../ui/page.module.css"; }
 
+/* O topo do histórico: a frase do que falta revisar e o atalho para uma conversa nova. */
+.newChat { composes: outlineButton from "../ui/controls.module.css"; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.newChat svg { width: 16px; height: 16px; }
+.summary { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 16px; }
+
 /* O formulário de início: dois campos e a ação principal, numa coluna. */
 .starter { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; line-height: 16px; }
@@ -52,6 +57,18 @@
 .turnText { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .turn[data-role="user"] .turnText { color: var(--muted); }
 .turn[data-draft] .turnText::after { content: "▍"; margin-left: 2px; color: var(--brand-accent); animation: pulse 1s steps(2) infinite; }
+/* O processo: um ponto na cor do estado, o nome em mono, o detalhe e o estado ou o tempo à direita. */
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+.step + .step { border-top: 1px solid var(--hairline); }
+.stepDot { flex: none; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: var(--brand); }
+.step[data-state="running"] .stepDot { background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; }
+.step[data-state="failed"] .stepDot { background: var(--destructive); }
+.stepBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stepName { color: var(--ink); font-family: var(--font-mono); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.stepDetail { color: var(--muted); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.stepState { flex: none; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; }
+.step[data-state="failed"] .stepState { color: var(--destructive); }
 .tool { display: flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 16px; }
 .tool[data-state="failed"] { color: var(--destructive); }
 .toolState { color: var(--faint); }
@@ -60,3 +77,30 @@
 .actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cancel { composes: outlineButton from "../ui/controls.module.css"; }
 .cancel:disabled { opacity: .6; cursor: not-allowed; }
+
+/* As abas Conversa | Processo: nome em mono e caixa alta, a ativa com um fio por baixo. */
+.tabs { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--hairline); }
+.tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 2px; border: 0; background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--ink); }
+.tabCount { padding: 0 6px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 10.5px; letter-spacing: 0; }
+.panel { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; min-width: 0; }
+.panel[hidden] { display: none; }
+
+/* O detalhe: o estado ao lado do título, a fileira de controle, a pílula da situação e os fatos. */
+.eyebrowStatus { display: inline-flex; align-items: center; gap: 8px; }
+.controlRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.liveText { margin-left: 10px; color: var(--muted); font-family: inherit; }
+.live[data-live="true"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .live[data-live="true"]::before { animation: none; } }
+.situationPill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.situationPill:hover { background: var(--soft); }
+.kindFact { display: inline-flex; align-items: center; gap: 6px; }
+.modelHint { color: var(--muted); font-weight: 400; }
+.failureBox { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.mono { font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.inlineLink { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.sideLink { margin-bottom: 8px; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+.sideLink:hover { color: var(--ink); }
+.sideLink svg { width: 16px; height: 16px; }

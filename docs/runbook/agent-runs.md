@@ -114,12 +114,51 @@ Expectations for production that were **not** verified (run the same `curl -N` o
   same-origin `EventSource` works (verified in the e2e above); it cannot set headers, which is why the cursor also
   exists as `?after=`.
 
-## The web screen
+## The web screens
 
-`/{userId}/execucoes` (list, start form, project and status filter in the bar menu) and `/{userId}/execucoes/{runId}`
-(detail). The client is `apps/web/src/lib/api/agent-runs.ts`; the stream is the only route not called through
-`authedFetch` (`agentRunStreamUrl`). The detail reads the run, then pages `/updates` from 0 until the page is short,
-rebuilds the conversation (`lib/agent-runs/timeline.ts`, a pure reducer that ignores any `seq` at or below the cursor, so
-the page and the stream may overlap) and, if the run is not final, opens `EventSource` at `?after=<cursor>`. The text
-deltas (`text`) are a draft that the assistant `message` of the turn replaces. Cancelling shows "requested" with
-`maxLatencyMs` when the run lives in the worker, and the final state arrives by the stream.
+The assistant and the agent runs live in `apps/web` (spec #346, mockup `agent-runs-chat-history-mockup.html`):
+
+| Route | Screen | Where |
+| --- | --- | --- |
+| `/{userId}/assistente` | the conversation with the assistant: one turn is one agent run, answers arrive live over SSE, tools used and the project link sit in the turn's "Processo" tab, "Nova conversa" starts over | `components/assistant/`, `lib/assistant/thread-store.ts` |
+| `/{userId}/execucoes` | the history: runs split into drawers by situation (Para revisão, Para depois, Revisadas), running ones on top, filters in the bar menu (project, status, kind) | `components/agent-runs/AgentRunsScreen.tsx`, `lib/agent-runs/history.ts` |
+| `/{userId}/execucoes/{runId}` | the run detail: conversation, "Processo" (steps, routing decisions, voice parsing, tools, cost) and a body chosen by run `kind` (`RunKindBody`) | `components/agent-runs/AgentRunDetailScreen.tsx`, `RunKindBody.tsx` |
+| `/{userId}/execucoes/agendadas` (+ `nova`, `{id}`, `{id}/editar`) | scheduled-task management: the screens of the old task detail, re-hosted; each scheduled execution links to `/execucoes/{runId}` | `components/agent-runs/scheduled/` |
+
+Screens re-hosted by run `kind`: `deploy` (the pipeline snapshot and step logs, reusing `components/deploy-detail/`),
+`scheduled-run` (the scheduled task link and the attempt), `transcription` and `save-content` (URL, state of the phase,
+the "Esperando o transcritor" wait), `local-chat-turn` (read-only record). Unknown kinds open without a body of their own.
+
+The client is `apps/web/src/lib/api/agent-runs.ts`; the stream is the only route not called through `authedFetch`
+(`agentRunStreamUrl`). The detail reads the run, then pages `/updates` from 0 until the page is short, rebuilds the
+conversation (`lib/agent-runs/timeline.ts`, a pure reducer that ignores any `seq` at or below the cursor, so the page and
+the stream may overlap) and, if the run is not final, opens `EventSource` at `?after=<cursor>`. The text deltas (`text`)
+are a draft that the assistant `message` of the turn replaces. Cancelling shows "requested" with `maxLatencyMs` when the
+run lives in the worker, and the final state arrives by the stream.
+
+### Update vocabulary the web reads
+
+The vocabulary is the one in `packages/contracts/src/agent-runs/updates.ts` (`parseAgentRunUpdateData`); the reducer
+reads it loosely (an unknown type or a field out of shape is ignored, never an error), and `timeline.test.ts` checks the
+shapes against the contract. It shows `title`, `progress`, `step.started`/`step.finished`, `entity.touched`,
+`routing.decision`, `voice.parsed`, `usage` and `answered.by` besides the conversation and the tools. The run kinds are
+the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
+
+### Backend needs (what the web already reads but the API does not serve yet)
+
+1. `AgentRunDto` and `AgentRunDetailDto`: `phase` (string, with `awaiting_transcription`), `conversationId` and `meta`
+   (object: `title`, `situation` of `to_review|bookmarked|reviewed`, `url`, `scheduledTaskId`, `attempt`). Until then the
+   web falls back to the first line of `prompt` for the title and keeps the situation in `localStorage`
+   (`lib/agent-runs/run-situation.ts`); `meta.situation` wins once it exists.
+2. `PUT /api/agent-runs/{id}/situation` (the equivalent of `PUT /api/tasks/{id}/situation`).
+3. `conversationId` accepted by `POST /api/agent-runs`, so that a turn keeps the memory of the earlier ones. Today a
+   thread is a client-side list of run ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn is independent.
+4. `GET /api/agent-runs/{id}/deploy` and `GET /api/agent-runs/{id}/deploy/steps/{stepId}/log` (same bodies as
+   `/api/tasks/{id}/deploy...`). Declared in `pendingAgentRunRoutes`; `route-coverage.test.ts` fails when one of them
+   lands in the catalog, to move it to the real list.
+5. `GET /api/requests/scheduled`: the list of scheduled tasks (`ScheduledTaskDto[]`, newest first). Before, they came out
+   of the task list, which stops serving `actor='agent'`.
+6. The new run `kind`s (`deploy`, `scheduled-run`, `transcription`, `save-content`, `local-chat-turn`) in the list, with
+   counts of what each produced.
+
+Not done: voice input in the composer (the assistant takes text only).
