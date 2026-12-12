@@ -129,9 +129,9 @@ Medido em 2026-12-04 (70 cenários, desktop + mobile, build do turbo já em cach
 | --- | --- | --- |
 | máquina local | 2 | ~1,8 min de testes (~1m50 com subida e build) |
 | máquina local, ordem aleatória | 2 e 4 | 1,8 a 2,0 min de testes (3 execuções, ver abaixo) |
-| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~2,8 min de testes (~2m50 com subida e build) |
+| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~4,5 min no total com o worker de agentes (77 cenários; a subida do worker e os cenários ao vivo de `agent-runs`, que esperam o modelo simulado, somam ~1,5 min) |
 
-O pipeline local roda com 1 worker (`CI=true`): ~3 minutos de testes. **Faixa esperada do passo `e2e` no pipeline: 2 a 5
+O pipeline local roda com 1 worker (`CI=true`): ~4,5 minutos (medido com o worker de agentes no e2e). **Faixa esperada do passo `e2e` no pipeline: 2 a 5
 minutos.** Antes de o e2e sair do GitHub Actions o passo levava 4 a 4,5 min no runner (2 vCPU, sem cache do turbo).
 
 Se estourar (passo acima da faixa de forma repetida), nesta ordem:
