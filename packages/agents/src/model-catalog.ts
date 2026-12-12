@@ -87,6 +87,11 @@ const PROVIDER_ORDER: CatalogProvider[] = ["anthropic", "openai", "openrouter"];
 export const MODEL_EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 export const DEFAULT_EFFORT: ModelEffort = "medium";
 
+/** O provedor e um dos tres do catalogo fechado. */
+export function isCatalogProvider(provider: string): provider is CatalogProvider {
+  return (PROVIDER_ORDER as string[]).includes(provider);
+}
+
 /** O nome de exibicao do provedor, ou `undefined` para um que o catalogo nao conhece. */
 export function providerName(provider: string): string | undefined {
   return provider in CATALOG ? CATALOG[provider as CatalogProvider].name : undefined;

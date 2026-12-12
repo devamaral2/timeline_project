@@ -25,4 +25,17 @@ describe("o pacote construido", () => {
     expect(smoke.stdout).toContain("store: ok");
     expect(smoke.stdout).toContain("assembler: ok");
   });
+
+  it("o catalogo carrega sem o pi e o completeStructured roda o zod e o pi no CommonJS", () => {
+    const build = run(process.execPath, [resolve(packageDir, "../../node_modules/typescript/bin/tsc"), "-p", "tsconfig.build.json"]);
+    expect(build.stdout + build.stderr).toBe("");
+    expect(build.status).toBe(0);
+
+    const smoke = run(process.execPath, ["scripts/smoke-dist-structured.cjs"]);
+
+    expect(smoke.stderr).toBe("");
+    expect(smoke.status).toBe(0);
+    expect(smoke.stdout).toContain("catalog: ok");
+    expect(smoke.stdout).toContain("structured: ok");
+  });
 });
