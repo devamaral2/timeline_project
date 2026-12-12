@@ -53,8 +53,8 @@ run one at a time, in order (conversations run in parallel with each other), and
 ### Chat creation on `/api/requests` (S20, `requestCreation`)
 
 `POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` have a second implementation on the agents
-runtime, in `apps/api/src/features/start-request/start-request.agents.route.ts`,
-`start-model-request/start-model-request.agents.route.ts` and `start-hermes-request/start-hermes-request.gone.route.ts`
+runtime, in `apps/api/src/features/start-request/start-request.on-agents.ts`,
+`start-model-request/start-model-request.on-agents.ts` and `start-hermes-request/start-hermes-request.gone.ts`
 (use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`). They reuse the operation constants of the legacy
 routes, so the OpenAPI document is the same. They are NOT in the live route table: `CreateApiRuntimeOptions.requestCreation`
 (default `"legacy"`) swaps the three factories in the same slots of `composition-root.ts`; the cutover (S22b) flips the default

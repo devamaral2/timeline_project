@@ -116,9 +116,9 @@ import { startEditRequestRoute } from "../features/start-edit-request/start-edit
 import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
-import { startRequestAgentsRoute } from "../features/start-request/start-request.agents.route";
-import { startModelRequestAgentsRoute } from "../features/start-model-request/start-model-request.agents.route";
-import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone.route";
+import { startRequestAgentsRoute } from "../features/start-request/start-request.on-agents";
+import { startModelRequestAgentsRoute } from "../features/start-model-request/start-model-request.on-agents";
+import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";

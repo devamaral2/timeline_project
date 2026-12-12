@@ -3,7 +3,7 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { startRequestOperation, startRequestRoute } from "./start-request.route";
-import { startRequestAgentsRoute } from "./start-request.agents.route";
+import { startRequestAgentsRoute } from "./start-request.on-agents";
 
 /** `POST /api/requests` sobre o agents.db: as mesmas regras de entrada da rota antiga, o turno no lugar do pedido antigo. */
 let kit: ChatCreationKit;

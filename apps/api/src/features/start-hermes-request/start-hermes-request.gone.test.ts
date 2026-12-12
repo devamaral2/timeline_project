@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { startHermesRequestGoneRoute } from "./start-hermes-request.gone.route";
+import { startHermesRequestGoneRoute } from "./start-hermes-request.gone";
 import { startHermesRequestOperation } from "./start-hermes-request.route";
 
 const KEY = "gateway-key-with-at-least-32-characters";
