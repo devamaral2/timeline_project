@@ -18,6 +18,10 @@ export type PendingFood = Pick<Artifact, "id" | "name" | "revision"> & {
  * acesso ao `agents.db`; o dominio so a chama depois do commit que gravou o alimento.
  */
 export interface FoodGenerationRunsPort {
-  /** `created: false`: o alimento ja tinha a execucao (aberta ou terminada), e e ela que vale. */
-  start(food: PendingFood): Promise<{ created: boolean }>;
+  /**
+   * `created: false`: o alimento ja tinha a execucao (aberta ou terminada), e e ela que vale. `status` e o da execucao que
+   * vale (`queued`, `running`, `succeeded`, `failed`, `cancelled`): a varredura fecha como falho o alimento cuja execucao
+   * terminou falha ou cancelada sem o handler o ter fechado.
+   */
+  start(food: PendingFood): Promise<{ created: boolean; status?: string }>;
 }

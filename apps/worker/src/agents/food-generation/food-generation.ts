@@ -44,6 +44,10 @@ interface FoodGenerationResult {
   artifactId: string;
 }
 
+/** Os dados do alimento cuja geracao falhou: sem itens, e o usuario o edita para tentar de novo. */
+export const failedFoodData = (description: string): FoodData =>
+  parseFoodData({ description, items: [], totals: calculateFoodTotals([]), generation: { status: "failed" } }, 1);
+
 /**
  * A falha ja e definitiva? O cancelamento, o erro que repetir nao resolve e a ultima tentativa fecham o alimento como falho.
  * Um worker que perdeu o lease ou esta desligando nao decide nada: outro worker retoma a execucao do ponto em que ela esta.
@@ -74,9 +78,6 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
   async function finish(payload: FoodGenerationPayload, data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) {
     return foods.finishFoodGeneration(payload, data, model);
   }
-
-  const failedData = (description: string) =>
-    parseFoodData({ description, items: [], totals: calculateFoodTotals([]), generation: { status: "failed" } }, 1);
 
   return async (context) => {
     const { store, run, fence, signal } = context;
@@ -155,7 +156,7 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
       return done("completed");
     } catch (error) {
       // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.
-      if (isFinal(error, context)) await finish(payload, failedData(payload.description)).catch(() => undefined);
+      if (isFinal(error, context)) await finish(payload, failedFoodData(payload.description)).catch(() => undefined);
       throw error;
     }
   };

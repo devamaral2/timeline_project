@@ -41,11 +41,11 @@ export async function startFoodGenerationRun(store: AgentsStore, food: FoodGener
  * `@repo/domain`, satisfeita por forma: este pacote nao importa o dominio), sobre o `agents.db`. A API e o worker a registram
  * cada um no seu `app.db`; a varredura dos alimentos pendentes do worker passa por ela tambem.
  */
-export function createFoodGenerationRuns(store: AgentsStore): { start(food: FoodGenerationRequest): Promise<{ created: boolean }> } {
+export function createFoodGenerationRuns(store: AgentsStore): { start(food: FoodGenerationRequest): Promise<{ created: boolean; status: string }> } {
   return {
     async start(food) {
-      const { created } = await startFoodGenerationRun(store, food);
-      return { created };
+      const { run, created } = await startFoodGenerationRun(store, food);
+      return { created, status: run.status };
     },
   };
 }
