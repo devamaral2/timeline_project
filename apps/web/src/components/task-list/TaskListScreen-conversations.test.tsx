@@ -65,29 +65,22 @@ test("a conversa que só existe no agents.db aparece na gaveta da situação e a
   expect(screen.queryAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/tarefas/"))).toEqual([]);
 });
 
-test("a conversa que ainda é tarefa `chat` e está na janela de pedidos é uma linha só, a do pedido", async () => {
-  serve({
-    tasks: [taskFixture({ id: "mesma", name: "Nome do cartão", actor: "agent", kind: "chat", status: "completed", situation: "reviewed" })],
+test("a tarefa de agente que sobrou no app.db (inclusive o cartão `chat` antigo) não vira linha: só a conversa do pedido e as tarefas de pessoa", async () => {
+  const api = serve({
+    tasks: [
+      taskFixture({ id: "mesma", name: "Nome do cartão", actor: "agent", kind: "chat", status: "completed", situation: "reviewed" }),
+      taskFixture({ id: "antiga", name: "Conversa antiga", actor: "agent", kind: "chat", status: "completed", situation: "to_review" }),
+      taskFixture({ id: "pedido-velho", name: "Pedido velho", actor: "agent", kind: "request", status: "completed", situation: "to_review" }),
+      taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo" }),
+    ],
     requests: [conversation({ id: "mesma", title: "Título do pedido", situation: "to_review" })],
   });
   render(<TaskListScreen userId="user-1" />);
 
-  const link = await screen.findByRole("link", { name: /Título do pedido/ });
-  expect(link).toHaveAttribute("href", "/user-1/conversas/mesma");
-  expect(screen.queryByRole("link", { name: /Nome do cartão/ })).not.toBeInTheDocument();
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(drawerNames()).toEqual(["Para agora1"]);
-});
-
-test("o cartão `chat` que a janela de pedidos não confirma segue na lista, no endereço da tarefa", async () => {
-  serve({
-    tasks: [taskFixture({ id: "antiga", name: "Conversa antiga", actor: "agent", kind: "chat", status: "completed", situation: "to_review" })],
-    requests: [conversation({ id: "nova", title: "Conversa nova", situation: "to_review" })],
-  });
-  render(<TaskListScreen userId="user-1" />);
-
-  expect(await screen.findByRole("link", { name: /Conversa nova/ })).toHaveAttribute("href", "/user-1/conversas/nova");
-  expect(screen.getByRole("link", { name: /Conversa antiga/ })).toHaveAttribute("href", "/user-1/tarefas/antiga");
+  expect(await screen.findByRole("link", { name: /Título do pedido/ })).toHaveAttribute("href", "/user-1/conversas/mesma");
+  expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toHaveAttribute("href", "/user-1/tarefas/luz");
+  expect(screen.getAllByRole("link")).toHaveLength(2);
+  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).toMatchObject({ actor: "human" });
 });
 
 test("a conversa local leva a marca de local", async () => {
@@ -113,6 +106,17 @@ test("o modo de pessoa não lê as conversas", async () => {
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
   expect(screen.queryByRole("link", { name: /Uma conversa/ })).not.toBeInTheDocument();
   expect(api.calls.some((call) => call.pathname === "/api/requests")).toBe(false);
+});
+
+test("o glifo da conversa terminada abre as três situações, com a atual marcada", async () => {
+  serve({ requests: [conversation({ id: "c1", title: "Revisar o plano", situation: "to_review" })] });
+  render(<TaskListScreen userId="user-1" />);
+
+  expect(await situationButton("Revisar o plano")).toHaveAccessibleName("Para revisar. Mudar situação de “Revisar o plano”");
+  fireEvent.click(await situationButton("Revisar o plano"));
+  const menu = within(screen.getByRole("dialog", { name: "Situação de “Revisar o plano”" })).getByRole("listbox", { name: "Situação da tarefa" });
+  expect(within(menu).getAllByRole("option").map((option) => option.textContent)).toEqual(["Para revisar", "Revisada", "Guardada"]);
+  expect(within(menu).getByRole("option", { name: "Para revisar" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("mudar a situação da conversa grava por skip-review (não por /api/tasks), na hora, e a linha muda de gaveta", async () => {
@@ -149,18 +153,6 @@ test("com a gravação falhando, a conversa volta para a gaveta de antes e a tel
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível mudar a situação");
   expect(await situationButton("Revisar o plano")).toHaveAccessibleName("Para revisar. Mudar situação de “Revisar o plano”");
   expect(drawerNames()).toEqual(["Para agora1"]);
-});
-
-test("o cartão `chat` legado, fora da janela de pedidos, também grava a situação por skip-review", async () => {
-  // O pedido dele não está na lista (fora dos 50 mais novos): a API falsa não o conhece, a gravação falha e a linha volta;
-  // o que importa aqui é a rota, a mesma da conversa, e não `PUT /api/tasks/:id/situation`.
-  const api = serve({ tasks: [taskFixture({ id: "antiga", name: "Conversa antiga", actor: "agent", kind: "chat", status: "completed", situation: "to_review" })] });
-  render(<TaskListScreen userId="user-1" />);
-
-  fireEvent.click(await situationButton("Conversa antiga"));
-  fireEvent.click(screen.getByRole("option", { name: "Revisada" }));
-  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1));
-  expect(api.calls.find((call) => call.method === "PUT")).toMatchObject({ pathname: "/api/requests/antiga/skip-review", body: { choice: "reviewed" } });
 });
 
 test("a leitura de pedidos que falha mantém as conversas que já estavam à mostra", async () => {

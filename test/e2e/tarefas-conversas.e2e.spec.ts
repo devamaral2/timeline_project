@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
-import { seedChatConversation } from "./agent-runs-seam";
+import { seedChatConversation, waitForRun, withAgentsStore } from "./agent-runs-seam";
+import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
@@ -52,4 +53,43 @@ test("changing the situation of a conversation row moves it to the other drawer 
 
   await page.reload();
   await expect(page.getByRole("region", { name: /Para agora/ }).getByRole("link", { name: new RegExp(title) })).toBeVisible();
+});
+
+test("the tasks screen has no agent row: a food generation request and a finished conversation sit beside a person's task, and only the conversation is a row", async ({ page, owner }) => {
+  const title = `Conversa ao lado do pedido ${Date.now()}`;
+  const taskName = `Tarefa de pessoa ${Date.now()}`;
+  const taskId = await createTaskThroughApi(page, { name: taskName, status: "todo" });
+  const conversationId = await seedChatConversation(owner.id, { title, text: "Qual e o plano?", answer: "Foco em leitura.", finished: true });
+
+  // Trabalho de agente de verdade: o alimento criado pela API abre uma execucao `food-generation` que o worker conclui.
+  const created = await page.request.post(webUrl("/api/artifacts"), {
+    data: { type: "food", data: { inputText: `alimento-http-arroz ${Date.now()}` } },
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+  expect(created.status()).toBe(201);
+  const foodRuns = () => withAgentsStore((store) => store.runs.list(owner.id, { kind: "food-generation" }));
+  await expect.poll(async () => (await foodRuns()).length, { timeout: 15_000 }).toBe(1);
+  const [foodRun] = await foodRuns();
+  await waitForRun(foodRun.id, ["succeeded"]);
+
+  const trackedQueries: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/tasks/tracked") trackedQueries.push(url.search);
+  });
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
+
+  const list = page.getByRole("region", { name: "Lista de tarefas" });
+  await expect(list.getByRole("link", { name: new RegExp(taskName) })).toHaveAttribute("href", `/${owner.id}/tarefas/${taskId}`);
+  await list.getByRole("button", { name: /Finalizadas/ }).click();
+  await expect(list.getByRole("link", { name: new RegExp(title) })).toHaveAttribute("href", `/${owner.id}/conversas/${conversationId}`);
+
+  // Cada linha da tela e uma tarefa de pessoa ou uma conversa: nenhum endereco leva a uma execucao de agente.
+  const hrefs = await list.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  expect(hrefs.length).toBeGreaterThanOrEqual(2);
+  for (const href of hrefs) expect(href).toMatch(new RegExp(`^/${owner.id}/(tarefas/${taskId}|conversas/${conversationId})$`));
+  expect(hrefs.some((href) => href?.includes(foodRun.id))).toBe(false);
+  // A lista de tarefas acompanhadas e lida so com as de pessoa.
+  expect(trackedQueries.length).toBeGreaterThan(0);
+  for (const query of trackedQueries) expect(new URLSearchParams(query).get("actor")).toBe("human");
 });

@@ -11,9 +11,8 @@ import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listRequests, setConversationReview } from "@/lib/api/requests";
-import { listTrackedTasks, setTaskSituation, updateTask } from "@/lib/api/tasks";
+import { listTrackedTasks, updateTask } from "@/lib/api/tasks";
 import { AGENT_REQUEST_POLL_MS, hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
-import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { CONVERSATION_REQUEST_LIMIT, withConversations } from "@/lib/tasks/conversation-cards";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
@@ -102,11 +101,17 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const refresh = useCallback(async (quiet = false): Promise<boolean> => {
     const request = ++latestRequest.current;
     try {
-      // As conversas não são tarefa: vêm da lista de pedidos, que não falha a tela (a leitura que falha deixa as de antes).
-      // Quem só vê as tarefas de pessoa não as lê.
+      // A lista de tarefas acompanhadas traz só as de pessoa: o trabalho de agente não é mais tarefa (S22b) e o que sobrou do
+      // app.db não vira linha. As conversas vêm da lista de pedidos, que não falha a tela (a leitura que falha deixa as de
+      // antes); só no modo de agentes, sem leitura anterior, a falha dela é a da tela. Quem só vê as tarefas de pessoa não as lê.
       const [tracked, requests] = await Promise.all([
-        listTrackedTasks({ q: query || undefined, actor: viewMode.actor }),
-        viewMode.actor === "human" ? null : listRequests(CONVERSATION_REQUEST_LIMIT).catch(() => null),
+        viewMode.actor === "agent" ? [] : listTrackedTasks({ q: query || undefined, actor: "human" }),
+        viewMode.actor === "human"
+          ? null
+          : listRequests(CONVERSATION_REQUEST_LIMIT).catch((cause: unknown) => {
+              if (viewMode.actor === "agent" && requestsRef.current.length === 0) throw cause;
+              return null;
+            }),
       ]);
       if (request !== latestRequest.current) return true;
       if (requests) requestsRef.current = requests;
@@ -126,12 +131,10 @@ export function TaskListScreen({ userId }: { userId: string }) {
     void refresh();
   }, [refresh]);
 
-  // Enquanto houver tarefa de agente em aberto nesta lista, ela se relê sozinha. Só aguardando o horário de uma tarefa
-  // agendada, relê sem pressa, para notar o começo. Sem nenhuma das duas, não há recarga.
-  const agentOpen = hasOpenAgentTask(cards ?? []);
-  useOpenAgentRefresh(agentOpen || (cards ?? []).some(isAwaitingSchedule), async () => {
+  // Enquanto houver conversa em aberto nesta lista, ela se relê sozinha. Sem nenhuma, não há recarga.
+  useOpenAgentRefresh(hasOpenAgentTask(cards ?? []), async () => {
     await refresh(true);
-  }, agentOpen ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
+  }, AGENT_REQUEST_POLL_MS);
 
   // Puxar a tela para baixo relê a lista em silêncio; se a leitura falhar, a lista fica e o aviso diz.
   usePullRefresh(async () => {
@@ -200,8 +203,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
 
   /**
    * A mudança aparece na hora e é desfeita se a gravação falhar. Vale a última gravação, sem revisão: não há
-   * conflito a tratar, só a falha. A conversa (`chat`, tarefa ou não) grava pela escolha da conversa, como o chat e o
-   * resumo; as demais tarefas de agente, por `PUT /api/tasks/:id/situation`.
+   * conflito a tratar, só a falha. Só a conversa tem situação na lista, e grava pela escolha da conversa
+   * (`PUT /api/requests/:id/skip-review`), como o chat e o resumo.
    */
   async function changeSituation(card: TaskCardDto, situation: TaskSituation) {
     setSituationCard(null);
@@ -209,8 +212,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
     setNotice(null);
     showSituation(card.id, situation);
     try {
-      if (card.kind === "chat") await setConversationReview(card.id, situation);
-      else await setTaskSituation(card.id, situation);
+      await setConversationReview(card.id, situation);
     } catch {
       // Só desfaz se a linha ainda mostra a escolha que falhou: uma escolha mais nova não é apagada por esta.
       showSituation(card.id, card.situation, situation);

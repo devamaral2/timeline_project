@@ -2,8 +2,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { countsAsDone, isClosedStatus } from "@repo/contracts";
-import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto } from "@repo/contracts";
-import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
+import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
 import { cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
 import type { SubtaskTree } from "@/lib/tasks/task-groups";
@@ -34,9 +33,8 @@ interface DrawerProps {
 /**
  * A gaveta (canvas “Lista de tarefas · prioridade e projeto à direita”, quadro C): presa ao glifo da principal por um
  * fio. No topo do fio, a pizza das feitas, “1 de 4 feitas” e a seta, que abre e fecha; embaixo, as subtarefas diretas.
- * Cada uma tem à esquerda o glifo (o de pessoa abre a mesma escolha de status da lista; na de agente, um ponto inerte),
- * o nome que leva ao detalhe, o quando, na de agente o ícone quadrado do status na extrema direita e, se tiver as
- * suas, a própria gaveta logo abaixo.
+ * Cada uma tem à esquerda o glifo (que abre a mesma escolha de status da lista), o nome que leva ao detalhe, o quando e,
+ * se tiver as suas, a própria gaveta logo abaixo. Só tarefas de pessoa: a lista não traz tarefa de agente (S29a).
  */
 export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, onStatusClick }: DrawerProps) {
   const readOnly = useReadOnly();
@@ -64,7 +62,6 @@ export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, 
       {open ? (
         <ul className={styles.items} aria-label={`Subtarefas de “${parent.name}”`}>
           {subtasks.map((card, index) => {
-            const isAgent = card.actor === "agent";
             const humanStatus = (card.status ?? null) as HumanTaskStatus | null;
             // Na gaveta o quando só aparece quando diz alguma coisa: "Sem data" repetido vira ruído.
             const when = cardWhenLabel(card, now);
@@ -72,11 +69,7 @@ export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, 
               <li key={card.id} className={styles.item} style={{ "--i": index } as CSSProperties}>
                 <div className={styles.line}>
                   <span className={styles.elbow} aria-hidden="true" />
-                  {isAgent ? (
-                    <span className={styles.glyphSlot} data-row-lead aria-hidden="true">
-                      <span className={styles.idleDot} />
-                    </span>
-                  ) : readOnly ? (
+                  {readOnly ? (
                     <span className={styles.glyphButton} data-inert role="img" aria-label={taskStatusName("human", humanStatus)}>
                       <TaskStatusGlyph actor="human" status={humanStatus} size={18} />
                     </span>
@@ -100,7 +93,6 @@ export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, 
                   <span className={styles.when} data-overdue={cardIsOverdue(card, now) ? "true" : "false"}>
                     {when === NO_DATE ? null : when}
                   </span>
-                  {isAgent ? <AgentStatusIcon status={card.status as AgentTaskStatus} size={16} className={styles.agentStatus} /> : null}
                 </div>
                 {tree.subtasksOf(card.id).length > 0 ? (
                   <SubtaskDrawer

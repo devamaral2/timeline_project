@@ -28,25 +28,20 @@ test("a gaveta da conversa vem da situação: Para revisar, Guardada e Revisada"
 });
 
 test("a conversa só do `agents.db` entra na lista, e o pedido avulso fica de fora", () => {
-  const { cards, conversationIds } = withConversations(
-    [legacyChat({ id: "velha" })],
-    [conversation({ id: "nova" }), requestFixture({ id: "edicao", kind: "request" })],
-    "",
-  );
-  expect(cards.map((card) => card.id)).toEqual(["nova", "velha"]);
+  const { cards, conversationIds } = withConversations([], [conversation({ id: "nova" }), requestFixture({ id: "edicao", kind: "request" })], "");
+  expect(cards.map((card) => card.id)).toEqual(["nova"]);
   expect([...conversationIds]).toEqual(["nova"]);
 });
 
-test("o mesmo id nas duas fontes vira uma linha só, e é a do pedido", () => {
-  const { cards } = withConversations([legacyChat({ id: "mesma", name: "Nome do cartão", situation: "reviewed" })], [conversation({ id: "mesma", title: "Título do pedido", situation: "bookmarked" })], "");
+test("a tarefa de agente do app.db não entra, nem o cartão `chat` com o mesmo id de uma conversa: vale a do pedido", () => {
+  const { cards, conversationIds } = withConversations(
+    [legacyChat({ id: "mesma", name: "Nome do cartão" }), legacyChat({ id: "fora-da-janela" }), taskFixture({ id: "pedido", actor: "agent", kind: "request", status: "completed" }) as TaskCardDto],
+    [conversation({ id: "mesma", title: "Título do pedido", situation: "bookmarked" })],
+    "",
+  );
   expect(cards).toHaveLength(1);
   expect(cards[0]).toMatchObject({ id: "mesma", name: "Título do pedido", situation: "bookmarked" });
-});
-
-test("o cartão `chat` que a janela de pedidos não confirma segue na lista, sem virar conversa", () => {
-  const { cards, conversationIds } = withConversations([legacyChat({ id: "fora-da-janela" })], [conversation({ id: "outra" })], "");
-  expect(cards.map((card) => card.id)).toEqual(["outra", "fora-da-janela"]);
-  expect(conversationIds.has("fora-da-janela")).toBe(false);
+  expect([...conversationIds]).toEqual(["mesma"]);
 });
 
 test("a tarefa que não é conversa passa intacta", () => {
@@ -55,12 +50,9 @@ test("a tarefa que não é conversa passa intacta", () => {
 });
 
 test("a busca filtra as conversas pelo nome no aparelho, sem acento nem caixa; o cartão de tarefa vem como a API o filtrou", () => {
-  const { cards } = withConversations(
-    [legacyChat({ id: "velha", name: "Outra coisa" })],
-    [conversation({ id: "a", title: "Café da manhã" }), conversation({ id: "b", title: "Treino" })],
-    "CAFE",
-  );
-  expect(cards.map((card) => card.id)).toEqual(["a", "velha"]);
+  const luz = taskFixture({ id: "luz", name: "Outra coisa", status: "todo" }) as TaskCardDto;
+  const { cards } = withConversations([luz], [conversation({ id: "a", title: "Café da manhã" }), conversation({ id: "b", title: "Treino" })], "CAFE");
+  expect(cards.map((card) => card.id)).toEqual(["a", "luz"]);
 });
 
 test("a janela de pedidos é a mesma da gaveta de execução: 50", () => {
