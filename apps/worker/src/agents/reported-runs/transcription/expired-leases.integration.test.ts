@@ -77,7 +77,7 @@ test("o lease vencido na ultima reserva falha o pedido sem ninguem reservar, e o
   const failed = await store.runs.get(run.id);
   expect(failed).toMatchObject({ status: "failed", meta: { noticePlaced: true, artifactId, readingTaskId: readingId } });
   const document = await new SqliteArtifactRepository(ctx.db).findById(artifactId);
-  expect((document?.data as { body: string }).body).toContain(LEASE_EXPIRED_NOTICE);
+  expect((document as unknown as { data: { body: string } }).data.body).toContain(LEASE_EXPIRED_NOTICE);
   expect(await new SqliteTaskRepository(ctx.db).findById(readingId)).toMatchObject({ status: "todo" });
   expect(await sweep()).toEqual({ failed: 0 });
 });
