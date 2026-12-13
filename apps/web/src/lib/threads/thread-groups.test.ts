@@ -1,6 +1,6 @@
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { expect, test } from "vitest";
-import { activeThreads, awaitsReply, filterThreads, groupThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationFromChoice, threadSituationChoices, threadTitle } from "./thread-groups";
+import { activeThreads, awaitsReply, filterThreads, groupThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationChoices, situationFromChoice, threadTitle } from "./thread-groups";
 
 const thread = (id: string, overrides: Partial<ThreadDto> = {}): ThreadDto => ({
   id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
@@ -42,13 +42,13 @@ test("a faixa Em andamento pega as threads ativas de qualquer tipo, na ordem da 
 });
 
 test("as escolhas de situacao tem o Sem marcacao no fim, que na rotina se chama Padrao (Rotinas)", () => {
-  expect(threadSituationChoices("chat").map((option) => [option.value, option.label, option.current])).toEqual([
+  expect(situationChoices("chat").map((option) => [option.value, option.label, option.current])).toEqual([
     ["awaiting_review", "Aguardar revisão", "Aguardando revisão"],
     ["reserved", "Reservar", "Reservada"],
     ["finished", "Finalizar", "Finalizada"],
     ["none", "Sem marcação", "Sem marcação"],
   ]);
-  expect(threadSituationChoices("routine").at(-1)).toEqual({ value: "none", label: "Padrão (Rotinas)", current: "Padrão (Rotinas)" });
+  expect(situationChoices("routine").at(-1)).toEqual({ value: "none", label: "Padrão (Rotinas)", current: "Padrão (Rotinas)" });
 });
 
 test("a situacao da linha e a escolha: a thread sem marcacao e a rotina em Rotinas valem none, e limpar grava null", () => {

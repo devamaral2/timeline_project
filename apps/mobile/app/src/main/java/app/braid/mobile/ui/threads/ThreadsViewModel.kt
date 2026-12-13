@@ -4,9 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadRepository
+import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.activeThreads
 import app.braid.mobile.domain.thread.isThreadRunning
+import app.braid.mobile.domain.thread.shownSituation
+import app.braid.mobile.domain.thread.situationChoiceOf
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -22,6 +27,7 @@ const val THREADS_LOADING_TEXT = "Carregando threads…"
 const val THREADS_FAILED_TEXT = "Não foi possível carregar as threads."
 const val THREADS_PULL_FAILED_TEXT = "Não foi possível atualizar as threads. Tente novamente."
 const val THREADS_MORE_FAILED_TEXT = "Não foi possível carregar mais threads. Tente novamente."
+const val THREADS_SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
 
 /** Quantas threads cada página pede: as de atividade mais recente. */
 const val THREADS_PAGE_SIZE = 50
@@ -40,7 +46,10 @@ sealed interface ThreadsUiState {
         val refreshing: Boolean = false,
         val loadingMore: Boolean = false,
         val notice: String? = null,
-    ) : ThreadsUiState
+    ) : ThreadsUiState {
+        /** As threads da faixa Em andamento, de qualquer tipo; sem nenhuma ativa, a faixa não aparece. */
+        val inProgress: List<Thread> get() = activeThreads(threads)
+    }
 }
 
 /**
@@ -133,6 +142,40 @@ class ThreadsViewModel
                     }
                 }
             }
+        }
+
+        /**
+         * Troca a situação de uma thread pelo ícone da linha. A linha muda de grupo na hora; a recusa do servidor a devolve ao que
+         * era e avisa. Escolher a que a thread já tem não grava nada. Limpar uma rotina a devolve a Rotinas, como o servidor faz.
+         */
+        fun choose(
+            threadId: String,
+            choice: SituationChoice,
+        ) {
+            val content = mutableState.value as? ThreadsUiState.Content ?: return
+            val thread = content.threads.firstOrNull { it.id == threadId } ?: return
+            if (situationChoiceOf(thread.situation) == choice) return
+            val before = thread.situation
+            setSituationOf(threadId, shownSituation(thread.kind, choice.situation))
+            updateContent { it.copy(notice = null) }
+            viewModelScope.launch {
+                try {
+                    val saved = threads.setSituation(threadId, choice.situation)
+                    setSituationOf(threadId, saved.thread.situation)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    setSituationOf(threadId, before)
+                    updateContent { it.copy(notice = THREADS_SITUATION_FAILED_TEXT) }
+                }
+            }
+        }
+
+        private fun setSituationOf(
+            threadId: String,
+            situation: ThreadSituation?,
+        ) = updateContent { content ->
+            content.copy(threads = content.threads.map { if (it.id == threadId) it.copy(situation = situation) else it })
         }
 
         /** A tela está à vista ou não; voltar a ela relê a lista (a decisão tomada no detalhe muda o grupo). */

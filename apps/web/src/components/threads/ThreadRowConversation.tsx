@@ -14,7 +14,7 @@ import styles from "./threads.module.css";
  * de leitura, rolada ate a execucao. Na thread de chat que parou numa pergunta o balao vira "Responder", em ambar, e o chat
  * abre com o foco no campo de mensagem. A rotina que ainda nao disparou nao tem conversa: nao desenha nada.
  */
-export function ThreadConversationLink({ thread, userId, variant }: { thread: ThreadDto; userId: string; variant: "balloon" | "arrow" }) {
+export function ThreadRowConversation({ thread, userId, variant }: { thread: ThreadDto; userId: string; variant: "balloon" | "arrow" }) {
   const lastRun = thread.lastRun;
   if (!lastRun) return null;
   const title = threadTitle(thread);

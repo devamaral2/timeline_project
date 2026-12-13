@@ -15,7 +15,7 @@ import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
-import { groupOf, isThreadActive, isThreadRunning, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { activeThreads, awaitsReply, groupOf, isThreadActive, isThreadRunning, runCountLabel, shownSituation, situationChoiceOf, situationChoices, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { PERSONAL_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
@@ -201,12 +201,27 @@ const derivedStatus = (item: ReturnType<typeof run>) => {
   };
 };
 
+const THREAD_KINDS = ["chat", "local", "run", "routine"] as const;
+const THREAD_SITUATIONS = [null, "awaiting_review", "reserved", "finished", "routines"] as const;
+/** O que se grava na escolha de situacao: as tres que a pessoa decide e `null`, que limpa. */
+const THREAD_CLEAR_INPUTS = [null, "reserved"] as const;
+
 export function agentRunFixtures(): Record<string, unknown> {
   return {
     "agent-runs-status-list": statusRuns,
     "agent-runs-status-model": statusRuns.map(derivedStatus),
     "threads-status-list": { items: statusThreads, nextCursor: null },
-    "threads-status-model": statusThreads.map((thread) => ({ id: thread.id, active: isThreadActive(thread), running: isThreadRunning(thread), statusName: thread.status ? agentRunStatusName(thread.status) : null })),
+    "threads-status-model": statusThreads.map((thread) => ({ id: thread.id, active: isThreadActive(thread), running: isThreadRunning(thread), awaitsReply: awaitsReply(thread), statusName: thread.status ? agentRunStatusName(thread.status) : null })),
+    /**
+     * A situacao na lista de threads (spec 364, #370): as escolhas de cada tipo (Sem marcacao, e Padrao (Rotinas) na rotina), a
+     * escolha que cada situacao mostra, a situacao que a linha mostra na hora ao limpar e as threads da faixa Em andamento.
+     */
+    "thread-situation-model": {
+      choices: THREAD_KINDS.map((kind) => ({ kind, options: situationChoices(kind) })),
+      choiceOf: THREAD_SITUATIONS.map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+      shown: THREAD_KINDS.flatMap((kind) => THREAD_CLEAR_INPUTS.map((situation) => ({ kind, situation, shown: shownSituation(kind, situation) }))),
+      inProgress: activeThreads(statusThreads).map((thread) => thread.id),
+    },
     /** A thread de chat que parou numa pergunta: duas execucoes, a ultima aguardando resposta, na situacao Aguardando revisao. */
     "thread-detail-awaiting": threadDetailSchema.parse({
       ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, awaitingTurn, 2),

@@ -17,43 +17,43 @@ export const THREAD_GROUP_TITLES: Record<ThreadGroupId, string> = {
   recent: "Recentes",
 };
 
-/** A situacao escolhida e o nome do botao que a escolhe, na ordem em que os controles aparecem. */
+/** As tres situacoes que a pessoa escolhe: o nome na lista de escolha (`label`) e o nome no botao com a situacao que a thread tem (`done`). */
 export const THREAD_CHOICES: readonly { situation: Exclude<ThreadSituation, "routines">; label: string; done: string }[] = [
   { situation: "awaiting_review", label: "Aguardar revisão", done: "Aguardando revisão" },
   { situation: "reserved", label: "Reservar", done: "Reservada" },
   { situation: "finished", label: "Finalizar", done: "Finalizada" },
 ];
 
-/** O valor da escolha de situacao: as tres que a pessoa decide e "none", a thread sem marcacao. */
+/** O valor do seletor da situacao (o mesmo do status da tarefa): as tres de `THREAD_CHOICES` e "none", a thread sem marcacao. */
 export type SituationChoice = Exclude<ThreadSituation, "routines"> | "none";
 
-export interface SituationChoiceOption {
-  value: SituationChoice;
-  /** O nome na lista de escolha. */
-  label: string;
-  /** O nome da situacao que a thread tem. */
-  current: string;
-}
-
-/** A situacao que a escolha mostra: a rotina em Rotinas (o padrao dela) e a thread sem situacao valem "none". */
+/** A situacao que o seletor mostra: a rotina em Rotinas (o padrao dela) e a thread sem situacao valem "none". */
 export const situationChoiceOf = (situation: ThreadSituation | null): SituationChoice =>
   situation === null || situation === "routines" ? "none" : situation;
 
 /** O que se grava na escolha: "none" limpa (`null`; o servidor devolve a rotina a Rotinas). */
 export const situationFromChoice = (choice: SituationChoice): SetThreadSituationInput["situation"] => (choice === "none" ? null : choice);
 
+export interface SituationChoiceOption {
+  value: SituationChoice;
+  /** O nome na lista de escolha. */
+  label: string;
+  /** O nome no botao, com a situacao que a thread tem. */
+  current: string;
+}
+
+/**
+ * As escolhas da situacao, na ordem da lista: o seletor do detalhe e o da lista de threads usam esta. A que limpa se chama
+ * "Sem marcação", e "Padrão (Rotinas)" na rotina, que volta ao padrao.
+ */
+export function situationChoices(kind: ThreadKind): SituationChoiceOption[] {
+  const none = kind === "routine" ? "Padrão (Rotinas)" : "Sem marcação";
+  return [...THREAD_CHOICES.map(({ situation, label, done }) => ({ value: situation, label, current: done })), { value: "none", label: none, current: none }];
+}
+
 /** A situacao que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas. */
 export const shownSituation = (kind: ThreadKind, situation: SetThreadSituationInput["situation"]): ThreadSituation | null =>
   situation ?? (kind === "routine" ? "routines" : null);
-
-/** As escolhas da lista, na ordem dela, a partir de `THREAD_CHOICES`. A que limpa se chama "Sem marcação", e "Padrão (Rotinas)" na rotina. */
-export function threadSituationChoices(kind: ThreadKind): SituationChoiceOption[] {
-  const none = kind === "routine" ? "Padrão (Rotinas)" : "Sem marcação";
-  return [
-    ...THREAD_CHOICES.map(({ situation, label, done }) => ({ value: situation, label, current: done })),
-    { value: "none", label: none, current: none },
-  ];
-}
 
 export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation ?? "recent";
 

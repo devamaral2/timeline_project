@@ -27,6 +27,40 @@ fun threadKindLabel(
     }
 
 /**
+ * Para onde o atalho da conversa de uma linha da lista leva, no momento da última execução: o chat (a thread de chat) ou a
+ * leitura da thread (as outras). [Chat.focus] é o "Responder": o foco no campo de mensagem.
+ */
+sealed interface RowConversation {
+    data class Chat(
+        val threadId: String,
+        val runId: String,
+        val focus: Boolean,
+    ) : RowConversation
+
+    data class Reading(
+        val threadId: String,
+        val runId: String,
+    ) : RowConversation
+}
+
+/**
+ * O destino do balão da linha ([forReply] verdadeiro: ele vira "Responder" quando a thread de chat espera a resposta e o chat
+ * abre com o foco no campo) ou da seta da faixa Em andamento ([forReply] falso). A rotina que ainda não disparou não tem
+ * conversa a abrir: nulo.
+ */
+fun rowConversation(
+    thread: Thread,
+    forReply: Boolean,
+): RowConversation? {
+    val runId = thread.lastRunId ?: return null
+    return if (opensReading(thread.kind)) {
+        RowConversation.Reading(thread.id, runId)
+    } else {
+        RowConversation.Chat(thread.id, runId, focus = forReply && awaitsReply(thread))
+    }
+}
+
+/**
  * Onde a janela de execuções começa (o índice da primeira mostrada): as mais novas primeiro, mais uma página a cada "Mostrar
  * anteriores", e sempre até a execução que a âncora pediu, que não pode ficar de fora.
  */

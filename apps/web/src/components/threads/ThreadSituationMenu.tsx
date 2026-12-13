@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { useDismiss } from "@/components/detail/detail-parts";
 import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
-import { type SituationChoice, situationChoiceOf, situationFromChoice, threadSituationChoices, threadTitle } from "@/lib/threads/thread-groups";
+import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice, threadTitle } from "@/lib/threads/thread-groups";
 import styles from "./threads.module.css";
 
 const ICONS: Record<SituationChoice, LucideIcon> = { awaiting_review: Eye, reserved: Clock, finished: CircleCheck, none: CircleDashed };
@@ -26,7 +26,7 @@ export function ThreadSituationMenu({ thread, onChoose }: { thread: ThreadDto; o
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(open, ref, () => setOpen(false));
   const value = situationChoiceOf(thread.situation);
-  const options = threadSituationChoices(thread.kind);
+  const options = situationChoices(thread.kind);
   const current = options.find((option) => option.value === value)?.current ?? "";
   const Icon = ICONS[value];
   return (

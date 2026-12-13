@@ -6,7 +6,7 @@ import { RunKindMark } from "@/components/agent-runs/RunKindMark";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
 import { threadTitle } from "@/lib/threads/thread-groups";
-import { ThreadConversationLink } from "./ThreadConversationLink";
+import { ThreadRowConversation } from "./ThreadRowConversation";
 import styles from "./threads.module.css";
 
 /**
@@ -35,7 +35,7 @@ export function ThreadsInProgress({ threads, userId }: { threads: readonly Threa
                 </span>
               ) : null}
             </Link>
-            <ThreadConversationLink thread={thread} userId={userId} variant="arrow" />
+            <ThreadRowConversation thread={thread} userId={userId} variant="arrow" />
           </li>
         ))}
       </ul>

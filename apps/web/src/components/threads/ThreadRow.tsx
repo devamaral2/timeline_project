@@ -9,7 +9,7 @@ import { whenLabel } from "@/lib/notes/notes-model";
 import { runCountLabel, threadTitle } from "@/lib/threads/thread-groups";
 import { RunStatusIcon } from "../agent-runs/RunStatusIcon";
 import parts from "../agent-runs/run-parts.module.css";
-import { ThreadConversationLink } from "./ThreadConversationLink";
+import { ThreadRowConversation } from "./ThreadRowConversation";
 import { ThreadSituationMenu } from "./ThreadSituationMenu";
 import styles from "./threads.module.css";
 
@@ -46,7 +46,7 @@ export function ThreadRow({ thread, userId, project, now, onChoose }: {
         </span>
         <span className={styles.count}><Layers width={13} height={13} aria-hidden />{runCountLabel(thread.runCount)}</span>
       </Link>
-      <ThreadConversationLink thread={thread} userId={userId} variant="balloon" />
+      <ThreadRowConversation thread={thread} userId={userId} variant="balloon" />
     </li>
   );
 }

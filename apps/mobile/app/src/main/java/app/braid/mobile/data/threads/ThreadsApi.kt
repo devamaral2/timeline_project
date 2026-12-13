@@ -103,6 +103,7 @@ fun ThreadDto.toDomain() =
         status = status?.let(AgentRunStatus::fromCode),
         phase = phase?.takeIf { it.isNotEmpty() },
         lastRunKind = lastRun?.kind,
+        lastRunId = lastRun?.id,
         runCount = runCount,
         createdAt = parseInstant(createdAt),
         updatedAt = parseInstant(updatedAt),

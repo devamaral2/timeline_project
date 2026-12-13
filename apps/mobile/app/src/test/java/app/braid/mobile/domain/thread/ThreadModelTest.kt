@@ -77,11 +77,40 @@ class ThreadModelTest {
             val id = expected.text("id")
             assertEquals(id, expected.flag("active"), isThreadActive(thread))
             assertEquals(id, expected.flag("running"), isThreadRunning(thread))
+            assertEquals(id, expected.flag("awaitsReply"), awaitsReply(thread))
             assertEquals(id, expected.text("statusName"), thread.status?.label)
         }
         val waiting = statusThreads.single { it.status == AgentRunStatus.AwaitingUser }
         assertTrue(isThreadActive(waiting))
         assertFalse(isThreadRunning(waiting))
+    }
+
+    @Test
+    fun `the situation choices, the one a situation shows and the one shown while it is cleared are the web's, and so is the strip`() {
+        val web = Fixtures.json("thread-situation-model").jsonObject
+        web.getValue("choices").jsonArray.map { it.jsonObject }.forEach { entry ->
+            val kind = entry.text("kind")!!
+            val options = entry.getValue("options").jsonArray.map { it.jsonObject }
+            assertEquals(kind, options.map { it.text("value") }, situationChoices(kind).map { it.choice.code })
+            assertEquals(kind, options.map { it.text("label") }, situationChoices(kind).map { it.label })
+            assertEquals(kind, options.map { it.text("current") }, situationChoices(kind).map { it.current })
+        }
+        web.getValue("choiceOf").jsonArray.map { it.jsonObject }.forEach { entry ->
+            assertEquals(entry.text("choice"), situationChoiceOf(ThreadSituation.fromCode(entry.text("situation"))).code)
+        }
+        web.getValue("shown").jsonArray.map { it.jsonObject }.forEach { entry ->
+            val kind = entry.text("kind")!!
+            assertEquals(
+                "$kind ${entry.text("situation")}",
+                entry.text("shown"),
+                shownSituation(kind, ThreadSituation.fromCode(entry.text("situation")))?.code,
+            )
+        }
+        val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
+        assertEquals(
+            web.getValue("inProgress").jsonArray.map { it.jsonPrimitive.content },
+            activeThreads(statusThreads).map { it.id },
+        )
     }
 
     @Test
