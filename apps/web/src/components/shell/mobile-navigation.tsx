@@ -85,6 +85,14 @@ function NotificationsView({ userId }: { userId: string }) {
   return <section className={styles.notificationPanel} data-inline="true" aria-label="Notificações"><NotificationFeed userId={userId} state={state} /></section>;
 }
 
+/** O nome da seção no menu e a posição da pílula da barra (de que lado ela sai na frente ao trocar de tela); as Execuções usam a aba da Agenda. */
+const SECTIONS: Record<SectionId, { title: string; index: number }> = {
+  tasks: { title: "Tarefas", index: 0 },
+  agenda: { title: "Agenda", index: 1 },
+  threads: { title: "Execuções", index: 1 },
+  notes: { title: "Artefatos", index: 2 },
+};
+
 export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, theme = "light", onThemeChange = () => {} }: { userId?: string; onHubOpenChange?: (open: boolean) => void; onMenuOpenChange?: (open: boolean) => void; theme?: ThemeChoice; onThemeChange?: (theme: ThemeChoice) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
@@ -94,7 +102,8 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const tasksHref = userId ? `/${userId}/tarefas` : null;
   const onTasks = tasksHref !== null && (pathname === tasksHref || pathname.startsWith(`${tasksHref}/`));
   const readOnly = useReadOnly();
-  // A aba da Agenda fica marcada em qualquer rota que não seja Notas nem Tarefas. As Execuções não são aba: o chat leva a elas.
+  // A aba da Agenda fica marcada em qualquer rota que não seja Notas nem Tarefas, a lista de Execuções inclusive: ela não tem
+  // aba própria (o chat leva a ela), mas usa o menu da aba Agenda para a busca e as fichas de projeto.
   const onAgenda = !onNotes && !onTasks;
   // Menu de opções: aberto por tocar na aba já selecionada; a aba que abriu recebe o foco ao fechar com Esc.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -108,10 +117,8 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const threadsHref = userId ? `/${userId}/execucoes` : null;
   const onThreads = threadsHref !== null && pathname.replace(/\/$/, "") === threadsHref;
   const section: SectionId = onTasks ? "tasks" : onNotes ? "notes" : onThreads ? "threads" : "agenda";
-  const sectionTitle = onTasks ? "Tarefas" : onNotes ? "Artefatos" : onThreads ? "Execuções" : "Agenda";
+  const { title: sectionTitle, index: navIndex } = SECTIONS[section];
   const sectionMenu = useSectionMenu(section);
-  // De que lado a pílula sai na frente ao trocar de tela.
-  const navIndex = onTasks ? 0 : onNotes ? 2 : 1;
   // A dock divide a largura pelas três abas (`shell.module.css`); a aba atual cresce um pouco mais, por causa do nome.
   const navCount = 3;
   const lastIndexRef = useRef(navIndex);
