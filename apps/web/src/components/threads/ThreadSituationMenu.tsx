@@ -1,20 +1,13 @@
 "use client";
 
 import type { SetThreadSituationInput, ThreadDto } from "@repo/contracts";
-import { CircleCheck, CircleDashed, Clock, Eye, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useDismiss } from "@/components/detail/detail-parts";
 import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
 import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice, threadTitle } from "@/lib/threads/thread-groups";
+import { SituationGlyph } from "./SituationGlyph";
 import styles from "./threads.module.css";
-
-const ICONS: Record<SituationChoice, LucideIcon> = { awaiting_review: Eye, reserved: Clock, finished: CircleCheck, none: CircleDashed };
-
-function iconOf(choice: SituationChoice) {
-  const Icon = ICONS[choice];
-  return <Icon width={16} height={16} />;
-}
 
 /**
  * O icone da situacao da linha (ADR 0045): mostra a situacao que a thread tem e abre a escolha (Aguardar revisao, Reservar,
@@ -28,7 +21,6 @@ export function ThreadSituationMenu({ thread, onChoose }: { thread: ThreadDto; o
   const value = situationChoiceOf(thread.situation);
   const options = situationChoices(thread.kind);
   const current = options.find((option) => option.value === value)?.current ?? "";
-  const Icon = ICONS[value];
   return (
     <div className={`${detail.choice} ${styles.situation}`} ref={ref}>
       <button
@@ -40,14 +32,14 @@ export function ThreadSituationMenu({ thread, onChoose }: { thread: ThreadDto; o
         aria-label={`Situação de “${threadTitle(thread)}”: ${current}`}
         onClick={() => setOpen((now) => !now)}
       >
-        <Icon aria-hidden />
+        <SituationGlyph choice={value} size={20} />
       </button>
       {open ? (
         <TaskChoiceList<SituationChoice>
           listLabel="Situação da thread"
           value={value}
           className={detail.choiceList}
-          options={options.map((option) => ({ value: option.value, label: option.label, icon: iconOf(option.value) }))}
+          options={options.map((option) => ({ value: option.value, label: option.label, icon: <SituationGlyph choice={option.value} size={16} /> }))}
           onPick={(picked) => {
             setOpen(false);
             if (picked !== value) onChoose(situationFromChoice(picked));

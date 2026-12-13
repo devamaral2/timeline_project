@@ -18,14 +18,13 @@ import { whenLabel } from "@/lib/notes/notes-model";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { blockNumber, opensReading, threadKindLabel } from "@/lib/threads/thread-conversation";
-import { isThreadRunning, runCountLabel, threadTitle } from "@/lib/threads/thread-groups";
+import { isThreadRunning, runCountLabel, SITUATION_FAILURE, threadTitle } from "@/lib/threads/thread-groups";
 import { ThreadConversationLink } from "./ThreadConversationLink";
 import { ThreadRunRow } from "./ThreadRunRow";
 import { ThreadSituationChoice } from "./ThreadSituationChoice";
 import styles from "./threads.module.css";
 
 const REFRESH_MS = 3000;
-const SITUATION_FAILURE = "Não foi possível guardar a decisão. Tente de novo.";
 
 /**
  * Uma thread aberta (ADR 0045; spec 364, ticket 369): o titulo, a situacao no seletor do status da tarefa (vale para a thread

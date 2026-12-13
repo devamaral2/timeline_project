@@ -27,6 +27,7 @@ import { newIdempotencyKey } from "@/lib/api/client-request";
 import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
+import { SITUATION_FAILURE } from "@/lib/threads/thread-groups";
 import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agent-runs.module.css";
 import { PanePanel, PaneTabs } from "./PaneTabs";
@@ -167,7 +168,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
                   listLabel="Situação da execução"
                   options={RUN_SITUATION_OPTIONS.map((value) => ({ value, label: RUN_SITUATION_NAMES[value], icon: <TaskSituationGlyph situation={value} size={18} decorative /> }))}
                   trigger={<><TaskSituationGlyph situation={situation} size={18} decorative />{RUN_SITUATION_NAMES[situation]}</>}
-                  onChange={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a situação. Tente de novo.", alert: true }))}
+                  onChange={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: SITUATION_FAILURE, alert: true }))}
                 />
               ) : (
                 <span className={styles.aside}>Registro automático</span>

@@ -1,12 +1,10 @@
 "use client";
 
 import type { ThreadKind, ThreadSituation } from "@repo/contracts";
-import { Circle, CircleCheck, Clock, Eye, type LucideIcon } from "lucide-react";
 import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
 import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice } from "@/lib/threads/thread-groups";
-
-const ICONS: Record<SituationChoice, LucideIcon> = { awaiting_review: Eye, reserved: Clock, finished: CircleCheck, none: Circle };
+import { SituationGlyph } from "./SituationGlyph";
 
 /**
  * A situacao da thread (ADR 0045) no mesmo seletor do status da tarefa (`TaskChoice`): Aguardar revisao, Reservar, Finalizar
@@ -22,10 +20,7 @@ export function ThreadSituationChoice({ situation, kind, disabled, onChoose }: {
   const value = situationChoiceOf(situation);
   const options = situationChoices(kind);
   const current = options.find((option) => option.value === value) ?? options[options.length - 1];
-  const glyph = (choice: SituationChoice) => {
-    const Icon = ICONS[choice];
-    return <Icon size={18} aria-hidden />;
-  };
+  const glyph = (choice: SituationChoice) => <SituationGlyph choice={choice} size={18} />;
   return (
     <TaskChoice<SituationChoice>
       value={value}

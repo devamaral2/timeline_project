@@ -25,6 +25,9 @@ export const THREAD_CHOICES: readonly { situation: Exclude<ThreadSituation, "rou
   { situation: "finished", label: "Finalizar", done: "Finalizada" },
 ];
 
+/** O aviso quando o servidor recusa a escolha da situacao (a thread, ou a execucao pelo detalhe dela): as telas a desfazem e mostram este texto. */
+export const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente de novo.";
+
 /** O valor do seletor da situacao (o mesmo do status da tarefa): as tres de `THREAD_CHOICES` e "none", a thread sem marcacao. */
 export type SituationChoice = Exclude<ThreadSituation, "routines"> | "none";
 

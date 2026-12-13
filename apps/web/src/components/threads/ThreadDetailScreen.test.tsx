@@ -117,7 +117,7 @@ test("a decisao que o servidor recusa volta ao que era e avisa", async () => {
   openSituation("Reservada");
   pick("Finalizar");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a decisão");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação. Tente de novo.");
   expect(screen.getByRole("button", { name: /^Situação: Reservada\./ })).toBeInTheDocument();
 });
 

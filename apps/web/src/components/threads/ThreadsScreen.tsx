@@ -15,7 +15,7 @@ import { listThreads, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs } from "@/lib/threads/thread-groups";
+import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
 import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
@@ -24,7 +24,6 @@ import styles from "./threads.module.css";
 const REFRESH_MS = 3000;
 const PAGE_SIZE = 100;
 const LOAD_FAILURE = "Não foi possível carregar as execuções.";
-const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente de novo.";
 
 /** A primeira página relida vale sobre o que já havia; o que veio de páginas mais antigas continua depois dela. */
 function mergeFirstPage(previous: readonly ThreadDto[] | null, first: readonly ThreadDto[]): ThreadDto[] {
