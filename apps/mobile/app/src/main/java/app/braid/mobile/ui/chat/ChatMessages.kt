@@ -69,6 +69,8 @@ import app.braid.mobile.ui.documents.DocumentIcons
 class ChatEntityLinks(
     val openTask: ((String) -> Unit)? = null,
     val openDocument: ((String) -> Unit)? = null,
+    /** A lista de Execuções, que são threads (o link do topo do chat, no lugar do antigo "Ver conversa"; ADR 0045). */
+    val openThreads: (() -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null
@@ -268,7 +270,7 @@ internal fun processAnswerShows(request: AgentRequest?): Boolean {
 /** O que entra na conversa: os passos do Hermes e do modelo e o pedido por passos sem nada para ler ficam na aba "Processo". */
 internal fun ChatMessage.inConversation(): Boolean =
     when (this) {
-        is ChatMessage.HermesSteps -> false
+        is ChatMessage.AgentSteps -> false
         is ChatMessage.Process -> processAnswerShows(request)
         else -> true
     }
@@ -294,7 +296,7 @@ internal fun pendingStepLabel(
                     ?: steps.lastOrNull()
             return current?.label ?: UNDERSTANDING
         }
-        if (message is ChatMessage.HermesSteps && message.id == "${pending.id}-steps") {
+        if (message is ChatMessage.AgentSteps && message.id == "${pending.id}-steps") {
             val current = message.steps.lastOrNull { it.status == TraceStatus.Running } ?: message.steps.lastOrNull()
             if (current != null) return current.label
         }

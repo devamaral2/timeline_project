@@ -83,6 +83,7 @@ if [[ "$args" == *"get deployment"* ]]; then
   state=$(cat "$STUB_ROOT/state-$app")
   case "$args" in
     *readyReplicas*) [[ "$state" == down || "$state" == starting ]] || echo 1 ;;
+    *AGENTS_DATABASE_PATH*".value}"*) echo "/data/agents.sqlite" ;;
     *".value}"*) echo "/data/$app.sqlite" ;;
     *".image}"*) echo "braid-$app:abc123" ;;
   esac
@@ -128,6 +129,8 @@ exit 0
     const result = backup();
     assert.equal(result.status, 0, result.stderr);
     assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    // O agents.db mora no volume do pod da API: sai do mesmo pod, em outro arquivo do pacote.
+    assert.equal(archived("agents.sqlite"), "copia de deploy/api");
     assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
     assert.deepEqual(helperCalls(result), []);
   });
@@ -137,10 +140,12 @@ exit 0
       const result = backup({ [app]: "down" });
       assert.equal(result.status, 0, result.stderr);
       assert.equal(archived(`${app}.sqlite`), `copia de pod/backup-${app}`);
+      if (app === "api") assert.equal(archived("agents.sqlite"), "copia de pod/backup-api");
       assert.match(result.manifests, new RegExp(`claimName: ${app}-data`));
       assert.match(result.manifests, new RegExp(`image: "braid-${app}:abc123"`));
       assert.match(result.manifests, /imagePullPolicy: Never/);
       assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: "/data/${app}.sqlite"`));
+      if (app === "api") assert.match(result.manifests, /name: AGENTS_DATABASE_PATH, value: "\/data\/agents.sqlite"/);
       // Fora do seletor do Service: o pod auxiliar nao pode receber trafego.
       assert.doesNotMatch(result.manifests, new RegExp(`app: ${app}\\b`));
       assert.deepEqual(result.pods, [], "o pod auxiliar nao fica no cluster");
@@ -192,8 +197,10 @@ exit 0
   test("volume sem arquivo de banco: pula so esse banco e avisa", () => {
     const result = backup({ api: "down", helper: "empty" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stderr, /api ainda sem banco SQLite/);
+    assert.match(result.stderr, /api ainda sem banco SQLite \(api.sqlite\)/);
+    assert.match(result.stderr, /api ainda sem banco SQLite \(agents.sqlite\)/);
     assert.equal(archived("api.sqlite"), null);
+    assert.equal(archived("agents.sqlite"), null);
     assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
   });
 

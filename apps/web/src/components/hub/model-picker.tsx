@@ -35,20 +35,20 @@ export interface ModelPickerState {
 }
 
 /**
- * A escolha de um campo. Lê as opções do servidor quando o campo aparece; `hidden` a tira onde ela não vale (o modo
- * Hermes). Sem o modo modelo neste ambiente, `choice` é `null`. `returnFocus` é o texto do campo, que recebe o foco
+ * A escolha de um campo. Lê as opções do servidor quando o campo aparece. Sem o modo modelo neste ambiente, `choice`
+ * é `null`. `returnFocus` é o texto do campo, que recebe o foco
  * quando a folha fecha.
  */
 export function useModelPicker(
   controls: ModelSelectionControls,
-  { hidden = false, returnFocus }: { hidden?: boolean; returnFocus: RefObject<HTMLElement | null> },
+  { returnFocus }: { returnFocus: RefObject<HTMLElement | null> },
 ): ModelPickerState {
   const [open, setOpen] = useState(false);
   // Segue verdadeiro por `CLOSE_MS` depois de fechar: o tempo de a folha descer.
   const [present, setPresent] = useState(false);
   const panelId = useId();
   const { options, selection, load } = controls;
-  const choice = useMemo(() => (!hidden && options && selection ? { options, selection } : null), [hidden, options, selection]);
+  const choice = useMemo(() => (options && selection ? { options, selection } : null), [options, selection]);
   const shown = choice !== null;
 
   useEffect(() => {

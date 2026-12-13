@@ -1,16 +1,22 @@
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**
- * O log da etapa do deploy pelo Fastify, com SQLite de verdade (spec #249, ticket #253): o relator manda pedaços por
- * deslocamento em bytes do arquivo de log, a API anexa so no deslocamento certo, e a tela le a partir de um deslocamento.
+ * O log da etapa do deploy pelo Fastify, com SQLite de verdade (spec #249, ticket #253; storage em `agent_run_logs`
+ * do `agents.db` desde a #354): o relator manda pedaços por deslocamento em bytes do arquivo de log, a API anexa so no
+ * deslocamento certo, e a tela le a partir de um deslocamento.
  */
 
 const GATEWAY_KEY = "deploy-log-gateway-key-32-bytes-ok";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
+let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -60,7 +66,7 @@ const append = (userId: string, runId: string, stepId: string, body: unknown, he
   call("PUT", `/api/deploy-report/runs/${runId}/steps/${stepId}/log`, { headers, body });
 
 const read = (userId: string, taskId: string, stepId: string, offset?: number | string, headers = session(userId)) =>
-  call("GET", `/api/tasks/${taskId}/deploy/steps/${stepId}/log${offset === undefined ? "" : `?offset=${offset}`}`, { headers });
+  call("GET", `/api/agent-runs/${taskId}/deploy/steps/${stepId}/log${offset === undefined ? "" : `?offset=${offset}`}`, { headers });
 
 interface LogRead {
   chunks: { offset: number; bytes: number; text: string; receivedAt: string }[];
@@ -80,21 +86,22 @@ async function startedRun() {
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  agentsDir = mkdtempSync(join(tmpdir(), "deploy-log-agents-"));
+  openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
-    AI_JOBS_POLL_MS: "60000",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
-  });
+  }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  rmSync(agentsDir, { recursive: true, force: true });
 });
 
 describe("o pedaço de log anexa só no deslocamento certo", () => {
@@ -200,12 +207,12 @@ describe("o instantâneo final só entra com o log completo", () => {
     const early = await report(user, runId, finalSnapshot(10));
 
     expect(early.status).toBe(409);
-    const stillRunning = ((await call("GET", `/api/tasks/${taskId}`, { headers: session(user) })).json as { status: string }).status;
+    const stillRunning = ((await call("GET", `/api/agent-runs/${taskId}`, { headers: session(user) })).json as { status: string }).status;
     expect(stillRunning).toBe("running");
     await append(user, runId, "unit", { offset: 4, bytes: 6, text: "efghij" });
     expect((await report(user, runId, finalSnapshot(10))).status).toBe(200);
-    const done = ((await call("GET", `/api/tasks/${taskId}`, { headers: session(user) })).json as { status: string }).status;
-    expect(done).toBe("completed");
+    const done = ((await call("GET", `/api/agent-runs/${taskId}`, { headers: session(user) })).json as { status: string }).status;
+    expect(done).toBe("succeeded");
   });
 
   test("vale também para a execução que falhou, e a etapa sem log declarado não pede nada", async () => {
@@ -278,23 +285,23 @@ describe("a leitura do log por deslocamento", () => {
     expect(textOf((await read(user, taskId, "unit")).json)).toBe("abc");
   });
 
-  test("outro usuário recebe a mesma resposta da leitura de tarefa de outro usuário", async () => {
+  test("outro usuário recebe a mesma resposta da leitura de execução de outro usuário (404)", async () => {
     const { taskId } = await startedRun();
     const other = newUser();
 
-    const taskRead = await call("GET", `/api/tasks/${taskId}`, { headers: session(other) });
+    const runRead = await call("GET", `/api/agent-runs/${taskId}`, { headers: session(other) });
     const logRead = await read(other, taskId, "unit");
 
-    expect(taskRead.status).toBe(403);
-    expect(logRead).toEqual(taskRead);
+    expect(runRead.status).toBe(404);
+    expect(logRead.status).toBe(404);
   });
 
-  test("tarefa inexistente, que não é de deploy ou etapa desconhecida: 404; deslocamento inválido: 400", async () => {
+  test("execução inexistente, que não é de deploy ou etapa desconhecida: 404; deslocamento inválido: 400", async () => {
     const { user, taskId } = await startedRun();
-    const created = await call("POST", "/api/tasks", { headers: { ...session(user), "idempotency-key": `k-${randomUUID()}` }, body: { name: "Comum" } });
+    const plain = await app.runtime.agents?.recordRun({ userId: user, kind: "save-content", externalKey: "k" });
 
     expect((await read(user, "nao-existe", "unit")).status).toBe(404);
-    expect((await read(user, (created.json as { taskId: string }).taskId, "unit")).status).toBe(404);
+    expect((await read(user, plain?.run.id ?? "", "unit")).status).toBe(404);
     expect((await read(user, taskId, "nao-existe")).status).toBe(404);
     for (const offset of ["-1", "abc", "1.5"]) expect((await read(user, taskId, "unit", offset)).status, offset).toBe(400);
   });

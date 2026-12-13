@@ -19,9 +19,9 @@ afterEach(() => {
 
 test("há três modos fixos, com nome e executor de cada um", () => {
   expect(VIEW_MODES.map((mode) => [mode.id, mode.label, mode.actor])).toEqual([
-    ["human", "Todas as suas tarefas", "human"],
-    ["agent", "Todas as tarefas de agentes", "agent"],
-    ["all", "Todas as tarefas", undefined],
+    ["human", "Todos os seus artefatos", "human"],
+    ["agent", "Todos os artefatos de agentes", "agent"],
+    ["all", "Todos os artefatos", undefined],
   ]);
 });
 

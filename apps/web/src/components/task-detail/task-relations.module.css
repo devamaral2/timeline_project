@@ -9,9 +9,9 @@
 .groupLabel { margin: 0; font-family: var(--font-mono); font-size: var(--font-size-xs); font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 
 /* As linhas de relação: o ícone e o texto alinhados pelo alto, na primeira linha, mesmo com o título em duas. */
-.taskRow, .requestRow { display: flex; align-items: flex-start; gap: 10px; margin: 0 -6px; padding: 9px 6px; border-bottom: 1px solid var(--hairline); border-radius: 8px; }
-.taskRow:last-child, .requestRow:last-child { border-bottom: 0; }
-@media (hover: hover) { .taskRow:hover, .requestRow:hover { background: var(--soft); } }
+.taskRow { display: flex; align-items: flex-start; gap: 10px; margin: 0 -6px; padding: 9px 6px; border-bottom: 1px solid var(--hairline); border-radius: 8px; }
+.taskRow:last-child { border-bottom: 0; }
+@media (hover: hover) { .taskRow:hover { background: var(--soft); } }
 .taskBody { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; }
 .taskBody:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 6px; }
 .taskName { font-size: 14.5px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
@@ -19,11 +19,6 @@
 
 /* Criado por / Atualizado por: o pedido ao agente que criou ou alterou a tarefa. */
 /* O ícone do tipo do pedido (verde da marca, sem borda e sem fundo) ocupa a altura da primeira linha. */
-.requestMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; }
-.requestBody { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; }
-.requestBody:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 6px; }
-.requestName { font-size: 14.5px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
-.requestMeta { font-size: 11.5px; line-height: 16px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
 /* A ação de ligar no detalhe (Adicionar subtarefa, Adicionar artefato): o "+" no círculo e o texto, na linha de baixo da lista. */
 .addAction { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 6px; padding: 0 14px 0 0; border: 0; border-radius: 22px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: color var(--duration-fast); }

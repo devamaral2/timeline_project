@@ -165,7 +165,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
         </DetailSection>
       ) : null}
 
-      <RecordSection createdAt={artifact.createdAt} updatedAt={artifact.updatedAt} />
+      <RecordSection userId={userId} createdByRunId={artifact.createdByRunId} createdAt={artifact.createdAt} updatedAt={artifact.updatedAt} />
 
       {editType && !readOnly ? (
         <EntityAiEditBar

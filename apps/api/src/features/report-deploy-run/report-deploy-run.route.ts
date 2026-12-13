@@ -2,7 +2,7 @@ import type { DeployRunReportResult } from "@repo/contracts";
 import { deployRunSnapshotSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
-import { DEPLOY_RUN_ID_PATTERN } from "../../api-core/deploy/deploy-runs";
+import { DEPLOY_RUN_ID_PATTERN } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { ReportDeployRunUseCase } from "./report-deploy-run.usecase";
 

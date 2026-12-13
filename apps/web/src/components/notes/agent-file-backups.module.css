@@ -1,4 +1,4 @@
-/* A seção de backups do arquivo do Hermes. Dentro do shell: os aliases --ink, --muted e --line vêm de shell.module.css. */
+/* A seção de backups do arquivo do agente. Dentro do shell: os aliases --ink, --muted e --line vêm de shell.module.css. */
 
 .list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--control-md); padding: 8px 0; border-bottom: 1px solid var(--hairline); }

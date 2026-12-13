@@ -1,22 +1,42 @@
 import { MAX_ACTIVE_SCHEDULED_TASKS } from "@repo/contracts";
-import { parseScheduledTaskUpdate, scheduledLimitError } from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
-import type { ScheduledTasks } from "../../api-core/scheduled-tasks/scheduled-tasks";
-import { TaskNotFoundError } from "../../domain";
+import { type ProjectQuery, TaskNotFoundError } from "@repo/domain";
+import { assertOwnProject, nextRunAfter, parseScheduledTaskUpdate, scheduledLimitError } from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import type { ScheduledTaskStore } from "../../api-core/scheduled-tasks/scheduled-task-store";
+import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { sameSchedule, scheduleProblem } from "@repo/timeline";
 
 export class UpdateScheduledTaskUseCase {
   constructor(
-    private readonly scheduled: Pick<ScheduledTasks, "update">,
+    private readonly scheduled: Pick<ScheduledTaskStore, "get" | "edit">,
+    private readonly projects: Pick<ProjectQuery, "list">,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
   /**
-   * Edita nome, instrucao, projeto e agendamento, ou so o agendamento, com as validacoes e o teto da criacao. A que nao
-   * existe, a de outro usuario e a tarefa que nao e agendada respondem igual: nao encontrada.
+   * Edita nome, instrucao, projeto e agendamento, ou so o agendamento, com as validacoes e o teto da criacao. So um
+   * agendamento diferente do gravado e validado e conta o proximo instante de novo (ADR 0036). A que nao existe, a de outro
+   * usuario e o id que nao e de tarefa agendada respondem igual: nao encontrada.
    */
   async execute(taskId: string, input: unknown, actor: AuthenticatedUser): Promise<void> {
-    const edit = { ...parseScheduledTaskUpdate(input), now: this.clock() };
-    const result = await this.scheduled.update(taskId, actor.userId, edit, MAX_ACTIVE_SCHEDULED_TASKS);
+    const update = parseScheduledTaskUpdate(input);
+    const now = this.clock();
+    const current = await this.scheduled.get(actor.userId, taskId);
+    if (!current) throw new TaskNotFoundError(`Task not found: ${taskId}`);
+
+    let reschedule: { schedule: typeof update.schedule; nextRunAt: Date | null } | undefined;
+    if (!sameSchedule(current.schedule, update.schedule)) {
+      const problem = scheduleProblem(update.schedule, now);
+      if (problem) throw new InvalidInputError(problem);
+      reschedule = { schedule: update.schedule, nextRunAt: nextRunAfter(update.schedule, now) };
+    }
+    let fields: { name: string; instruction: string; projectId: string | null } | undefined;
+    if ("name" in update) {
+      await assertOwnProject(this.projects, actor.userId, update.projectId);
+      fields = { name: update.name, instruction: update.description, projectId: update.projectId ?? null };
+    }
+
+    const result = await this.scheduled.edit(actor.userId, taskId, { fields, reschedule }, MAX_ACTIVE_SCHEDULED_TASKS);
     if (result === "not_found") throw new TaskNotFoundError(`Task not found: ${taskId}`);
     if (result === "limit") throw scheduledLimitError();
   }

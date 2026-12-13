@@ -2,7 +2,6 @@ package app.braid.mobile.ui.tasks
 
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
-import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawerKey
 import app.braid.mobile.domain.task.TaskStatus
@@ -77,7 +76,6 @@ class TasksSubtasksViewModelTest {
     private fun newViewModel(): TasksViewModel =
         TasksViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
-            viewModes.repository,
             AppClock { now },
         ).also(created::add)
 
@@ -117,7 +115,7 @@ class TasksSubtasksViewModelTest {
                 ),
                 drawerIds(state),
             )
-            // A "sub-3" é pedido de agente em andamento: está na gaveta de execução, não na da principal.
+            // A "sub-3" é de agente: a lista pede `actor=human`, e ela não chega.
             assertEquals(
                 listOf("sub-1", "sub-2", "sub-7"),
                 state.tree
@@ -138,7 +136,7 @@ class TasksSubtasksViewModelTest {
 
             // Para agora 5 (a principal e as quatro soltas); Para depois e Finalizadas não contam, e as subtarefas não são linha.
             assertEquals(5, state.toNowCount)
-            assertEquals(15, state.cards!!.size)
+            assertEquals(14, state.cards!!.size)
         }
 
     @Test
@@ -227,17 +225,6 @@ class TasksSubtasksViewModelTest {
         }
 
     @Test
-    fun `the glyph of an agent subtask does not open the picker`() =
-        runTest {
-            backend.route("GET", listPath, fixture("task-list-subtasks"))
-            val viewModel = newViewModel()
-
-            viewModel.openStatusPicker(card(viewModel.settled(), "sub-3"))
-
-            assertNull(viewModel.state.value.statusPicker)
-        }
-
-    @Test
     fun `a stale revision on a subtask re-reads the list and warns`() =
         runTest {
             var conflicted = false
@@ -259,17 +246,9 @@ class TasksSubtasksViewModelTest {
         }
 
     @Test
-    fun `without the parent in the rows the subtask is a row again, by chip, by executor or by having no status`() =
+    fun `without the parent in the rows the subtask is a row again, by chip or by having no status`() =
         runTest {
-            backend.route("GET", listPath) { request ->
-                if (request.requestUrl!!.queryParameter("actor") ==
-                    "agent"
-                ) {
-                    fixture("task-list-subtasks-agents")
-                } else {
-                    fixture("task-list-subtasks")
-                }
-            }
+            backend.route("GET", listPath, fixture("task-list-subtasks"))
             val viewModel = newViewModel()
             viewModel.settled()
             val reads = backend.requestsTo("GET", listPath).size
@@ -294,12 +273,5 @@ class TasksSubtasksViewModelTest {
                     .flatMap { it.cards }
                     .any { it.id == "trip" },
             )
-            viewModes.repository.select(ViewMode.Agent)
-            val agents = viewModel.state.first { it.viewMode == ViewMode.Agent && it.cards?.map { c -> c.id } == listOf("sub-3") }
-
-            // A única tarefa de agente (sub-3) está em andamento: não é linha, e a tela fica quieta.
-            assertTrue(agents.drawers.isEmpty())
-            assertTrue(agents.onlyAgentWork)
-            assertEquals(0, agents.toNowCount)
         }
 }

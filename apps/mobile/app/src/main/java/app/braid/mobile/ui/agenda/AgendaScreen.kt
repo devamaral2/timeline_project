@@ -80,9 +80,7 @@ fun AgendaScreen(
     var firstResume by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         if (firstResume) firstResume = false else viewModel.onResume()
-        // A releitura das tarefas de agente abertas só anda com a tela à vista.
-        viewModel.setVisible(true)
-        onPauseOrDispose { viewModel.setVisible(false) }
+        onPauseOrDispose { }
     }
     // Um pedido do chat que mexeu em tarefas relê a agenda, sem trocar a tela pelo esqueleto.
     OnEntitiesChanged { viewModel.onResume() }

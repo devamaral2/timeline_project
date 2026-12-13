@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { TaskNotFoundError, TaskValidationError } from "../domain";
-import type { IdempotencyStore } from "../domain/ports";
+import { TaskNotFoundError, TaskValidationError } from "@repo/domain";
+import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";

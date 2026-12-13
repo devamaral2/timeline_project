@@ -4,9 +4,9 @@ import {
   InvalidInputError,
   LlmUnavailableError,
 } from "../api-core/agent/errors/agent.errors";
-import { DeployRunInterruptedError } from "../api-core/deploy/deploy-lifecycle";
-import { DeployLogIncompleteError, DeployLogRemovedError } from "../api-core/deploy/deploy-runs";
-import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-requests";
+import { DeployRunInterruptedError } from "@repo/domain";
+import { DeployLogIncompleteError, DeployLogRemovedError } from "@repo/domain";
+import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-runs";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
@@ -23,9 +23,8 @@ import {
   TaskNotFoundError,
   TaskOwnershipError,
   TaskRevisionConflictError,
-  TaskSituationNotAllowedError,
   TaskValidationError,
-} from "../domain";
+} from "@repo/domain";
 import { HttpError } from "./http-errors";
 
 /**
@@ -55,7 +54,6 @@ export function httpStatusFor(error: unknown): number {
   if (error instanceof TaskOwnershipError) return 403;
   if (error instanceof TaskNotFoundError) return 404;
   if (error instanceof TaskRevisionConflictError) return 409;
-  if (error instanceof TaskSituationNotAllowedError) return 409;
   if (error instanceof RecurrenceValidationError) return 400;
   if (error instanceof RecurrenceOwnershipError) return 403;
   if (error instanceof RecurrenceNotFoundError) return 404;

@@ -5,6 +5,8 @@ date: 2026-12-07
 
 # A tarefa agendada guarda o agendamento e cada vez que ela roda é uma subtarefa
 
+> Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a tarefa agendada é um agente com uma linha de `agent_schedules` no `agents.db` (o id da tarefa é o id do agente), e cada execução é uma execução `scheduled-run`; o tipo `cron` e `cron_run` do `app.db` não existem mais. A varredura e a nova tentativa são do worker; o job ainda repete até 3 vezes por tentativa, então o pior caso é 3 por tentativa de execução, 12 no total.
+
 Spec #305, entregue em fatias; esta ADR nasce com a primeira (#307: o tipo, as listagens e a regra dos horários).
 Emenda a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (status, situação e gavetas) e abre uma exceção à
 [ADR 0016](./0016-subtarefa-no-lugar-da-sequencia.md) (a subtarefa não muda o status da principal).

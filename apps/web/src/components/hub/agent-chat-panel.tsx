@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { TasksNavIcon } from "@/components/ui/nav-icons";
+import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
@@ -36,12 +36,11 @@ import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
-import type { FreeWindow } from "./hub-open";
+import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
-import { openConversationInChat } from "./open-conversation";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import {
@@ -49,15 +48,12 @@ import {
 } from "./hub-commands";
 import styles from "@/components/shell/shell.module.css";
 
-/** O nome no topo do chat enquanto as mensagens vão a um agente de modo (`/hermes`, `/modelo`). */
-const AGENT_NAMES = { hermes: "Hermes", model: "Modelo" } as const;
-
-/** Quem responde na conversa: o assistente da agenda, o Hermes ou o modelo (pelo nome, numa conversa que fixou um). */
+/** Quem responde na conversa: o assistente da agenda ou o modelo (pelo nome, numa conversa que fixou um). */
 function responderName(chat: ReturnType<typeof useAgentChat>): string {
   if (chat.readOnly) return LOCAL_ROUTE_NAME;
   if (!chat.agentMode) return "Assistente";
   if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
-  return AGENT_NAMES[chat.agentMode];
+  return "Modelo";
 }
 
 /** Quanto a voz precisa ficar parada para o que foi dito seguir para a IA. */
@@ -133,6 +129,8 @@ interface AgentChatPanelProps extends ReturnType<typeof useAgendaChat> {
   onClose?: () => void;
   /** Para onde leva cada registro da resposta; sem ela (o mockup), os registros sao so texto. */
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
+  /** Para onde leva "Execuções" (a lista de threads, ADR 0045), no lugar do antigo check do topo; sem ela (o mockup) o botão fica desabilitado. */
+  runsHref?: string;
   /** A janela livre da agenda que abriu o chat: vai anexada ao campo e ao proximo pedido. */
   freeWindow?: FreeWindow | null;
   onClearFreeWindow?: () => void;
@@ -182,6 +180,7 @@ export function AgentChatPanel({
   onCommand,
   onClose,
   entityHref,
+  runsHref,
   freeWindow = null,
   onClearFreeWindow,
   todayKey,
@@ -194,9 +193,8 @@ export function AgentChatPanel({
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // O seletor de modelo fica sempre no pé do campo: no assistente da agenda e no modo modelo o pedido roda com a
-  // escolha. Só o Hermes responde com o modelo dele, então no modo dele o seletor sai. A folha da escolha abre por
-  // cima da tela.
-  const picker = useModelPicker(chat.model, { hidden: chat.agentMode === "hermes", returnFocus: inputRef });
+  // escolha. A folha da escolha abre por cima da tela.
+  const picker = useModelPicker(chat.model, { returnFocus: inputRef });
   // Ao abrir o chat, volta a acompanhar os pedidos que ainda rodam (o hook não repete o que já mostra).
   useEffect(() => {
     void chat.recover();
@@ -417,14 +415,11 @@ export function AgentChatPanel({
 
   return (
     <div className={styles.assistantPanel} data-chat-view={view}>
-      {/* O topo: a tarefa da conversa (o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no centro, como
+      {/* O topo: o link das Execuções (o ícone do robô) na ponta esquerda, o nome de quem responde no centro, como
           o "Tarefa" do detalhe, e o "+" da conversa nova no canto direito. Expandir e fechar só existem na largura do
           computador (no celular o painel ocupa a tela e fecha pela barra). */}
       <div className={styles.chatHeader}>
-        <ConversationTaskButton
-          href={chat.taskId ? entityHref?.({ kind: "task", id: chat.taskId, change: "updated" }) : undefined}
-          onOpen={onClose}
-        />
+        <ExecutionsLink href={runsHref} onOpen={onClose} />
         <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
           <button type="button" className={styles.chatIconButton} onClick={chat.startNewConversation} disabled={view === "home"} aria-label="Nova conversa">
@@ -443,7 +438,7 @@ export function AgentChatPanel({
         </div>
       </div>
 
-      <OtherConversations conversations={chat.others} onOpen={(id) => void openConversationInChat(id)} />
+      <OtherConversations conversations={chat.others} onOpen={(id) => requestHubOpen({ conversation: { id } })} />
 
       {view === "conversation" ? (
         <fieldset className={styles.chatPanes} aria-label="Vista do chat">
@@ -600,21 +595,21 @@ export function AgentChatPanel({
 }
 
 /**
- * Leva à tarefa da conversa e fecha o painel. Sem tarefa (a conversa nova, antes de a primeira mensagem ser aceita, ou o
- * mockup, sem para onde ir) o botão fica no lugar, desabilitado.
+ * Leva à lista de Execuções (as threads, ADR 0045) e fecha o painel: é o link que ocupa o lugar do antigo ícone de check no
+ * topo à esquerda. Sem endereço (o mockup, sem usuário) o botão fica no lugar, desabilitado.
  */
-function ConversationTaskButton({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
+function ExecutionsLink({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
   const className = `${styles.chatIconButton} ${styles.chatTask}`;
   if (!href) {
     return (
-      <button type="button" className={className} disabled aria-label="Ver tarefa">
-        <TasksNavIcon />
+      <button type="button" className={className} disabled aria-label="Execuções">
+        <RunsNavIcon />
       </button>
     );
   }
   return (
-    <Link href={href} className={className} aria-label="Ver tarefa" onClick={onOpen}>
-      <TasksNavIcon />
+    <Link href={href} className={className} aria-label="Execuções" onClick={onOpen}>
+      <RunsNavIcon />
     </Link>
   );
 }
@@ -653,7 +648,7 @@ interface ChatBubbleProps {
 /**
  * Uma fala da conversa (canvas "Chat com o Hermes — conversa limpa", opção B). A fala do assistente é só o texto: sem o
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
- * (`hermes-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
+ * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
 function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
   if (message.role === "user") {
@@ -678,7 +673,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
     return <ProcessAnswer request={message.request} entityHref={entityHref} onOpenEntity={onOpenEntity} />;
   }
 
-  if (message.role === "hermes-steps") return null;
+  if (message.role === "agent-steps") return null;
 
   return (
     <li className={styles.chatBubble} data-role="error">

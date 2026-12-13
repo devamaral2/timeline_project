@@ -6,6 +6,8 @@ supersedes: [0001, 0002, 0003]
 
 # Skills e agentes do Hermes como arquivos numa pasta compartilhada
 
+> Nota ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)): o Hermes foi removido; quem edita os arquivos pelo app é a execução `agent-file-edit` do worker (a atualização do item 6). A pasta continua `hermes/` dentro de `AGENT_FILES_DIR`. A montagem da pasta em produção e o `backup.sh` seguem pendentes e estão em `docs/runbook/agent-runs.md`.
+
 ## Contexto
 
 As ADRs 0001 a 0003 guardavam a configuração do agente da API no banco (instantâneos versionados) e
@@ -35,6 +37,10 @@ a rota por processo (ADR 003, agentes em `api-core/process/agents/*.md`) e o Her
    pedido compromete o fluxo. *Implementado* em `POST /api/ai/config/edit-request` (só o dono; 404 com
    `AI_AUTOMATION` desligada), que envia o pedido pelo mesmo job da rota do Hermes. A resposta do Hermes
    aparece na nota; a nota se atualiza sozinha quando o hash muda (até 2 s depois da gravação).
+   *Atualização (spec #346)*: o pedido deixou de passar pelo Hermes. Ele vira uma execução `agent-file-edit` no worker,
+   que roda o modelo geral com a capability `agent-files` (ler e editar só dentro da pasta, backup antes de gravar,
+   confinamento sem `..`, caminho absoluto nem link) e a mesma instrução de avaliar o impacto antes de editar. O código da
+   pasta mora no pacote `@repo/agent-files`, usado pela API (listar, ler, restaurar, reconciliar artefatos) e pelo worker.
    A tela de detalhe da skill/agente edita por outro caminho, sem o Hermes: ver a [ADR 0006](0006-edicao-por-alvo-pela-rota-por-processo.md).
 
 ## Consequências
@@ -49,7 +55,7 @@ a rota por processo (ADR 003, agentes em `api-core/process/agents/*.md`) e o Her
 - Em produção, as skills versionadas em `ops/hermes/skills/` são copiadas para o volume do Hermes a cada
   deploy e substituem a skill de mesmo caminho (`ops/production/sync-hermes-skills.sh`). Para essas skills a
   fonte é o repositório, não a pasta: uma edição do Hermes nelas dura até o deploy seguinte.
-- Falta montar a pasta em produção (`ops/production/hermes.yaml`) e incluí-la no `ops/production/backup.sh`.
+- Falta montar a pasta em produção, na API e no worker (`ops/production/apps.template.yaml`), e incluí-la no `ops/production/backup.sh`; ver "Production prerequisites" em `docs/runbook/agent-runs.md`.
 
 ## Montagem no Hermes e migração
 

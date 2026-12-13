@@ -24,6 +24,11 @@ esteira e treino livre, no projeto Saúde, e que o Hermes sempre registre assim 
    modelo.
 5. **O Hermes chama a ferramenta ele mesmo**, sem delegar ao perfil `braid_bot`.
 
+> Nota ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)): os itens 3 a 5 falam do Hermes e das skills dele (`wearable-workout-data`,
+> `personal-tasks-and-timeline`), que saíram do repositório. A ferramenta `save_workout` e os três tipos de artefato seguem; quem
+> lê o `.fit` e a regra "sempre assim" ficaram sem dono, e a retomada está na issue
+> [#359](https://github.com/devamaral2/timeline_project/issues/359).
+
 6. **O trajeto não sai pelo link da agenda** ([ADR 0027](./0027-link-da-agenda-somente-leitura.md)): o visitante vê o
    treino sem o GPS, que costuma apontar a casa do dono.
 

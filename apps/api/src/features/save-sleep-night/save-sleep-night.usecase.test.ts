@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact, Task } from "../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { SaveSleepNightUseCase } from "./save-sleep-night.usecase";
 
 const actor = { userId: "auth-user-1" };
@@ -50,7 +50,6 @@ describe("primeira gravação de uma noite", () => {
     const task = await taskRepository.findById(result.taskId);
     expect(task).toMatchObject({
       userId: actor.userId,
-      actor: "human",
       kind: "sleep",
       name: "Dormir",
       status: undefined,

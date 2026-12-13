@@ -2,15 +2,11 @@ package app.braid.mobile.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.braid.mobile.domain.executor.ViewMode
-import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
 import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
-import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
@@ -18,12 +14,8 @@ import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawer
 import app.braid.mobile.domain.task.TaskDrawerKey
 import app.braid.mobile.domain.task.TaskRepository
-import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.drawerOf
 import app.braid.mobile.domain.task.drawersOf
-import app.braid.mobile.domain.task.hasOpenAgentTask
-import app.braid.mobile.domain.task.isAwaitingSchedule
 import app.braid.mobile.domain.task.listedCards
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
@@ -48,11 +40,10 @@ const val TASK_SEARCH_DEBOUNCE_MS = 250L
 
 const val STALE_TASK_LIST_NOTICE = "Esta tarefa mudou em outro lugar. Carregamos a lista atual; confira e tente de novo."
 const val FAILED_TASK_LIST_NOTICE = "Não foi possível trocar o status. Tente novamente."
-const val FAILED_SITUATION_NOTICE = "Não foi possível mudar a situação. Tente novamente."
 const val FAILED_TASK_PULL_NOTICE = "Não foi possível atualizar as tarefas. Tente novamente."
 
 /**
- * [cards] é a última lista lida com o texto buscado e o executor de agora, e `null` até a primeira chegar. As fichas da
+ * [cards] é a última lista lida com o texto buscado (só tarefas de pessoa), e `null` até a primeira chegar. As fichas da
  * gaveta de filtros ([selection]) estreitam essa lista no aparelho, sem nova leitura.
  */
 data class TasksUiState(
@@ -72,12 +63,8 @@ data class TasksUiState(
     val statusPicker: TaskCard? = null,
     val notice: String? = null,
     val saving: Boolean = false,
-    /** Quantas gravações de situação estão em curso: a mudança já está na tela e a API ainda não respondeu. */
-    val situationSaves: Int = 0,
     /** O instante da última leitura: os textos calculados da linha ("Hoje", "há 12 min") saem dele. */
     val now: Instant,
-    /** De quem são as tarefas lidas: vem da escolha do menu, que vale para as três seções. */
-    val viewMode: ViewMode = ViewMode.Default,
     /** Um puxar para recarregar está em curso: o indicador gira; as leituras automáticas não acendem isto. */
     val refreshing: Boolean = false,
 ) {
@@ -87,10 +74,7 @@ data class TasksUiState(
     /** Quantos filtros estão ativos: as fichas e o texto buscado; o ponto da aba e o "Limpar". */
     val activeFilters: Int get() = facetSelectionCount(selection) + (if (query.isNotEmpty()) 1 else 0)
 
-    /**
-     * Uma série vale uma linha só; o trabalho em andamento do agente sai antes (mora só na gaveta de execução). É a lista
-     * antes das fichas: delas saem as fichas da gaveta e o "de 18" do título.
-     */
+    /** Uma série vale uma linha só. É a lista antes das fichas: delas saem as fichas da gaveta e o "de 18" do título. */
     val listed: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) { listedCards(oneRowPerSeries(cards.orEmpty())) }
 
     private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(listed, now) }
@@ -110,11 +94,6 @@ data class TasksUiState(
     /** As tarefas de Para agora: o número do topo e o do menu. */
     val toNowCount: Int get() = drawers.firstOrNull { it.key == TaskDrawerKey.Now }?.cards?.size ?: 0
 
-    /** Nada na lista, mas o agente ainda trabalha: a tela não convida a criar a primeira tarefa. */
-    val onlyAgentWork: Boolean get() = cards.orEmpty().any { drawerOf(it) == TaskDrawerKey.Execution }
-
-    val savingSituation: Boolean get() = situationSaves > 0
-
     fun isExpanded(drawer: TaskDrawer): Boolean = drawer.collapsedByDefault == (drawer.key in flipped)
 
     fun isDrawerOpen(taskId: String): Boolean = taskId !in closedSubtasks
@@ -125,7 +104,6 @@ class TasksViewModel
     @Inject
     constructor(
         private val tasks: TaskRepository,
-        private val modes: ViewModeRepository,
         private val clock: AppClock,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(TasksUiState(now = clock.now()))
@@ -134,22 +112,9 @@ class TasksViewModel
         /** Só a resposta da leitura mais recente entra na tela: um filtro trocado no meio não deixa lista velha. */
         private var latestRequest = 0
         private var searchJob: Job? = null
-        private val busyPolling = PollingLoop(viewModelScope)
-        private val idlePolling = PollingLoop(viewModelScope, SCHEDULED_IDLE_POLL_MS)
-        private var visible = false
 
         init {
-            // A escolha guardada chega antes da primeira leitura; trocá-la depois relê a lista com o novo executor.
-            viewModelScope.launch {
-                var first = true
-                modes.mode.collect { mode ->
-                    if (first || mode != mutableState.value.viewMode) {
-                        mutableState.update { it.copy(viewMode = mode) }
-                        launch { refresh(quiet = false) }
-                    }
-                    first = false
-                }
-            }
+            viewModelScope.launch { refresh(quiet = false) }
         }
 
         /** O texto da busca do menu: a consulta só sai 250 ms depois da última tecla. */
@@ -169,7 +134,7 @@ class TasksViewModel
             value: String,
         ) = mutableState.update { it.copy(selection = toggledFacet(it.selection, facetId, value)) }
 
-        /** Limpa as fichas e a busca; o executor volta ao padrão pelo botão do menu, que é do shell. */
+        /** Limpa as fichas e a busca. */
         fun clearFilters() {
             searchJob?.cancel()
             mutableState.update { it.copy(typed = "", selection = emptyMap()) }
@@ -243,70 +208,13 @@ class TasksViewModel
             }
         }
 
-        /**
-         * A situação do pedido de agente que terminou muda na hora, na lista, e é gravada pelo
-         * `PUT`; se a gravação falha, volta ao que era e avisa. Vale a última gravação, sem revisão: não há conflito a
-         * tratar. Só uma tarefa de agente que já tem situação a muda, e escolher a que ela tem não grava nada.
-         */
-        fun chooseSituation(
-            card: TaskCard,
-            situation: TaskSituation,
-        ) {
-            val before = card.situation ?: return
-            if (card.actor != TaskActor.Agent || situation == TaskSituation.Unknown || situation == before) return
-            mutableState.update { it.copy(notice = null, situationSaves = it.situationSaves + 1) }
-            showSituation(card.id, situation)
-            viewModelScope.launch {
-                try {
-                    tasks.setSituation(card.id, situation)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    // Só desfaz se a linha ainda mostra a escolha que falhou: uma escolha mais nova não é apagada por esta.
-                    showSituation(card.id, before, onlyIf = situation)
-                    mutableState.update { it.copy(notice = FAILED_SITUATION_NOTICE) }
-                } finally {
-                    mutableState.update { it.copy(situationSaves = it.situationSaves - 1) }
-                }
-            }
-        }
-
-        private fun showSituation(
-            taskId: String,
-            situation: TaskSituation,
-            onlyIf: TaskSituation? = null,
-        ) {
-            fun apply(list: List<TaskCard>?) =
-                list?.map { if (it.id == taskId && (onlyIf == null || it.situation == onlyIf)) it.copy(situation = situation) else it }
-            mutableState.update { it.copy(cards = apply(it.cards)) }
-        }
-
-        /** A tela está à vista (resumida) ou não: a releitura das tarefas de agente só anda com ela à vista. */
-        fun setVisible(value: Boolean) {
-            visible = value
-            syncPolling()
-        }
-
         /** Ao voltar à lista ela pode ter mudado (o agente, outro aparelho, a Agenda): relê sem trocar a tela pelo esqueleto. */
         fun onResume() {
             if (mutableState.value.cards != null) viewModelScope.launch { refresh(quiet = true) }
         }
 
         /**
-         * Com tarefa de agente em aberto na lista, relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto e sem avisar de falha.
-         * Só aguardando o horário de uma tarefa agendada, relê a cada [SCHEDULED_IDLE_POLL_MS], para notar o começo.
-         * Para quando não sobra nenhuma das duas ou a tela sai de vista.
-         */
-        private fun syncPolling() {
-            fun cards() = mutableState.value.cards.orEmpty()
-            busyPolling.sync(active = { visible && hasOpenAgentTask(cards()) }) { refresh(quiet = true) }
-            idlePolling.sync(active = { visible && !hasOpenAgentTask(cards()) && cards().any(::isAwaitingSchedule) }) {
-                refresh(quiet = true)
-            }
-        }
-
-        /**
-         * Relê a lista com o texto buscado e o executor de agora. Falha vira o erro com "Tentar de novo"; uma releitura
+         * Relê a lista com o texto buscado de agora. Falha vira o erro com "Tentar de novo"; uma releitura
          * silenciosa que falha mantém a lista que já está na tela (só o [pull] avisa). A leitura mais recente encerra o
          * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho.
          */
@@ -314,7 +222,8 @@ class TasksViewModel
             val request = ++latestRequest
             val current = mutableState.value
             try {
-                val list = tasks.tracked(current.query, current.viewMode.actor)
+                // `tracked` só traz as tarefas de pessoa: as conversas e as agendadas dos agentes moram em Execuções.
+                val list = tasks.tracked(current.query, TaskActor.Human).filter { it.actor == TaskActor.Human }
                 if (request != latestRequest) return
                 mutableState.update {
                     it.copy(
@@ -325,7 +234,6 @@ class TasksViewModel
                         now = clock.now(),
                     )
                 }
-                syncPolling()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

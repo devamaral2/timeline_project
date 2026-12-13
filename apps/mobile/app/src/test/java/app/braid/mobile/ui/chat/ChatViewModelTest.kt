@@ -3,8 +3,6 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.agenda.FreeWindow
@@ -111,7 +109,6 @@ class ChatViewModelTest {
             polling,
             selector,
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
-            DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
         ).also {
             created +=
                 it
@@ -421,81 +418,32 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `the Hermes command alone turns the mode on without calling the server, and the app command turns it off`() =
+    fun `the app command turns the model mode off without calling the server`() =
         runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
             val chat = newViewModel()
 
-            chat.send("/hermes")
-            val on = chat.until { it.agentMode == ChatAgent.Hermes }
-            assertEquals(
-                "Agora você está falando com o Hermes. Escreva /app para voltar ao assistente da agenda.",
-                (on.last() as ChatMessage.Assistant).text,
-            )
-            assertEquals(0, backend.requests.size)
+            chat.send("/modelo")
+            chat.until { it.agentMode == ChatAgent.Model && it.pending == null }
+            val before = backend.requests.size
 
             chat.send("/app")
             val off = chat.until { it.agentMode == null }
             assertEquals("De volta ao assistente da agenda.", (off.last() as ChatMessage.Assistant).text)
-            assertEquals(0, backend.requests.size)
+            assertEquals(before, backend.requests.size)
         }
 
     @Test
-    fun `in Hermes mode the messages go to the Hermes route and its steps and answer show in the conversation`() =
+    fun `the old hermes command is an ordinary request now, with no mode and no route of its own`() =
         runTest {
-            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
-            backend.route("GET", firstPath, fixture("chat-hermes-accepted"), fixture("chat-hermes-done"))
+            serveSteps()
             val chat = newViewModel()
+
             chat.send("/hermes oi tudo bem")
+            val done = chat.until { it.pending == null && it.messages.size == 2 }
 
-            val done = chat.until { it.pending == null && it.messages.any { m -> m is ChatMessage.Assistant && m.id.endsWith("-answer") } }
-
-            val body = bodyOf(backend.requestsTo("POST", "$requestsPath/hermes").single())
-            assertEquals("oi tudo bem", body.string("text"))
-            assertEquals("user-1", body.string("userId"))
-            assertFalse(body.containsKey("sessionId"))
-            assertEquals(ChatAgent.Hermes, done.agentMode)
-            assertEquals(0, backend.requestsTo("POST", requestsPath).size)
-            // A caixa de processo não aparece: no lugar dela, os passos do Hermes.
-            assertTrue(done.messages.none { it is ChatMessage.Process })
-            val steps = done.messages.filterIsInstance<ChatMessage.HermesSteps>().single()
-            assertEquals(listOf("Pensou", "Executou um comando"), steps.steps.map { it.label })
-            assertFalse(steps.running)
-            val answer = done.last() as ChatMessage.Assistant
-            assertEquals("Quer o resumo completo? Diga \"só gmail\" ou \"com calendar e drive\".", answer.text)
-            assertEquals(RequestRoute.Hermes, done.turns.single().route)
-
-            // A mensagem seguinte continua no Hermes, na mesma sessão.
-            chat.send("e agora?")
-            chat.until { it.pending == null && it.messages.size > done.messages.size }
-            val second = bodyOf(backend.requestsTo("POST", "$requestsPath/hermes")[1])
-            assertEquals(first, second.string("sessionId"))
-        }
-
-    @Test
-    fun `with the Hermes off the notice shows and the mode turns off`() =
-        runTest {
-            backend.route("POST", "$requestsPath/hermes", status(404))
-            val chat = newViewModel()
-
-            chat.send("/hermes oi")
-            val off = chat.until { it.pending == null && it.messages.size == 2 }
-
-            assertNull(off.agentMode)
-            assertEquals("O Hermes está desligado neste ambiente (AI_AUTOMATION).", (off.last() as ChatMessage.Assistant).text)
-            assertEquals(0, backend.requestsTo("GET", firstPath).size)
-        }
-
-    @Test
-    fun `a Hermes request the server could not answer shows the server message`() =
-        runTest {
-            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-failed", 202))
-            backend.route("GET", firstPath, fixture("chat-hermes-failed"))
-            val chat = newViewModel()
-
-            chat.send("/hermes oi")
-            val error = chat.until { it.last() is ChatMessage.Error }.last() as ChatMessage.Error
-
-            assertEquals("O Hermes não respondeu a tempo.", error.text)
+            assertNull(done.agentMode)
+            assertEquals("/hermes oi tudo bem", bodyOf(backend.requestsTo("POST", requestsPath).single()).string("text"))
         }
 
     private fun serveModel() {
@@ -532,9 +480,8 @@ class ChatViewModelTest {
             assertEquals("O que tenho amanhã?", body.string("text"))
             assertEquals("user-1", body.string("userId"))
             assertEquals(0, backend.requestsTo("POST", requestsPath).size)
-            assertEquals(0, backend.requestsTo("POST", "$requestsPath/hermes").size)
             assertTrue(done.messages.none { it is ChatMessage.Process })
-            val steps = done.messages.filterIsInstance<ChatMessage.HermesSteps>().single()
+            val steps = done.messages.filterIsInstance<ChatMessage.AgentSteps>().single()
             assertEquals(listOf("Pensou", "Listou a agenda"), steps.steps.map { it.label })
             val answer = done.last() as ChatMessage.Assistant
             assertEquals("Amanhã você tem dentista às 9h.", answer.text)
@@ -810,10 +757,9 @@ class ChatViewModelTest {
             assertEquals("anthropic", second.selection().string("provider"))
             assertEquals("claude-sonnet-5-5", second.selection().string("model"))
             assertEquals("medium", second.selection().string("effort"))
-            // O modo não mudou: nada foi ao modo modelo nem ao Hermes.
+            // O modo não mudou: nada foi ao modo modelo.
             assertNull(chat.state.value.agentMode)
             assertEquals(0, backend.requestsTo("POST", modelPath).size)
-            assertEquals(0, backend.requestsTo("POST", "$requestsPath/hermes").size)
         }
 
     @Test
@@ -875,31 +821,6 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `the Hermes mode has no picker, and leaving it brings the picker back`() =
-        runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options"))
-            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
-            backend.route("GET", firstPath, fixture("chat-hermes-done"))
-            val chat = newViewModel()
-            chat.open()
-            chat.until { it.picker != null }
-
-            chat.send("/hermes")
-            val hermes = chat.until { it.agentMode == ChatAgent.Hermes }
-            assertNull(hermes.picker)
-
-            // No modo Hermes o pedido não leva escolha de modelo.
-            chat.send("oi")
-            chat.until { it.pending == null && it.messages.any { m -> m.id.endsWith("-answer") } }
-            assertFalse(bodyOf(backend.requestsTo("POST", "$requestsPath/hermes").single()).containsKey("model"))
-            assertNull(chat.state.value.picker)
-
-            chat.send("/app")
-            val back = chat.until { it.agentMode == null }
-            assertEquals(sonnet, back.picker?.selection)
-        }
-
-    @Test
     fun `a choice made in another screen shows in the chat and goes in its next message`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options"))
@@ -932,7 +853,7 @@ class ChatViewModelTest {
             backend.route("GET", requestsPath, fixture("chat-request-list"))
             backend.route("GET", "$requestsPath/R00000000000000000000000B9", fixture("chat-request-running"))
             backend.route("GET", "$requestsPath/R00000000000000000000000C3", fixture("chat-request-running"))
-            backend.route("GET", "$requestsPath/R00000000000000000000000C2", fixture("chat-hermes-accepted"))
+            backend.route("GET", "$requestsPath/R00000000000000000000000C2", fixture("chat-request-running"))
             val chat = newViewModel()
 
             chat.open()
@@ -994,7 +915,9 @@ class ChatViewModelTest {
             val chat = newViewModel()
             chat.send("primeira")
             chat.until { it.pending == null && it.messages.size == 2 }
-            chat.send("/hermes")
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            chat.send("/modelo")
+            chat.until { it.agentMode == ChatAgent.Model && it.pending == null }
             chat.startNewConversation()
             val empty = chat.state.value
             assertTrue(empty.messages.isEmpty())

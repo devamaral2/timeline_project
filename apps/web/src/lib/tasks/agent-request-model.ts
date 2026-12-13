@@ -1,6 +1,7 @@
-import { isOpenAgentStatus, isSuccessAgentStatus } from "@repo/contracts";
-import type { AgentTaskStatus, AgentTraceEntryDto, TaskCardDto, RequestDto, RequestEntityDto } from "@repo/contracts";
+import { isOpenRequestStatus, isSuccessRequestStatus } from "@repo/contracts";
+import type { AgentTraceEntryDto, RequestDto, RequestEntityDto, RequestStatus } from "@repo/contracts";
 import { artifactTypeLabel } from "@/lib/artifacts/artifact-model";
+import { isAgentCard, isOpenAgentStatus, type ListCard } from "./agent-card";
 import { isAwaitingSchedule } from "./scheduled-task";
 
 /**
@@ -12,22 +13,21 @@ import { isAwaitingSchedule } from "./scheduled-task";
 export const AGENT_REQUEST_POLL_MS = 3000;
 
 /** Pedido em fila, executando, aguardando o usuário ou a transcrição: a tela continua relendo. */
-export function isOpenRequest(status: AgentTaskStatus): boolean {
-  return isOpenAgentStatus(status);
+export function isOpenRequest(status: RequestStatus): boolean {
+  return isOpenRequestStatus(status);
 }
 
 /**
  * Há uma tarefa de agente em aberto nesta lista (fila, execução ou espera)? Só ela faz a lista se reler sozinha a cada
  * intervalo curto. Tarefa de pessoa nunca conta, mesmo com status parecido, nem a agendada que só aguarda o horário.
  */
-export function hasOpenAgentTask(cards: readonly TaskCardDto[]): boolean {
-  return cards.some((card) =>
-    card.actor === "agent" && card.status !== undefined && isOpenRequest(card.status as AgentTaskStatus) && !isAwaitingSchedule(card));
+export function hasOpenAgentTask(cards: readonly ListCard[]): boolean {
+  return cards.some((card) => isAgentCard(card) && isOpenAgentStatus(card.status) && !isAwaitingSchedule(card));
 }
 
 /** Quantos passos terminaram e quantos há no total. */
 export function stepProgress(steps: RequestDto["steps"]): { done: number; total: number } {
-  return { done: steps.filter((step) => isSuccessAgentStatus(step.status)).length, total: steps.length };
+  return { done: steps.filter((step) => isSuccessRequestStatus(step.status)).length, total: steps.length };
 }
 
 /** "2 de 4 passos", "1 de 1 passo", "0 de 0 passos". */

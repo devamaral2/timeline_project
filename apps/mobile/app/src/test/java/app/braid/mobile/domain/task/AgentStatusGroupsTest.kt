@@ -25,22 +25,15 @@ class AgentStatusGroupsTest {
     @Test
     fun `the groups hold the spec's values`() {
         assertEquals(
-            setOf(
-                TaskStatus.Preparing,
-                TaskStatus.Queued,
-                TaskStatus.Starting,
-                TaskStatus.Running,
-                TaskStatus.Waiting,
-                TaskStatus.AwaitingTranscription,
-            ),
+            setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Running, TaskStatus.Waiting),
             OPEN_AGENT_STATUSES,
         )
         assertEquals(
-            setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Starting, TaskStatus.Running, TaskStatus.AwaitingTranscription),
+            setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Running),
             IN_PROGRESS_AGENT_STATUSES,
         )
         assertEquals(
-            setOf(TaskStatus.Completed, TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled, TaskStatus.RolledBack),
+            setOf(TaskStatus.Completed, TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled),
             FINAL_AGENT_STATUSES,
         )
         assertEquals(setOf(TaskStatus.Completed), SUCCESS_AGENT_STATUSES)
@@ -51,7 +44,7 @@ class AgentStatusGroupsTest {
         val person = listOf("todo", "toDefine", "doing", "inHold", "done", "cancel", "missed")
         val agent = OPEN_AGENT_STATUSES + FINAL_AGENT_STATUSES
 
-        assertEquals(11, agent.size)
+        assertEquals(8, agent.size)
         assertEquals(emptyList<String>(), agent.map { it.code }.filter { it in person })
     }
 
@@ -59,15 +52,12 @@ class AgentStatusGroupsTest {
     fun `each status answers the four questions`() {
         val moving = Groups(open = true, inProgress = true, final = false, success = false)
         val ended = Groups(open = false, inProgress = false, final = true, success = false)
-        for (
-        status in
-        listOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Starting, TaskStatus.Running, TaskStatus.AwaitingTranscription)
-        ) {
+        for (status in listOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Running)) {
             assertEquals("$status", moving, groupsOf(status))
         }
         assertEquals(Groups(open = true, inProgress = false, final = false, success = false), groupsOf(TaskStatus.Waiting))
         assertEquals(Groups(open = false, inProgress = false, final = true, success = true), groupsOf(TaskStatus.Completed))
-        for (status in listOf(TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled, TaskStatus.RolledBack)) {
+        for (status in listOf(TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled)) {
             assertEquals("$status", ended, groupsOf(status))
         }
         // Os status de pessoa não são de agente: nenhum grupo os conhece.

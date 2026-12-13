@@ -1,5 +1,5 @@
-import type { Artifact, ProjectRef } from "../../domain";
-import type { ArtifactTaskLink } from "../../domain/ports";
+import type { Artifact, ProjectRef } from "@repo/domain";
+import type { ArtifactTaskLink } from "@repo/domain";
 import type { ArtifactDto, ArtifactTaskLinkDto } from "@repo/contracts";
 import { toProjectDto } from "./project.dto";
 
@@ -8,7 +8,7 @@ export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkD
     taskId: link.taskId,
     relation: link.relation,
     name: link.name,
-    actor: link.actor,
+    actor: "human", // o fio guarda o campo (clientes publicados o exigem); so ha tarefa de pessoa
     kind: link.kind,
     ...(link.startedAt ? { startedAt: link.startedAt.toISOString() } : {}),
     ...(link.estimatedFinishAt ? { estimatedFinishAt: link.estimatedFinishAt.toISOString() } : {}),
@@ -27,6 +27,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     schemaVersion: artifact.schemaVersion,
     data: artifact.data,
     ...(artifact.model ? { model: { ...artifact.model } } : {}),
+    ...(artifact.createdByRunId ? { createdByRunId: artifact.createdByRunId } : {}),
     global: artifact.isGlobal,
     derived: artifact.derived,
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),

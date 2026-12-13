@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { TaskRepository, RecurrenceRepository } from "../../domain/ports";
+import type { TaskRepository, RecurrenceRepository } from "@repo/domain";
 import type { CreateRecurrenceInput } from "@repo/contracts";
 import type { CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import { prepareRecurrence } from "../../api-core/recurrences/prepare-recurrence";

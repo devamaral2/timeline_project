@@ -1,4 +1,5 @@
-import type { AgentTaskStatus, ArtifactDto } from "@repo/contracts";
+import type { ArtifactDto } from "@repo/contracts";
+import type { AgentStatus } from "@/lib/tasks/agent-card";
 import { workoutClock, workoutKilometres, workoutPaceSeconds } from "@/lib/artifacts/workout-session";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { visibleRowTags } from "@/lib/tasks/card-text";
@@ -21,7 +22,7 @@ export interface ArtifactRowFacts {
   /** O número do tipo na ponta direita: calorias da refeição, duração do treino. */
   figure: string | null;
   /** No lugar do número, enquanto o agente calcula a refeição ou quando o cálculo falhou. */
-  agentStatus: AgentTaskStatus | null;
+  agentStatus: AgentStatus | null;
 }
 
 export const MISSING_AGENT_FILE_LINE = "O arquivo não está mais na pasta.";
@@ -100,7 +101,7 @@ export interface ArtifactRowLayout {
   /** As três primeiras tags; o resto conta em `hiddenTags`. */
   tags: string[];
   hiddenTags: number;
-  agentStatus: AgentTaskStatus | null;
+  agentStatus: AgentStatus | null;
 }
 
 const ROW_TAG_LIMIT = 3;

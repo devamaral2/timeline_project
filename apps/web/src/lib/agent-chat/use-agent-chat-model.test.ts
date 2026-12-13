@@ -8,7 +8,7 @@ import { MODEL_SELECTION_KEY } from "./model-selection";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
 
-// O modo modelo conversa pela API de pedidos, como o Hermes (ADR 0019).
+// O modo modelo conversa pela API de pedidos (ADR 0019).
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
   ...(await original<typeof import("@/lib/api/authed-fetch")>()),
@@ -17,9 +17,9 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 
 let api: FakeApi;
 
-/** A API falsa com o modo modelo ligado ou desligado (nenhuma chave de provedor); o Hermes fica ligado. */
+/** A API falsa com o modo modelo ligado ou desligado (nenhuma chave de provedor). */
 function serve(model: "on" | "off", modelOptions?: ModelOptionsDto) {
-  api = createFakeApi({ areas: [requestsArea({ hermes: "on", model, modelOptions })] });
+  api = createFakeApi({ areas: [requestsArea({ model, modelOptions })] });
   net.authedFetch.mockReset();
   net.authedFetch.mockImplementation(api.authedFetch);
 }
@@ -85,7 +85,7 @@ test("/claude abre um pedido na rota do modelo com a escolha, mostra os passos e
   expect(result.current.pending).toMatchObject({ label: "Falando com Sonnet 5.5", requestId: id });
 
   advanceRequest(api, id, { status: "running", trace: working("running") });
-  await waitFor(() => expect(result.current.messages.map((message) => message.role)).toEqual(["user", "hermes-steps"]));
+  await waitFor(() => expect(result.current.messages.map((message) => message.role)).toEqual(["user", "agent-steps"]));
   expect(result.current.messages[1]).toMatchObject({
     running: true,
     steps: [
@@ -97,7 +97,7 @@ test("/claude abre um pedido na rota do modelo com a escolha, mostra os passos e
   advanceRequest(api, id, { status: "completed", trace: working("done"), message: "Amanhã você tem dentista às 9h." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  expect(result.current.messages.map((message) => message.role)).toEqual(["user", "hermes-steps", "assistant"]);
+  expect(result.current.messages.map((message) => message.role)).toEqual(["user", "agent-steps", "assistant"]);
   expect(result.current.messages[2]).toMatchObject({
     text: "Amanhã você tem dentista às 9h.",
     model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" },
@@ -248,9 +248,9 @@ test("sem armazenamento no aparelho a conversa segue com a escolha padrao", asyn
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
 });
 
-test("trocar de /hermes para /claude muda o destino: a rota e da conversa, entao o modelo abre a dele", async () => {
+test("trocar do assistente para /claude muda o destino: a rota e da conversa, entao o modelo abre a dele", async () => {
   const { result } = setup();
-  const first = await ask(result, "/hermes oi");
+  const first = await ask(result, "almocei arroz");
   advanceRequest(api, first, { status: "completed", message: "Oi." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
@@ -258,7 +258,7 @@ test("trocar de /hermes para /claude muda o destino: a rota e da conversa, entao
 
   expect(second).not.toBe(first);
   expect(result.current.agentMode).toBe("model");
-  expect(posts("/api/requests/hermes")).toHaveLength(1);
+  expect(posts("/api/requests")).toHaveLength(1);
   expect(modelPosts()[0]?.body).toMatchObject({ text: "e você?", sessionId: first });
 });
 
@@ -414,12 +414,6 @@ test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o 
   expect(modelPosts()[1]?.body).not.toHaveProperty("sessionId");
 });
 
-test("o Hermes nao tem modelo da conversa", async () => {
-  const { result } = setup();
-  await ask(result, "/hermes oi");
-  expect(result.current.conversationModel).toBeUndefined();
-});
-
 test("showConversationModel diz qual modelo a conversa usa e que outro so numa conversa nova", async () => {
   const { result } = setup();
   await enter(result, "/modelo");
@@ -506,7 +500,7 @@ test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as 
   expect(posts("/api/requests")).toHaveLength(0);
 });
 
-test("a conversa guarda a rota do primeiro turno, e o modo modelo depois do Hermes oferece os comandos do seletor", async () => {
+test("a conversa guarda a rota do primeiro turno, e o modo modelo com a assinatura do Claude oferece os comandos do seletor", async () => {
   serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
   window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
     current: { provider: "claude_code", model: "default", effort: "medium" },
@@ -522,13 +516,13 @@ test("a conversa guarda a rota do primeiro turno, e o modo modelo depois do Herm
   });
   expect(result.current.conversationRoute).toBeNull();
 
-  const hermes = await ask(result, "/hermes Oi Hermes");
-  advanceRequest(api, hermes, { status: "completed", message: "Oi." });
-  await waitFor(() => expect(result.current.pending).toBeNull());
-  expect(result.current.conversationRoute).toEqual({ mode: "hermes" });
-  expect(next()).toBe(false);
-
   await enter(result, "/modelo");
+  expect(next()).toBe(true);
+
+  const first = await ask(result, "Oi");
+  advanceRequest(api, first, { status: "completed", message: "Oi." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  expect(result.current.conversationRoute).toEqual({ mode: "model" });
   expect(next()).toBe(true);
 
   act(() => { result.current.startNewConversation(); });

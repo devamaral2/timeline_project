@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const loader = resolve(appDir, "../../scripts/onepassword/exec.mjs");
 
-// A mesma faixa de `scripts/worktree/lib.sh`: so ela o firewall abre para o container do Hermes.
+// A mesma faixa de `scripts/worktree/lib.sh`: o MCP de cada worktree escuta numa porta desta faixa.
 const port = Number(process.env.MCP_PORT || 3900);
 if (!(port >= 3900 && port <= 3999)) {
   console.warn(
@@ -27,7 +27,7 @@ const child = spawn(process.execPath, [loader, "tsx", "watch", "src/main.ts"], {
   env: {
     ...process.env,
     ONEPASSWORD_SCOPE: "mcp-runtime",
-    // O Hermes, num container, alcanca o host por host.docker.internal.
+    // Escuta em todas as interfaces, como sempre (o Bearer protege). Nenhum container precisa mais alcancar o host: pode virar loopback.
     MCP_HOST: process.env.MCP_HOST ?? "0.0.0.0",
   },
 });
@@ -39,7 +39,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 child.on("exit", (code, signal) => {
   if (signal || code === 0) process.exit(code ?? 0);
   console.warn(
-    "[mcp] nao iniciou; web, API e auth seguem. Veja o erro acima e o runbook docs/runbook/hermes.md (secao 0).",
+    "[mcp] nao iniciou; web, API e auth seguem. Veja o erro acima e o `pnpm secrets:check` com o escopo mcp-runtime (docs/runbook/onepassword.md).",
   );
   process.exit(0);
 });

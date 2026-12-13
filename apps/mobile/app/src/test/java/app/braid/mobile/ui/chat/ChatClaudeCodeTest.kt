@@ -3,8 +3,6 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -104,7 +102,6 @@ class ChatClaudeCodeTest {
             polling,
             ModelSelector(repository, store),
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
-            DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }
@@ -238,7 +235,7 @@ class ChatClaudeCodeTest {
         }
 
     @Test
-    fun `the slash bar gets the Claude Code commands with the subscription chosen, and none in the Hermes mode`() =
+    fun `the slash bar gets the Claude Code commands with the subscription chosen`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
@@ -247,20 +244,11 @@ class ChatClaudeCodeTest {
             chat.open()
             val shown = chat.until { it.claudeCommandsShown.isNotEmpty() }
             assertTrue(shown.claudeCodeActive)
+            // O comando `hermes` do Claude Code já não é do app: aparece como qualquer outro (o `tarefa` é de uma skill com o nome do comando do app).
             assertEquals(
-                listOf("compact", "context", "cost", "engineering:code-review", "Review", "tarefa", "hermes"),
+                listOf("compact", "context", "cost", "engineering:code-review", "Review", "tarefa"),
                 shown.claudeCommandsShown.map { it.name },
             )
-
-            chat.send("/hermes")
-            val hermes = chat.until { it.agentMode == ChatAgent.Hermes }
-            assertFalse(hermes.claudeCodeActive)
-            assertEquals(emptyList<Any>(), hermes.claudeCommandsShown)
-
-            chat.send("/app")
-            val back = chat.until { it.agentMode == null && it.claudeCommandsShown.isNotEmpty() }
-            assertEquals(7, back.claudeCommandsShown.size)
-            // A lista lida há pouco vale: voltar a ela não lê de novo.
             assertEquals(1, backend.requestsTo("GET", commandsPath).size)
         }
 
@@ -500,29 +488,6 @@ class ChatClaudeCodeTest {
         }
 
     @Test
-    fun `after a Hermes conversation, the model mode offers the Claude Code commands of the picker it will use`() =
-        runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
-            backend.route("GET", commandsPath, fixture("chat-claude-commands"))
-            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
-            backend.route("GET", firstPath, fixture("chat-hermes-done"))
-            val chat = newViewModel()
-            chat.open()
-            chat.until { it.picker != null }
-
-            chat.send("/hermes Oi Hermes")
-            val hermes = chat.until { it.agentMode == ChatAgent.Hermes && it.pending == null && it.taskId == first }
-            assertFalse(hermes.claudeCodeActive)
-
-            chat.send("/modelo")
-            val model = chat.until { it.agentMode == ChatAgent.Model && it.pending == null }
-
-            // A conversa é do Hermes: a próxima mensagem do modo modelo abre outra com o seletor, que é a assinatura.
-            assertTrue(model.claudeCodeActive)
-            chat.until { it.claudeCommandsShown.isNotEmpty() }
-        }
-
-    @Test
     fun `a message written before another conversation opens is sent in its own conversation, not in the opened one`() =
         runTest {
             val release = CountDownLatch(1)
@@ -532,13 +497,13 @@ class ChatClaudeCodeTest {
             }
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-claude-accepted"))
-            backend.route("GET", "$requestsPath/chat-hermes", fixture("request-chat-hermes"))
+            backend.route("GET", "$requestsPath/chat-1", fixture("chat-open-steps"))
             val chat = newViewModel()
 
             chat.send("/context")
             awaitRequests("GET", optionsPath, 1)
-            chat.openConversation("chat-hermes", hermes = true)
-            chat.until { it.taskId == "chat-hermes" }
+            chat.openConversation("chat-1")
+            chat.until { it.taskId == "chat-1" }
             release.countDown()
             awaitRequests("POST", modelPath, 1)
 
@@ -547,7 +512,7 @@ class ChatClaudeCodeTest {
             assertEquals("/context", body.string("text"))
             assertNull((body["sessionId"] as? JsonPrimitive)?.contentOrNull)
             val shown = chat.until { it.others.any { other -> other.id == first } }
-            assertEquals("chat-hermes", shown.taskId)
+            assertEquals("chat-1", shown.taskId)
         }
 
     @Test

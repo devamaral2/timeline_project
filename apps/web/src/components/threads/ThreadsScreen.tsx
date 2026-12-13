@@ -1,0 +1,180 @@
+"use client";
+
+import type { ProjectDto, ThreadDto } from "@repo/contracts";
+import { Bot, CalendarClock, ChevronDown, MessageSquarePlus } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import agentRuns from "@/components/agent-runs/agent-runs.module.css";
+import parts from "@/components/agent-runs/run-parts.module.css";
+import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
+import page from "@/components/ui/page.module.css";
+import { listProjects } from "@/lib/api/projects";
+import { listThreads } from "@/lib/api/threads";
+import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { useNow } from "@/lib/tasks/use-now";
+import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
+import { filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadsSummary } from "@/lib/threads/thread-groups";
+import { ThreadRow } from "./ThreadRow";
+import styles from "./threads.module.css";
+
+/** De quanto em quanto tempo a lista relê enquanto alguma thread anda. */
+const REFRESH_MS = 3000;
+const PAGE_SIZE = 100;
+const LOAD_FAILURE = "Não foi possível carregar as execuções.";
+
+/** A primeira página relida vale sobre o que já havia; o que veio de páginas mais antigas continua depois dela. */
+function mergeFirstPage(previous: readonly ThreadDto[] | null, first: readonly ThreadDto[]): ThreadDto[] {
+  if (!previous) return [...first];
+  const ids = new Set(first.map((thread) => thread.id));
+  return [...first, ...previous.filter((thread) => !ids.has(thread.id))];
+}
+
+/**
+ * A tela de Execuções: a lista de threads (ADR 0045). Cada thread é um fio com as execuções dela e mostra o status da última.
+ * Os grupos seguem a decisão da pessoa: Aguardando revisão (destacado, no topo), Rotinas, Reservados, Finalizadas e, por
+ * último, as Recentes, que ainda não foram decididas. A busca e o filtro por projeto ficam na própria tela. Enquanto alguma
+ * thread anda, a lista se relê sozinha.
+ */
+export function ThreadsScreen({ userId }: { userId: string }) {
+  const now = useNow();
+  const [threads, setThreads] = useState<ThreadDto[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [filter, setFilter] = useState<ThreadFilter>(NO_THREAD_FILTER);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ finished: true });
+
+  const load = useCallback(async () => {
+    const found = await listThreads({ limit: PAGE_SIZE });
+    setThreads((previous) => mergeFirstPage(previous, found.items));
+    setNextCursor((previous) => (previous === null || found.nextCursor === null ? found.nextCursor : previous));
+    setFailed(false);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    load().catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    // Os projetos só dão o nome às linhas e ao filtro: sem eles a lista segue.
+    listProjects().then(
+      (found) => !cancelled && setProjects(found),
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
+
+  usePullRefresh(load);
+  const anyRunning = Boolean(threads?.some(isThreadRunning));
+  useOpenAgentRefresh(anyRunning, load, REFRESH_MS);
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const more = await listThreads({ limit: PAGE_SIZE, cursor: nextCursor });
+      setThreads((previous) => {
+        const ids = new Set((previous ?? []).map((thread) => thread.id));
+        return [...(previous ?? []), ...more.items.filter((thread) => !ids.has(thread.id))];
+      });
+      setNextCursor(more.nextCursor);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const filtering = isFilteringThreads(filter);
+  const shown = useMemo(() => (threads ? filterThreads(threads, filter, projects) : null), [threads, filter, projects]);
+  const groups = shown ? groupThreads(shown) : null;
+  const all = threads ? groupThreads(threads) : null;
+  const projectOf = (thread: ThreadDto) => projects.find((project) => project.id === thread.projectId);
+  const summary = threadsSummary({ filtering, shown: shown?.length ?? 0, awaiting: all?.awaiting_review.length ?? 0, reserved: all?.reserved.length ?? 0 });
+
+  const lead = (
+    <>
+      <DetailNav label="Navegação das execuções" back={<BackLink href={`/${userId}`} label="Voltar à agenda" />} title="Execuções" />
+      <div className={agentRuns.headRow}>
+        <h1 className={page.eyebrow}>Threads</h1>
+        <Link href={`/${userId}/assistente`} className={agentRuns.newChat}>
+          <MessageSquarePlus aria-hidden />
+          Nova conversa
+        </Link>
+      </div>
+      {threads ? <p className={agentRuns.summary} role="status">{summary}</p> : null}
+      <Link href={`/${userId}/execucoes/agendadas`} className={agentRuns.sideLink}>
+        <CalendarClock aria-hidden />
+        Tarefas agendadas
+      </Link>
+      {threads && threads.length > 0 ? (
+        <div className={styles.tools}>
+          <input
+            type="search"
+            className={styles.search}
+            placeholder="Buscar por título ou projeto"
+            aria-label="Buscar threads"
+            value={filter.query}
+            onChange={(event) => setFilter((current) => ({ ...current, query: event.target.value }))}
+          />
+          <select className={styles.projectFilter} aria-label="Filtrar por projeto" value={filter.projectId} onChange={(event) => setFilter((current) => ({ ...current, projectId: event.target.value }))}>
+            <option value="">Todos os projetos</option>
+            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+          {filtering ? <button type="button" className={styles.clear} onClick={() => setFilter(NO_THREAD_FILTER)}>Limpar</button> : null}
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <DetailFrame leadLabel="Resumo das execuções" bodyLabel="Threads de agente" lead={lead}>
+      <div className={agentRuns.body}>
+        {failed && !threads ? (
+          <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}<button type="button" className={agentRuns.retry} onClick={() => { setFailed(false); load().catch(() => setFailed(true)); }}>Tentar de novo</button></p>
+        ) : !shown || !groups ? (
+          <ListSkeleton label="Carregando execuções…" />
+        ) : shown.length === 0 ? (
+          <div className={agentRuns.empty}>
+            <Bot aria-hidden />
+            <h2 className={agentRuns.emptyTitle}>{filtering ? "Nenhuma thread encontrada" : "Nenhuma execução ainda"}</h2>
+            <p className={agentRuns.emptyText}>{filtering ? "Nada combina com a busca ou o projeto escolhido." : "Peça algo ao assistente e acompanhe o que ele faz."}</p>
+            {filtering ? (
+              <button type="button" className={agentRuns.retry} onClick={() => setFilter(NO_THREAD_FILTER)}>Limpar filtros</button>
+            ) : (
+              <Link href={`/${userId}/assistente`} className={agentRuns.retry}>Abrir o assistente</Link>
+            )}
+          </div>
+        ) : (
+          <>
+            {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}
+            {THREAD_GROUPS.map((group) => {
+              const list = groups[group];
+              if (list.length === 0) return null;
+              const closed = Boolean(collapsed[group]);
+              return (
+                <section key={group} className={`${parts.drawer} ${styles.group}`} data-highlight={group === "awaiting_review" ? "true" : "false"} aria-label={THREAD_GROUP_TITLES[group]}>
+                  <button type="button" className={parts.drawerToggle} aria-expanded={!closed} onClick={() => setCollapsed((current) => ({ ...current, [group]: !current[group] }))}>
+                    <ChevronDown aria-hidden />
+                    <span>{THREAD_GROUP_TITLES[group]}</span>
+                    <span className={parts.drawerCount}>{list.length}</span>
+                  </button>
+                  {closed ? null : (
+                    <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[group]}`}>
+                      {list.map((thread) => <ThreadRow key={thread.id} thread={thread} userId={userId} project={projectOf(thread)} now={now} />)}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+            {nextCursor ? <button type="button" className={styles.loadMore} disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "Carregando…" : "Carregar mais"}</button> : null}
+          </>
+        )}
+      </div>
+    </DetailFrame>
+  );
+}

@@ -18,7 +18,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "trap 'kill 0' EXIT; node scripts/onepassword/exec.mjs node apps/api/dist/main.js & node scripts/onepassword/exec.mjs node apps/auth/dist/main.js & PORT=3000 HOSTNAME=127.0.0.1 node scripts/onepassword/exec.mjs node apps/web/.next/standalone/apps/web/server.js & wait"
+        "trap 'kill 0' EXIT; (node scripts/onepassword/exec.mjs node scripts/supervisor/migrate.cjs && node scripts/onepassword/exec.mjs node apps/api/dist/main.js) & node scripts/onepassword/exec.mjs node apps/auth/dist/main.js & PORT=3000 HOSTNAME=127.0.0.1 node scripts/onepassword/exec.mjs node apps/web/.next/standalone/apps/web/server.js & wait"
       ],
       "port": 3000
     },

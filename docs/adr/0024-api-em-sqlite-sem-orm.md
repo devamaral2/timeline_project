@@ -5,6 +5,8 @@ date: 2026-11-27
 
 # A API em SQLite, com SQL à mão no lugar do Drizzle
 
+> Nota ([ADR 0039](./0039-dois-bancos-e-dois-processos.md)): a API ganhou um segundo arquivo SQLite, o `agents.db`, e o job de IA deixou de ser uma tabela do `app.db`. A promessa de que duas instâncias nunca pegam o mesmo job vale hoje no `agents.db`, lida pelo worker; o runbook das execuções é `docs/runbook/agent-runs.md`.
+
 ## Contexto
 
 O banco da API é um Postgres com Drizzle e `pg`. O volume é o de um app pessoal: poucos usuários, poucos milhares de
@@ -33,7 +35,7 @@ onde ele não tem efeito.
    `BEGIN IMMEDIATE`. Isso substitui o `FOR UPDATE SKIP LOCKED` da fila, o `FOR SHARE` e os advisory locks por usuário.
 5. **Tipos.** Data e hora em texto ISO-8601 UTC com milissegundos (a forma de `toISOString`, que compara como texto);
    dia e hora do dia em texto; JSON em texto com CHECK de `json_valid`/`json_type`; booleano 0/1.
-6. **Migrations em SQL à mão** (`apps/api/migrations/NNNN_nome.sql`), aplicadas por um migrador próprio na subida da
+6. **Migrations em SQL à mão** (`packages/domain/migrations/NNNN_nome.sql`, antes em `apps/api/migrations`), aplicadas por um migrador próprio na subida da
    API, depois de uma cópia do arquivo: registro por nome e checksum, uma transação `BEGIN IMMEDIATE` por arquivo,
    chaves estrangeiras desligadas em volta do runner e conferidas antes de cada commit, recusa de banco migrado por um
    build mais novo e de migration editada.
@@ -47,7 +49,7 @@ onde ele não tem efeito.
   e confere com `integrity_check`, a worktree não cria mais a base `<slug>`, e os testes de integração da API abrem um
   arquivo temporário em vez de um container.
 - A API não escala para mais de uma réplica: o deployment usa `strategy: Recreate` e um volume `ReadWriteOnce`. A
-  promessa de que duas instâncias nunca pegam o mesmo job (`docs/runbook/ai-jobs.md`) passa a valer dentro do único
+  promessa de que duas instâncias nunca pegam o mesmo job (o runbook de jobs de IA, removido) passa a valer dentro do único
   processo.
 - O que o Postgres conferia e o SQLite não confere fica no domínio: o intervalo de cada aviso em
   `notify_offsets_minutes` (um CHECK não aceita subconsulta) e a caixa de letras não ASCII em `lower()`.

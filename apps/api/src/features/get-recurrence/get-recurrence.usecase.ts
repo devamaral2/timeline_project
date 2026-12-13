@@ -1,6 +1,6 @@
-import { RecurrenceOwnershipError } from "../../domain";
+import { RecurrenceOwnershipError } from "@repo/domain";
 import type { RecurrenceDto } from "@repo/contracts";
-import type { RecurrenceRepository } from "../../domain/ports";
+import type { RecurrenceRepository } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { toRecurrenceDto } from "../../api-core/recurrences/recurrence.dto";
 

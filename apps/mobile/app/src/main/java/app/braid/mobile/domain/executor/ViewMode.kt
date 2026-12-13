@@ -4,9 +4,9 @@ import app.braid.mobile.domain.task.TaskActor
 import kotlinx.coroutines.flow.Flow
 
 /**
- * De quem são as tarefas que as seções mostram: as suas, as dos agentes ou as
- * duas. [actor] é o filtro que vai às consultas; `null` deixa a API devolver os
- * dois. A escolha é uma só para Agenda, Tarefas e Artefatos.
+ * De quem são os artefatos que a aba Artefatos mostra: os seus, os dos agentes ou os
+ * dois. [actor] é o filtro; `null` deixa passar os dois. Agenda e Tarefas só têm tarefa
+ * de pessoa e não o usam (as conversas e as agendadas dos agentes moram em Execuções).
  */
 enum class ViewMode(
     val code: String,

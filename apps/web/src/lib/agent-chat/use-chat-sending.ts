@@ -2,7 +2,7 @@
 
 import type { ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext } from "@repo/contracts";
 import { useCallback } from "react";
-import { HermesOffError, ModelOffError, sendHermesMessage, sendModelMessage, startRequest } from "@/lib/api/requests";
+import { ModelOffError, sendModelMessage, startRequest } from "@/lib/api/requests";
 import { operationId } from "@/lib/api/operation-id";
 import { requestTranscription } from "@/lib/api/transcription";
 import { soleYouTubeVideoLink } from "@/lib/notes/youtube";
@@ -10,7 +10,7 @@ import { TRANSCRIPTION_TEXTS } from "@/lib/transcription/texts";
 import { startFailureCode } from "./chat-failures";
 import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import {
-  HERMES_ENTER_TEXT, HERMES_OFF_TEXT, LEAVE_TEXT, MODEL_OFF_TEXT, modelEnterText, pendingLabelOf,
+  LEAVE_TEXT, MODEL_OFF_TEXT, modelEnterText, pendingLabelOf,
 } from "./chat-texts";
 import { isClaudeCode, providerOf, providerOffText } from "./model-selection";
 import {
@@ -37,8 +37,8 @@ interface ChatSendingOptions {
 }
 
 /**
- * Enviar uma mensagem: o comando (`/hermes`, `/app`, `/modelo`...) ou o link de video que ela e, ou o pedido que ela
- * abre na API (rota por passos, Hermes ou modelo), e "Tentar de novo" para a que falhou.
+ * Enviar uma mensagem: o comando (`/app`, `/modelo`...) ou o link de video que ela e, ou o pedido que ela
+ * abre na API (rota por passos ou modelo), e "Tentar de novo" para a que falhou.
  */
 export function useChatSending(session: ChatSession, following: ChatFollowing, { userId, context }: ChatSendingOptions) {
   const {
@@ -83,7 +83,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         return;
       }
       // A resposta é o id da conversa (uma tarefa `chat`), o mesmo em toda mensagem: ele é a sessão. Uma sessão que
-      // não era conversa (um pedido do Hermes ou do modelo, só de leitura aqui) passa a ser esta.
+      // não era conversa (um pedido do modelo, só de leitura aqui) passa a ser esta.
       sessionRef.current = requestId;
       rememberConversation(requestId, null, selection);
 
@@ -134,10 +134,10 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   );
 
   /**
-   * A mensagem a um agente de modo: vira um pedido na rota do agente, com o id da mensagem (reenviar não abre
-   * outro) e a sessão; no modo modelo, com a escolha atual de provedor, modelo e esforço. O pedido é acompanhado
-   * como os demais: os passos vêm do rastro e a resposta, em `message`. Com o agente desligado a API responde não
-   * encontrado: o chat avisa e sai do modo.
+   * A mensagem ao agente do modo modelo: vira um pedido na rota do modelo, com o id da mensagem (reenviar não abre
+   * outro), a sessão e a escolha atual de provedor, modelo e esforço. O pedido é acompanhado como os demais: os
+   * passos vêm do rastro e a resposta, em `message`. Com o modo desligado a API responde não encontrado: o chat
+   * avisa e sai do modo.
    */
   const runAgent = useCallback(
     async (agent: ChatAgent, id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
@@ -155,24 +155,19 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           clientMessageId: id,
           ...(session ? { sessionId: session } : {}),
         };
-        if (agent === "model") {
-          await loadModelOptions();
-          // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
-          selection = fixedModel ?? currentModelSelection();
-          if (!selection) throw new ModelOffError();
-          request = await sendModelMessage({ ...body, model: selection });
-        } else {
-          request = await sendHermesMessage(body);
-        }
+        await loadModelOptions();
+        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
+        selection = fixedModel ?? currentModelSelection();
+        if (!selection) throw new ModelOffError();
+        request = await sendModelMessage({ ...body, model: selection });
       } catch (error) {
         // O "+" veio no meio do envio: o que falhou era da conversa que ficou para trás.
         if (epochRef.current !== epoch) return;
-        if (error instanceof (agent === "model" ? ModelOffError : HermesOffError)) {
+        if (error instanceof ModelOffError) {
           commitAgentMode(null);
           followingRef.current.delete(id);
           commitPending(null);
-          const disabledText = agent === "model" ? MODEL_OFF_TEXT : HERMES_OFF_TEXT;
-          commitMessages((current) => [...current, { id: `${id}-${agent}`, role: "assistant", text: disabledText, entities: [] }]);
+          commitMessages((current) => [...current, { id: `${id}-${agent}`, role: "assistant", text: MODEL_OFF_TEXT, entities: [] }]);
           return;
         }
         fail(id, startFailureCode(error));
@@ -185,7 +180,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova,
       // se a mensagem é de outra rota (a rota é a do primeiro turno). Ela é a sessão das mensagens seguintes.
       sessionRef.current = request.id;
-      rememberConversation(request.id, agent, agent === "model" ? request.model ?? selection : undefined);
+      rememberConversation(request.id, agent, request.model ?? selection);
 
       showTrace({ id, request: text, route: agent, running: true, trace: null });
       const label = pendingLabelOf(agent, request.model ?? currentModelSelection(), currentModelOptions());
@@ -271,18 +266,12 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       const command = parseChatCommand(trimmed);
       const notice = (text: string) => ({ id: `${id}-notice`, role: "assistant" as const, text, entities: [] });
 
-      // `/hermes` sozinho so liga o modo; `/app` o desliga. Nenhum dos dois vai ao servidor.
+      // `/app` desliga o modo e nao vai ao servidor.
       if (command?.kind === "leave" && agentModeRef.current) {
         commitAgentMode(null);
         commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(LEAVE_TEXT)]);
         return true;
       }
-      if (command?.kind === "agent" && command.agent === "hermes" && command.text === null) {
-        commitAgentMode("hermes");
-        commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(HERMES_ENTER_TEXT)]);
-        return true;
-      }
-      if (command?.kind === "agent" && command.agent === "hermes") commitAgentMode("hermes");
 
       commitMessages((current) => [...current, { id, role: "user", text: trimmed }]);
       followingRef.current.add(id);
@@ -295,8 +284,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         // O "+" veio enquanto a lista de pedidos abertos era lida: a mensagem era da conversa que a tela deixou.
         if (epochRef.current !== epoch) return;
         if (videoLink) void runTranscription(id, videoLink);
-        else if (command?.kind === "agent" && command.agent === "model") void enterModelMode(id, command.provider, command.text);
-        else if (command?.kind === "agent") void runAgent("hermes", id, command.text ?? trimmed);
+        else if (command?.kind === "agent") void enterModelMode(id, command.provider, command.text);
         else if (agent) void runAgent(agent, id, trimmed);
         else void sendOutsideMode(id, trimmed, epoch);
       };

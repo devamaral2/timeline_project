@@ -339,20 +339,17 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "agent-preparing",
         "actor": "agent",
-        "kind": "request",
-        "status": "preparing",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente preparing",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -360,23 +357,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-queued",
+        "name": "Conversa queued",
+        "status": "queued"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "queued",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente queued",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -384,47 +381,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "agent-starting",
-        "actor": "agent",
-        "kind": "request",
-        "status": "starting",
-        "priority": "medium",
-        "name": "Agente starting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-running",
+        "name": "Conversa running",
+        "status": "running"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "running",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente running",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -432,23 +405,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-waiting",
+        "name": "Conversa waiting",
+        "status": "waiting"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "waiting",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente waiting",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -456,47 +429,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "agent-awaiting_transcription",
-        "actor": "agent",
-        "kind": "request",
-        "status": "awaiting_transcription",
-        "priority": "medium",
-        "name": "Agente awaiting_transcription",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-completed",
+        "name": "Conversa completed",
+        "status": "completed"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "completed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente completed",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -504,98 +453,98 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-completed-to_review",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa completed, to_review",
         "status": "completed",
+        "situation": "to_review"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente completed, to_review",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "to_review",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-completed-bookmarked",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa completed, bookmarked",
         "status": "completed",
+        "situation": "bookmarked"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente completed, bookmarked",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "bookmarked",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-completed-reviewed",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa completed, reviewed",
         "status": "completed",
+        "situation": "reviewed"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente completed, reviewed",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "reviewed",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-interrupted",
+        "name": "Conversa interrupted",
+        "status": "interrupted"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "interrupted",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente interrupted",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -603,98 +552,98 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-interrupted-to_review",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa interrupted, to_review",
         "status": "interrupted",
+        "situation": "to_review"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente interrupted, to_review",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "to_review",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-interrupted-bookmarked",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa interrupted, bookmarked",
         "status": "interrupted",
+        "situation": "bookmarked"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente interrupted, bookmarked",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "bookmarked",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-interrupted-reviewed",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa interrupted, reviewed",
         "status": "interrupted",
+        "situation": "reviewed"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente interrupted, reviewed",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "reviewed",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-failed",
+        "name": "Conversa failed",
+        "status": "failed"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "failed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente failed",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -702,98 +651,98 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-failed-to_review",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa failed, to_review",
         "status": "failed",
+        "situation": "to_review"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente failed, to_review",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "to_review",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-failed-bookmarked",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa failed, bookmarked",
         "status": "failed",
+        "situation": "bookmarked"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente failed, bookmarked",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "bookmarked",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-failed-reviewed",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa failed, reviewed",
         "status": "failed",
+        "situation": "reviewed"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente failed, reviewed",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "reviewed",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-cancelled",
+        "name": "Conversa cancelled",
+        "status": "cancelled"
+      },
+      {
         "actor": "agent",
-        "kind": "request",
-        "status": "cancelled",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente cancelled",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -801,98 +750,74 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-cancelled-to_review",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa cancelled, to_review",
         "status": "cancelled",
+        "situation": "to_review"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente cancelled, to_review",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "to_review",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-cancelled-bookmarked",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa cancelled, bookmarked",
         "status": "cancelled",
+        "situation": "bookmarked"
+      },
+      {
+        "actor": "agent",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Agente cancelled, bookmarked",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "bookmarked",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "agent-cancelled-reviewed",
-        "actor": "agent",
-        "kind": "request",
+        "name": "Conversa cancelled, reviewed",
         "status": "cancelled",
-        "priority": "medium",
-        "name": "Agente cancelled, reviewed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "reviewed",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "situation": "reviewed"
       },
       {
-        "id": "agent-rolled_back",
         "actor": "agent",
-        "kind": "request",
-        "status": "rolled_back",
+        "kind": "cron",
         "priority": "medium",
-        "name": "Agente rolled_back",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -900,98 +825,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "agent-rolled_back-to_review",
-        "actor": "agent",
-        "kind": "request",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Agente rolled_back, to_review",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "to_review",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "agent-rolled_back-bookmarked",
-        "actor": "agent",
-        "kind": "request",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Agente rolled_back, bookmarked",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "bookmarked",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "agent-rolled_back-reviewed",
-        "actor": "agent",
-        "kind": "request",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Agente rolled_back, reviewed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "reviewed",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "cron-preparing",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "preparing",
-        "priority": "medium",
         "name": "Agendada preparing",
+        "status": "preparing"
+      },
+      {
+        "actor": "agent",
+        "kind": "cron",
+        "priority": "medium",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -999,47 +849,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "cron-queued",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "queued",
-        "priority": "medium",
         "name": "Agendada queued",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "status": "queued"
       },
       {
-        "id": "cron-starting",
         "actor": "agent",
         "kind": "cron",
-        "status": "starting",
         "priority": "medium",
-        "name": "Agendada starting",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1047,47 +873,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "cron-running",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "running",
-        "priority": "medium",
         "name": "Agendada running",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "status": "running"
       },
       {
-        "id": "cron-waiting",
         "actor": "agent",
         "kind": "cron",
-        "status": "waiting",
         "priority": "medium",
-        "name": "Agendada waiting",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1095,71 +897,23 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-awaiting_transcription",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "awaiting_transcription",
-        "priority": "medium",
-        "name": "Agendada awaiting_transcription",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "cron-completed",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "completed",
-        "priority": "medium",
         "name": "Agendada completed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "status": "completed"
       },
       {
-        "id": "cron-interrupted",
         "actor": "agent",
         "kind": "cron",
-        "status": "interrupted",
         "priority": "medium",
-        "name": "Agendada interrupted",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1167,1066 +921,10 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
+        "updatedAt": "2026-09-01T12:00:00.000Z",
         "id": "cron-failed",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "failed",
-        "priority": "medium",
         "name": "Agendada failed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-cancelled",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "cancelled",
-        "priority": "medium",
-        "name": "Agendada cancelled",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-rolled_back",
-        "actor": "agent",
-        "kind": "cron",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Agendada rolled_back",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-preparing",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "preparing",
-        "priority": "medium",
-        "name": "Execução preparing",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-queued",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "queued",
-        "priority": "medium",
-        "name": "Execução queued",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-starting",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "starting",
-        "priority": "medium",
-        "name": "Execução starting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-running",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "running",
-        "priority": "medium",
-        "name": "Execução running",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-waiting",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "waiting",
-        "priority": "medium",
-        "name": "Execução waiting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-awaiting_transcription",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "awaiting_transcription",
-        "priority": "medium",
-        "name": "Execução awaiting_transcription",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-completed",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Execução completed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-interrupted",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "interrupted",
-        "priority": "medium",
-        "name": "Execução interrupted",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-failed",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "failed",
-        "priority": "medium",
-        "name": "Execução failed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-cancelled",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "cancelled",
-        "priority": "medium",
-        "name": "Execução cancelled",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "cron-run-rolled_back",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Execução rolled_back",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "chat-completed-to_review",
-        "actor": "agent",
-        "kind": "chat",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Conversa, to_review",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "to_review",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "chat-completed-bookmarked",
-        "actor": "agent",
-        "kind": "chat",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Conversa, bookmarked",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "bookmarked",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "chat-completed-reviewed",
-        "actor": "agent",
-        "kind": "chat",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Conversa, reviewed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "situation": "reviewed",
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "chat-running",
-        "actor": "agent",
-        "kind": "chat",
-        "status": "running",
-        "priority": "medium",
-        "name": "Conversa rodando",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-preparing",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "preparing",
-        "priority": "medium",
-        "name": "Guardado preparing",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-queued",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "queued",
-        "priority": "medium",
-        "name": "Guardado queued",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-starting",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "starting",
-        "priority": "medium",
-        "name": "Guardado starting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-running",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "running",
-        "priority": "medium",
-        "name": "Guardado running",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-waiting",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "waiting",
-        "priority": "medium",
-        "name": "Guardado waiting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-awaiting_transcription",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "awaiting_transcription",
-        "priority": "medium",
-        "name": "Guardado awaiting_transcription",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-completed",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Guardado completed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-interrupted",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "interrupted",
-        "priority": "medium",
-        "name": "Guardado interrupted",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-failed",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "failed",
-        "priority": "medium",
-        "name": "Guardado failed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-cancelled",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "cancelled",
-        "priority": "medium",
-        "name": "Guardado cancelled",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "saved-rolled_back",
-        "actor": "agent",
-        "kind": "save_content",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Guardado rolled_back",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-preparing",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "preparing",
-        "priority": "medium",
-        "name": "Vídeo preparing",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-queued",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "queued",
-        "priority": "medium",
-        "name": "Vídeo queued",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-starting",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "starting",
-        "priority": "medium",
-        "name": "Vídeo starting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-running",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "running",
-        "priority": "medium",
-        "name": "Vídeo running",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-waiting",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "waiting",
-        "priority": "medium",
-        "name": "Vídeo waiting",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-awaiting_transcription",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "awaiting_transcription",
-        "priority": "medium",
-        "name": "Vídeo awaiting_transcription",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-completed",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Vídeo completed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-interrupted",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "interrupted",
-        "priority": "medium",
-        "name": "Vídeo interrupted",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-failed",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "failed",
-        "priority": "medium",
-        "name": "Vídeo failed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-cancelled",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "cancelled",
-        "priority": "medium",
-        "name": "Vídeo cancelled",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "video-rolled_back",
-        "actor": "agent",
-        "kind": "save_content_with_transcription",
-        "status": "rolled_back",
-        "priority": "medium",
-        "name": "Vídeo rolled_back",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "deploy-running",
-        "actor": "agent",
-        "kind": "deploy",
-        "status": "running",
-        "priority": "medium",
-        "name": "Deploy running",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "deploy-completed",
-        "actor": "agent",
-        "kind": "deploy",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Deploy completed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "deploy-failed",
-        "actor": "agent",
-        "kind": "deploy",
-        "status": "failed",
-        "priority": "medium",
-        "name": "Deploy failed",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "deploy-interrupted",
-        "actor": "agent",
-        "kind": "deploy",
-        "status": "interrupted",
-        "priority": "medium",
-        "name": "Deploy interrupted",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "status": "failed"
       },
       {
         "id": "reference",
@@ -2310,15 +1008,7 @@
         "drawer": "ended"
       },
       {
-        "id": "agent-preparing",
-        "drawer": "execution"
-      },
-      {
         "id": "agent-queued",
-        "drawer": "execution"
-      },
-      {
-        "id": "agent-starting",
         "drawer": "execution"
       },
       {
@@ -2328,10 +1018,6 @@
       {
         "id": "agent-waiting",
         "drawer": "now"
-      },
-      {
-        "id": "agent-awaiting_transcription",
-        "drawer": "execution"
       },
       {
         "id": "agent-completed",
@@ -2398,22 +1084,6 @@
         "drawer": "ended"
       },
       {
-        "id": "agent-rolled_back",
-        "drawer": "ended"
-      },
-      {
-        "id": "agent-rolled_back-to_review",
-        "drawer": "now"
-      },
-      {
-        "id": "agent-rolled_back-bookmarked",
-        "drawer": "later"
-      },
-      {
-        "id": "agent-rolled_back-reviewed",
-        "drawer": "ended"
-      },
-      {
         "id": "cron-preparing",
         "drawer": "continuous"
       },
@@ -2422,19 +1092,7 @@
         "drawer": "continuous"
       },
       {
-        "id": "cron-starting",
-        "drawer": "continuous"
-      },
-      {
         "id": "cron-running",
-        "drawer": "continuous"
-      },
-      {
-        "id": "cron-waiting",
-        "drawer": "continuous"
-      },
-      {
-        "id": "cron-awaiting_transcription",
         "drawer": "continuous"
       },
       {
@@ -2442,183 +1100,7 @@
         "drawer": "ended"
       },
       {
-        "id": "cron-interrupted",
-        "drawer": "ended"
-      },
-      {
         "id": "cron-failed",
-        "drawer": "ended"
-      },
-      {
-        "id": "cron-cancelled",
-        "drawer": "ended"
-      },
-      {
-        "id": "cron-rolled_back",
-        "drawer": "ended"
-      },
-      {
-        "id": "cron-run-preparing",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-queued",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-starting",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-running",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-waiting",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-awaiting_transcription",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-completed",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-interrupted",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-failed",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-cancelled",
-        "drawer": null
-      },
-      {
-        "id": "cron-run-rolled_back",
-        "drawer": null
-      },
-      {
-        "id": "chat-completed-to_review",
-        "drawer": "now"
-      },
-      {
-        "id": "chat-completed-bookmarked",
-        "drawer": "later"
-      },
-      {
-        "id": "chat-completed-reviewed",
-        "drawer": "ended"
-      },
-      {
-        "id": "chat-running",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-preparing",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-queued",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-starting",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-running",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-waiting",
-        "drawer": "now"
-      },
-      {
-        "id": "saved-awaiting_transcription",
-        "drawer": "execution"
-      },
-      {
-        "id": "saved-completed",
-        "drawer": "ended"
-      },
-      {
-        "id": "saved-interrupted",
-        "drawer": "ended"
-      },
-      {
-        "id": "saved-failed",
-        "drawer": "ended"
-      },
-      {
-        "id": "saved-cancelled",
-        "drawer": "ended"
-      },
-      {
-        "id": "saved-rolled_back",
-        "drawer": "ended"
-      },
-      {
-        "id": "video-preparing",
-        "drawer": "execution"
-      },
-      {
-        "id": "video-queued",
-        "drawer": "execution"
-      },
-      {
-        "id": "video-starting",
-        "drawer": "execution"
-      },
-      {
-        "id": "video-running",
-        "drawer": "execution"
-      },
-      {
-        "id": "video-waiting",
-        "drawer": "now"
-      },
-      {
-        "id": "video-awaiting_transcription",
-        "drawer": "execution"
-      },
-      {
-        "id": "video-completed",
-        "drawer": "ended"
-      },
-      {
-        "id": "video-interrupted",
-        "drawer": "ended"
-      },
-      {
-        "id": "video-failed",
-        "drawer": "ended"
-      },
-      {
-        "id": "video-cancelled",
-        "drawer": "ended"
-      },
-      {
-        "id": "video-rolled_back",
-        "drawer": "ended"
-      },
-      {
-        "id": "deploy-running",
-        "drawer": "execution"
-      },
-      {
-        "id": "deploy-completed",
-        "drawer": "ended"
-      },
-      {
-        "id": "deploy-failed",
-        "drawer": "ended"
-      },
-      {
-        "id": "deploy-interrupted",
         "drawer": "ended"
       },
       {
@@ -2630,29 +1112,29 @@
   "pipeline": {
     "cards": [
       {
-        "id": "ag-review",
         "actor": "agent",
-        "kind": "request",
-        "status": "completed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Resumo para revisar",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "to_review",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-review",
+        "name": "Resumo para revisar",
+        "status": "completed",
+        "situation": "to_review"
       },
       {
         "id": "pe-todo",
@@ -2680,20 +1162,17 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "ag-waiting",
         "actor": "agent",
-        "kind": "inquiry_request",
-        "status": "waiting",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Qual hotel?",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2701,56 +1180,34 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-waiting",
+        "name": "Qual hotel?",
+        "status": "waiting"
       },
       {
-        "id": "ag-cron",
         "actor": "agent",
         "kind": "cron",
-        "status": "failed",
         "priority": "medium",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "glyphChosen": false,
+          "hue": null
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-cron",
         "name": "Backup da noite",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
-      },
-      {
-        "id": "ag-cron-run",
-        "actor": "agent",
-        "kind": "cron_run",
-        "status": "completed",
-        "priority": "medium",
-        "name": "Backup de ontem",
-        "description": "",
-        "project": {
-          "id": "project-personal",
-          "name": "diario",
-          "personal": true,
-          "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
-        },
-        "longRunning": false,
-        "notifyOffsetsMinutes": [],
-        "tags": [],
-        "artifactTypes": [],
-        "parentTaskId": "ag-cron",
-        "revision": 1,
-        "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "status": "failed"
       },
       {
         "id": "pe-long",
@@ -2777,29 +1234,29 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "ag-run",
         "actor": "agent",
-        "kind": "search_request",
-        "status": "running",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Buscar passagens",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "startedAt": "2026-09-14T14:48:00.000Z",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-run",
+        "name": "Buscar passagens",
+        "status": "running",
+        "startedAt": "2026-09-14T14:48:00.000Z"
       },
       {
         "id": "pe-child-of-run",
@@ -2827,20 +1284,17 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "ag-queued",
         "actor": "agent",
-        "kind": "build_request",
-        "status": "queued",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Montar relatório",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2848,7 +1302,10 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-queued",
+        "name": "Montar relatório",
+        "status": "queued"
       },
       {
         "id": "pe-hold",
@@ -2875,29 +1332,29 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "ag-bookmark",
         "actor": "agent",
-        "kind": "request",
-        "status": "completed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Resumo guardado",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "bookmarked",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-bookmark",
+        "name": "Resumo guardado",
+        "status": "completed",
+        "situation": "bookmarked"
       },
       {
         "id": "pe-trip",
@@ -2973,45 +1430,42 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
-        "id": "ag-reviewed",
         "actor": "agent",
-        "kind": "request",
-        "status": "completed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Resumo revisado",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
-        "situation": "reviewed",
         "longRunning": false,
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-reviewed",
+        "name": "Resumo revisado",
+        "status": "completed",
+        "situation": "reviewed"
       },
       {
-        "id": "ag-failed",
         "actor": "agent",
-        "kind": "request",
-        "status": "failed",
+        "kind": "chat",
         "priority": "medium",
-        "name": "Pedido que falhou",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -3019,7 +1473,10 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-failed",
+        "name": "Conversa que falhou",
+        "status": "failed"
       },
       {
         "id": "pe-cancel",
@@ -3144,20 +1601,17 @@
   "empty": {
     "cards": [
       {
-        "id": "ag-cron",
         "actor": "agent",
         "kind": "cron",
-        "status": "failed",
         "priority": "medium",
-        "name": "Backup da noite",
         "description": "",
         "project": {
           "id": "project-personal",
           "name": "diario",
           "personal": true,
           "glyph": "wave",
-          "hue": null,
-          "glyphChosen": false
+          "glyphChosen": false,
+          "hue": null
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -3165,7 +1619,10 @@
         "artifactTypes": [],
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
-        "updatedAt": "2026-09-01T12:00:00.000Z"
+        "updatedAt": "2026-09-01T12:00:00.000Z",
+        "id": "ag-cron",
+        "name": "Backup da noite",
+        "status": "failed"
       }
     ],
     "rowIds": [

@@ -84,10 +84,15 @@ describe("varredura de residuos de evento", () => {
     }
   });
 
+  it("varre os pacotes sem banco (roteamento, voz e Claude Code) e nao varre os agentes, onde a palavra e do log", () => {
+    for (const raiz of ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"]) expect(RAIZES, raiz).toContain(raiz);
+    expect(RAIZES).not.toContain("packages/agents");
+  });
+
   it("mantem a lista de excecoes curta e com motivo", () => {
     for (const e of [...EXCECOES, ...EXCECOES_DE_LINHA, ...ARQUIVOS_COM_OUTRO_EVENTO]) expect(e.motivo.length).toBeGreaterThan(10);
-    // Teto: 13 palavras/linhas excetuadas e 7 grupos de arquivos (Auth, Hermes, licencas, migrations, historico do pipeline antigo, testes do nome antigo).
+    // Teto: 13 palavras/linhas excetuadas e 6 grupos de arquivos (Auth, licencas, migrations, historico do pipeline antigo, testes do nome antigo).
     expect(EXCECOES.length + EXCECOES_DE_LINHA.length).toBeLessThanOrEqual(13);
-    expect(ARQUIVOS_COM_OUTRO_EVENTO.length).toBeLessThanOrEqual(7);
+    expect(ARQUIVOS_COM_OUTRO_EVENTO.length).toBeLessThanOrEqual(6);
   });
 });

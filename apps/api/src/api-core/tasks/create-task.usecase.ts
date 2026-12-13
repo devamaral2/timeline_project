@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { ArtifactRepository, EntityBatch, EntityBatchWriter, TaskRepository, SubtaskChange } from "../../domain/ports";
+import type { ArtifactRepository, EntityBatch, EntityBatchWriter, TaskRepository, SubtaskChange } from "@repo/domain";
 import type { CreateTaskArtifactInput, CreateTaskInput } from "@repo/contracts";
 import {
   ArtifactNotFoundError,
@@ -13,7 +13,7 @@ import {
   type ArtifactLink,
   type HumanTaskKind,
   type HumanTaskStatus,
-} from "../../domain/index";
+} from "@repo/domain";
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { planSubtasks } from "./services/task-hierarchy";
 import type { ResolvedTaskSchedule } from "./services/task-schedule.service";
@@ -46,6 +46,8 @@ export function parseInstant(value: string | undefined): Date | undefined {
 /** `derivedArtifacts: false` nao cria o alimento que uma tarefa de refeicao implicaria: quem cria artefatos e outro passo. */
 export interface PrepareTaskOptions {
   derivedArtifacts?: boolean;
+  /** A execucao do `agents.db` que cria a tarefa (proveniencia, `created_by_run_id`). */
+  createdByRunId?: string;
 }
 
 export function isHumanTaskKind(value: unknown): value is HumanTaskKind {
@@ -182,6 +184,7 @@ export class CreateTaskUseCase {
       artifactLinks: links,
       // Quem grava confere que o projeto e do usuario; ausente, a tarefa fica em `diario`.
       projectId: input.projectId,
+      ...(options.createdByRunId ? { createdByRunId: options.createdByRunId } : {}),
     });
 
     const subtasks = await planSubtasks(

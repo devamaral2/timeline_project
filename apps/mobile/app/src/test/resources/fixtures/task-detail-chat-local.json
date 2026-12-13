@@ -1,21 +1,15 @@
 {
-  "id": "chat-local",
   "actor": "agent",
-  "kind": "chat",
-  "status": "completed",
   "priority": "medium",
-  "name": "Ajustar o desktop",
   "description": "",
   "project": {
     "id": "project-personal",
     "name": "diario",
     "personal": true,
     "glyph": "wave",
-    "hue": null,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "hue": null
   },
-  "situation": "to_review",
-  "startedAt": "2026-09-14T14:48:00.000Z",
   "longRunning": false,
   "notifyOffsetsMinutes": [],
   "tags": [],
@@ -23,8 +17,14 @@
   "revision": 1,
   "createdAt": "2026-09-14T14:48:00.000Z",
   "updatedAt": "2026-09-14T14:49:00.000Z",
-  "local": true,
   "artifacts": [],
   "subtaskIds": [],
-  "requests": []
+  "requests": [],
+  "id": "chat-local",
+  "name": "Ajustar o desktop",
+  "kind": "chat",
+  "status": "completed",
+  "situation": "to_review",
+  "local": true,
+  "startedAt": "2026-09-14T14:48:00.000Z"
 }

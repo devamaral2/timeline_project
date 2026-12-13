@@ -9,7 +9,7 @@ import {
 } from "@repo/contracts/schemas";
 import { FREE_TEXT_ARTIFACT_TYPES, isFreeTextArtifactType } from "@repo/contracts/artifact-types";
 import type { ZodType } from "zod";
-import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES, SITUATIONS, isNotificationOffsetMinutes } from "../domain";
+import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES, SITUATIONS, isNotificationOffsetMinutes } from "@repo/domain";
 import { decodeAgendaCursor } from "../infrastructure/persistence";
 
 /** Os tipos de artefato que o usuario cria e edita. Os demais sao do servidor. */

@@ -6,8 +6,9 @@ import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 
 const back = vi.fn();
+const replace = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back }),
+  useRouter: () => ({ push: vi.fn(), replace, back }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -42,6 +43,7 @@ beforeEach(() => {
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   back.mockReset();
+  replace.mockReset();
   Object.defineProperty(window.history, "length", { configurable: true, value: 2 });
   vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
   api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [] } });
@@ -84,7 +86,7 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     expect(fact("Próxima execução")).toBe("Seg, 7 dez · 18:30");
   });
 
-  it("Salvar cria com nome, instrução e agendamento no fuso do aparelho, e volta", async () => {
+  it("Salvar cria com nome, instrução e agendamento no fuso do aparelho, e abre a tarefa agendada na área das execuções", async () => {
     vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Manaus" } as Intl.ResolvedDateTimeFormatOptions);
     await openScheduled();
     setField("Título", "Resumo da manhã");
@@ -92,7 +94,10 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
 
     save();
 
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    // O id da tarefa criada é o que a API devolveu: o detalhe dela mora em /execucoes/agendadas, não em /tarefas.
+    expect(replace.mock.calls[0]?.[0]).toMatch(/^\/user-1\/execucoes\/agendadas\/[^/]+$/);
+    expect(back).not.toHaveBeenCalled();
     expect(posts()).toHaveLength(1);
     expect(posts()[0]).toMatchObject({ pathname: "/api/requests/scheduled", idempotencyKey: expect.any(String) });
     expect(posts()[0]?.body).toEqual({
@@ -238,7 +243,7 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cron" }));
     save();
 
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(posts()[0]?.body).toMatchObject({ schedule: { mode: "cron", interval: 1, monthDay: 7 } });
   });
 
@@ -252,7 +257,7 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     chooseValue("Frequência", "daily");
     save();
 
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(posts()[0]?.body).toMatchObject({ schedule: { frequency: "daily", monthDay: 7 } });
   });
 

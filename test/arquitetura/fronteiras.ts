@@ -1,0 +1,192 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { builtinModules } from "node:module";
+import { dirname, join, resolve, sep } from "node:path";
+import ts from "typescript";
+
+/**
+ * As fronteiras do monorepo (spec #346): o dominio do produto e os agentes nao se conhecem, a API e o worker sao apps
+ * irmaos, e os contratos rodam em qualquer cliente (web, React Native, extensao), sem SQLite nem Node. Um pacote que
+ * ainda nao existe nao tem o que violar: a regra passa a valer no commit que o criar.
+ */
+
+export interface Violacao {
+  arquivo: string;
+  /** O especificador importado, ou o global do Node usado. */
+  alvo: string;
+}
+
+interface Regra {
+  area: string;
+  /** Pastas do repositorio que a area nao alcanca, por caminho relativo ou pelo nome do pacote. */
+  areas: readonly string[];
+  /** Modulos de fora do repositorio que ela nao importa. */
+  modulos?: readonly string[];
+  /** Os testes rodam so no Node, e podem usar o que o codigo do pacote nao pode. */
+  semNode?: boolean;
+  /** Subcaminhos de `areas`/`modulos` que a area pode importar (`nome` ou `nome/...`), apesar do resto do pacote. */
+  exceto?: readonly string[];
+  /** A area declara no package.json o pacote de que importa so uma parte: o manifesto nao e conferido. */
+  semManifesto?: boolean;
+}
+
+const NOMES: Record<string, string> = {
+  "packages/contracts": "@repo/contracts",
+  "packages/domain": "@repo/domain",
+  "packages/agents": "@repo/agents",
+  "packages/sqlite": "@repo/sqlite",
+  "packages/routing": "@repo/routing",
+  "packages/voice": "@repo/voice",
+  "packages/agent-files": "@repo/agent-files",
+  "packages/claude-code": "@repo/claude-code",
+  "packages/runtime": "@repo/runtime",
+  "apps/api": "@repo/api",
+  "apps/worker": "@repo/worker",
+};
+
+const PI = "@earendil-works";
+
+const REGRAS: readonly Regra[] = [
+  // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
+  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
+  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
+  { area: "apps/api", areas: ["apps/worker"] },
+  { area: "apps/worker", areas: ["apps/api"] },
+  // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
+  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
+  // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
+  // encontram no main.ts. O dominio do worker nao carrega os agentes nem o pi, e o `runtime` compartilhado nao
+  // conhece nenhum contexto (a dependencia vai dos contextos para ele).
+  { area: "apps/worker/src/domain", areas: ["apps/worker/src/agents", "packages/agents"], modulos: [PI] },
+  { area: "apps/worker/src/agents", areas: ["apps/worker/src/domain"] },
+  { area: "apps/worker/src/runtime", areas: ["apps/worker/src/agents", "apps/worker/src/domain"] },
+  // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
+  { area: "apps/api", areas: [], modulos: [PI] },
+  { area: "packages/domain", areas: [], modulos: [PI] },
+  // O roteamento (JEV) e a voz so conhecem portas injetadas pelo worker: nem o dominio, nem os agentes, nem banco algum
+  // (o rastro deles e atualizacao de execucao no agents.db, escrita por quem os chama), nem o pi, e nenhum app.
+  ...["packages/routing", "packages/voice"].map(
+    (area): Regra => ({
+      area,
+      areas: ["packages/domain", "packages/agents", "packages/sqlite", "apps/api", "apps/worker"],
+      modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+    }),
+  ),
+  // O Claude Code da assinatura (ADR 0037) e usado pela API e pelo worker, entao nao conhece nenhum dos dois nem o dominio,
+  // os agentes, o banco ou o pi: so o Agent SDK, os contratos e o runtime.
+  {
+    area: "packages/claude-code",
+    areas: ["packages/domain", "packages/agents", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  // As skills e os agentes como arquivos (ADR 0005) sao so o sistema de arquivos: nem dominio, nem agentes, nem banco, nem
+  // contratos, nem o pi, nenhum app. A API e o worker o consomem.
+  {
+    area: "packages/agent-files",
+    areas: ["packages/domain", "packages/agents", "packages/contracts", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  // A API le o `agents.db` so pelo store e serve o seletor pelo catalogo, os dois sem o pi: o resto de `@repo/agents` (runtime, testing) e do worker.
+  { area: "apps/api", areas: ["packages/agents"], exceto: ["@repo/agents/store", "@repo/agents/catalog"], semManifesto: true },
+  {
+    area: "packages/contracts",
+    // O dominio e os agentes guardam em SQLite: importar um deles traz o banco junto.
+    areas: ["packages/sqlite", "packages/domain", "packages/agents"],
+    modulos: ["better-sqlite3", "sqlite3", "sqlite", ...builtinModules],
+    semNode: true,
+  },
+];
+
+const GLOBAIS_DO_NODE = new Set([
+  "process",
+  "Buffer",
+  "NodeJS",
+  "__dirname",
+  "__filename",
+  "require",
+  "setImmediate",
+  "clearImmediate",
+]);
+
+const CODIGO = /\.[cm]?[jt]sx?$/;
+const TESTE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const FORA = new Set(["node_modules", "dist", ".turbo", "coverage"]);
+const DEPENDENCIAS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const;
+
+/** Os arquivos de codigo de uma area, relativos a raiz. */
+export function codigoDe(raiz: string, area: string): string[] {
+  const pasta = join(raiz, area);
+  if (!existsSync(pasta)) return [];
+  return readdirSync(pasta, { withFileTypes: true })
+    .flatMap((entrada) => {
+      const caminho = `${area}/${entrada.name}`;
+      if (entrada.isDirectory()) return FORA.has(entrada.name) ? [] : codigoDe(raiz, caminho);
+      return CODIGO.test(entrada.name) ? [caminho] : [];
+    })
+    .sort();
+}
+
+interface PackageJson extends Partial<Record<(typeof DEPENDENCIAS)[number], Record<string, string>>> {
+  name?: string;
+}
+
+function packageJsonDe(raiz: string, area: string): PackageJson | undefined {
+  const caminho = join(raiz, area, "package.json");
+  return existsSync(caminho) ? (JSON.parse(readFileSync(caminho, "utf8")) as PackageJson) : undefined;
+}
+
+const dentroDe = (caminho: string, pasta: string) => caminho === pasta || caminho.startsWith(pasta + sep);
+
+const ehSubcaminho = (especificador: string, nome: string) => especificador === nome || especificador.startsWith(`${nome}/`);
+
+function proibe(raiz: string, regra: Regra, arquivo: string, especificador: string): boolean {
+  if (regra.exceto?.some((permitido) => ehSubcaminho(especificador, permitido))) return false;
+  if (especificador.startsWith(".")) {
+    const destino = resolve(raiz, dirname(arquivo), especificador);
+    return regra.areas.some((area) => dentroDe(destino, join(raiz, area)));
+  }
+  if (regra.semNode && especificador.startsWith("node:")) return true;
+  const pacotes = regra.areas.flatMap((area) => [NOMES[area], packageJsonDe(raiz, area)?.name]);
+  return [...pacotes, ...(regra.modulos ?? [])].some(
+    (nome) => nome !== undefined && ehSubcaminho(especificador, nome),
+  );
+}
+
+/** `import`, `export from`, `import()` e `require()`, lidos pelo proprio TypeScript: comentario nao conta. */
+function importados(codigo: string): string[] {
+  return ts.preProcessFile(codigo, true, true).importedFiles.map((importado) => importado.fileName);
+}
+
+/** Referencias a globais do Node; um campo ou uma declaracao com o mesmo nome nao e referencia. */
+function globaisDoNode(arquivo: string, codigo: string): string[] {
+  const usados = new Set<string>();
+  const visitar = (no: ts.Node) => {
+    if (ts.isIdentifier(no) && GLOBAIS_DO_NODE.has(no.text)) {
+      const pai = no.parent as ts.Node & { name?: ts.Node; right?: ts.Node };
+      if (pai.name !== no && !(ts.isQualifiedName(pai) && pai.right === no)) usados.add(no.text);
+    }
+    ts.forEachChild(no, visitar);
+  };
+  visitar(ts.createSourceFile(arquivo, codigo, ts.ScriptTarget.Latest, true));
+  return [...usados];
+}
+
+export function violacoes(raiz: string): Violacao[] {
+  return REGRAS.flatMap((regra) => {
+    const declaradas = packageJsonDe(raiz, regra.area);
+    const manifesto = (regra.semManifesto ? [] : DEPENDENCIAS).flatMap((secao) => Object.keys(declaradas?.[secao] ?? {}))
+      // Os builtins do Node tem nomes que tambem sao de pacotes do npm (`events`, `buffer`): so o import conta.
+      .filter((nome) => !builtinModules.includes(nome) && proibe(raiz, regra, "package.json", nome))
+      .map((alvo) => ({ arquivo: `${regra.area}/package.json`, alvo }));
+
+    const noCodigo = codigoDe(raiz, regra.area)
+      .filter((arquivo) => !(regra.semNode && TESTE.test(arquivo)))
+      .flatMap((arquivo) => {
+        const codigo = readFileSync(join(raiz, arquivo), "utf8");
+        const alvos = importados(codigo).filter((especificador) => proibe(raiz, regra, arquivo, especificador));
+        if (regra.semNode) alvos.push(...globaisDoNode(arquivo, codigo));
+        return alvos.map((alvo) => ({ arquivo, alvo }));
+      });
+
+    return [...manifesto, ...noCodigo];
+  });
+}

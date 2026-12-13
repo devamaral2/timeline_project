@@ -2,10 +2,9 @@ import { expect, test, vi } from "vitest";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
 /** Um grafo falso que registra a ordem em que cada etapa do lifecycle e chamada. */
-function setup(options: { shutdown?: () => Promise<void> } = {}) {
+function setup() {
   const calls: string[] = [];
   const resources = {
-    registerHandlers: vi.fn(() => calls.push("handlers")),
     agentFiles: {
       start: vi.fn(async () => void calls.push("agent-files:start")),
       stop: vi.fn(() => void calls.push("agent-files:stop")),
@@ -14,64 +13,35 @@ function setup(options: { shutdown?: () => Promise<void> } = {}) {
       ready: vi.fn(async () => void calls.push("fastify:ready")),
       close: vi.fn(async () => void calls.push("fastify:close")),
     },
-    jobs: {
-      start: vi.fn(() => void calls.push("jobs:start")),
-      shutdown: vi.fn(async () => {
-        calls.push("jobs:shutdown");
-        await options.shutdown?.();
-      }),
-    },
-    sweepers: [{
-      start: vi.fn(() => void calls.push("deploy-sweeper:start")),
-      stop: vi.fn(async () => void calls.push("deploy-sweeper:stop")),
-    }],
     database: { close: vi.fn(async () => void calls.push("database:close")) },
   };
   return { calls, resources, lifecycle: createRuntimeLifecycle(resources) };
 }
 
-test("o startup registra os handlers, inicia os arquivos, prepara o servidor e so entao comeca o polling", async () => {
+test("o startup inicia os arquivos e prepara o servidor", async () => {
   const { calls, lifecycle } = setup();
 
   await lifecycle.start();
 
-  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start", "deploy-sweeper:start"]);
+  expect(calls).toEqual(["agent-files:start", "fastify:ready"]);
 });
 
-test("o shutdown para o trabalho, espera os jobs ativos e fecha tudo na ordem inversa", async () => {
-  let release!: () => void;
-  const activeJob = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const { calls, lifecycle } = setup({ shutdown: () => activeJob });
+test("o shutdown fecha tudo na ordem inversa: os arquivos, o servidor e so entao o banco", async () => {
+  const { calls, lifecycle } = setup();
 
   await lifecycle.start();
-  const closing = lifecycle.close();
+  await lifecycle.close();
 
-  // O banco so fecha depois de o trabalho ativo terminar.
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start", "deploy-sweeper:start", "deploy-sweeper:stop", "jobs:shutdown"]);
-
-  release();
-  await closing;
-
-  expect(calls.slice(5)).toEqual([
-    "deploy-sweeper:stop",
-    "jobs:shutdown",
-    "agent-files:stop",
-    "fastify:close",
-    "database:close",
-  ]);
+  expect(calls.slice(2)).toEqual(["agent-files:stop", "fastify:close", "database:close"]);
 });
 
-test("fechar duas vezes nao repete o shutdown nem fecha o banco de novo", async () => {
+test("fechar duas vezes nao fecha o banco de novo", async () => {
   const { resources, lifecycle } = setup();
   await lifecycle.start();
 
   await Promise.all([lifecycle.close(), lifecycle.close()]);
   await lifecycle.close();
 
-  expect(resources.jobs.shutdown).toHaveBeenCalledTimes(1);
   expect(resources.database.close).toHaveBeenCalledTimes(1);
   expect(resources.fastify.close).toHaveBeenCalledTimes(1);
 });

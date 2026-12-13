@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ArtifactValidationError } from "../../../domain";
+import { ArtifactValidationError } from "@repo/domain";
 import { InMemoryWorkoutCatalog } from "../../tasks/testing/in-memory-workout.catalog";
 import { ArtifactBuilder } from "./artifact-builder.service";
 

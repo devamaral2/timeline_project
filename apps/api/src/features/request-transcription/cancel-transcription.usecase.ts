@@ -1,6 +1,5 @@
-import type { TranscriptionRequests } from "../../api-core/transcription/transcription-requests";
+import type { TranscriptionRuns } from "../../api-core/transcription/transcription-runs";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { JobsService } from "../../infrastructure/jobs/jobs.service";
 import type { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { composeRequestArticle } from "../../api-core/transcription/video-article";
 
@@ -8,36 +7,30 @@ import { composeRequestArticle } from "../../api-core/transcription/video-articl
 export const TRANSCRIPTION_CANCELLED_TEXT = "Transcrição cancelada";
 
 /**
- * A pessoa cancela o pedido de transcrição (spec #39), esperando o serviço local ou a formatação. Numa gravação só:
- * o pedido vai a `cancelled` (ou `interrupted`, se a formatação já rodava), o job do serviço local e o de formatação são cancelados, o documento passa a dizer
- * "Transcrição cancelada" e a Leitura diária do dia do pedido volta para a fazer. O que o serviço local entregar
- * depois, com o lease que tinha, não vale mais.
+ * A pessoa cancela o pedido de transcrição (spec #39), esperando o serviço local ou a formatação: o documento passa a dizer
+ * "Transcrição cancelada" e a Leitura diária do dia do pedido volta para a fazer; depois a execução `transcription` sai da
+ * fila (o que o serviço local entregar depois, com o lease que tinha, não vale mais) e, se o resultado já tinha sido
+ * entregue, a execução de formatação é cancelada também. Uma queda entre o documento e o cancelamento deixa o pedido ativo:
+ * cancelar de novo conclui.
  */
 export class CancelTranscriptionUseCase {
   constructor(
     private readonly gate: Pick<DailyReadingGate, "place">,
-    private readonly requests: TranscriptionRequests,
-    private readonly jobs: Pick<JobsService, "cancelOfTasks">,
-    private readonly clock: () => Date = () => new Date(),
+    private readonly runs: TranscriptionRuns,
   ) {}
 
   /** `false` quando não há o que cancelar: o pedido já terminou ou não é desta pessoa. */
   async execute(requestId: string, actor: AuthenticatedUser): Promise<boolean> {
-    const data = await this.requests.open(actor.userId, requestId);
+    const data = await this.runs.openOf(actor.userId, requestId);
     if (!data) return false;
-    const article = composeRequestArticle(data, TRANSCRIPTION_CANCELLED_TEXT);
 
     await this.gate.place({
       actor,
-      article,
+      article: composeRequestArticle(data, TRANSCRIPTION_CANCELLED_TEXT),
       day: data.day,
-      artifactId: data.artifactId,
-      companion: (where) => ({
-        afterWrite: (tx) => this.requests.cancel(tx, { requestId, userId: actor.userId, at: this.clock(), where }),
-      }),
+      ...(data.artifactId ? { artifactId: data.artifactId } : {}),
+      createdByRunId: requestId,
     });
-    // O job de formatação que o worker já está rodando para.
-    await this.jobs.cancelOfTasks([requestId], actor.userId);
-    return true;
+    return this.runs.cancel(actor.userId, requestId);
   }
 }

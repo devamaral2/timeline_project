@@ -1,4 +1,4 @@
-import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, OFF_TASK_LIST_KINDS, type Task, type Recurrence } from "../../../domain/index";
+import { MAX_TASK_BLOCK_DAYS, type Task, type Recurrence } from "@repo/domain";
 import type {
   AgendaPage,
   AgendaQueryParams,
@@ -6,9 +6,9 @@ import type {
   TaskCardQuery,
   RecurrenceRepository,
   TrackedQueryParams,
-} from "../../../domain/ports";
+} from "@repo/domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
-import { decodeAgendaCursor, encodeAgendaCursor } from "../../../infrastructure/persistence/tasks/queries/agenda-cursor";
+import { decodeAgendaCursor, encodeAgendaCursor } from "@repo/domain/persistence";
 import type { InMemoryTaskDatabase } from "./in-memory-task-database";
 
 /** Os status de pessoa em que a tarefa ainda esta em aberto. */
@@ -19,8 +19,6 @@ function compareIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-const isOffAgenda = (kind: string) => (OFF_AGENDA_KINDS as readonly string[]).includes(kind);
-const isOffTaskList = (kind: string) => (OFF_TASK_LIST_KINDS as readonly string[]).includes(kind);
 
 /** O instante pelo qual a lista de tarefas ordena e filtra: o inicio ou, sem ele, o fim planejado. */
 function trackedInstantOf(task: Task): Date | undefined {
@@ -43,14 +41,13 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
     const matching = this.database.tasks
       .filter((task) => {
         const startedAt = task.startedAt;
-        if (task.userId !== params.userId || !startedAt || task.longRunning || isOffAgenda(task.kind)) return false;
+        if (task.userId !== params.userId || !startedAt || task.longRunning) return false;
         if (params.to && startedAt > params.to) return false;
         if (params.from) {
           // Um bloco dura no maximo 31 dias: quem ainda toca a janela comecou no maximo isso antes dela.
           if (startedAt.getTime() < params.from.getTime() - MAX_TASK_BLOCK_MS) return false;
           if ((task.estimatedFinishAt ?? task.finishedAt ?? startedAt) < params.from) return false;
         }
-        if (params.actor && task.actor !== params.actor) return false;
         if (params.kind && task.kind !== params.kind) return false;
         if (params.tag && !task.tags.includes(params.tag)) return false;
         if (cursor) {
@@ -78,12 +75,11 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
   async tracked(params: TrackedQueryParams): Promise<TaskCard[]> {
     const matching = this.database.tasks
       .filter((task) => {
-        if (task.userId !== params.userId || task.status === undefined || isOffTaskList(task.kind)) return false;
+        if (task.userId !== params.userId || task.status === undefined) return false;
         // Uma serie aparece uma vez so: pela proxima ocorrencia em aberto. A que alguem editou aparece por si.
         if (task.occurrence && !task.occurrence.detached && this.nextOpenOccurrenceId(task.occurrence.recurrenceId) !== task.id) {
           return false;
         }
-        if (params.actor && task.actor !== params.actor) return false;
         if (params.status?.length && !params.status.includes(task.status)) return false;
         if (params.priority?.length && !params.priority.includes(task.priority)) return false;
         if (params.tag && !task.tags.includes(params.tag)) return false;
@@ -107,7 +103,7 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
   async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
     // Em memoria toda tarefa fica no `diario` do dono.
     const matching = this.database.tasks
-      .filter((task) => task.userId === userId && personalProjectOf(userId).id === projectId && !isOffTaskList(task.kind))
+      .filter((task) => task.userId === userId && personalProjectOf(userId).id === projectId)
       .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime() || compareIds(right.id, left.id));
     return { items: await this.cardsOf(matching.slice(0, limit).map((task) => task.id)), total: matching.length };
   }

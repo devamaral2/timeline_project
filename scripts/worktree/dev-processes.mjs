@@ -3,6 +3,7 @@
 // do Claude, shells e editores abertos na pasta ficam de pe.
 //
 // Uso: node scripts/worktree/dev-processes.mjs stop <caminho-da-worktree>
+//      node scripts/worktree/dev-processes.mjs worker <caminho-da-worktree>   (sai com 0 se o worker esta rodando)
 
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
@@ -83,6 +84,21 @@ export function listProcesses() {
   return processes;
 }
 
+// O worker (apps/worker) nao escuta porta: a unica forma de saber que esta de pe e o processo. O filho do `tsx watch`
+// e o `node ... src/main.ts` (ou `dist/main.js`) com cwd em apps/worker; o `tsx watch` pai sobrevive a um crash do
+// filho, entao so o filho conta.
+export function findWorkerProcess(processes, dir, nested = []) {
+  const folder = `${dir}/apps/worker`;
+  return processes.find(
+    (entry) =>
+      entry.cwd === folder &&
+      belongsTo(entry.cwd, dir, nested) &&
+      /^(\S*\/)?node /.test(entry.command) &&
+      /(^|\s|\/)(src\/main\.ts|dist\/main\.js)(\s|$)/.test(entry.command) &&
+      !/ watch /.test(entry.command),
+  );
+}
+
 export function selfAndAncestors(processes) {
   const parents = new Map(processes.map((entry) => [entry.pid, entry.ppid]));
   const spared = new Set();
@@ -144,9 +160,10 @@ export async function stopAppProcesses(dir, nested = []) {
 }
 
 async function main([action, target]) {
-  if (action !== "stop" || !target) throw new Error("Uso: dev-processes.mjs stop <caminho-da-worktree>");
+  if (!["stop", "worker"].includes(action) || !target) throw new Error("Uso: dev-processes.mjs stop|worker <caminho-da-worktree>");
   const dir = realpathSync(target);
   const nested = worktreePaths(dir).filter((path) => path !== dir && isInside(path, dir));
+  if (action === "worker") process.exit(findWorkerProcess(listProcesses(), dir, nested) ? 0 : 1);
   const count = await stopAppProcesses(dir, nested);
   console.log(count ? `Aplicacao encerrada (${count} processos).` : "Nenhum servidor desta worktree esta rodando.");
 }

@@ -21,7 +21,6 @@ TaskItem block(const QString &id, const QString &name, const QString &start, con
                const QString &kind = "common", const QString &project = "timeline_project") {
     TaskItem item;
     item.id = id;
-    item.actor = kind == "chat" ? "agent" : "human";
     item.kind = kind;
     item.status = kind == "chat" ? "completed" : "todo";
     item.name = name;

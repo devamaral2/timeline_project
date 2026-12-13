@@ -1,6 +1,6 @@
 import { existsSync, linkSync, renameSync, rmSync } from "node:fs";
 import { SqliteDatabase } from "./database";
-import { migrateDatabase, type Migration } from "./migrate";
+import { MigrationError, migrateDatabase, pendingMigrations, type Migration } from "./migrate";
 
 export interface OpenMigratedOptions {
   migrations: readonly Migration[];
@@ -62,6 +62,31 @@ export function openMigratedDatabase(path: string, options: OpenMigratedOptions)
       },
     });
     if (applied.length > 0) options.log?.(`Migrations aplicadas: ${applied.join(", ")}`);
+    return database;
+  } catch (error) {
+    database.close();
+    throw error;
+  }
+}
+
+export interface OpenUpToDateOptions {
+  migrations: readonly Migration[];
+}
+
+/**
+ * Abre um banco que outro passo ja migrou (o entrypoint, antes de subir os processos) e nao aplica nada: recusa o
+ * arquivo que nao existe, o que tem migration pendente, o de um build mais novo e o de migration editada.
+ */
+export function openUpToDateDatabase(path: string, options: OpenUpToDateOptions): SqliteDatabase {
+  // `SqliteDatabase.open` criaria o arquivo.
+  if (!existsSync(path)) throw new MigrationError(`The database ${path} does not exist; run the migrations first.`);
+  const database = SqliteDatabase.open(path);
+  try {
+    const pending = pendingMigrations(database.handle, options.migrations);
+    if (pending.length > 0) {
+      const names = pending.map((migration) => migration.name).join(", ");
+      throw new MigrationError(`The database ${path} has pending migrations (${names}); run them first.`);
+    }
     return database;
   } catch (error) {
     database.close();

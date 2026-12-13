@@ -1,8 +1,9 @@
 import type { TranscriptionResult } from "@repo/contracts";
-import { describe, expect, test, vi } from "vitest";
-import { InMemoryTranscriptionRequests } from "../../api-core/transcription/testing/in-memory-transcription-requests";
+import { afterEach, describe, expect, test } from "vitest";
+import { AgentsStoreTranscriptionRuns } from "../../api-core/transcription/agents-store-transcription-runs";
+import { openTempAgentsStore } from "@repo/agents/store/testing";
+import { TRANSCRIPTION_FORMAT_RUN_KIND } from "../../api-core/transcription/transcription-runs";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
-import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
@@ -20,21 +21,26 @@ const RESULT: TranscriptionResult = {
   comments: [],
 };
 
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
 function setup() {
   const clock = () => new Date("2026-08-17T15:00:00.000Z");
   const kit = createTasksKit({ clock });
-  const requests = new InMemoryTranscriptionRequests(kit.database, clock);
+  const temp = openTempAgentsStore({ now: clock });
+  cleanups.push(temp.cleanup);
+  const runs = new AgentsStoreTranscriptionRuns(temp.store);
   const gate = new DailyReadingGate(
     new InMemoryTaskCardQuery(kit.database), kit.artifactRepository, kit.artifactBuilder, kit.createTask, kit.batchWriter, undefined, clock,
   );
-  const cancelOfTasks = vi.fn(async () => {});
   return {
     ...kit,
-    requests,
-    cancelOfTasks,
-    request: new RequestTranscriptionUseCase(gate, requests, new InMemoryTaskRelations()),
-    worker: new TranscriptionWorkerUseCase(gate, kit.batchWriter, requests, clock),
-    cancel: new CancelTranscriptionUseCase(gate, requests, { cancelOfTasks }, clock),
+    store: temp.store,
+    request: new RequestTranscriptionUseCase(gate, runs),
+    worker: new TranscriptionWorkerUseCase(gate, runs),
+    cancel: new CancelTranscriptionUseCase(gate, runs),
   };
 }
 
@@ -49,23 +55,23 @@ async function finishReading(kit: ReturnType<typeof setup>, readingId: string) {
 }
 
 describe("cancelar o pedido de transcrição", () => {
-  test("esperando o serviço local: o pedido é cancelado, o job some, o documento diz que foi cancelado e a leitura volta para a fazer", async () => {
+  test("esperando o serviço local: a execução é cancelada, o job some, o documento diz que foi cancelado e a leitura volta para a fazer", async () => {
     const kit = setup();
     const created = await kit.request.execute({ url: VIDEO }, actor);
     await finishReading(kit, created.taskId);
 
     await expect(kit.cancel.execute(created.requestId, actor)).resolves.toBe(true);
 
-    const request = await kit.taskRepository.findById(created.requestId);
-    expect(request).toMatchObject({ status: "cancelled", data: { errorCode: "cancelled" } });
-    expect(request?.finishedAt).toBeInstanceOf(Date);
+    const run = await kit.store.runs.get(created.requestId);
+    expect(run).toMatchObject({ status: "cancelled" });
+    expect(run?.finishedAt).toBeInstanceOf(Date);
+    expect(await kit.store.jobs.forRun(created.requestId)).toMatchObject({ status: "cancelled" });
     expect(await bodyOf(kit, created.artifactId)).toBe(`Fonte: [YouTube](${VIDEO})\n\n${TRANSCRIPTION_CANCELLED_TEXT}\n`);
     expect(TRANSCRIPTION_CANCELLED_TEXT).toBe("Transcrição cancelada");
     const reading = await kit.taskRepository.findById(created.taskId);
     expect(reading).toMatchObject({ status: "todo" });
     expect(reading?.finishedAt).toBeUndefined();
-    expect(kit.requests.openJobs()).toEqual([]);
-    expect(kit.cancelOfTasks).toHaveBeenCalledWith([created.requestId], actor.userId);
+    await expect(kit.worker.reserve(actor)).resolves.toBeUndefined();
   });
 
   test("o serviço local já reservou o pedido: a entrega dele não vale mais", async () => {
@@ -82,10 +88,10 @@ describe("cancelar o pedido de transcrição", () => {
     await expect(
       kit.worker.renew({ requestId: created.requestId, leaseToken: reservation.leaseToken, stage: "download", percent: 5 }, actor),
     ).rejects.toThrow(/lease/i);
-    expect(await kit.taskRepository.findById(created.requestId)).toMatchObject({ status: "cancelled" });
+    expect(await kit.store.runs.get(created.requestId)).toMatchObject({ status: "cancelled" });
   });
 
-  test("já entregue e esperando a formatação (running): fica interrupted, como todo pedido que já trabalhava", async () => {
+  test("já entregue e esperando a formatação: o documento diz cancelado e a execução de formatação é cancelada", async () => {
     const kit = setup();
     const created = await kit.request.execute({ url: VIDEO }, actor);
     const reservation = await kit.worker.reserve(actor);
@@ -94,9 +100,11 @@ describe("cancelar o pedido de transcrição", () => {
 
     await expect(kit.cancel.execute(created.requestId, actor)).resolves.toBe(true);
 
-    expect(await kit.taskRepository.findById(created.requestId)).toMatchObject({ status: "interrupted", data: { errorCode: "cancelled" } });
+    const format = await kit.store.runs.findByExternalKey(actor.userId, TRANSCRIPTION_FORMAT_RUN_KIND, created.requestId);
+    expect(format).toMatchObject({ status: "cancelled" });
+    // A execução `transcription` já tinha terminado; ela continua como entregue.
+    expect(await kit.store.runs.get(created.requestId)).toMatchObject({ status: "succeeded" });
     expect(await bodyOf(kit, created.artifactId)).toContain(TRANSCRIPTION_CANCELLED_TEXT);
-    expect(await kit.requests.awaitingFormat(actor.userId, created.requestId)).toBeUndefined();
   });
 
   test("pedido que já terminou ou é de outra pessoa não muda nada", async () => {
@@ -106,7 +114,7 @@ describe("cancelar o pedido de transcrição", () => {
 
     await expect(kit.cancel.execute(created.requestId, { userId: "auth-user-2" })).resolves.toBe(false);
     expect(kit.batchWriter.commits).toHaveLength(commits);
-    expect(await kit.taskRepository.findById(created.requestId)).toMatchObject({ status: "awaiting_transcription" });
+    expect(await kit.store.runs.get(created.requestId)).toMatchObject({ status: "queued" });
 
     await kit.cancel.execute(created.requestId, actor);
     const afterCancel = kit.batchWriter.commits.length;
@@ -123,5 +131,6 @@ describe("cancelar o pedido de transcrição", () => {
 
     expect(again).toMatchObject({ created: true, artifactId: created.artifactId });
     expect(again.requestId).not.toBe(created.requestId);
+    expect((await kit.store.runs.get(again.requestId))?.externalKey).toBe("2026-08-17:dQw4w9WgXcQ:2");
   });
 });

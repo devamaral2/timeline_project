@@ -6,13 +6,12 @@ import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getTask } from "@/lib/api/tasks";
-import { ScheduledTaskEditView } from "./ScheduledTaskEditView";
 import { TaskEditView } from "./TaskEditView";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
 
 /**
- * O modo de edição da tarefa de pessoa e da tarefa agendada, na rota
+ * O modo de edição da tarefa de pessoa, na rota
  * `/tarefas/:id/editar`. Carrega a tarefa e monta o formulário; Salvar e
  * Descartar voltam para a leitura, na própria rota de detalhe.
  */
@@ -70,9 +69,6 @@ export function TaskEditRoute({ userId, taskId }: { userId: string; taskId: stri
   if (state === "missing") return frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
   if (state === "error") return frame(<DetailMessage alert>Não foi possível carregar a tarefa. Tente novamente.</DetailMessage>);
   if (state === "loading" || !task) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
-  // A tarefa agendada é a única de agente que a pessoa edita (ADR 0036).
-  if (task.kind === "cron" && task.schedule) return <ScheduledTaskEditView task={task} schedule={task.schedule} onLeave={leave} />;
-  if (task.actor === "agent") return frame(<DetailMessage>Esta tarefa é do agente e não se edita aqui.</DetailMessage>);
 
   return <TaskEditView task={task} userId={userId} onReload={reload} onLeave={leave} />;
 }

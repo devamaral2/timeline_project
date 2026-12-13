@@ -57,7 +57,7 @@ atrapalha dar o nome a quem de fato agrupa tarefas.
    antes de torná-las obrigatórias. Para os demais, ele nasce na primeira necessidade, sob a trava por usuário que já
    existe (`lockUser`), e uma vez só mesmo com duas gravações ao mesmo tempo.
 4. **A resolução do projeto mora num módulo só** (`resolveProjectId`, em
-   `apps/api/src/infrastructure/persistence/projects/resolve-project.ts`), e as duas funções que inserem tarefa
+   `packages/domain/src/persistence/projects/resolve-project.ts`), e as duas funções que inserem tarefa
    (`insertTaskAggregate` e `insertAgentTask`) e a que insere série (`insertRecurrenceAggregate`) passam por ele: criação
    pela pessoa, nascimento de pedido, passos, cálculo de alimento, tarefa criada por voz, ocorrência de série e lote do
    agente de escrita. A primeira regra que se aplica vale, nesta ordem: o `projectId` da entrada (que precisa ser do

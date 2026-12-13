@@ -2,7 +2,7 @@ import type { ArtifactDto } from "@repo/contracts";
 import { parseLimit } from "../../api-core/http-input-validation";
 import { normalizeSearch, parseEnum } from "../../api-core/list-filters";
 import { BadRequestError } from "../../common/http-errors";
-import { ARTIFACT_TYPES, type ArtifactType } from "../../domain";
+import { ARTIFACT_TYPES, type ArtifactType } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { ListArtifactsUseCase } from "./list-artifacts.usecase";
 

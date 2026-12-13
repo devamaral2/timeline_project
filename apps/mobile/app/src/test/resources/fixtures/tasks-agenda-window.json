@@ -15,11 +15,7 @@
   "idsByDay": {
     "2026-09-14": [
       "task-9",
-      "task-19",
       "task-1",
-      "task-5",
-      "task-3",
-      "task-4",
       "task-2",
       "task-17",
       "task-6"
@@ -41,22 +37,16 @@
   "pageOneIds": [
     "task-1",
     "task-2",
-    "task-3",
-    "task-4",
-    "task-5",
-    "task-6"
-  ],
-  "pageTwoIds": [
-    "task-3",
-    "task-8",
+    "task-6",
     "task-9",
     "task-10",
-    "task-13",
+    "task-13"
+  ],
+  "pageTwoIds": [
+    "task-6",
     "task-14",
-    "task-15",
     "task-17",
     "task-18",
-    "task-19",
     "task-20"
   ]
 }

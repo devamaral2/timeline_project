@@ -14,6 +14,8 @@
       "@repo/contracts/artifact-types": ["../../packages/contracts/src/artifact-types.ts"],
       "@repo/theme": ["../../packages/theme/src/index.ts"],
       "@repo/sqlite": ["../../packages/sqlite/src/index.ts"],
+      "@repo/domain": ["../../packages/domain/src/index.ts"],
+      "@repo/domain/persistence": ["../../packages/domain/src/persistence/index.ts"],
       "@repo/timeline": ["../../packages/timeline/src/index.ts"],
       "@/*": ["../../apps/web/src/*"]
     }

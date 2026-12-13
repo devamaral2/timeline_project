@@ -1,0 +1,102 @@
+[
+  {
+    "id": "conv-review",
+    "kind": "chat",
+    "route": "steps",
+    "status": "completed",
+    "title": "Conversa só no agents.db",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "situation": "to_review",
+    "createdAt": "2026-09-14T14:20:00.000Z",
+    "updatedAt": "2026-09-14T14:10:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "conv-local",
+    "kind": "chat",
+    "route": "local",
+    "status": "completed",
+    "title": "No Claude Code",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "situation": "reviewed",
+    "createdAt": "2026-09-14T14:15:00.000Z",
+    "updatedAt": "2026-09-14T14:10:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "conv-both",
+    "kind": "chat",
+    "route": "steps",
+    "status": "completed",
+    "title": "Conversa nas duas fontes",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "situation": "bookmarked",
+    "createdAt": "2026-09-14T14:12:00.000Z",
+    "updatedAt": "2026-09-14T14:10:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "conv-running",
+    "kind": "chat",
+    "route": "steps",
+    "status": "completed",
+    "title": "Conversa rodando",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "situation": "to_review",
+    "createdAt": "2026-09-14T14:30:00.000Z",
+    "updatedAt": "2026-09-14T14:10:00.000Z",
+    "steps": [],
+    "entities": []
+  },
+  {
+    "id": "req-plain",
+    "kind": "request",
+    "route": "steps",
+    "status": "completed",
+    "title": "Buscar passagens",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "situation": "to_review",
+    "createdAt": "2026-09-14T14:05:00.000Z",
+    "updatedAt": "2026-09-14T14:10:00.000Z",
+    "steps": [],
+    "entities": []
+  }
+]

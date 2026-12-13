@@ -4,7 +4,7 @@
  * regras puras do web (`apps/web/src/lib/deploy/deploy-run-model.ts`) para execuções que cobrem os sete estados de
  * etapa. A porta Kotlin (`domain/deploy/DeployRunModel.kt`) é conferida contra elas.
  */
-import { deployRunSnapshotSchema, taskSchema } from "../../../packages/contracts/src/schemas";
+import { deployRunSnapshotSchema } from "../../../packages/contracts/src/schemas";
 import { formatTime } from "../../../packages/timeline/src/format-date";
 import {
   deployDurationLabel,
@@ -24,7 +24,6 @@ import {
   openSessionId,
   selectedStepId,
 } from "../../../apps/web/src/lib/deploy/deploy-run-model";
-import { PERSONAL_PROJECT } from "./project";
 
 const STEP_STATES = ["pending", "running", "passed", "failed", "stopped", "warning", "skipped"] as const;
 const SESSION_STATES = ["failed", "running", "stopped", "passed", "pending"] as const;
@@ -137,32 +136,6 @@ const interrupted = snapshot({
 
 const RUNS = { running, publishing, failed, completed, interrupted };
 
-/** A tarefa de deploy: agente, sem situação, no projeto padrão, com o nome montado pela API. */
-function deployTask(overrides: Record<string, unknown> = {}) {
-  return taskSchema.parse({
-    id: "deploy-1",
-    actor: "agent",
-    kind: "deploy",
-    status: "running",
-    priority: "medium",
-    name: "Deploy braid 04/12/2026 10:00:05",
-    description: "",
-    project: PERSONAL_PROJECT,
-    longRunning: false,
-    notifyOffsetsMinutes: [],
-    tags: [],
-    artifactTypes: [],
-    revision: 1,
-    startedAt: at("13:00:05"),
-    createdAt: at("13:00:05"),
-    updatedAt: at("13:01:20"),
-    artifacts: [],
-    subtaskIds: [],
-    requests: [],
-    ...overrides,
-  });
-}
-
 type Snapshot = ReturnType<typeof snapshot>;
 type Session = Snapshot["sessions"][number];
 
@@ -203,8 +176,6 @@ export function deployFixtures() {
     "deploy-run-failed": failed,
     "deploy-run-completed": completed,
     "deploy-run-interrupted": interrupted,
-    "task-detail-deploy": deployTask(),
-    "task-detail-deploy-failed": deployTask({ status: "failed", updatedAt: at("13:09:00"), revision: 2 }),
     "deploy-model": {
       deployStepStateLabel: STEP_STATES.map((state) => ({ args: [state], result: deployStepStateLabel(state) })),
       deploySessionStateLabel: SESSION_STATES.map((state) => ({ args: [state], result: deploySessionStateLabel(state) })),

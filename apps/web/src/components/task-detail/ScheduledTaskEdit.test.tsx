@@ -1,10 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Schedule, TaskDto } from "@repo/contracts";
+import type { Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { getField, pickDate, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
-import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams() }));
@@ -15,7 +14,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
   authedFetch: net.authedFetch,
 }));
 
-const { TaskEditRoute } = await import("./TaskEditRoute");
+const { ScheduledTaskEditScreen } = await import("@/components/agent-runs/scheduled/ScheduledTaskScreens");
 
 /** Uma vez, em 1 de dezembro, às 07:00 de São Paulo: já passou. */
 const LAST_WEEK: Schedule = {
@@ -23,10 +22,8 @@ const LAST_WEEK: Schedule = {
   weekdays: 0b0111110, monthDay: 1, expression: "0 7 * * 1-5", timeZone: "America/Sao_Paulo",
 };
 
-const finished: TaskDto = taskFixture({
+const finished: ScheduledTaskDto = scheduledFixture({
   id: "agendada-1",
-  actor: "agent",
-  kind: "cron",
   status: "completed",
   name: "Resumo da manhã",
   description: "Resuma o que está marcado para hoje.",
@@ -39,10 +36,10 @@ let api: FakeApi;
 
 const puts = () => api.calls.filter((call) => call.method === "PUT");
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-const stored = () => api.store.table<TaskDto>("tasks").get("agendada-1");
+const stored = () => api.store.table<ScheduledTaskDto>("scheduled").get("agendada-1");
 
 async function open() {
-  render(<TaskEditRoute userId="user-1" taskId="agendada-1" />);
+  render(<ScheduledTaskEditScreen userId="user-1" scheduleId="agendada-1" />);
   await screen.findByRole("heading", { level: 1, name: "Editar tarefa" });
 }
 
@@ -52,7 +49,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   router.replace.mockReset();
   vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
-  api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [finished] } });
+  api = createFakeApi({ areas: [scheduledTasksArea], seed: { scheduled: [finished] } });
   net.authedFetch.mockImplementation(api.authedFetch);
 });
 
@@ -72,7 +69,7 @@ describe("a edição da tarefa agendada", () => {
     setField("Instrução", "Resuma o que ficou para amanhã.");
     save();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/tarefas/agendada-1"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1"));
     expect(puts()).toEqual([expect.objectContaining({
       pathname: PATH,
       body: {

@@ -1,4 +1,4 @@
-import type { IdempotencyClaim, IdempotencyKeyRef, IdempotencyStore } from "../../../domain/ports";
+import type { IdempotencyClaim, IdempotencyKeyRef, IdempotencyStore } from "@repo/domain";
 
 interface Entry {
   requestHash: string;

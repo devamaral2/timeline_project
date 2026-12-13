@@ -9,26 +9,26 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-/** Um passo do Hermes na conversa: uma ferramenta que ele usou ou um pensamento, tirado do rastro do pedido. */
-data class HermesStep(
+/** Um passo do agente na conversa: uma ferramenta que ele usou ou um pensamento, tirado do rastro do pedido. */
+data class AgentChatStep(
     val id: String,
     val kind: TraceKind,
     val label: String,
-    /** O que o Hermes mostrou (comando, busca) ou o texto do pensamento. */
+    /** O que o agente mostrou (comando, busca) ou o texto do pensamento. */
     val detail: String?,
     val status: TraceStatus,
 )
 
 /**
- * Os passos do Hermes a partir do rastro do pedido (`hermesStepsOf`): pensamentos e ferramentas, na ordem em que
+ * Os passos do agente a partir do rastro do pedido (`agentChatStepsOf`): pensamentos e ferramentas, na ordem em que
  * aconteceram. O que ainda não começou (`pending`) não entra.
  */
-fun hermesStepsOf(entries: List<TraceEntry>): List<HermesStep> =
+fun agentChatStepsOf(entries: List<TraceEntry>): List<AgentChatStep> =
     entries.mapNotNull { entry ->
         if ((entry.kind != TraceKind.Thought && entry.kind != TraceKind.Tool) || entry.status == TraceStatus.Pending) return@mapNotNull null
         val status = if (entry.status == TraceStatus.Done || entry.status == TraceStatus.Failed) entry.status else TraceStatus.Running
         val text = if (entry.kind == TraceKind.Thought) entry.sections.joinToString("\n\n") { it.text } else null
-        HermesStep(entry.id, entry.kind, entry.label, text?.ifEmpty { null } ?: entry.summary?.ifEmpty { null }, status)
+        AgentChatStep(entry.id, entry.kind, entry.label, text?.ifEmpty { null } ?: entry.summary?.ifEmpty { null }, status)
     }
 
 private const val MS_PER_SECOND = 1000.0

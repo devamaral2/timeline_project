@@ -40,4 +40,14 @@ describe("AuthorizationService", () => {
     await expect(subject(["member"], []).execute(onAgent)).resolves.toMatchObject({ userId: "user-1" });
     await expect(subject(["viewer"], []).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
   });
+
+  // A leitura do agente devolve cartoes de tarefa e artefatos (`/api/agent-runs/:id`, `/api/requests/:id`): quem nao pode ler
+  // tarefa nao a le por la.
+  it("reads the agent only for who can read tasks", async () => {
+    const onAgent = { ...request, resource: "agent" as const, action: "read" as const };
+    await expect(subject(["member"], ["task:read"]).execute(onAgent)).resolves.toMatchObject({ userId: "user-1" });
+    await expect(subject(["viewer"], ["task:read"]).execute(onAgent)).resolves.toMatchObject({ userId: "user-1" });
+    await expect(subject(["member"], ["task:read"], ["task:read"]).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(subject(["member"], []).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
 });

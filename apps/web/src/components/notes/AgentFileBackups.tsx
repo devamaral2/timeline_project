@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import styles from "./agent-file-backups.module.css";
 
 /*
- * Os backups de um arquivo do Hermes (ticket 38). Só o dono chega aqui: `AgentFileNoteView` não monta esta
+ * Os backups de um arquivo do agente (ticket 38). Só o dono chega aqui: `AgentFileNoteView` não monta esta
  * seção quando a leitura do texto veio como `forbidden`. A API não devolve o texto de um backup, então a lista
  * mostra só data e tamanho; restaurar pede confirmação e, depois dela, avisa quem chamou com a entrada nova do
  * arquivo (a versão muda e o texto é relido). O texto substituído vira um backup novo: a restauração se desfaz.

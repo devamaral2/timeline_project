@@ -5,8 +5,8 @@ import { z } from "zod";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 
 /**
- * Área dos arquivos do agente (skills e agentes do Hermes): listar, ler o texto, listar backups, restaurar um
- * backup e pedir uma edição ao Hermes. Só o dono acessa; para quem não é, todas as rotas respondem 403.
+ * Área dos arquivos do agente (skills e agentes do agente): listar, ler o texto, listar backups, restaurar um
+ * backup e pedir uma edição ao agente. Só o dono acessa; para quem não é, todas as rotas respondem 403.
  *
  * O teste escolhe se o usuário é o dono: `agentFilesArea({ owner: true })` ou `{ owner: false }`.
  *
@@ -60,8 +60,6 @@ export interface AgentFileBackupRow {
 export interface AgentFilesAreaOptions {
   /** `true` quando o usuário da sessão é o dono (`AGENT_CONFIG_OWNER_USER_ID`). */
   owner: boolean;
-  /** Como `AI_AUTOMATION` da API. Padrão `off`: o pedido de edição responde 404 depois da checagem do dono. */
-  hermes?: "on" | "off";
 }
 
 /** Um arquivo que a pasta tem, para semear a API falsa. Skill ou agente sai do caminho. */
@@ -76,7 +74,6 @@ export function agentFileBackupFixture(overrides: { id: string; path: string; te
 
 export function agentFilesArea(options: AgentFilesAreaOptions): FakeArea {
   const { owner } = options;
-  const hermesOn = options.hermes === "on";
   const forbidden: FakeResult = { status: 403 };
 
   return {
@@ -131,20 +128,13 @@ export function agentFilesArea(options: AgentFilesAreaOptions): FakeArea {
           return { status: 201, body: { files: listFiles(store) } };
         },
       },
-      // Desligado, a API confere o dono (403) e responde 404 antes de ler o corpo: a rota fica sem `input`.
-      hermesOn
-        ? {
-            method: "POST",
-            path: "/api/ai/config/edit-request",
-            input: editRequestBody,
-            output: requestSchema,
-            handle: (request, store) => editRequest(request, store, owner),
-          }
-        : {
-            method: "POST",
-            path: "/api/ai/config/edit-request",
-            handle: () => (owner ? { status: 404 } : forbidden),
-          },
+      {
+        method: "POST",
+        path: "/api/ai/config/edit-request",
+        input: editRequestBody,
+        output: requestSchema,
+        handle: (request, store) => editRequest(request, store, owner),
+      },
     ],
   };
 }
@@ -237,7 +227,7 @@ function editRequest(request: FakeRequest, store: FakeStore, owner: boolean): Fa
   if (!owner) return { status: 403 };
   const body = request.body as z.infer<typeof editRequestBody>;
   if (!files(store).has(body.path)) return { status: 404 };
-  // Reenviar o mesmo clientMessageId devolve o pedido já aceito, sem uma segunda mensagem ao Hermes.
+  // Reenviar o mesmo clientMessageId devolve o pedido já aceito, sem um segundo pedido ao agente.
   const again = editRequests(store).get(body.clientMessageId);
   if (again !== undefined) return { status: 202, body: requests(store).get(again) };
 
@@ -247,7 +237,7 @@ function editRequest(request: FakeRequest, store: FakeStore, owner: boolean): Fa
   const accepted = requestSchema.parse({
     id,
     kind: "request",
-    route: "hermes",
+    route: "steps",
     status: "queued",
     title: title.length <= 80 ? title : `${title.slice(0, 79)}…`,
     project: FAKE_PERSONAL_PROJECT,

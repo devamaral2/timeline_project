@@ -1,4 +1,4 @@
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
 export const getRequestOperation = {
@@ -9,7 +9,7 @@ export const getRequestOperation = {
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/requests/:requestId`: o pedido com os passos, o estado de cada um, o que foi tocado e a resposta. */
-export function getRequestRoute(requests: Pick<RequestOperations, "view">): ApiRoute {
+export function getRequestRoute(requests: Pick<AgentRequests, "view">): ApiRoute {
   return {
     ...getRequestOperation,
     handler: ({ params, actor }) => requests.view(params.requestId as string, actor),

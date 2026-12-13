@@ -8,7 +8,7 @@ import {
   TaskOwnershipError,
   Recurrence,
   RecurrenceValidationError,
-} from "../../domain";
+} from "@repo/domain";
 import { createTasksKit, type TasksKitOptions } from "../tasks/testing/in-memory-tasks-kit";
 import { prepareRecurrence } from "./prepare-recurrence";
 import { buildOccurrence, sampleDayOf, storedTemplateOf, todayOf } from "./recurrence-templates";
@@ -320,7 +320,6 @@ describe("recurrence templates", () => {
 
       expect(occurrence).toMatchObject({
         userId: "auth-user-1",
-        actor: "human",
         kind: "common",
         name: "Correr",
         description: "no parque",

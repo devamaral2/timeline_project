@@ -3,13 +3,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AgentTaskStatus } from "@repo/contracts";
-import { agentTaskStatusSchema } from "@repo/contracts/schemas";
+import type { AgentStatus } from "@/lib/tasks/agent-card";
 import { AgentStatusIcon } from "./agent-status-icon";
 
-const AGENT_TASK_STATUSES: readonly AgentTaskStatus[] = agentTaskStatusSchema.options;
+/** Os pedidos (`RequestStatus`) e o `preparing` da tarefa agendada. */
+const AGENT_TASK_STATUSES: readonly AgentStatus[] = ["preparing", "queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"];
 
-function drawn(status: AgentTaskStatus) {
+function drawn(status: AgentStatus) {
   render(<AgentStatusIcon status={status} />);
   return screen.getByRole("img");
 }
@@ -17,8 +17,8 @@ function drawn(status: AgentTaskStatus) {
 const attr = (element: Element | null, name: string) => element?.getAttribute(name);
 
 describe("AgentStatusIcon", () => {
-  it("existe um ícone para cada um dos onze status", () => {
-    expect(AGENT_TASK_STATUSES).toHaveLength(11);
+  it("existe um ícone para cada um dos oito status", () => {
+    expect(AGENT_TASK_STATUSES).toHaveLength(8);
   });
 
   it.each(AGENT_TASK_STATUSES.map((status) => [status] as const))(
@@ -62,15 +62,6 @@ describe("AgentStatusIcon", () => {
     expect(svg.querySelector("rect")?.getAttribute("data-part")).toBe("dashed");
   });
 
-  it("starting: um arco de raio 4,25 que gira, com o contorno a 40%", () => {
-    const svg = drawn("starting");
-
-    const arc = svg.querySelector("circle");
-    expect([attr(arc, "cx"), attr(arc, "cy"), attr(arc, "r")]).toEqual(["10", "10", "4.25"]);
-    expect(arc?.getAttribute("data-part")).toBe("spin");
-    expect(svg.querySelector("rect")?.getAttribute("data-part")).toBe("dim");
-  });
-
   it("running: um quadrado cheio de 8, raio 1,5, que pulsa", () => {
     const svg = drawn("running");
 
@@ -90,17 +81,6 @@ describe("AgentStatusIcon", () => {
     ]);
   });
 
-  it("awaiting_transcription: o mesmo quadrado com um anel vazio de raio 3 no centro, só contorno", () => {
-    const svg = drawn("awaiting_transcription");
-
-    const ring = svg.querySelector("circle");
-    expect([attr(ring, "cx"), attr(ring, "cy"), attr(ring, "r")]).toEqual(["10", "10", "3"]);
-    expect(ring?.hasAttribute("data-part")).toBe(false);
-    expect(svg.querySelectorAll("circle")).toHaveLength(1);
-    expect(svg.querySelector("rect")?.hasAttribute("data-part")).toBe(false);
-    expect(attr(svg, "aria-label")).toBe("Agente, esperando transcrição");
-  });
-
   it("completed: o quadrado cheio com um visto na cor do fundo", () => {
     const svg = drawn("completed");
 
@@ -111,7 +91,6 @@ describe("AgentStatusIcon", () => {
   it.each([
     ["interrupted", "M6.5 10h7"],
     ["cancelled", "m6.8 6.8 6.4 6.4M13.2 6.8l-6.4 6.4"],
-    ["rolled_back", "m9.4 6.6-3.4 3.4 3.4 3.4M14 6.6l-3.4 3.4 3.4 3.4"],
   ] as const)("%s: o desenho de dentro é o do canvas", (status, path) => {
     const svg = drawn(status);
 
@@ -137,10 +116,9 @@ describe("AgentStatusIcon", () => {
 describe("agent-status-icon.module.css", () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "agent-status-icon.module.css"), "utf8");
 
-  it("para o giro e o pulso quando o sistema pede menos movimento", () => {
+  it("para o pulso quando o sistema pede menos movimento", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
 
-    expect(reduced).toContain('[data-part="spin"]');
     expect(reduced).toContain('[data-part="pulse"]');
     expect(reduced).toMatch(/animation:\s*none/);
   });
@@ -148,15 +126,12 @@ describe("agent-status-icon.module.css", () => {
   it.each([
     ["queued", "--muted-foreground"],
     ["preparing", "--muted-foreground"],
-    ["starting", "--brand-accent"],
     ["running", "--brand-accent"],
     ["waiting", "--warning"],
-    ["awaiting_transcription", "--muted-foreground"],
     ["completed", "--success"],
     ["interrupted", "--warning"],
     ["failed", "--destructive"],
     ["cancelled", "--muted-foreground"],
-    ["rolled_back", "--muted-foreground"],
   ])("%s usa o token %s", (status, token) => {
     const rule = css.match(new RegExp(`\\[data-status="${status}"\\][^{]*\\{[^}]*\\}`));
 

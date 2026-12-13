@@ -265,7 +265,7 @@ export function DetailOrigin({ origin, id }: { origin?: DetailOriginData; id: st
       </button>
       <div className={styles.originBody} id={bodyId} hidden={!open}>
         {origin.quote ? <p className={styles.quote}>“{origin.quote}”</p> : null}
-        <ol className={styles.steps} aria-label="Passos do Hermes">
+        <ol className={styles.steps} aria-label="Passos do agente">
           {origin.steps.map((step) => (
             <li key={step.id} className={styles.step}>
               {step.tool ? <Wrench {...detailIcon} /> : <Sparkles {...detailIcon} />}

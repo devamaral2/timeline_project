@@ -6,7 +6,7 @@ import type { ReadDeployLogUseCase } from "./read-deploy-log.usecase";
 
 export const readDeployLogOperation = {
   method: "GET",
-  path: "/api/tasks/:taskId/deploy/steps/:stepId/log",
+  path: "/api/agent-runs/:runId/deploy/steps/:stepId/log",
   status: 200,
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
@@ -18,7 +18,7 @@ function parseOffset(value: string | string[] | undefined): number {
 }
 
 /**
- * `GET /api/tasks/:taskId/deploy/steps/:stepId/log?offset=N`: o log da etapa a partir do deslocamento em bytes do
+ * `GET /api/agent-runs/:runId/deploy/steps/:stepId/log?offset=N`: o log da etapa a partir do deslocamento em bytes do
  * arquivo (zero sem `offset`). Fechado para o visitante com o link da agenda, como o detalhe de deploy.
  */
 export function readDeployLogRoute(read: Pick<ReadDeployLogUseCase, "execute">): ApiRoute {
@@ -26,8 +26,8 @@ export function readDeployLogRoute(read: Pick<ReadDeployLogUseCase, "execute">):
     ...readDeployLogOperation,
     handler: async ({ params, query, actor }): Promise<DeployStepLogRead> => {
       const offset = parseOffset(query.offset);
-      const log = await read.execute(params.taskId as string, params.stepId as string, offset, actor);
-      if (!log) throw new HttpError(404, "Task or step not found");
+      const log = await read.execute(params.runId as string, params.stepId as string, offset, actor);
+      if (!log) throw new HttpError(404, "Run or step not found");
       return log;
     },
   };

@@ -1,9 +1,10 @@
-import type { AgentTaskStatus, DeployStepState } from "@repo/contracts";
+import type { DeployStepState } from "@repo/contracts";
+import type { AgentStatus } from "@/lib/tasks/agent-card";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import styles from "./deploy-detail.module.css";
 
 /** O glifo de status de agente que desenha cada estado da etapa: o mesmo ícone quadrado, nos estados que ele já cobre. */
-const GLYPH: Record<DeployStepState, AgentTaskStatus> = {
+const GLYPH: Record<DeployStepState, AgentStatus> = {
   pending: "queued",
   running: "running",
   passed: "completed",

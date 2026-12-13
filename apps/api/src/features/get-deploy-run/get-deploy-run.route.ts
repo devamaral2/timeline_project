@@ -5,21 +5,21 @@ import type { GetDeployRunUseCase } from "./get-deploy-run.usecase";
 
 export const getDeployRunOperation = {
   method: "GET",
-  path: "/api/tasks/:taskId/deploy",
+  path: "/api/agent-runs/:runId/deploy",
   status: 200,
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
 
 /**
- * `GET /api/tasks/:taskId/deploy`: o detalhe da tarefa de deploy (o instantaneo da execucao). Fica fechado para o
- * visitante com o link da agenda: o deploy nao e do que ele le.
+ * `GET /api/agent-runs/:runId/deploy`: o detalhe da execucao de deploy (o instantaneo que o pipeline relatou). Fica
+ * fechado para o visitante com o link da agenda: o deploy nao e do que ele le.
  */
 export function getDeployRunRoute(getDeployRun: Pick<GetDeployRunUseCase, "execute">): ApiRoute {
   return {
     ...getDeployRunOperation,
     handler: async ({ params, actor }): Promise<DeployRunSnapshot> => {
-      const snapshot = await getDeployRun.execute(params.taskId as string, actor);
-      if (!snapshot) throw new HttpError(404, "Task not found");
+      const snapshot = await getDeployRun.execute(params.runId as string, actor);
+      if (!snapshot) throw new HttpError(404, "Agent run not found");
       return snapshot;
     },
   };

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Artifact, ArtifactValidationError, Task, TaskNotFoundError, TaskOwnershipError } from "../../domain";
+import { Artifact, ArtifactValidationError, Task, TaskNotFoundError, TaskOwnershipError } from "@repo/domain";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { CreateArtifactUseCase } from "./create-artifact.usecase";
 

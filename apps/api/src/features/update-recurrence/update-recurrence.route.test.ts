@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { InMemoryRecurrenceRepository } from "../../api-core/recurrences/testing/in-memory-recurrence.repository";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Recurrence } from "../../domain";
+import { Recurrence } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { updateRecurrenceRoute } from "./update-recurrence.route";

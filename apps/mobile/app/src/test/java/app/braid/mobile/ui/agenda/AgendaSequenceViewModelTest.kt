@@ -74,7 +74,6 @@ class AgendaSequenceViewModelTest {
     private fun newViewModel(now: Instant = Instant.parse("2026-09-14T15:00:00.000Z")): AgendaViewModel =
         AgendaViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
-            viewModes.repository,
             viewModes.freeTime,
             AppClock { now },
         ).also(created::add)

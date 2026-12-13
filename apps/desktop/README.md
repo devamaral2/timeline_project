@@ -78,6 +78,12 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
+- `tasklist`: the left bar's list. Its chats (and the execution drawer) come from `GET /api/requests?limit=50`
+  (`ApiClient::listRequests`; `TaskItem::fromRequest` turns each `RequestDto` into a card). The id is the conversation's,
+  whichever store holds it (an `agents.db` conversation, or a task of the old store: the API merges both), and
+  `getRequest`, `cancelRequest` and `moveConversationProject` take the same id. Only the newest 50 are listed (the
+  server's ceiling). Nothing else feeds the list (S32b): scheduled runs and deploys are agent runs, not chats, and the
+  old task list (`GET /api/tasks/tracked`) is no longer asked.
 - `claudestore`, `claudetranscript`: what the app reads (never writes) of Claude Code's own folder, `$CLAUDE_CONFIG_DIR`
   or `~/.claude`. One session by its id (its history on disk, its folder and branch, and whether a live `claude` process
   has it open, from the processes' registry), for the local chat that resumes it, and the folders Claude Code worked in
@@ -139,7 +145,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
   `Chat::openNewChat(project, folder)`: a tab whose first message goes with that `projectId` (and `tabs()` entry
   `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route is
-  still chosen in the composer (assistant, Hermes or model, ADR 0019). That first message also puts the chat's card in the
+  still chosen in the composer (assistant or model, ADR 0019). That first message also puts the chat's card in the
   execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `TaskList` pending rows), until the list of the API has
   the task with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder

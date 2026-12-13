@@ -9,7 +9,7 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 DEST="/opt/braid/backups/$STAMP"
 mkdir -p "$DEST"
 
-# A API e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
+# A API (app.db e agents.db) e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
 # `-wal` soltos), conferida com `integrity_check` antes de sair do pod. O primeiro deploy do SQLite ainda nao tem o arquivo.
 # Uso: copy_sqlite <alvo do exec> <variavel do caminho> <arquivo de saida>; devolve 3 quando o alvo nao tem banco.
 copy_sqlite() {
@@ -108,14 +108,15 @@ backup_sqlite() {
   copy_from_volume "$app" "$variable" "$output"
 }
 SQLITE_ARCHIVE=()
-for spec in "api API_DATABASE_PATH api.sqlite" "auth AUTH_DATABASE_PATH auth.sqlite"; do
+# O pod da API guarda dois arquivos (#350): o app.db (`api.sqlite`) e o agents.db (`agents.sqlite`), no mesmo volume.
+for spec in "api API_DATABASE_PATH api.sqlite" "api AGENTS_DATABASE_PATH agents.sqlite" "auth AUTH_DATABASE_PATH auth.sqlite"; do
   read -r app variable output <<<"$spec"
   if backup_sqlite "$app" "$variable" "$output"; then
     SQLITE_ARCHIVE+=("backups/$STAMP/$output")
   else
     rc=$?
     [[ $rc -eq 3 ]] || { echo "Backup do SQLite de $app falhou ($rc)" >&2; exit 1; }
-    echo "$app ainda sem banco SQLite; backup dele pulado." >&2
+    echo "$app ainda sem banco SQLite ($output); backup dele pulado." >&2
   fi
 done
 # O Postgres foi desligado quando a API e o auth passaram a usar SQLite (ADR 0024 e 0025). Enquanto ele existir, o

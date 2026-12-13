@@ -62,6 +62,8 @@ import app.braid.mobile.ui.taskdetail.Message
 @Composable
 fun TaskEditPage(
     onLeave: () -> Unit,
+    /** A tarefa agendada criada pelo formulário abre o detalhe dela (S29b). */
+    onScheduledCreated: ((String) -> Unit)? = null,
     viewModel: TaskEditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,6 +76,7 @@ fun TaskEditPage(
     if (scheduled && scheduledForm != null) {
         ScheduledTaskFormPage(
             onLeave = onLeave,
+            onCreated = onScheduledCreated,
             onHumanKind = { kind, carry ->
                 viewModel.update { it.copy(kind = kind, name = carry.name, description = carry.description, project = carry.project) }
                 scheduled = false

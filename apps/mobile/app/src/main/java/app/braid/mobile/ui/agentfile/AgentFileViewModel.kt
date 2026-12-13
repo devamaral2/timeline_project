@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agentfile.AgentFileBackup
 import app.braid.mobile.domain.agentfile.AgentFileForbiddenException
+import app.braid.mobile.domain.agentfile.AgentFileNotFoundException
 import app.braid.mobile.domain.agentfile.AgentFileRepository
 import app.braid.mobile.domain.artifact.AgentFileData
 import app.braid.mobile.domain.polling.POLL_FAILURES_LIMIT
@@ -11,7 +12,6 @@ import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
 import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
-import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.agentEndLabel
 import app.braid.mobile.domain.request.agentEndText
@@ -43,7 +43,7 @@ const val FILE_READ_FAILED_TEXT = "Não foi possível ler o arquivo."
 const val BACKUPS_FAILED_TEXT = "Não foi possível carregar os backups."
 const val RESTORE_FAILED_TEXT = "Não foi possível restaurar este backup. Tente novamente."
 const val EDIT_LOST_TEXT = "Perdi a conexão antes da resposta. Confira o arquivo antes de repetir."
-const val HERMES_OFF_TEXT = "O Hermes está desligado neste servidor."
+const val NOT_FOUND_TEXT = "Este arquivo não foi encontrado neste servidor."
 
 /** O texto do arquivo: o dono o lê; quem não é recebe 403, o que não é erro para a tela. */
 sealed interface FileRead {
@@ -78,13 +78,13 @@ data class RestoreDialog(
     val error: String? = null,
 )
 
-/** O campo de pedir uma edição ao Hermes e o pedido que ele acompanha. */
+/** O campo de pedir uma edição ao agente e o pedido que ele acompanha. */
 data class EditBar(
     val draft: String = "",
     val sending: Boolean = false,
     val error: String? = null,
-    /** A API respondeu 404: a automação está desligada neste servidor, e o campo dá lugar ao aviso. */
-    val hermesOff: Boolean = false,
+    /** A API respondeu 404: o arquivo não está na pasta deste servidor, e o campo dá lugar ao aviso. */
+    val notFound: Boolean = false,
     /** O pedido que o campo abriu nesta tela; `null` enquanto nenhum foi aberto ou depois de "Fechar". */
     val followed: AgentRequest? = null,
     /** Cinco leituras seguidas falharam: o campo deixou de acompanhar o pedido. */
@@ -100,7 +100,7 @@ data class EditBar(
     val failed: Boolean get() = followed?.status == TaskStatus.Failed
     val hasFailure: Boolean get() = error != null || failed || lost
 
-    /** O que o pedido respondeu: a mensagem do Hermes, o motivo da falha ou o aviso de que a conexão caiu. */
+    /** O que o pedido respondeu: a mensagem do agente, o motivo da falha ou o aviso de que a conexão caiu. */
     val message: String?
         get() =
             when {
@@ -144,7 +144,7 @@ data class AgentFileUiState(
 }
 
 /**
- * O arquivo de uma skill ou agente do Hermes (ADR 0005): lê o texto, os backups e restaura um deles, e pede ao Hermes
+ * O arquivo de uma skill ou agente do Hermes (ADR 0005): lê o texto, os backups e restaura um deles, e pede ao agente
  * uma edição acompanhando o pedido a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS] (só com a tela à vista) até ele terminar, quando relê o texto.
  */
 @HiltViewModel(assistedFactory = AgentFileViewModel.Factory::class)
@@ -266,11 +266,11 @@ class AgentFileViewModel
 
         fun onDraftChange(text: String) = updateEdit { it.copy(draft = text.take(PROMPT_MAX_LENGTH)) }
 
-        /** Pede a edição ao Hermes e passa a acompanhar o pedido. Falha mantém o texto e avisa. */
+        /** Pede a edição ao agente e passa a acompanhar o pedido. Falha mantém o texto e avisa. */
         fun send() {
             val bar = mutableState.value.edit
             val message = bar.draft.trim()
-            if (bar.busy || message.isEmpty() || bar.hermesOff) return
+            if (bar.busy || message.isEmpty() || bar.notFound) return
             dictation.cancel()
             updateEdit { it.copy(sending = true, error = null, lost = false) }
             viewModelScope.launch {
@@ -282,8 +282,8 @@ class AgentFileViewModel
                     syncPolling()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (off: HermesOffException) {
-                    updateEdit { it.copy(sending = false, hermesOff = true) }
+                } catch (missing: AgentFileNotFoundException) {
+                    updateEdit { it.copy(sending = false, notFound = true) }
                 } catch (failure: Exception) {
                     updateEdit { it.copy(sending = false, error = agentFailureText(startFailureCode(failure))) }
                 }
@@ -291,7 +291,7 @@ class AgentFileViewModel
         }
 
         /** O botão do microfone: parado, liga; ouvindo, para e o que foi ouvido vai para o campo. */
-        fun toggleVoice() = dictation.toggle(blocked = mutableState.value.edit.busy || mutableState.value.edit.hermesOff)
+        fun toggleVoice() = dictation.toggle(blocked = mutableState.value.edit.busy || mutableState.value.edit.notFound)
 
         /** A resposta do pedido de permissão do sistema: negada, diz por quê; concedida, liga a escuta. */
         fun microphoneResult(granted: Boolean) = dictation.permissionResult(granted)

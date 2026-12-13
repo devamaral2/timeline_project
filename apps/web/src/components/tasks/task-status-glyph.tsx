@@ -1,4 +1,5 @@
-import type { AgentTaskStatus, TaskActor, HumanTaskStatus } from "@repo/contracts";
+import type { HumanTaskStatus } from "@repo/contracts";
+import type { AgentStatus } from "@/lib/tasks/agent-card";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { agentStatusAccessibleName } from "./agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "./human-status-names";
@@ -8,11 +9,11 @@ type HumanStatusOrNone = HumanTaskStatus | null;
 
 export type TaskStatusGlyphProps =
   | { actor: "human"; status: HumanStatusOrNone; size?: number; className?: string }
-  | { actor: "agent"; status: AgentTaskStatus; size?: number; className?: string };
+  | { actor: "agent"; status: AgentStatus; size?: number; className?: string };
 
 /** O nome que um leitor de tela anuncia para o glifo. */
-export function taskStatusName(actor: TaskActor, status: HumanStatusOrNone | AgentTaskStatus): string {
-  if (actor === "agent") return agentStatusAccessibleName(status as AgentTaskStatus);
+export function taskStatusName(actor: "human" | "agent", status: HumanStatusOrNone | AgentStatus): string {
+  if (actor === "agent") return agentStatusAccessibleName(status as AgentStatus);
   if (status === null) return REFERENCE_STATUS_NAME;
   return humanStatusNames[status as HumanTaskStatus];
 }

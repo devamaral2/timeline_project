@@ -5,7 +5,7 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 
 /**
  * O relato do chat local (ADR 0032): o desktop manda os turnos da conversa com o Claude Code da maquina, e a API cria a
- * tarefa `chat` de rota `local` na primeira vez e a atualiza nas seguintes. Quem chama e o usuario da sessao do app (sem
+ * conversa `local` (e uma execucao por turno) no `agents.db` na primeira vez e a atualiza nas seguintes. Quem chama e o usuario da sessao do app (sem
  * chave de dispositivo); a conversa nasce no nome dele. O texto e o rastro so entram sem os segredos conhecidos.
  */
 export class ReportLocalChatUseCase {

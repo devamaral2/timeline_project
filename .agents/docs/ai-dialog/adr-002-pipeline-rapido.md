@@ -1,5 +1,7 @@
 # ADR 002 — Pipeline rápido: planejador, especialistas estruturados e commit único
 
+> Histórico, de antes da spec #346: descreve o pipeline de IA que saiu (o JEV por passos, os agentes por entidade, o Hermes como destino e como editor dos arquivos). Não é instrução e nada daqui roda mais; o que vale hoje está nas ADRs 0039 a 0044 (`docs/adr`) e no glossário `CONTEXT.md`.
+
 Status: **fases 1 e 2 implementadas**; o pipeline rápido está atrás de `AI_PIPELINE=fast` e desligado por padrão. A fase 3 (comparar e ativar) depende de resolver o risco de travas do provedor descrito em [implementation-status.md](./implementation-status.md). Desvios da proposta original: o planejador é um modelo rápido (não o JEV) e tem orçamento de tentativa; falha do planejador cai no legado, e falha do especialista falha rápido em vez de cair no agente complexo.
 
 ## Contexto

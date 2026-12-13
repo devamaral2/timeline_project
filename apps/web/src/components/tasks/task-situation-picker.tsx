@@ -1,6 +1,7 @@
 "use client";
 
-import type { TaskCardDto, TaskSituation } from "@repo/contracts";
+import type { TaskSituation } from "@repo/contracts";
+import type { AgentCard } from "@/lib/tasks/agent-card";
 import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
 import { RowPicker } from "./row-picker";
@@ -12,7 +13,7 @@ import { situationOptions } from "./task-situation";
  * avisa quem usa; qualquer situação vale a partir de qualquer outra.
  */
 export function TaskSituationPicker({ card, anchor, onPick, onClose }: {
-  card: TaskCardDto;
+  card: AgentCard;
   anchor?: HTMLElement | null;
   onPick: (situation: TaskSituation) => void;
   onClose: () => void;

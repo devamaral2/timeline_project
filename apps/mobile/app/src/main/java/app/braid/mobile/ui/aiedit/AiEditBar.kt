@@ -48,14 +48,14 @@ data class AiEditContext(
 
 /**
  * Tudo o que a barra de edição por IA mostra, venha de onde vier: a de uma entidade ([EntityEditViewModel], ADR 0006) e a do
- * arquivo do Hermes (`AgentFileViewModel`, ADR 0005) desenham a mesma barra, cada uma com o seu motor.
+ * arquivo do agente (`AgentFileViewModel`, ADR 0005) desenham a mesma barra, cada uma com o seu motor.
  */
 data class AiEditBarModel(
     val draft: String,
     val placeholder: String,
     val fieldLabel: String,
     val statusText: String,
-    /** O registro dentro do campo (o arquivo do Hermes); `null` na pílula do detalhe, que não o repete. */
+    /** O registro dentro do campo (o arquivo do agente); `null` na pílula do detalhe, que não o repete. */
     val context: AiEditContext?,
     /** A caixa e o microfone ficam desligados: pedido em andamento ou refeição em cálculo. */
     val locked: Boolean,
@@ -71,7 +71,7 @@ data class AiEditBarModel(
     val steps: List<RequestStep> = emptyList(),
     /** Por que a barra está desligada (por exemplo, a refeição ainda está sendo gerada). */
     val reason: String? = null,
-    /** `null` quando a barra não dita (o arquivo do Hermes). */
+    /** `null` quando a barra não dita (o arquivo do agente). */
     val voice: VoiceUiState? = null,
     /** O rótulo da seção para o leitor de tela. */
     val sectionLabel: String? = null,

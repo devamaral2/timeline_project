@@ -207,31 +207,13 @@
       "args": [
         "/hermes"
       ],
-      "result": {
-        "kind": "agent",
-        "agent": "hermes",
-        "text": null
-      }
+      "result": null
     },
     {
       "args": [
         "/hermes  oi tudo bem"
       ],
-      "result": {
-        "kind": "agent",
-        "agent": "hermes",
-        "text": "oi tudo bem"
-      }
-    },
-    {
-      "args": [
-        "/HERMES\nlinha dois"
-      ],
-      "result": {
-        "kind": "agent",
-        "agent": "hermes",
-        "text": "linha dois"
-      }
+      "result": null
     },
     {
       "args": [
@@ -279,25 +261,9 @@
     },
     {
       "args": [
-        "/hermesx"
-      ],
-      "result": null
-    },
-    {
-      "args": [
         "hermes"
       ],
       "result": null
-    },
-    {
-      "args": [
-        "/hermes   "
-      ],
-      "result": {
-        "kind": "agent",
-        "agent": "hermes",
-        "text": null
-      }
     },
     {
       "args": [
@@ -660,7 +626,7 @@
       "result": null
     }
   ],
-  "hermesStepsOf": [
+  "agentChatStepsOf": [
     {
       "args": [
         [
@@ -866,7 +832,7 @@
     {
       "args": [
         {
-          "route": "hermes",
+          "route": "model",
           "status": "done",
           "startedAt": "2026-09-14T14:48:00.000Z",
           "durationMs": 4200,
@@ -967,7 +933,7 @@
     {
       "args": [
         {
-          "route": "hermes",
+          "route": "model",
           "status": "running",
           "startedAt": "2026-09-14T14:48:00.000Z",
           "fields": [
@@ -3230,12 +3196,6 @@
     },
     {
       "args": [
-        "/hermes"
-      ],
-      "result": []
-    },
-    {
-      "args": [
         "/h"
       ],
       "result": []
@@ -3739,83 +3699,6 @@
         "tarefa"
       ],
       "result": false
-    },
-    {
-      "args": [
-        "/cost",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/usage",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/USAGE",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        " /cost ",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/co",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/cost x",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "cost",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/review",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/Review",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/engineering:code-review",
-        "hermes"
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "/code-review",
-        "hermes"
-      ],
-      "result": false
     }
   ],
   "failureText": [
@@ -4135,7 +4018,7 @@
         [
           {
             "id": "m1-steps",
-            "role": "hermes-steps",
+            "role": "agent-steps",
             "running": true,
             "steps": [
               {
@@ -4156,7 +4039,7 @@
         ],
         {
           "id": "m1",
-          "label": "Hermes"
+          "label": "Haiku 5.5"
         }
       ],
       "result": "Executou um comando"
@@ -4166,7 +4049,7 @@
         [
           {
             "id": "m1-steps",
-            "role": "hermes-steps",
+            "role": "agent-steps",
             "running": true,
             "steps": [
               {
@@ -4187,7 +4070,7 @@
         ],
         {
           "id": "m1",
-          "label": "Hermes"
+          "label": "Haiku 5.5"
         }
       ],
       "result": "Executou um comando"
@@ -4197,17 +4080,17 @@
         [
           {
             "id": "m1-steps",
-            "role": "hermes-steps",
+            "role": "agent-steps",
             "running": true,
             "steps": []
           }
         ],
         {
           "id": "m1",
-          "label": "Hermes"
+          "label": "Haiku 5.5"
         }
       ],
-      "result": "Hermes"
+      "result": "Haiku 5.5"
     },
     {
       "args": [
@@ -4219,7 +4102,7 @@
           },
           {
             "id": "m0-steps",
-            "role": "hermes-steps",
+            "role": "agent-steps",
             "running": true,
             "steps": [
               {

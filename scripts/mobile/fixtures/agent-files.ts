@@ -1,5 +1,5 @@
 /**
- * Fixtures dos arquivos do agente (skills e agentes do Hermes, ADR 0005): as respostas de `GET /api/ai/config/file`,
+ * Fixtures dos arquivos do agente (skills e agentes do agente, ADR 0005): as respostas de `GET /api/ai/config/file`,
  * `GET /api/ai/config/backups`, `POST /api/ai/config/restore` e `POST /api/ai/config/edit-request`, e as saídas das
  * funções do web que a vista do arquivo usa.
  *
@@ -108,7 +108,7 @@ export function agentFileFixtures({ z }: FixtureContext): Record<string, unknown
   const edit = (input: Record<string, unknown>) =>
     requestSchema.parse({
       kind: "request",
-      route: "hermes",
+      route: "steps",
       status: "running",
       title: "Editar pesquisar/SKILL.md",
       project: PERSONAL_PROJECT,
@@ -136,7 +136,7 @@ export function agentFileFixtures({ z }: FixtureContext): Record<string, unknown
     "agent-file-edit-running": running,
     "agent-file-edit-running-step": edit({
       id: "req-edit",
-      steps: [{ id: "s1", agent: "hermes", label: "Reescrevendo o arquivo", status: "running" }],
+      steps: [{ id: "s1", agent: "agent-file-edit", label: "Reescrevendo o arquivo", status: "running" }],
     }),
     "agent-file-edit-done": edit({
       id: "req-edit", status: "completed", message: "Pronto: acrescentei a regra de responder em português.",

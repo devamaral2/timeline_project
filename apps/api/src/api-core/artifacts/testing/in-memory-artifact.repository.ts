@@ -1,17 +1,23 @@
-import type { ArtifactRepository } from "../../../domain/ports";
+import type { ArtifactRepository } from "@repo/domain";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
   ArtifactRevisionConflictError,
   type Artifact,
-} from "../../../domain";
+} from "@repo/domain";
 
 /** `artifacts` pode ser a lista do `InMemoryTaskDatabase`, para que os dois enxerguem os mesmos artefatos. */
 export class InMemoryArtifactRepository implements ArtifactRepository {
   constructor(private readonly artifacts: Artifact[] = []) {}
 
-  async save(artifact: Artifact): Promise<void> {
+  async save(artifact: Artifact): Promise<Artifact> {
+    const created =
+      artifact.idempotencyKey === undefined
+        ? undefined
+        : this.artifacts.find((stored) => stored.userId === artifact.userId && stored.idempotencyKey === artifact.idempotencyKey);
+    if (created) return created;
     this.artifacts.push(artifact);
+    return artifact;
   }
 
   async update(artifact: Artifact, actorUserId: string, expectedRevision: number): Promise<void> {

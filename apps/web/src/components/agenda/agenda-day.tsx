@@ -27,11 +27,10 @@ type AgendaEntry =
   | { kind: "task"; task: ExampleTask; index: number; startMs: number }
   | { kind: "free"; slot: FreeSlot };
 
-/** O tempo livre é só de pessoa: uma tarefa do agente não divide nem encurta uma janela. A prévia sem cartão conta como de pessoa. */
+/** O tempo livre que sobra entre as tarefas da janela; ele nunca vem da API. */
 function agendaRowsOf(tasks: readonly ExampleTask[], dayKey: string, showFreeTime: boolean): AgendaEntry[] {
   const spans = tasks.map((task) => spanForExample(task, dayKey));
-  const personSpans = tasks.filter((task) => task.card?.actor !== "agent").map((task) => spanForExample(task, dayKey));
-  const freeSlots = showFreeTime ? freeTimeSlots(personSpans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
+  const freeSlots = showFreeTime ? freeTimeSlots(spans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
   const rows: AgendaEntry[] = [
     ...tasks.map((task, index): AgendaEntry => ({ kind: "task", task, index, startMs: spans[index].startMs })),
     ...freeSlots.map((slot): AgendaEntry => ({ kind: "free", slot })),
@@ -51,7 +50,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
       <button
         type="button" className={styles.freeRow} data-free-time data-time-position={position}
         style={{ "--free-low": `${grade.low}%`, "--free-high": `${grade.high}%` } as CSSProperties}
-        aria-label={`Planejar com o Hermes a janela livre das ${start} às ${end}`}
+        aria-label={`Planejar com o agente a janela livre das ${start} às ${end}`}
         onClick={() => onPlan?.({ dayKey, startMs: slot.startMs, endMs: slot.endMs, minutes: slot.minutes, endsAtMidnight: slot.endsAtMidnight })}
       >
         <span className={styles.freeTime} aria-hidden>
@@ -61,7 +60,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
         <span className={styles.freeDivider} aria-hidden />
         <span className={styles.freeText}>
           <strong>{slot.endsAtMidnight ? "Livre até o fim do dia" : "Livre"}</strong>
-          <span>Janela livre · planejar com o Hermes</span>
+          <span>Janela livre · planejar com o agente</span>
         </span>
         <span className={styles.freeFigure} title={`Tempo livre: ${slot.minutes} min`}><DurationFigure minutes={slot.minutes} /></span>
       </button>
@@ -120,7 +119,6 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                     end={end ?? null}
                     duration={cardDurationLabel(card)}
                     kind={card.kind}
-                    actor={card.actor}
                     status={card.status ?? null}
                     priority={card.priority}
                     project={card.project}
@@ -143,7 +141,6 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                   end={end ?? null}
                   duration={task.duration || null}
                   kind={task.type as TaskCardDto["kind"]}
-                  actor="human"
                   status={tracking?.status ?? null}
                   priority={tracking?.priority}
                   position={timing.position as AgendaRowPosition}

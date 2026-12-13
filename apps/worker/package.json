@@ -1,0 +1,30 @@
+{
+  "name": "@repo/worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@repo/agent-files": "workspace:*",
+    "@repo/agents": "workspace:*",
+    "@repo/claude-code": "workspace:*",
+    "@repo/contracts": "workspace:*",
+    "@repo/domain": "workspace:*",
+    "@repo/routing": "workspace:*",
+    "@repo/runtime": "workspace:*",
+    "@repo/sqlite": "workspace:*",
+    "@repo/timeline": "workspace:*",
+    "@repo/voice": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.0"
+  }
+}

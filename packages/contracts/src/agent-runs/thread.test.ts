@@ -1,0 +1,40 @@
+import { expect, test } from "vitest";
+import { setThreadSituationInputSchema, threadDetailSchema, threadPageSchema, threadSchema } from "../schemas";
+import { CHOOSABLE_THREAD_SITUATIONS, THREAD_SITUATIONS } from "./thread-situation";
+
+const thread = {
+  id: "01H0THREADAAAAAAAAAAAAAAAA",
+  kind: "run",
+  title: "organize a semana",
+  projectId: "01H0PROJECTAAAAAAAAAAAAAAA",
+  situation: null,
+  status: "succeeded",
+  phase: null,
+  lastRun: { id: "01H0RUNAAAAAAAAAAAAAAAAAAA", kind: "agent", status: "succeeded", phase: null, createdAt: "2026-12-11T12:00:00.000Z", finishedAt: "2026-12-11T12:00:09.000Z" },
+  runCount: 1,
+  createdAt: "2026-12-11T12:00:00.000Z",
+  updatedAt: "2026-12-11T12:00:09.000Z",
+};
+
+test("a thread tem projeto sempre, situacao nula quando e comum e o status da ultima execucao", () => {
+  expect(threadSchema.parse(thread)).toEqual(thread);
+  expect(threadSchema.safeParse({ ...thread, projectId: null }).success).toBe(false);
+  expect(threadSchema.safeParse({ ...thread, situation: "archived" }).success).toBe(false);
+  for (const situation of THREAD_SITUATIONS) expect(threadSchema.safeParse({ ...thread, situation }).success).toBe(true);
+});
+
+test("a rotina que ainda nao disparou nao tem ultima execucao nem status", () => {
+  const routine = { ...thread, kind: "routine", situation: "routines", status: null, phase: null, lastRun: null, runCount: 0 };
+  expect(threadSchema.parse(routine)).toEqual(routine);
+});
+
+test("o detalhe leva as execucoes, a pagina leva o cursor e a escolha nao inclui Rotinas", () => {
+  expect(threadDetailSchema.safeParse({ ...thread, runs: [] }).error).toBeUndefined();
+  expect(threadDetailSchema.safeParse(thread).success).toBe(false);
+  expect(threadPageSchema.parse({ items: [thread], nextCursor: null })).toEqual({ items: [thread], nextCursor: null });
+  expect(CHOOSABLE_THREAD_SITUATIONS).not.toContain("routines");
+  expect(setThreadSituationInputSchema.parse({ situation: null })).toEqual({ situation: null });
+  expect(setThreadSituationInputSchema.safeParse({ situation: "routines" }).success).toBe(false);
+  expect(setThreadSituationInputSchema.safeParse({}).success).toBe(false);
+  expect(setThreadSituationInputSchema.safeParse({ situation: "finished", extra: 1 }).success).toBe(false);
+});

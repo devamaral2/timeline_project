@@ -5,6 +5,8 @@ date: 2026-12-07
 
 # Chat local: a conversa com o Claude Code da máquina é uma tarefa de chat de rota `local`, relatada pelo desktop
 
+> Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a conversa de rota `local` é uma conversa `local` do `agents.db` e cada turno, uma execução `local-chat-turn`; a varredura de cinco minutos é do worker (`reported-runs/local-chat`) e saiu da API.
+
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a
 > API executa o `claude` para o provedor `claude_code` do modo modelo. As conversas de rota `local` não mudam.
 

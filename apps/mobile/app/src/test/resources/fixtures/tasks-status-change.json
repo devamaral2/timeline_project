@@ -558,22 +558,12 @@
     },
     {
       "actor": "agent",
-      "status": "starting",
-      "open": true
-    },
-    {
-      "actor": "agent",
       "status": "running",
       "open": true
     },
     {
       "actor": "agent",
       "status": "waiting",
-      "open": true
-    },
-    {
-      "actor": "agent",
-      "status": "awaiting_transcription",
       "open": true
     },
     {
@@ -594,11 +584,6 @@
     {
       "actor": "agent",
       "status": "cancelled",
-      "open": false
-    },
-    {
-      "actor": "agent",
-      "status": "rolled_back",
       "open": false
     },
     {
@@ -616,12 +601,6 @@
     {
       "actor": "agent",
       "kind": "cron",
-      "status": "starting",
-      "open": true
-    },
-    {
-      "actor": "agent",
-      "kind": "cron",
       "status": "running",
       "open": true
     },
@@ -629,12 +608,6 @@
       "actor": "agent",
       "kind": "cron",
       "status": "waiting",
-      "open": true
-    },
-    {
-      "actor": "agent",
-      "kind": "cron",
-      "status": "awaiting_transcription",
       "open": true
     },
     {
@@ -659,12 +632,6 @@
       "actor": "agent",
       "kind": "cron",
       "status": "cancelled",
-      "open": false
-    },
-    {
-      "actor": "agent",
-      "kind": "cron",
-      "status": "rolled_back",
       "open": false
     },
     {

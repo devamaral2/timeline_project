@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import type { ProjectMarkCatalogDto } from "@repo/contracts";
 import { projectMarkCatalogSchema } from "@repo/contracts/schemas";
-import { loadMigrations } from "@repo/sqlite";
 import { afterEach, describe, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { API_MIGRATIONS_DIR, openApiDatabase } from "../../infrastructure/persistence/database/api-database";
-import { SqliteProjectMarkCatalogQuery } from "../../infrastructure/persistence/projects/sqlite-project-mark-catalog.query";
+import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
+import { loadAppMigrations } from "@repo/domain/persistence";
+import { SqliteProjectMarkCatalogQuery } from "@repo/domain/persistence";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { getProjectMarkCatalogRoute } from "./get-project-mark-catalog.route";
 import { GetProjectMarkCatalogUseCase } from "./get-project-mark-catalog.usecase";
@@ -21,7 +21,7 @@ afterEach(async () => {
 
 /** A rota sobre um banco migrado; `until` para nas migrations ate aquela, para conferir a carga de uma delas. */
 function setup(until?: string) {
-  const migrations = loadMigrations(API_MIGRATIONS_DIR);
+  const migrations = loadAppMigrations();
   const last = until ? migrations.findIndex((migration) => migration.name.startsWith(until)) : migrations.length - 1;
   expect(last).toBeGreaterThanOrEqual(0);
   const database = openApiDatabase(":memory:", { memory: true, migrations: migrations.slice(0, last + 1) });

@@ -3,27 +3,21 @@ package app.braid.mobile.domain.task
 /*
  * Os quatro grupos de status de agente, num lugar só: o chat, as barras de edição por IA e de arquivo de agente, a tela
  * da tarefa de agente, os lembretes e a gaveta de subtarefas perguntam a eles em vez de comparar com um status só.
- * É a cópia, no app, de `apps/api/src/domain/agent-status.ts`. Trocar os valores de agente é trocar estes conjuntos.
+ * É a cópia, no app, de `request-status-groups.ts` do contrato e de `agent-card.ts` do web (a conversa e a tarefa agendada, as
+ * únicas linhas de agente que sobraram, spec 346). Trocar os valores de agente é trocar estes conjuntos.
  */
 
-/** O pedido ainda não terminou: espera, roda ou aguarda a pessoa. */
+/** O pedido ainda não terminou: espera, roda ou aguarda a pessoa (`preparing` é só da tarefa agendada que nunca rodou). */
 val OPEN_AGENT_STATUSES: Set<TaskStatus> =
-    setOf(
-        TaskStatus.Preparing,
-        TaskStatus.Queued,
-        TaskStatus.Starting,
-        TaskStatus.Running,
-        TaskStatus.Waiting,
-        TaskStatus.AwaitingTranscription,
-    )
+    setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Running, TaskStatus.Waiting)
 
-/** O pedido anda sozinho: sendo preparado, na fila, iniciando, rodando ou esperando a transcrição, sem esperar a pessoa. */
+/** O pedido anda sozinho: sendo preparado, na fila ou rodando, sem esperar a pessoa. */
 val IN_PROGRESS_AGENT_STATUSES: Set<TaskStatus> =
-    setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Starting, TaskStatus.Running, TaskStatus.AwaitingTranscription)
+    setOf(TaskStatus.Preparing, TaskStatus.Queued, TaskStatus.Running)
 
 /** O pedido terminou, de qualquer jeito. */
 val FINAL_AGENT_STATUSES: Set<TaskStatus> =
-    setOf(TaskStatus.Completed, TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled, TaskStatus.RolledBack)
+    setOf(TaskStatus.Completed, TaskStatus.Interrupted, TaskStatus.Failed, TaskStatus.Cancelled)
 
 /** O pedido terminou e entregou o que devia. */
 val SUCCESS_AGENT_STATUSES: Set<TaskStatus> = setOf(TaskStatus.Completed)

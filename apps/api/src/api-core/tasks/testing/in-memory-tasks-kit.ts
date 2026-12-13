@@ -1,5 +1,5 @@
-import type { Artifact, Task } from "../../../domain/index";
-import type { RecurrenceRepository, WorkoutCatalog } from "../../../domain/ports";
+import type { Artifact, Task } from "@repo/domain";
+import type { RecurrenceRepository, WorkoutCatalog } from "@repo/domain";
 import { InMemoryArtifactRepository } from "../../artifacts/testing/in-memory-artifact.repository";
 import { ArtifactBuilder } from "../../artifacts/services/artifact-builder.service";
 import { CreateTaskUseCase } from "../create-task.usecase";

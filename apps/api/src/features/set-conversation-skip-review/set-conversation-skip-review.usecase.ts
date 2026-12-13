@@ -1,6 +1,8 @@
+import { isOpenRequestStatus, type RequestDto } from "@repo/contracts";
+import { reviewFlagsOf, type ReviewChoice, type Situation } from "@repo/domain";
+import type { RequestTargets } from "../../api-core/requests/request-targets";
+import { type ThreadsService, threadSituationOf } from "../../api-core/threads/threads.service";
 import { NotFoundError } from "../../common/http-errors";
-import type { ReviewChoice, Situation } from "../../domain";
-import type { RequestStore } from "../../api-core/requests/request-store";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /** O que a ferramenta devolve ao agente: a escolha que ficou, a situacao (quando a conversa ja terminou) e a frase pronta. */
@@ -12,24 +14,33 @@ export interface ConversationSkipReviewResult {
   message: string;
 }
 
-const MESSAGES: Record<ReviewChoice, string> = {
+export const REVIEW_CHOICE_MESSAGES: Record<ReviewChoice, string> = {
   reviewed: "A conversa está revisada: cada turno concluído termina revisado.",
   bookmarked: "A conversa está guardada: cada turno termina guardado.",
   to_review: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
 };
 
 /**
- * A escolha da conversa de chat para os proximos turnos (ADR 0026), uma de tres: Revisada (a chave "Pular revisao" que
- * ja existia, o padrao: o turno que termina bem fecha `reviewed`), Guardada (todo turno fecha `bookmarked`) ou as duas
- * desligadas (`to_review`). Ligar uma desliga a outra. Com a conversa ja fora de um turno, a situacao muda na hora;
- * com um turno em andamento, so a escolha muda e o fim do turno grava a situacao.
+ * `PUT /api/requests/:id/skip-review`, compatibilidade (ADR 0045): a escolha de revisao da conversa de chat (ou do pedido
+ * avulso), uma de tres, passa a ser a situacao da THREAD dela: Revisada limpa a situacao (a thread comum), Guardada e
+ * Reservados, as duas desligadas (`to_review`) e Aguardando revisao. Ligar uma desliga a outra. Vale na hora, com a conversa
+ * dentro de um turno ou fora dele; uma mensagem nova da conversa tira a thread da situacao.
  */
 export class SetConversationSkipReviewUseCase {
-  constructor(private readonly requests: Pick<RequestStore, "setReviewChoice">) {}
+  constructor(
+    private readonly targets: Pick<RequestTargets, "resolve">,
+    private readonly threads: Pick<ThreadsService, "writeSituation">,
+    private readonly requests: { view(id: string, actor: AuthenticatedUser): Promise<RequestDto> },
+  ) {}
 
   async execute(input: { conversationId: string; choice: ReviewChoice }, actor: AuthenticatedUser): Promise<ConversationSkipReviewResult> {
-    const result = await this.requests.setReviewChoice(input.conversationId, actor.userId, input.choice);
-    if (!result) throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
-    return { ...result, choice: input.choice, message: MESSAGES[input.choice] };
+    const target = await this.targets.resolve(actor.userId, input.conversationId);
+    if (!target) throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
+    const viewId = target.kind === "conversation" ? target.conversation.id : target.run.id;
+    const threadId = target.kind === "conversation" ? target.conversation.id : target.run.threadId;
+    const settled = !isOpenRequestStatus((await this.requests.view(viewId, actor)).status);
+    const flags = reviewFlagsOf(input.choice);
+    await this.threads.writeSituation(actor.userId, threadId, threadSituationOf(input.choice));
+    return { ...flags, choice: input.choice, ...(settled ? { situation: input.choice } : {}), message: REVIEW_CHOICE_MESSAGES[input.choice] };
   }
 }

@@ -17,7 +17,7 @@ class Workspace;
 // The new chat flow (ticket 285), context object `newChat`: the icon of the left bar, the "+" of the
 // tabs and Alt+T all open it (Workspace::newChatOpen), it asks for the Project of the chat, and it
 // ends in a new tab of a chat task that starts in that project (Chat::openNewChat). Without a
-// folder the route is the usual one (assistant, Hermes or model, chosen in the composer with the
+// folder the route is the usual one (assistant or model, chosen in the composer with the
 // ADR 0019 picker). A Project is an existing one or a new one (a name of 1 to 60 characters, unique
 // per user whatever the case, ADR 0022): a name that is already a project is reused, the way the
 // MCP `create_project` does, and a name that is not valid is warned about and nothing is created.

@@ -1,30 +1,57 @@
-import { isOpenAgentStatus, MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE,type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto, type UpdateScheduledTaskInput } from "@repo/contracts";
+import {
+  isOpenRequestStatus, MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE,
+  type CreateScheduledTaskInput, type Schedule, type ScheduledRunDto, type ScheduledRunStatus, type ScheduledTaskDto, type UpdateScheduledTaskInput,
+} from "@repo/contracts";
 import { createScheduledTaskInputSchema, scheduledTaskSchema, updateScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
-import { taskFixture, toCard } from "./tasks";
 
 /**
- * Área da tarefa agendada: criar, ler o detalhe, editar e excluir, com as regras da API (agendamento que vale e no máximo 20 ativas). A
- * tarefa mora na mesma coleção das outras (`tasks`), e as execuções são as `cron_run` subtarefas dela.
+ * Área da tarefa agendada: criar, ler o detalhe, editar e excluir, com as regras da API (agendamento que vale e no máximo 20
+ * ativas). A tarefa mora na própria coleção (`scheduled`, o `agents.db` da API) e leva as execuções dentro (`runs`).
  */
 
-const ENDED = ["completed", "interrupted", "failed", "cancelled", "rolled_back"];
+const SCHEDULED = "scheduled";
+const ENDED = ["completed", "failed"];
 const LIMIT: FakeResult = { status: 409, code: SCHEDULED_LIMIT_CODE };
 
-const atLimit = (tasks: Map<string, TaskDto>) =>
-  [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? "")).length >= MAX_ACTIVE_SCHEDULED_TASKS;
+/** Uma tarefa agendada completa para o seed: o que você não passa ganha o padrão de uma agendada que nunca rodou. */
+export function scheduledFixture(overrides: Partial<ScheduledTaskDto> & { id: string; schedule: Schedule }): ScheduledTaskDto {
+  return scheduledTaskSchema.parse({
+    actor: "agent",
+    kind: "cron",
+    status: "preparing",
+    priority: "medium",
+    name: "Tarefa agendada",
+    description: "",
+    project: FAKE_PERSONAL_PROJECT,
+    longRunning: false,
+    notifyOffsetsMinutes: [],
+    tags: [],
+    artifactTypes: [],
+    revision: 1,
+    createdAt: "2026-09-01T12:00:00.000Z",
+    updatedAt: "2026-09-01T12:00:00.000Z",
+    runs: [],
+    ...overrides,
+  });
+}
+
+const table = (store: FakeStore) => store.table<ScheduledTaskDto>(SCHEDULED);
+
+const atLimit = (tasks: Map<string, ScheduledTaskDto>) =>
+  [...tasks.values()].filter((task) => !ENDED.includes(task.status)).length >= MAX_ACTIVE_SCHEDULED_TASKS;
 
 /**
  * Edita por inteiro ou só o agendamento (aí nome, instrução e projeto ficam como estão). O agendamento diferente é
  * validado e faz a encerrada voltar a aguardar.
  */
 function update(request: FakeRequest, store: FakeStore): FakeResult {
-  const tasks = store.table<TaskDto>("tasks");
+  const tasks = table(store);
   const task = tasks.get(request.params.taskId ?? "");
-  if (task?.kind !== "cron" || !task.schedule) return { status: 404 };
+  if (!task) return { status: 404 };
   const input = request.body as UpdateScheduledTaskInput;
   const rescheduled = !sameSchedule(task.schedule, input.schedule);
   if (rescheduled && scheduleProblem(input.schedule, new Date())) return { status: 400 };
@@ -35,7 +62,7 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
         project: input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId) ?? task.project,
       }
     : {};
-  const revived = rescheduled && ENDED.includes(task.status ?? "");
+  const revived = rescheduled && ENDED.includes(task.status);
   if (revived && atLimit(tasks)) return LIMIT;
   tasks.set(task.id, {
     ...task,
@@ -48,13 +75,9 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
 }
 
 function remove(request: FakeRequest, store: FakeStore): FakeResult {
-  const tasks = store.table<TaskDto>("tasks");
-  const task = tasks.get(request.params.taskId ?? "");
-  if (task?.kind !== "cron") return { status: 404 };
-  for (const id of task.subtaskIds) {
-    if (tasks.get(id)?.kind === "cron_run") tasks.delete(id);
-  }
-  tasks.delete(task.id);
+  const tasks = table(store);
+  if (!tasks.has(request.params.taskId ?? "")) return { status: 404 };
+  tasks.delete(request.params.taskId ?? "");
   return { status: 204 };
 }
 
@@ -64,15 +87,12 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
   if (scheduleProblem(input.schedule, now)) return { status: 400 };
   const project = input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId);
   if (!project) return { status: 404 };
-  const tasks = store.table<TaskDto>("tasks");
+  const tasks = table(store);
   if (atLimit(tasks)) return LIMIT;
 
   const id = store.nextId("agendada");
-  tasks.set(id, taskFixture({
+  tasks.set(id, scheduledFixture({
     id,
-    actor: "agent",
-    kind: "cron",
-    status: "preparing",
     name: input.name,
     description: input.description,
     project,
@@ -84,45 +104,36 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
 }
 
 function read(request: FakeRequest, store: FakeStore): FakeResult {
-  const tasks = store.table<TaskDto>("tasks");
-  const task = tasks.get(request.params.taskId ?? "");
-  if (task?.kind !== "cron" || !task.schedule) return { status: 404 };
-  const runs = task.subtaskIds
-    .flatMap((id) => {
-      const run = tasks.get(id);
-      return run?.kind === "cron_run" ? [run] : [];
-    })
-    // A ordem da API: o início (ou a criação), e o id no empate.
-    .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt) || b.id.localeCompare(a.id))
-    .slice(0, 50)
-    .map((run) => ({ id: run.id, status: run.status, attempt: run.attempt ?? 1, startedAt: run.startedAt, finishedAt: run.finishedAt }));
-  const body = {
-    ...toCard(task),
-    schedule: task.schedule,
-    nextRunAt: nextRuns(task.schedule, new Date(task.updatedAt), 1)[0]?.toISOString(),
-    runs,
-  };
-  return { status: 200, body: body as ScheduledTaskDto };
+  const task = table(store).get(request.params.taskId ?? "");
+  if (!task) return { status: 404 };
+  return { status: 200, body: withNextRun(task) };
+}
+
+/** `GET /api/requests/scheduled`: da mais nova para a mais antiga. */
+function list(_request: FakeRequest, store: FakeStore): FakeResult {
+  const found = [...table(store).values()]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+    .map(withNextRun);
+  return { status: 200, body: found };
+}
+
+function withNextRun(task: ScheduledTaskDto): ScheduledTaskDto {
+  // A ordem da API: o início (ou a criação), e o id no empate.
+  const runs = [...task.runs].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "") || b.id.localeCompare(a.id)).slice(0, 50);
+  return { ...task, runs, nextRunAt: nextRuns(task.schedule, new Date(task.updatedAt), 1)[0]?.toISOString() };
 }
 
 /** "Executar agora": a execução nasce aberta e a agendada passa a em execução; com uma aberta, 409. */
 function run(request: FakeRequest, store: FakeStore): FakeResult {
-  const tasks = store.table<TaskDto>("tasks");
+  const tasks = table(store);
   const task = tasks.get(request.params.taskId ?? "");
-  if (task?.kind !== "cron") return { status: 404 };
-  const open =task.subtaskIds.some((id) => {
-    const child = tasks.get(id);
-    return child?.kind === "cron_run" && isOpenAgentStatus(child.status as AgentTaskStatus);
-  });
-  if (open) return { status: 409 };
+  if (!task) return { status: 404 };
+  if (task.runs.some((item) => isOpenRequestStatus(item.status))) return { status: 409 };
 
   const id = store.nextId("execucao-nova");
   const now = new Date().toISOString();
-  tasks.set(id, taskFixture({
-    id, actor: "agent", kind: "cron_run", status: "preparing", name: task.name, attempt: 1,
-    parentTaskId: task.id, project: task.project, startedAt: now, createdAt: now, updatedAt: now,
-  }));
-  tasks.set(task.id, { ...task, status: "running", subtaskIds: [...task.subtaskIds, id] });
+  const opened: ScheduledRunDto = { id, status: "queued", attempt: 1, startedAt: now };
+  tasks.set(task.id, { ...task, status: "running", runs: [...task.runs, opened] });
   return { status: 202, body: { runId: id } };
 }
 
@@ -130,17 +141,16 @@ function run(request: FakeRequest, store: FakeStore): FakeResult {
  * Termina a execução, como o agente faria, e devolve a agendada à espera da próxima vez; a de uma única vez que já passou
  * do horário acaba junto, concluída ou falha.
  */
-export function finishRun(api: FakeApi, runId: string, status: AgentTaskStatus = "completed"): void {
-  const tasks = api.store.table<TaskDto>("tasks");
-  const ended = tasks.get(runId);
-  const parent = ended?.parentTaskId ? tasks.get(ended.parentTaskId) : undefined;
-  if (!ended || !parent) throw new Error(`Execução ${runId} não existe na API falsa.`);
+export function finishRun(api: FakeApi, runId: string, status: ScheduledRunStatus = "completed"): void {
+  const tasks = table(api.store);
+  const parent = [...tasks.values()].find((task) => task.runs.some((item) => item.id === runId));
+  if (!parent) throw new Error(`Execução ${runId} não existe na API falsa.`);
   const now = new Date();
-  tasks.set(runId, { ...ended, status, finishedAt: now.toISOString() });
-  const over = parent.schedule?.mode === "once" && nextRuns(parent.schedule, now, 1).length === 0;
+  const runs = parent.runs.map((item) => (item.id === runId ? { ...item, status, finishedAt: now.toISOString() } : item));
+  const over = parent.schedule.mode === "once" && nextRuns(parent.schedule, now, 1).length === 0;
   const final = status === "completed" ? "completed" : "failed";
   // `updatedAt` e o instante a partir do qual a leitura calcula a proxima vez.
-  tasks.set(parent.id, { ...parent, status: over ? final : "queued", updatedAt: now.toISOString() });
+  tasks.set(parent.id, { ...parent, runs, status: over ? final : "queued", updatedAt: now.toISOString() });
 }
 
 export const scheduledTasksArea: FakeArea = {
@@ -154,6 +164,7 @@ export const scheduledTasksArea: FakeArea = {
       idempotent: true,
       handle: create,
     },
+    { method: "GET", path: "/api/requests/scheduled", output: z.array(scheduledTaskSchema), handle: list },
     { method: "GET", path: "/api/requests/scheduled/:taskId", output: scheduledTaskSchema, handle: read },
     { method: "PUT", path: "/api/requests/scheduled/:taskId", input: updateScheduledTaskInputSchema, handle: update },
     { method: "DELETE", path: "/api/requests/scheduled/:taskId", handle: remove },

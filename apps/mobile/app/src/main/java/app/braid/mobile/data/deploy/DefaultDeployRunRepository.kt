@@ -14,15 +14,15 @@ class DefaultDeployRunRepository
     constructor(
         private val api: DeployRunApi,
     ) : DeployRunRepository {
-        override suspend fun run(taskId: String): DeployRun = readOrMissing { api.run(taskId).toDomain() }
+        override suspend fun run(runId: String): DeployRun = readOrMissing { api.run(runId).toDomain() }
 
         override suspend fun log(
-            taskId: String,
+            runId: String,
             stepId: String,
             offset: Long,
-        ): DeployLogRead = readOrMissing { api.log(taskId, stepId, offset).toDomain() }
+        ): DeployLogRead = readOrMissing { api.log(runId, stepId, offset).toDomain() }
 
-        // A tarefa de outro usuário responde 403 e a que não é de deploy 404: a tela diz só que não há execução.
+        // A execução de outro usuário responde 403 e a que não é de deploy 404: a tela diz só que não há execução.
         private suspend fun <T> readOrMissing(read: suspend () -> T): T =
             try {
                 read()

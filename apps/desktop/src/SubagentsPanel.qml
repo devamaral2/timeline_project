@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The subagents of the conversation in front, running and finished: a Hermes
+// The subagents of the conversation in front, running and finished: a
 // subagent or a step of the Assistente route, with its model and how long it
 // took. A running one breathes.
 Item {

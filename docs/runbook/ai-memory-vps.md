@@ -428,7 +428,7 @@ AI_MEMORY_SERVER_URL=https://memory.braidapp.site ai-memory status
 ```
 
 Depois abra uma sessão nova do Claude Code neste repositório e peça
-`memory_status` e uma busca qualquer, por exemplo "hermes vps". Ao fim da
+`memory_status` e uma busca qualquer, por exemplo "vps". Ao fim da
 sessão, `ai-memory status` na VPS deve mostrar a contagem de sessões subindo.
 
 Se aparecer `403 forbidden host`, o hostname não está em
@@ -468,7 +468,7 @@ kubectl -n ai-memory exec deploy/ai-memory -- rm /data/snap.tar.gz
 ls -lh /opt/braid/backups/ai-memory-*.enc
 ```
 
-Diferente da cópia do Hermes, este backup é consistente: o `ai-memory backup`
+Diferente de uma cópia simples do volume, este backup é consistente: o `ai-memory backup`
 usa a API de backup online do SQLite. Copie o arquivo para fora da VPS como os
 demais. Para automatizar, o bloco acima entra no `backup.sh` por PR.
 
@@ -579,12 +579,6 @@ A chave pode ficar no Secret.
 ## Depois
 
 - **Consolidação por LLM.** Ver a Parte E.
-- **Hermes gravando na mesma memória.** O ai-memory tem hooks para o Hermes
-  (`install-hooks --agent hermes` imprime o bloco do `config.yaml`). Pela rede
-  interna, exige três mudanças: `ai-memory.ai-memory.svc.cluster.local` em
-  `AI_MEMORY_ALLOWED_HOSTS`, uma regra na NetworkPolicy para o pod `hermes` do
-  namespace `braid` e o binário do ai-memory dentro do pod do Hermes. Cada
-  uma pede decisão própria; não faça junto deste roteiro.
 - **Programar na VPS.** Uma sessão de agente rodando na própria VPS usa o
   mesmo C1 com o endereço público.
 
@@ -597,7 +591,7 @@ A chave pode ficar no Secret.
 - **Limite da Cloudflare.** Pedidos pelo proxy da Cloudflare têm limite de
   ~100 s sem resposta. Uma conexão longa do MCP pode cair e reconectar. A
   confirmar no uso; se incomodar, é ajuste de cliente, não da VPS.
-- **Saída de rede do pod sem restrição**, como no Hermes: a NetworkPolicy só limita quem entra.
+- **Saída de rede do pod sem restrição**: a NetworkPolicy só limita quem entra.
 
 ## Parar e desfazer
 

@@ -66,6 +66,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.scaledSpring
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
+import app.braid.mobile.domain.execution.ExecutionRun
 import app.braid.mobile.ui.chat.rememberReducedMotion
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.agentStatusIcon
@@ -86,7 +87,7 @@ fun ExecutionDrawer(
     shown: Boolean,
     reserve: ExecutionReserve,
     onSetMode: (ExecutionDrawerMode) -> Unit,
-    onOpenTask: (String) -> Unit,
+    onOpenRun: (ExecutionRun) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reduced = rememberReducedMotion()
@@ -125,7 +126,7 @@ fun ExecutionDrawer(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, background))),
         )
         Box(Modifier.fillMaxWidth().background(background).padding(start = 16.dp, end = 16.dp, bottom = ExecutionDrawerLayout.DockGap)) {
-            Bar(model, list, chrome, state.grow, reduced, onSetMode, onOpenTask)
+            Bar(model, list, chrome, state.grow, reduced, onSetMode, onOpenRun)
         }
     }
 }
@@ -144,7 +145,7 @@ private fun Bar(
     grow: Boolean,
     reduced: Boolean,
     onSetMode: (ExecutionDrawerMode) -> Unit,
-    onOpenTask: (String) -> Unit,
+    onOpenRun: (ExecutionRun) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -165,7 +166,7 @@ private fun Bar(
                     .then(if (model.mode == ExecutionDrawerMode.All) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             ) {
                 model.rows.forEach { row ->
-                    RunRow(row, model.mode, grow, reduced, onOpen = { onOpenTask(row.card.id) })
+                    RunRow(row, model.mode, grow, reduced, onOpen = { onOpenRun(row.run) })
                 }
             }
         }
@@ -293,7 +294,7 @@ private fun RunRow(
     )
     val muted = scheme.onSurfaceVariant
     val line = scheme.outline
-    val status = row.card.status
+    val status = row.run.status
     val tone = agentToneColor(remember(status) { agentStatusIcon(status) }.tone)
     Row(
         Modifier
@@ -316,7 +317,7 @@ private fun RunRow(
                     Modifier
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = "Abrir a tarefa",
+                            onClickLabel = "Abrir a conversa",
                             onClick = onOpen,
                         ).semantics(mergeDescendants = true) {}
                 },
@@ -326,10 +327,10 @@ private fun RunRow(
         Box(Modifier.width(upWidth).clipToBounds()) {
             SvgIcon(BraidIcons.chevronUp, size = 14.dp, color = muted)
         }
-        ProjectMark(row.card.project, labelled = true)
+        ProjectMark(row.run.project, labelled = true)
         Spacer(Modifier.width(10.dp))
         Text(
-            text = row.card.name,
+            text = row.run.name,
             modifier = Modifier.weight(1f),
             color = scheme.onSurface,
             fontSize = 14.sp,

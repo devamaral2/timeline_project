@@ -9,6 +9,10 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface ScheduledTasksApi {
+    /** `GET /api/requests/scheduled`: as tarefas agendadas do usuário. */
+    @GET("api/requests/scheduled")
+    suspend fun list(): List<ScheduledTaskDto>
+
     /** O agendamento e as 50 execuções mais recentes; 404 quando a tarefa não é uma agendada do usuário. */
     @GET("api/requests/scheduled/{taskId}")
     suspend fun scheduled(

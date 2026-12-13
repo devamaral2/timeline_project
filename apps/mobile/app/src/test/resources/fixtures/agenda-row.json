@@ -155,56 +155,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "row-agent-queued",
-      "actor": "agent",
-      "kind": "common",
-      "priority": "medium",
-      "name": "Agente sem status",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "row-agent-running",
-      "actor": "agent",
-      "kind": "common",
-      "status": "running",
-      "priority": "medium",
-      "name": "Agente rodando",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T12:00:00.000Z",
-      "estimatedFinishAt": "2026-09-14T14:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "row-human-done",
       "actor": "human",
       "kind": "common",
@@ -285,16 +235,6 @@
       "id": "row-no-start",
       "position": "running",
       "status": "todo"
-    },
-    {
-      "id": "row-agent-queued",
-      "position": "upcoming",
-      "status": "queued"
-    },
-    {
-      "id": "row-agent-running",
-      "position": "running",
-      "status": "running"
     },
     {
       "id": "row-human-done",

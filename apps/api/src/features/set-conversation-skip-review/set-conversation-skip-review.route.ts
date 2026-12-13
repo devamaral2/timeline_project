@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
-import { SITUATIONS } from "../../domain";
+import { SITUATIONS } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { ConversationSkipReviewResult, SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
 

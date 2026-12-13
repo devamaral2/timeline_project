@@ -8,7 +8,7 @@ import {
   Task,
   TaskNotFoundError,
   TaskOwnershipError,
-} from "../../domain";
+} from "@repo/domain";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { UpdateArtifactUseCase } from "./update-artifact.usecase";
@@ -212,21 +212,6 @@ describe("tasks the artifact appears in", () => {
     expect((await taskRepository.findById("e1"))?.artifactLinks).toEqual([]);
   });
 
-  test("the requests to the agent that touched the artifact are not part of the list", async () => {
-    const request = task("request", [], {
-      actor: "agent",
-      kind: "build_request",
-      status: "completed",
-      artifactLinks: [{ artifactId: "note-1", relation: "updates", fromRecurrence: false }],
-    });
-    const { useCase, taskRepository } = setup([note()], [task("e1", ["note-1"]), request]);
-
-    await useCase.execute({ artifactId: "note-1", expectedRevision: 1, taskIds: [] }, actor);
-
-    expect((await taskRepository.findById("e1"))?.artifactLinks).toEqual([]);
-    expect(await taskRepository.findById("request")).toMatchObject({ artifactLinks: [{ relation: "updates" }], revision: 1 });
-  });
-
   test("an occurrence of a series that gains or loses the artifact is detached", async () => {
     const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-17", detached: false };
     const { useCase, taskRepository } = setup([note()], [task("e1", [], { occurrence })]);
@@ -317,7 +302,7 @@ describe("who and when", () => {
     const { useCase, batchWriter } = setup([skill, agent], [task("e1")]);
 
     await expect(useCase.execute({ artifactId: "skill", expectedRevision: 1, name: "Outro" }, actor)).rejects.toThrow(
-      "Skill and agent artifacts follow the files; ask Hermes to change the file",
+      "Skill and agent artifacts follow the files; ask the agent to change the file",
     );
     await expect(useCase.execute({ artifactId: "agent", expectedRevision: 7, taskIds: ["e1"] }, actor)).rejects.toThrow(
       ArtifactValidationError,

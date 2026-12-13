@@ -5,6 +5,8 @@ date: 2026-11-10
 
 # Braid e Hermes ficam como nomes internos
 
+> Nota ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)): o Hermes deixou de existir como serviço; `hermes` ficou só como nome de pasta de dados e de componentes de interface. O texto visível que citava o Hermes foi trocado por "agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"), como a Consequência abaixo manda; só os identificadores ficam.
+
 ## Contexto
 
 `braid` não é só a marca antiga: é o identificador do app Android (`app.braid.mobile`), o namespace do Kubernetes, o

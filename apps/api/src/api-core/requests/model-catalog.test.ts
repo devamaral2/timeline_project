@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { getServerEnv } from "../../config/env";
-import type { ClaudeCodeStatus } from "../../infrastructure/claude-code/claude-code-probe";
+import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, selectionProblem } from "./model-catalog";
 
 const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });

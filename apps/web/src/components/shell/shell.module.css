@@ -356,19 +356,20 @@
 .bottomNav[data-menu-open] .navDock { margin-right: 0; border-radius: 27px; box-shadow: var(--shadow-float); transition: margin-right calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1), border-radius calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1), box-shadow calc(400ms * var(--motion-scale)); }
 .navScrim { display: block; position: fixed; z-index: 19; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: var(--scrim); opacity: 0; pointer-events: none; cursor: default; transition: opacity calc(220ms * var(--motion-scale)) ease-in; }
 .navScrim[data-open] { opacity: 1; pointer-events: auto; transition: opacity calc(340ms * var(--motion-scale)) ease-out; }
-.navTabs { position: relative; display: flex; align-items: center; gap: 4px; padding: 5px; transition: margin-right calc(300ms * var(--motion-scale)) cubic-bezier(.5,0,.2,1) calc(50ms * var(--motion-scale)); }
+.navTabs { --nav-step: calc((100% - 10px - 4px * (var(--nav-count, 3) - 1)) / (var(--nav-count, 3) - 1 + var(--nav-grow, 1.8)) + 4px); position: relative; display: flex; align-items: center; gap: 4px; padding: 5px; transition: margin-right calc(300ms * var(--motion-scale)) cubic-bezier(.5,0,.2,1) calc(50ms * var(--motion-scale)); }
 .bottomNav[data-menu-open] .navTabs { margin-right: 68px; transition: margin-right calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1); }
 /* A pilula da tela atual e uma so e desliza ate a secao escolhida
-   (`--nav-index`, 0 a 2). A dock menos os respiros (18 ao todo) se divide em
-   3,8 partes: a aba atual leva 1,8 (ela mostra o titulo) e as outras uma cada.
+   (`--nav-index`, 0 a `--nav-count` - 1). A dock menos os respiros (10 de borda e 4 entre abas) se divide em
+   `--nav-count` - 1 + `--nav-grow` partes: a aba atual leva `--nav-grow` (ela mostra o titulo: 1,8 com tres abas,
+   2,4 com quatro) e as outras uma cada.
    Ao trocar, a borda do lado do destino sai na frente (`data-dir`) e a
    pilula estica ate la. */
-.navTabs::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: calc(5px + var(--nav-index, 1) * ((100% - 18px) / 3.8 + 4px)); right: calc(5px + (2 - var(--nav-index, 1)) * ((100% - 18px) / 3.8 + 4px)); border-radius: 23px; background: var(--nav-pill); transition: left calc(420ms * var(--motion-scale)) var(--ease-out), right calc(420ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
+.navTabs::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: calc(5px + var(--nav-index, 1) * var(--nav-step)); right: calc(5px + (var(--nav-count, 3) - 1 - var(--nav-index, 1)) * var(--nav-step)); border-radius: 23px; background: var(--nav-pill); transition: left calc(420ms * var(--motion-scale)) var(--ease-out), right calc(420ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
 .bottomNav[data-dir="r"] .navTabs::before { transition: right calc(260ms * var(--motion-scale)) var(--ease-out), left calc(460ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
 .bottomNav[data-dir="l"] .navTabs::before { transition: left calc(260ms * var(--motion-scale)) var(--ease-out), right calc(460ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
 /* Icone em todas as abas; o titulo so na atual, que cresce para abrigá-lo. */
 .navTabs > button, .navTabs > a { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; height: 46px; border-radius: 23px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: flex-grow calc(420ms * var(--motion-scale)) var(--ease-out), color calc(250ms * var(--motion-scale)); }
-.navTabs > [aria-current="page"] { flex-grow: 1.8; color: var(--nav-pill-ink); }
+.navTabs > [aria-current="page"] { flex-grow: var(--nav-grow, 1.8); color: var(--nav-pill-ink); }
 .navGlyph { position: relative; display: block; flex: none; width: 24px; height: 24px; }
 .navTabs svg { display: block; width: 24px; height: 24px; stroke-width: 1.75; }
 .navTabs .navGlyph > svg { transform: scale(.9); transition: transform calc(500ms * var(--motion-scale)) cubic-bezier(.34,1.56,.64,1); }

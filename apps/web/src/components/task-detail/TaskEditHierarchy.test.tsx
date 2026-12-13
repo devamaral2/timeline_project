@@ -39,12 +39,11 @@ function other(id: string, name: string, overrides: Partial<TaskDto> = {}): Task
   return taskFixture({ id, name, status: "todo", startedAt: "2026-11-14T20:00:00-03:00", revision: 1, ...overrides });
 }
 
-/** Uma tarefa de agente: a hierarquia liga pessoa e agente nas duas pontas. */
+/** Uma tarefa já feita, para a hierarquia ligar a uma tarefa de status diferente. */
 const AGENT = taskFixture({
   id: "ag-1",
-  actor: "agent",
-  kind: "request",
-  status: "completed",
+  kind: "common",
+  status: "done",
   name: "Monitorar a aplicação",
   startedAt: "2026-11-14T08:00:00-03:00",
 });
@@ -193,7 +192,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     expect(screen.queryByRole("button", { name: "Escolher “Treino de peito”" })).not.toBeInTheDocument();
   });
 
-  it("a busca acha também tarefa de agente, sem filtrar por ator", async () => {
+  it("a busca acha a tarefa já feita, sem filtrar por status", async () => {
     install();
     renderRoute();
     await loaded();
@@ -202,7 +201,7 @@ describe("tarefa principal e subtarefas na edição", () => {
 
     expect(await screen.findByRole("button", { name: "Escolher “Monitorar a aplicação”" })).toBeInTheDocument();
     const lookup = api.calls.find((call) => call.pathname === "/api/tasks/tracked");
-    expect(lookup?.query).not.toHaveProperty("actor");
+    expect(lookup?.query).not.toHaveProperty("status");
   });
 
   it("escolher a principal e Salvar grava parentTaskId no mesmo PATCH do título, sem revisar a principal", async () => {
@@ -268,7 +267,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     expect(formerParent.revision).toBe(1);
   });
 
-  it("uma tarefa de agente pode ser a principal", async () => {
+  it("uma tarefa já feita pode ser a principal", async () => {
     install();
     renderRoute();
     await loaded();
@@ -276,7 +275,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     search(PARENT_SEARCH, "Monitorar");
     await choose("Monitorar a aplicação");
     expect(within(parentSection()).getByText("Monitorar a aplicação")).toBeInTheDocument();
-    expect(within(parentSection()).getByRole("img", { name: "Agente, concluído" })).toBeInTheDocument();
+    expect(within(parentSection()).getByRole("img", { name: "Feito" })).toBeInTheDocument();
     save();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(DETAIL_PATH));
@@ -371,7 +370,7 @@ describe("tarefa principal e subtarefas na edição", () => {
 });
 
 describe("criar a tarefa ligada pelo modal de seleção", () => {
-  /** O pedido que o "Pedir ao Hermes" abriu: o id sai da primeira leitura dele. */
+  /** O pedido que o "Pedir ao agente" abriu: o id sai da primeira leitura dele. */
   async function openedRequestId(): Promise<string> {
     let id = "";
     await waitFor(() => {
@@ -390,7 +389,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     openPicker(SUBTASK_SEARCH);
 
     expect(screen.getByRole("button", { name: "Criar tarefa" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Pedir ao Hermes" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pedir ao agente" })).toBeDisabled();
   });
 
   it("Criar faz a tarefa a fazer com o nome da busca e a liga como subtarefa; Salvar grava a ligação", async () => {
@@ -425,7 +424,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     expect(within(parentSection()).queryByRole("button", { name: "Escolher a tarefa principal" })).not.toBeInTheDocument();
   });
 
-  it("Pedir ao Hermes manda o texto e liga as tarefas de cima que o pedido criou", async () => {
+  it("Pedir ao agente manda o texto e liga as tarefas de cima que o pedido criou", async () => {
     // O pedido cria ev-5 e ev-6; ev-7 é subtarefa de ev-6 no próprio pedido e fica onde está.
     install([
       ...SEED,
@@ -437,7 +436,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     await loaded();
 
     search(SUBTASK_SEARCH, "comprar tinta e pintar a sala");
-    fireEvent.click(screen.getByRole("button", { name: "Pedir ao Hermes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir ao agente" }));
     const id = await openedRequestId();
     const start = api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests");
     expect(start?.body).toMatchObject({ userId: "user-1", text: "comprar tinta e pintar a sala" });
@@ -462,12 +461,12 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     await loaded();
 
     search(SUBTASK_SEARCH, "o que tenho hoje?");
-    fireEvent.click(screen.getByRole("button", { name: "Pedir ao Hermes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir ao agente" }));
     const id = await openedRequestId();
     advanceRequest(api, id, { status: "completed", entities: [] });
     await vi.advanceTimersByTimeAsync(3000);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("O Hermes não criou nenhuma tarefa com esse pedido.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("O agente não criou nenhuma tarefa com esse pedido.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(within(subtasksSection()).getByText("nenhuma subtarefa")).toBeInTheDocument();
   });

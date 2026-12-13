@@ -52,7 +52,7 @@ test("o dono vê o caminho, a versão, a descrição e o texto atual do arquivo"
   install({ owner: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
-  const card = await screen.findByRole("article", { name: "Arquivo do Hermes" });
+  const card = await screen.findByRole("article", { name: "Arquivo do agente" });
   expect(within(card).getByText(SKILL)).toBeInTheDocument();
   expect(within(card).getByText("1f2e3d4c")).toBeInTheDocument();
   expect(within(card).getByText(DESCRIPTION, { selector: "p" })).toBeInTheDocument();
@@ -64,7 +64,7 @@ test("um arquivo que sumiu da pasta mostra o último texto conhecido e avisa que
   install({ owner: true, missing: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
-  const card = await screen.findByRole("article", { name: "Arquivo do Hermes" });
+  const card = await screen.findByRole("article", { name: "Arquivo do agente" });
   expect(within(card).getByText(/não está mais na pasta/)).toBeInTheDocument();
   expect((await within(card).findByLabelText("Texto do arquivo")).textContent).toContain("buscar fontes");
 });
@@ -73,7 +73,7 @@ test("quem não é o dono vê o caminho e a descrição, sem texto e sem mensage
   install({ owner: false });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
-  const card = await screen.findByRole("article", { name: "Arquivo do Hermes" });
+  const card = await screen.findByRole("article", { name: "Arquivo do agente" });
   expect(within(card).getByText(SKILL)).toBeInTheDocument();
   expect(within(card).getByText(DESCRIPTION, { selector: "p" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();

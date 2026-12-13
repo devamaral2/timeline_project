@@ -1,7 +1,7 @@
+import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import type { ClaudeCodeStatus } from "../../infrastructure/claude-code/claude-code-probe";
 import { getClaudeCodeCommandsRoute } from "./get-claude-code-commands.route";
 
 const KEY = "gateway-key-with-at-least-32-characters";

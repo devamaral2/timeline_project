@@ -69,6 +69,8 @@ export interface StoredArtifact {
   previousNight?: SleepPreviousNight | null;
   links: ArtifactLink[];
   deleted: boolean;
+  /** A execução de agente que o criou. */
+  createdByRunId?: string;
 }
 
 /** Um artefato para o seed. Sem `data`, é um texto vazio; `links` diz em quais tarefas ele aparece. */
@@ -146,6 +148,7 @@ function toDto(artifact: StoredArtifact, store?: FakeStore): ArtifactDto {
     revision: artifact.revision,
     createdAt: artifact.createdAt,
     updatedAt: artifact.updatedAt,
+    ...(artifact.createdByRunId ? { createdByRunId: artifact.createdByRunId } : {}),
   };
   if (!store) return dto as ArtifactDto;
   const project = artifact.global ? undefined : (artifact.project ?? FAKE_PERSONAL_PROJECT);
@@ -162,6 +165,14 @@ export function artifactsOfProject(store: FakeStore, projectId: string): Artifac
   return [...table(store).values()]
     .filter((artifact) => !artifact.deleted && !artifact.derived && !artifact.global && (artifact.project ?? FAKE_PERSONAL_PROJECT).id === projectId)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((artifact) => toDto(artifact, store));
+}
+
+/** Os artefatos que uma execucao de agente criou, do mais novo para o mais antigo. */
+export function artifactsCreatedByRun(store: FakeStore, runId: string): ArtifactDto[] {
+  return [...table(store).values()]
+    .filter((artifact) => !artifact.deleted && artifact.createdByRunId === runId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((artifact) => toDto(artifact, store));
 }
 

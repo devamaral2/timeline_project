@@ -70,7 +70,6 @@ class AgendaViewModelTest {
     private fun newViewModel(clock: AppClock = AppClock { now }): AgendaViewModel =
         AgendaViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
-            viewModes.repository,
             viewModes.freeTime,
             clock,
         ).also(created::add)
@@ -250,62 +249,21 @@ class AgendaViewModelTest {
         }
 
     @Test
-    fun `choosing You asks the API for human tasks and reads the week again`() =
+    fun `the executor stored for the artifacts does not change the agenda - it reads the week with no actor, once`() =
         runTest {
-            routeWeekOfToday()
-            val viewModel = newViewModel()
-            viewModel.settled()
-            backend.route("GET", tasksPath, fixture("tasks-agenda-empty"))
-
-            viewModes.repository.select(ViewMode.Human)
-            val state = viewModel.state.first { it.viewMode == ViewMode.Human && it.load == AgendaLoad.Idle && it.tasksByDay.isNotEmpty() }
-
-            val last = backend.requestsTo("GET", tasksPath).last().requestUrl!!
-            assertEquals("human", last.queryParameter("actor"))
-            assertEquals(window.getValue("from").jsonPrimitive.content, last.queryParameter("from"))
-            assertTrue(ids(state, "2026-09-14").isEmpty())
-        }
-
-    @Test
-    fun `choosing Agents asks for agent tasks and Everyone drops the filter`() =
-        runTest {
-            routeWeekOfToday()
-            val viewModel = newViewModel()
-            viewModel.settled()
-
             viewModes.repository.select(ViewMode.Agent)
-            viewModel.state.first { it.viewMode == ViewMode.Agent && it.load == AgendaLoad.Idle && it.tasksByDay.isNotEmpty() }
-            assertEquals(
-                "agent",
-                backend
-                    .requestsTo("GET", tasksPath)
-                    .last()
-                    .requestUrl!!
-                    .queryParameter("actor"),
-            )
-
-            viewModes.repository.select(ViewMode.All)
-            viewModel.state.first { it.viewMode == ViewMode.All && it.load == AgendaLoad.Idle && it.tasksByDay.isNotEmpty() }
-            assertNull(
-                backend
-                    .requestsTo("GET", tasksPath)
-                    .last()
-                    .requestUrl!!
-                    .queryParameter("actor"),
-            )
-        }
-
-    @Test
-    fun `a choice stored before opening the app is the one the first read uses`() =
-        runTest {
-            viewModes.repository.select(ViewMode.Human)
             routeWeekOfToday()
+            val viewModel = newViewModel()
+            val state = viewModel.settled()
+            val reads = backend.requestsTo("GET", tasksPath).size
 
-            newViewModel().settled()
+            viewModes.repository.select(ViewMode.Human)
 
             val requests = backend.requestsTo("GET", tasksPath)
             assertTrue(requests.isNotEmpty())
-            assertTrue(requests.all { it.requestUrl!!.queryParameter("actor") == "human" })
+            assertTrue(requests.all { it.requestUrl!!.queryParameter("actor") == null })
+            assertEquals(reads, requests.size)
+            assertEquals(state.tasksByDay, viewModel.state.value.tasksByDay)
         }
 
     @Test

@@ -229,9 +229,7 @@ static void answerRequest(const ApiCallback<RequestDto> &done, const ApiError &e
 }
 
 void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) {
-    const QString path = request.route == "hermes" ? "/api/requests/hermes"
-                         : request.route == "model" ? "/api/requests/model"
-                                                    : "/api/requests";
+    const QString path = request.route == "model" ? "/api/requests/model" : "/api/requests";
     QJsonObject body{{"userId", request.userId}, {"text", request.text}};
     if (!request.sessionId.isEmpty())
         body.insert("sessionId", request.sessionId);
@@ -239,7 +237,7 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
         body.insert("clientMessageId", request.clientMessageId);
     if (!request.projectId.isEmpty())
         body.insert("projectId", request.projectId);
-    if (request.model.isValid() && request.route != "hermes")
+    if (request.model.isValid())
         body.insert("model", request.model.toJson());
     if (request.route == "steps" && !request.contextScreen.isEmpty()) {
         QJsonObject context{{"screen", request.contextScreen}};
@@ -248,6 +246,16 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
         body.insert("context", context);
     }
     call("POST", path, body, [done](const Result &result) { answerRequest(done, result.error, result.json); });
+}
+
+void HttpApiClient::listRequests(int limit, ApiCallback<QList<RequestDto>> done) {
+    call("GET", "/api/requests?limit=" + QString::number(limit), QJsonValue(), [done](const Result &result) {
+        QList<RequestDto> requests;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                requests << RequestDto::fromJson(value.toObject());
+        done({result.error, requests});
+    });
 }
 
 void HttpApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
@@ -278,17 +286,6 @@ void HttpApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done)
 }
 
 // ---- Tasks (ticket 261) ----
-
-void HttpApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
-    const QString path = actor.isEmpty() ? QString("/api/tasks/tracked") : "/api/tasks/tracked?actor=" + actor;
-    call("GET", path, QJsonValue(), [done](const Result &result) {
-        QList<TaskItem> tasks;
-        if (result.error.ok())
-            for (const QJsonValue &value : result.json.array())
-                tasks << TaskItem::fromJson(value.toObject());
-        done({result.error, tasks});
-    });
-}
 
 void HttpApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
     agendaPage(from, to, {}, 0, std::make_shared<QList<TaskItem>>(), std::move(done));

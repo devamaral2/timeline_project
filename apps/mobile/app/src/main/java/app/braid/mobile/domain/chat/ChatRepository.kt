@@ -1,7 +1,6 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.AgentRequest
-import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
@@ -54,14 +53,6 @@ interface ChatRepository {
         clientMessageId: String,
         selection: ModelSelection?,
     ): String
-
-    /** Manda a mensagem ao Hermes e devolve o pedido inteiro. Desligado, sobe [HermesOffException]. */
-    suspend fun sendHermes(
-        userId: String,
-        text: String,
-        sessionId: String?,
-        clientMessageId: String,
-    ): AgentRequest
 
     /**
      * Manda a mensagem ao modelo escolhido (ADR 0019) e devolve o pedido inteiro. Sem nenhum provedor com chave, sobe

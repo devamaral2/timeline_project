@@ -3,17 +3,12 @@
     {
       "status": "preparing",
       "task": "Aguardando execução",
-      "run": "Aguardando execução"
+      "run": "Preparando"
     },
     {
       "status": "queued",
       "task": "Aguardando próxima execução",
       "run": "Aguardando execução"
-    },
-    {
-      "status": "starting",
-      "task": "Em execução",
-      "run": "Em execução"
     },
     {
       "status": "running",
@@ -26,19 +21,9 @@
       "run": "Esperando"
     },
     {
-      "status": "awaiting_transcription",
-      "task": "Esperando transcrição",
-      "run": "Esperando transcrição"
-    },
-    {
       "status": "completed",
       "task": "Concluído",
       "run": "Concluída"
-    },
-    {
-      "status": "interrupted",
-      "task": "Interrompido",
-      "run": "Interrompido"
     },
     {
       "status": "failed",
@@ -51,9 +36,9 @@
       "run": "Cancelado"
     },
     {
-      "status": "rolled_back",
-      "task": "Revertido",
-      "run": "Revertido"
+      "status": "interrupted",
+      "task": "Interrompido",
+      "run": "Interrompido"
     }
   ]
 }

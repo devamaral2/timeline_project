@@ -5,9 +5,7 @@ import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.task.ScheduleMode
@@ -50,7 +48,7 @@ import java.util.TimeZone
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduledTaskFormViewModelTest {
     private val createPath = "/api/requests/scheduled"
-    private val taskPath = "/api/tasks/task-cron"
+    private val taskPath = "/api/requests/scheduled/task-cron"
     private val updatePath = "/api/requests/scheduled/task-cron"
     private val now = Instant.parse("2026-09-14T15:00:00.000Z")
     private val deviceZone: TimeZone = TimeZone.getDefault()
@@ -81,7 +79,6 @@ class ScheduledTaskFormViewModelTest {
         graph.sessionRepository.restore()
         return ScheduledTaskFormViewModel(
             SavedStateHandle(if (taskId == null) emptyMap() else mapOf("taskId" to taskId)),
-            DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
             AppClock { time },
@@ -100,7 +97,7 @@ class ScheduledTaskFormViewModelTest {
 
     private fun serveCreated() = backend.route("POST", createPath, fixture("scheduled-task-created", code = 201))
 
-    private fun serveEdit(task: String = "task-detail-scheduled") {
+    private fun serveEdit(task: String = "scheduled-task") {
         backend.route("GET", taskPath, fixture(task))
         backend.route("PUT", updatePath, MockResponse().setResponseCode(204))
     }
@@ -137,7 +134,10 @@ class ScheduledTaskFormViewModelTest {
         runTest {
             serveCreated()
 
-            filled().saveAndSettle().also { assertTrue(it.done) }
+            filled().saveAndSettle().also {
+                assertTrue(it.done)
+                assertEquals("task-new", it.createdId)
+            }
 
             val post = posts().single()
             assertEquals(Fixtures.json("scheduled-task-create-body"), body(post))
@@ -361,7 +361,7 @@ class ScheduledTaskFormViewModelTest {
     @Test
     fun `a one-time task whose time has passed can still be renamed`() =
         runTest {
-            serveEdit("task-detail-scheduled-ended")
+            serveEdit("scheduled-task-ended")
             val viewModel = newViewModel("task-cron")
             assertNull(viewModel.until { true }.problem)
 
@@ -374,7 +374,7 @@ class ScheduledTaskFormViewModelTest {
     @Test
     fun `a task that does not load can be tried again, and a missing one says so`() =
         runTest {
-            backend.route("GET", taskPath, status(500), fixture("task-detail-scheduled"))
+            backend.route("GET", taskPath, status(500), fixture("scheduled-task"))
             val viewModel = newViewModel("task-cron")
             viewModel.state.first { it == ScheduledFormUiState.Failed }
 

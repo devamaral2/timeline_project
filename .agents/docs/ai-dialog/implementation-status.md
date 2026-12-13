@@ -1,5 +1,7 @@
 # Implementação do diálogo com IA
 
+> Histórico, de antes da spec #346: descreve o pipeline de IA que saiu (o JEV por passos, os agentes por entidade, o Hermes como destino e como editor dos arquivos). Não é instrução e nada daqui roda mais; o que vale hoje está nas ADRs 0039 a 0044 (`docs/adr`) e no glossário `CONTEXT.md`.
+
 ## Entregue
 
 - `JEV_API_KEY` carregada pelo escopo `api-runtime` do 1Password e usada apenas no servidor. A API falha ao iniciar em produção se a variável estiver ausente.
@@ -8,7 +10,7 @@
 - Consulta diária SQL parametrizada por usuário e data, incluindo eventos que atravessam a meia-noite, itens, pausas, tags, tarefas e notas vinculadas. A ferramenta pagina resultados grandes e exige que todas as páginas sejam lidas antes de alterar eventos.
 - Título `name` para notas em entidade, contrato, repositório e migração `0014`; notas antigas recebem a primeira linha útil do conteúdo, com fallback `Nota`.
 - Rearranjo determinístico dos eventos seguintes atingidos, preservando duração e parando na primeira folga. Mudanças já preparadas no mesmo pedido participam do cálculo. Ocorrências recorrentes são destacadas pela revisão da entidade. Empate entre inícios atingidos gera pedido de ordem sem gravar o lote.
-- Script de comparação [`scripts/evaluate-jev-routing.ts`](../../../scripts/evaluate-jev-routing.ts), executável com `ONEPASSWORD_SCOPE=api-runtime pnpm secrets:exec -- pnpm exec tsx scripts/evaluate-jev-routing.ts`.
+- Script de comparação `scripts/evaluate-jev-routing.ts` (removido), que era executado com `ONEPASSWORD_SCOPE=api-runtime pnpm secrets:exec -- pnpm exec tsx scripts/evaluate-jev-routing.ts`.
 
 ## Avaliação de roteamento
 

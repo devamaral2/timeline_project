@@ -47,9 +47,9 @@ import java.util.UUID
 
 const val TASK_SEARCH_FAILED = "Não foi possível buscar tarefas. Tente de novo."
 const val TASK_CREATE_FAILED = "Não foi possível criar a tarefa. Tente de novo."
-const val HERMES_ASK_FAILED = "O pedido ao Hermes falhou. Tente de novo."
-const val HERMES_NOTHING_CREATED = "O Hermes não criou nenhuma tarefa com esse pedido."
-const val HERMES_ASKING = "O Hermes está criando…"
+const val HERMES_ASK_FAILED = "O pedido ao agente falhou. Tente de novo."
+const val HERMES_NOTHING_CREATED = "O agente não criou nenhuma tarefa com esse pedido."
+const val HERMES_ASKING = "O agente está criando…"
 
 /** O que o rodapé da folha está fazendo: criar só com o nome, pedir ao Hermes, ou a falha da última tentativa. */
 sealed interface PickerFooter {
@@ -88,7 +88,7 @@ data class HierarchyUiState(
 
 /**
  * A hierarquia do formulário de edição: lê o nome, o tipo e o quando de cada tarefa ligada, abre a folha de seleção de
- * tarefas (busca, "Criar" só com o nome e "Pedir ao Hermes") e entrega a escolha ao rascunho. Remover e escolher só
+ * tarefas (busca, "Criar" só com o nome e "Pedir ao agente") e entrega a escolha ao rascunho. Remover e escolher só
  * mexem no rascunho; a gravação fica para o Salvar do formulário. A tarefa criada, pela mão ou pelo Hermes, nasce na
  * hora e não some se o formulário for descartado: só a ligação espera o Salvar.
  */
@@ -111,7 +111,7 @@ class TaskHierarchyEditor(
     /** O instante das linhas ("Hoje, 09:00"): o relógio do app. */
     fun now(): Instant = clock.now()
 
-    /** "Pedir ao Hermes" só aparece com a sessão aberta. */
+    /** "Pedir ao agente" só aparece com a sessão aberta. */
     val canAskHermes: Boolean get() = userId() != null
 
     private fun userId(): String? = (session.state.value as? SessionState.SignedIn)?.user?.userId
@@ -158,7 +158,7 @@ class TaskHierarchyEditor(
         controller?.type(text)
     }
 
-    /** Fecha a folha sem escolher; o pedido ao Hermes que ainda corria não liga nada. */
+    /** Fecha a folha sem escolher; o pedido ao agente que ainda corria não liga nada. */
     fun close() {
         controller?.close()
         mirrorJob?.cancel()
@@ -193,7 +193,7 @@ class TaskHierarchyEditor(
             }
     }
 
-    /** "Pedir ao Hermes": manda o texto como pedido e acompanha até terminar; entram só as tarefas de cima. */
+    /** "Pedir ao agente": manda o texto como pedido e acompanha até terminar; entram só as tarefas de cima. */
     fun askHermes() {
         val text = typedText() ?: return
         val userId = userId() ?: return
@@ -261,7 +261,7 @@ class TaskHierarchyEditor(
     /**
      * O texto do campo vem da própria busca, não do espelho dela em [state]: o espelho é atualizado por quem coleta a
      * busca, que pode estar noutra thread terminando de gravar o resultado anterior. Lido do espelho, um toque em "Criar"
-     * ou "Pedir ao Hermes" logo depois de digitar às vezes via o campo ainda vazio e não fazia nada.
+     * ou "Pedir ao agente" logo depois de digitar às vezes via o campo ainda vazio e não fazia nada.
      */
     private fun typedText(): String? =
         controller

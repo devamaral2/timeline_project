@@ -1,8 +1,7 @@
-import type { AgentTaskStatus, HumanTaskStatus, ProjectDto, TaskActor, TaskKind, TaskPriority, TaskStatus } from "@repo/contracts";
+import type { ProjectDto, TaskKind, TaskPriority, TaskStatus } from "@repo/contracts";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
-import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
@@ -10,7 +9,7 @@ import { visibleRowTags } from "@/lib/tasks/card-text";
 import { taskKindName } from "@/lib/tasks/task-facets";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./agenda.module.css";
-import { type AgendaRowPosition, agendaRowStatus } from "./agenda-data";
+import type { AgendaRowPosition } from "./agenda-data";
 
 
 export interface AgendaRowProps {
@@ -20,7 +19,6 @@ export interface AgendaRowProps {
   end?: string | null;
   duration?: string | null;
   kind: TaskKind;
-  actor: TaskActor;
   status?: TaskStatus | null;
   priority?: TaskPriority;
   project?: ProjectDto;
@@ -51,16 +49,13 @@ export interface AgendaRowProps {
  * botão próprio, para o toque não abrir o compromisso por engano.
  */
 export function AgendaRow({
-  title, start, end, duration, kind, actor, status, priority, project, position,
+  title, start, end, duration, kind, status, priority, project, position,
   href, onOpen, onStatusClick, missed, tags, viewTransitionName,
 }: AgendaRowProps) {
-  const isAgent = actor === "agent";
-  const shown = agendaRowStatus(actor, status);
-  const humanStatus = shown as HumanTaskStatus | null;
-  const agentStatus = shown as AgentTaskStatus;
+  const humanStatus = status ?? null;
   const readOnly = useReadOnly();
-  // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente e a sessão somente leitura não mudam status.
-  const editable = !isAgent && !readOnly && onStatusClick !== undefined;
+  // O glifo de qualquer tarefa abre a escolha de status; a sessão somente leitura não muda status.
+  const editable = !readOnly && onStatusClick !== undefined;
   const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags ?? [], 2);
 
   const heading = href ? (
@@ -71,20 +66,14 @@ export function AgendaRow({
     title
   );
 
-  const statusGlyph = isAgent ? (
-    <AgentStatusIcon status={agentStatus} size={16} />
-  ) : (
-    <TaskStatusGlyph actor="human" status={humanStatus} size={17} />
-  );
-  const statusName = isAgent
-    ? taskStatusName("agent", agentStatus)
-    : taskStatusName("human", humanStatus);
+  const statusGlyph = <TaskStatusGlyph actor="human" status={humanStatus} size={17} />;
+  const statusName = taskStatusName("human", humanStatus);
 
   return (
     <article
       className={styles.entry}
       data-kind={kind}
-      data-actor={actor}
+      data-actor="human"
       data-time-position={position}
       data-missed={missed || undefined}
       style={viewTransitionName ? ({ "--vt": viewTransitionName } as CSSProperties) : undefined}

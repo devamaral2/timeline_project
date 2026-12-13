@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AgentFileNotFoundError, type AgentFilesService } from "../../api-core/agent/config/agent-files.service";
+import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { listAgentFileBackupsRoute } from "./list-agent-file-backups.route";

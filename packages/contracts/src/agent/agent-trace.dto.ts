@@ -1,7 +1,7 @@
 /**
  * O rastro de um pedido a IA: tudo o que ela fez, em ordem, com o detalhe de cada passo. E o que a aba
  * "Processo" do chat mostra ao lado da conversa. As duas rotas falam a mesma forma: a rota por passos
- * (ADR 003) monta o rastro das entradas que o servidor gravou; o Hermes (ADR 004), dos registros da execucao dele.
+ * (ADR 003) monta o rastro das entradas que o servidor gravou.
  *
  * Todo rotulo ja vem escrito pelo servidor: o cliente so desenha.
  */
@@ -53,7 +53,7 @@ export interface AgentTraceEntryDto {
 }
 
 export interface AgentTraceDto {
-  route: "steps" | "hermes" | "model" | "local";
+  route: "steps" | "model" | "local";
   status: "running" | "done" | "failed";
   startedAt?: string;
   durationMs?: number;

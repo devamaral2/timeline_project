@@ -1,7 +1,7 @@
 import type { SleepData, SleepNightInput, SleepNightResult } from "@repo/contracts";
 import { shiftDayKey, zonedTimeAt } from "@repo/timeline";
-import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
@@ -39,11 +39,11 @@ function sleepWindowOf(input: SleepNightInput): { startedAt: Date; estimatedFini
 }
 
 /**
- * Guarda no Braid a noite que o Hermes leu do relógio. A chave da noite é (dono, `date`) entre os artefatos de Sono:
+ * Guarda no Braid a noite que o agente leu do relógio. A chave da noite é (dono, `date`) entre os artefatos de Sono:
  * na primeira vez nascem o artefato "Noite de DD/MM" e a tarefa de referência "Dormir", que o cria, numa transação só;
  * salvar de novo a mesma data troca os dados da noite no mesmo artefato e reposiciona a mesma tarefa.
  *
- * Quem chama é o Hermes, pelo MCP, por iniciativa dele. Duas gravações ao mesmo tempo esperam uma pela outra: sem isso,
+ * Quem chama é o agente, pelo MCP, por iniciativa dele. Duas gravações ao mesmo tempo esperam uma pela outra: sem isso,
  * cada uma acharia que a noite ainda não existe.
  */
 export class SaveSleepNightUseCase {
@@ -132,7 +132,7 @@ export class SaveSleepNightUseCase {
   /** A tarefa de pessoa, de tipo sono, que criou o artefato e ainda existe. */
   private async sleepTaskOf(artifactId: string): Promise<Task | undefined> {
     const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
-    const linked = links.find((link) => link.relation === "creates" && link.actor === "human" && link.kind === "sleep");
+    const linked = links.find((link) => link.relation === "creates" && link.kind === "sleep");
     if (!linked) return undefined;
     return (await this.taskRepository.findByIds([linked.taskId]))[0];
   }

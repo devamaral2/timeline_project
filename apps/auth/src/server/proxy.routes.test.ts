@@ -1,3 +1,5 @@
+import { createServer, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEPLOY_LOG_BODY_LIMIT_BYTES,
@@ -524,5 +526,118 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
 
     expect(response.status).toBe(204);
     expect(response.headers.get("x-correlation-id")).toBe("proxy-trace");
+  });
+});
+
+describe("proxy Fastify: stream (SSE) da API", () => {
+  let proxy: ProxyServer | undefined;
+  let sse: Server | undefined;
+  let open: ServerResponse[] = [];
+
+  afterEach(async () => {
+    await proxy?.server.close();
+    proxy = undefined;
+    for (const response of open) response.destroy();
+    open = [];
+    await new Promise<void>((resolve) => (sse ? sse.close(() => resolve()) : resolve()));
+    sse = undefined;
+  });
+
+  /** Um upstream que abre um stream, manda o primeiro frame e segura o resto ate o teste liberar. */
+  async function startSseUpstream(): Promise<{ url: string; release: () => void; closed: Promise<void> }> {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let markClosed!: () => void;
+    const closed = new Promise<void>((resolve) => (markClosed = resolve));
+    sse = createServer((_request, response) => {
+      open.push(response);
+      response.on("close", markClosed);
+      response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform" });
+      response.write(": open\n\nid: 1\ndata: {\"n\":1}\n\n");
+      void gate.then(() => response.end("id: 2\ndata: {\"n\":2}\n\n"));
+    });
+    await new Promise<void>((resolve) => sse!.listen(0, "127.0.0.1", resolve));
+    return { url: `http://127.0.0.1:${(sse.address() as AddressInfo).port}`, release, closed };
+  }
+
+  it("entrega o primeiro frame antes de o upstream terminar, sem guardar o corpo", async () => {
+    const upstream = await startSseUpstream();
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await fetch(`${proxy.base}/api/agent-runs/run-1/stream`, {
+      headers: { authorization: `Bearer ${accessToken()}`, "last-event-id": "0" },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    while (!text.includes("id: 1")) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+    }
+
+    expect(text).toContain('id: 1\ndata: {"n":1}');
+    expect(text).not.toContain("id: 2");
+    upstream.release();
+    let rest = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      rest += decoder.decode(value, { stream: true });
+    }
+    expect(rest).toContain("id: 2");
+  });
+
+  it("o cliente que desconecta derruba a conexao com o upstream", async () => {
+    const upstream = await startSseUpstream();
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+    const controller = new AbortController();
+
+    const response = await fetch(`${proxy.base}/api/agent-runs/run-1/stream`, {
+      headers: { authorization: `Bearer ${accessToken()}` },
+      signal: controller.signal,
+    });
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    await reader.read();
+    controller.abort();
+
+    await expect(Promise.race([upstream.closed, new Promise((_, reject) => setTimeout(() => reject(new Error("upstream seguiu aberto")), 2000))])).resolves.toBeUndefined();
+  });
+
+  it("pede a permissao de execucao do agente, e o gateway repassa a identidade e o Last-Event-ID", async () => {
+    let seen: Record<string, string | string[] | undefined> = {};
+    sse = createServer((request, response) => {
+      seen = request.headers;
+      response.writeHead(204).end();
+    });
+    await new Promise<void>((resolve) => sse!.listen(0, "127.0.0.1", resolve));
+    proxy = await startProxyServer({ apiServiceUrl: `http://127.0.0.1:${(sse.address() as AddressInfo).port}` });
+
+    const response = await fetch(`${proxy.base}/api/agent-runs/run-1/stream`, {
+      headers: { authorization: `Bearer ${accessToken()}`, "last-event-id": "7", "x-auth-user-id": "intruder" },
+    });
+
+    expect(response.status).toBe(204);
+    expect(proxy.authorized[0]).toMatchObject({ resource: "agent", action: "read" });
+    expect(seen["last-event-id"]).toBe("7");
+    expect(seen["x-auth-user-id"]).toBe("user-1");
+    expect(seen["x-auth-gateway-key"]).toBe("gateway-key");
+  });
+
+  it("desligar o gateway com um stream aberto termina logo, sem esperar o cliente", async () => {
+    const upstream = await startSseUpstream();
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+    const response = await fetch(`${proxy.base}/api/agent-runs/run-1/stream`, { headers: { authorization: `Bearer ${accessToken()}` } });
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    await reader.read();
+
+    const started = Date.now();
+    await proxy.server.close();
+    proxy = undefined;
+
+    expect(Date.now() - started).toBeLessThan(2000);
+    await reader.cancel().catch(() => undefined);
   });
 });

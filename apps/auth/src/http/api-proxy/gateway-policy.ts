@@ -11,7 +11,7 @@ export function policyFor(method: string, path: string): {
     : path.startsWith("/api/tags") ? "tag"
     : path.startsWith("/api/artifacts") ? "artifact"
     : path.startsWith("/api/recurrences") ? "recurrence"
-    : path.startsWith("/api/ai") || path.startsWith("/api/requests") ? "agent"
+    : path.startsWith("/api/ai") || path.startsWith("/api/requests") || path.startsWith("/api/agent-runs") || path.startsWith("/api/threads") ? "agent"
     : null;
   if (!resource) throw new Error(`No gateway policy for ${path}`);
   const action = method === "GET" ? "read"
@@ -30,7 +30,7 @@ const ID = "[A-Za-z0-9_-]+";
 
 /**
  * Tudo o que o visitante com o link da agenda pode ler (ADR 0027). A lista e fechada: rota nova nasce fechada para ele.
- * Conversas (`/api/requests`), configuracao do agente (`/api/ai`) e `/api/places` (servico externo) ficam de fora.
+ * Conversas (`/api/requests`), threads (`/api/threads`), configuracao do agente (`/api/ai`) e `/api/places` (servico externo) ficam de fora.
  * Recorrencias, tags e projetos ja chegam dentro das tarefas e dos artefatos: as rotas deles so servem a edicao.
  * A excecao e o catalogo da marca do projeto (ADR 0034), sem dado de usuario, de que o visitante precisa para desenha-la.
  */

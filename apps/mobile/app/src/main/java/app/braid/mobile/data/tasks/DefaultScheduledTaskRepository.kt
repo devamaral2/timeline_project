@@ -31,6 +31,7 @@ import javax.inject.Inject
 /** `scheduledTaskSchema`: do cartão, o detalhe lê o status, o nome, a instrução e o projeto gravados. */
 @Serializable
 data class ScheduledTaskDto(
+    val id: String,
     val status: String? = null,
     val name: String,
     val description: String,
@@ -88,6 +89,7 @@ private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value).t
 
 fun ScheduledTaskDto.toDomain() =
     ScheduledTask(
+        id = id,
         status = status?.let(TaskStatus::fromCode),
         schedule = schedule.toDomain(),
         runs =
@@ -142,22 +144,23 @@ class DefaultScheduledTaskRepository
                 throw failure
             }
 
+        override suspend fun list(): List<ScheduledTask> = api.list().map { it.toDomain() }
+
         override suspend fun runNow(
             taskId: String,
             idempotencyKey: String,
-        ) {
+        ): String =
             try {
-                api.runNow(taskId, idempotencyKey)
+                api.runNow(taskId, idempotencyKey).runId
             } catch (failure: HttpException) {
                 if (failure.code() == HTTP_CONFLICT) throw RunAlreadyOpenException(failure)
                 throw failure
             }
-        }
 
         override suspend fun create(
             input: ScheduledTaskInput,
             idempotencyKey: String,
-        ) = write { api.create(idempotencyKey, input.toDto()) }
+        ): String = write { api.create(idempotencyKey, input.toDto()).taskId }
 
         override suspend fun update(
             taskId: String,
@@ -172,12 +175,10 @@ class DefaultScheduledTaskRepository
         override suspend fun delete(taskId: String) = write { api.delete(taskId) }
 
         /** Uma gravação: a que dá certo avisa que as tarefas mudaram. */
-        private suspend fun write(call: suspend () -> Any) {
+        private suspend fun <T> write(call: suspend () -> T): T =
             try {
-                call()
-                changes.notifyChanged()
+                call().also { changes.notifyChanged() }
             } catch (failure: HttpException) {
                 throw refusal(failure)
             }
-        }
     }

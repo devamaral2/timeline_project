@@ -1,0 +1,48 @@
+import { artifactModelOf } from "@repo/domain";
+import { chatCapabilities } from "../capabilities";
+import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
+import { streamAtEffort } from "./reasoning";
+import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
+
+/** Idas ao modelo no maximo: cada rodada de ferramentas custa uma (o teto do modo modelo antigo). */
+const MAX_TURNS = 16;
+
+/**
+ * O turno do modo modelo nos provedores do pi (ADR 0019): o prompt fixo, a capability de dominio (tarefas e artefatos, no
+ * lugar do MCP da agenda), a conversa anterior como texto e a mensagem nova, no modelo e esforco que o usuario escolheu.
+ * `usage` e `answered.by` ficam no log, de onde a leitura compativel tira o responsavel e o rastro; o raciocinio e as
+ * ferramentas o proprio `runAgent` grava.
+ */
+export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome> {
+  const { choice, prompt, history } = request;
+  const resolved = await ctx.model.resolve(choice);
+  const streamFn = await streamAtEffort(resolved);
+  const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
+  const extras = chatCapabilities(ctx);
+  await recordAnsweredBy(ctx, choice);
+  try {
+    const answer = await ctx.runAgent({
+      model: resolved.model,
+      streamFn,
+      instructions: MODEL_INSTRUCTIONS,
+      capabilities: [capability, ...extras],
+      active: [capability.name, ...extras.map((extra) => extra.name)],
+      prompt: modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
+      maxTurns: MAX_TURNS,
+      // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.
+      sessionId: ctx.run.conversationId ?? ctx.run.id,
+    });
+    await recordTurnUsage(ctx, choice);
+    return { text: answer.text };
+  } catch (error) {
+    // O que o modelo ja gastou conta mesmo quando o turno falha ou e cancelado; a falha de gravar aqui nao esconde o erro de verdade.
+    await recordTurnUsage(ctx, choice).catch(() => undefined);
+    throw error;
+  }
+}
+
+export const piProviderTurn: ProviderTurn = {
+  providers: ["anthropic", "openai", "openrouter"],
+  run: runPiTurn,
+};

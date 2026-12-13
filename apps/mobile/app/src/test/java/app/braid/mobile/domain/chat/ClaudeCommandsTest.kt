@@ -17,10 +17,9 @@ class ClaudeCommandsTest {
 
     @Test
     fun `the commands answer of the API decodes with the aliases and the argument hints`() {
-        assertEquals(7, commands.size)
+        assertEquals(6, commands.size)
         assertEquals(listOf("usage"), named("cost").aliases)
         assertEquals("<optional custom summarization instructions>", named("compact").argumentHint)
-        assertEquals("", named("hermes").description)
     }
 
     @Test

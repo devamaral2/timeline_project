@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-16
 ---
 
 # O Hermes é o fallback do pedido por passos
+
+> Substituída pela [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md): o fallback e o destino da tarefa de agente é o agente geral do worker; o Hermes foi removido ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)).
 
 > Parcialmente substituída pela [ADR 0020](./0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md): o JEV de
 > entrada passou a responder três perguntas de sim ou não, e o Hermes é também o destino de toda tarefa de agente, não

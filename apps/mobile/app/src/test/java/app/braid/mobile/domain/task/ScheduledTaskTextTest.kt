@@ -30,7 +30,7 @@ class ScheduledTaskTextTest {
                 .jsonArray
                 .map { it.jsonObject }
 
-        assertEquals(11, names.size)
+        assertEquals(8, names.size)
         for (entry in names) {
             val status = TaskStatus.fromCode(entry.getValue("status").jsonPrimitive.content)
             assertEquals(status.code, entry.getValue("task").jsonPrimitive.content, scheduledTaskStatusName(status))
@@ -49,7 +49,7 @@ class ScheduledTaskTextTest {
                 .associateBy { it.id }
         val expected = fixture.getValue("when").jsonArray.map { it.jsonObject }
 
-        assertTrue(expected.size > 20)
+        assertTrue(expected.size > 5)
         for (entry in expected) {
             val id = entry.getValue("id").jsonPrimitive.content
             assertEquals(id, entry.getValue("when").jsonPrimitive.content, cardWhenLabel(cards.getValue(id), now))
@@ -116,7 +116,7 @@ class ScheduledTaskTextTest {
     fun `the kind written on the detail of a schedule and of a run is the web's`() {
         val kinds = cases("schedule-kind-codes")
 
-        assertEquals(2, kinds.size)
+        assertEquals(1, kinds.size)
         for (case in kinds) {
             val kind = TaskKind.entries.first { it.code == case.getValue("kind").jsonPrimitive.content }
             assertEquals(case.getValue("code").jsonPrimitive.content, taskKindCode(kind))

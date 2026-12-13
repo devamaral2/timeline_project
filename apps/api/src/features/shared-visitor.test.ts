@@ -34,23 +34,22 @@ describe("a identidade do visitante", () => {
   });
 });
 
-const link = (actor: "human" | "agent") => ({ taskId: `${actor}-task`, relation: "creates", name: `${actor} name`, actor, kind: actor === "human" ? "common" : "chat" });
+const link = () => ({ taskId: "human-task", relation: "creates", name: "human name", kind: "common" });
 const artifact = (id: string, type: string) => ({
   id, userId: "owner", name: id, type, schemaVersion: 1, data: { body: "texto" }, isGlobal: false, derived: false,
   tags: [], revision: 1, createdAt: new Date(0), updatedAt: new Date(0),
 });
 const projects = { byIds: async () => new Map() };
 const artifacts = [artifact("nota", "text"), artifact("roteador", "router"), artifact("skill", "skill"), artifact("agente", "agent")];
-const links = { linksOf: async () => new Map([["nota", [link("human"), link("agent")]]]) };
+const links = { linksOf: async () => new Map([["nota", [link()]]]) };
 
 describe("o que o visitante lê dos artefatos", () => {
   const list = new ListArtifactsUseCase({ listByUserId: async () => artifacts, listGlobal: async () => [] } as never, links as never, projects);
 
-  test("não vê a configuração do agente nem as tarefas de agente ligadas", async () => {
+  test("não vê a configuração do agente", async () => {
     const seen = await list.execute({}, visitor);
     expect(seen.map((item) => item.id)).toEqual(["nota"]);
     expect(seen[0]?.tasks?.map((item) => item.taskId)).toEqual(["human-task"]);
-    await expect(list.execute({ taskId: "agent-task" }, visitor)).resolves.toEqual([]);
     expect((await list.execute({}, owner)).map((item) => item.id)).toEqual(["nota", "roteador", "skill", "agente"]);
   });
 
@@ -62,7 +61,7 @@ describe("o que o visitante lê dos artefatos", () => {
 });
 
 describe("o que o visitante lê das tarefas", () => {
-  test("as listas pedem só tarefas de pessoa, com as séries do dono já geradas", async () => {
+  test("as listas leem as tarefas do dono, com as séries do dono já geradas", async () => {
     const materialize = vi.fn(async () => undefined);
     const agenda = vi.fn(async () => ({ items: [] }));
     const tracked = vi.fn(async () => []);
@@ -71,22 +70,11 @@ describe("o que o visitante lê das tarefas", () => {
 
     await listAgenda.execute({ to: new Date("2027-01-01") }, visitor);
     await listTracked.execute({}, visitor);
-    await expect(listAgenda.execute({ actor: "agent" }, visitor)).resolves.toEqual({ items: [] });
-    await expect(listTracked.execute({ actor: "agent" }, visitor)).resolves.toEqual([]);
 
     // Sem gerar, o visitante não veria as tarefas recorrentes de um dia que o dono ainda não abriu.
     expect(materialize).toHaveBeenCalledTimes(2);
-    expect(agenda).toHaveBeenCalledTimes(1);
-    expect(agenda).toHaveBeenCalledWith(expect.objectContaining({ actor: "human", userId: "owner" }));
-    expect(tracked).toHaveBeenCalledTimes(1);
-    expect(tracked).toHaveBeenCalledWith(expect.objectContaining({ actor: "human", userId: "owner" }));
+    expect(agenda).toHaveBeenCalledWith(expect.objectContaining({ userId: "owner" }));
+    expect(tracked).toHaveBeenCalledWith(expect.objectContaining({ userId: "owner" }));
   });
 
-  test("uma tarefa de agente responde como inexistente", async () => {
-    const get = new GetTaskUseCase(
-      { findById: async () => ({ id: "t", userId: "owner", actor: "agent", artifactLinks: [] }) } as never,
-      {} as never, {} as never, {} as never, {} as never,
-    );
-    await expect(get.execute({ taskId: "t" }, visitor)).resolves.toBeNull();
-  });
 });

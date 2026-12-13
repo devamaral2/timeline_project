@@ -48,7 +48,7 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   data: TData;
   /**
    * A IA que escreveu o conteudo quando ele nasceu: o modelo do chat, o dos agentes do pedido, o da transcricao ou o
-   * que calculou o alimento. Ausente no artefato feito por pessoa e quando a API nao sabe quem foi (o Hermes). Editar
+   * que calculou o alimento. Ausente no artefato feito por pessoa e quando a API nao sabe quem foi (o MCP, o agente que escreve por fora). Editar
    * nao muda.
    */
   model?: ArtifactModelDto;
@@ -67,6 +67,8 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  /** A execucao de agente que criou o artefato. Ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId?: string;
 }
 
 /** Um artefato: `type` + `schemaVersion` dizem que forma o `data` tem. */

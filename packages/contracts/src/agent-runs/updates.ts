@@ -1,0 +1,145 @@
+import { z } from "zod";
+import {
+  modelEffortSchema,
+  modelProviderSchema,
+  requestEntitySchema,
+  requestQueryResultSchema,
+  requestStatusSchema,
+} from "../schemas";
+
+/**
+ * O vocabulario das atualizacoes de uma execucao de agente: o `type` de cada linha do log (`AgentRunUpdateDto.type`) e a
+ * forma do `data` dela. O log e do worker e e lido pela API; este arquivo e o acordo entre os dois e os clientes. O
+ * `type` e a unica chave: nao ha versao no dado, uma forma nova ganha um `type` novo.
+ *
+ * Um tipo conhecido tem a forma abaixo; a API nao rejeita um tipo que nao conhece (o cliente o ignora), por isso
+ * `parseAgentRunUpdateData` devolve `undefined` para ele em vez de recusar.
+ */
+
+/** Quem a roteadora escolheu para tratar o pedido. */
+export const routingDestinationSchema = z.enum(["query", "write", "config", "agent"]);
+
+/** A resposta de uma pergunta da roteadora: sim ou nao, e quanta certeza ela tem. */
+const routingAnswerSchema = z.object({
+  choice: z.enum(["yes", "no"]),
+  confidence: z.number().min(0).max(1),
+  probability: z.number().min(0).max(1),
+}).strict();
+
+const count = z.number().int().min(0);
+
+export const agentRunUpdateDataSchemas = {
+  // Ciclo de vida da execucao e do job (escritos pelo runtime de `packages/agents`).
+  "run.queued": z.object({ kind: z.string().min(1) }).strict(),
+  "run.resumed": z.object({ unansweredToolCalls: z.array(z.string()) }).strict(),
+  "run.retry": z.object({ attempt: count, error: z.string().nullish() }).strict(),
+  "run.finished": z.object({
+    status: z.enum(["succeeded", "failed", "cancelled"]),
+    error: z.string().nullish(),
+  }).strict(),
+  "job.lease_expired": z.object({ attempt: count }).strict(),
+
+  // A conversa do agente. `message` e a forma que a API entrega ao cliente (papel e texto); a do banco guarda a
+  // mensagem inteira do pi e nao sai dela.
+  message: z.object({
+    role: z.enum(["user", "assistant", "tool"]),
+    text: z.string(),
+    toolCalls: z.array(z.object({ id: z.string().optional(), name: z.string().optional() }).strict()).optional(),
+    toolName: z.string().optional(),
+    isError: z.boolean().optional(),
+  }).strict(),
+  "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
+  text: z.object({ delta: z.string() }).strict(),
+  "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),
+  "tool.finished": z.object({
+    toolCallId: z.string(),
+    name: z.string(),
+    isError: z.boolean(),
+    replayed: z.boolean().optional(),
+  }).strict(),
+
+  // O que o produto registra sobre o pedido (D5 do plano da #352).
+  "routing.decision": z.object({
+    destination: routingDestinationSchema,
+    confidence: z.number().min(0).max(1),
+    /** Por pergunta (`query`, `write`, `config`); vazio quando a roteadora nao foi consultada. */
+    answers: z.record(z.string(), routingAnswerSchema),
+    latencyMs: count,
+    /** O modelo da roteadora; `null` quando ela nao foi consultada. */
+    model: z.string().nullable(),
+    /** `jev`: a roteadora decidiu; `forced`: o usuario escolheu o destino; `fallback`: ela falhou ou ficou em duvida. */
+    source: z.enum(["jev", "forced", "fallback"]),
+    reason: z.string().optional(),
+  }).strict(),
+  /** Um passo do pedido (`RequestStepDto`): o mesmo `id` abre e fecha. */
+  "step.started": stepShape(),
+  "step.finished": stepShape(),
+  /** Uma tarefa ou artefato que o pedido tocou; o nome sai do `app.db` na leitura, por isso e opcional aqui. */
+  "entity.touched": requestEntitySchema.extend({ name: z.string().optional() }).strict(),
+  usage: z.object({
+    provider: modelProviderSchema,
+    model: z.string(),
+    inputTokens: count,
+    outputTokens: count,
+    costUsd: z.number().min(0),
+  }).strict(),
+  progress: z.object({ text: z.string().min(1) }).strict(),
+  title: z.object({ text: z.string().min(1) }).strict(),
+  "answered.by": z.object({
+    provider: modelProviderSchema,
+    model: z.string().min(1),
+    effort: modelEffortSchema,
+  }).strict(),
+  /** A fala virou um comando; o `command` e a forma de `packages/voice`, que o contrato nao conhece. */
+  "voice.parsed": z.object({
+    command: z.record(z.string(), z.unknown()),
+    latencyMs: count,
+    model: z.string(),
+  }).strict(),
+} as const;
+
+function stepShape() {
+  return z.object({
+    id: z.string().min(1),
+    agent: z.string().min(1),
+    label: z.string(),
+    status: requestStatusSchema,
+    errorCode: z.string().optional(),
+    result: requestQueryResultSchema.optional(),
+  }).strict();
+}
+
+export type AgentRunUpdateType = keyof typeof agentRunUpdateDataSchemas;
+
+/** O `data` de uma atualizacao do tipo `T`. */
+export type AgentRunUpdateData<T extends AgentRunUpdateType> = z.infer<(typeof agentRunUpdateDataSchemas)[T]>;
+
+export const AGENT_RUN_UPDATE_TYPES = Object.keys(agentRunUpdateDataSchemas) as AgentRunUpdateType[];
+
+export function isAgentRunUpdateType(type: string): type is AgentRunUpdateType {
+  return Object.hasOwn(agentRunUpdateDataSchemas, type);
+}
+
+/** Confere o `data` contra o tipo; `undefined` quando o tipo nao e deste vocabulario. */
+export function parseAgentRunUpdateData(type: string, data: unknown) {
+  if (!isAgentRunUpdateType(type)) return undefined;
+  return agentRunUpdateDataSchemas[type].safeParse(data);
+}
+
+/** Uma atualizacao inteira, como o cliente a recebe, com o `data` da forma do `type`. */
+export const typedAgentRunUpdateSchema = z.discriminatedUnion(
+  "type",
+  AGENT_RUN_UPDATE_TYPES.map((type) =>
+    z.object({
+      seq: z.number().int().min(1),
+      type: z.literal(type),
+      at: z.string(),
+      data: agentRunUpdateDataSchemas[type],
+    }).strict(),
+  ) as unknown as [z.ZodObject, ...z.ZodObject[]],
+);
+
+/** Uma atualizacao do vocabulario, discriminada pelo `type`. */
+export type TypedAgentRunUpdate = {
+  [T in AgentRunUpdateType]: { seq: number; type: T; at: string; data: AgentRunUpdateData<T> };
+}[AgentRunUpdateType];

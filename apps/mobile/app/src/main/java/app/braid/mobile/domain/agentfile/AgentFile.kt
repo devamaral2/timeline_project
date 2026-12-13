@@ -1,10 +1,9 @@
 package app.braid.mobile.domain.agentfile
 
 import app.braid.mobile.domain.request.AgentRequest
-import app.braid.mobile.domain.request.HermesOffException
 import java.time.Instant
 
-/** Um backup de um arquivo do Hermes, sem o texto (a API não o devolve). A lista vem do mais novo para o mais antigo. */
+/** Um backup de um arquivo do agente, sem o texto (a API não o devolve). A lista vem do mais novo para o mais antigo. */
 data class AgentFileBackup(
     val id: String,
     val path: String,
@@ -40,8 +39,8 @@ interface AgentFileRepository {
     ): AgentFileVersion?
 
     /**
-     * Pede ao Hermes uma edição do arquivo e devolve o pedido inteiro; acompanhe com a leitura do pedido. Reenviar o
-     * mesmo [clientMessageId] devolve o pedido já aceito. Com o Hermes desligado (404), sobe [HermesOffException].
+     * Pede ao agente uma edição do arquivo e devolve o pedido inteiro; acompanhe com a leitura do pedido. Reenviar o
+     * mesmo [clientMessageId] devolve o pedido já aceito. Sem o arquivo na pasta do servidor (404), sobe [AgentFileNotFoundException].
      */
     suspend fun requestEdit(
         path: String,
@@ -49,6 +48,11 @@ interface AgentFileRepository {
         clientMessageId: String,
     ): AgentRequest
 }
+
+/** O arquivo do pedido de edição não está na pasta do agente deste servidor (a API respondeu 404). */
+class AgentFileNotFoundException(
+    cause: Throwable? = null,
+) : Exception("O arquivo não foi encontrado neste servidor.", cause)
 
 /** O usuário não é o dono do servidor: a seção do arquivo some, sem erro. */
 class AgentFileForbiddenException(

@@ -1,9 +1,7 @@
-import { acceptsSituation } from "@repo/contracts";
-import type { CreateTaskInput, RequestDto, TaskCardDto, TaskDto, TaskSituation } from "@repo/contracts";
+import type { CreateTaskInput, TaskCardDto, TaskDto } from "@repo/contracts";
 import {
   agendaPageSchema,
   createTaskInputSchema,
-  setTaskSituationInputSchema,
   taskCardSchema,
   taskSchema,
   placeSuggestionSchema,
@@ -20,9 +18,9 @@ import { type ArtifactLink, type TaskArtifactEntry, artifactsOfTask, relinkTaskA
 
 const TASKS = "tasks";
 const CARD_KEYS = [
-  "id", "actor", "kind", "status", "situation", "priority", "name", "description", "project", "location", "startedAt", "estimatedFinishAt",
+  "id", "actor", "kind", "status", "priority", "name", "description", "project", "location", "startedAt", "estimatedFinishAt",
   "finishedAt", "longRunning", "notifyOffsetsMinutes", "tags", "artifactTypes", "parentTaskId",
-  "recurrence", "revision", "createdAt", "updatedAt", "model", "schedule",
+  "recurrence", "revision", "createdAt", "updatedAt",
 ] as const;
 /**
  * Campos que a edição aceita e que o fake aplica; `artifacts` não está aqui porque os vínculos vivem no artefato, e
@@ -53,7 +51,6 @@ export function taskFixture(overrides: Partial<TaskDto> & { id: string }): TaskD
     tags: [],
     artifactTypes: [],
     subtaskIds: [],
-    requests: [],
     revision: 1,
     createdAt: "2026-09-01T12:00:00.000Z",
     updatedAt: "2026-09-01T12:00:00.000Z",
@@ -64,10 +61,6 @@ export function taskFixture(overrides: Partial<TaskDto> & { id: string }): TaskD
 
 type StoredTask = TaskDto;
 
-/** O que a lista de tarefas e o projeto mostram, como na API: nem passo, nem execução agendada. */
-function isListedTask(task: Pick<TaskDto, "kind">): boolean {
-  return task.kind !== "step" && task.kind !== "cron_run";
-}
 
 function table(store: FakeStore) {
   return store.table<StoredTask>(TASKS);
@@ -108,7 +101,6 @@ function agenda(request: FakeRequest, store: FakeStore): FakeResult {
   const to = instant(request.query.get("to"));
   if (from === undefined || to === undefined || Number.isNaN(from) || Number.isNaN(to)) return { status: 400 };
 
-  const actor = request.query.get("actor") ?? undefined;
   const tag = request.query.get("tag") ?? undefined;
   const cursor = request.query.get("cursor");
   const offset = cursor === null ? 0 : Number(cursor);
@@ -119,7 +111,6 @@ function agenda(request: FakeRequest, store: FakeStore): FakeResult {
   const tasks = [...table(store).values()]
     .filter((task) => isAgendaCard(toCard(task)))
     .filter((task) => inWindow(task, from, to))
-    .filter((task) => !actor || task.actor === actor)
     .filter((task) => !tag || task.tags.includes(tag))
     .sort(byStart);
 
@@ -129,7 +120,6 @@ function agenda(request: FakeRequest, store: FakeStore): FakeResult {
 }
 
 function tracked(request: FakeRequest, store: FakeStore): FakeResult {
-  const actor = request.query.get("actor") ?? undefined;
   const statuses = listParam(request, "status");
   const priorities = listParam(request, "priority");
   const tag = request.query.get("tag") ?? undefined;
@@ -141,8 +131,7 @@ function tracked(request: FakeRequest, store: FakeStore): FakeResult {
   if (from !== undefined && to !== undefined && (Number.isNaN(from) || Number.isNaN(to))) return { status: 400 };
 
   const tasks = [...table(store).values()]
-    .filter((task) => task.status !== undefined && isListedTask(task))
-    .filter((task) => !actor || task.actor === actor)
+    .filter((task) => task.status !== undefined)
     .filter((task) => !statuses || (task.status !== undefined && statuses.includes(task.status)))
     .filter((task) => !priorities || priorities.includes(task.priority))
     .filter((task) => !tag || task.tags.includes(tag))
@@ -185,7 +174,6 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
     tags: input.tags ?? [],
     artifactTypes: [],
     subtaskIds: [],
-    requests: [],
     revision: 1,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -316,21 +304,6 @@ function remove(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 204 };
 }
 
-/** A API aceita só o pedido de agente que terminou: pessoa, passo, tarefa agendada, execução agendada e tarefa aberta dão 409. */
-function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
-  const task = table(store).get(request.params.taskId ?? "");
-  if (!task) return { status: 404 };
-  if (!acceptsSituation(task)) return { status: 409 };
-  const { situation } = request.body as { situation: TaskSituation };
-  const next = taskSchema.parse({ ...task, situation, revision: task.revision + 1, updatedAt: new Date().toISOString() });
-  table(store).set(task.id, next);
-  // O pedido tem o mesmo id da tarefa: a leitura dele traz a mesma situação.
-  const requests = store.table<RequestDto>("requests");
-  const stored = requests.get(task.id);
-  if (stored) requests.set(task.id, { ...stored, situation });
-  return { status: 200, body: toCard(next) };
-}
-
 function suggestTags(request: FakeRequest, store: FakeStore): FakeResult {
   const prefix = (request.query.get("query") ?? "").toLocaleLowerCase("pt-BR");
   const limit = Math.min(Number(request.query.get("limit") ?? 10), 100);
@@ -360,8 +333,16 @@ function searchPlaces(request: FakeRequest): FakeResult {
 /** Os cartões das tarefas de um projeto, da mexida mais recentemente para a mais antiga. */
 export function taskCardsOfProject(store: FakeStore, projectId: string): TaskCardDto[] {
   return [...table(store).values()]
-    .filter((task) => task.project.id === projectId && isListedTask(task))
+    .filter((task) => task.project.id === projectId)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(toCard);
+}
+
+/** Os cartões das tarefas que uma execução de agente criou, da mais nova para a mais antiga. */
+export function taskCardsCreatedByRun(store: FakeStore, runId: string): TaskCardDto[] {
+  return [...table(store).values()]
+    .filter((task) => task.createdByRunId === runId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(toCard);
 }
 
@@ -373,7 +354,6 @@ export const tasksArea: FakeArea = {
     { method: "POST", path: "/api/tasks", input: createTaskInputSchema, output: createdTaskSchema, idempotent: true, handle: create },
     { method: "GET", path: "/api/tasks/:taskId", output: taskSchema, handle: read },
     { method: "PATCH", path: "/api/tasks/:taskId", input: updateTaskInputSchema.omit({ taskId: true }), handle: update },
-    { method: "PUT", path: "/api/tasks/:taskId/situation", input: setTaskSituationInputSchema, output: taskCardSchema, handle: setSituation },
     { method: "DELETE", path: "/api/tasks/:taskId", handle: remove },
     { method: "GET", path: "/api/tags", output: z.array(tagSuggestionSchema), handle: suggestTags },
     { method: "GET", path: "/api/places", output: z.array(placeSuggestionSchema), handle: searchPlaces },

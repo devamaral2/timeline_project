@@ -12,7 +12,7 @@ afterEach(() => {
 
 test("o visitante do link não tem a fileira Quem, e o modo guardado no navegador não acende o filtro", () => {
   window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "agent");
-  render(<SectionMenu id="menu" section="tasks" title="Tarefas" open onClose={() => {}} />);
+  render(<SectionMenu id="menu" section="notes" title="Artefatos" open onClose={() => {}} />);
   expect(screen.getByRole("button", { name: "Agentes" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeTruthy();
 

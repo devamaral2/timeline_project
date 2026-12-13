@@ -1,6 +1,0 @@
-name: braid-mcp-por-requisicao
-version: 1.1.0
-description: "As ferramentas mcp__braid__* chamam o MCP que veio no pedido (o cluster, o Docker local ou uma worktree pela tailnet)."
-author: "Braid"
-provides_hooks:
-  - pre_llm_call

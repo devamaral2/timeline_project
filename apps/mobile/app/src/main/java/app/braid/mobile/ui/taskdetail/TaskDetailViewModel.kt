@@ -161,18 +161,25 @@ class TaskDetailViewModel
         private suspend fun readTask(keepOnFailure: Boolean = false): Boolean =
             try {
                 val task = tasks.task(taskId)
-                val readAt = clock.now()
-                mutableState.update { current ->
-                    if (current is TaskDetailUiState.Content) {
-                        current.copy(task = task, now = readAt)
-                    } else {
-                        TaskDetailUiState.Content(task = task, now = readAt)
+                if (task.actor == TaskActor.Agent) {
+                    // A tarefa de agente (conversa, deploy, agendada, pedido) já não é tarefa: o id dela é de uma execução ou de uma thread.
+                    mutableState.value = TaskDetailUiState.Missing
+                    false
+                } else {
+                    val readAt = clock.now()
+                    mutableState.update { current ->
+                        if (current is TaskDetailUiState.Content) {
+                            current.copy(task = task, now = readAt)
+                        } else {
+                            TaskDetailUiState.Content(task = task, now = readAt)
+                        }
                     }
+                    true
                 }
-                true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (missing: TaskNotFoundException) {
+                // Uma tarefa que some (apagada em outro lugar) ou que nunca foi tarefa (a conversa tem a thread) é "não encontrada".
                 mutableState.value = TaskDetailUiState.Missing
                 false
             } catch (failure: Exception) {
@@ -183,7 +190,7 @@ class TaskDetailViewModel
         /** Tarefa principal e subtarefas: uma leitura por id; as seções só existem quando há ids. */
         private fun loadLinked() {
             val content = mutableState.value as? TaskDetailUiState.Content ?: return
-            // A tarefa de agente tem o próprio detalhe (`AgentTaskViewModel`), que lê a hierarquia dela.
+            // A tarefa de agente tem o próprio detalhe (a execução ou a tarefa agendada), que não passa por aqui.
             if (content.task.actor == TaskActor.Agent) return
             val parentIds = listOfNotNull(content.task.parentTaskId)
             val subtaskIds = content.task.subtaskIds

@@ -1,0 +1,239 @@
+import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import type { ChatTurnHandlerOptions } from "../chat-turn";
+import { openTurnHost, type TurnHost } from "../test-host";
+import { agentDestination } from "./agent";
+
+/**
+ * O destino do agente geral no handler do `chat-turn`: o pedido que a roteadora nao entregou a uma rota fixa vai ao agente
+ * com `web-access`, `sub-agent` e a capability de dominio; o texto final dele e o resultado do turno.
+ */
+let host: TurnHost;
+beforeAll(async () => {
+  host = await openTurnHost();
+}, 60_000);
+afterAll(() => host.close());
+beforeEach(async () => {
+  await host.reset();
+  await host.app.reset();
+});
+
+const USER = "u1";
+
+async function faux() {
+  const model = await createFauxModel();
+  const choice: Partial<ChatTurnHandlerOptions> = {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+  };
+  return { ...model, options: choice };
+}
+
+async function turn(text: string, payload: Record<string, unknown> = {}, conversationId?: string) {
+  if (conversationId) {
+    const { run } = await host.store.enqueueTurn(conversationId, { userId: USER, turnId: `t-${Math.random()}`, payload: { text, route: "steps", ...payload } });
+    return run.id;
+  }
+  const { run } = await host.store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text, route: "steps", ...payload } });
+  return run.id;
+}
+
+test("o texto final do agente e o resultado do turno, e o turno fecha concluido com a capability de dominio, a web e o sub-agente a mao", async () => {
+  const { faux: script, ai, options } = await faux();
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  script.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return ai.fauxAssistantMessage("Voce tem reuniao as 9h.");
+    },
+  ] as never);
+  const id = await turn("o que tenho amanha de manha?");
+
+  const run = await host.runTurn(id, options);
+
+  expect(run.status).toBe("succeeded");
+  expect(run.result).toMatchObject({ text: "Voce tem reuniao as 9h." });
+  expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
+  expect(run.phase).toBeNull();
+});
+
+test("o agente cria a tarefa em app.db ligada ao turno, e o turno registra o que tocou", async () => {
+  const { faux: script, ai, options } = await faux();
+  script.setResponses([
+    ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Marcar o dentista" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ai.fauxAssistantMessage("Criei a tarefa."),
+  ]);
+  const id = await turn("marque o dentista");
+
+  const run = await host.runTurn(id, options);
+
+  expect(run.result).toMatchObject({ text: "Criei a tarefa." });
+  const touched = (await host.log(id)).filter((entry) => entry.type === "entity.touched");
+  expect(touched).toHaveLength(1);
+  expect(touched[0]?.payload).toMatchObject({ kind: "task", operation: "create" });
+  const tasks = await host.app.query<{ name: string; created_by_run_id: string }>("SELECT name, created_by_run_id FROM tasks WHERE name = 'Marcar o dentista'");
+  expect(tasks.rows).toEqual([{ name: "Marcar o dentista", created_by_run_id: id }]);
+});
+
+test("o prefixo fallback: e tirado: o agente recebe so o pedido", async () => {
+  const { faux: script, ai, options } = await faux();
+  let first = "";
+  script.setResponses([
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      first = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+      return ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+  const id = await turn("fallback: pesquise o preco do dolar");
+
+  await host.runTurn(id, options);
+
+  expect(first).toContain("pesquise o preco do dolar");
+  expect(first).not.toContain("fallback");
+});
+
+test("a conversa: o agente do segundo turno ve as trocas anteriores no prompt, e a mensagem dele continua sendo a atual", async () => {
+  const { faux: script, ai, options } = await faux();
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Ja tem nome" });
+  script.setResponses([ai.fauxAssistantMessage("Voce tem dentista as 15h.")]);
+  const first = await turn("o que tenho amanha?", {}, conversation.id);
+  await host.runTurn(first, options);
+  let system = "";
+  let user = "";
+  script.setResponses([
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      system = systemSeenBy(context as never).text;
+      user = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+      return ai.fauxAssistantMessage("As 15h.");
+    },
+  ] as never);
+  const second = await turn("e a que horas?", {}, conversation.id);
+
+  const run = await host.runTurn(second, options);
+
+  expect(run.result).toMatchObject({ text: "As 15h." });
+  expect(system).toContain("o que tenho amanha?");
+  expect(system).toContain("Voce tem dentista as 15h.");
+  expect(user).toContain("e a que horas?");
+  expect(user).not.toContain("dentista");
+});
+
+test("a primeira troca de uma conversa nao tem historico no prompt", async () => {
+  const { faux: script, ai, options } = await faux();
+  let system = "";
+  script.setResponses([
+    (context: never) => {
+      system = systemSeenBy(context).text;
+      return ai.fauxAssistantMessage("oi");
+    },
+  ] as never);
+  const id = await turn("oi");
+
+  await host.runTurn(id, options);
+
+  expect(system).not.toMatch(/Conversa anterior/);
+});
+
+test("a escolha de modelo do turno e a que roda o agente", async () => {
+  const picked: unknown[] = [];
+  const model = await createFauxModel();
+  model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
+  const id = await turn("oi", { model: { provider: "openai", model: "gpt-x", effort: "low" } });
+
+  await host.runTurn(id, {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: {
+      provider: "faux",
+      model: "faux",
+      resolveModel: async (selection) => {
+        picked.push(selection);
+        return { model: model.model, streamFn: model.streamFn };
+      },
+    },
+  });
+
+  expect(picked).toEqual([{ provider: "openai", model: "gpt-x" }]);
+});
+
+test("com o claude_code escolhido o agente geral usa o modelo do ambiente: o claude_code nao passa pelo pi", async () => {
+  const picked: unknown[] = [];
+  const model = await createFauxModel();
+  model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
+  const id = await turn("oi", { model: { provider: "claude_code", model: "sonnet", effort: "low" } });
+
+  const run = await host.runTurn(id, {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: {
+      provider: "faux",
+      model: "faux",
+      resolveModel: async (selection) => {
+        picked.push(selection);
+        return { model: model.model, streamFn: model.streamFn };
+      },
+    },
+  });
+
+  expect(run.status).toBe("succeeded");
+  expect(picked).toEqual([{ provider: "faux", model: "faux" }]);
+});
+
+test("sem modelo no ambiente nem no turno a execucao falha sem nova tentativa, dizendo o que falta", async () => {
+  const id = await turn("oi");
+
+  const run = await host.runTurn(id, { destinations: [agentDestination], resolveDestination: () => "agent" });
+
+  expect(run.status).toBe("failed");
+  expect(run.error).toMatch(/AGENT_LLM_PROVIDER/);
+  expect((await host.store.jobs.forRun(id))?.attempts).toBe(1);
+});
+
+test("provedor do catalogo: o turno registra quem respondeu e o uso (answered.by e usage)", async () => {
+  const model = await createFauxModel();
+  model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
+  const id = await turn("oi", { model: { provider: "openrouter", model: "x/y", effort: "medium" } });
+
+  await host.runTurn(id, {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+  });
+
+  const log = await host.log(id);
+  expect(log.find((entry) => entry.type === "answered.by")?.payload).toEqual({ provider: "openrouter", model: "x/y", effort: "medium" });
+  expect(log.find((entry) => entry.type === "usage")?.payload).toMatchObject({ provider: "openrouter", model: "x/y" });
+});
+
+test("mostra o andamento: um progress antes do agente e nenhum passo que esconda as ferramentas dele", async () => {
+  const { faux: script, ai, options } = await faux();
+  script.setResponses([ai.fauxAssistantMessage("ok")]);
+  const id = await turn("oi");
+
+  await host.runTurn(id, options);
+
+  const types = (await host.log(id)).map((entry) => entry.type);
+  expect(types[0]).toBe("progress");
+  expect(types).not.toContain("step.started");
+});
+
+test("cancelar enquanto o modelo pensa fecha o turno como cancelado", async () => {
+  const { faux: script, options } = await faux();
+  let reached!: () => void;
+  const inModel = new Promise<void>((resolve) => (reached = resolve));
+  script.setResponses([
+    (_context: never, streamOptions: { signal?: AbortSignal } | undefined) => {
+      reached();
+      return new Promise((_, reject) => streamOptions?.signal?.addEventListener("abort", () => reject(streamOptions.signal?.reason)));
+    },
+  ] as never);
+  const id = await turn("pense bastante");
+  const running = host.runTurn(id, options);
+
+  await inModel;
+  expect(await host.worker()?.cancel(id, USER)).toBe("requested");
+  const run = await running;
+
+  expect(run.status).toBe("cancelled");
+});

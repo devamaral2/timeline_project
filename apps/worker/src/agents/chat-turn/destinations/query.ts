@@ -1,0 +1,46 @@
+import { RunFailedError } from "@repo/agents";
+import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
+import type { Destination } from "../destination";
+import { queryInstructions, queryPrompt } from "../query/query-prompt";
+import { createQuerySqlCapability, lastQueryResult } from "../query/query-sql";
+
+/** O passo que a consulta mostra na caixa do pedido (o `label` e o texto predefinido do pipeline antigo). */
+const QUERY_STEP = { id: "query", agent: "query", label: "Consultando dados" } as const;
+
+/** Chamadas ao modelo no maximo: a consulta, uma ou duas correcoes e a resposta. */
+const MAX_TURNS = 8;
+
+/**
+ * A consulta: o modelo recebe a ferramenta `query_sql` (um SELECT somente-leitura sobre a copia das linhas do usuario) e
+ * responde em texto; o passo `query` fecha com `result {columns, rows, truncated}` da ultima consulta que deu certo
+ * (o `RequestStepDto.result`). Nao escreve em `app.db`: a capability de dominio nem e ligada. Sem consulta que tenha dado
+ * certo, o passo e a execucao falham com `query_rejected`, como o passo do pipeline antigo.
+ */
+export const queryDestination: Destination = {
+  name: "query",
+  async run(ctx) {
+    const resolved = await ctx.model.resolve();
+    const history = await ctx.history();
+    const capability = createQuerySqlCapability({ sql: new SqliteScopedSqlQuery(ctx.domain.database), userId: ctx.run.userId });
+
+    return ctx.updates.withStep(QUERY_STEP, async (step) => {
+      const answer = await ctx.runAgent({
+        model: resolved.model,
+        streamFn: resolved.streamFn,
+        instructions: queryInstructions(ctx.run.createdAt),
+        capabilities: [capability],
+        active: [capability.name],
+        prompt: queryPrompt({ text: ctx.turn.text, history, screen: ctx.turn.context }),
+        maxTurns: MAX_TURNS,
+      });
+      // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.
+      const result = lastQueryResult(await ctx.store.log.transcript(ctx.run.id));
+      if (!result) {
+        await step.finish("failed", { errorCode: "query_rejected" });
+        throw new RunFailedError("query_rejected: no query ran successfully", false);
+      }
+      await step.finish("completed", { result });
+      return { text: answer.text };
+    });
+  },
+};

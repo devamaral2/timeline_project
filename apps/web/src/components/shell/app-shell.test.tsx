@@ -117,10 +117,10 @@ test("continuing a chat task from its detail opens the panel with that conversat
   openConversation.mockReset();
   render(<AppShell>conteúdo</AppShell>);
 
-  act(() => requestHubOpen({ conversation: { id: "chat-1", hermes: true } }));
+  act(() => requestHubOpen({ conversation: { id: "chat-1" } }));
 
   expect(hubDialog().hasAttribute("open")).toBe(true);
-  expect(openConversation).toHaveBeenCalledWith("chat-1", { hermes: true });
+  expect(openConversation).toHaveBeenCalledWith("chat-1");
 });
 
 test("closing the chat ends the listening request: the next opening asks again", async () => {

@@ -1,4 +1,4 @@
-import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "../../../domain/ports";
+import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
 /** Onde cada artefato aparece, lido do banco em memoria com a mesma semantica de `SqliteArtifactTaskLinkQuery`. */
@@ -8,9 +8,8 @@ export class InMemoryArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
   async linksOf(artifactIds: readonly string[]): Promise<Map<string, ArtifactTaskLink[]>> {
     const links = new Map<string, ArtifactTaskLink[]>();
 
-    // Do mais antigo ao mais novo; os sem inicio vem no fim. Os passos de agente ficam de fora.
-    const tasks = this.database.tasks
-      .filter((task) => task.kind !== "step")
+    // Do mais antigo ao mais novo; os sem inicio vem no fim.
+    const tasks = [...this.database.tasks]
       .sort((left, right) => {
         const leftStart = left.startedAt?.getTime() ?? Number.POSITIVE_INFINITY;
         const rightStart = right.startedAt?.getTime() ?? Number.POSITIVE_INFINITY;
@@ -26,7 +25,6 @@ export class InMemoryArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
           taskId: task.id,
           relation,
           name: task.name,
-          actor: task.actor,
           kind: task.kind,
           startedAt: task.startedAt,
           estimatedFinishAt: task.estimatedFinishAt,

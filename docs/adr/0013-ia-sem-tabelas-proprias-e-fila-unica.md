@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-14
 ---
 
 # IA sem tabelas próprias: pedido e passo são eventos, com fila única em `jobs`
+
+> Substituída pela [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md): toda a IA é execução de agente no `agents.db`, com atualizações no lugar das entradas e dos passos como tarefas, e a fila `jobs` do `app.db` não existe mais.
 
 > Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o item 5 (a sessão como relação `follow_up`) vale só para os pedidos
 > antigos; a conversa nova é a tarefa `chat`, e cada mensagem é um turno dela.

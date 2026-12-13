@@ -46,5 +46,5 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
  * A rota do pedido e a de um agente (de modo ou o Claude local): o pedido nao tem passos gravados e a resposta vem inteira.
  */
 export function agentOf(route: RequestDto["route"]): AnswerAgent | null {
-  return route === "hermes" || route === "model" || route === "local" ? route : null;
+  return route === "model" || route === "local" ? route : null;
 }

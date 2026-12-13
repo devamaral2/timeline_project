@@ -131,7 +131,7 @@ test("a seta recolhe e estende o conteúdo do artefato", async () => {
   expect(within(section).getByText("Aquecer antes.")).toBeVisible();
 });
 
-test("skill fica só na linha: o arquivo do Hermes abre no detalhe do artefato", async () => {
+test("skill fica só na linha: o arquivo do agente abre no detalhe do artefato", async () => {
   install(
     [TREINO],
     [

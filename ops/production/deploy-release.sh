@@ -10,8 +10,8 @@ test "$(git rev-parse HEAD)" = "$SHA"
 test -n "${OP_ENVIRONMENT_ID:-}" || { echo "OP_ENVIRONMENT_ID ausente" >&2; exit 1; }
 test -r /opt/braid/private/onepassword-token || { echo "Token do 1Password ausente" >&2; exit 1; }
 
-# Só gira o registro quando a release pedida é outra: o retry da mesma release (ex.: o sync do Hermes falhou depois do
-# release.env) copiaria a atual para "anterior" e a limpeza apagaria as imagens da que serve de rollback.
+# Só gira o registro quando a release pedida é outra: o retry da mesma release (ex.: um passo depois do
+# release.env falhou) copiaria a atual para "anterior" e a limpeza apagaria as imagens da que serve de rollback.
 CURRENT=$(grep -oE '[0-9a-f]{40}' /opt/braid/release.env 2>/dev/null | head -1 || true)
 if [[ -f /opt/braid/release.env && "$CURRENT" != "$SHA" ]]; then
   cp /opt/braid/release.env /opt/braid/previous-release.env
@@ -28,6 +28,8 @@ bash ops/production/check-auth-schema.sh "$ROOT"
 source ops/production/service-changes.sh
 FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
+# A imagem `api` tambem leva o `apps/worker` (um container, dois processos sob scripts/supervisor): as entradas dela em
+# service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/supervisor.
 SERVICES=(api auth mcp web)
 declare -A TAG
 running_tag() {
@@ -63,8 +65,8 @@ for svc in "${SERVICES[@]}"; do
   fi
 done
 
-# A API e o auth migram o proprio arquivo SQLite na subida do pod (ADR 0024 e 0025), com uma copia antes de cada
-# mudanca de schema.
+# O entrypoint do pod da API migra app.db e agents.db uma vez antes de subir a API e o worker (ADR 0024); o auth migra
+# o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
 
 docker save "braid-api:$SHA" "braid-auth:$SHA" "braid-web:$SHA" "braid-mcp:$SHA" -o /opt/braid/images.tar
 k3s ctr images import /opt/braid/images.tar
@@ -75,6 +77,9 @@ SED_ARGS=()
 for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
+# A politica de rede do MCP mudou de nome (so a API chega la). O `apply` nao apaga o objeto antigo: sem esta linha ele
+# ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
+kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
 # Os Ingress tambem vem do checkout: a copia manual de /opt/braid/k8s ja apontou o host da API para o auth. O deploy
 # substitui o dominio e reaplica os tres, sem depender do que estiver no arquivo antigo.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
@@ -122,9 +127,9 @@ if kubectl -n braid get svc postgres >/dev/null 2>&1 && [[ "$(auth_users)" == "0
   echo "Auth: dados copiados do Postgres para o SQLite ($(auth_users) usuario(s))."
 fi
 
-# O MCP so atende o Hermes (ADR 004); web, auth e API nao dependem dele. Se nao
+# O MCP so atende o Claude Code (ADR 004); web, auth e API nao dependem dele. Se nao
 # subir, avisa e segue: nao trava a release das aplicacoes. Causa comum: faltam
-# campos do scope mcp-runtime no Environment do 1Password (docs/runbook/hermes.md).
+# campos do scope mcp-runtime no Environment do 1Password (docs/runbook/onepassword.md).
 MCP_READY=1
 if ! kubectl -n braid rollout status deployment/mcp --timeout=300s; then
   rollout_diagnostics mcp
@@ -168,10 +173,8 @@ else
   fi
 fi
 
-# Depois de registrar a release: uma falha aqui deixa o deploy vermelho, mas as
-# aplicacoes ja estao no ar na versao nova.
-bash ops/production/sync-hermes-skills.sh "$ROOT"
+# Release registrada e aplicacoes no ar na versao nova.
 printf 'Deploy concluído: %s\n' "$SHA"
 if [[ "$MCP_READY" != 1 ]]; then
-  echo "::warning title=MCP fora do ar::Release $SHA no ar, mas o MCP do Hermes nao esta rodando." >&2
+  echo "::warning title=MCP fora do ar::Release $SHA no ar, mas o MCP nao esta rodando." >&2
 fi

@@ -31,7 +31,7 @@ Até aqui só a tarefa tinha projeto, o MCP não falava de projeto e o chat só 
 4. **MCP.** Duas ferramentas novas, `list_projects` e `create_project` (um nome que já existe devolve o projeto que
    há, com `created: false`); `projectId` na criação e na edição de tarefa, artefato e série; e `projectId` como
    filtro das três listas. Continua sem renomear nem apagar projeto. A lista de ferramentas liberadas no Hermes
-   (`docs/runbook/hermes.md` e `hermes-vps.md`) ganha as duas.
+   (os runbooks do Hermes, removidos) ganha as duas.
 5. **Chat, consulta.** A consulta do agente enxerga uma visão `projects` (só os da pessoa: `id`, `name`, `personal`) e
    a coluna `project` também em `artifacts`. O agente recebe a lista dos nomes, porque o `lower()` do SQLite não
    iguala letras acentuadas. "Não finalizadas" são os status `todo`, `toDefine`, `doing` e `inHold`; "finalizadas",

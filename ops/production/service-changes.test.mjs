@@ -70,6 +70,15 @@ describe("service-changes.sh num repositorio temporario", () => {
     }
   });
 
+  test("o worker, o supervisor e os pacotes novos reconstroem a imagem da API, e so ela (#350)", () => {
+    for (const path of ["apps/worker/src/main.ts", "scripts/supervisor/entrypoint.mjs", "packages/agents/src/index.ts", "packages/runtime/src/index.ts", "packages/claude-code/src/index.ts", "packages/routing/src/index.ts", "packages/voice/src/index.ts", "packages/agent-files/src/index.ts", "packages/agents/migrations/0001_x.sql"]) {
+      const from = git(repo, "rev-parse", "HEAD");
+      const head = commit({ [path]: "1" }, `muda ${path}`);
+      assert.equal(decide("api", from, head), "build", path);
+      for (const service of ["auth", "mcp", "web"]) assert.equal(decide(service, from, head), "reuse", `${service} com ${path}`);
+    }
+  });
+
   test("um nome de pasta que so comeca igual nao conta (apps/api-docs nao e apps/api)", () => {
     const before = git(repo, "rev-parse", "HEAD");
     const head = commit({ "apps/api-docs/readme.md": "1" }, "parecido");
@@ -136,7 +145,9 @@ describe("a tabela de entradas cobre as dependencias reais", () => {
     const inputs = table();
     assert.deepEqual(Object.keys(inputs).sort(), ["api", "auth", "mcp", "web"]);
     for (const service of Object.keys(inputs)) {
-      const required = new Set([`apps/${service}`, ...workspaceClosure(`apps/${service}`)]);
+      // A imagem da API tambem leva o worker (o mesmo container) e o fecho de dependencias dele.
+      const apps = service === "api" ? ["api", "worker"] : [service];
+      const required = new Set(apps.flatMap((app) => [`apps/${app}`, ...workspaceClosure(`apps/${app}`)]));
       for (const folder of required) assert.ok(inputs[service].includes(folder), `${service} deveria listar ${folder}`);
     }
   });

@@ -1,6 +1,6 @@
 {
   "id": "task-agent",
-  "kind": "search_request",
+  "kind": "request",
   "route": "steps",
   "status": "completed",
   "title": "Buscar passagens",

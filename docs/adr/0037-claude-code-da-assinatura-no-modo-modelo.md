@@ -5,6 +5,8 @@ date: 2026-12-08
 
 # O Claude Code da assinatura é um provedor do modo modelo, só na máquina do dono
 
+> Nota ([ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md)): o provedor `claude_code` roda no worker, pelo pacote `packages/claude-code`, e não mais na API; a API usa o pacote só para as opções do modelo e para `/model/claude-code/commands`. O gate (`BRAID_CLAUDE_CODE`, só o dono da máquina) é o mesmo.
+
 Altera a [ADR 0019](./0019-modo-modelo-no-chat.md): a alternativa "a assinatura Pro/Max pelo Claude Agent SDK", rejeitada
 lá, entra com limites. Altera a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) no ponto em que ela diz
 que a API nunca executa o `claude`: em desenvolvimento, na máquina do dono, a API passa a executá-lo para este provedor. As
@@ -82,4 +84,4 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
 - O pacote nativo do `claude` que o Agent SDK traz fica fora do `pnpm install` (`overrides` em `pnpm-workspace.yaml`): o SDK
   usa o `claude` instalado na máquina (`BRAID_CLAUDE_EXECUTABLE`, padrão `claude`).
 - Um comando nativo novo do Claude Code aparece no chat sem mudança no app; se ele só fizer sentido no terminal, entra na
-  lista de escondidos em `apps/api/src/infrastructure/claude-code/claude-code-commands.ts`.
+  lista de escondidos em `packages/claude-code/src/claude-code-commands.ts`.

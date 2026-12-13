@@ -3,10 +3,6 @@
     {
       "kind": "cron",
       "code": "cron"
-    },
-    {
-      "kind": "cron_run",
-      "code": "execução da cron"
     }
   ]
 }

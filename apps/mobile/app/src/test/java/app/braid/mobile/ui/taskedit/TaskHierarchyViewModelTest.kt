@@ -52,7 +52,7 @@ import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 
-/** A hierarquia na edição pela rede: o seletor de tarefas, "Criar", "Pedir ao Hermes" e o que o Salvar manda. */
+/** A hierarquia na edição pela rede: o seletor de tarefas, "Criar", "Pedir ao agente" e o que o Salvar manda. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskHierarchyViewModelTest {
     private val now = Instant.parse("2026-09-14T15:30:45.123Z")
@@ -413,7 +413,7 @@ class TaskHierarchyViewModelTest {
 
             viewModel.hierarchy.askHermes()
             val failed = viewModel.hierarchy.state.first { it.picker?.footer is PickerFooter.Failed }
-            assertEquals(PickerFooter.Failed("O Hermes está fora do ar."), failed.picker?.footer)
+            assertEquals(PickerFooter.Failed("O agente está fora do ar."), failed.picker?.footer)
 
             serveHermes("task-hierarchy-request-failed-bare")
             viewModel.hierarchy.askHermes()

@@ -98,7 +98,7 @@ const val MODEL_ESTIMATE_MESSAGE = "Estimativa nutricional gerada por IA."
  * O conteúdo de um artefato aberto, conforme o tipo, como o `ArtifactContent` do web: texto e roteador em markdown
  * (sem o título repetido na primeira linha), alimento, treino e sono com o número principal em Sans tabular, exercício do
  * catálogo com categoria e situação, caminhada ou corrida, esteira e treino livre no [WorkoutSessionContent]. É o mesmo
- * componente do detalhe do artefato e do da tarefa. Skill e agente são o arquivo do Hermes (`AgentFileSection`).
+ * componente do detalhe do artefato e do da tarefa. Skill e agente são o arquivo do agente (`AgentFileSection`).
  *
  * Notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem títulos (`docs/summary-cards.md`); a
  * nota que é a transcrição de um vídeo da Leitura diária também. Com [embedded] (dentro da tarefa) as fichas são as

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "conv-only",
+    "kind": "chat",
+    "route": "steps",
+    "status": "running",
+    "title": "Treinos da semana",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "createdAt": "2026-09-14T14:58:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z",
+    "steps": [],
+    "entities": []
+  }
+]

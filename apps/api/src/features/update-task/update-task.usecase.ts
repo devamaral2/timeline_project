@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { TaskNotFoundError, TaskOwnershipError, TaskRevisionConflictError } from "../../domain/index";
-import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+import { TaskNotFoundError, TaskOwnershipError, TaskRevisionConflictError } from "@repo/domain";
+import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { UpdateTaskInput } from "@repo/contracts";
 import type { ArtifactBuilder } from "../../api-core/artifacts/services/artifact-builder.service";
 import { mergeTaskUpdate, toUpdateBatch } from "../../api-core/tasks/services/task-update-merger.service";

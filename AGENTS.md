@@ -2,14 +2,23 @@
 
 - `apps/web`: browser interface for the timeline and task management.
 - `apps/mobile`: Android native app (Kotlin + Compose) that mirrors the web experience.
-- `apps/api`: business use cases and the HTTP API for tasks, artifacts, recurrences, and AI requests.
+- `apps/api`: the HTTP API over `packages/domain`. It creates, reads and cancels agent runs (`/api/requests*`, `/api/agent-runs`) but runs no AI: the worker does.
+- `apps/worker`: the second process of the API container (sibling of `apps/api`, neither imports the other): `agents` context (AI flows over `packages/agents`) and `domain` context (deterministic jobs over `packages/domain`), one folder per feature. `scripts/supervisor` migrates `app.db` and `agents.db` once and runs both apps with fail-fast; see `docs/runbook/worker.md`; the agent runs (create, SSE, cancel) are in `docs/runbook/agent-runs.md`.
+- `packages/agents`: the agents runtime and `agents.db` (runs, update log, jobs, conversations, schedules). `@repo/agents/store` is pi-free and is the only import `apps/api` makes; the pi parts are loaded by `apps/worker` only (ADR 0039).
+- `packages/runtime`: logger, root `.env` loading and the lifecycle sweeper clock, shared by `apps/api` and `apps/worker`.
+- `packages/agent-files`: the skill/agent markdown folder (`AGENT_FILES_DIR`, ADR 0005): list, read, backup-before-write, restore, confined to the folder (no symlinks, no `..`). Filesystem only, no DB, no `@repo/domain`, `@repo/agents` or pi; `apps/api` (routes, artifact reconciler) and `apps/worker` (the `agent-file-edit` run) both import it.
+- `packages/routing` (JEV routing) and `packages/voice` (spoken phrase to command): pure packages, no DB, no `@repo/domain`, `@repo/agents` or pi; they take injected ports and the worker calls them. Enforced by `test/arquitetura`.
+- `packages/claude-code`: the Claude Code of the subscription (ADR 0037): `ClaudeCodeAgent`, the `initialize` probe and the child-process env over the Agent SDK (ESM only, loaded by `await import`); used by `apps/api` (model options, `/model/claude-code/commands`) and `apps/worker` (the `claude_code` provider turn). No `@repo/domain`, `@repo/agents`, DB or pi; enforced by `test/arquitetura`.
+- `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks of people, artifacts). It never imports `apps/api` or an agents package.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
-- `apps/desktop`: native Omarchy desktop app `candeia` (C++ / Qt Quick, CMake; not a pnpm package: `bin/build` and `bin/test` inside the folder, see its README): chat tasks, agenda and artifacts, signed in against the auth gateway.
+- `apps/desktop`: native Omarchy desktop app `candeia` (C++ / Qt Quick, CMake; not a pnpm package: `bin/build` and `bin/test` inside the folder, see its README): conversations, agenda and artifacts, signed in against the auth gateway.
 - `packages/contracts`: shared data contracts and types.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
 - `packages/theme`: shared visual tokens, colors and motion. `src/motion.ts` holds every shared transition time plus `MOTION_SCALE`, the one knob for all transitions on web and Android; `pnpm generate:motion` writes `apps/web/src/styles/motion.css` and the app's `Motion.kt`.
+
+Terms live in `CONTEXT.md`; decisions in `docs/adr`. Say "update" (`AgentRunUpdate`), never "event", outside `packages/agents` (`test/residuos` enforces it).
 
 Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.
 Create an isolated worktree with `pnpm worktree:new <caminho> -b <branch>`.

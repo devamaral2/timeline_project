@@ -1,7 +1,7 @@
 {
   "id": "req-edit",
   "kind": "request",
-  "route": "hermes",
+  "route": "steps",
   "status": "running",
   "title": "Editar pesquisar/SKILL.md",
   "project": {
@@ -17,7 +17,7 @@
   "steps": [
     {
       "id": "s1",
-      "agent": "hermes",
+      "agent": "agent-file-edit",
       "label": "Reescrevendo o arquivo",
       "status": "running"
     }

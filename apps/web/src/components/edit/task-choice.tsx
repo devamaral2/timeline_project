@@ -30,7 +30,6 @@ function nearbyAgenda(): Promise<TaskCardDto[]> {
   const cards = listAgenda({
     from: zonedDayStart(shiftDayKey(today, -NEARBY_DAYS)).toISOString(),
     to: zonedDayEnd(shiftDayKey(today, NEARBY_DAYS)).toISOString(),
-    actor: "human",
   });
   nearby = { at: Date.now(), cards };
   // Uma leitura que falhou não fica guardada: a próxima busca tenta de novo.
@@ -49,7 +48,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, 
  */
 export async function searchHumanTasks(query: string): Promise<TaskCardDto[]> {
   const [tracked, agenda] = await Promise.all([
-    listTrackedTasks(query ? { actor: "human", q: query, limit: CHOICE_LIMIT } : { actor: "human", limit: CHOICE_LIMIT }),
+    listTrackedTasks(query ? { q: query, limit: CHOICE_LIMIT } : { limit: CHOICE_LIMIT }),
     nearbyAgenda().catch((): TaskCardDto[] => []),
   ]);
   const text = fold(query);

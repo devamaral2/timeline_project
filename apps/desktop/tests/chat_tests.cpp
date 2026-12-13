@@ -31,7 +31,7 @@ const char *const kRequestJson = R"json({
       "entries": [{"id": "e1", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "ls -la",
                    "status": "done", "durationMs": 120, "fields": [{"label": "Codigo", "value": "0"}],
                    "sections": [{"title": "Resultado", "text": "total 0", "code": true}]}]},
-    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5", "hermes": false}
+    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5"}
   }]
 })json";
 
@@ -128,7 +128,6 @@ private slots:
         QCOMPARE(turn.traceEntries.first().durationMs, qint64(120));
         QVERIFY(turn.traceEntries.first().sections.first().code);
         QCOMPARE(turn.answeredBy.model, QString("claude-opus-5-5"));
-        QVERIFY(!turn.answeredBy.hermes);
 
         const QVariantMap shown = turn.toVariant();
         QCOMPARE(shown.value("traceCount").toInt(), 1);
@@ -141,10 +140,11 @@ private slots:
         QVERIFY(request.turns.isEmpty());
     }
 
-    void hermesTurnsAreAuthoredByHermes() {
+    void aTurnOfTheRemovedHermesIsAuthoredByItsModel() {
         const Turn turn = Turn::fromJson(QJsonDocument::fromJson(
-            R"j({"id":"x","status":"completed","answeredBy":{"provider":"openrouter","model":"qwen","hermes":true}})j").object());
-        QCOMPARE(turn.toVariant().value("author").toString(), QString("Hermes"));
+            R"j({"id":"x","route":"hermes","status":"completed","answeredBy":{"provider":"openrouter","model":"qwen","hermes":true}})j").object());
+        QCOMPARE(turn.toVariant().value("author").toString(), QString("qwen"));
+        QVERIFY(!turn.answeredBy.toVariant().contains("hermes"));
     }
 
     // ---- References ----
@@ -322,22 +322,14 @@ private slots:
         QTRY_COMPARE(r.chat.activeTurns().size(), 2);
     }
 
-    void hermesHasNoModelAndTheModelRouteCarriesTheChoice() {
+    void theModelRouteCarriesTheChoice() {
         Rig r;
-        r.chat.chooseRoute("hermes");
-        r.type("ola");
-        r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        QCOMPARE(r.lastCall("sendRequest").value("route").toString(), QString("hermes"));
-        QVERIFY(!r.lastCall("sendRequest").contains("model"));
-
-        r.workspace.requestNewTab();
         r.chat.chooseRoute("model");
         r.chat.chooseModel("openai", "gpt-x"); // the server's Claude is not offered on the desktop
         r.chat.cycleEffort(); // medium -> high
         r.type("faca");
         r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 2);
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
         const QVariantMap sent = r.lastCall("sendRequest");
         QCOMPARE(sent.value("route").toString(), QString("model"));
         QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
@@ -360,9 +352,9 @@ private slots:
         QVERIFY(r.chat.chips().isEmpty()); // the chips went with the message
         QVERIFY(r.chat.draft().isEmpty());
 
-        // Hermes has no context field.
+        // The model route has no context field.
         r.workspace.requestNewTab();
-        r.chat.chooseRoute("hermes");
+        r.chat.chooseRoute("model");
         r.chat.addChip("01ART1", "Notas");
         r.type("de novo");
         r.chat.send();
@@ -560,20 +552,34 @@ private slots:
         QTRY_COMPARE(r.chat.route(), QString("model"));
         QVERIFY(r.chat.routeLocked());
         r.chat.cycleRoute();
-        r.chat.chooseRoute("hermes");
+        r.chat.chooseRoute("steps");
         QCOMPARE(r.chat.route(), QString("model"));
-        // A new tab chooses again.
+        // A new tab chooses again, and `hermes` is not a route any more.
         r.workspace.requestNewTab();
         QVERIFY(!r.chat.routeLocked());
         r.chat.chooseRoute("hermes");
-        QCOMPARE(r.chat.route(), QString("hermes"));
+        QCOMPARE(r.chat.route(), QString("steps"));
+        r.chat.chooseRoute("model");
+        QCOMPARE(r.chat.route(), QString("model"));
     }
 
-    void cyclingTheRouteGoesAssistenteHermesModelAndBack() {
+    void aConversationOfTheRemovedHermesRouteGoesOnAsTheAssistente() {
+        Rig r;
+        QByteArray legacy = kRequestJson;
+        legacy.replace(R"("route": "model")", R"("route": "hermes")");
+        r.api.setRequests({requestFrom(legacy)});
+        r.workspace.openConversation("01CHAT", "x");
+        QTRY_COMPARE(r.chat.route(), QString("steps"));
+        QVERIFY(r.chat.routeLocked());
+        r.type("de novo");
+        r.chat.send();
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.lastCall("sendRequest").value("route").toString(), QString("steps"));
+    }
+
+    void cyclingTheRouteGoesAssistenteModelAndBack() {
         Rig r;
         QCOMPARE(r.chat.route(), QString("steps"));
-        r.chat.cycleRoute();
-        QCOMPARE(r.chat.route(), QString("hermes"));
         r.chat.cycleRoute();
         QCOMPARE(r.chat.route(), QString("model"));
         r.chat.cycleRoute();
@@ -582,26 +588,24 @@ private slots:
 
     void aServerWithNoModelKeyMakesTheModelRouteUnavailable() {
         Rig r(false); // model/options answers 404
-        QTRY_VERIFY(!r.chat.routes().at(2).toMap().value("available").toBool());
+        QTRY_VERIFY(!r.chat.routes().at(1).toMap().value("available").toBool());
         QVERIFY(!r.chat.modelApplies());
         r.chat.chooseRoute("model");
         QCOMPARE(r.chat.route(), QString("steps"));
         r.chat.cycleRoute(); // skips the unavailable one
-        QCOMPARE(r.chat.route(), QString("hermes"));
-        r.chat.cycleRoute();
         QCOMPARE(r.chat.route(), QString("steps"));
     }
 
-    void hermesBeingOffIsLearnedFromTheSend() {
+    void theModelRouteBeingOffIsLearnedFromTheSend() {
         Rig r;
-        r.chat.chooseRoute("hermes");
+        r.chat.chooseRoute("model");
         r.api.failNext("sendRequest", {ApiError::NotFound, 404, 0, {}});
         r.type("oi");
         r.chat.send();
-        QTRY_COMPARE(r.chat.sendError(), QString("hermesOff"));
+        QTRY_COMPARE(r.chat.sendError(), QString("modelOff"));
         QCOMPARE(r.chat.draft(), QString("oi"));
         for (const QVariant &route : r.chat.routes())
-            if (route.toMap().value("id") == "hermes")
+            if (route.toMap().value("id") == "model")
                 QVERIFY(!route.toMap().value("available").toBool());
         QVERIFY(!r.chat.canSend()); // that route is out
     }
@@ -622,13 +626,14 @@ private slots:
     void theHttpClientSpeaksTheRequestsEndpoints() {
         HttpStub server;
         server.setHandler([](const HttpStub::Request &request) {
-            const QByteArray turnless = R"j({"id":"01CHAT","kind":"chat","route":"hermes","status":"queued"})j";
+            const QByteArray turnless = R"j({"id":"01CHAT","kind":"chat","route":"model","status":"queued"})j";
             if (request.path == "/api/requests" && request.method == "POST")
                 return HttpStub::Response{202, R"j({"requestId":"01CHAT"})j", {}};
-            if (request.path == "/api/requests/hermes")
-                return HttpStub::Response{202, turnless, {}};
             if (request.path == "/api/requests/model")
-                return HttpStub::Response{404, R"j({"error":"not_found"})j", {}};
+                return HttpStub::Response{202, turnless, {}};
+            // The removed route: the server's default 404 answers a client that still calls it (not JSON on purpose).
+            if (request.path == "/api/requests/hermes")
+                return HttpStub::Response{404, "Cannot POST /api/requests/hermes", {}};
             if (request.path == "/api/requests/01CHAT" && request.method == "GET")
                 return HttpStub::Response{200, kRequestJson, {}};
             if (request.path == "/api/requests/01CHAT/cancel")
@@ -654,7 +659,7 @@ private slots:
             return send;
         };
 
-        std::optional<ApiReply<RequestDto>> steps, hermes, model, got, cancelled;
+        std::optional<ApiReply<RequestDto>> steps, model, got, cancelled;
         client.sendRequest(sendOf("steps"), [&](const ApiReply<RequestDto> &r) { steps = r; });
         QTRY_VERIFY(steps.has_value());
         QVERIFY(steps->ok());
@@ -666,16 +671,14 @@ private slots:
         QCOMPARE(stepsBody.value("context").toObject().value("entityId").toString(), QString("01A"));
         QVERIFY(!stepsBody.contains("sessionId")); // none yet
 
-        client.sendRequest(sendOf("hermes"), [&](const ApiReply<RequestDto> &r) { hermes = r; });
-        QTRY_VERIFY(hermes.has_value());
-        QCOMPARE(hermes->value.route, QString("hermes"));
-        const auto hermesBody = QJsonDocument::fromJson(server.requestsTo("/api/requests/hermes").first().body).object();
-        QVERIFY(!hermesBody.contains("model"));
-        QVERIFY(!hermesBody.contains("context"));
-
         client.sendRequest(sendOf("model"), [&](const ApiReply<RequestDto> &r) { model = r; });
         QTRY_VERIFY(model.has_value());
-        QCOMPARE(model->error.kind, ApiError::NotFound);
+        QCOMPARE(model->value.route, QString("model"));
+        const auto modelBody = QJsonDocument::fromJson(server.requestsTo("/api/requests/model").first().body).object();
+        QCOMPARE(modelBody.value("model").toObject().value("model").toString(), QString("claude-opus-5-5"));
+        QVERIFY(!modelBody.contains("context"));
+        // No route of the desktop reaches the removed `/api/requests/hermes`.
+        QVERIFY(server.requestsTo("/api/requests/hermes").isEmpty());
 
         client.getRequest("01CHAT", [&](const ApiReply<RequestDto> &r) { got = r; });
         QTRY_VERIFY(got.has_value());

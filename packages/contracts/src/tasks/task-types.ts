@@ -1,38 +1,12 @@
-/** Quem executa a tarefa. */
-export type TaskActor = "human" | "agent";
+/**
+ * De quem e a tarefa. So a de pessoa mora em `app.db` (o trabalho de agente e do `agents.db`, ADR 0038); o campo
+ * continua no fio, sempre `"human"`, para os clientes ja instalados (Android, desktop) que o leem.
+ */
+export type TaskActor = "human";
 
 export type HumanTaskKind = "common" | "meal" | "sleep" | "training";
 
-/**
- * Um pedido ao agente, a tarefa agendada (`cron`) ou uma execucao dela (`cron_run`, ADR 0036). `request` e so o
- * pedido da edicao por IA, da voz e do pedido de uma tarefa de agente; `chat` e a
- * conversa do assistente, uma tarefa que cresce a cada turno (ADR 0026);
- * `save_content` e a pagina de texto guardada pela extensao; `save_content_with_transcription` e o video do YouTube guardado
- * para transcrever; `deploy` e a tarefa que acompanha uma execucao do pipeline local de deploy (ADR 0031).
- */
-export type AgentRequestKind =
-  | "request"
-  | "chat"
-  | "save_content"
-  | "save_content_with_transcription"
-  | "search_request"
-  | "build_request"
-  | "inquiry_request"
-  | "review_request"
-  | "cron"
-  | "cron_run"
-  | "deploy";
-
-/**
- * `step` e o passo em que um pedido se desdobra; nao aparece na agenda nem na
- * lista de pedidos. `save_content` e `save_content_with_transcription` tambem
- * ficam fora da agenda (ADR 0021), mas aparecem na lista de pedidos; `deploy` tambem fica fora da agenda e aparece na
- * lista de tarefas e na gaveta de execucao enquanto roda. `cron` fica fora da agenda e da lista de pedidos e aparece na
- * lista de tarefas; `cron_run` nao aparece em listagem nenhuma, so dentro da tarefa agendada (ADR 0036).
- */
-export type AgentTaskKind = AgentRequestKind | "step";
-
-export type TaskKind = HumanTaskKind | AgentTaskKind;
+export type TaskKind = HumanTaskKind;
 
 /**
  * Os estados de uma tarefa de pessoa. `toDefine` ainda nao tem data; `inHold`
@@ -41,25 +15,11 @@ export type TaskKind = HumanTaskKind | AgentTaskKind;
  */
 export type HumanTaskStatus = "todo" | "toDefine" | "doing" | "inHold" | "done" | "cancel" | "missed";
 
-/** Nenhum deles e igual a um status de pessoa: lendo so o status, sabe-se quem executou. */
-export type AgentTaskStatus =
-  | "preparing"
-  | "queued"
-  | "starting"
-  | "running"
-  | "waiting"
-  | "awaiting_transcription"
-  | "completed"
-  | "interrupted"
-  | "failed"
-  | "cancelled"
-  | "rolled_back";
-
-export type TaskStatus = HumanTaskStatus | AgentTaskStatus;
+export type TaskStatus = HumanTaskStatus;
 
 /**
- * O que o usuario decidiu do pedido de agente que terminou: ainda por olhar, revisado ou guardado. So o pedido
- * (nem passo, nem tarefa agendada, nem execucao dela) num status final tem.
+ * O que o usuario decidiu da conversa ou da execucao que terminou: ainda por olhar, revisada ou guardada. Vive na
+ * conversa (`agent_conversations.meta`) e na execucao (`agent_runs.meta`); a tarefa de pessoa nao tem.
  */
 export type TaskSituation = "to_review" | "reviewed" | "bookmarked";
 

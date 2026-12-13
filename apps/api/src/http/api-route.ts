@@ -55,3 +55,26 @@ export interface ApiRoute<Result = unknown> extends ApiRouteOperation {
    */
   entityTag?(result: Result): string;
 }
+
+/**
+ * Um frame de um stream SSE, sem o formato do fio: o registrador o escreve. `id` e o cursor que o cliente devolve ao
+ * reconectar (`Last-Event-ID`); `data` vira JSON; `comment` e so um sinal de vida, sem efeito no cliente.
+ */
+export type ApiStreamFrame = { id?: string; data: unknown } | { comment: string };
+
+/**
+ * Uma rota que responde com um stream (SSE) em vez de um corpo so. Nao conhece Fastify: `stream` valida e abre antes de o
+ * registrador mandar o primeiro byte (um erro ainda vira a resposta de erro comum), e devolve os frames como um iteravel
+ * assincrono que termina com o stream. O `signal` aborta quando o cliente desconecta ou o servidor fecha: o iteravel
+ * precisa parar de esperar e liberar o que abriu. `undefined` e a resposta vazia (`statusWhenEmpty`).
+ */
+export interface ApiStreamRoute extends ApiRouteOperation {
+  stream(request: ApiRequest, signal: AbortSignal): Promise<AsyncIterable<ApiStreamFrame> | undefined>;
+}
+
+/** Tudo o que o composition root registra: rotas de resposta unica e rotas de stream. */
+export type ApiDeclaredRoute = ApiRoute | ApiStreamRoute;
+
+export function isStreamRoute(route: ApiDeclaredRoute): route is ApiStreamRoute {
+  return "stream" in route;
+}

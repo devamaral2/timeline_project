@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { TagSuggestionDto } from "@repo/contracts";
 import { InMemoryTagRepository } from "../../api-core/tasks/testing/in-memory-tag.repository";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
-import { Task } from "../../domain";
+import { Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { SuggestTagsUseCase } from "./suggest-tags.usecase";

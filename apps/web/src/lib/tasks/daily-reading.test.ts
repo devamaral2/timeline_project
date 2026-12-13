@@ -7,7 +7,6 @@ test("reconhece a Leitura diária sem olhar acento, caixa nem espaço sobrando",
   }
 });
 
-test("outra tarefa, ou uma tarefa de agente com esse nome, não é a Leitura diária", () => {
+test("outra tarefa não é a Leitura diária", () => {
   expect(isDailyReading({ actor: "human", name: "Leitura" })).toBe(false);
-  expect(isDailyReading({ actor: "agent", name: "Leitura diária" })).toBe(false);
 });

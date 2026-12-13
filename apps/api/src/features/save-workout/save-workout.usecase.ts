@@ -1,8 +1,8 @@
 import type { WorkoutSessionInput, WorkoutSessionResult } from "@repo/contracts";
 import { WORKOUT_SESSION_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
-import { Artifact, Task, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "../../domain/ports";
-import { ProjectNameTakenError } from "../../domain/projects/errors/project.errors";
+import { Artifact, Task, type ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "@repo/domain";
+import { ProjectNameTakenError } from "@repo/domain";
 import { TASK_TIME_ZONE } from "../../api-core/tasks/create-task.usecase";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
@@ -31,7 +31,7 @@ function windowOf(input: WorkoutSessionInput): { startedAt: Date; estimatedFinis
 }
 
 /**
- * Guarda no Braid o treino que o Hermes leu do relogio (ADR 0035). A chave da sessao e (dono, `startedAt`): na
+ * Guarda no Braid o treino que o agente leu do relogio (ADR 0035). A chave da sessao e (dono, `startedAt`): na
  * primeira vez nascem o artefato e a tarefa de referencia que o cria, no projeto Saúde, numa transacao so; salvar de
  * novo a mesma sessao troca os dados no mesmo artefato, com o tipo corrigido se for o caso, e reposiciona a mesma tarefa.
  *
@@ -134,7 +134,7 @@ export class SaveWorkoutUseCase {
    */
   private async workoutTaskOf(artifactId: string): Promise<Task | undefined> {
     const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
-    const linked = links.find((link) => link.relation === "creates" && link.actor === "human");
+    const linked = links.find((link) => link.relation === "creates");
     if (!linked) return undefined;
     const [task] = await this.taskRepository.findByIds([linked.taskId]);
     return task?.artifactLinks.some((link) => link.artifactId === artifactId && link.relation === "creates") ? task : undefined;

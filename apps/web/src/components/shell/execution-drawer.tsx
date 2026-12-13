@@ -1,12 +1,11 @@
 "use client";
 
-import type { AgentTaskStatus, TaskCardDto } from "@repo/contracts";
-import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
+import { requestHubOpen } from "@/components/hub/hub-open";
 import { ProjectMark } from "@/components/projects/project-line";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { EXECUTION_PEEK, shownRowCount } from "@/lib/tasks/execution-runs";
+import { EXECUTION_PEEK, type ExecutionRun, shownRowCount } from "@/lib/tasks/execution-runs";
 import { useExecutionClearance } from "@/lib/tasks/execution-clearance";
 import { useExecutionDrawerMode } from "@/lib/tasks/execution-drawer-mode";
 import { useExecutionRuns } from "./use-execution-runs";
@@ -28,8 +27,8 @@ function stepOf(index: number): number {
   return index < EXECUTION_PEEK ? index : Math.min(index - EXECUTION_PEEK + 1, 3);
 }
 
-function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; index: number; userId: string; total: number; hidden: boolean }) {
-  const status = card.status as AgentTaskStatus;
+function RunRow({ card, index, total, hidden }: { card: ExecutionRun; index: number; total: number; hidden: boolean }) {
+  const status = card.status;
   const lead = index === 0;
   return (
     <li
@@ -40,7 +39,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
       aria-hidden={hidden || undefined}
       inert={hidden || undefined}
     >
-      <Link href={`/${userId}/tarefas/${card.id}`} className={styles.link}>
+      <button type="button" className={styles.link} onClick={() => requestHubOpen({ conversation: { id: card.id } })}>
         {lead ? (
           <span className={styles.up} aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
@@ -54,7 +53,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
           <span aria-hidden="true">{agentStatusNames[status]}</span>
           <AgentStatusIcon status={status} />
         </span>
-      </Link>
+      </button>
     </li>
   );
 }
@@ -66,7 +65,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
  * Sem execução em andamento ela não é desenhada. `active` diz se a tela atual tem a barra (as três abas); `covered`,
  * se o chat ou o menu da seção cobre a tela. A tela por baixo reserva no fim a altura atual da gaveta (o espaçador).
  */
-export function ExecutionDrawer({ userId, active, covered = false }: { userId: string; active: boolean; covered?: boolean }) {
+export function ExecutionDrawer({ active, covered = false }: { active: boolean; covered?: boolean }) {
   const runs = useExecutionRuns(active);
   const { mode, grow, setMode } = useExecutionDrawerMode();
   const dock = useRef<HTMLDivElement>(null);
@@ -112,7 +111,6 @@ export function ExecutionDrawer({ userId, active, covered = false }: { userId: s
                 key={card.id}
                 card={card}
                 index={index}
-                userId={userId}
                 total={total}
                 hidden={index >= shown || (one && index === 0)}
               />

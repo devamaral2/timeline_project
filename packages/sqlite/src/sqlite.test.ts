@@ -88,6 +88,102 @@ describe("SqliteDatabase", () => {
     expect(await db.get(sql`PRAGMA foreign_keys`)).toEqual({ foreign_keys: 1 });
   });
 
+  it("applies WAL, synchronous NORMAL and busy_timeout 5000 on the reader and on the writer", async () => {
+    const pragmas = ["journal_mode", "synchronous", "busy_timeout"] as const;
+    const reader = await Promise.all(pragmas.map(async (name) => db.get(sql`PRAGMA ${sql.raw(name)}`)));
+    const writer = await Promise.all(
+      pragmas.map(async (name) => (await db.execute(sql`PRAGMA ${sql.raw(name)}`)).rows[0]),
+    );
+    // synchronous 1 = NORMAL
+    const expected = [{ journal_mode: "wal" }, { synchronous: 1 }, { timeout: 5000 }];
+    expect(reader).toEqual(expected);
+    expect(writer).toEqual(expected);
+  });
+
+  it("takes the write lock before the first statement, in a transaction and in a standalone execute", async () => {
+    // Outra conexao, sem espera: ela so consegue `BEGIN IMMEDIATE` se ninguem tiver o lock de escrita.
+    const other = new DatabaseSync(join(dir, "db.sqlite"));
+    db.handle.function("write_locked", () => {
+      try {
+        other.exec("BEGIN IMMEDIATE");
+        other.exec("ROLLBACK");
+        return 0;
+      } catch {
+        return 1;
+      }
+    });
+    // Uma escrita em autocommit tambem segura o lock: o que a separa e estar dentro de uma transacao aberta.
+    db.handle.function("explicit_transaction", () => (db.handle.isTransaction ? "yes" : "no"));
+
+    expect(await db.transaction((tx) => tx.get(sql`SELECT write_locked() AS locked`))).toEqual({ locked: 1 });
+    const written = await db.execute(sql`INSERT INTO t (v) VALUES (explicit_transaction()) RETURNING v`);
+    expect(written.rows).toEqual([{ v: "yes" }]);
+    other.close();
+  });
+
+  describe("afterCommit", () => {
+    it("runs the callbacks in order once the transaction committed, with the database and the lock free", async () => {
+      const seen: string[] = [];
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+        tx.afterCommit(async (committedOn) => {
+          // O escritor ja esta livre: a callback pode gravar de novo sem esperar por si mesma.
+          await committedOn.execute(sql`INSERT INTO t (v) VALUES ('b')`);
+          seen.push(`first:${committedOn === db}`);
+        });
+        tx.afterCommit(() => {
+          seen.push("second");
+        });
+        expect(seen).toEqual([]);
+      });
+      expect(seen).toEqual(["first:true", "second"]);
+      expect((await db.all(sql`SELECT v FROM t ORDER BY id`)).map((row) => (row as { v: string }).v)).toEqual(["a", "b"]);
+    });
+
+    it("never runs when the transaction rolls back", async () => {
+      let ran = false;
+      await expect(
+        db.transaction(async (tx) => {
+          tx.afterCommit(() => {
+            ran = true;
+          });
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+        }),
+      ).rejects.toThrow();
+      expect(ran).toBe(false);
+    });
+
+    it("a callback that throws does not undo the commit, does not stop the others, and the first error is rethrown", async () => {
+      let second = false;
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+          tx.afterCommit(() => {
+            throw new Error("depois do commit");
+          });
+          tx.afterCommit(() => {
+            second = true;
+          });
+        }),
+      ).rejects.toThrow("depois do commit");
+      expect(second).toBe(true);
+      expect(await db.all(sql`SELECT v FROM t`)).toHaveLength(1);
+    });
+  });
+
+  it("does not ask for the write lock to read through execute", async () => {
+    await db.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+    const other = new DatabaseSync(join(dir, "db.sqlite"));
+    other.exec("BEGIN IMMEDIATE");
+
+    expect((await db.execute(sql`
+      SELECT v FROM t`)).rows).toEqual([{ v: "a" }]);
+
+    other.exec("ROLLBACK");
+    other.close();
+  });
+
   it("reads through a read-only connection", async () => {
     await expect(db.all(sql`INSERT INTO t (v) VALUES ('a') RETURNING id`)).rejects.toThrow(/readonly/);
     await db.execute(sql`INSERT INTO t (v) VALUES ('a')`);
@@ -151,6 +247,38 @@ describe("migrateDatabase", () => {
     expect(migrateDatabase(db, { migrations: [first] })).toEqual(["0000_a.sql"]);
     expect(migrateDatabase(db, { migrations: [first, second] })).toEqual(["0001_b.sql"]);
     expect(migrateDatabase(db, { migrations: [first, second] })).toEqual([]);
+  });
+
+  it("applies nothing, and does not die, when another process migrates between the check and the apply", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sqlite-race-"));
+    const late = new DatabaseSync(join(dir, "db.sqlite"));
+    const early = new DatabaseSync(join(dir, "db.sqlite"));
+    let earlyApplied: string[] = [];
+
+    const lateApplied = migrateDatabase(late, {
+      migrations: [first, second],
+      beforeApply: () => {
+        earlyApplied = migrateDatabase(early, { migrations: [first, second] });
+      },
+    });
+
+    expect(earlyApplied).toEqual(["0000_a.sql", "0001_b.sql"]);
+    expect(lateApplied).toEqual([]);
+    late.close();
+    early.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("refuses, under the lock, a database that a newer build migrated after the check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sqlite-race-"));
+    const old = new DatabaseSync(join(dir, "db.sqlite"));
+    const newer = new DatabaseSync(join(dir, "db.sqlite"));
+    const beforeApply = () => void migrateDatabase(newer, { migrations: [first, second] });
+
+    expect(() => migrateDatabase(old, { migrations: [first], beforeApply })).toThrow(/newer build/);
+    old.close();
+    newer.close();
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it("runs a file merged out of order instead of skipping it", () => {

@@ -25,8 +25,8 @@ Onde aparece `SEUDOMINIO`, use o domínio real da produção.
 ### O que mudou desde a nota do ai-memory
 
 A nota dizia que a PR #122 estava aberta. **Ela já entrou na `main`** (`b061b4d1`) e o deploy
-de produção desse commit terminou com sucesso (2026-11-28, 22:48 UTC). O deploy também copia as
-skills do Hermes (`ops/production/sync-hermes-skills.sh` roda dentro do `deploy-release.sh`),
+de produção desse commit terminou com sucesso (2026-11-28, 22:48 UTC). O deploy também copiava as
+skills do agente antigo (passo que saiu junto com ele, S27),
 então o item "rodar o sync das skills" da nota deixou de ser pendência manual.
 
 ### Estado conferido agora
@@ -242,7 +242,7 @@ Há três lugares diferentes. Trocar um pelo outro é o erro mais provável.
 
 | Variável | Escopo do carregador | Por que existe | Valor |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | `api-runtime` (opcional no escopo) | Depois que o transcritor entrega as falas, a API chama o Claude Haiku 5.5 para nomear os falantes e escrever o resumo (`FormatTranscriptionUseCase`, modelo fixo `claude-haiku-5-5`). Sem a chave, `registerFormatTranscriptionJob` usa o `NO_ANTHROPIC` e **todo pedido termina `failed`** com "a formatação do resultado falhou", mesmo com a transcrição perfeita | chave da Anthropic |
+| `ANTHROPIC_API_KEY` | `api-runtime` (opcional no escopo) | Depois que o transcritor entrega as falas, o **worker** (o segundo processo do pod da API) chama o Claude Haiku 5.5 para nomear os falantes e escrever o resumo (a execução `transcription-format`, modelo fixo `claude-haiku-5-5`; ver "The `transcription-format` run" em `docs/runbook/agent-runs.md`). Sem a chave, **toda formatação falha**: a execução termina `failed` e o documento mostra o aviso "a formatação do resultado falhou", mesmo com a transcrição perfeita | chave da Anthropic |
 
 Nenhuma outra variável nova na VPS. O auth não precisa de nada: a chave de dispositivo é uma
 linha no banco dele, não uma variável.
@@ -577,7 +577,7 @@ cada 30 s, então o início pode demorar até meio minuto.
 | `401` nas buscas | chave revogada, de outro ambiente, ou `TRANSCRIBER_API_URL` apontando para outra API | conferir o par endereço + chave; emitir outra (A5) |
 | `302`/`403` com HTML nas buscas | Cloudflare Access no host | testar `https://api.SEUDOMINIO` (2.A6) e revisar a regra do Access |
 | Pedido parado em "na fila" | serviço parado, ou a chave é de outra conta que não a da extensão | `systemctl --user status`; conferir o e-mail do A5 |
-| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | `ANTHROPIC_API_KEY` ausente ou inválida na API | A3 e A4 |
+| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | `ANTHROPIC_API_KEY` ausente ou inválida no worker | A3 e A4 |
 | Pedido `failed` em vídeo sem legenda | `whisper-cli` ausente ou modelo fora do caminho | C2 |
 | Tudo sai como `Falante 1` | pyannote não carregou o modelo (token ou termos) | conferir `HF_TOKEN` e os três termos aceitos |
 | Pedido `failed` depois de ~25 min | cinco reservas de 5 min venceram sem entrega (`TRANSCRIPTION_MAX_ATTEMPTS`) | ver no log por que o trabalho não terminou |
@@ -630,8 +630,8 @@ journalctl --user -u braid-transcriber -f
 3. Aponte a extensão para a worktree (seção 1.3 ou, depois da mudança, o seletor da 1.4), entre
    como `admin@admin.com` e guarde um vídeo. A linha do pedido sai com o nome da worktree:
    `[<worktree>] [pedido …]`.
-4. A formatação precisa da `ANTHROPIC_API_KEY` no Environment local; sem ela o pedido termina
-   `failed` na worktree também.
+4. A formatação precisa da `ANTHROPIC_API_KEY` no Environment local, que o worker da worktree lê; sem ela a formatação
+   falha na worktree também.
 
 Para testar uma mudança **no próprio transcritor**, pare o serviço instalado, que também
 atenderia a worktree, e rode o da branch no terminal:

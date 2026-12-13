@@ -22,7 +22,7 @@ export interface ChatConversationRoute {
  */
 export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
   const disposedRef = useRef(false);
-  /** `/hermes` ou um comando de modelo liga o modo: as mensagens seguintes vao ao agente ate `/app`, ou ate comecar de novo. */
+  /** Um comando de modelo liga o modo: as mensagens seguintes vao ao agente ate `/app`, ou ate comecar de novo. */
   const agentModeRef = useRef<ChatAgent | null>(null);
   const [agentMode, setAgentMode] = useState<ChatAgent | null>(null);
   const commitAgentMode = useCallback((next: ChatAgent | null) => {
@@ -57,8 +57,8 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
   const conversationRef = useRef<AgentChatConversation | null>(null);
   /**
    * O modelo e da conversa, nao do seletor: o do primeiro turno vale para todos (a API guarda so esse). Aqui fica o que a
-   * conversa da tela fixou: o id dela, a rota (`null` e o assistente da agenda) e o modelo (ausente no Hermes, e quando
-   * o primeiro turno foi sem escolha). O seletor so vale para a primeira mensagem de uma conversa nova.
+   * conversa da tela fixou: o id dela, a rota (`null` e o assistente da agenda) e o modelo (ausente quando o primeiro
+   * turno foi sem escolha). O seletor so vale para a primeira mensagem de uma conversa nova.
    */
   const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
   const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);

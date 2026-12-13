@@ -67,7 +67,7 @@ void TurnModel::setTurns(const QVariantList &turns) {
 
 namespace {
 
-const QStringList kRoutes = {"steps", "hermes", "model"};
+const QStringList kRoutes = {"steps", "model"};
 
 // The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
 // offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
@@ -326,14 +326,12 @@ QString Chat::titleOf(const Tab &candidate) const {
 QString Chat::effectiveRoute(const Tab &candidate) const {
     if (candidate.isClaude()) // answered by the Claude Code of this computer, from start to end
         return "local";
-    if (!candidate.id.isEmpty())
-        return candidate.request.route;
+    if (!candidate.id.isEmpty()) // a conversation of the removed `hermes` route goes on as the Assistant's
+        return candidate.request.route == "hermes" ? QStringLiteral("steps") : candidate.request.route;
     return candidate.chosenRoute.isEmpty() ? m_defaultRoute : candidate.chosenRoute;
 }
 
 bool Chat::routeAvailable(const QString &route) const {
-    if (route == "hermes")
-        return !m_hermesOff;
     if (route == "model") // not when the server has nothing but its Claude
         return !m_modelOff && (!m_options.isValid() || choiceFor(route).isValid());
     return route == "steps";
@@ -351,7 +349,7 @@ bool Chat::hidesServerClaude(const QString &route) const {
         return true;
     bool onIt = isServerClaude(current->request.model.provider, current->request.model.model);
     for (const Turn &turn : current->request.turns)
-        onIt = onIt || (!turn.answeredBy.hermes && isServerClaude(turn.answeredBy.provider, turn.answeredBy.model));
+        onIt = onIt || isServerClaude(turn.answeredBy.provider, turn.answeredBy.model);
     return !onIt;
 }
 
@@ -383,7 +381,7 @@ QVariantList Chat::routes() const {
 
 bool Chat::modelApplies() const {
     // A local chat has Claude Code's own model chip (`claudeModelInfo`).
-    return route() != "hermes" && route() != "local" && m_options.isValid();
+    return route() != "local" && m_options.isValid();
 }
 
 QVariantList Chat::modelChoices() const {
@@ -1143,7 +1141,7 @@ void Chat::send() {
     const bool startsConversation = current->id.isEmpty();
     if (startsConversation)
         request.projectId = current->request.project.id;
-    if (route != "hermes" && m_options.isValid() && m_model.isValid()) {
+    if (m_options.isValid() && m_model.isValid()) {
         request.model = choiceFor(route);
         request.model.effort = m_effort;
     }
@@ -1181,10 +1179,7 @@ void Chat::send() {
             if (!t)
                 return;
             t->sending = false;
-            if (route == "hermes" && reply.error.kind == ApiError::NotFound) {
-                m_hermesOff = true;
-                t->sendError = "hermesOff";
-            } else if (route == "model" && reply.error.kind == ApiError::NotFound) {
+            if (route == "model" && reply.error.kind == ApiError::NotFound) {
                 m_modelOff = true;
                 t->sendError = "modelOff";
             } else if (reply.error.kind == ApiError::Forbidden) {

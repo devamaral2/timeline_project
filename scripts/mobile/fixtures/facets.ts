@@ -14,9 +14,10 @@ import "../css-stub";
 import { artifactSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { artifactFacetDefs } from "../../../apps/web/src/lib/artifacts/artifact-facets";
 import { type FacetDef, type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "../../../apps/web/src/lib/filters/facets";
-import { AGENDA_HIDDEN_KINDS, taskFacetDefs, taskStatusFacetValue } from "../../../apps/web/src/lib/tasks/task-facets";
+import { taskFacetDefs, taskStatusFacetValue } from "../../../apps/web/src/lib/tasks/task-facets";
 import { agentStatusNames } from "../../../apps/web/src/components/tasks/agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "../../../apps/web/src/components/tasks/human-status-names";
+import { agentCard } from "./agent-card";
 import { ACAI_PROJECT, AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
 // --- O motor, sobre itens genéricos --------------------------------------------------------------------------------
@@ -148,10 +149,10 @@ const taskCards = [
   card({ id: "t-cancel", name: "Cancelada por mim", status: "cancel", priority: "low", tags: ["Casa"], startedAt: "2026-09-10T15:00:00.000Z" }),
   card({ id: "t-missed", name: "Perdida", status: "missed", tags: ["áurea"], startedAt: "2026-09-08T15:00:00.000Z" }),
   card({ id: "t-reference", name: "Só um horário", startedAt: "2026-09-12T20:00:00.000Z", kind: "meal", tags: ["zeta"] }),
-  card({ id: "t-agent-cancelled", name: "Pedido cancelado", actor: "agent", kind: "request", status: "cancelled", project: AGENT_SKILLS_PROJECT, tags: ["ágata"], startedAt: "2026-09-12T10:00:00.000Z" }),
-  card({ id: "t-agent-running", name: "Buscar", actor: "agent", kind: "search_request", status: "running", project: AGENT_SKILLS_PROJECT, startedAt: "2026-09-13T14:00:00.000Z", tags: ["abc"] }),
-  card({ id: "t-agent-done", name: "Resumo", actor: "agent", kind: "review_request", status: "completed", project: ACAI_PROJECT, startedAt: "2026-09-11T10:00:00.000Z", artifactTypes: ["email_summary"] }),
-  card({ id: "t-agent-cron", name: "Rotina", actor: "agent", kind: "cron", status: "failed", project: ACAI_PROJECT, startedAt: "2026-09-01T10:00:00.000Z" }),
+  agentCard({ id: "t-agent-cancelled", name: "Pedido cancelado", kind: "chat", status: "cancelled", project: AGENT_SKILLS_PROJECT, tags: ["ágata"], startedAt: "2026-09-12T10:00:00.000Z" }),
+  agentCard({ id: "t-agent-running", name: "Buscar", kind: "chat", status: "running", project: AGENT_SKILLS_PROJECT, startedAt: "2026-09-13T14:00:00.000Z", tags: ["abc"] }),
+  agentCard({ id: "t-agent-done", name: "Resumo", kind: "chat", status: "completed", project: ACAI_PROJECT, startedAt: "2026-09-11T10:00:00.000Z", artifactTypes: ["email_summary"] }),
+  agentCard({ id: "t-agent-cron", name: "Rotina", kind: "cron", status: "failed", project: ACAI_PROJECT, startedAt: "2026-09-01T10:00:00.000Z" }),
   card({ id: "t-sleep", name: "Dormir", kind: "sleep", status: "done", startedAt: "2026-09-13T01:00:00.000Z", estimatedFinishAt: "2026-09-13T09:00:00.000Z", artifactTypes: ["sleep"], tags: ["saúde"] }),
   card({ id: "t-training", name: "Academia", kind: "training", status: "todo", startedAt: "2026-09-12T21:00:00.000Z", recurrence: occurrence("series-1", "2026-09-12"), tags: ["saúde"] }),
   // As bordas do dia e da semana (domingo a sábado).
@@ -197,11 +198,6 @@ const taskSelections: FacetSelection[] = [
   { priority: ["urgent"], status: ["Feito"] },
 ];
 
-/** A Agenda: os mesmos cartões e mais uma conversa com a IA, com uma tag que só ela tem. */
-const chatCard = card({ id: "t-agent-chat", name: "Conversa", actor: "agent", kind: "chat", status: "completed", project: ACAI_PROJECT, tags: ["só-da-conversa"], startedAt: "2026-09-14T11:00:00.000Z" });
-
-const agendaSelections: FacetSelection[] = [{}, { kind: ["chat"] }, { kind: ["chat", "request"] }, { tag: ["casa"] }, { tag: ["só-da-conversa"] }, { project: [ACAI_PROJECT.id] }, { kind: ["chat"], status: ["Cancelado"] }];
-
 function jsonOf<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
@@ -235,17 +231,6 @@ function tasksFixture() {
       };
     }),
     cases: [null, ...taskNows].flatMap((now) => taskSelections.map((chosen) => view(now, chosen))),
-    agenda: {
-      chatCard,
-      hiddenKinds: AGENDA_HIDDEN_KINDS,
-      cases: taskNows.flatMap((now) =>
-        agendaSelections.map((chosen) => {
-          const all = [...taskCards, chatCard];
-          const defs = taskFacetDefs(all, new Date(now), AGENDA_HIDDEN_KINDS);
-          return { now, selection: chosen, ids: filterByFacets(all, defs, chosen).map((item) => item.id), views: facetViews(all, defs, chosen) };
-        }),
-      ),
-    },
   };
 }
 

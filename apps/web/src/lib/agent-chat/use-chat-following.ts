@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -10,7 +10,7 @@ import { ERROR_TEXTS, RESUMABLE, endCode, type ChatFailureCode } from "./chat-fa
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
 import { agentOf } from "./chat-turns";
-import { hermesStepsOf } from "./hermes-steps";
+import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
 import { currentModelOptions, currentModelSelection } from "./model-selection-store";
@@ -35,7 +35,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
 
   /**
    * Acompanha, por tras, uma conversa que a tela deixou: nada dela entra na conversa que esta aberta. A agenda atualiza
-   * quando o turno grava um registro (ou, no Hermes e no modelo, quando responde), e a faixa "Em andamento" mostra o
+   * quando o turno grava um registro (ou, no modelo, quando responde), e a faixa "Em andamento" mostra o
    * titulo e o status dele ate o fim. Sem a rede (varias falhas seguidas) ou sem a sessao, deixa de acompanhar.
    */
   const watchInBackground = useCallback(
@@ -60,8 +60,8 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
             touched.add(`${entity.operation}:${entity.id}`);
             changed = true;
           }
-          // O Hermes e o modelo podem mexer em qualquer registro: a resposta deles sempre atualiza a agenda.
-          if (!open && agentOf(view.route) && isSuccessAgentStatus(view.status)) changed = true;
+          // O modelo pode mexer em qualquer registro: a resposta dele sempre atualiza a agenda.
+          if (!open && agentOf(view.route) && isSuccessRequestStatus(view.status)) changed = true;
           if (changed) onEntitiesChangedRef.current?.();
           if (!open) {
             leave();
@@ -115,14 +115,14 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
 
   /**
    * Mostra o estado do pedido na caixa de processo e no rastro da aba "Processo". O pedido por passos que o
-   * roteador nao reconhece vai ao Hermes (o fallback e sempre ele): a caixa de processo sai e a conversa segue
-   * como no `/hermes`, com os passos do rastro e a resposta. O modo modelo segue do mesmo jeito.
+   * roteador nao reconhece vai ao agente geral: a caixa de processo sai e a conversa segue com os passos do rastro e a
+   * resposta. O modo modelo segue do mesmo jeito.
    */
   const applyView = useCallback(
     (id: string, view: RequestDto) => {
       const processId = `${id}-process`;
       const agent = agentOf(view.route);
-      // A escolha de revisao da conversa vem do servidor (ele a muda tambem pelo detalhe da tarefa e pelo Hermes).
+      // A escolha de revisao da conversa vem do servidor (ele a muda tambem pelo detalhe da tarefa e pelo agente).
       const choice = reviewChoiceOf(view);
       if (choice && !reviewSavingRef.current) commitReview(choice);
       commitMessages((current) =>
@@ -137,12 +137,12 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       if (label && isOpenRequest(view.status) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
       }
-      // O Hermes e o modelo não gravam passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
+      // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
       if (agent) {
-        const steps = hermesStepsOf(view.trace?.entries);
+        const steps = agentChatStepsOf(view.trace?.entries);
         if (steps.length > 0) {
           const stepsId = `${id}-steps`;
-          const message: AgentChatMessage = { id: stepsId, role: "hermes-steps", steps, running: isOpenRequest(view.status) };
+          const message: AgentChatMessage = { id: stepsId, role: "agent-steps", steps, running: isOpenRequest(view.status) };
           commitMessages((current) =>
             current.some((entry) => entry.id === stepsId)
               ? current.map((entry) => (entry.id === stepsId ? message : entry))
@@ -157,7 +157,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const finishRequest = useCallback(
     (id: string, view: RequestDto) => {
       applyView(id, view);
-      if (isSuccessAgentStatus(view.status)) {
+      if (isSuccessRequestStatus(view.status)) {
         followingRef.current.delete(id);
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {

@@ -1,7 +1,9 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
+import type { AgentCard } from "@/lib/tasks/agent-card";
 import { TaskRow } from "./task-row";
 
 const NOW = new Date("2026-09-14T10:00:00-03:00");
@@ -62,11 +64,11 @@ describe("TaskRow", () => {
     );
   });
 
-  it("a tarefa de agente leva o tipo sem cor nem moldura e o status só como ícone, sem texto por extenso", () => {
-    const card = cardOf({ actor: "agent", kind: "review_request", status: "completed", startedAt: "2026-09-14T09:48:00-03:00" });
+  it("a linha de agente leva o tipo sem cor nem moldura e o status só como ícone, sem texto por extenso", () => {
+    const card = agentCardFixture({ id: "ag-1", kind: "chat", status: "completed", startedAt: "2026-09-14T09:48:00-03:00" });
     const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
 
-    expect(screen.getByRole("img", { name: "Revisão" })).toHaveAttribute("data-actor", "agent");
+    expect(screen.getByRole("img", { name: "Conversa" })).toHaveAttribute("data-actor", "agent");
     expect(container.querySelector('[style*="--k-hue"]')).toBeNull();
     expect(screen.getByRole("img", { name: "Agente, concluído" })).toHaveAttribute("viewBox", "0 0 20 20");
     expect(screen.queryByText("Concluído")).not.toBeInTheDocument();
@@ -100,8 +102,8 @@ describe("TaskRow", () => {
     expect(screen.getByText("· 1h")).toBeInTheDocument();
   });
 
-  it("a tarefa de agente em andamento tem ponto inerte à esquerda e tempo decorrido", () => {
-    const card = cardOf({ id: "ev-3", actor: "agent", kind: "request", status: "running", name: "Pesquisar voos para novembro", startedAt: "2026-09-14T09:48:00-03:00" });
+  it("a conversa em andamento tem ponto inerte à esquerda e tempo decorrido", () => {
+    const card = agentCardFixture({ id: "ev-3", kind: "chat", status: "running", name: "Pesquisar voos para novembro", startedAt: "2026-09-14T09:48:00-03:00" });
     const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -135,8 +137,8 @@ describe("TaskRow", () => {
   });
 
   it("a tarefa agendada diz o status por extenso e a regra que veio no cartão", () => {
-    const card = cardOf({
-      actor: "agent",
+    const card = agentCardFixture({
+      id: "agendada",
       kind: "cron",
       status: "preparing",
       schedule: {
@@ -153,8 +155,8 @@ describe("TaskRow", () => {
   });
 
   describe("chat local (rota local, ADR 0032)", () => {
-    const local = (overrides: Partial<TaskCardDto> = {}) =>
-      cardOf({ id: "ch-1", actor: "agent", kind: "chat", status: "completed", situation: "to_review", name: "Ajustar o desktop", local: true, ...overrides });
+    const local = (overrides: Partial<AgentCard> = {}) =>
+      agentCardFixture({ id: "ch-1", kind: "chat", status: "completed", situation: "to_review", name: "Ajustar o desktop", local: true, ...overrides });
 
     it("a linha diz a rota \"Claude (local)\", de onde veio a conversa", () => {
       render(<TaskRow card={local()} userId="user-1" now={NOW} onSituationClick={vi.fn()} />);
@@ -177,10 +179,10 @@ describe("TaskRow", () => {
     });
   });
 
-  describe("situação da tarefa de agente", () => {
-    const finished = (overrides: Partial<TaskCardDto> = {}) =>
-      cardOf({
-        id: "ag-1", actor: "agent", kind: "request", status: "completed", situation: "to_review", name: "Pesquisar voos",
+  describe("situação da conversa", () => {
+    const finished = (overrides: Partial<AgentCard> = {}) =>
+      agentCardFixture({
+        id: "ag-1", kind: "chat", status: "completed", situation: "to_review", name: "Pesquisar voos",
         startedAt: "2026-09-14T09:48:00-03:00", ...overrides,
       });
 

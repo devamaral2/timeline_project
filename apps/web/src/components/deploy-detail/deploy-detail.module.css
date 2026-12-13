@@ -7,12 +7,8 @@
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* O título serifado do desenho aprovado (o detalhe de agente o troca por Sans; o do deploy, não). */
-.title { composes: display from "../ui/page.module.css"; }
 
 /* A linha mono do cabeçalho: o commit e a mensagem dele. */
-.commitLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-family: var(--font-mono); font-size: var(--font-size-xs); letter-spacing: .02em; color: var(--muted); }
-.commit { color: var(--ink); }
-.message { min-width: 0; overflow-wrap: anywhere; }
 
 /* Andamento: a contagem, o tempo em mono tabular e a barra de uma fatia por etapa. */
 .progress { display: flex; flex-direction: column; gap: 10px; }

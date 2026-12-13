@@ -18,18 +18,8 @@ private val KIND_NAMES: List<Pair<String, String>> =
         "meal" to "Refeição",
         "training" to "Treino",
         "sleep" to "Sono",
-        "request" to "Pedido",
         "chat" to "Conversa",
-        "save_content" to "Página guardada",
-        "save_content_with_transcription" to "Vídeo guardado",
-        "search_request" to "Pesquisa",
-        "build_request" to "Construção",
-        "inquiry_request" to "Consulta",
-        "review_request" to "Revisão",
         "cron" to "Agendada",
-        "cron_run" to "Execução agendada",
-        "deploy" to "Deploy",
-        "step" to "Passo",
     )
 
 /** O nome do tipo em português (`taskKindName` do web), na ficha e na linha; o código do contrato fica para o detalhe. */
@@ -80,12 +70,9 @@ private val OTHER_NAMES: List<Pair<String, String>> = listOf("artifact" to "Com 
 /** A ordem fixa dos níveis de prioridade: a ordem do enum, de urgente a baixa (`PRIORITY_ORDER` do web). */
 private val PRIORITY_ORDER: List<String> = TaskPriority.entries.map { it.code }
 
-/** Os tipos que a Agenda não mostra enquanto "Tipo" não tem escolha: a conversa com a IA. A ficha "Conversa" os traz. */
-val AGENDA_HIDDEN_KINDS: List<String> = listOf("chat")
-
 /**
  * As facetas dos cartões dados, na ordem da gaveta, as mesmas na lista de Tarefas e na Agenda. Sem o [now] não há
- * "Quando". [hiddenKinds] são os tipos escondidos por padrão, que a Agenda passa.
+ * "Quando". [hiddenKinds] são os tipos escondidos por padrão (hoje nenhuma tela passa algum: a Agenda só tem tarefa de pessoa).
  */
 fun taskFacetDefs(
     cards: List<TaskCard>,

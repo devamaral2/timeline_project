@@ -29,7 +29,7 @@ class SubtaskLabelsTest {
         val trip = tree.subtasksOf("trip")
 
         assertEquals(1, subtasksDone(trip))
-        assertEquals("Subtarefas de “Planejar viagem”: 1 de 4 feitas", subtaskToggleLabel("Planejar viagem", trip))
+        assertEquals("Subtarefas de “Planejar viagem”: 1 de 3 feitas", subtaskToggleLabel("Planejar viagem", trip))
         assertEquals("Subtarefas de “Planejar viagem”", subtaskDrawerLabel("Planejar viagem"))
         // Só as diretas: a "Pagar o quarto" (feita) está dentro da "Escolher quarto", não conta para a principal.
         assertEquals(0, subtasksDone(tree.subtasksOf("sub-2")))
@@ -38,7 +38,7 @@ class SubtaskLabelsTest {
 
     @Test
     fun `the top of the thread says how many are done, in the singular when there is only one`() {
-        assertEquals("1 de 4 feitas", subtaskProgressText(tree.subtasksOf("trip")))
+        assertEquals("1 de 3 feitas", subtaskProgressText(tree.subtasksOf("trip")))
         assertEquals("1 de 2 feitas", subtaskProgressText(tree.subtasksOf("sub-4")))
         assertEquals("0 de 1 feita", subtaskProgressText(listOf(byId.getValue("sub-2"))))
     }

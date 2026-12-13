@@ -310,7 +310,6 @@ private slots:
         // The API lists the task with the same id: it takes the row, there is still one.
         TaskItem task;
         task.id = id;
-        task.actor = "agent";
         task.kind = "chat";
         task.status = "running";
         task.name = "quanto custa a reforma";

@@ -17,8 +17,8 @@ export const getModelOptionsOperation = {
 export function getModelOptionsRoute(): ApiRoute {
   return {
     ...getModelOptionsOperation,
-    handler: async () => {
-      const options = await modelOptions();
+    handler: async ({ actor }) => {
+      const options = await modelOptions(undefined, undefined, actor.userId);
       if (!options) throw new NotFoundError();
       return options;
     },

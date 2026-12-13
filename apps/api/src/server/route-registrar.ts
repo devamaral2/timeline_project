@@ -1,10 +1,11 @@
+import type { OutgoingHttpHeaders } from "node:http";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
-import { Logger, type LogSink } from "../common/logger";
-import type { IdempotencyStore } from "../domain/ports";
-import type { ApiRoute, ApiRouteOperation } from "../http/api-route";
+import { Logger, type LogSink } from "@repo/runtime";
+import type { IdempotencyStore } from "@repo/domain";
+import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOperation, type ApiStreamFrame, type ApiStreamRoute } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { authenticateRequest } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
@@ -112,10 +113,17 @@ function matchesEntityTag(ifNoneMatch: string | undefined, etag: string): boolea
  */
 export function registerApiRoutes(
   app: FastifyInstance,
-  routes: readonly ApiRoute[],
+  routes: readonly ApiDeclaredRoute[],
   options: RegisterApiRoutesOptions,
 ): void {
   const logger = options.logger ?? new Logger("ApiErrorHandler");
+  const streams = new Set<OpenStream>();
+
+  // Um stream aberto mantem o socket vivo: sem acabar com eles antes, `close()` espera ate o cliente ir embora.
+  app.addHook("preClose", async () => {
+    for (const stream of streams) stream.controller.abort();
+    await Promise.all([...streams].map((stream) => stream.finished));
+  });
 
   configureBodyParsers(app);
   app.setErrorHandler((error, _request, reply) => {
@@ -138,7 +146,9 @@ export function registerApiRoutes(
     app.route({
       method: route.method,
       url: route.path,
-      handler: (request, reply) => handleRoute(route, request, reply, options),
+      handler: isStreamRoute(route)
+        ? (request, reply) => handleStream(route, request, reply, options, streams, logger)
+        : (request, reply) => handleRoute(route, request, reply, options),
     });
   }
 }
@@ -230,4 +240,83 @@ async function runIdempotent(
       return result;
     }
   }
+}
+
+/** Um stream aberto: o que o fecha do lado do servidor e a promessa de ele ter acabado. */
+interface OpenStream {
+  controller: AbortController;
+  finished: Promise<void>;
+}
+
+function formatFrame(frame: ApiStreamFrame): string {
+  if ("comment" in frame) return `: ${frame.comment}\n\n`;
+  return `${frame.id === undefined ? "" : `id: ${frame.id}\n`}data: ${JSON.stringify(frame.data)}\n\n`;
+}
+
+/**
+ * Uma rota de stream (SSE). A identidade e a abertura (`route.stream`) rodam antes de qualquer byte: um erro ainda e a
+ * resposta de erro comum. Depois o registrador toma o socket (`hijack`), manda os cabecalhos e um comentario na mesma hora
+ * (para o gateway e os proxies verem a resposta comecar) e escreve cada frame sem acumular. O `AbortSignal` aborta quando o
+ * cliente vai embora e quando o servidor fecha.
+ */
+async function handleStream(
+  route: ApiStreamRoute,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  options: RegisterApiRoutesOptions,
+  streams: Set<OpenStream>,
+  logger: LogSink,
+): Promise<FastifyReply | void> {
+  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false });
+  const controller = new AbortController();
+  let finish!: () => void;
+  const open: OpenStream = { controller, finished: new Promise<void>((resolve) => (finish = resolve)) };
+  streams.add(open);
+  let hijacked = false;
+  try {
+    const frames = await route.stream(
+      {
+        params: request.params as Record<string, string | undefined>,
+        query: request.query as Record<string, string | string[] | undefined>,
+        body: request.body,
+        headers: request.headers,
+        actor,
+      },
+      controller.signal,
+    );
+    if (!frames) return reply.code(route.statusWhenEmpty ?? 204).send();
+
+    reply.hijack();
+    hijacked = true;
+    const raw = reply.raw;
+    raw.writeHead(route.status, {
+      ...(reply.getHeaders() as OutgoingHttpHeaders),
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      connection: "keep-alive",
+      "x-accel-buffering": "no",
+    });
+    raw.once("close", () => controller.abort());
+    raw.write("retry: 2000\n: open\n\n");
+
+    for await (const frame of frames) {
+      if (controller.signal.aborted || raw.destroyed) break;
+      if (!raw.write(formatFrame(frame))) {
+        await new Promise<void>((resolve) => {
+          raw.once("drain", resolve);
+          raw.once("close", resolve);
+        });
+      }
+    }
+    raw.end();
+  } catch (error) {
+    if (!hijacked) throw error;
+    logger.error(`Stream ${route.path} failed`, error instanceof Error ? error.stack : undefined);
+    reply.raw.destroy();
+  } finally {
+    controller.abort();
+    streams.delete(open);
+    finish();
+  }
+  return reply;
 }

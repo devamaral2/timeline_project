@@ -48,7 +48,6 @@ function task(input: TaskInput) {
     updatedAt: "2026-09-01T12:00:00.000Z",
     artifacts: [],
     subtaskIds: [],
-    requests: [],
     ...input,
   });
 }

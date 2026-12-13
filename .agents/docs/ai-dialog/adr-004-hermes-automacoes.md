@@ -1,5 +1,7 @@
 # ADR 004 — Hermes interno para as automações, alcançado só pela API
 
+> Histórico, de antes da spec #346: descreve o pipeline de IA que saiu (o JEV por passos, os agentes por entidade, o Hermes como destino e como editor dos arquivos). Não é instrução e nada daqui roda mais; o que vale hoje está nas ADRs 0039 a 0044 (`docs/adr`) e no glossário `CONTEXT.md`.
+
 Status: **infraestrutura, runbook, MCP (`apps/mcp`), idempotência da API e a rota `POST /api/requests/hermes` com o comando `/hermes` na web implementados; faltam o ramo de automação no roteador (classificação automática), o Android e o bloqueio do chat para visitantes.** Perguntas em aberto no fim.
 
 ## Contexto

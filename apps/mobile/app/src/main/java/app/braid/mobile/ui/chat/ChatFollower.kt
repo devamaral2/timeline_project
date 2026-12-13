@@ -5,8 +5,8 @@ import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.agentChatStepsOf
 import app.braid.mobile.domain.chat.chatFailureText
-import app.braid.mobile.domain.chat.hermesStepsOf
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
@@ -102,12 +102,12 @@ internal class ChatFollower(
                 } else {
                     current.messages.map { if (it.id == processId) ChatMessage.Process(processId, view) else it }
                 }
-            // O Hermes e o modelo não gravam passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
+            // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
             if (agent != null) {
-                val steps = hermesStepsOf(view.entries)
+                val steps = agentChatStepsOf(view.entries)
                 if (steps.isNotEmpty()) {
                     val stepsId = "$id-steps"
-                    val message = ChatMessage.HermesSteps(stepsId, steps, isOpenAgentStatus(view.status))
+                    val message = ChatMessage.AgentSteps(stepsId, steps, isOpenAgentStatus(view.status))
                     messages =
                         if (messages.any { it.id == stepsId }) {
                             messages.map {

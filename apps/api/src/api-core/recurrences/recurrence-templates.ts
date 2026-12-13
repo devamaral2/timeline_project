@@ -10,9 +10,9 @@ import {
   type OccurrenceLink,
   type Recurrence,
   type RecurrenceRule,
-} from "../../domain";
+} from "@repo/domain";
 import type { RecurrenceTemplate } from "@repo/contracts";
-import type { TaskRepository } from "../../domain/ports";
+import type { TaskRepository } from "@repo/domain";
 import { dayKeyOf, expandOccurrences, occurrenceWindow, shiftDayKey } from "@repo/timeline";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { CreateTaskUseCase, PrepareTaskOptions } from "../tasks/create-task.usecase";

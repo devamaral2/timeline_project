@@ -1,56 +1,26 @@
 {
   "peek": 3,
-  "cases": {
-    "mixed": {
-      "input": "execution-list-mixed",
-      "runs": [
-        "run-newest",
-        "run-preparing",
-        "run-mid",
-        "run-old",
-        "run-nostart"
-      ]
-    },
-    "finished": {
-      "input": "execution-list-finished",
-      "runs": [
-        "run-preparing",
-        "run-mid",
-        "run-old",
-        "run-nostart"
-      ]
-    },
-    "single": {
-      "input": "execution-list-single",
-      "runs": [
-        "run-only"
-      ]
-    },
-    "empty": {
-      "input": "execution-list-empty",
-      "runs": []
-    },
-    "saved": {
-      "input": "execution-list-saved",
-      "runs": [
-        "page-running",
-        "video-waiting"
-      ]
-    },
-    "chat": {
-      "input": "execution-list-chat",
-      "runs": [
-        "chat-new",
-        "chat-old",
-        "run-mixed"
-      ]
-    },
-    "deploy": {
-      "input": "execution-list-deploy",
-      "runs": [
-        "deploy-running"
-      ]
-    }
+  "conversations": {
+    "requests": "execution-requests-mixed",
+    "runs": [
+      {
+        "id": "conv-new",
+        "name": "Treinos da semana"
+      },
+      {
+        "id": "chat-dup",
+        "name": "Conversa nas duas fontes"
+      },
+      {
+        "id": "conv-local",
+        "name": "No Claude Code"
+      },
+      {
+        "id": "conv-queued",
+        "name": "E-mails da manhã"
+      }
+    ],
+    "empty": []
   },
   "shown": [
     {

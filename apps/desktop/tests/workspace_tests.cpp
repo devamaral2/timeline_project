@@ -15,7 +15,6 @@ private slots:
         QCOMPARE(w.sidebarSearch(), QString());
         QVERIFY(!w.drawerLaterOpen());
         QVERIFY(!w.drawerDoneOpen());
-        QVERIFY(w.drawerContinuousOpen()); // the one drawer that starts open besides Now
         QVERIFY(!w.execDrawerExpanded());
         QVERIFY(!w.rightBarCollapsed());
         QCOMPARE(w.drawerTool(), QString());

@@ -18,7 +18,7 @@
       "relation": "uses",
       "name": "Buscar passagens",
       "actor": "human",
-      "kind": "search_request",
+      "kind": "training",
       "startedAt": "2026-09-12T12:00:00.000Z"
     }
   ],

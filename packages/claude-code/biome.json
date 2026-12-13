@@ -1,0 +1,39 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+	"extends": "//",
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": [
+									"@repo/domain",
+									"@repo/domain/*",
+									"@repo/agents",
+									"@repo/agents/*",
+									"@repo/sqlite",
+									"@repo/sqlite/*",
+									"@repo/api",
+									"@repo/api/*",
+									"@repo/worker",
+									"@repo/worker/*",
+									"@repo/routing",
+									"@repo/routing/*",
+									"@repo/voice",
+									"@repo/voice/*",
+									"@earendil-works/*",
+									"node:sqlite",
+									"better-sqlite3"
+								],
+								"message": "@repo/claude-code so conhece o Agent SDK, os contratos e o runtime: nem dominio, nem agentes, nem banco, nem o pi, nem um app (spec #346)."
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

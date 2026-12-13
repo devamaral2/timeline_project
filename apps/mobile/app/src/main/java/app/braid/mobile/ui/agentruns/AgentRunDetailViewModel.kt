@@ -1,0 +1,147 @@
+package app.braid.mobile.ui.agentruns
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.agentrun.AgentRunDetail
+import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
+import app.braid.mobile.domain.agentrun.AgentRunRepository
+import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.time.AppClock
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import javax.inject.Inject
+
+const val RUN_LOADING_TEXT = "Carregando execução…"
+const val RUN_NOT_FOUND_TEXT = "Execução não encontrada."
+const val RUN_LOAD_FAILED_TEXT = "Não foi possível carregar a execução. Tente novamente."
+const val RUN_PULL_FAILED_TEXT = "Não foi possível atualizar a execução. Tente novamente."
+
+sealed interface AgentRunDetailUiState {
+    data object Loading : AgentRunDetailUiState
+
+    /** 404 e 403: a execução não existe ou é de outro usuário. */
+    data object Missing : AgentRunDetailUiState
+
+    data object Failed : AgentRunDetailUiState
+
+    data class Content(
+        val detail: AgentRunDetail,
+        /** O instante da leitura: "Criada hoje, 09:00" conta dele. */
+        val now: Instant,
+        val refreshing: Boolean = false,
+        /** O puxar em que a leitura falhou, com o que estava na tela mantido. */
+        val pullNotice: String? = null,
+    ) : AgentRunDetailUiState
+}
+
+/**
+ * A execução de agente aberta pelo id (S31b, spec 346), por `GET /api/agent-runs/{runId}`. Enquanto ela está na fila ou em
+ * andamento e a tela à vista, se relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], em silêncio; o corpo próprio de cada
+ * tipo (o deploy, a agendada) é de quem o desenha.
+ */
+@HiltViewModel
+class AgentRunDetailViewModel
+    @Inject
+    constructor(
+        savedState: SavedStateHandle,
+        private val runs: AgentRunRepository,
+        private val clock: AppClock,
+    ) : ViewModel() {
+        private val runId: String = checkNotNull(savedState["runId"]) { "A execução abre com o id dela" }
+        private val mutableState = MutableStateFlow<AgentRunDetailUiState>(AgentRunDetailUiState.Loading)
+        val state: StateFlow<AgentRunDetailUiState> = mutableState.asStateFlow()
+
+        private var visible = false
+        private val polling = PollingLoop(viewModelScope)
+
+        init {
+            load()
+        }
+
+        fun retry() = load()
+
+        private fun load() {
+            mutableState.value = AgentRunDetailUiState.Loading
+            viewModelScope.launch {
+                mutableState.value =
+                    try {
+                        AgentRunDetailUiState.Content(runs.get(runId), clock.now())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: AgentRunNotFoundException) {
+                        AgentRunDetailUiState.Missing
+                    } catch (_: Exception) {
+                        AgentRunDetailUiState.Failed
+                    }
+                syncPolling()
+            }
+        }
+
+        /** O puxar para recarregar: relê sem o esqueleto; a falha mantém a tela e avisa, e 404 vira "não encontrada". */
+        fun pull() {
+            val content = mutableState.value as? AgentRunDetailUiState.Content ?: return
+            if (content.refreshing) return
+            updateContent { it.copy(refreshing = true) }
+            viewModelScope.launch {
+                try {
+                    val read = attempt()
+                    if (read.exceptionOrNull() is AgentRunNotFoundException) {
+                        mutableState.value = AgentRunDetailUiState.Missing
+                        return@launch
+                    }
+                    val loaded = read.getOrNull()
+                    updateContent {
+                        it.copy(
+                            detail = loaded ?: it.detail,
+                            now = if (loaded != null) clock.now() else it.now,
+                            pullNotice = if (loaded != null) null else RUN_PULL_FAILED_TEXT,
+                        )
+                    }
+                    syncPolling()
+                } finally {
+                    updateContent { it.copy(refreshing = false) }
+                }
+            }
+        }
+
+        /** A tela está à vista ou não: a releitura só anda com ela à vista. */
+        fun setVisible(value: Boolean) {
+            visible = value
+            syncPolling()
+        }
+
+        private fun syncPolling() {
+            polling.sync(
+                active = {
+                    visible &&
+                        (mutableState.value as? AgentRunDetailUiState.Content)
+                            ?.detail
+                            ?.run
+                            ?.status
+                            ?.active == true
+                },
+            ) {
+                attempt().getOrNull()?.let { detail -> updateContent { it.copy(detail = detail, now = clock.now()) } }
+            }
+        }
+
+        private suspend fun attempt(): Result<AgentRunDetail> =
+            try {
+                Result.success(runs.get(runId))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Result.failure(failure)
+            }
+
+        private fun updateContent(transform: (AgentRunDetailUiState.Content) -> AgentRunDetailUiState.Content) {
+            mutableState.update { (it as? AgentRunDetailUiState.Content)?.let(transform) ?: it }
+        }
+    }

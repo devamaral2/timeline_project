@@ -38,12 +38,6 @@
       "description": "Uma skill com o nome de um comando do app",
       "argumentHint": "",
       "source": "custom"
-    },
-    {
-      "name": "hermes",
-      "description": "",
-      "argumentHint": "",
-      "source": "custom"
     }
   ]
 }

@@ -417,11 +417,4 @@ describe("casos de tela", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Tarefa não encontrada.");
   });
 
-  it("tarefa de agente não se edita aqui", async () => {
-    install([taskFixture({ id: "ev-1", actor: "agent", kind: "request", status: "running", priority: "medium", name: "Pesquisar voos" })]);
-    renderRoute();
-
-    expect(await screen.findByRole("status")).toHaveTextContent("Esta tarefa é do agente e não se edita aqui.");
-    expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
-  });
 });

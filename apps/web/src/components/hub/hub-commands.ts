@@ -51,7 +51,7 @@ export function parseCommand(input: string): CommandQuery | null {
  * do Claude Code com um deles nunca aparece, porque a mensagem nao chegaria a ele.
  */
 const APP_SLUGS = new Set([
-  "hermes", "modelo", "model", "claude", "openai", "openrouter", "app", "assistente", "sair",
+  "modelo", "model", "claude", "openai", "openrouter", "app", "assistente", "sair",
   ...HUB_COMMANDS.map((command) => command.slug),
 ]);
 

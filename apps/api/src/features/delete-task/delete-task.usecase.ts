@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { TaskRepository } from "../../domain/ports";
+import type { TaskRepository } from "@repo/domain";
 
 export class DeleteTaskUseCase {
   constructor(private readonly taskRepository: Pick<TaskRepository, "delete">) {}

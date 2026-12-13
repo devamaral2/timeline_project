@@ -6,8 +6,8 @@ import {
   normalizeProjectGlyph,
   ProjectValidationError,
   type ProjectUpdate,
-} from "../../domain";
-import type { ProjectRepository } from "../../domain/ports";
+} from "@repo/domain";
+import type { ProjectRepository } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 export class UpdateProjectUseCase {

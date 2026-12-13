@@ -196,9 +196,9 @@
     },
     {
       "id": "agent",
-      "actor": "agent",
-      "kind": "search_request",
-      "status": "queued",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
       "priority": "medium",
       "name": "Buscar passagens",
       "description": "",

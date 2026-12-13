@@ -5,6 +5,8 @@ date: 2026-11-26
 
 # Conteúdo guardado: dois tipos de tarefa de agente, fora da agenda
 
+> Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): o conteúdo guardado e o pedido de transcrição são as execuções `save-content` e `transcription` do `agents.db`, não tarefas de agente do `app.db`; os tipos `save_content` e `save_content_with_transcription` só existem na leitura de `/api/requests/:id`.
+
 Parte da spec #39 (transcrição de vídeos do YouTube) e do ticket #40.
 
 ## Contexto
@@ -19,7 +21,7 @@ página guardada com horário viraria um cartão na grade da agenda.
 1. **`request` fica só para o pedido do chat e da voz.** Entram dois tipos de agente: `save_content` (a página de texto
    guardada pela extensão) e `save_content_with_transcription` (o vídeo do YouTube guardado para transcrever).
 2. **Entra o status de agente `awaiting_transcription`**: o pedido espera o serviço local. O ciclo e o que cada tipo
-   faz ficam na spec #39; este registro cobre só os conjuntos fechados. Eles mudam juntos: `apps/api/src/domain/sets.ts`,
+   faz ficam na spec #39; este registro cobre só os conjuntos fechados. Eles mudam juntos: `packages/domain/src/sets.ts`,
    o check do Postgres (migration `0009_tipos_de_conteudo_guardado`), `packages/contracts`, o web e o Android.
 3. **As duas tarefas ficam fora da agenda, como os passos** (`OFF_AGENDA_KINDS`). A consulta da agenda, o índice parcial
    `tasks_agenda_idx`, o filtro `kind` da rota e o `isAgendaCard` do web e do Android as deixam de fora, mesmo quando a

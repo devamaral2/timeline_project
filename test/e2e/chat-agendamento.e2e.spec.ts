@@ -5,7 +5,8 @@ import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
-// A IA simulada (o JEV e o agente de agendamento) esta em `model-mocks.mjs`.
+// A IA simulada (o JEV e o roteiro do agente do worker, que pergunta o horario e chama `create_scheduled_task`) esta em
+// `model-mocks.mjs`. O texto da resposta e o que o roteiro escreve; o que o teste prova e a tarefa criada no agents.db.
 test("asking the chat for a routine without a time gets a question, and the answer creates the scheduled task", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Todo dia útil, resuma meus e-mails");
 
@@ -19,6 +20,7 @@ test("asking the chat for a routine without a time gets a question, and the answ
   await expect(log).toContainText("Regra: Dias úteis · 07:00");
   await expect(log).toContainText("Próxima execução:");
 
-  await page.goto(webUrl(`/${owner.id}/tarefas`));
-  await expect(page.getByRole("link", { name: "Resumo dos e-mails" })).toBeVisible();
+  // A tarefa agendada vive no agents.db (S26): ela sai da lista de tarefas e aparece na das agendadas (`/execucoes/agendadas`, S29b).
+  const listed = (await (await page.request.get(webUrl("/api/requests/scheduled"))).json()) as { name: string }[];
+  expect(listed.map((task) => task.name)).toContain("Resumo dos e-mails");
 });

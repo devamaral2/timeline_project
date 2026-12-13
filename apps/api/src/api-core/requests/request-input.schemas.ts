@@ -7,8 +7,10 @@ import {
   projectIdSchema,
   requestIdSchema,
 } from "../agent/agent-input.schemas";
-import { MAX_REQUEST_LIST_LIMIT } from "./request-operations";
-import { MAX_TRANSCRIPT_LENGTH } from "./voice-task-worker";
+import { MAX_REQUEST_LIST_LIMIT } from "./compat";
+
+/** O tamanho maximo da fala que vira um pedido de voz. */
+export const MAX_TRANSCRIPT_LENGTH = 1000;
 
 /** `POST /api/requests`: o pedido em texto que o agente desdobra em passos. */
 export const startRequestBody = z.object({
@@ -35,20 +37,18 @@ export const startEditRequestBody = z.object({
   model: modelSelectionSchema.optional(),
 });
 
-/** `POST /api/requests/hermes`: a mensagem do chat com o Hermes (ADR 004). */
-export const startHermesRequestBody = z.object({
+/** `POST /api/requests/model`: a mensagem do chat mais a escolha do provedor, do modelo e do esforco (ADR 0019). */
+export const startModelRequestBody = z.object({
   userId: z.string().min(1).max(128),
   text: agentTextSchema,
-  /** O primeiro pedido da sessao: o Hermes continua o mesmo assunto e a mesma memoria. */
+  /** O primeiro pedido da sessao: o agente continua o mesmo assunto e a mesma memoria. */
   sessionId: requestIdSchema.optional(),
-  /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito, sem uma segunda mensagem ao Hermes. */
+  /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito, sem uma segunda mensagem ao agente. */
   clientMessageId: clientMessageIdSchema,
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */
   projectId: projectIdSchema.optional(),
+  model: modelSelectionSchema,
 });
-
-/** `POST /api/requests/model`: o corpo do Hermes mais a escolha do provedor, do modelo e do esforco (ADR 0019). */
-export const startModelRequestBody = startHermesRequestBody.extend({ model: modelSelectionSchema });
 
 /** `POST /api/requests/voice`: a fala que vira um pedido e, depois, a tarefa. */
 export const startVoiceRequestBody = z.object({

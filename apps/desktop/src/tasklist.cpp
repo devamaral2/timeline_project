@@ -26,7 +26,6 @@ QVariantMap listRow(const TaskItem &task) {
     const bool chat = task.kind == "chat";
     const QString route = !chat ? "type"
                           : task.local ? "local"
-                          : task.hermes ? "hermes"
                           : !task.modelProvider.isEmpty() ? "provider"
                                                           : "assistant";
     return {{"id", task.id},
@@ -79,7 +78,6 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
     // Typing, opening a drawer and expanding the execution drawer all change
     // what is shown, not what was fetched.
     connect(workspace, &Workspace::sidebarSearchChanged, this, &TaskList::rebuild);
-    connect(workspace, &Workspace::drawerContinuousOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerLaterOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerDoneOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
@@ -103,10 +101,6 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
 
 QString TaskList::query() const {
     return m_workspace->sidebarSearch().trimmed().toLower();
-}
-
-bool TaskList::continuousOpen() const {
-    return searching() ? !m_continuousRows.isEmpty() : m_workspace->drawerContinuousOpen();
 }
 
 bool TaskList::laterOpen() const {
@@ -156,26 +150,28 @@ void TaskList::refresh() {
     m_timer.stop();
     const quint64 generation = m_generation;
     QPointer<TaskList> self(this);
-    m_api->tasksTracked("agent", [self, generation](const ApiReply<QList<TaskItem>> &reply) {
+    m_api->listRequests(kRequestListLimit, [self, generation](const ApiReply<QList<RequestDto>> &reply) {
         if (self)
             self->answered(reply, generation);
     });
 }
 
-void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation) {
+void TaskList::answered(const ApiReply<QList<RequestDto>> &reply, quint64 generation) {
     if (generation != m_generation)
         return;
     m_inFlight = false;
     const bool wasFailed = m_failed, wasLoaded = m_loaded;
     if (reply.ok()) {
-        m_tasks = reply.value;
+        m_tasks.clear();
+        for (const RequestDto &request : reply.value)
+            m_tasks << TaskItem::fromRequest(request);
         m_failed = false;
         m_loaded = true;
         m_anythingOpen = false;
         QVariantMap names;
         for (const TaskItem &task : m_tasks) {
             names.insert(task.id, task.name);
-            if (task.kind != "cron" && Drawers::isOpenAgentStatus(task.status))
+            if (Drawers::isOpenAgentStatus(task.status))
                 m_anythingOpen = true;
         }
         emit m_workspace->taskNamesRead(names);
@@ -226,23 +222,17 @@ bool TaskList::isListed(const Pending &pending) const {
 
 void TaskList::rebuild() {
     const QString needle = query();
-    QVariantList now, continuous, later, done;
+    QVariantList now, later, done;
     int listed = 0;
     for (const TaskItem &task : m_tasks) {
-        // Every task of the agent but the steps; a task in progress is in the execution drawer instead.
-        if (task.actor != "agent" || task.kind == "step")
-            continue;
+        // Every request; one in progress is in the execution drawer instead.
         const Drawers::Drawer drawer = Drawers::drawerOf(task);
         if (drawer == Drawers::Drawer::None || drawer == Drawers::Drawer::Execution)
             continue;
         ++listed;
         if (!needle.isEmpty() && !task.name.toLower().contains(needle) && !task.projectName.toLower().contains(needle))
             continue;
-        (drawer == Drawers::Drawer::Now          ? now
-         : drawer == Drawers::Drawer::Continuous ? continuous
-         : drawer == Drawers::Drawer::Later      ? later
-                                                 : done)
-            << listRow(task);
+        (drawer == Drawers::Drawer::Now ? now : drawer == Drawers::Drawer::Later ? later : done) << listRow(task);
     }
     QVariantList runs;
     // The chats just started come first, "preparing", until the server lists them.
@@ -263,7 +253,7 @@ void TaskList::rebuild() {
         runs << runRow(task);
 
     const bool wasSearching = m_lastSearching;
-    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_continuousRows, continuous) | assign(m_laterRows, later) | assign(m_doneRows, done)
+    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_laterRows, later) | assign(m_doneRows, done)
                             | assign(m_listedCount, listed);
     const bool runsDiffer = assign(m_runRows, runs);
     m_lastSearching = searching();

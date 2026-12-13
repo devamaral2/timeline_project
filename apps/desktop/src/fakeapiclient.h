@@ -14,12 +14,12 @@
 //
 // A ticket adds its methods like this:
 //
-//   void FakeApiClient::tasksTracked(..., ApiCallback<QList<TaskItem>> done) {
-//       answer<QList<TaskItem>>("tasksTracked", {{"actor", actor}}, std::move(done),
-//                               [this] { return m_tasks; });
+//   void FakeApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) {
+//       answer<QList<ArtifactChoice>>("listArtifactChoices", {}, std::move(done),
+//                                     [this] { return m_artifactChoices; });
 //   }
 //
-// with a `setTasks(...)` seeding method beside it. `calls()` records every call.
+// with a `setArtifactChoices(...)` seeding method beside it. `calls()` records every call.
 class FakeApiClient : public ApiClient {
     Q_OBJECT
 
@@ -44,7 +44,7 @@ public:
     // agent is done: the answer, the trace entries, the final status.
     void finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries = {},
                        const QList<TurnEntity> &entities = {});
-    // Ticket 261: what GET /api/tasks/tracked answers (filtered by `actor`).
+    // The chat-like cards of the old store that GET /api/requests lists (see listRequests).
     void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
     // Ticket 262: the blocks GET /api/tasks?from&to chooses from (those touching
     // the window, newest start first), the requests behind a task, the artifacts.
@@ -82,12 +82,15 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
-    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
     void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
     void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    // GET /api/requests: what the server holds, without turns (seeded order): the conversations of setRequests
+    // (agents.db) and the chat-like tasks of setTasks (the old store: the ones of kind chat or request); a task stands for a conversation with the same id (the seeded card is the one wanted). Capped at `limit`. A local chat
+    // is a conversation only (S24): no task is made for it.
+    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;

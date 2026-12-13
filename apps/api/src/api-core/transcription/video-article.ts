@@ -1,4 +1,4 @@
-import type { TranscriptionRequestData } from "./transcription-requests";
+import type { TranscriptionRequestData } from "./transcription-runs";
 import { composeReadingArticle, type ReadingArticle } from "../tasks/daily-reading-article";
 
 /** O nome do documento até a formatação conhecer o título real do vídeo. */

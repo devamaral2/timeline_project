@@ -129,9 +129,9 @@
   },
   {
     "id": "task-agent",
-    "actor": "agent",
-    "kind": "search_request",
-    "status": "running",
+    "actor": "human",
+    "kind": "common",
+    "status": "doing",
     "priority": "medium",
     "name": "Buscar voos",
     "description": "",

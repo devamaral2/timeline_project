@@ -1,0 +1,14 @@
+{
+  "id": "routine-vazia",
+  "kind": "routine",
+  "title": "Backup semanal",
+  "projectId": "project-personal",
+  "situation": "routines",
+  "status": null,
+  "phase": null,
+  "lastRun": null,
+  "runCount": 0,
+  "createdAt": "2026-12-04T12:00:00.000Z",
+  "updatedAt": "2026-12-04T12:00:00.000Z",
+  "runs": []
+}

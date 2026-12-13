@@ -1,0 +1,51 @@
+[
+  {
+    "id": "thread-conversa",
+    "title": "Treinos da semana",
+    "group": "awaiting_review",
+    "runCountLabel": "2 execuções",
+    "statusName": "Falhou"
+  },
+  {
+    "id": "run-deploy",
+    "title": "Deploy 09a2a33",
+    "group": "recent",
+    "runCountLabel": "1 execução",
+    "statusName": "Em andamento"
+  },
+  {
+    "id": "routine-1",
+    "title": "Resumo da noite",
+    "group": "routines",
+    "runCountLabel": "1 execução",
+    "statusName": "Concluída"
+  },
+  {
+    "id": "routine-vazia",
+    "title": "Backup semanal",
+    "group": "routines",
+    "runCountLabel": "sem execuções",
+    "statusName": null
+  },
+  {
+    "id": "thread-guardada",
+    "title": "Planejar a viagem",
+    "group": "reserved",
+    "runCountLabel": "1 execução",
+    "statusName": "Concluída"
+  },
+  {
+    "id": "thread-pronta",
+    "title": "Pesquisar passagens",
+    "group": "finished",
+    "runCountLabel": "1 execução",
+    "statusName": "Concluída"
+  },
+  {
+    "id": "thread-recente",
+    "title": "Execução sem pedido",
+    "group": "recent",
+    "runCountLabel": "1 execução",
+    "statusName": "Concluída"
+  }
+]

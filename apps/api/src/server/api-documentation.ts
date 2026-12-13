@@ -66,9 +66,10 @@ const ifNoneMatchHeader = {
 };
 
 function responsesOf(doc: OperationDoc): JsonObject {
-  const { status, description, schema, list } = doc.success;
+  const { status, description, schema, list, contentType } = doc.success;
   const body = schema ? (list ? { type: "array", items: ref(schema) } : ref(schema)) : undefined;
-  const responses: JsonObject = { [status]: body ? { description, content: jsonContent(body) } : { description } };
+  const content = body ? (contentType ? { [contentType]: { schema: body } } : jsonContent(body)) : undefined;
+  const responses: JsonObject = { [status]: content ? { description, content } : { description } };
   if (doc.conditional) responses["304"] = { description: "A cópia do app é a atual; sem corpo." };
   for (const [code, text] of Object.entries(doc.errors ?? {})) responses[code] = errorResponse(text);
   responses["401"] = errorResponse("Falta a chave do gateway ou o usuário.");

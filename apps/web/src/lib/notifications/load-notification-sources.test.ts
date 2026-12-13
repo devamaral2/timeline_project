@@ -47,6 +47,14 @@ test("reads the agenda window and the tracked list, and an task in both lists co
   expect(paths).toContain("/api/tasks/tracked");
 });
 
+test("the tracked list is read for the person's tasks only: agent rows never warn", async () => {
+  const api = installApi();
+
+  await loadNotificationSources(NOW);
+
+  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).not.toHaveProperty("actor");
+});
+
 test("the long-running task arrives with its deadline, so the notification can count from it", async () => {
   installApi();
 

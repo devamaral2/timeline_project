@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { RequestDto, TaskDto } from "@repo/contracts";
+import type { RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
-import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
 import { type FreeWindow, hubOpenEvent } from "./hub-open";
@@ -185,7 +184,7 @@ test("the conversation offers no command shortcuts: the field is the only way in
   ask("oi");
 
   expect(screen.queryByRole("group", { name: "Comandos rápidos" })).not.toBeInTheDocument();
-  expect(screen.getByRole("form", { name: "Pedido ao Hermes" })).toBeInTheDocument();
+  expect(screen.getByRole("form", { name: "Pedido ao agente" })).toBeInTheDocument();
   // Enquanto a IA responde, o enviar fica desligado e diz por quê.
   expect(screen.getByRole("button", { name: "Aguardando a resposta" })).toBeDisabled();
 });
@@ -336,29 +335,29 @@ test("while a request runs the send button becomes the one that cancels it in th
   expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
 });
 
-/** A API falsa com o Hermes ligado ou desligado (`AI_AUTOMATION`). */
-function serveHermes(hermes: "on" | "off") {
-  api = createFakeApi({ areas: [requestsArea({ hermes })] });
+/** A API falsa com o modo modelo ligado ou desligado (nenhum provedor com chave). */
+function serveModel(model: "on" | "off") {
+  api = createFakeApi({ areas: [requestsArea({ model })] });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
-const hermesPosts = () => api.calls.filter((call) => call.method === "POST" && call.pathname === "/api/requests/hermes");
+const modelPosts = () => api.calls.filter((call) => call.method === "POST" && call.pathname === "/api/requests/model");
 
-test("com o Hermes ligado, /hermes manda a mensagem a ele: a linha de status diz o passo, a conversa só mostra a resposta e os passos vão para Processo", async () => {
-  serveHermes("on");
+test("no modo modelo, /modelo manda a mensagem a ele: a linha de status diz o passo, a conversa só mostra a resposta e os passos vão para Processo", async () => {
+  serveModel("on");
   render(<Harness />);
-  ask("/hermes que horas são?");
+  ask("/modelo que horas são?");
 
-  await waitFor(() => expect(hermesPosts()).toHaveLength(1));
-  expect(hermesPosts()[0]?.body).toEqual({ userId: "user-1", text: "que horas são?", clientMessageId: expect.any(String) });
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ userId: "user-1", text: "que horas são?", clientMessageId: expect.any(String), model: { provider: "anthropic" } });
   const id = [...requests().keys()][0] as string;
   advanceRequest(api, id, {
     status: "running",
     trace: {
-      route: "hermes", status: "running", fields: [],
+      route: "model", status: "running", fields: [],
       entries: [{ id: "c1", kind: "tool", label: "Executou um comando", summary: "date", status: "running" }],
     },
   });
-  // Os passos não entram na conversa: enquanto o Hermes trabalha, o passo atual vai na linha de status do campo.
+  // Os passos não entram na conversa: enquanto o modelo trabalha, o passo atual vai na linha de status do campo.
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Executou um comando…"));
   const log = screen.getByRole("log");
   expect(within(log).queryByText("Executou um comando")).not.toBeInTheDocument();
@@ -367,9 +366,10 @@ test("com o Hermes ligado, /hermes manda a mensagem a ele: a linha de status diz
   advanceRequest(api, id, { status: "completed", message: "São 18h." });
   await waitFor(() => expect(within(log).getByText("São 18h.")).toBeInTheDocument());
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
-  expect(screen.getByText("Hermes", { selector: "h2" })).toBeInTheDocument();
+  // O topo diz quem responde: o agente do modo.
+  expect(screen.getByText("Modelo", { selector: "h2" })).toBeInTheDocument();
   // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
-  expect(within(log).queryByText("Hermes")).not.toBeInTheDocument();
+  expect(within(log).queryByText("Modelo")).not.toBeInTheDocument();
   // Os únicos botões da conversa são os ícones de situação embaixo da resposta.
   expect(within(log).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Revisada", "Guardar"]);
 
@@ -378,17 +378,16 @@ test("com o Hermes ligado, /hermes manda a mensagem a ele: a linha de status diz
   expect(trace.getByRole("button", { name: /Executou um comando/ })).toBeInTheDocument();
 });
 
-test("com o Hermes desligado, /hermes avisa e o chat volta ao assistente da agenda", async () => {
-  serveHermes("off");
+test("com o modo modelo desligado, /modelo avisa e o chat segue no assistente da agenda", async () => {
+  serveModel("off");
   render(<Harness />);
-  ask("/hermes oi");
+  ask("/modelo oi");
 
-  await waitFor(() => expect(screen.getByText(/O Hermes está desligado/)).toBeInTheDocument());
-  expect(hermesPosts()).toHaveLength(1);
+  await waitFor(() => expect(screen.getByText(/O modo modelo está desligado/)).toBeInTheDocument());
+  expect(modelPosts()).toHaveLength(0);
   expect(requestPosts()).toHaveLength(0);
   // O topo do chat volta a dizer "Assistente".
   expect(screen.getByText("Assistente", { selector: "h2" })).toBeInTheDocument();
-  expect(screen.queryByText("Hermes", { selector: "h2" })).not.toBeInTheDocument();
 });
 
 /** O microfone do navegador, de mentira: guarda as sessões abertas e deixa o teste dizer o que foi ouvido. */
@@ -596,12 +595,12 @@ test("reopening the chat puts a conversation still running on the server in the 
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
 });
 
-test("reopening the chat does the same for a Hermes conversation still running", async () => {
+test("reopening the chat does the same for a model conversation still running", async () => {
   const id = requestIdOf(4);
   api = createFakeApi({
-    areas: [requestsArea({ hermes: "on" })],
+    areas: [requestsArea({ model: "on" })],
     seed: {
-      requests: [requestFixture({ id, kind: "chat", route: "hermes", text: "resume o meu dia", title: "resume o meu dia", status: "running" })],
+      requests: [requestFixture({ id, kind: "chat", route: "model", text: "resume o meu dia", title: "resume o meu dia", status: "running" })],
     },
   });
   net.authedFetch.mockImplementation(api.authedFetch);
@@ -740,7 +739,7 @@ test("a faixa Em andamento lista as outras conversas com turno rodando, com titu
 });
 
 test("tocar numa linha da faixa abre a conversa no chat, como o Continuar de onde parou do detalhe, e nao o detalhe da tarefa", async () => {
-  const opened: Array<{ conversation?: { id: string; hermes?: boolean } }> = [];
+  const opened: Array<{ conversation?: { id: string } }> = [];
   const listen = (event: Event) => opened.push((event as CustomEvent).detail);
   window.addEventListener(hubOpenEvent, listen);
   try {
@@ -757,31 +756,6 @@ test("tocar numa linha da faixa abre a conversa no chat, como o Continuar de ond
 
     await waitFor(() => expect(opened).toHaveLength(1));
     expect(opened[0]?.conversation).toMatchObject({ id: first });
-  } finally {
-    window.removeEventListener(hubOpenEvent, listen);
-  }
-});
-
-test("a linha da faixa leva o campo hermes do cartao da tarefa, para a conversa abrir no modo dela", async () => {
-  api = createFakeApi({ areas: [requestsArea(), tasksArea, transcriptionArea] });
-  net.authedFetch.mockImplementation(api.authedFetch);
-  const opened: Array<{ conversation?: { id: string; hermes?: boolean } }> = [];
-  const listen = (event: Event) => opened.push((event as CustomEvent).detail);
-  window.addEventListener(hubOpenEvent, listen);
-  try {
-    render(<Harness />);
-    ask("voos para março");
-    await waitFor(() => expect(requestPosts()).toHaveLength(1));
-    fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
-    const [first] = [...requests().keys()];
-    advanceRequest(api, first as string, { status: "running" });
-    api.store.table<TaskDto>("tasks").set(first as string, taskFixture({ id: first as string, actor: "agent", kind: "chat", status: "running", hermes: true }));
-    const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
-
-    fireEvent.click(within(strip).getByRole("button", { name: /voos para março/ }));
-
-    await waitFor(() => expect(opened).toHaveLength(1));
-    expect(opened[0]?.conversation).toEqual({ id: first, hermes: true });
   } finally {
     window.removeEventListener(hubOpenEvent, listen);
   }

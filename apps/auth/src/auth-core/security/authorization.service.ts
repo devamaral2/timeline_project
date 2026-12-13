@@ -87,6 +87,10 @@ export class AuthorizationService {
         throw new AccessDeniedError("action not authorized");
       }
     } else {
+      // A leitura do agente devolve cartoes de tarefa e artefatos: quem nao pode ler tarefa nao a le por la.
+      if (input.resource === "agent" && input.action === "read" && !isAllowed(access, "task", "read")) {
+        throw new AccessDeniedError("action not authorized");
+      }
       if (input.action === "read" ? !isReader : !isWriter) {
         throw new AccessDeniedError("action not authorized");
       }

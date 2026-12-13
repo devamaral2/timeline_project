@@ -1,6 +1,6 @@
 "use client";
 
-import type { AgentTaskStatus, TaskDto, TaskPriority, HumanTaskStatus } from "@repo/contracts";
+import type { TaskDto, TaskPriority, HumanTaskStatus } from "@repo/contracts";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark, taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
@@ -36,31 +36,24 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
       <h1 className={styles.title}>{task.name}</h1>
       {task.status == null ? null : (
       <div className={styles.chips}>
-        {task.actor === "human" && readOnly ? (
+        {readOnly ? (
           <span className={`${styles.agentStatus} ${styles.staticStatus}`}>
             <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="human" status={(task.status ?? null) as HumanTaskStatus | null} size={18} /></span>
             {taskStatusName("human", (task.status ?? null) as HumanTaskStatus | null)}
           </span>
-        ) : task.actor === "human" ? (
-          <HumanStatus task={task} busy={busy} onChange={onStatusChange} />
         ) : (
-          <span className={styles.agentStatus}>
-            {taskStatusName("agent", task.status as AgentTaskStatus)}
-            <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={task.status as AgentTaskStatus} size={16} /></span>
-          </span>
+          <HumanStatus task={task} busy={busy} onChange={onStatusChange} />
         )}
-        {task.actor === "human" ? (
-          <div className={styles.priority}>
-            {readOnly ? (
-              <span className={styles.agentStatus}>
-                <span aria-hidden className={styles.glyph}><TaskPriorityMark priority={task.priority} /></span>
-                {taskPriorityLabels[task.priority]}
-              </span>
-            ) : (
-              <PriorityChoice task={task} busy={busy} onChange={onPriorityChange} />
-            )}
-          </div>
-        ) : null}
+        <div className={styles.priority}>
+          {readOnly ? (
+            <span className={styles.agentStatus}>
+              <span aria-hidden className={styles.glyph}><TaskPriorityMark priority={task.priority} /></span>
+              {taskPriorityLabels[task.priority]}
+            </span>
+          ) : (
+            <PriorityChoice task={task} busy={busy} onChange={onPriorityChange} />
+          )}
+        </div>
       </div>
       )}
     </header>

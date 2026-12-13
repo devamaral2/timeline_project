@@ -1,19 +1,23 @@
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { DEPLOY_LOG_RETENTION_MS, DEPLOY_STALE_AFTER_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
-import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { openAgentsDatabase } from "@repo/agents/store";
+import { DEPLOY_INTERRUPTED_CONCLUSION, interruptedSnapshot } from "@repo/domain";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**
- * O relato de deploy do pipeline local pelo Fastify, com SQLite de verdade (spec #249, ticket #250): o instantaneo da
- * execucao cria a tarefa de deploy na primeira chamada e a atualiza nas seguintes, e a chave de dispositivo do
- * pipeline so consegue isso.
+ * O relato de deploy do pipeline local pelo Fastify, com SQLite de verdade (spec #249, ticket #250; storage no
+ * `agents.db` desde a #354): o instantaneo da execucao cria a execucao `deploy` na primeira chamada e a atualiza nas
+ * seguintes, e a chave de dispositivo do pipeline so consegue isso. Nada disso escreve no `app.db`.
  */
 
 const GATEWAY_KEY = "deploy-report-gateway-key-32-bytes";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
+let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -62,35 +66,54 @@ const snapshot = (overrides: Record<string, unknown> = {}) => ({
 const report = (userId: string, runId: string, body: unknown, headers = device(userId)) =>
   call("PUT", `/api/deploy-report/runs/${runId}`, { headers, body });
 
-const taskOf = async (userId: string, taskId: string) => (await call("GET", `/api/tasks/${taskId}`, { headers: session(userId) })).json as {
-  id: string; name: string; kind: string; actor: string; status: string; situation?: string; startedAt?: string; finishedAt?: string;
-  project: { personal: boolean };
-};
+interface RunView {
+  id: string; kind: string; status: string; phase: string | null; error: string | null;
+  startedAt: string | null; finishedAt: string | null; meta: { title?: string };
+}
+/** A execucao como a lista de execucoes a mostra (o `taskId` do relato e o id dela). */
+const taskOf = async (userId: string, runRowId: string) => (await call("GET", `/api/agent-runs/${runRowId}`, { headers: session(userId) })).json as RunView;
 
 const tasksOfKind = async (userId: string) =>
-  ((await call("GET", "/api/tasks/tracked", { headers: session(userId) })).json as { id: string; kind: string }[]).filter((card) => card.kind === "deploy");
+  ((await call("GET", "/api/agent-runs", { headers: session(userId) })).json as RunView[]).filter((run) => run.kind === "deploy");
+
+/** O que o varredor do worker faz com a execucao parada (a varredura em si e testada no worker): o `agents.db` e o mesmo. */
+async function interrupt(userId: string, runId: string): Promise<void> {
+  const store = app.runtime.agents;
+  if (!store) throw new Error("agents.db not open");
+  const run = await store.runs.findByExternalKey(userId, "deploy", runId);
+  if (!run) throw new Error("run not found");
+  const sizes = new Map(Object.entries(await store.runLogs.sizes(run.id)));
+  await store.settleRun(run.id, {
+    status: "failed",
+    phase: "interrupted",
+    error: DEPLOY_INTERRUPTED_CONCLUSION,
+    payload: interruptedSnapshot(run.payload as Parameters<typeof interruptedSnapshot>[0], run.updatedAt, sizes),
+    finishedAt: run.updatedAt,
+  });
+}
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  agentsDir = mkdtempSync(join(tmpdir(), "deploy-report-agents-"));
+  openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
-    AI_JOBS_POLL_MS: "60000",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
-  });
+  }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  rmSync(agentsDir, { recursive: true, force: true });
 });
 
 describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
-  test("o primeiro instantâneo cria a tarefa de agente em execução, com o nome pelo horário do início no fuso das tarefas", async () => {
+  test("o primeiro instantâneo cria a execução de agente em andamento, com o nome pelo horário do início no fuso das tarefas", async () => {
     const user = newUser();
 
     const first = await report(user, newRun(), snapshot());
@@ -98,12 +121,13 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect(first.status).toBe(200);
     const { taskId, created } = first.json as { taskId: string; created: boolean };
     expect(created).toBe(true);
-    const task = await taskOf(user, taskId);
-    expect(task).toMatchObject({
-      kind: "deploy", actor: "agent", status: "running", name: "Deploy braid 04/12/2026 10:00:05", startedAt: "2026-12-04T13:00:05.000Z",
-      project: { personal: true },
+    const run = await taskOf(user, taskId);
+    expect(run).toMatchObject({
+      kind: "deploy", status: "running", phase: "running", startedAt: "2026-12-04T13:00:05.000Z",
+      meta: { title: "Deploy braid 04/12/2026 10:00:05" },
     });
-    expect(task.situation).toBeUndefined();
+    expect(run.finishedAt).toBeNull();
+    // O relato nao cria linha no app.db: a execucao mora so no agents.db.
   });
 
   test("repetir o mesmo instantâneo não duplica: a mesma tarefa, sem criar de novo", async () => {
@@ -126,7 +150,7 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     await report(user, runId, accepted);
 
     const detailOf = async () =>
-      (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string; conclusion: string; finishedAt: string };
+      (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as { status: string; conclusion: string; finishedAt: string };
     const delayed = await report(user, runId, snapshot({ status: "completed", finishedAt: "2026-12-04T13:05:00.000Z", conclusion: "atrasado" }));
     expect(delayed.status).toBe(200);
     expect(delayed.json).toEqual({ taskId, created: false });
@@ -140,18 +164,20 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect(repeated.status).toBe(200);
     expect(repeated.json).toEqual({ taskId, created: false });
     expect(await detailOf()).toMatchObject({ status: "completed", conclusion: "Implantado.", finishedAt: "2026-12-04T13:09:00.000Z" });
-    expect((await taskOf(user, taskId)).status).toBe("completed");
+    expect((await taskOf(user, taskId)).status).toBe("succeeded");
   });
 
-  test("o usuário não edita nem apaga a tarefa de deploy pelas rotas de tarefa humana", async () => {
+  test("a execução de deploy não é tarefa: as rotas de tarefa humana e o cancelamento não a alcançam", async () => {
     const user = newUser();
     const { taskId } = (await report(user, newRun(), snapshot())).json as { taskId: string };
 
-    const patched = await call("PATCH", `/api/tasks/${taskId}`, { headers: session(user), body: { taskId, name: "x", expectedRevision: 1 } });
-    expect(patched.status).toBe(400);
+    expect((await call("GET", `/api/tasks/${taskId}`, { headers: session(user) })).status).toBe(404);
     expect((await call("DELETE", `/api/tasks/${taskId}`, { headers: session(user) })).status).toBe(404);
+    // Sem job que a conduza, nao ha o que cancelar: o relato seguinte nao seria ignorado por um cancelamento.
+    expect((await call("POST", `/api/agent-runs/${taskId}/cancel`, { headers: session(user) })).status).toBe(404);
 
-    expect((await tasksOfKind(user)).map((card) => card.id)).toEqual([taskId]);
+    expect((await tasksOfKind(user)).map((run) => run.id)).toEqual([taskId]);
+    expect((await taskOf(user, taskId)).status).toBe("running");
   });
 
   test("o nome é fixo: os instantâneos seguintes não o mudam, nem se o início vier diferente", async () => {
@@ -161,10 +187,10 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
 
     await report(user, runId, snapshot({ startedAt: "2026-12-04T15:30:00.000Z" }));
 
-    expect((await taskOf(user, taskId)).name).toBe("Deploy braid 04/12/2026 10:00:05");
+    expect((await taskOf(user, taskId)).meta.title).toBe("Deploy braid 04/12/2026 10:00:05");
   });
 
-  test("o status da tarefa segue o do pipeline: concluído passa a completed, sem situação, e uma etapa leve com aviso não derruba", async () => {
+  test("o status da execução segue o do pipeline: concluído passa a succeeded, e uma etapa leve com aviso não derruba", async () => {
     const user = newUser();
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
@@ -175,24 +201,23 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     });
     expect((await report(user, runId, done)).status).toBe(200);
 
-    const task = await taskOf(user, taskId);
-    expect(task).toMatchObject({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z" });
-    expect(task.situation).toBeUndefined();
+    expect(await taskOf(user, taskId)).toMatchObject({ status: "succeeded", phase: "completed", finishedAt: "2026-12-04T13:09:00.000Z" });
+    const stored = (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as { sessions: { steps: { state: string }[] }[] };
+    expect(stored.sessions[0]?.steps.map((each) => each.state)).toEqual(["warning", "passed"]);
   });
 
   test.each([
-    ["failed", "Falhou em e2e."],
-    ["interrupted", "O pipeline foi interrompido."],
-  ])("o pipeline que termina %s leva a tarefa ao mesmo status", async (status, conclusion) => {
+    ["failed", "failed", "failed"],
+    ["interrupted", "failed", "interrupted"],
+  ])("o pipeline que termina %s leva a execução a %s com a fase %s", async (pipelineStatus, status, phase) => {
+    const conclusion = "O pipeline não terminou bem.";
     const user = newUser();
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
 
-    await report(user, runId, snapshot({ status, conclusion, finishedAt: "2026-12-04T13:05:00.000Z" }));
+    await report(user, runId, snapshot({ status: pipelineStatus, conclusion, finishedAt: "2026-12-04T13:05:00.000Z" }));
 
-    const task = await taskOf(user, taskId);
-    expect(task.status).toBe(status);
-    expect(task.situation).toBeUndefined();
+    expect(await taskOf(user, taskId)).toMatchObject({ status, phase, error: conclusion, finishedAt: "2026-12-04T13:05:00.000Z" });
   });
 
   test("o interrupted que o pipeline relata entra sem esperar o log (o pipeline que morreu não o completa), e repeti-lo segue 200", async () => {
@@ -207,8 +232,8 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect((await report(user, runId, interrupted)).status).toBe(200);
     expect((await report(user, runId, interrupted)).status).toBe(200);
 
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "interrupted", finishedAt: "2026-12-04T13:05:00.000Z" });
-    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+    expect(await taskOf(user, taskId)).toMatchObject({ status: "failed", phase: "interrupted", finishedAt: "2026-12-04T13:05:00.000Z" });
+    const detail = (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as {
       status: string; sessions: { steps: { id: string; state: string }[] }[];
     };
     expect(detail.status).toBe("interrupted");
@@ -224,7 +249,7 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     const late = await report(user, runId, snapshot());
 
     expect(late.status).toBe(200);
-    expect((await taskOf(user, taskId)).status).toBe("completed");
+    expect((await taskOf(user, taskId)).status).toBe("succeeded");
   });
 
   test("o instantâneo atrasado também não substitui o guardado da execução que terminou", async () => {
@@ -235,12 +260,9 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
 
     await report(user, runId, snapshot());
 
-    const stored = await ctx.query<{ snapshot: string | { status: string } }>(
-      "SELECT snapshot FROM deploy_runs WHERE user_id = $1 AND run_id = $2",
-      [user, runId],
-    );
-    const kept = typeof stored.rows[0]?.snapshot === "string" ? JSON.parse(stored.rows[0].snapshot) : stored.rows[0]?.snapshot;
-    expect(kept?.status).toBe("completed");
+    const run = await app.runtime.agents?.runs.findByExternalKey(user, "deploy", runId);
+    expect(run?.payload).toMatchObject({ status: "completed" });
+    expect(run?.status).toBe("succeeded");
   });
 
   test("duas execuções do mesmo commit, com identidades diferentes, viram duas tarefas", async () => {
@@ -275,12 +297,15 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
   });
 });
 
-describe("onde a tarefa de deploy aparece", () => {
-  test("na lista de tarefas acompanhadas, e nunca na agenda nem na lista de pedidos", async () => {
+describe("onde a execução de deploy aparece", () => {
+  test("na lista de execuções, e nunca nas tarefas acompanhadas, na agenda nem na lista de pedidos", async () => {
     const user = newUser();
     const { taskId } = (await report(user, newRun(), snapshot())).json as { taskId: string };
 
     expect((await tasksOfKind(user)).map((card) => card.id)).toEqual([taskId]);
+    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string; kind: string }[];
+    expect(tracked.map((card) => card.id)).not.toContain(taskId);
+    expect(tracked.filter((card) => card.kind === "deploy")).toEqual([]);
     const agenda = (await call("GET", "/api/tasks", { headers: session(user) })).json as { items: { id: string }[] };
     expect(agenda.items.map((card) => card.id)).not.toContain(taskId);
     const requests = (await call("GET", "/api/requests", { headers: session(user) })).json as { id: string }[];
@@ -296,9 +321,9 @@ describe("onde a tarefa de deploy aparece", () => {
   });
 });
 
-describe("a leitura do detalhe de deploy da tarefa", () => {
+describe("a leitura do detalhe de deploy da execução", () => {
   const readDeploy = (userId: string, taskId: string, headers = session(userId)) =>
-    call("GET", `/api/tasks/${taskId}/deploy`, { headers });
+    call("GET", `/api/agent-runs/${taskId}/deploy`, { headers });
 
   test("o dono lê o instantâneo que o pipeline relatou, sem texto de log", async () => {
     const user = newUser();
@@ -323,30 +348,24 @@ describe("a leitura do detalhe de deploy da tarefa", () => {
     expect(((await readDeploy(user, taskId)).json as { status: string }).status).toBe("failed");
   });
 
-  test("outro usuário recebe a mesma resposta da leitura de tarefa de outro usuário", async () => {
+  test("outro usuário recebe a mesma resposta da leitura de execução de outro usuário (404)", async () => {
     const owner = newUser();
     const other = newUser();
     const { taskId } = (await report(owner, newRun(), snapshot())).json as { taskId: string };
 
-    const taskRead = await call("GET", `/api/tasks/${taskId}`, { headers: session(other) });
+    const runRead = await call("GET", `/api/agent-runs/${taskId}`, { headers: session(other) });
     const deployRead = await readDeploy(other, taskId);
 
-    expect(taskRead.status).toBe(403);
-    expect(deployRead).toEqual(taskRead);
+    expect(runRead.status).toBe(404);
+    expect(deployRead.status).toBe(404);
   });
 
-  test("uma tarefa que não existe ou que não é de deploy não tem detalhe de deploy", async () => {
+  test("uma execução que não existe ou que não é de deploy não tem detalhe de deploy", async () => {
     const user = newUser();
-    const created = await call("POST", "/api/tasks", {
-      headers: { ...session(user), "idempotency-key": `k-${randomUUID()}` },
-      body: { name: "Comum" },
-    });
-    const plainId = (created.json as { taskId: string }).taskId;
+    const plain = await app.runtime.agents?.recordRun({ userId: user, kind: "save-content", externalKey: "k" });
 
-    const missing = await readDeploy(user, "nao-existe");
-    expect(missing.status).toBe(404);
-    expect(missing).toEqual(await call("GET", "/api/tasks/nao-existe", { headers: session(user) }));
-    expect((await readDeploy(user, plainId)).status).toBe(404);
+    expect((await readDeploy(user, "nao-existe")).status).toBe(404);
+    expect((await readDeploy(user, plain?.run.id ?? "")).status).toBe(404);
   });
 
   test("a chave de dispositivo do deploy não lê o detalhe", async () => {
@@ -378,6 +397,7 @@ describe("quem pode relatar", () => {
     expect((await call("PATCH", `/api/tasks/${taskId}`, { headers: key, body: { name: "x", expectedRevision: 1 } })).status).toBe(403);
     expect((await call("DELETE", `/api/tasks/${taskId}`, { headers: key })).status).toBe(403);
     expect((await call("POST", "/api/transcription-worker/next", { headers: key })).status).toBe(403);
+    expect((await call("GET", `/api/agent-runs/${taskId}`, { headers: key })).status).toBe(403);
     expect((await taskOf(user, taskId)).status).toBe("running");
   });
 
@@ -389,23 +409,18 @@ describe("quem pode relatar", () => {
   });
 });
 
-/** O relogio do caso de uso da varredura: o runtime nao o expoe, entao o teste varre o mesmo arquivo com a hora que quiser. */
-const sweepAt = (at: Date) => new SweepDeployRunsUseCase(new SqliteDeployRuns(ctx.db), () => at).execute();
-const afterStale = () => new Date(Date.now() + DEPLOY_STALE_AFTER_MS + 60_000);
-
 describe("a execução parada vira interrompida e fica final", () => {
-  test("a tarefa e o detalhe mostram interrompido, com as etapas que rodavam paradas e a leitura de tarefa sem situação", async () => {
+  test("a execução e o detalhe mostram interrompido (falhou, fase interrupted), com as etapas que rodavam paradas", async () => {
     const user = newUser();
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
 
-    await sweepAt(afterStale());
+    await interrupt(user, runId);
 
     const task = await taskOf(user, taskId);
-    expect(task.status).toBe("interrupted");
-    expect(task.situation).toBeUndefined();
-    expect(task.finishedAt).toBeDefined();
-    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+    expect(task).toMatchObject({ status: "failed", phase: "interrupted" });
+    expect(task.finishedAt).not.toBeNull();
+    const detail = (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as {
       status: string; finishedAt: string | null; sessions: { steps: { id: string; state: string }[] }[];
     };
     expect(detail.status).toBe("interrupted");
@@ -418,7 +433,7 @@ describe("a execução parada vira interrompida e fica final", () => {
     const user = newUser();
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
-    await sweepAt(afterStale());
+    await interrupt(user, runId);
 
     const lateRunning = await report(user, runId, snapshot());
     const lateEnd = await report(user, runId, snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" }));
@@ -426,8 +441,8 @@ describe("a execução parada vira interrompida e fica final", () => {
     expect(lateRunning.status).toBe(410);
     expect(lateEnd.status).toBe(410);
     expect(lateRunning.json).toMatchObject({ error: expect.any(String) });
-    expect((await taskOf(user, taskId)).status).toBe("interrupted");
-    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string };
+    expect(await taskOf(user, taskId)).toMatchObject({ status: "failed", phase: "interrupted" });
+    const detail = (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as { status: string };
     expect(detail.status).toBe("interrupted");
   });
 
@@ -436,17 +451,17 @@ describe("a execução parada vira interrompida e fica final", () => {
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
     await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
-    await sweepAt(afterStale());
+    await interrupt(user, runId);
 
     const late = await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 3, bytes: 3, text: "def" } });
     const again = await report(user, runId, snapshot({ status: "interrupted", finishedAt: "2026-12-04T13:20:00.000Z" }));
 
     expect(late.status).toBe(410);
     expect(again.status).toBe(200);
-    const read = (await call("GET", `/api/tasks/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json as { chunks: { text: string }[]; nextOffset: number };
+    const read = (await call("GET", `/api/agent-runs/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json as { chunks: { text: string }[]; nextOffset: number };
     expect(read.chunks.map((chunk) => chunk.text)).toEqual(["abc"]);
     expect(read.nextOffset).toBe(3);
-    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+    const detail = (await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as {
       sessions: { steps: { id: string; logBytes: number }[] }[];
     };
     expect(detail.sessions[0]?.steps.find((each) => each.id === "typecheck")?.logBytes).toBe(3);
@@ -459,16 +474,17 @@ describe("a execução parada vira interrompida e fica final", () => {
     const end = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
     await report(user, runId, end);
 
-    await sweepAt(afterStale());
+    await interrupt(user, runId);
 
-    expect((await taskOf(user, taskId)).status).toBe("completed");
+    expect((await taskOf(user, taskId)).status).toBe("succeeded");
     expect((await report(user, runId, end)).status).toBe(200);
   });
 
   test("o pipeline que volta abre uma nova execução, com outra tarefa", async () => {
     const user = newUser();
-    const first = (await report(user, newRun(), snapshot())).json as { taskId: string };
-    await sweepAt(afterStale());
+    const firstRun = newRun();
+    const first = (await report(user, firstRun, snapshot())).json as { taskId: string };
+    await interrupt(user, firstRun);
 
     const next = (await report(user, newRun(), snapshot())).json as { taskId: string; created: boolean };
 
@@ -478,27 +494,15 @@ describe("a execução parada vira interrompida e fica final", () => {
   });
 });
 
+/** A retencao que o varredor do worker aplica (30 dias depois do fim): o texto sai e o tamanho recebido fica. */
+async function purgeLogs(userId: string, runId: string): Promise<void> {
+  const run = await app.runtime.agents?.runs.findByExternalKey(userId, "deploy", runId);
+  if (!run) throw new Error("run not found");
+  await app.runtime.agents?.runLogs.purge(run.id);
+}
+
 describe("a retenção do texto dos logs", () => {
-  test("o pedaço novo de uma execução cujo log já foi removido é 410 e nada é guardado nem lido", async () => {
-    const user = newUser();
-    const runId = newRun();
-    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
-    const logUrl = `/api/deploy-report/runs/${runId}/steps/typecheck/log`;
-    await call("PUT", logUrl, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
-    const done = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
-    done.sessions[0]?.steps.splice(0, 2, step("lint", "passed", { finishedAt: "2026-12-04T13:00:40.000Z" }), step("typecheck", "passed", { logBytes: 3 }));
-    await report(user, runId, done);
-    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS + 60_000));
-
-    const late = await call("PUT", logUrl, { headers: device(user), body: { offset: 3, bytes: 3, text: "def" } });
-
-    expect(late.status).toBe(410);
-    expect(late.json).toMatchObject({ error: expect.stringMatching(/removid/) });
-    const read = (await call("GET", `/api/tasks/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json;
-    expect(read).toEqual({ chunks: [], nextOffset: 3, cut: false, running: false, removed: true });
-  });
-
-  test("passados 30 dias do fim a leitura diz removido, e a tarefa e o instantâneo seguem", async () => {
+  const finished = async () => {
     const user = newUser();
     const runId = newRun();
     const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
@@ -506,14 +510,30 @@ describe("a retenção do texto dos logs", () => {
     const done = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
     done.sessions[0]?.steps.splice(0, 2, step("lint", "passed", { finishedAt: "2026-12-04T13:00:40.000Z" }), step("typecheck", "passed", { logBytes: 3 }));
     await report(user, runId, done);
-    const url = `/api/tasks/${taskId}/deploy/steps/typecheck/log`;
+    return { user, runId, taskId };
+  };
 
-    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS - 60_000));
+  test("o pedaço novo de uma execução cujo log já foi removido é 410 e nada é guardado nem lido", async () => {
+    const { user, runId, taskId } = await finished();
+    await purgeLogs(user, runId);
+
+    const late = await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 3, bytes: 3, text: "def" } });
+
+    expect(late.status).toBe(410);
+    expect(late.json).toMatchObject({ error: expect.stringMatching(/removid/) });
+    const read = (await call("GET", `/api/agent-runs/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json;
+    expect(read).toEqual({ chunks: [], nextOffset: 3, cut: false, running: false, removed: true });
+  });
+
+  test("antes da retenção a leitura traz o texto; depois diz removido, e a execução e o instantâneo seguem", async () => {
+    const { user, runId, taskId } = await finished();
+    const url = `/api/agent-runs/${taskId}/deploy/steps/typecheck/log`;
     expect((await call("GET", url, { headers: session(user) })).json).toMatchObject({ removed: false, chunks: [{ text: "abc" }] });
 
-    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS + 60_000));
+    await purgeLogs(user, runId);
+
     expect((await call("GET", url, { headers: session(user) })).json).toEqual({ chunks: [], nextOffset: 3, cut: false, running: false, removed: true });
-    expect((await taskOf(user, taskId)).status).toBe("completed");
-    expect(((await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string }).status).toBe("completed");
+    expect((await taskOf(user, taskId)).status).toBe("succeeded");
+    expect(((await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) })).json as { status: string }).status).toBe("completed");
   });
 });

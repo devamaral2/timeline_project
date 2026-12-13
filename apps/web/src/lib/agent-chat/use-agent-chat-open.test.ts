@@ -92,23 +92,6 @@ test("a proxima mensagem e um turno da mesma tarefa: manda a conversa como sessa
   await waitFor(() => expect(result.current.pending?.requestId).toBe(CHAT));
 });
 
-test("uma conversa com o Hermes abre no modo dele: a mensagem seguinte vai ao Hermes, na mesma conversa", async () => {
-  seed([conversation({ route: "hermes", turns: TURNS.map((item) => ({ ...item, route: "hermes" as const })) })], { hermes: "on" });
-  const { result } = setup();
-  await act(async () => { await result.current.openConversation(CHAT); });
-
-  expect(result.current.agentMode).toBe("hermes");
-  expect(summary(result.current.messages)).toEqual([
-    "user:Monte meus treinos da semana", "assistant:Criei os três treinos.",
-    "user:Passe o de quinta para sexta", "assistant:Pronto: foi para sexta.",
-  ]);
-
-  act(() => { result.current.send("obrigado"); });
-  await waitFor(() => expect(posts()).toHaveLength(1));
-  expect(posts()[0]?.pathname).toBe("/api/requests/hermes");
-  expect(posts()[0]?.body).toMatchObject({ sessionId: CHAT });
-});
-
 test("uma conversa no modo modelo abre no modo modelo, com o modelo dela", async () => {
   const selection = { provider: "anthropic" as const, model: "claude-sonnet-5-5", effort: "medium" as const };
   seed(

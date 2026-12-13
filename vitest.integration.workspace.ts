@@ -11,6 +11,7 @@ const resolve = (relativePath: string) =>
  */
 const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
+  "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
   "@repo/contracts/device-key": resolve("./packages/contracts/src/device-key.ts"),
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
@@ -20,9 +21,92 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
+  // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
+  "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
+  "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
+  "@repo/domain": resolve("./packages/domain/src/index.ts"),
+  // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store/testing": resolve("./packages/agents/src/store-testing.ts"),
+  "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
+  "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
+  "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
+  "@repo/agents": resolve("./packages/agents/src/index.ts"),
+  // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
+  "@repo/routing": resolve("./packages/routing/src/index.ts"),
+  "@repo/voice": resolve("./packages/voice/src/index.ts"),
+  // As skills e os agentes como arquivos (ADR 0005): so o sistema de arquivos, usado pela API e pelo worker.
+  "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
+  // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
+  "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
 };
 
 export default defineWorkspace([
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // Processos filhos de verdade disputando o mesmo arquivo SQLite.
+      name: "sqlite-integration",
+      root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "domain-integration",
+      root: "./packages/domain",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      // Cada arquivo de teste abre o proprio SQLite num diretorio temporario (ADR 0024): sem container.
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O agents.db de verdade num arquivo temporario, com o provedor de LLM roteirizado do pi.
+      name: "agents-integration",
+      root: "./packages/agents",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // Sem banco e sem rede (o guarda de rede barra): as portas do roteamento entram por injecao. Ainda sem testes.
+      name: "routing-integration",
+      root: "./packages/routing",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // Idem: a voz so ganha integracao se a fatia dela precisar.
+      name: "voice-integration",
+      root: "./packages/voice",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
   {
     resolve: { alias: packageAliases },
     test: {
@@ -34,6 +118,47 @@ export default defineWorkspace([
       setupFiles: ["../../test/integration/network-guard.ts"],
       hookTimeout: 30_000,
       testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O worker sobre app.db e agents.db de verdade, em arquivos temporarios.
+      name: "worker-integration",
+      root: "./apps/worker",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O supervisor e o entrypoint do container, com processos e sinais de verdade (a API e o worker construidos).
+      name: "supervisor",
+      root: "./test/supervisor",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      hookTimeout: 240_000,
+      testTimeout: 60_000,
+      fileParallelism: false,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // A fatia vertical de agent_runs: a API de verdade (Fastify no loopback) e o runtime do worker no mesmo processo,
+      // sobre app.db e agents.db temporarios e o provedor roteirizado do pi.
+      name: "agent-runs",
+      root: "./test/agent-runs",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+      fileParallelism: false,
     },
   },
   {

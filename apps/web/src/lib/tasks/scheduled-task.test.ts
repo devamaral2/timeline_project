@@ -1,12 +1,9 @@
 import { expect, test } from "vitest";
-import { isScheduledRun, isScheduledTask, scheduledRunStatusName, scheduledTaskStatusName } from "./scheduled-task";
+import { isScheduledTask, scheduledRunStatusName, scheduledTaskStatusName } from "./scheduled-task";
 
-test("the kind tells the scheduled task from its runs", () => {
+test("the kind tells the scheduled task from a conversation", () => {
   expect(isScheduledTask({ kind: "cron" })).toBe(true);
-  expect(isScheduledTask({ kind: "cron_run" })).toBe(false);
-  expect(isScheduledRun({ kind: "cron_run" })).toBe(true);
-  expect(isScheduledRun({ kind: "cron" })).toBe(false);
-  expect(isScheduledRun({ kind: "request" })).toBe(false);
+  expect(isScheduledTask({ kind: "chat" })).toBe(false);
 });
 
 test("the task and its runs have their own status names", () => {

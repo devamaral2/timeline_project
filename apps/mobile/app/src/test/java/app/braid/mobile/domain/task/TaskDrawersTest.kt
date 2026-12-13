@@ -31,7 +31,7 @@ class TaskDrawersTest {
         val byId = cardsOf(rule.getValue("cards")).associateBy { it.id }
         val expected = rule.getValue("drawers").jsonArray.map { it.jsonObject }
 
-        assertTrue(expected.size > 40)
+        assertTrue(expected.size > 30)
         for (entry in expected) {
             val id = entry.getValue("id").jsonPrimitive.content
             val drawer =
@@ -48,10 +48,10 @@ class TaskDrawersTest {
     fun `a finished chat conversation goes to Finalizadas with skip review on and to Para agora with it off`() {
         val byId = cardsOf(fixture.getValue("rule").jsonObject.getValue("cards")).associateBy { it.id }
 
-        assertEquals(TaskKind.Chat, byId.getValue("chat-completed-reviewed").kind)
-        assertEquals(TaskDrawerKey.Ended, drawerOf(byId.getValue("chat-completed-reviewed")))
-        assertEquals(TaskDrawerKey.Now, drawerOf(byId.getValue("chat-completed-to_review")))
-        assertEquals(TaskDrawerKey.Execution, drawerOf(byId.getValue("chat-running")))
+        assertEquals(TaskKind.Chat, byId.getValue("agent-completed-reviewed").kind)
+        assertEquals(TaskDrawerKey.Ended, drawerOf(byId.getValue("agent-completed-reviewed")))
+        assertEquals(TaskDrawerKey.Now, drawerOf(byId.getValue("agent-completed-to_review")))
+        assertEquals(TaskDrawerKey.Execution, drawerOf(byId.getValue("agent-running")))
     }
 
     private fun assertScreen(
@@ -137,10 +137,10 @@ class TaskDrawersTest {
     fun `a scheduled task that ended goes to Finalizadas, and one that still holds stays in Continuas`() {
         val byId = cardsOf(fixture.getValue("rule").jsonObject.getValue("cards")).associateBy { it.id }
 
-        for (status in listOf("completed", "failed", "cancelled", "interrupted", "rolled_back")) {
+        for (status in listOf("completed", "failed")) {
             assertEquals(status, TaskDrawerKey.Ended, drawerOf(byId.getValue("cron-$status")))
         }
-        for (status in listOf("preparing", "queued", "starting", "running", "waiting")) {
+        for (status in listOf("preparing", "queued", "running")) {
             assertEquals(status, TaskDrawerKey.Continuous, drawerOf(byId.getValue("cron-$status")))
         }
     }

@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { RecurrenceNotFoundError, RecurrenceOwnershipError } from "../../domain";
-import type { TaskRepository, RecurrenceRepository } from "../../domain/ports";
+import { RecurrenceNotFoundError, RecurrenceOwnershipError } from "@repo/domain";
+import type { TaskRepository, RecurrenceRepository } from "@repo/domain";
 import type { UpdateRecurrenceInput } from "@repo/contracts";
 import type { CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import { reviseRecurrence } from "../../api-core/recurrences/revise-recurrence";

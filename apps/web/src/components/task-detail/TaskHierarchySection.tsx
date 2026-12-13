@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { AgentTaskStatus, TaskDto, HumanTaskStatus } from "@repo/contracts";
+import type { TaskDto, HumanTaskStatus } from "@repo/contracts";
 import { DetailMessage, DetailSection } from "@/components/detail/detail-parts";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskStatusGlyph } from "@/components/tasks/task-status-glyph";
@@ -112,9 +112,6 @@ function loaded(results: PromiseSettledResult<TaskDto>[]): TaskDto[] {
 
 /** O glifo só mostra o status; não é botão, porque a hierarquia não muda status daqui. */
 function LinkedTaskGlyph({ card }: { card: TaskDto }) {
-  if (card.actor === "agent") {
-    return <TaskStatusGlyph actor="agent" status={card.status as AgentTaskStatus} size={20} />;
-  }
   const status = (card.status ?? null) as HumanTaskStatus | null;
   return <TaskStatusGlyph actor="human" status={status} size={20} />;
 }

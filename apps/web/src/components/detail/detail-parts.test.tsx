@@ -21,12 +21,12 @@ test("a origem só existe quando a entidade traz o rastro, e abre para mostrar o
 
   const toggle = screen.getByRole("button", { name: /Criada pelo Hermes/ });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(screen.queryByRole("list", { name: "Passos do Hermes" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Passos do agente" })).not.toBeInTheDocument();
 
   fireEvent.click(toggle);
 
   expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const steps = screen.getByRole("list", { name: "Passos do Hermes" });
+  const steps = screen.getByRole("list", { name: "Passos do agente" });
   expect(within(steps).getByText("Criou a nota")).toBeInTheDocument();
   expect(within(steps).getByText("create_note")).toBeInTheDocument();
   expect(within(steps).getByText(/0,7 s/)).toBeInTheDocument();

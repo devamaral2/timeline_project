@@ -1,0 +1,57 @@
+[
+  {
+    "id": "run-deploy",
+    "title": "Deploy 09a2a33",
+    "kindLabel": "Deploy",
+    "reviewable": true,
+    "statusName": "Em andamento",
+    "phase": null,
+    "duration": null,
+    "scheduledTaskId": null,
+    "attempt": null
+  },
+  {
+    "id": "run-scheduled",
+    "title": "Resumir os e-mails da noite",
+    "kindLabel": "Agendada",
+    "reviewable": true,
+    "statusName": "Falhou",
+    "phase": "interrupted",
+    "duration": "1 min",
+    "scheduledTaskId": "sched-1",
+    "attempt": 2
+  },
+  {
+    "id": "run-chat",
+    "title": "Como estão meus treinos?",
+    "kindLabel": "Conversa",
+    "reviewable": true,
+    "statusName": "Concluída",
+    "phase": null,
+    "duration": "1 min",
+    "scheduledTaskId": null,
+    "attempt": null
+  },
+  {
+    "id": "run-queued",
+    "title": "https://youtu.be/dQw4w9WgXcQ",
+    "kindLabel": "Transcrição",
+    "reviewable": true,
+    "statusName": "Na fila",
+    "phase": "awaiting_transcription",
+    "duration": null,
+    "scheduledTaskId": null,
+    "attempt": null
+  },
+  {
+    "id": "run-future",
+    "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+    "kindLabel": "novo-tipo",
+    "reviewable": true,
+    "statusName": "Concluída",
+    "phase": null,
+    "duration": "1 min",
+    "scheduledTaskId": null,
+    "attempt": null
+  }
+]

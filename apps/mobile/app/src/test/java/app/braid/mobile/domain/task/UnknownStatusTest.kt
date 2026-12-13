@@ -26,9 +26,7 @@ class UnknownStatusTest {
     fun `a card with an unknown status reads as unknown`() {
         val card =
             Fixtures
-                .json("task-list-nesting")
-                .jsonObject
-                .getValue("cards")
+                .json("task-list-situations")
                 .jsonArray
                 .first { it.jsonObject["actor"] == JsonPrimitive("agent") }
                 .jsonObject

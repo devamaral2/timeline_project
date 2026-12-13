@@ -1,0 +1,37 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+	"extends": "//",
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": [
+									"@repo/domain",
+									"@repo/domain/*",
+									"@repo/agents",
+									"@repo/agents/*",
+									"@repo/contracts",
+									"@repo/contracts/*",
+									"@repo/sqlite",
+									"@repo/sqlite/*",
+									"@repo/api",
+									"@repo/api/*",
+									"@repo/worker",
+									"@repo/worker/*",
+									"@earendil-works/*",
+									"node:sqlite",
+									"better-sqlite3"
+								],
+								"message": "@repo/agent-files so conhece o sistema de arquivos: nem dominio, nem agentes, nem banco, nem os apps (ADR 0005, spec #346)."
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

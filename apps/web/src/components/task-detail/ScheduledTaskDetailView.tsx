@@ -1,6 +1,6 @@
 "use client";
 
-import { isOpenAgentStatus, type AgentTaskStatus, type Schedule, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
+import { isOpenRequestStatus, type Schedule, type ScheduledTaskDto } from "@repo/contracts";
 import { Pencil, Play, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
@@ -24,9 +24,23 @@ import { ScheduleSection } from "./ScheduleSection";
 import detail from "./task-detail.module.css";
 import styles from "./scheduled-task.module.css";
 
+/** Para onde a tela leva: tudo dentro da área das execuções (`/execucoes/agendadas/...`). */
+export interface ScheduledTaskRoutes {
+  back: string;
+  backLabel: string;
+  edit: string;
+  /** Aonde a execução leva. */
+  run: (runId: string) => string;
+  /** Aonde se vai depois de excluir. */
+  afterDelete: string;
+  /** Esta mesma tela: para onde o projeto volta. */
+  self: string;
+}
+
 interface ScheduledTaskDetailViewProps {
   userId: string;
-  task: TaskDto;
+  task: Pick<ScheduledTaskDto, "id" | "kind" | "name" | "description" | "project" | "status" | "createdAt" | "updatedAt">;
+  routes: ScheduledTaskRoutes;
   /** O puxão na tela: relê a tarefa e, junto, o agendamento (`alsoRead`). */
   onPull: (alsoRead?: () => Promise<void>) => Promise<void>;
   notice?: string | null;
@@ -39,7 +53,7 @@ const DELETE_WARNING = "As execuções vão junto e nada mais é agendado. A que
  * subtarefas). Editar e excluir ficam no menu "Mais ações"; o agendamento também se altera no lugar. A tela relê a
  * tarefa agendada sozinha enquanto há uma execução aberta, uma vez a esperar ou uma gravação que ela ainda não leu.
  */
-export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
+export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }: ScheduledTaskDetailViewProps) {
   const router = useMotionRouter();
   const now = useNow();
   const { data, problem, behind, reload, reloadAfterWrite } = useScheduledTask(task.id);
@@ -50,8 +64,8 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   const runs = data?.runs ?? [];
   // A leitura da tarefa agendada é mais nova que a tarefa que abriu a tela.
   const { name, description, project } = data ?? task;
-  const status = (data?.status ?? task.status) as AgentTaskStatus;
-  const running = status === "running" || runs.some((run) => isOpenAgentStatus(run.status));
+  const status = data?.status ?? task.status;
+  const running = status === "running" || runs.some((run) => isOpenRequestStatus(run.status));
   const manual = useRunNow(task.id, reloadAfterWrite);
 
   // Em execução, ou com uma gravação por ler, relê a cada intervalo curto; aguardando um horário marcado ou uma nova
@@ -68,13 +82,13 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   const lead = (
     <>
       <nav className={detail.topbar} aria-label="Navegação do registro">
-        <BackLink href={`/${userId}/tarefas`} label="Voltar para Lista de tarefas" />
+        <BackLink href={routes.back} label={routes.backLabel} />
         <span className={detail.topbarTitle}>Tarefa agendada</span>
         <div className={detail.topbarActions}>
           <DetailMenu label="Mais ações">
             {(close) => (
               <>
-                <MenuItem icon={<Pencil {...detailIcon} />} onClick={() => { close(); router.push(`/${userId}/tarefas/${task.id}/editar`); }}>Editar</MenuItem>
+                <MenuItem icon={<Pencil {...detailIcon} />} onClick={() => { close(); router.push(routes.edit); }}>Editar</MenuItem>
                 <MenuItem icon={<Trash2 {...detailIcon} />} danger onClick={() => { close(); setConfirmingDelete(true); }}>Excluir</MenuItem>
               </>
             )}
@@ -113,10 +127,10 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
         {description ? <Prose clamp>{description}</Prose> : <DetailMessage>Sem instrução.</DetailMessage>}
       </DetailSection>
       {/* Sem a leitura, "nenhuma execução" seria mentira: a seção só fica para o que há a mostrar ou a esperar. */}
-      {!problem || runs.length > 0 ? <ScheduledRunsSection userId={userId} runs={runs} loading={!data && !problem} /> : null}
+      {!problem || runs.length > 0 ? <ScheduledRunsSection runHref={routes.run} runs={runs} loading={!data && !problem} /> : null}
       <DetailSection title="Informações" labelId="scheduled-info">
         <DetailFacts label="Informações">
-          <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={project} from={`/${userId}/tarefas/${task.id}`} /></DetailFact>
+          <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={project} from={routes.self} /></DetailFact>
         </DetailFacts>
       </DetailSection>
       <RecordSection createdAt={task.createdAt} updatedAt={data?.updatedAt ?? task.updatedAt} />
@@ -131,7 +145,7 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
           onDeleted={() => {
             window.dispatchEvent(new Event(agendaRefreshEvent));
             // Voltar poderia cair numa execução, que foi excluída junto.
-            router.replace(`/${userId}/tarefas`);
+            router.replace(routes.afterDelete);
           }}
         />
       ) : null}

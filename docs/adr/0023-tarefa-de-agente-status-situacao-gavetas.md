@@ -1,9 +1,13 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-27
 ---
 
 # Tarefa de agente: status próprios, situação, gavetas e gaveta de execução
+
+> Substituída pela [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md): os onze status de agente, a situação como campo da tarefa, a linha da tarefa de agente e as gavetas que contavam tarefas de agente não existem mais; a execução tem cinco status e uma fase, e a escolha de revisão é metadado da conversa. A gaveta de execução voltou, lendo conversas (ADR 0042, item 8). Os tipos de tarefa de agente são histórico: a migration 0020 do `app.db` apaga as linhas.
+>
+> Substituída por: [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md) (status, situação, gavetas) e [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md) (a execução como unidade).
 
 > Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o status final que não volta a ficar aberto tem a exceção da tarefa
 > `chat`, que reabre para o turno seguinte (`CHAT_REOPENABLE_AGENT_STATUSES`).
@@ -44,7 +48,7 @@ trabalha, nem a execução que parou no meio da que falhou.
    - em andamento: `preparing`, `queued`, `starting`, `running`, `awaiting_transcription`;
    - final: `completed`, `interrupted`, `failed`, `cancelled`, `rolled_back`;
    - sucesso: `completed`.
-   Estão em `apps/api/src/domain/agent-status.ts`, `packages/contracts/src/tasks/agent-status-groups.ts` (web) e
+   Estão em `packages/domain/src/agent-status.ts`, `packages/contracts/src/tasks/agent-status-groups.ts` (web) e
    `domain/task/AgentStatusGroups.kt` (Android). O MCP não depende dos contratos e guarda a sua cópia da lista no filtro
    de `list_tracked_tasks`.
 3. **O passo usa o mesmo conjunto**, sem `waiting`. Os mapas entre status de passo e status de rastro seguem: `completed`
@@ -69,7 +73,7 @@ trabalha, nem a execução que parou no meio da que falhou.
 ### Significado e quem grava
 
 Quem grava é sempre a API, e só no pedido ou no passo, de onde a tabela de transições (`canTransitionAgentStatus`,
-`apps/api/src/domain/agent-status.ts`) deixa chegar ao status novo. Uma gravação fora da lista é recusada (o pedido
+`packages/domain/src/agent-status.ts`) deixa chegar ao status novo. Uma gravação fora da lista é recusada (o pedido
 continua onde estava), e um status final não volta a ficar aberto: ele só segue para `rolled_back`. `finished_at` é
 gravado em todo status final.
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Task, TaskNotFoundError, TaskOwnershipError } from "../../domain/index";
+import { Task, TaskNotFoundError, TaskOwnershipError } from "@repo/domain";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../../api-core/tasks/testing/in-memory-task.repository";
 import { DeleteTaskUseCase } from "./delete-task.usecase";

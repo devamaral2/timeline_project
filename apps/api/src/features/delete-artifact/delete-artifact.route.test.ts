@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact } from "../../domain";
+import { Artifact } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { deleteArtifactRoute } from "./delete-artifact.route";

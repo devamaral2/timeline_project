@@ -3,8 +3,6 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatPolling
@@ -83,7 +81,6 @@ class ChatReviewTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
-                DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat

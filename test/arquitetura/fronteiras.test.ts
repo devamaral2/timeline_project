@@ -1,0 +1,385 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { codigoDe, violacoes } from "./fronteiras";
+
+const repositorio = resolve(__dirname, "../..");
+
+describe("fronteiras do monorepo", () => {
+  it("nenhum pacote ou app atravessa uma fronteira", () => {
+    expect(violacoes(repositorio)).toEqual([]);
+  });
+
+  it("le o codigo que ja existe: um caminho errado nao passa calado", () => {
+    expect(codigoDe(repositorio, "apps/api").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/contracts").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
+  });
+});
+
+/** Os pacotes que ainda nao existem so provam alguma coisa numa arvore de mentira. */
+describe("regras de fronteira", () => {
+  let raiz: string;
+
+  beforeEach(() => {
+    raiz = mkdtempSync(join(tmpdir(), "fronteiras-"));
+  });
+  afterEach(() => rmSync(raiz, { recursive: true, force: true }));
+
+  const escrever = (caminho: string, conteudo: string) => {
+    mkdirSync(dirname(join(raiz, caminho)), { recursive: true });
+    writeFileSync(join(raiz, caminho), conteudo);
+  };
+  const atravessadas = () => violacoes(raiz).map((violacao) => `${violacao.arquivo} -> ${violacao.alvo}`);
+
+  it("aceita uma arvore sem os pacotes", () => {
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it.each([
+    ["packages/domain", "@repo/agents"],
+    ["packages/domain", "@repo/api"],
+    ["packages/domain", "@repo/worker"],
+    ["packages/agents", "@repo/domain"],
+    ["apps/api", "@repo/worker"],
+    ["apps/worker", "@repo/api"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+    escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
+
+    expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`, `${area}/src/b.ts -> ${proibido}/sub/caminho`]);
+  });
+
+  it.each([
+    ["packages/agents", "@repo/contracts", "src/a.ts"],
+    ["packages/agents", "@repo/contracts/schemas", "src/a.ts"],
+    ["packages/agents", "@repo/api", "src/a.ts"],
+    ["packages/agents", "@repo/worker", "src/a.ts"],
+    ["apps/api", "@earendil-works/pi-ai", "src/a.ts"],
+    ["apps/api", "@earendil-works/pi-agent-core", "src/a.ts"],
+    ["packages/domain", "@earendil-works/pi-ai", "src/a.ts"],
+  ])("%s nao importa %s", (area, proibido, arquivo) => {
+    escrever(`${area}/${arquivo}`, `import { x } from "${proibido}";`);
+
+    expect(atravessadas()).toEqual([`${area}/${arquivo} -> ${proibido}`]);
+  });
+
+  it.each([
+    ["apps/worker/src/domain/sweep/a.ts", `import { x } from "../../agents/agent-jobs/agent-jobs";`, "../../agents/agent-jobs/agent-jobs"],
+    ["apps/worker/src/domain/sweep/a.ts", `import { AgentWorker } from "@repo/agents";`, "@repo/agents"],
+    ["apps/worker/src/domain/sweep/a.ts", `import { AgentsStore } from "@repo/agents/store";`, "@repo/agents/store"],
+    ["apps/worker/src/domain/sweep/a.ts", `const pi = import("@earendil-works/pi-ai");`, "@earendil-works/pi-ai"],
+    ["apps/worker/src/agents/jobs/a.ts", `import { x } from "../../domain/sweep/sweep";`, "../../domain/sweep/sweep"],
+    ["apps/worker/src/runtime/a.ts", `import { x } from "../agents";`, "../agents"],
+    ["apps/worker/src/runtime/a.ts", `import { x } from "../domain/index";`, "../domain/index"],
+  ])("no worker, %s nao atravessa os contextos (%s)", (arquivo, codigo, alvo) => {
+    escrever(arquivo, codigo);
+
+    expect(atravessadas()).toEqual([`${arquivo} -> ${alvo}`]);
+  });
+
+  it("no worker, os contextos podem usar o runtime compartilhado, o dominio e (os agentes) o pi", () => {
+    escrever("apps/worker/src/agents/jobs/a.ts", `import { x } from "../../runtime/worker-runtime";\nimport { AgentWorker } from "@repo/agents";\nimport { d } from "@repo/domain";`);
+    escrever("apps/worker/src/domain/sweep/a.ts", `import { x } from "../../runtime/worker-runtime";\nimport { d } from "@repo/domain/persistence";\nimport { l } from "@repo/runtime";`);
+    escrever("apps/worker/src/main.ts", `import { a } from "./agents";\nimport { d } from "./domain";`);
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it("os agentes ficam fora do dominio mesmo pelo caminho relativo ou declarado no package.json", () => {
+    escrever("packages/agents/src/a.ts", `import { x } from "../../contracts/src/index";`);
+    escrever("packages/agents/package.json", JSON.stringify({ dependencies: { "@repo/domain": "workspace:*" } }));
+
+    expect(atravessadas()).toEqual([
+      "packages/agents/package.json -> @repo/domain",
+      "packages/agents/src/a.ts -> ../../contracts/src/index",
+    ]);
+  });
+
+  it("os agentes podem usar o pi, o sqlite compartilhado e o proprio store", () => {
+    escrever("packages/agents/src/a.ts", `import { Agent } from "@earendil-works/pi-agent-core";\nimport { db } from "@repo/sqlite";\nimport "./store";`);
+    escrever("packages/agents/package.json", JSON.stringify({ dependencies: { "@earendil-works/pi-ai": "1.9.1", "@repo/sqlite": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe.each(["packages/routing", "packages/voice"])("%s (sem banco, sem dominio, sem agentes, sem pi)", (area) => {
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-agent-core",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["domain", "agents", "sqlite"])("nao importa o pacote irmao %s pelo caminho relativo", (irmao) => {
+      escrever(`${area}/src/a.ts`, `export * from "../../${irmao}/src/index";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ../../${irmao}/src/index`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(
+        `${area}/package.json`,
+        JSON.stringify({ dependencies: { "@repo/agents": "workspace:*" }, devDependencies: { "@repo/sqlite": "workspace:*" } }),
+      );
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/agents`, `${area}/package.json -> @repo/sqlite`]);
+    });
+
+    it("aceita o que e puro: o proprio codigo, o zod, o node que nao e banco e o contrato", () => {
+      escrever(`${area}/src/a.ts`, `import { z } from "zod";\nimport { randomUUID } from "node:crypto";\nimport type { C } from "@repo/contracts";\nimport "./b";`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  describe("packages/claude-code (so o Agent SDK, os contratos e o runtime)", () => {
+    const area = "packages/claude-code";
+
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "@repo/routing",
+      "@repo/voice",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["../../../apps/api/src/config/env", "../../domain/src/index", "../../agents/src/index"])(
+      "nao importa %s pelo caminho relativo",
+      (caminho) => {
+        escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+        expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+      },
+    );
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/domain": "workspace:*", "@repo/agents": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/domain`, `${area}/package.json -> @repo/agents`]);
+    });
+
+    it("aceita o que e dele: o Agent SDK, o contrato, o runtime e o node", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import { query } from "@anthropic-ai/claude-agent-sdk";\nimport type { C } from "@repo/contracts";\nimport { Logger } from "@repo/runtime";\nimport { randomUUID } from "node:crypto";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@anthropic-ai/claude-agent-sdk": "^0.3.337", "@repo/contracts": "workspace:*", "@repo/runtime": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["packages/domain", "@repo/claude-code"],
+    ["packages/agents", "@repo/claude-code"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+    expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+  });
+
+  it("a API e o worker usam o Claude Code da assinatura", () => {
+    escrever("apps/api/src/a.ts", `import { claudeCodeProbe } from "@repo/claude-code";`);
+    escrever("apps/worker/src/a.ts", `import { ClaudeCodeAgent } from "@repo/claude-code";`);
+    escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it.each([
+    ["packages/domain", "@repo/routing"],
+    ["packages/domain", "@repo/voice"],
+    ["packages/agents", "@repo/routing"],
+    ["packages/agents", "@repo/voice"],
+    ["packages/domain", "@repo/agent-files"],
+    ["packages/agents", "@repo/agent-files"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+    escrever(`${area}/src/b.ts`, `import { y } from "../../${proibido.slice("@repo/".length)}/src/index";`);
+
+    expect(atravessadas()).toEqual([
+      `${area}/src/a.ts -> ${proibido}`,
+      `${area}/src/b.ts -> ../../${proibido.slice("@repo/".length)}/src/index`,
+    ]);
+  });
+
+  describe("packages/agent-files (so o sistema de arquivos)", () => {
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/contracts",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever("packages/agent-files/src/a.ts", `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`packages/agent-files/src/a.ts -> ${proibido}`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever("packages/agent-files/package.json", JSON.stringify({ dependencies: { "@repo/domain": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual(["packages/agent-files/package.json -> @repo/domain"]);
+    });
+
+    it("aceita o node de arquivos e o proprio codigo; a API e o worker o podem usar", () => {
+      escrever("packages/agent-files/src/a.ts", `import { readFile } from "node:fs/promises";\nimport "./b";`);
+      escrever("apps/api/src/a.ts", `import { s } from "@repo/agent-files";`);
+      escrever("apps/worker/src/a.ts", `import { s } from "@repo/agent-files";`);
+      escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/agent-files": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  it("o worker usa o roteamento e a voz; a API tambem os pode usar", () => {
+    escrever("apps/worker/src/a.ts", `import { r } from "@repo/routing";\nimport { v } from "@repo/voice";`);
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/routing": "workspace:*", "@repo/voice": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it.each([
+    ["@repo/agents", "@repo/agents"],
+    ["@repo/agents/testing", "@repo/agents/testing"],
+    ["../../../packages/agents/src/index", "../../../packages/agents/src/index"],
+  ])("a API so importa @repo/agents/store e /catalog: %s e recusado", (importado, alvo) => {
+    escrever("apps/api/src/a.ts", `import { x } from "${importado}";`);
+
+    expect(atravessadas()).toEqual([`apps/api/src/a.ts -> ${alvo}`]);
+  });
+
+  it("a API importa @repo/agents/store e @repo/agents/catalog e declara @repo/agents no package.json", () => {
+    escrever("apps/api/src/a.ts", `import { AgentsStore } from "@repo/agents/store";\nimport { modelOptions } from "@repo/agents/catalog";\nimport type { R } from "@repo/agents/store";`);
+    escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/agents": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it("pega toda forma de importar, tambem pelo caminho relativo", () => {
+    const alvo = "../../agents/src/index";
+    escrever("packages/domain/src/a.ts", `export * from "${alvo}";`);
+    escrever("packages/domain/src/b.ts", `import "${alvo}";`);
+    escrever("packages/domain/src/c.ts", `export const load = () => import("${alvo}");`);
+    escrever("packages/domain/src/d.cjs", `const agents = require("${alvo}");`);
+    escrever("packages/domain/src/e.ts", `export type A = import("${alvo}").A;`);
+    escrever("packages/domain/src/f.test.ts", `import { x } from "${alvo}";`);
+
+    expect(atravessadas()).toEqual(
+      ["a.ts", "b.ts", "c.ts", "d.cjs", "e.ts", "f.test.ts"].map((file) => `packages/domain/src/${file} -> ${alvo}`),
+    );
+  });
+
+  it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/api": "workspace:*" } }));
+
+    expect(atravessadas()).toEqual(["apps/worker/package.json -> @repo/api"]);
+  });
+
+  it("segue o nome que o pacote declara", () => {
+    escrever("packages/agents/package.json", JSON.stringify({ name: "@braid/agentes" }));
+    escrever("packages/domain/src/a.ts", `import { x } from "@braid/agentes";`);
+
+    expect(atravessadas()).toEqual(["packages/domain/src/a.ts -> @braid/agentes"]);
+  });
+
+  it("deixa passar o que as fronteiras permitem", () => {
+    escrever(
+      "apps/api/src/a.ts",
+      `import { a } from "@repo/domain";\nimport { b } from "@repo/agents/store";\n// import "@repo/worker";\nimport c from "./worker";`,
+    );
+    escrever("apps/worker/src/a.ts", `import { a } from "@repo/domain";\nimport { b } from "@repo/agents";`);
+    escrever("packages/domain/src/a.ts", `import { db } from "@repo/sqlite";\nimport { join } from "node:path";`);
+    escrever("packages/domain/dist/a.js", `require("@repo/agents");`);
+    escrever("packages/domain/node_modules/x/a.js", `require("@repo/agents");`);
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  it.each([
+    "node:sqlite",
+    "node:fs",
+    "fs/promises",
+    "path",
+    "@repo/sqlite",
+    "better-sqlite3",
+    "sqlite3",
+    "@repo/domain",
+    "@repo/agents",
+    "../../sqlite/src/index",
+  ])("contracts nao importa %s", (proibido) => {
+    escrever("packages/contracts/src/a.ts", `import { x } from "${proibido}";`);
+
+    expect(atravessadas()).toEqual([`packages/contracts/src/a.ts -> ${proibido}`]);
+  });
+
+  it.each(["process.env.TZ", "Buffer.from('a')", "__dirname", "__filename", "setImmediate(() => 1)"])(
+    "contracts nao usa a API do Node em %s",
+    (expressao) => {
+      escrever("packages/contracts/src/a.ts", `export const x = () => ${expressao};`);
+
+      expect(violacoes(raiz)).toHaveLength(1);
+    },
+  );
+
+  it("contracts nao usa os tipos do Node", () => {
+    escrever("packages/contracts/src/a.ts", "export type Env = NodeJS.ProcessEnv;");
+
+    expect(atravessadas()).toEqual(["packages/contracts/src/a.ts -> NodeJS"]);
+  });
+
+  it("contracts nao declara SQLite como dependencia", () => {
+    escrever("packages/contracts/package.json", JSON.stringify({ devDependencies: { "better-sqlite3": "1" } }));
+
+    expect(atravessadas()).toEqual(["packages/contracts/package.json -> better-sqlite3"]);
+  });
+
+  it("contracts aceita o zod, um campo chamado process e o que so os testes dele usam", () => {
+    escrever(
+      "packages/contracts/src/a.ts",
+      `import { z } from "zod";\n// process.env\nexport const s = z.object({ process: z.string(), Buffer: z.string() });\nexport const p = (v: { process: string }) => v.process + "Buffer";`,
+    );
+    escrever("packages/contracts/src/a.test.ts", `import { readFileSync } from "node:fs";\nprocess.cwd();`);
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+});

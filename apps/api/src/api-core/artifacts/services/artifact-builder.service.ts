@@ -7,8 +7,8 @@ import {
   type WorkoutCode,
   type WorkoutInput,
   type WorkoutSnapshot,
-} from "../../../domain";
-import type { WorkoutCatalog } from "../../../domain/ports";
+} from "@repo/domain";
+import type { WorkoutCatalog } from "@repo/domain";
 import type { ArtifactDataInput, CreateArtifactInput } from "@repo/contracts";
 import { getMealTaskName } from "../../tasks/services/meal-task-name.service";
 
