@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
 import { NotFoundError } from "../../common/http-errors";
-import { DEFAULT_AGENT_RUN_KIND, isFinishedAgentRun, type ThreadSituation } from "@repo/contracts";
+import { DEFAULT_AGENT_RUN_KIND, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
 import { taskSituationOfThread } from "../../api-core/threads/threads.service";
 import type {
   AgentConversationRecord,
@@ -144,7 +144,8 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
     }
     return runs.map((run) => {
       const record = toAgentRunRecord(run);
-      if (!isFinishedAgentRun(run.status)) return record;
+      // `awaiting_user` leva a situação: o cliente antigo o lê como "concluída" (ADR 0046) e sempre leu a da thread nela.
+      if (isOpenAgentRun(run.status)) return record;
       return { ...record, meta: { ...record.meta, situation: taskSituationOfThread(situations.get(run.threadId) ?? null) } };
     });
   }
