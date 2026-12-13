@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.agentruns.AgentRunsApi
 import app.braid.mobile.data.agentruns.DefaultAgentRunRepository
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.agentrun.runSituationOf
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -22,8 +24,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -150,6 +156,110 @@ class AgentRunDetailViewModelTest {
             advanceTimeBy(60_000)
             runCurrent()
             assertEquals(1, backend.requestsTo("GET", awaiting).size)
+        }
+
+    private val review = "/api/agent-runs/run-review"
+
+    private fun sentSituations() = backend.requestsTo("PUT", "$review/situation").map { Json.parseToJsonElement(it.body.readUtf8()) }
+
+    private suspend fun AgentRunDetailViewModel.settled() =
+        state.first { it is AgentRunDetailUiState.Content && !it.savingSituation } as AgentRunDetailUiState.Content
+
+    @Test
+    fun `choosing a situation on the run detail changes the situation of its thread and the screen shows it`() =
+        runTest {
+            backend.route("GET", review, fixture("agent-run-situation-to-review"))
+            backend.route("PUT", "$review/situation", fixture("agent-run-situation-bookmarked"))
+            val viewModel = newViewModel("run-review")
+            assertEquals(TaskSituation.ToReview, runSituationOf(viewModel.content().detail.run))
+
+            viewModel.chooseSituation(TaskSituation.Bookmarked)
+            val saved =
+                viewModel.state.first {
+                    it is AgentRunDetailUiState.Content && !it.savingSituation && it.detail.run.meta.situation == TaskSituation.Bookmarked
+                } as AgentRunDetailUiState.Content
+
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("bookmarked")))), sentSituations())
+            assertEquals(AgentRunStatus.Succeeded, saved.detail.run.status)
+            assertNull(saved.situationNotice)
+        }
+
+    @Test
+    fun `choosing the situation the run already has writes nothing`() =
+        runTest {
+            backend.route("GET", review, fixture("agent-run-situation-reviewed"))
+            val viewModel = newViewModel("run-review")
+            viewModel.content()
+
+            viewModel.chooseSituation(TaskSituation.Reviewed)
+            viewModel.settled()
+
+            assertEquals(emptyList<Any>(), sentSituations())
+        }
+
+    @Test
+    fun `a run the server sent with no situation reads as Revisadas, so choosing Revisadas writes nothing`() =
+        runTest {
+            backend.route("GET", "/api/agent-runs/run-chat", fixture("agent-run-chat"))
+            val viewModel = newViewModel("run-chat")
+            viewModel.content()
+
+            viewModel.chooseSituation(TaskSituation.Reviewed)
+            viewModel.settled()
+
+            assertEquals(0, backend.requestsTo("PUT", "/api/agent-runs/run-chat/situation").size)
+        }
+
+    @Test
+    fun `a run waiting for the answer accepts the situation and keeps its status`() =
+        runTest {
+            backend.route("GET", review, fixture("agent-run-situation-awaiting"))
+            backend.route("PUT", "$review/situation", fixture("agent-run-situation-bookmarked"))
+            val viewModel = newViewModel("run-review")
+            val before = viewModel.content()
+            assertEquals(AgentRunStatus.AwaitingUser, before.detail.run.status)
+
+            viewModel.chooseSituation(TaskSituation.Bookmarked)
+            val saved = viewModel.settled()
+
+            assertEquals(1, sentSituations().size)
+            assertEquals(TaskSituation.Bookmarked, saved.detail.run.meta.situation)
+            assertEquals("the answer to the PUT does not flip the status", AgentRunStatus.AwaitingUser, saved.detail.run.status)
+        }
+
+    @Test
+    fun `a run in the queue or running, and an automatic record, take no situation`() =
+        runTest {
+            backend.route("GET", path, fixture("agent-run-deploy"))
+            val running = newViewModel()
+            running.content()
+            running.chooseSituation(TaskSituation.Bookmarked)
+            running.settled()
+
+            backend.route("GET", review, fixture("agent-run-situation-automatic"))
+            val automatic = newViewModel("run-review")
+            automatic.content()
+            automatic.chooseSituation(TaskSituation.Bookmarked)
+            automatic.settled()
+
+            assertEquals(0, backend.requestsTo("PUT", "$path/situation").size)
+            assertEquals(0, backend.requestsTo("PUT", "$review/situation").size)
+        }
+
+    @Test
+    fun `a situation the server refuses goes back to what it was, with a warning`() =
+        runTest {
+            backend.route("GET", review, fixture("agent-run-situation-to-review"))
+            backend.route("PUT", "$review/situation", status(500))
+            val viewModel = newViewModel("run-review")
+            viewModel.content()
+
+            viewModel.chooseSituation(TaskSituation.Bookmarked)
+            val failed = viewModel.state.first { it is AgentRunDetailUiState.Content && !it.savingSituation && it.situationNotice != null }
+
+            failed as AgentRunDetailUiState.Content
+            assertEquals(TaskSituation.ToReview, failed.detail.run.meta.situation)
+            assertEquals(RUN_SITUATION_FAILED_TEXT, failed.situationNotice)
         }
 
     @Test

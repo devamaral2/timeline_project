@@ -500,8 +500,16 @@ the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 1. `AgentRunDto` and `AgentRunDetailDto` carry `phase`, `conversationId` and `meta` (see above). The web reads `meta.title` and
    `meta.situation` first; the first line of `prompt` and the `localStorage` situation (`lib/agent-runs/run-situation.ts`) are only
    fallbacks.
-2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation picker (`setAgentRunSituation` in
-   `lib/api/agent-runs.ts`, optimistic with a revert on failure).
+2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation selector of the run detail (`setAgentRunSituation` in
+   `lib/api/agent-runs.ts`, optimistic with a revert on failure; spec 364, #372). The selector is the `TaskChoice` of the task
+   status, with **Para revisar** (`to_review`: the thread goes to Aguardando revisão), **Reservadas** (`bookmarked`: Reservados)
+   and **Revisadas** (`reviewed`: no situation; a routine goes back to Rotinas), names and order in
+   `lib/agent-runs/run-situation-options.ts`. It reads `meta.situation`, so a `finished` (or `routines`) thread shows as
+   Revisadas, and picking Revisadas on it writes nothing (the client sends nothing when the value is the one already shown).
+   Which run takes the decision: any run that is not `queued`/`running` (the ones the worker still drives answer 409 and show no
+   selector), so a run waiting for the answer (`awaiting_user`) takes it, because the decision is the thread's (ADR 0046);
+   the automatic records (`save-content`, `local-chat-turn`) have no selector. The Android detail does the same
+   (`AgentRunDetailViewModel.chooseSituation`, always with `acceptStatus=awaiting_user` so the answer keeps the status).
 3. `conversationId` is accepted by `POST /api/agent-runs` (see "Conversations"). **Still open:** the assistant screen does not
    create conversations: a thread is a client-side list of run ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn
    is independent. Moving the assistant to `chat-turn` runs with a conversation is an owner decision.

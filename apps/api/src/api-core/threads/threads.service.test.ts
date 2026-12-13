@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { AgentRunRecord } from "../agent-runs/agent-runtime-client";
 import type { ThreadRecord, ThreadStore } from "./thread-store";
-import { ThreadsService } from "./threads.service";
+import { taskSituationOfThread, threadSituationOf, ThreadsService } from "./threads.service";
 
 const actor = { userId: "u1" };
 const at = new Date("2026-12-13T12:00:00Z");
@@ -24,6 +24,13 @@ const store = {
 } as unknown as ThreadStore;
 
 const service = new ThreadsService(store, async () => "p-default");
+
+test("a situacao da thread na linguagem do detalhe da execucao: Finalizada e Rotinas leem-se como Revisada, e Revisada nao grava situacao", () => {
+  expect(taskSituationOfThread("awaiting_review")).toBe("to_review");
+  expect(taskSituationOfThread("reserved")).toBe("bookmarked");
+  expect(["finished", "routines", null].map((situation) => taskSituationOfThread(situation as never))).toEqual(["reviewed", "reviewed", "reviewed"]);
+  expect([threadSituationOf("to_review"), threadSituationOf("bookmarked"), threadSituationOf("reviewed")]).toEqual(["awaiting_review", "reserved", null]);
+});
 
 test("as rotas da thread devolvem Aguardando resposta como e, sem mexer na situacao da pessoa", async () => {
   const page = await service.list({}, actor);

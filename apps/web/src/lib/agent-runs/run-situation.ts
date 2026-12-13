@@ -5,6 +5,7 @@ import { useCallback, useRef, useSyncExternalStore } from "react";
 import { setAgentRunSituation } from "@/lib/api/agent-runs";
 import { createStorageStore } from "@/lib/storage-store";
 import { runMeta } from "./run-extras";
+import { RUN_SITUATION_OPTIONS } from "./run-situation-options";
 import { runKindMeta } from "./run-kinds";
 
 /**
@@ -15,7 +16,7 @@ import { runKindMeta } from "./run-kinds";
  * O que este navegador guardava antes da rota existir (`localStorage`) só vale para a execução que o servidor não decidiu;
  * nada novo é gravado lá.
  */
-const SITUATIONS: readonly TaskSituation[] = ["to_review", "bookmarked", "reviewed"];
+const SITUATIONS = RUN_SITUATION_OPTIONS;
 
 type Stored = Record<string, TaskSituation>;
 const EMPTY: Stored = {};

@@ -80,8 +80,8 @@ fun TaskSituationSheet(
 }
 
 /**
- * A folha inferior das escolhas de uma tarefa: as opções em coluna, com rolagem. É a folha do seletor de status; a situação da
- * thread (`ThreadSituationSheet`) a reaproveita, sem cópia.
+ * A folha inferior das escolhas de uma tarefa: as opções em coluna, com rolagem. A situação da execução (`ui/agentruns`) e a da
+ * thread (`ThreadSituationSheet`) a reaproveitam, sem cópia.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

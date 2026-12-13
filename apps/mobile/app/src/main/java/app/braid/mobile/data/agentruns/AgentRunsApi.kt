@@ -8,11 +8,14 @@ import app.braid.mobile.domain.agentrun.AgentRunMeta
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.RunUpdate
 import app.braid.mobile.domain.agentrun.RunUpdatesPage
+import app.braid.mobile.domain.task.TaskSituation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.time.Instant
@@ -40,6 +43,18 @@ interface AgentRunsApi {
         @Query("after") after: Long,
         @Query("limit") limit: Int,
     ): AgentRunUpdatesPageDto
+
+    /**
+     * `PUT /api/agent-runs/{runId}/situation` (`{"situation": "to_review" | "bookmarked" | "reviewed"}`): grava a decisão na thread da
+     * execução (Para revisar: Aguardando revisão, Reservadas: Reservados, Revisadas: sem situação). Responde a execução, sem o projeto;
+     * 404 se não existe, 403 se é de outro usuário e 409 enquanto a fila ou o worker a conduz.
+     */
+    @PUT("api/agent-runs/{runId}/situation")
+    suspend fun setSituation(
+        @Path("runId") runId: String,
+        @Body body: JsonObject,
+        @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
+    ): AgentRunDto
 }
 
 /**
@@ -85,6 +100,7 @@ data class AgentRunMetaDto(
     val url: String? = null,
     val scheduledTaskId: String? = null,
     val attempt: Int? = null,
+    val situation: String? = null,
     val askUser: AskUserDto? = null,
 )
 
@@ -146,7 +162,15 @@ fun AgentRunDto.toDomain() =
         finishedAt = finishedAt?.let(::parseInstant),
         phase = phase?.takeIf { it.isNotEmpty() },
         conversationId = conversationId,
-        meta = AgentRunMeta(meta.title, meta.url, meta.scheduledTaskId, meta.attempt, meta.askUser?.question),
+        meta =
+            AgentRunMeta(
+                meta.title,
+                meta.url,
+                meta.scheduledTaskId,
+                meta.attempt,
+                TaskSituation.fromCode(meta.situation),
+                meta.askUser?.question,
+            ),
         resultText = result.field("text"),
     )
 
