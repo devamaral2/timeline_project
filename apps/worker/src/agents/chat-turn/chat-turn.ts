@@ -1,8 +1,9 @@
-import { type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
+import { awaitingUser, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import { askedQuestion } from "./ask-user/ask-user";
 import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
@@ -58,6 +59,8 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
     if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
       throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
     }
-    return outcome;
+    // O agente parou numa pergunta (`ask_user`, ADR 0046): o turno acaba com ela como resposta e a execucao fica Aguardando resposta.
+    const question = await askedQuestion(job.store, job.run);
+    return question === undefined ? outcome : awaitingUser({ ...outcome, text: question });
   };
 }

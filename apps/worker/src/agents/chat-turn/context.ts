@@ -24,6 +24,7 @@ import {
   type TurnModel,
 } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
+import { askedQuestion } from "./ask-user/ask-user";
 import { createTurnUpdates } from "./updates";
 
 export interface TurnContextInput {
@@ -128,7 +129,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
     },
-    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal }),
+    // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
+    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
 }

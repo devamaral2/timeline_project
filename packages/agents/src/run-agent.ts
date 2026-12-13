@@ -15,6 +15,12 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   prompt: string;
   /** Teto de turnos; atingido, a execucao falha. */
   maxTurns?: number;
+  /**
+   * Chamada ao fim do laco, sem falha nem cancelamento: um texto devolvido vira a ultima fala do agente (uma mensagem do
+   * assistente com ele, gravada no log e na transcricao, e o `text` do resultado). E como uma ferramenta que encerra o turno
+   * (`terminate`) com a pergunta do `ask_user` a faz ser a resposta, nao so o argumento de uma chamada.
+   */
+  finalAnswer?: () => Promise<string | undefined> | string | undefined;
   /** Os deltas de texto sao juntados e gravados a cada tanto de caracteres, ou antes de qualquer outra linha. */
   deltaFlushChars?: number;
   log?: (message: string, error?: unknown) => void;
@@ -156,6 +162,21 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     }
   });
 
+  /** Acrescenta a fala final do agente (`finalAnswer`): uma mensagem do assistente, sem custo proprio (o dos tokens ja foi contado). */
+  const appendFinalAnswer = async (text: string, template: AssistantMessage) => {
+    const free = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+    const message: AssistantMessage = {
+      ...template,
+      content: [{ type: "text", text }],
+      stopReason: "stop",
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: free },
+      timestamp: Date.now(),
+    };
+    agent.state.messages = [...agent.state.messages, message as AgentMessage];
+    await sync();
+    await emit([]);
+  };
+
   const replayUnanswered = async (assistant: AssistantMessage, calls: readonly ToolCallBlock[]) => {
     await emit([{ type: "run.resumed", payload: { unansweredToolCalls: calls.map((call) => call.id) } }]);
     for (const call of calls) {
@@ -227,6 +248,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     if (assembled.turnLimitReached()) {
       throw new RunFailedError(`The run reached the limit of ${options.maxTurns ?? DEFAULT_MAX_TURNS} turns`, false);
     }
+    const answer = await options.finalAnswer?.();
+    const alreadyThere = last !== undefined && textOf(last) === answer && !last.content.some((block) => block.type === "toolCall");
+    if (answer !== undefined && last && !alreadyThere) await appendFinalAnswer(answer, last);
     return finalResult(agent.state.messages, resumed);
   } finally {
     signal?.removeEventListener("abort", onAbort);
