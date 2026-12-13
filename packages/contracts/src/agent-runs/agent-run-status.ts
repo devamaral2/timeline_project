@@ -2,6 +2,14 @@ import type { AgentRunDto, AgentRunStatus } from "./agent-run.dto";
 
 export const AGENT_RUN_STATUSES = ["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"] as const satisfies readonly AgentRunStatus[];
 
+/*
+ * Tres perguntas, tres funcoes (ADR 0046):
+ * - `isFinishedAgentRun`: terminou (succeeded, failed, cancelled);
+ * - `isOpenAgentRun`: o worker a conduz (queued, running);
+ * - `isActiveAgentRun`: aberta ou aguardando resposta (a faixa Em andamento).
+ * `awaiting_user` e ativa, mas nem aberta nem terminada.
+ */
+
 /** A execucao nao muda mais de estado. `awaiting_user` nao e final: a resposta da pessoa abre a execucao seguinte (ADR 0046). */
 export function isFinishedAgentRun(status: AgentRunStatus): boolean {
   return status === "succeeded" || status === "failed" || status === "cancelled";

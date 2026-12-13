@@ -7,7 +7,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { PanePanel, PaneTabs } from "@/components/agent-runs/PaneTabs";
 import { RunStrip } from "@/components/agent-runs/RunStrip";
 import { TaskSituationGlyph, situationNames } from "@/components/tasks/task-situation";
-import { activeRuns, finishedRuns, groupByDrawer } from "@/lib/agent-runs/history";
+import { groupByDrawer, openRuns, settledRuns } from "@/lib/agent-runs/history";
 import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
 import { appendTurn, dropTurn, startThread, useThread } from "@/lib/assistant/thread-store";
 import { cancelAgentRun, createAgentRun, listAgentRuns } from "@/lib/api/agent-runs";
@@ -58,7 +58,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
     }, () => {});
   }, [load]);
 
-  const active = useMemo(() => activeRuns(runs), [runs]);
+  const active = useMemo(() => openRuns(runs), [runs]);
   useOpenAgentRefresh(active.length > 0, load, REFRESH_MS);
 
   const onInfo = useCallback((runId: string, info: TurnInfo) => {
@@ -77,7 +77,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
   const pending = Boolean(lastId && last && last.status !== null && isOpenAgentRun(last.status));
   const steps = turns.reduce((sum, runId) => sum + (infos[runId]?.steps ?? 0), 0);
   // O que espera revisão são threads (ADR 0045): uma thread com várias execuções conta uma vez.
-  const toReview = useMemo(() => new Set(groupByDrawer(finishedRuns(runs), situations.situationOf).to_review.map((run) => run.threadId)).size, [runs, situations]);
+  const toReview = useMemo(() => new Set(groupByDrawer(settledRuns(runs), situations.situationOf).to_review.map((run) => run.threadId)).size, [runs, situations]);
 
   // A conversa desce até a última fala quando chega texto novo.
   const lastSeen = turns.length;
