@@ -1,4 +1,4 @@
-import type { ProjectDto, ThreadDto, ThreadSituation } from "@repo/contracts";
+import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { isActiveAgentRun, isOpenAgentRun } from "@repo/contracts";
 
 /**
@@ -16,13 +16,6 @@ export const THREAD_GROUP_TITLES: Record<ThreadGroupId, string> = {
   finished: "Finalizadas",
   recent: "Recentes",
 };
-
-/** A situacao escolhida e o nome do botao que a escolhe, na ordem em que os controles aparecem. */
-export const THREAD_CHOICES: readonly { situation: Exclude<ThreadSituation, "routines">; label: string; done: string }[] = [
-  { situation: "awaiting_review", label: "Aguardar revisão", done: "Aguardando revisão" },
-  { situation: "reserved", label: "Reservar", done: "Reservada" },
-  { situation: "finished", label: "Finalizar", done: "Finalizada" },
-];
 
 export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation ?? "recent";
 
