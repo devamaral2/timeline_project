@@ -1,7 +1,7 @@
 /**
  * Os tipos de execucao (`agent_runs.kind`) que a web sabe nomear. Um tipo que nao esta aqui (o backend ganha tipos
  * antes da web) aparece com o proprio nome, sem quebrar a tela. `reviewable: false` e o registro automatico: nao tem
- * situacao (Para revisar, Guardada, Revisada).
+ * situacao (as opções do detalhe da execução: Para revisar, Reservadas, Revisadas).
  */
 export type RunKindIcon = "chat" | "agent" | "deploy" | "scheduled" | "audio" | "bookmark" | "desktop" | "edit" | "food" | "file";
 
