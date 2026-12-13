@@ -214,7 +214,7 @@ test("falha oferece 'Tentar novamente', que abre uma execucao nova com o mesmo p
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/run-1"));
 });
 
-test("a execução de uma conversa leva à conversa (/conversas/<id>), e a solta ou de outro tipo não leva", async () => {
+test("a execução não leva à conversa: o caminho até ela é a thread, com ou sem conversa", async () => {
   install({
     "agent-runs": [
       agentRunFixture({ id: "run-chat", status: "succeeded", kind: "chat-turn", conversationId: "conv-1", prompt: "qual hotel?" }),
@@ -224,7 +224,8 @@ test("a execução de uma conversa leva à conversa (/conversas/<id>), e a solta
   });
   const chat = render(<AgentRunDetailScreen userId="user-1" runId="run-chat" />);
 
-  expect(await screen.findByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/user-1/conversas/conv-1");
+  expect(await screen.findByRole("link", { name: "Ver a thread" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Abrir a conversa" })).toBeNull();
   chat.unmount();
 
   render(<AgentRunDetailScreen userId="user-1" runId="run-save" />);

@@ -423,7 +423,6 @@ fun AppNavHost(
                     AgentRunPage(
                         onBack = { navController.popBackStack() },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        onOpenConversation = { navController.navigate(ConversationRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                     )
                 }

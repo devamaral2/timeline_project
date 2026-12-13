@@ -59,14 +59,13 @@ import java.time.Instant
 /**
  * A execução de agente (S31b, spec 346): o título, o estado, os fatos (tipo, projeto, tempo), a falha e o corpo próprio do
  * tipo, que o `kind` escolhe: o deploy (o pipeline, as sessões e o log) e a agendada (a tentativa e o caminho de volta à
- * tarefa agendada). Os demais tipos mostram só o pedido e, havendo conversa, o caminho até ela. É a versão enxuta da tela do
+ * tarefa agendada). Os demais tipos mostram só o pedido: o caminho até a conversa é a thread. É a versão enxuta da tela do
  * web: sem as abas Conversa e Processo, sem cancelar nem a situação de revisão.
  */
 @Composable
 fun AgentRunPage(
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenConversation: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     viewModel: AgentRunDetailViewModel = hiltViewModel(),
 ) {
@@ -86,7 +85,6 @@ fun AgentRunPage(
             deploy?.pull()
         },
         onOpenProject = onOpenProject,
-        onOpenConversation = onOpenConversation,
         onOpenScheduled = onOpenScheduled,
         deployBody = {
             val model: DeployRunViewModel = hiltViewModel()
@@ -103,7 +101,6 @@ internal fun AgentRunScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenConversation: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     deployBody: @Composable () -> Unit,
 ) {
@@ -141,7 +138,7 @@ internal fun AgentRunScreen(
                         state.detail.run.error
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
                             ?.let { Failure(it) }
-                        Body(state.detail.run, deployBody, onOpenConversation, onOpenScheduled)
+                        Body(state.detail.run, deployBody, onOpenScheduled)
                     }
                 }
             }
@@ -222,7 +219,6 @@ private fun Failure(text: String) {
 private fun Body(
     run: AgentRun,
     deployBody: @Composable () -> Unit,
-    onOpenConversation: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
 ) {
     when (run.kind) {
@@ -236,7 +232,6 @@ private fun Body(
             }
         }
     }
-    run.conversationId?.let { UnderlinedAction("Ver conversa", onClick = { onOpenConversation(it) }) }
 }
 
 /** A execução de uma tarefa agendada: a tentativa e o caminho de volta ao agendamento que a gerou. */

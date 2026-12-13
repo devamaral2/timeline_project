@@ -172,11 +172,6 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
             <DetailFact label="Tipo">
               <span className={styles.kindFact}><RunKindMark kind={detail.kind} />{kind.label}{model ? <span className={styles.modelHint}>· {model}</span> : null}</span>
             </DetailFact>
-            {isConversationKind(detail.kind) && detail.conversationId ? (
-              <DetailFact label="Conversa">
-                <Link href={`/${userId}/conversas/${detail.conversationId}`}>Abrir a conversa</Link>
-              </DetailFact>
-            ) : null}
             <DetailFact label="Thread">
               <Link href={`/${userId}/execucoes/threads/${encodeURIComponent(detail.threadId)}`}>Ver a thread</Link>
             </DetailFact>
