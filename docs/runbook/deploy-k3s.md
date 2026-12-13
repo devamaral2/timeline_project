@@ -1371,12 +1371,17 @@ a checagem de compatibilidade do auth. Só se todos terminarem com sucesso:
 
 ```bash
 source /opt/braid/release.env
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
+sed "s/REPLACE_SHA/$SHA/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
 ```
+
+O template vem do checkout (`/opt/braid/src`), como no `deploy-release.sh`, e não da cópia
+instalada em `/opt/braid/k8s/apps.template.yaml`: essa cópia não se atualiza sozinha e pode
+ser de antes do `securityContext` dos containers e da retirada do Secret `onepassword-loader`
+do web.
 
 Repita o teste de login/criação/recarregamento do passo 19. Não execute
 `kubectl apply -f /opt/braid/k8s/` indiscriminadamente: a pasta também contém
@@ -1387,12 +1392,24 @@ Se uma nova imagem falhar **e o banco continuar compatível com a imagem antiga*
 ```bash
 source /opt/braid/previous-release.env
 sudo k3s ctr images list | grep -F "$SHA"
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
+sed "s/REPLACE_SHA/$SHA/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
 cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+O rollback troca só a imagem. O manifesto continua sendo o do checkout atual, para o web
+não voltar a receber o Secret `onepassword-loader` e os quatro containers não perderem o
+`securityContext`. Confira nos Deployments, depois do rollout:
+
+```bash
+# Vazio: o web não tem envFrom.
+kubectl -n braid get deploy web -o jsonpath='{.spec.template.spec.containers[0].envFrom}{"\n"}'
+# `true` nos quatro.
+kubectl -n braid get deploy api auth mcp web \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.containers[0].securityContext.runAsNonRoot}{"\n"}{end}'
 ```
 
 Rollback de imagem não desfaz migrations. Não aplique arquivos `down.sql`
