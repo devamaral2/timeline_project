@@ -1391,18 +1391,25 @@ Se uma nova imagem falhar **e o banco continuar compatível com a imagem antiga*
 
 ```bash
 source /opt/braid/previous-release.env
-sudo k3s ctr images list | grep -F "$SHA"
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
-kubectl apply -f /opt/braid/k8s/apps.yaml
+K3S_IMAGES=$(sudo k3s ctr -n k8s.io images list -q)
+for svc in api auth mcp web; do
+  grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
+done
+for svc in api auth mcp web; do
+  kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA"
+done
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
-cp /opt/braid/previous-release.env /opt/braid/release.env
 ```
 
-O rollback troca só a imagem. O manifesto continua sendo o do checkout atual, para o web
-não voltar a receber o Secret `onepassword-loader` e os quatro containers não perderem o
-`securityContext`. Confira nos Deployments, depois do rollout:
+O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
+template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
+estar numa versão anterior ao `securityContext` dos containers e à retirada do Secret
+`onepassword-loader` do web (o checkout muda de commit a cada `braid-deploy`, mesmo quando o
+deploy para antes do `apply`). Assim o que vale é a política que já está em uso.
+
+Confira antes de registrar a release, e pare se algum resultado for diferente:
 
 ```bash
 # Vazio: o web não tem envFrom.
@@ -1411,6 +1418,17 @@ kubectl -n braid get deploy web -o jsonpath='{.spec.template.spec.containers[0].
 kubectl -n braid get deploy api auth mcp web \
   -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.containers[0].securityContext.runAsNonRoot}{"\n"}{end}'
 ```
+
+```bash
+cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+O `/opt/braid/k8s/apps.yaml` fica com o SHA da release que falhou até o próximo deploy, que o
+reescreve. Se a falha for do próprio manifesto, e não da imagem (por exemplo
+`CreateContainerConfigError` depois de uma mudança no `securityContext`), trocar a imagem não
+resolve: `kubectl -n braid rollout undo deployment/<app>` devolve o Deployment ao pod
+template anterior, com a imagem e a política de segurança que ele tinha. É uma volta
+consciente a uma política mais antiga; corrija o template e publique de novo.
 
 Rollback de imagem não desfaz migrations. Não aplique arquivos `down.sql`
 automaticamente: podem perder dados escritos após o deploy. Conserve imagens
@@ -1463,7 +1481,9 @@ sudo test -f "$DIR/$COPY" &&
     cp '$COPY' api.sqlite && chown 1000:1000 api.sqlite"
 ```
 
-Depois publique a imagem anterior pelos comandos de rollback acima, que também restauram a réplica. Sem essa cópia no
+Depois publique a imagem anterior pelos comandos de rollback acima. Eles só trocam a imagem e não devolvem a réplica:
+com o Deployment em zero, o `rollout status` termina na hora sem subir pod. Suba-o em seguida com
+`kubectl -n braid scale deployment/api --replicas=1` e espere o `rollout status` de novo. Sem essa cópia no
 volume, o `api.sqlite` está no pacote cifrado do backup (o ensaio de restauração do passo 20 mostra como abri-lo).
 Estes comandos de troca de arquivo não foram ensaiados no cluster.
 
