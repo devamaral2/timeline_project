@@ -14,7 +14,6 @@ export const getAgentRunOperation = {
 export function getAgentRunRoute(getAgentRun: GetAgentRunUseCase): ApiRoute {
   return {
     ...getAgentRunOperation,
-    // O cliente publicado nao conhece Aguardando resposta; o novo avisa por `?acceptStatus=awaiting_user` (ADR 0046).
     handler: async ({ params, query, actor }): Promise<AgentRunDetailDto> =>
       runForClient(await getAgentRun.execute(params.runId as string, actor), query),
   };

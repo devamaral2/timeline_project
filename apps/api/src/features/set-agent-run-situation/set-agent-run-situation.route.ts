@@ -18,7 +18,6 @@ export function setAgentRunSituationRoute(setSituation: SetAgentRunSituationUseC
     handler: async ({ params, query, body, actor }): Promise<AgentRunDto> => {
       assertSituationBody(body as Record<string, unknown>);
       const run = await setSituation.execute({ runId: params.runId as string, situation: (body as SetTaskSituationInput).situation }, actor);
-      // O cliente publicado nao conhece Aguardando resposta; o novo avisa por `?acceptStatus=awaiting_user` (ADR 0046).
       return runForClient(run, query);
     },
   };

@@ -25,7 +25,6 @@ export function listAgentRunsRoute(listAgentRuns: ListAgentRunsUseCase): ApiRout
         },
         actor,
       );
-      // O cliente publicado nao conhece Aguardando resposta; o novo avisa por `?acceptStatus=awaiting_user` (ADR 0046).
       return runs.map((run) => runForClient(run, query));
     },
   };
