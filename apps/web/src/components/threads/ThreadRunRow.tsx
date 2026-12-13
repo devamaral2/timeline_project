@@ -5,13 +5,13 @@ import Link from "next/link";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import { durationLabel, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { whenLabel } from "@/lib/notes/notes-model";
-import { runNote } from "@/lib/threads/thread-detail";
+import { runExcerpt } from "@/lib/threads/thread-detail";
 import { ThreadConversationLink } from "./ThreadConversationLink";
 import styles from "./threads.module.css";
 
 /**
  * Uma execucao na linha do tempo da thread, sem cartao: o icone do status, o `#n`, o titulo (leva ao detalhe da execucao),
- * uma linha de nota, a hora e a duracao, e o caminho ate o momento dela na conversa ("Na conversa", ou "Responder" na que
+ * uma linha de trecho (a pergunta, o erro ou a resposta), a hora e a duracao, e o caminho ate o momento dela na conversa ("Na conversa", ou "Responder" na que
  * aguarda a resposta).
  */
 export function ThreadRunRow({ userId, threadId, kind, run, number, now }: {
@@ -22,7 +22,7 @@ export function ThreadRunRow({ userId, threadId, kind, run, number, now }: {
   number: number;
   now: Date | null;
 }) {
-  const note = runNote(run);
+  const excerpt = runExcerpt(run);
   const duration = durationLabel(run.startedAt, run.finishedAt);
   const when = now ? whenLabel(run.createdAt, now) : "";
   const awaiting = run.status === "awaiting_user";
@@ -34,7 +34,7 @@ export function ThreadRunRow({ userId, threadId, kind, run, number, now }: {
           <span className={styles.runNumber}>#{number}</span>
           <Link href={`/${userId}/execucoes/${run.id}`} className={styles.timelineTitle}>{runTitle(run)}</Link>
         </div>
-        {note ? <p className={styles.timelineNote}>{note}</p> : null}
+        {excerpt ? <p className={styles.timelineExcerpt}>{excerpt}</p> : null}
         <div className={styles.timelineMeta}>
           <span>{duration ? `${when} · ${duration}` : when}</span>
           <ThreadConversationLink userId={userId} threadId={threadId} kind={kind} runId={run.id} reply={awaiting} className={styles.timelineLink}>

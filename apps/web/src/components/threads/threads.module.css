@@ -41,7 +41,7 @@
 .runNumber { flex: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
 .timelineTitle { min-width: 0; overflow: hidden; color: var(--ink); font-size: 14.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .timelineTitle:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
-.timelineNote { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.timelineExcerpt { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .timelineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
 .timelineLink { color: var(--brand); font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }

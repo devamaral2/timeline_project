@@ -85,14 +85,6 @@ class ThreadModelTest {
     }
 
     @Test
-    fun `only a decision can be cleared, and a routine keeps being a routine`() {
-        val byId = threads.associateBy { it.id }
-        assertTrue(canClear(byId.getValue("thread-conversa")))
-        assertFalse("nothing to clear on an ordinary thread", canClear(byId.getValue("run-deploy")))
-        assertFalse("a routine in Rotinas has nothing the person decided", canClear(byId.getValue("routine-1")))
-    }
-
-    @Test
     fun `a situation the app does not know is no decision`() {
         assertEquals(null, ThreadSituation.fromCode("novo"))
         assertEquals(ThreadSituation.Reserved, ThreadSituation.fromCode("reserved"))

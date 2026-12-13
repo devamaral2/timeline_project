@@ -85,6 +85,13 @@ data class AgentRunMetaDto(
     val url: String? = null,
     val scheduledTaskId: String? = null,
     val attempt: Int? = null,
+    val askUser: AskUserDto? = null,
+)
+
+/** `meta.askUser`: só o texto da pergunta. */
+@Serializable
+data class AskUserDto(
+    val question: String,
 )
 
 /** `agentRunSchema`. */
@@ -102,6 +109,8 @@ data class AgentRunDto(
     val phase: String? = null,
     val conversationId: String? = null,
     val meta: AgentRunMetaDto = AgentRunMetaDto(),
+    /** `result` é livre; o app só lê `text`, quando é uma frase. */
+    val result: JsonElement? = null,
 )
 
 /** `agentRunDetailSchema`: a execução com o projeto; as tarefas e os artefatos que ela criou ficam de fora. */
@@ -137,7 +146,8 @@ fun AgentRunDto.toDomain() =
         finishedAt = finishedAt?.let(::parseInstant),
         phase = phase?.takeIf { it.isNotEmpty() },
         conversationId = conversationId,
-        meta = AgentRunMeta(meta.title, meta.url, meta.scheduledTaskId, meta.attempt),
+        meta = AgentRunMeta(meta.title, meta.url, meta.scheduledTaskId, meta.attempt, meta.askUser?.question),
+        resultText = result.field("text"),
     )
 
 fun AgentRunDetailDto.toDomain() =

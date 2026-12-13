@@ -14,7 +14,8 @@ import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/sr
 import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
-import { groupOf, isThreadActive, isThreadRunning, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
+import { groupOf, isThreadActive, isThreadRunning, runCountLabel, situationChoiceOf, situationChoices, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { PERSONAL_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
@@ -86,7 +87,10 @@ function threadOf(input: Record<string, unknown> & { id: string }, last: ReturnT
 
 const failedTurn = run({ id: "run-chat-2", kind: "chat-turn", status: "failed", prompt: "E o de pernas?", error: "Sem resposta do modelo", conversationId: "thread-conversa", threadId: "thread-conversa", createdAt: at("13:10:00"), startedAt: at("13:10:01"), finishedAt: at("13:10:20") });
 const firstTurn = run({ id: "run-chat-1", kind: "chat-turn", prompt: "Como estão meus treinos?", conversationId: "thread-conversa", threadId: "thread-conversa" });
-const awaitingTurn = run({ id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa", createdAt: at("13:10:00"), startedAt: at("13:10:01") });
+const awaitingTurn = run({
+  id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa",
+  createdAt: at("13:10:00"), startedAt: at("13:10:01"), meta: { askUser: { question: "Treino de pernas ou de costas?" } },
+});
 const deployRun = run({ id: "run-deploy", kind: "deploy", status: "running", finishedAt: null, meta: { title: "Deploy 09a2a33" }, threadId: "run-deploy" });
 const routineRun = run({ id: "run-routine-1", kind: "scheduled-run", prompt: "Resumir os e-mails da noite", threadId: "routine-1", meta: { scheduledTaskId: "routine-1", attempt: 1 } });
 
@@ -147,6 +151,26 @@ const conversationOf = (log: ReturnType<typeof updatesPage>) => {
     messages: timeline.entries.flatMap((entry) => (entry.kind === "message" ? [{ role: entry.role, text: entry.text }] : [])),
     pending: timeline.pending,
   };
+};
+
+/**
+ * O detalhe da thread (spec 364, #369): as escolhas da situacao por tipo de thread, o que cada situacao vale no seletor e a
+ * trecho de uma linha de cada execucao, como o web os calcula.
+ */
+const excerptRuns = [
+  run({ id: "excerpt-answer", kind: "chat-turn", result: { text: "\n\nTrês treinos nesta semana.\nMais um detalhe" } }),
+  run({ id: "excerpt-blank", kind: "chat-turn", result: { text: "   " } }),
+  run({ id: "excerpt-plain", kind: "chat-turn", result: "texto solto" }),
+  run({ id: "excerpt-null", kind: "chat-turn" }),
+  run({ id: "excerpt-failed", kind: "chat-turn", status: "failed", error: "Sem resposta\ndo modelo" }),
+  run({ id: "excerpt-asking", kind: "chat-turn", status: "awaiting_user", finishedAt: null, meta: { askUser: { question: "Em qual projeto:\n Casa ou Trabalho?" } } }),
+  run({ id: "excerpt-asking-empty", kind: "chat-turn", status: "awaiting_user", finishedAt: null }),
+  run({ id: "excerpt-running", kind: "chat-turn", status: "running", finishedAt: null, result: { text: "ainda não" } }),
+];
+const threadDetailModel = {
+  choices: (["chat", "local", "run", "routine"] as const).map((kind) => ({ kind, options: situationChoices(kind) })),
+  of: ([null, "routines", "awaiting_review", "reserved", "finished"] as const).map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+  excerpts: excerptRuns.map((item) => ({ run: item, excerpt: runExcerpt(item) })),
 };
 
 const windowCases = [
@@ -227,6 +251,7 @@ export function agentRunFixtures(): Record<string, unknown> {
     "agent-run-updates-resumo-2": answerLog("Sem e-mails novos."),
     "agent-run-updates-full": fullLog,
     "run-conversation-model": { updates: fullLog, expected: conversationOf(fullLog) },
+    "thread-detail-model": threadDetailModel,
     "thread-conversation-model": {
       pageSize: CONVERSATION_PAGE_SIZE,
       windows: windowCases.map((input) => ({ ...input, start: conversationStart(input) })),

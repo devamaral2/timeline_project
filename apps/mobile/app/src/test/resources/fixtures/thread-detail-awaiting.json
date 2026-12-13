@@ -48,7 +48,11 @@
       "phase": null,
       "conversationId": "thread-conversa",
       "threadId": "thread-conversa",
-      "meta": {}
+      "meta": {
+        "askUser": {
+          "question": "Treino de pernas ou de costas?"
+        }
+      }
     }
   ]
 }

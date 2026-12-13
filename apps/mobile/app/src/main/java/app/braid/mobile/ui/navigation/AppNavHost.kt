@@ -40,6 +40,7 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
+import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
 import app.braid.mobile.ui.auth.LoginScreen
@@ -398,11 +399,18 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        // A conversa não tem tela de resumo: "Abrir a conversa" reabre o chat com ela carregada, como o web.
-                        onOpenConversation = { conversationId ->
-                            menuOpen = false
-                            chat.openConversation(conversationId)
-                            chat.open()
+                        // A thread de chat abre o chat com a conversa carregada, no turno da execução e com o foco no "Responder"; as
+                        // outras abrem a conversa de leitura, no bloco da execução (a âncora da rota).
+                        onOpenConversation = { target ->
+                            when (target) {
+                                is ConversationTarget.Chat -> {
+                                    menuOpen = false
+                                    chat.openConversation(target.threadId, target.runId, target.focus)
+                                    chat.open()
+                                }
+                                is ConversationTarget.Reading ->
+                                    navController.navigate(ThreadConversationRoute(target.threadId, target.runId))
+                            }
                         },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                     )

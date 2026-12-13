@@ -204,7 +204,7 @@ test("a rotina que ainda nao disparou diz isso e nao tem conversa a abrir", asyn
   expect(within(screen.getByLabelText("Informações da thread")).getAllByRole("term").map((term) => term.textContent)).toEqual(["Tipo", "Projeto", "Atividade", "Tarefa agendada"]);
 });
 
-test("as execucoes vem da mais nova para a mais antiga, em linhas enxutas com o #n, a nota e a hora", async () => {
+test("as execucoes vem da mais nova para a mais antiga, em linhas enxutas com o #n, o trecho e a hora", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 

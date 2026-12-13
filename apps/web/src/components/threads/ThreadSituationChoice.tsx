@@ -4,7 +4,7 @@ import type { ThreadKind, ThreadSituation } from "@repo/contracts";
 import { Circle, CircleCheck, Clock, Eye, type LucideIcon } from "lucide-react";
 import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
-import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice } from "@/lib/threads/thread-detail";
+import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice } from "@/lib/threads/thread-groups";
 
 const ICONS: Record<SituationChoice, LucideIcon> = { awaiting_review: Eye, reserved: Clock, finished: CircleCheck, none: Circle };
 
