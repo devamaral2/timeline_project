@@ -1,0 +1,60 @@
+{
+  "id": "routine-resumo",
+  "kind": "routine",
+  "title": "Resumo da noite",
+  "projectId": "project-personal",
+  "situation": "routines",
+  "status": "succeeded",
+  "phase": null,
+  "lastRun": {
+    "id": "run-resumo-2",
+    "kind": "scheduled-run",
+    "status": "succeeded",
+    "phase": null,
+    "createdAt": "2026-12-11T09:00:00.000Z",
+    "finishedAt": "2026-12-11T09:00:00.000Z"
+  },
+  "runCount": 2,
+  "createdAt": "2026-12-04T12:00:00.000Z",
+  "updatedAt": "2026-12-11T09:00:00.000Z",
+  "runs": [
+    {
+      "id": "run-resumo-1",
+      "kind": "scheduled-run",
+      "status": "succeeded",
+      "prompt": "Resumir os e-mails da noite",
+      "projectId": null,
+      "result": null,
+      "error": null,
+      "createdAt": "2026-12-10T09:00:00.000Z",
+      "startedAt": "2026-12-10T09:00:00.000Z",
+      "finishedAt": "2026-12-10T09:00:00.000Z",
+      "phase": null,
+      "conversationId": null,
+      "threadId": "routine-resumo",
+      "meta": {
+        "scheduledTaskId": "routine-resumo",
+        "attempt": 1
+      }
+    },
+    {
+      "id": "run-resumo-2",
+      "kind": "scheduled-run",
+      "status": "succeeded",
+      "prompt": "Resumir os e-mails da noite",
+      "projectId": null,
+      "result": null,
+      "error": null,
+      "createdAt": "2026-12-11T09:00:00.000Z",
+      "startedAt": "2026-12-11T09:00:00.000Z",
+      "finishedAt": "2026-12-11T09:00:00.000Z",
+      "phase": null,
+      "conversationId": null,
+      "threadId": "routine-resumo",
+      "meta": {
+        "scheduledTaskId": "routine-resumo",
+        "attempt": 2
+      }
+    }
+  ]
+}
