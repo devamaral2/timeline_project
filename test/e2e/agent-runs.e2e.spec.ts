@@ -13,7 +13,6 @@ import { webUrl } from "./web-url";
  */
 const { test } = signedInTest(__filename);
 
-const SHOTS = "/tmp/claude-1000/s/686408616634/scratchpad/fe";
 
 const conversation = (page: Page) => page.getByRole("list", { name: "Conversa da execução" });
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).locator("..");
@@ -98,7 +97,6 @@ test("the assistant shows the answer live as the worker writes it, and a reload 
   await expect(turn(page).getByText("Fim do plano.")).toBeVisible();
   expect((await waitForRun(runId)).status).toBe("succeeded");
   await expect(page.getByRole("button", { name: "Parar" })).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}/assistente-resposta.png` });
 
   // A conversa continua de pe depois de terminar: recarregar de novo a monta so pelas paginas.
   await page.reload();
@@ -161,7 +159,6 @@ test("a run followed live through SSE shows each update as the worker writes it,
   // O fim fecha o stream: nenhuma outra conexao e aberta por reconexao automatica.
   await expect(page.getByText("Ao vivo")).toHaveCount(0);
   expect((await readRun(runId)).run?.status).toBe("succeeded");
-  await page.screenshot({ path: `${SHOTS}/execucao-detalhe.png` });
 
   // Abrir a execucao ja terminada de novo remonta a conversa so pelas paginas (sem stream, o 204 nunca aparece).
   const streams: string[] = [];
@@ -274,7 +271,6 @@ test("the threads list groups by the decision made on the thread and the decisio
   // A thread comum nasce em Recentes; a execucao esta dentro dela, com o proprio status.
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   await expect(page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt })).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/threads.png` });
   await page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt }).click();
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
   await expect(page.getByRole("list", { name: "Execuções da thread" }).getByRole("link", { name: prompt })).toContainText("Concluída");
@@ -309,7 +305,6 @@ test("the scheduled tasks live inside the runs area: create, open the detail and
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("button", { name: "Executar agora" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Voltar para Agendadas" })).toHaveAttribute("href", `/${owner.id}/execucoes/agendadas`);
-  await page.screenshot({ path: `${SHOTS}/agendada-detalhe.png` });
 
   await page.getByRole("button", { name: "Mais ações" }).click();
   await page.getByRole("menuitem", { name: "Editar" }).click();
