@@ -94,7 +94,10 @@ async function startTurn(conversationId: string, turnId: string, payload: unknow
 const outline = (dto: RequestDto) => ({
   ...dto,
   ...(dto.trace ? { trace: outlineOf(dto.trace) } : {}),
-  ...(dto.turns ? { turns: dto.turns.map((turn) => ({ ...turn, ...(turn.trace ? { trace: outlineOf(turn.trace) } : {}) })) } : {}),
+  // O `runId` de cada turno tem teste proprio: aqui sairia como um ULID solto no meio dos nomes estaveis.
+  ...(dto.turns
+    ? { turns: dto.turns.map(({ runId: _runId, ...turn }) => ({ ...turn, ...(turn.trace ? { trace: outlineOf(turn.trace) } : {}) })) }
+    : {}),
 });
 const outlineOf = (trace: NonNullable<RequestDto["trace"]>) => ({
   route: trace.route,
@@ -398,6 +401,7 @@ describe("conversa pela rota por passos", () => {
             "id": "msg-1",
             "message": "Criei a tarefa para sexta às 10h.",
             "route": "steps",
+            "runId": "RUN1",
             "status": "completed",
             "steps": [
               {
@@ -1137,6 +1141,7 @@ describe("conversa local", () => {
             "id": "turn-1",
             "message": "Revisei: tudo certo.",
             "route": "local",
+            "runId": "RUN1",
             "status": "completed",
             "steps": [
               {
@@ -1269,6 +1274,7 @@ describe("conversa local", () => {
             "entities": [],
             "id": "turn-2",
             "route": "local",
+            "runId": "RUN2",
             "status": "queued",
             "steps": [],
             "text": "E o outro PR?",
@@ -1440,6 +1446,21 @@ describe("a lista", () => {
     expect(lastTurnCalls).toBe(5);
     expect(entriesRead).toBeGreaterThanOrEqual(LIST_UPDATE_LIMIT);
     expect(entriesRead).toBeLessThan(LIST_UPDATE_LIMIT + 5 * 10);
+  });
+
+  test("cada turno diz a execucao dele (`runId`), para a thread abrir o chat no turno de uma execucao", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Treinos" });
+    tick();
+    const first = (await store.enqueueTurn(conversation.id, { userId: USER, turnId: "msg-a", payload: { text: "um", route: "model" } })).run;
+    tick();
+    const second = (await store.enqueueTurn(conversation.id, { userId: USER, turnId: "msg-b", payload: { text: "dois", route: "model" } })).run;
+
+    const lookup = await model.get(USER, conversation.id);
+
+    const turns = lookup.found ? lookup.request.turns : undefined;
+    expect(turns?.map((turn) => turn.id)).toEqual(["msg-a", "msg-b"]);
+    expect(turns?.map((turn) => turn.runId)).toEqual([first.id, second.id]);
+    expect(lookup.found && contract(lookup.request)).toBeTruthy();
   });
 
   test("o detalhe da conversa devolve so os turnos mais recentes, ate o teto", async () => {
