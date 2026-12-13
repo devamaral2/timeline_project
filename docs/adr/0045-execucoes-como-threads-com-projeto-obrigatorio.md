@@ -76,6 +76,13 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
   pela migration. Quem gravava neles, grava na thread.
 - `Revisada` (o padrão da ADR 0042) não é uma situação: a thread comum já é "revisada". O botão **Finalizar** é a decisão
   explícita de que não vai rodar de novo nem ser revista; é novo.
+- **Nada entra sozinho em Aguardando revisão** (decisão do dono: não vale para as threads rápidas que só criam tarefas simples;
+  é para o trabalho longo que a pessoa quer rever depois). A execução terminada e o turno que falha deixam a thread em
+  Recentes, e as rotas antigas a leem como Revisada. A migration 0002 só leva adiante a escolha explícita (Para revisar e
+  Guardada); a execução antiga terminada sem escolha vai para Recentes, em vez de Para revisar como a regra da ADR 0042 a
+  tratava por omissão.
+- O projeto padrão é o `diario`, não um projeto "Geral" novo: é onde a conversa sem projeto já nasce (ADR 0042, item 6), a
+  pessoa já o tem e ele não se apaga. Trocar é mudar a função `defaultProject` que a API e o worker injetam no store.
 - Uma execução em `agent_runs` sem thread é erro de integridade (o gatilho aborta a escrita). Quem cria execuções fora do
   `insertRun` precisa passar `threadId`, `conversationId` ou `originRunId`.
 - O app.db não muda (a migration 0020 segue igual). O `agents.db` ganha a 0002, que preenche o que existe: conversas viram
