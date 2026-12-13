@@ -58,7 +58,7 @@ O retorno do dono, item por item, e onde cada um está no template:
 
 ## Decisões do dono (2026-12-13)
 
-- **D1. Aguardando resposta é status da execução**: `awaiting_user`, o oitavo valor de `AgentRunStatus` ao lado de
+- **D1. Aguardando resposta é status da execução**: `awaiting_user`, o sexto valor de `AgentRunStatus` ao lado de
   `queued`, `running`, `succeeded`, `failed` e `cancelled`. É o estado em que a execução do agente deixou a thread; o
   status da thread é o da última execução (ADR 0045 §1), então a thread também fica `awaiting_user`. Não é fase: a fase
   segue sendo o detalhe fino dentro de um status (`awaiting_transcription`), e o que organiza "merece ou não a nossa
