@@ -25,6 +25,14 @@ spec:
         - name: api
           image: braid-api:REPLACE_SHA
           imagePullPolicy: Never
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           env:
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
@@ -93,13 +101,21 @@ spec:
         - name: web
           image: braid-web:REPLACE_SHA
           imagePullPolicy: Never
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           env:
             - {name: AUTH_PORT, value: "3002"}
             - {name: AUTH_HOST, value: "0.0.0.0"}
             - {name: NODE_ENV, value: production}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
-          envFrom:
-            - secretRef: {name: onepassword-loader}
+          # Sem envFrom do onepassword-loader: o web so le valores do 1Password em build time e o CMD e `node apps/web/server.js`;
+          # o pod voltado a internet nao recebe o token que abre o Environment inteiro.
           ports:
             - {containerPort: 3000}
           startupProbe:
@@ -152,6 +168,14 @@ spec:
         - name: auth
           image: braid-auth:REPLACE_SHA
           imagePullPolicy: Never
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           env:
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
           volumeMounts:
@@ -215,6 +239,14 @@ spec:
         - name: mcp
           image: braid-mcp:REPLACE_SHA
           imagePullPolicy: Never
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           envFrom:
             - secretRef: {name: onepassword-loader}
           ports:

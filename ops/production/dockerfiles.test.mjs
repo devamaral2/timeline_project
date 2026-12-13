@@ -1,0 +1,54 @@
+// Os quatro Dockerfiles de servico repetem a base do Node, a versao do pnpm e a do turbo. Este teste falha quando uma
+// delas muda num arquivo e nao nos outros, ou quando se afasta do package.json / pnpm-lock.yaml de verdade.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SERVICES = ["api", "auth", "mcp", "web"];
+const read = (path) => readFileSync(join(ROOT, path), "utf8");
+const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
+
+/** O valor padrao de um `ARG NAME=valor`. */
+const argDefault = (text, name) => text.match(new RegExp(`^ARG ${name}=(\\S+)\\s*$`, "m"))?.[1];
+
+test("os quatro Dockerfiles usam a mesma base do Node, fixada por digest", () => {
+  const images = SERVICES.map((name) => argDefault(dockerfiles[name], "NODE_IMAGE"));
+  for (const [index, image] of images.entries()) {
+    assert.match(image ?? "", /^node:[\w.-]+@sha256:[0-9a-f]{64}$/, `${SERVICES[index]}: NODE_IMAGE sem digest`);
+  }
+  assert.equal(new Set(images).size, 1, `NODE_IMAGE difere entre os Dockerfiles: ${images.join(" | ")}`);
+});
+
+test("os estagios base e runner partem de NODE_IMAGE", () => {
+  for (const name of SERVICES) {
+    assert.match(dockerfiles[name], /^FROM \$\{NODE_IMAGE\} AS base$/m, `${name}: base`);
+    assert.match(dockerfiles[name], /^FROM \$\{NODE_IMAGE\} AS runner$/m, `${name}: runner`);
+  }
+});
+
+test("TURBO_VERSION e a versao do turbo resolvida no pnpm-lock.yaml", () => {
+  const lock = read("pnpm-lock.yaml");
+  const resolved = [...lock.matchAll(/^ {2}turbo@(\d+\.\d+\.\d+):$/gm)].map((match) => match[1]);
+  assert.equal(new Set(resolved).size, 1, `o lockfile deveria resolver uma versao do turbo: ${resolved.join(", ")}`);
+  for (const name of SERVICES) assert.equal(argDefault(dockerfiles[name], "TURBO_VERSION"), resolved[0], name);
+});
+
+test("PNPM_VERSION e a versao do packageManager do package.json raiz", () => {
+  const packageManager = JSON.parse(read("package.json")).packageManager;
+  const version = packageManager.match(/^pnpm@(\d+\.\d+\.\d+)/)?.[1];
+  assert.ok(version, `packageManager inesperado: ${packageManager}`);
+  for (const name of SERVICES) assert.equal(argDefault(dockerfiles[name], "PNPM_VERSION"), version, name);
+});
+
+test("o estagio final de cada imagem termina com um USER numerico", () => {
+  for (const name of SERVICES) {
+    const users = [...dockerfiles[name].matchAll(/^USER (\S+)\s*$/gm)].map((match) => match[1]);
+    assert.ok(users.length > 0, `${name}: sem USER`);
+    assert.match(users.at(-1), /^\d+(:\d+)?$/, `${name}: o ultimo USER deve ser numerico (runAsNonRoot), nao ${users.at(-1)}`);
+    const finalStage = dockerfiles[name].slice(dockerfiles[name].lastIndexOf("AS runner"));
+    assert.match(finalStage, /^USER \d+(:\d+)?\s*$/m, `${name}: o USER numerico precisa estar no estagio runner`);
+  }
+});

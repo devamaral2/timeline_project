@@ -1,4 +1,4 @@
-# O contexto de build e a raiz do monorepo, nunca a pasta do app: os tres
+# O contexto de build e a raiz do monorepo, nunca a pasta do app: os quatro
 # Dockerfiles dependem dos workspaces irmaos e do lockfile.
 #
 # Os .env ficam de fora de proposito. Segredo entra por --secret do BuildKit
@@ -10,7 +10,6 @@
 !.env.example
 
 .git
-.gitignore
 .worktrees
 
 node_modules
@@ -23,17 +22,44 @@ node_modules
 .turbo
 **/*.tsbuildinfo
 
+# Workspaces que nenhuma imagem de servico usa. O turbo prune ja os deixa de fora; excluir aqui poupa copiar o
+# contexto para o daemon e para a camada `COPY . .` do pruner.
 apps/mobile
+apps/desktop
+apps/extension
+apps/transcriber
 
-# A fonte canônica é versionável, mas o estado local nunca entra no build.
-.agents/local
-.agents/state
-.agents/runtime
-.agents/secrets
-.agents/**/.env
-.agents/**/.env.local
-.agents/**/*.secret
-.agents/**/*.secrets
+# Pastas versionadas que nenhum Dockerfile le: infra e operacao, CI, rascunhos e prototipos de design.
+ops
+infra
+.github
+.scratch
+.taste-skill
+.impeccable
+card-model
+design system
+robo
+
+# Dos scripts, so o carregador do 1Password e o supervisor entram nas imagens.
+scripts/*
+!scripts/onepassword
+!scripts/supervisor
+
+# Estado local, bancos, chaves e relatorios de teste: nunca no contexto.
+.data
+**/*.sqlite
+**/*.sqlite-*
+**/*.pem
+**/*.key
+coverage
+**/coverage
+test-results
+**/test-results
+playwright-report
+**/playwright-report
+
+# Nenhuma imagem le .agents (skills, hooks, estado local e segredos de agentes de desenvolvimento).
+.agents
 
 .idea
 .claude

@@ -41,10 +41,15 @@ running_tag() {
   grep -qE "(^|/)braid-$1:$tag\$" <<<"$K3S_IMAGES" || return 0
   echo "$tag"
 }
+# O web le o 1Password em build time, no estagio `builder`: ele roda em TODO build (BUILD_NONCE novo invalida o cache do
+# passo), enquanto base, pruner e deps seguem em cache. O hash do turbo inclui BACKEND_URL, AUTH_SERVICE_URL e NODE_ENV
+# (globalEnv do turbo.json): um valor novo no Environment e um miss do turbo dentro desse passo, nunca um build velho
+# servido do cache. Nao use --no-cache-filter: o BuildKit entrega um cache mount vazio a um passo sem cache.
 build_image() {
   case "$1" in
     web)
-      docker build --no-cache \
+      docker build \
+        --build-arg "BUILD_NONCE=$(date +%s%N)" \
         --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
         --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
         -f apps/web/Dockerfile -t "braid-web:$SHA" . ;;

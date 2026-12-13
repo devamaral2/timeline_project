@@ -745,7 +745,8 @@ printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 
 docker build -f apps/api/Dockerfile -t "braid-api:$SHA" .
 docker build -f apps/auth/Dockerfile -t "braid-auth:$SHA" .
-docker build --no-cache \
+docker build \
+  --build-arg "BUILD_NONCE=$(date +%s%N)" \
   --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
   --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
   -f apps/web/Dockerfile -t "braid-web:$SHA" .
@@ -753,8 +754,14 @@ docker build --no-cache \
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web usa `--no-cache` para que alterações do arquivo montado como secret não
-reutilizem um build com configuração antiga. Isso aumenta o tempo de build.
+O web lê valores do 1Password em build time, no estágio `builder`. O `BUILD_NONCE`
+(obrigatório, um valor novo a cada build) invalida o cache só desse passo: ele roda
+em todo build, enquanto os estágios `base`, `pruner` e `deps` seguem em cache. O hash
+do turbo inclui `BACKEND_URL`, `AUTH_SERVICE_URL` e `NODE_ENV` (`globalEnv` do
+`turbo.json`), então um valor alterado no Environment é um miss do turbo dentro
+desse passo, e um valor igual reaproveita o que já foi compilado. Não use
+`--no-cache-filter builder`: o BuildKit entrega um cache mount vazio a um passo sem
+cache, e o cache do turbo e do Next (mounts `turbo` e `next-cache`) nunca seria usado.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -1360,16 +1367,41 @@ printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 ```
 
 Repita os comandos de build, migrations e importação do **passo 12**, incluindo
-a checagem de compatibilidade do auth. Só se todos terminarem com sucesso:
+a checagem de compatibilidade do auth.
+
+O `release.env` já aponta para o commit novo, que ainda não está no cluster. Se algum
+desses passos falhar antes do `apply`, devolva o registro, para a release que nunca subiu
+não virar o alvo de um rollback futuro:
+
+```bash
+cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+Para tentar de novo depois de corrigir o passo que falhou, aponte o registro outra vez para
+o commit novo antes de recomeçar. Sem isso, o `source` do bloco seguinte carrega o SHA
+antigo e o `apply` publica a release anterior:
+
+```bash
+cd /opt/braid/src
+export SHA=$(git rev-parse HEAD)
+printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
+```
+
+Só se todos terminarem com sucesso:
 
 ```bash
 source /opt/braid/release.env
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
+sed "s/REPLACE_SHA/$SHA/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
 ```
+
+O template vem do checkout (`/opt/braid/src`), como no `deploy-release.sh`, e não da cópia
+instalada em `/opt/braid/k8s/apps.template.yaml`: essa cópia não se atualiza sozinha e pode
+ser de antes do `securityContext` dos containers e da retirada do Secret `onepassword-loader`
+do web.
 
 Repita o teste de login/criação/recarregamento do passo 19. Não execute
 `kubectl apply -f /opt/braid/k8s/` indiscriminadamente: a pasta também contém
@@ -1379,14 +1411,91 @@ Se uma nova imagem falhar **e o banco continuar compatível com a imagem antiga*
 
 ```bash
 source /opt/braid/previous-release.env
-sudo k3s ctr images list | grep -F "$SHA"
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
-kubectl apply -f /opt/braid/k8s/apps.yaml
+K3S_IMAGES=$(sudo k3s ctr -n k8s.io images list -q)
+for svc in api auth mcp web; do
+  grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
+done
+for svc in api auth mcp web; do
+  kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA" \
+    || { echo "Falhou ao trocar a imagem de $svc; a release não foi registrada"; exit 1; }
+done
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
+# Como no deploy, o MCP não trava a volta: web, auth e API não dependem dele.
+kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP não assentou na imagem anterior"
+```
+
+O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
+template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
+estar numa versão anterior ao `securityContext` dos containers e à retirada do Secret
+`onepassword-loader` do web (o checkout muda de commit a cada `braid-deploy`, mesmo quando o
+deploy para antes do `apply`). Assim o que vale é a política que já está em uso.
+
+Confira antes de registrar a release, e pare se algum resultado for diferente:
+
+```bash
+# Vazio: o web não tem envFrom.
+kubectl -n braid get deploy web -o jsonpath='{.spec.template.spec.containers[0].envFrom}{"\n"}'
+# `true` nos quatro.
+kubectl -n braid get deploy api auth mcp web \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.containers[0].securityContext.runAsNonRoot}{"\n"}{end}'
+```
+
+Registre a release no mesmo terminal (o `$SHA` é o da release anterior). O registro só
+acontece se os quatro Deployments estiverem na imagem pedida e se API, auth e web tiverem
+pod pronto; um Deployment que ficou em zero réplica passa no `rollout status` sem subir nada.
+
+```bash
+for svc in api auth mcp web; do
+  IMAGE=$(kubectl -n braid get deploy "$svc" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$svc\")].image}")
+  test "$IMAGE" = "braid-$svc:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
+done
+for svc in api auth web; do
+  READY=$(kubectl -n braid get deploy "$svc" -o jsonpath='{.status.readyReplicas}')
+  test "${READY:-0}" -ge 1 || { echo "$svc sem pod pronto; a release não foi registrada"; exit 1; }
+done
 cp /opt/braid/previous-release.env /opt/braid/release.env
 ```
+
+O `/opt/braid/k8s/apps.yaml` fica com o SHA da release que falhou até o próximo deploy, que o
+reescreve.
+
+Se a falha for do próprio manifesto, e não da imagem (por exemplo
+`CreateContainerConfigError` depois de uma mudança no `securityContext`), não use os comandos
+acima: trocar a imagem cria outra revisão com a mesma política que falha. Volte o Deployment
+à revisão que funcionava, escolhida pelo número. Um `rollout undo` sem número vai para a
+revisão imediatamente anterior, que depois de uma troca de imagem é a que falhou.
+
+```bash
+kubectl -n braid rollout history deployment/<app>
+# Veja a imagem e o securityContext da revisão candidata antes de voltar a ela. Com `-o yaml`
+# sai o pod template inteiro; a saída resumida não mostra runAsNonRoot nem as capacidades.
+kubectl -n braid rollout history deployment/<app> --revision=<N> -o yaml
+kubectl -n braid rollout undo deployment/<app> --to-revision=<N>
+kubectl -n braid rollout status deployment/<app> --timeout=300s
+```
+
+O Deployment volta com a imagem e a política de segurança daquela revisão. É uma volta
+consciente a uma política mais antiga; corrija o template e publique de novo.
+
+O registro guarda um SHA só para os quatro serviços. Faça a volta nos quatro Deployments,
+para a revisão da release anterior, mesmo nos que subiram bem. Confira as imagens em uso e
+só então registre essa release. Elas devem ser as da release anterior; um serviço que não
+mudou nela segue com a tag de uma release mais velha, o que é esperado.
+
+```bash
+cat /opt/braid/previous-release.env
+kubectl -n braid get deploy api auth mcp web \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[0].image}{"\n"}{end}'
+```
+
+```bash
+cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+Se a falha veio do deploy automático, o `release.env` não chegou a mudar (o
+`deploy-release.sh` só o grava no fim) e o `cp` não altera nada.
 
 Rollback de imagem não desfaz migrations. Não aplique arquivos `down.sql`
 automaticamente: podem perder dados escritos após o deploy. Conserve imagens
@@ -1439,7 +1548,10 @@ sudo test -f "$DIR/$COPY" &&
     cp '$COPY' api.sqlite && chown 1000:1000 api.sqlite"
 ```
 
-Depois publique a imagem anterior pelos comandos de rollback acima, que também restauram a réplica. Sem essa cópia no
+Depois publique a imagem anterior pelos comandos de rollback acima. Eles só trocam a imagem e não devolvem a réplica:
+com o Deployment em zero, o `rollout status` termina na hora sem subir pod. Antes do bloco que registra a release,
+suba-o com `kubectl -n braid scale deployment/api --replicas=1` e espere
+`kubectl -n braid rollout status deployment/api --timeout=300s`; sem pod pronto, o registro se recusa. Sem essa cópia no
 volume, o `api.sqlite` está no pacote cifrado do backup (o ensaio de restauração do passo 20 mostra como abri-lo).
 Estes comandos de troca de arquivo não foram ensaiados no cluster.
 
@@ -1457,19 +1569,22 @@ lockfile, `turbo.json`, `tsconfig.base.json`, `scripts/onepassword`). Mudou algo
 
 Na dúvida o script constrói: imagem ausente do Docker ou do k3s, commit base fora do clone, Deployment inexistente.
 Mudanças que não passam por um commit não são vistas, em especial os valores do 1Password que o web lê em build time
-(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node. Para forçar a construção, antes do deploy:
+(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node (o digest dela está nos Dockerfiles, então trocá-lo é um commit). Para forçar a construção, antes do deploy:
 
 ```bash
 echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
 ```
 
-Para pegar uma imagem base nova do Node, baixe-a antes: o `docker build` reaproveita a `node:24-bookworm-slim` que já
-está no Docker, e o `--no-cache` do web não a atualiza. Puxe a base e force todas as imagens:
+A imagem base do Node está fixada por digest nos quatro Dockerfiles (`ARG NODE_IMAGE=node:24-bookworm-slim@sha256:...`,
+a mesma nos quatro, conferida por `pnpm ops:test`). Para pegar uma base nova, troque o digest nos quatro arquivos e
+faça o commit: a mudança em `apps/*/Dockerfile` reconstrói as quatro imagens, e o `docker build` baixa a base pelo
+digest se ela não estiver no Docker. Para achar o digest atual, no seu computador:
 
 ```bash
-sudo docker pull node:24-bookworm-slim
-echo all | sudo tee /opt/braid/force-rebuild
+docker buildx imagetools inspect node:24-bookworm-slim   # use o "Digest:" do topo (o índice multi-arquitetura)
 ```
+
+Não é preciso `docker pull` nem `force-rebuild` para isso.
 
 O arquivo vale para a próxima release que terminar e é apagado ao fim dela. `pnpm ops:test` (roda no job `checks` do CI) confere a tabela
 com os `package.json` do monorepo, de modo que um workspace novo do qual um app passa a depender e que não entre na linha

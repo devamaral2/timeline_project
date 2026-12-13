@@ -197,9 +197,11 @@ exit 0
     assert.deepEqual(built(deploy({ target: docsChange, running: sha("f") })), SERVICES);
   });
 
-  test("o web continua sendo construido sem cache e com o segredo do 1Password", () => {
+  test("o web refaz o estagio builder a cada build (nonce) e usa o segredo do 1Password", () => {
     const build = deploy({ target: webChange }).calls.find((c) => c.startsWith("docker build") && c.includes("braid-web:"));
-    assert.match(build, /--no-cache/);
+    // Sem --no-cache (nem --no-cache-filter): o cache de base, pruner e deps vale; o BUILD_NONCE refaz so o builder.
+    assert.doesNotMatch(build, /--no-cache/);
+    assert.match(build, /--build-arg BUILD_NONCE=\d+/);
     assert.match(build, /--secret id=onepassword-token/);
   });
 });
