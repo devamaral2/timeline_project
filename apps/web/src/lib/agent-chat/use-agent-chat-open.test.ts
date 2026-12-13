@@ -34,8 +34,8 @@ function turn(overrides: Partial<RequestTurnDto> & { id: string }): RequestTurnD
 }
 
 const TURNS: RequestTurnDto[] = [
-  turn({ id: "t1", text: "Monte meus treinos da semana", message: "Criei os três treinos." }),
-  turn({ id: "t2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
+  turn({ id: "t1", runId: "run-1", text: "Monte meus treinos da semana", message: "Criei os três treinos." }),
+  turn({ id: "t2", runId: "run-2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
 ];
 
 function seed(conversations: RequestDto[], options: Parameters<typeof requestsArea>[0] = {}) {
@@ -173,6 +173,56 @@ test("abrir a conversa que ja esta na tela nao a recarrega nem a duplica", async
   await act(async () => { await result.current.openConversation(CHAT); });
 
   expect(result.current.messages).toBe(before);
+});
+
+// O pedido de abrir pode trazer a execucao (a thread a conhece, o chat a leva ao turno) e o foco no campo.
+test("sem execucao nem foco pedidos, o chat abre no fim, como sempre: nada a rolar nem a destacar", async () => {
+  const { result } = setup();
+
+  await act(async () => { await result.current.openConversation(CHAT); });
+
+  expect(result.current.openTarget).toBeNull();
+});
+
+test("com a execucao pedida, o alvo e o turno dela (o clientMessageId), e consumi-lo o limpa", async () => {
+  const { result } = setup();
+
+  await act(async () => { await result.current.openConversation(CHAT, { runId: "run-1" }); });
+
+  expect(result.current.openTarget).toMatchObject({ turnId: "t1", focus: false });
+  act(() => result.current.consumeOpenTarget());
+  expect(result.current.openTarget).toBeNull();
+});
+
+test("com o foco pedido (Responder), o alvo leva o foco no campo", async () => {
+  const { result } = setup();
+
+  await act(async () => { await result.current.openConversation(CHAT, { runId: "run-2", focus: true }); });
+
+  expect(result.current.openTarget).toMatchObject({ turnId: "t2", focus: true });
+});
+
+test("execucao que nao esta entre os turnos carregados: abre no fim, sem erro, e o foco pedido segue valendo", async () => {
+  const { result } = setup();
+
+  await act(async () => { await result.current.openConversation(CHAT, { runId: "run-fora", focus: true }); });
+
+  expect(result.current.openTarget).toMatchObject({ turnId: null, focus: true });
+  expect(result.current.messages.map((message) => message.role)).not.toContain("error");
+  expect(result.current.conversation).toEqual({ id: CHAT, title: "Treinos da semana" });
+});
+
+test("a conversa que ja esta na tela nao e recarregada, mas o pedido de turno e de foco vale", async () => {
+  const { result } = setup();
+  await act(async () => { await result.current.openConversation(CHAT); });
+  const before = result.current.messages;
+  const reads = api.calls.length;
+
+  await act(async () => { await result.current.openConversation(CHAT, { runId: "run-1", focus: true }); });
+
+  expect(result.current.messages).toBe(before);
+  expect(api.calls).toHaveLength(reads);
+  expect(result.current.openTarget).toMatchObject({ turnId: "t1", focus: true });
 });
 
 test("abrir outra conversa troca a tela: o turno que rodava na anterior segue por tras", async () => {

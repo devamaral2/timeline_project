@@ -45,6 +45,7 @@ function situationOf(status: TurnView["status"], thread: ThreadSituation | null)
 function turnDto(view: TurnView): RequestTurnDto {
   return {
     id: view.id,
+    runId: view.run.id,
     route: view.route,
     status: view.status,
     text: view.text ?? "",

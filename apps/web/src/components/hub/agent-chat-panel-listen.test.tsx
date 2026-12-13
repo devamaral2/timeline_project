@@ -26,6 +26,8 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     readOnly: false,
     taskId: null,
     openConversation: async () => {},
+    openTarget: null,
+    consumeOpenTarget: () => {},
     review: null,
     toggleReview: async () => {},
     conversationModel: undefined,

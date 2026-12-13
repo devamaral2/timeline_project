@@ -25,11 +25,19 @@ export function anchorRunIdOf(hash: string): string | null {
   }
 }
 
-/** O caminho da conversa de leitura da thread, rolada ate a execucao pedida quando ha uma. */
-export function threadConversationHref(userId: string, threadId: string, runId?: string): string {
-  const base = `/${userId}/execucoes/threads/${encodeURIComponent(threadId)}/conversa`;
+const REPLY_PARAM = "responder";
+
+/**
+ * O caminho da conversa da thread, rolada ate a execucao pedida quando ha uma. `reply` e o "Responder": na thread de chat,
+ * o chat abre no turno da execucao com o foco no campo de mensagem (`?responder=1`); nas outras, a leitura nao tem campo.
+ */
+export function threadConversationHref(userId: string, threadId: string, runId?: string, options: { reply?: boolean } = {}): string {
+  const base = `/${userId}/execucoes/threads/${encodeURIComponent(threadId)}/conversa${options.reply ? `?${REPLY_PARAM}=1` : ""}`;
   return runId ? `${base}#${runAnchorId(runId)}` : base;
 }
+
+/** Se o endereco (`location.search`) pede o "Responder": o foco no campo de mensagem do chat. */
+export const replyOf = (search: string): boolean => new URLSearchParams(search).get(REPLY_PARAM) === "1";
 
 /** So a thread de chat tem o chat por conversa; as outras abrem a leitura. */
 export const opensReading = (kind: ThreadKind): boolean => kind !== "chat";

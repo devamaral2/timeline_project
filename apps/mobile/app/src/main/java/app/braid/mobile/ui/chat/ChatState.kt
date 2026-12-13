@@ -101,6 +101,17 @@ data class OpenedConversation(
     val local: Boolean = false,
 )
 
+/**
+ * O que a tela faz uma vez depois de abrir a conversa (spec 364, ticket 367): rolar até o turno [turnId] e destacá-lo (nulo
+ * quando a execução pedida não está entre os turnos lidos: a conversa fica no fim) e, com [focus], focar o campo de mensagem.
+ * [nonce] distingue um pedido do outro sobre a mesma conversa.
+ */
+data class ChatOpenTarget(
+    val turnId: String?,
+    val focus: Boolean,
+    val nonce: Int,
+)
+
 /** O estado do robô do botão do agente: segue o chat mesmo com ele fechado. */
 enum class BotState { Idle, Listening, Thinking, Done, Error }
 
@@ -176,6 +187,8 @@ data class ChatUiState(
     val agendaAssistantOnly: Boolean = false,
     /** A rota que a conversa da tela fixou no primeiro turno; nula sem conversa. */
     val conversationRoute: ConversationRoute? = null,
+    /** O pedido de abrir a conversa num turno e/ou com o foco no campo; a tela o cumpre uma vez e o consome. */
+    val openTarget: ChatOpenTarget? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
