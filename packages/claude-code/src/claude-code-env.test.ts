@@ -34,6 +34,42 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
     });
   });
 
+  test("e uma lista de permissao: a variavel que ninguem nomeou nao passa, tenha o nome que tiver", () => {
+    const env = claudeChildEnv({
+      PATH: "/usr/bin",
+      // Nomes que uma lista de bloqueio so pegaria se alguem lembrasse deles.
+      STRIPE_LIVE: "sk_live",
+      GH_ENTERPRISE: "gh",
+      CLOUDFLARE_ACCOUNT: "cf",
+      PGPASSFILE: "/home/dono/.pgpass",
+      WORKER_AGENTS_LEASE_MS: "60000",
+      ADMIN_PASSWORD: "senha",
+      NOVO_PROVEDOR_CHAVE: "x",
+      OPENROUTER_API_KEY: "sk-or",
+      // O cofre de senhas e a sessao grafica do dono nao sao do `claude`.
+      DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+      DISPLAY: ":0",
+      WAYLAND_DISPLAY: "wayland-1",
+    });
+    expect(env).toEqual({ PATH: "/usr/bin" });
+  });
+
+  test("passam a localidade, as pastas da sessao, o proxy e os certificados da maquina", () => {
+    const env = claudeChildEnv({
+      LC_ALL: "pt_BR.UTF-8",
+      XDG_CONFIG_HOME: "/home/dono/.config",
+      XDG_RUNTIME_DIR: "/run/user/1000",
+      HTTPS_PROXY: "http://proxy:3128",
+      https_proxy: "http://proxy:3128",
+      NO_PROXY: "localhost",
+      NODE_EXTRA_CA_CERTS: "/etc/ssl/ca.pem",
+      TMPDIR: "/tmp",
+    });
+    expect(Object.keys(env).sort()).toEqual(
+      ["HTTPS_PROXY", "LC_ALL", "NODE_EXTRA_CA_CERTS", "NO_PROXY", "TMPDIR", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "https_proxy"].sort(),
+    );
+  });
+
   test("liga sozinho so em desenvolvimento; a variavel manda em qualquer ambiente", () => {
     const env = (values: Record<string, string>) =>
       claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", MCP_OWNER_USER_ID: "dono", ...values });

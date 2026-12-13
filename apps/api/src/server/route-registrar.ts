@@ -15,7 +15,15 @@ export interface RegisterApiRoutesOptions {
   authInternalServiceKey: string | undefined;
   idempotencyStore: IdempotencyStore;
   logger?: LogSink;
+  /** Quantos streams (SSE) a mesma pessoa mantem abertos ao mesmo tempo; o excesso responde 429. Padrao: `MAX_STREAMS_PER_USER`. */
+  maxStreamsPerUser?: number;
 }
+
+/**
+ * Quantos streams abertos uma pessoa pode ter: cada um segura um socket e uma leitura periodica do `agents.db` enquanto durar,
+ * entao sem teto uma sessao so (ou um script) esgota os descritores do processo. Folga para varias abas e telas de execucao.
+ */
+export const MAX_STREAMS_PER_USER = 10;
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
@@ -244,6 +252,8 @@ async function runIdempotent(
 
 /** Um stream aberto: o que o fecha do lado do servidor e a promessa de ele ter acabado. */
 interface OpenStream {
+  /** De quem e o stream: a conta do teto por pessoa. */
+  userId: string;
   controller: AbortController;
   finished: Promise<void>;
 }
@@ -268,9 +278,14 @@ async function handleStream(
   logger: LogSink,
 ): Promise<FastifyReply | void> {
   const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false });
+  const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
+  let openByUser = 0;
+  for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
+  // A conta e a reserva acontecem sem `await` entre elas: duas aberturas ao mesmo tempo nao passam as duas pelo ultimo lugar.
+  if (openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
   const controller = new AbortController();
   let finish!: () => void;
-  const open: OpenStream = { controller, finished: new Promise<void>((resolve) => (finish = resolve)) };
+  const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)) };
   streams.add(open);
   let hijacked = false;
   try {

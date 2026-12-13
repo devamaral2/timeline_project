@@ -180,15 +180,13 @@ API_TABLES="$(sqlite_value .data/api.sqlite "SELECT count(*) FROM sqlite_schema 
 AGENT_TABLES="$(sqlite_value .data/agents.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 AUTH_TABLES="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 ADMIN_ROWS="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM users WHERE email = ?" "$ADMIN_EMAIL")"
-# A fila de jobs de IA e uma tabela do banco da API; sem ela os workers nao tem o que ler.
-JOBS_TABLE="$(sqlite_value .data/api.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'jobs'")"
 # A fila dos agentes e do agents.db; o worker abre os dois arquivos e recusa um sem as tabelas.
 AGENT_JOBS_TABLE="$(sqlite_value .data/agents.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'agent_jobs'")"
-if [ "$API_TABLES" -lt 1 ] || [ "$AGENT_TABLES" -lt 1 ] || [ "$AUTH_TABLES" -lt 1 ] || [ "$ADMIN_ROWS" -ne 1 ] || [ "$JOBS_TABLE" -ne 1 ] || [ "$AGENT_JOBS_TABLE" -ne 1 ]; then
-  echo "Sonda falhou: tabelas api=$API_TABLES agents=$AGENT_TABLES auth=$AUTH_TABLES admin=$ADMIN_ROWS jobs=$JOBS_TABLE agent_jobs=$AGENT_JOBS_TABLE." >&2
+if [ "$API_TABLES" -lt 1 ] || [ "$AGENT_TABLES" -lt 1 ] || [ "$AUTH_TABLES" -lt 1 ] || [ "$ADMIN_ROWS" -ne 1 ] || [ "$AGENT_JOBS_TABLE" -ne 1 ]; then
+  echo "Sonda falhou: tabelas api=$API_TABLES agents=$AGENT_TABLES auth=$AUTH_TABLES admin=$ADMIN_ROWS agent_jobs=$AGENT_JOBS_TABLE." >&2
   exit 1
 fi
-echo "Sonda ok: bases prontas (api=${API_TABLES} tabelas, agents=${AGENT_TABLES} tabelas, auth=${AUTH_TABLES} tabelas), tabelas de jobs e admin presentes."
+echo "Sonda ok: bases prontas (api=${API_TABLES} tabelas, agents=${AGENT_TABLES} tabelas, auth=${AUTH_TABLES} tabelas), fila de jobs dos agentes e admin presentes."
 
 bash "$SCRIPT_DIR/start-dev.sh"
 

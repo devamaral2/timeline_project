@@ -216,7 +216,7 @@ export interface OperationDoc {
     contentType?: "text/event-stream";
   };
   /** Alem de 401 e 403, que toda rota pode responder. */
-  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502 | 503, string>>;
+  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 429 | 502 | 503, string>>;
   /** Aceita o header `Idempotency-Key`. */
   idempotent?: boolean;
   /** Leitura condicional: aceita `If-None-Match` e responde 304. */
@@ -842,6 +842,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
       "Responde `text/event-stream`: cada frame tem `id` (o `seq`) e `data` (uma `AgentRunUpdate` em JSON). Reconectar com `Last-Event-ID` (o `EventSource` o manda sozinho) ou `?after=` entrega de uma vez o que se perdeu: o log fica no `agents.db`, sem broker. O stream fecha depois da atualização `run.finished`; pedir o de uma execução que já acabou, sem nada depois do cursor, responde 204, que o `EventSource` entende como \"não reconecte\". Comentários `: keep-alive` chegam a cada 15 s sem atualização.",
     query: { after: { description: "O cursor da primeira conexão; nas reconexões vale o `Last-Event-ID`.", type: "integer", minimum: 0 } },
     success: { status: 200, description: "O stream; o `data` de cada frame é uma `AgentRunUpdate`.", schema: "AgentRunUpdate", contentType: "text/event-stream" },
-    errors: { 400: invalid, 404: "Execução não encontrada.", 503: agentRuntimeOff },
+    errors: { 400: invalid, 404: "Execução não encontrada.", 429: "A pessoa já tem 10 streams abertos; feche um (outra aba ou tela) e tente de novo.", 503: agentRuntimeOff },
   },
 };

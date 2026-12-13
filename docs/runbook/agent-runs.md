@@ -123,6 +123,7 @@ artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards
   cursor answers **204**, which `EventSource` reads as "do not reconnect".
 - `: keep-alive` comments are sent every 15 s without updates, and `retry: 2000` is announced on open.
 - Rows the client must not see (the system prompt) advance the cursor but are not sent.
+- Each person can hold at most **10** open streams (`MAX_STREAMS_PER_USER` in `apps/api/src/server/route-registrar.ts`): each one keeps a socket and a read of `agents.db` every 250 ms. The 11th answers **429** `{ "error": "Too many open streams", "limit": 10 }`; a stream that closes frees its place at once, and other people are not affected. `EventSource` does not reconnect after a 429, so the screen falls back to the run detail like any stream the browser gave up on.
 - Closing the API ends open streams at once (a `preClose` hook aborts them); a client that leaves aborts its stream.
 
 ## Cancelling
