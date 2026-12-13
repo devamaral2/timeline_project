@@ -11,7 +11,7 @@ import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, projec
 import { applyUpdates, emptyTimeline } from "../../../apps/web/src/lib/agent-runs/timeline";
 import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, threadKindLabel } from "../../../apps/web/src/lib/threads/thread-conversation";
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
-import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
+import { KNOWN_RUN_KINDS, runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
@@ -330,5 +330,7 @@ export function agentRunFixtures(): Record<string, unknown> {
     /** O deploy que terminou: a releitura que para o relógio da tela. */
     "agent-run-deploy-done": detail({ id: "run-deploy", kind: "deploy", status: "succeeded", meta: { title: "Deploy 09a2a33" } }, PERSONAL_PROJECT),
     "agent-runs-model": runs.map(derived),
+    /** O desenho do tipo (`runKindMeta().icon`, o `RunKindMark` do web) de cada tipo que o web nomeia e de um que não conhece. */
+    "agent-run-kind-icons": [...KNOWN_RUN_KINDS, "novo-tipo"].map((kind) => ({ kind, icon: runKindMeta(kind).icon })),
   };
 }

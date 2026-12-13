@@ -46,6 +46,15 @@ class AgentRunModelTest {
     }
 
     @Test
+    fun `the icon of every kind is the web's, and a kind the app does not know draws the agent`() {
+        val icons = Fixtures.json("agent-run-kind-icons").jsonArray.map { it.jsonObject }
+        assertTrue(icons.size > 10)
+        icons.forEach { web ->
+            assertEquals(web.text("kind"), web.text("icon"), runKindIcon(web.text("kind").orEmpty()))
+        }
+    }
+
+    @Test
     fun `a run that is queued or running is active, and the others are finished`() {
         assertEquals(
             mapOf(

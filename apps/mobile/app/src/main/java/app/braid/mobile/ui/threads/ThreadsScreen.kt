@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,6 +69,7 @@ import app.braid.mobile.domain.thread.runCountLabel
 import app.braid.mobile.domain.thread.situationChoiceOf
 import app.braid.mobile.domain.thread.situationChoices
 import app.braid.mobile.domain.thread.threadTitle
+import app.braid.mobile.ui.agentruns.RunKindMark
 import app.braid.mobile.ui.agentruns.taskStatus
 import app.braid.mobile.ui.shell.ExecutionDrawerLayout
 import app.braid.mobile.ui.shell.PublishThreadsMenu
@@ -306,7 +308,12 @@ private fun InProgressRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SvgIcon(kindIcon(thread), size = 15.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
+            val lastRunKind = thread.lastRunKind
+            if (lastRunKind != null) {
+                RunKindMark(lastRunKind, size = 15.dp, color = scheme.onSurfaceVariant)
+            } else {
+                Spacer(Modifier.size(15.dp))
+            }
             Text(
                 text = threadTitle(thread),
                 modifier = Modifier.weight(1f),
@@ -346,14 +353,6 @@ private fun InProgressRow(
         }
     }
 }
-
-/** O ícone do tipo da thread na faixa: a conversa, a rotina (relógio) ou o agente (o robô). */
-private fun kindIcon(thread: Thread) =
-    when (thread.kind) {
-        "chat" -> BraidIcons.messageSquare
-        "routine" -> BraidIcons.clock
-        else -> BraidIcons.bot
-    }
 
 @Composable
 private fun Groups(
