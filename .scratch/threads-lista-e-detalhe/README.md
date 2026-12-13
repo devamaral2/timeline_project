@@ -63,7 +63,7 @@ O retorno do dono, item por item, e onde cada um está no template:
   status da thread é o da última execução (ADR 0045 §1), então a thread também fica `awaiting_user`. Não é fase: a fase
   segue sendo o detalhe fino dentro de um status (`awaiting_transcription`), e o que organiza "merece ou não a nossa
   atenção" é a **situação** (Aguardando revisão, Reservados…), que é da pessoa. Consequência: o `z.enum` do Android e do
-  desktop publicados não conhece o valor; o ticket 01 trata a compatibilidade.
+  desktop publicados não conhece o valor; o ticket #365 trata a compatibilidade.
 - **D2. A conversa das threads que não são chat** é uma tela de leitura,
   `/{userId}/execucoes/threads/{id}/conversa`, com a Conversa de cada execução em sequência e sem campo de resposta.
 - **D3. Busca e filtro de projeto** vão para a gaveta de filtros que Tarefas, Agenda e Artefatos já usam (fichas de
@@ -84,17 +84,13 @@ O retorno do dono, item por item, e onde cada um está no template:
 
 ## Tickets
 
-Em `issues/`, na ordem:
+Publicados no GitHub como sub-issues da spec #364, em fatias verticais (web, API e Android em cada um):
 
-1. [01 Aguardando resposta no contrato e no glossário](issues/01-aguardando-resposta-no-contrato.md)
-2. [02 O agente marca e a mensagem nova limpa](issues/02-agente-marca-aguardando-resposta.md)
-3. [03 Abrir o chat no turno de uma execução](issues/03-chat-no-turno-da-execucao.md)
-4. [04 Lista de threads](issues/04-lista-de-threads.md)
-5. [05 Detalhe da thread](issues/05-detalhe-da-thread.md)
-6. [06 Conversa das threads que não são chat](issues/06-conversa-das-threads-sem-chat.md)
-7. [07 Situação no detalhe da execução](issues/07-situacao-no-detalhe-da-execucao.md)
-8. [08 Android: lista, detalhe e conversa](issues/08-android-paridade.md)
-
-Dependências: 01 → 02; 01 → 04, 05, 07 (o status novo); 03 → 04, 05 (o link da conversa); 06 → 04, 05 (o link das
-threads sem chat); 08 acompanha cada ticket de web (mesmo PR ou PR vinculado). O 01 e a parte de contrato do 08 saem
-juntos: o Android publicado precisa conhecer `awaiting_user` antes de a API mandar o valor.
+1. #365 Status Aguardando resposta de ponta a ponta
+2. #366 O agente pergunta (`ask_user`) e a resposta da pessoa destrava (bloqueado por #365)
+3. #367 Abrir o chat no turno de uma execução
+4. #368 Conversa de leitura das threads que não são chat
+5. #369 Detalhe da thread (bloqueado por #365, #367, #368)
+6. #370 Lista de threads (bloqueado por #365, #367, #368)
+7. #371 Busca e filtro na gaveta de filtros (bloqueado por #370)
+8. #372 Situação no detalhe da execução
