@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { RequestDto } from "@repo/contracts";
+import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { createFakeApi } from "@/test/fake-api";
 import { projectsArea } from "@/test/fake-api/projects";
 import { requestFixture, requestsArea } from "@/test/fake-api/requests";
@@ -17,7 +18,7 @@ vi.mock("@/lib/session/use-session", () => ({ signOut: vi.fn(), useCurrentUser: 
 vi.mock("@/components/hub/agent-chat-panel", () => ({
   AgentChatPanel: () => <textarea aria-label="Mensagem para a IA" />,
   agentEntityHref: () => "#",
-  useAgendaChat: () => ({ chat: { ready: true, startNewConversation: () => {} }, signedOut: true }),
+  useAgendaChat: () => ({ chat: { ready: true, startNewConversation: () => {}, openConversation: async () => {} }, signedOut: true }),
 }));
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
@@ -89,7 +90,7 @@ function chooseThreeRows() {
 }
 
 const drawer = () => screen.queryByRole("region", { name: "Em andamento" });
-const rowTitles = () => within(drawer() as HTMLElement).queryAllByRole("link").map((link) => link.textContent);
+const rowTitles = () => within(drawer() as HTMLElement).queryAllByRole("listitem").map((row) => row.textContent);
 
 async function drawerReady() {
   return await screen.findByRole("region", { name: "Em andamento" });
@@ -114,9 +115,8 @@ test("lê só a lista de pedidos, com o teto da API, e nunca a lista de tarefas 
   mount();
   const region = await drawerReady();
 
-  const link = within(region).getByRole("link", { name: /Conversa nova/ });
-  expect(link).toHaveAttribute("href", "/user-1/conversas/C000000000000000000000001");
-  expect(link).toHaveTextContent("Trabalhando");
+  const row = within(region).getByRole("button", { name: /Conversa nova/ });
+  expect(row).toHaveTextContent("Trabalhando");
   expect(api.calls.find((call) => call.pathname === "/api/requests")?.query.limit).toBe("50");
   expect(api.calls.some((call) => call.pathname === "/api/tasks/tracked")).toBe(false);
 });
@@ -127,7 +127,7 @@ test("o pedido avulso e a execução agendada não entram: só a conversa", asyn
   mount();
   const region = await drawerReady();
   expect(rowTitles()).toHaveLength(1);
-  expect(within(region).getByRole("link", { name: /Conversa/ })).toBeInTheDocument();
+  expect(within(region).getByRole("button", { name: /Conversa/ })).toBeInTheDocument();
   expect(within(region).getByRole("button", { name: /1 tarefa de agente em andamento/ })).toBeInTheDocument();
 });
 
@@ -136,7 +136,12 @@ test("a conversa local em andamento entra na gaveta e abre a conversa", async ()
   serve([chat("C000000000000000000000005", "No Claude Code", { route: "local", localSessionId: "sessao-1" })]);
   mount();
   const region = await drawerReady();
-  expect(within(region).getByRole("link", { name: /No Claude Code/ })).toHaveAttribute("href", "/user-1/conversas/C000000000000000000000005");
+  const opened: string[] = [];
+  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail?.conversation?.id ?? "");
+  window.addEventListener(hubOpenEvent, onOpen);
+  fireEvent.click(within(region).getByRole("button", { name: /No Claude Code/ }));
+  window.removeEventListener(hubOpenEvent, onOpen);
+  expect(opened).toEqual(["C000000000000000000000005"]);
 });
 
 test("a conversa que termina sai da gaveta na releitura seguinte, e sem nenhuma a gaveta some", async () => {
@@ -197,8 +202,7 @@ test("a linha traz a marca do projeto com o nome dele, o título e o nome e o í
   mount();
   const region = await drawerReady();
 
-  const link = within(region).getByRole("link", { name: /Terceira execução/ });
-  expect(link).toHaveAttribute("href", "/user-1/conversas/r3");
+  const link = within(region).getByRole("button", { name: /Terceira execução/ });
   expect(within(link).getByRole("img", { name: "timeline_project" })).toBeInTheDocument();
   expect(within(link).getByRole("img", { name: "Agente, na fila" })).toBeInTheDocument();
   expect(link).toHaveTextContent("Na fila");
@@ -213,7 +217,7 @@ test("tocar no cabeçalho mostra as cinco e tocar de novo volta a três; as linh
   const hiddenRow = () => screen.getByText("Segunda execução", { selector: "span" }).closest("li") as HTMLElement;
   expect(hiddenRow()).toHaveAttribute("aria-hidden", "true");
   expect(hiddenRow()).toHaveAttribute("inert");
-  expect(screen.queryByRole("link", { name: /Segunda execução/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Segunda execução/ })).toBeNull();
 
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
   expect(rowTitles()).toHaveLength(5);
@@ -238,7 +242,7 @@ test("a seta dupla recolhe a uma linha com a execução mais recente e tocar nel
   fireEvent.click(within(region).getByRole("button", { name: "Mostrar só a tarefa mais recente" }));
   expect(region).toHaveAttribute("data-mode", "one");
   // Só a execução mais recente fica à vista, com a contagem das demais; o cabeçalho sai do foco.
-  expect(within(region).queryAllByRole("link")).toHaveLength(0);
+  expect(within(region).queryAllByRole("listitem")).toHaveLength(0);
   const collapsed = within(region).getByRole("button", { name: /5 tarefas de agente em andamento.*Quinta execução.*Mostrar três/ });
   expect(region).toHaveTextContent("+4");
   expect(within(region).queryByRole("button", { name: /Mostrar todas/ })).toBeNull();
@@ -344,7 +348,7 @@ test("sem escolha a gaveta abre em uma linha, com a execução mais recente e a 
   const region = await drawerReady();
 
   expect(region).toHaveAttribute("data-mode", "one");
-  expect(within(region).queryAllByRole("link")).toHaveLength(0);
+  expect(within(region).queryAllByRole("listitem")).toHaveLength(0);
   expect(within(region).getByRole("button", { name: /5 tarefas de agente em andamento.*Quinta execução.*Mostrar três/ })).toBeInTheDocument();
   expect(region).toHaveTextContent("+4");
   expect(window.localStorage.getItem("braid-execution-drawer")).toBeNull();

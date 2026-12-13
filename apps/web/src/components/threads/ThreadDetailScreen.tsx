@@ -7,6 +7,7 @@ import parts from "@/components/agent-runs/run-parts.module.css";
 import { RunKindMark } from "@/components/agent-runs/RunKindMark";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import { BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection } from "@/components/detail/detail-parts";
+import { requestHubOpen } from "@/components/hub/hub-open";
 import { ProjectMark } from "@/components/projects/project-line";
 import { durationLabel, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { runKindMeta } from "@/lib/agent-runs/run-kinds";
@@ -116,7 +117,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
           </DetailFacts>
           {thread.kind === "chat" || thread.kind === "routine" ? (
             <div className={styles.opens}>
-              {thread.kind === "chat" ? <Link href={`/${userId}/conversas/${thread.id}`}>Abrir a conversa</Link> : null}
+              {thread.kind === "chat" ? <button type="button" className={styles.openChat} onClick={() => requestHubOpen({ conversation: { id: thread.id } })}>Abrir a conversa</button> : null}
               {thread.kind === "routine" ? <Link href={`/${userId}/execucoes/agendadas/${thread.id}`}>Abrir a tarefa agendada</Link> : null}
             </div>
           ) : null}

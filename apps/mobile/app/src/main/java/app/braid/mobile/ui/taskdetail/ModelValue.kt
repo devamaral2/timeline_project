@@ -1,11 +1,20 @@
 package app.braid.mobile.ui.taskdetail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -17,6 +26,7 @@ import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.ui.chat.ProviderMark
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -54,4 +64,21 @@ internal fun ModelValue(
         fontWeight = FontWeight.Medium,
         textAlign = TextAlign.End,
     )
+}
+
+/** A marca do provedor e o nome dele. */
+@Composable
+internal fun ProviderValue(provider: ModelProvider) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 20.dp, height = 17.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            ProviderMark(provider, MaterialTheme.colorScheme.onBackground, fitIn = DpSize(17.dp, 15.dp))
+        }
+        Text(
+            provider.label,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }

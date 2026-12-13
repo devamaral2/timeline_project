@@ -51,8 +51,8 @@ const fromConversation = (request: RequestDto): ExecutionRun => ({
 const isOpenConversation = (request: RequestDto) => isConversation(request) && isInProgressRequestStatus(request.status);
 
 /**
- * As conversas que a gaveta mostra, da que começou há menos tempo para a que começou há mais; o desempate é o id. Abrem
- * em `/conversas/<id>`. O pedido avulso, a execução agendada e a conversa terminada ou à espera da pessoa ficam de fora.
+ * As conversas que a gaveta mostra, da que começou há menos tempo para a que começou há mais; o desempate é o id. Tocar numa
+ * linha abre a conversa no chat. O pedido avulso, a execução agendada e a conversa terminada ou à espera da pessoa ficam de fora.
  */
 export function executionRunsOf(requests: readonly RequestDto[]): ExecutionRun[] {
   return requests.filter(isOpenConversation).map(fromConversation).sort((a, b) => startOf(b) - startOf(a) || b.id.localeCompare(a.id));

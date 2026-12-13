@@ -7,7 +7,7 @@ import { webUrl } from "./web-url";
 /**
  * A lista de Tarefas (`/[userId]/tarefas`) e so de pessoa (ticket #354, criterio 1): a conversa do `agents.db`, o trabalho de
  * agente e a tarefa agendada nunca viram linha dela. A conversa mora em Execucoes (`/[userId]/execucoes`): la ela entra no
- * historico, e o detalhe da execucao leva a pagina da conversa (`/conversas/<id>`). A conversa se planta pelas portas do worker
+ * historico, e a thread dela abre a conversa no chat. A conversa se planta pelas portas do worker
  * (`seedChatConversation`), porque a API do e2e sobe com a criacao antiga.
  */
 const { test } = signedInTest(__filename);
@@ -27,12 +27,12 @@ test("a conversation that only exists in agents.db is no row of the task list, e
     if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
   }
   await expect(list.getByText(title)).toHaveCount(0);
-  await expect(page.locator(`a[href$="/conversas/${conversationId}"]`)).toHaveCount(0);
+  await expect(page.locator(`a[href*="/conversas/"]`)).toHaveCount(0);
   // O atalho das agendadas e de Execucoes, nao do cabecalho de Tarefas.
   await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);
 });
 
-test("the conversation shows in the Execuções threads list and its thread opens the conversation page", async ({ page, owner }) => {
+test("the conversation shows in the Execuções threads list and its thread opens the conversation in the chat", async ({ page, owner }) => {
   const title = `Conversa no historico ${Date.now()}`;
   const text = `Qual e o plano de ${title}?`;
   const conversationId = await seedChatConversation(owner.id, { title, text, answer: "Foco em leitura.", finished: true });
@@ -47,9 +47,10 @@ test("the conversation shows in the Execuções threads list and its thread open
   await expect(row).toHaveAttribute("href", `/${owner.id}/execucoes/threads/${conversationId}`);
   await row.click();
 
-  await page.getByRole("link", { name: "Abrir a conversa" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/${conversationId}$`));
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await page.getByRole("button", { name: "Abrir a conversa" }).click();
+  const log = page.getByRole("log");
+  await expect(log.getByText(text)).toBeVisible();
+  await expect(log.getByText("Foco em leitura.")).toBeVisible();
   expect(taskReads).toEqual([]);
 });
 

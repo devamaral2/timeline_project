@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentRunFixture, agentRunsArea } from "@/test/fake-api/agent-runs";
 import { projectsArea } from "@/test/fake-api/projects";
@@ -49,7 +50,20 @@ test("a thread mostra o status da ultima execucao e cada execucao com o proprio 
   expect(rows.map((row) => row.getAttribute("href"))).toEqual(["/user-1/execucoes/r2", "/user-1/execucoes/r1"]);
   expect(within(rows[0]).getByText("Falhou")).toBeInTheDocument();
   expect(within(rows[1]).getByText("Concluída")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/user-1/conversas/t1");
+});
+
+test("Abrir a conversa leva ao chat com a conversa da thread carregada, sem rota de resumo", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+  await screen.findByRole("heading", { name: "organize a semana" });
+  const opened: Array<string | undefined> = [];
+  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail?.conversation?.id);
+  window.addEventListener(hubOpenEvent, onOpen);
+
+  expect(screen.queryByRole("link", { name: "Abrir a conversa" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Abrir a conversa" }));
+  window.removeEventListener(hubOpenEvent, onOpen);
+
+  expect(opened).toEqual(["t1"]);
 });
 
 test("Aguardar revisao, Reservar e Finalizar gravam a decisao na thread (PUT), e tocar no ligado a limpa", async () => {

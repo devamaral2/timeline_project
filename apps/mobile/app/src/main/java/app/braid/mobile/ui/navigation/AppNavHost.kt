@@ -80,7 +80,6 @@ import app.braid.mobile.ui.shell.SectionMenuViewModel
 import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
 import app.braid.mobile.ui.shell.isSearchMode
-import app.braid.mobile.ui.taskdetail.ChatTaskPage
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
@@ -334,23 +333,6 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
-                        // A prévia da conversa abre o chat com ela carregada, como o web.
-                        onOpenChat = { conversationId ->
-                            menuOpen = false
-                            chat.openConversation(conversationId)
-                            chat.open()
-                        },
-                    )
-                }
-                composable<ConversationRoute> {
-                    ChatTaskPage(
-                        onBack = { navController.popBackStack() },
-                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        onOpenChat = { conversationId ->
-                            menuOpen = false
-                            chat.openConversation(conversationId)
-                            chat.open()
-                        },
                     )
                 }
                 composable<TaskEditRoute> {
@@ -415,7 +397,12 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        onOpenConversation = { navController.navigate(ConversationRoute(it)) },
+                        // A conversa não tem tela de resumo: "Abrir a conversa" reabre o chat com ela carregada, como o web.
+                        onOpenConversation = { conversationId ->
+                            menuOpen = false
+                            chat.openConversation(conversationId)
+                            chat.open()
+                        },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                     )
                 }
@@ -430,8 +417,7 @@ fun AppNavHost(
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
-                        // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
-                        onOpenCard = { navController.navigate(taskCardRoute(it)) },
+                        onOpenCard = { navController.navigate(TaskDetailRoute(it.id)) },
                         onOpenRuns = { navController.navigate(ThreadsRoute) },
                     )
                 }
@@ -567,7 +553,12 @@ fun AppNavHost(
                 shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
-                onOpenRun = { navController.navigate(executionRunRoute(it)) },
+                // Toda linha da gaveta é uma conversa em andamento: tocar nela abre o chat com ela carregada, como o web.
+                onOpenRun = { run ->
+                    menuOpen = false
+                    chat.openConversation(run.id)
+                    chat.open()
+                },
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)

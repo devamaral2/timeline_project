@@ -54,7 +54,7 @@ agente deixam de existir como entidade (tarefa é só de pessoa).
    linha da conversa) no primeiro turno, em paralelo ao roteamento, com o modelo padrão do ambiente, se a pessoa não deu outro.
 8. **A gaveta de execução e a lista de tarefas leem conversas dos pedidos.** O que a ADR 0023 chamava de gaveta de execução (o
    que os agentes estão fazendo agora) é a lista de turnos abertos de `GET /api/requests` (teto de 50 no servidor), e cada
-   linha abre `/conversas/<id>`. A lista de **Tarefas** no modo Agentes mostra só conversas de `GET /api/requests`; nos modos
+   linha abre o chat com a conversa carregada (antes, `/conversas/<id>`; a rota saiu em 2026-12-13, ADR 0045). A lista de **Tarefas** no modo Agentes mostra só conversas de `GET /api/requests`; nos modos
    Todas e Pessoa, só tarefas de pessoa (`actor=human`).
 9. **Os pedidos antigos e as tarefas de agente do `app.db` não são lidos.** A migration 0020 do `app.db` (S33) apaga as
    linhas de agente (`tasks` de `actor='agent'`, `task_entries`, `jobs`, a tabela do chat local): o dono autorizou, não há
@@ -77,6 +77,6 @@ agente deixam de existir como entidade (tarefa é só de pessoa).
 - **A tela do assistente** (`/{userId}/assistente`) ainda cria execuções `general-agent` soltas e guarda o fio no navegador
   (`braid.assistant-thread.v1`); ela não cria conversas nem tem memória entre os turnos. Mover o assistente para
   `chat-turn` com conversa é uma decisão aberta.
-- Uma conversa que só existe no `agents.db` não aparece em `GET /api/tasks`; a tela de detalhe `/conversas/<id>` lê só
-  `GET /api/requests/:id`.
+- Uma conversa que só existe no `agents.db` não aparece em `GET /api/tasks`; a conversa se abre pela thread, no chat (a tela
+  de detalhe `/conversas/<id>`, que lia só `GET /api/requests/:id`, saiu em 2026-12-13).
 - Sem `agents.db`, as rotas de criação respondem 503.

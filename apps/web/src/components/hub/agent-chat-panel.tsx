@@ -69,11 +69,6 @@ export function entityChipText(entity: AgentChatEntityRef): string {
 
 const ENTITY_ROUTES: Record<AgentChatEntityRef["kind"], string> = { task: "tarefas", note: "notas" };
 
-/** O resumo de uma conversa (`GET /api/requests/:id`): a rota própria dela, que não é a de tarefa. */
-export function agentConversationHref(userId: string, conversationId: string): string {
-  return `/${userId}/conversas/${encodeURIComponent(conversationId)}`;
-}
-
 /** A pagina do registro que a resposta tocou; o que foi apagado nao tem para onde ir. */
 export function agentEntityHref(userId: string, entity: AgentChatEntityRef): string | undefined {
   if (entity.change === "deleted") return undefined;

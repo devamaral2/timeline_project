@@ -14,7 +14,6 @@ import {
   runningStepLabel,
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { chatConversationOf, modelsOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
 import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "../../../apps/web/src/lib/tasks/local-chat";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
@@ -107,22 +106,6 @@ const conversationDone = request({
   ],
 });
 
-/** Uma conversa com varios provedores e modelos: pares repetidos, o mesmo modelo por outro provedor e um turno sem modelo. */
-const conversationMixed = request({
-  ...conversationDone,
-  turns: [
-    { provider: "anthropic", model: "claude-sonnet-5-5" },
-    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" },
-    { provider: "anthropic", model: "claude-sonnet-5-5" },
-    undefined,
-    { provider: "openrouter", model: "claude-sonnet-5-5" },
-    { provider: "openrouter" },
-  ].map((answeredBy, index) => ({
-    id: `x${index}`, route: "steps", status: "completed", text: "mensagem", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [],
-    ...(answeredBy ? { answeredBy } : {}),
-  })),
-});
-
 /** O segundo turno rodando, com o passo em curso que o detalhe mostra na prévia. */
 const conversationRunning = request({ ...conversation, status: "running", progress: "Editando a tarefa de quinta" });
 
@@ -149,16 +132,6 @@ const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três t
 /** O id de uma conversa sem tarefa: nenhuma fixture de tarefa usa este id. */
 const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
-
-/** Conversas sem `turns` (a API de 123 antes do contrato, ou um pedido antigo) valem um turno: o próprio pedido. */
-const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
-const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
-
-const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
-
-/** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
-const CHAT_NOW = "2026-09-14T18:00:00.000Z";
-const CHAT_MOMENTS = ["2026-09-14T10:42:00.000Z", "2026-09-14T03:30:00.000Z", "2026-09-13T22:12:00.000Z", "2026-09-10T12:00:00.000Z", "2025-12-31T12:00:00.000Z"];
 
 const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
@@ -276,12 +249,6 @@ export function agentRequestFixtures(): Record<string, unknown> {
       choice: "to_review",
       situation: "to_review",
       message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
-    },
-    /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `modelsOf`, `momentOfDay`). */
-    "chat-conversation-text": {
-      now: CHAT_NOW,
-      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never), models: modelsOf(input as never) })),
-      moments: CHAT_MOMENTS.map((instant) => ({ instant, label: momentOfDay(instant, new Date(CHAT_NOW)) })),
     },
     "agent-request-text": {
       open: statuses.map((status) => ({ status, open: isOpenRequest(status) })),

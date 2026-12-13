@@ -33,4 +33,5 @@
 .runLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
 .runTop, .runBottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .opens { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.openChat { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }

@@ -4,10 +4,8 @@ import type { TaskDto } from "@repo/contracts";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
-import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { getRequest } from "@/lib/api/requests";
 import { getTask } from "@/lib/api/tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 
@@ -22,8 +20,6 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   const [taskId, setTaskId] = useState<string | null>(null);
   const [task, setTask] = useState<TaskDto | null>(null);
   const [state, setState] = useState<LoadState>("loading");
-  /** O id é só de conversa: a tarefa responde não encontrado e `GET /api/requests/:id` acha o chat (a criação nova, S22b). */
-  const [conversationOnly, setConversationOnly] = useState(false);
   /** O aviso de um puxão que falhou: a tarefa fica na tela. */
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
 
@@ -43,7 +39,6 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
     let cancelled = false;
     setState("loading");
     setRefreshNotice(null);
-    setConversationOnly(false);
     getTask(taskId).then(
       (loaded) => {
         if (cancelled) return;
@@ -52,16 +47,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
       },
       (error: unknown) => {
         if (cancelled) return;
-        if (!isMissing(error)) return setState("error");
-        // A conversa do `agents.db` não é tarefa: o mesmo endereço a abre, pelo pedido.
-        getRequest(taskId).then(
-          (request) => {
-            if (cancelled) return;
-            setConversationOnly(request.kind === "chat");
-            setState(request.kind === "chat" ? "ready" : "missing");
-          },
-          () => { if (!cancelled) setState("missing"); },
-        );
+        setState(isMissing(error) ? "missing" : "error");
       },
     );
     return () => { cancelled = true; };
@@ -98,8 +84,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
     }
   }, [taskId]);
 
-  // A conversa publica o puxão dela (lê o pedido).
-  usePullRefresh(pull, Boolean(taskId) && !conversationOnly);
+  usePullRefresh(pull, Boolean(taskId));
 
   function frame(children: ReactNode) {
     return (
@@ -113,15 +98,14 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
     );
   }
 
-  if (state === "ready" && conversationOnly && userId && taskId) return <ChatTaskDetailView userId={userId} conversationId={taskId} />;
   if (state === "missing") return frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
   if (state === "error" || (state === "ready" && !task)) {
     return frame(<DetailMessage alert>Não foi possível carregar a tarefa. Tente novamente.</DetailMessage>);
   }
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
-  // A tarefa de agente deixou de ser tarefa (S29b, 0020): a conversa abre no detalhe próprio, que lê só o pedido, e o resto
-  // é execução de agente, na área das execuções. Sobra a tarefa de pessoa.
+  // A tarefa de agente deixou de ser tarefa (S29b, 0020): a conversa abre pela thread, no chat, e o resto é execução de
+  // agente, na área das execuções. Sobra a tarefa de pessoa.
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }
 

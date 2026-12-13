@@ -58,7 +58,7 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
    `/{userId}/execucoes`, que passa a ser a lista de threads em grupos (Aguardando revisão, Rotinas, Reservados, Finalizadas,
    Recentes), com a thread aberta em `/execucoes/threads/{id}` (os controles Aguardar revisão, Reservar, Finalizar e Limpar, e as
    execuções, cada uma com o seu status). A barra inferior volta a ter três abas e o botão do assistente. `/execucoes/{runId}`,
-   `/conversas/{id}` e `/execucoes/agendadas*` seguem; o deploy continua sendo uma execução (de uma thread só dele).
+   `/execucoes/agendadas*` seguem; a tela de resumo da conversa (`/conversas/{id}`) saiu (2026-12-13, decisão do dono): "Abrir a conversa" da thread e a gaveta "Em andamento" abrem a conversa no chat; o deploy continua sendo uma execução (de uma thread só dele).
 
 ## Alternativas rejeitadas
 

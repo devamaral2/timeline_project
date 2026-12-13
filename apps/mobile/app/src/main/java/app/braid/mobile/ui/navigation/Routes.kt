@@ -1,8 +1,5 @@
 package app.braid.mobile.ui.navigation
 
-import app.braid.mobile.domain.execution.ExecutionRun
-import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskKind
 import kotlinx.serialization.Serializable
 
 /** Rotas tipadas do Navigation Compose; cada ticket de tela acrescenta as suas aqui. */
@@ -50,15 +47,6 @@ data class ProjectDetailRoute(
 @Serializable
 data class TaskDetailRoute(
     val taskId: String,
-)
-
-/**
- * O resumo de uma conversa do assistente (S31a, spec 346), aberto pelo cartão da conversa na lista de Tarefas e pela thread de chat; o id é o da conversa, que não é de
- * nenhuma tarefa. O ViewModel lê o [conversationId] do argumento.
- */
-@Serializable
-data class ConversationRoute(
-    val conversationId: String,
 )
 
 /**
@@ -116,15 +104,3 @@ data class ScheduledTaskEditRoute(
 /** A tela "Notificações" do chat, aberta pelo `/notificacoes`; voltar reabre o chat. */
 @Serializable
 data object NotificationsRoute
-
-/**
- * Aonde a linha da gaveta de execução leva: toda linha é uma conversa, e abre o resumo dela pelo id ([ConversationRoute], que lê
- * só `GET /api/requests/{id}`).
- */
-fun executionRunRoute(run: ExecutionRun): Any = ConversationRoute(run.id)
-
-/**
- * Aonde a linha da lista de Tarefas leva: a conversa (tipo `chat`) abre o resumo dela pelo id ([ConversationRoute]); as demais
- * linhas, o detalhe da tarefa.
- */
-fun taskCardRoute(card: TaskCard): Any = if (card.kind == TaskKind.Chat) ConversationRoute(card.id) else TaskDetailRoute(card.id)

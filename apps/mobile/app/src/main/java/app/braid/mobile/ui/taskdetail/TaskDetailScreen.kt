@@ -102,24 +102,11 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
-    onOpenChat: (conversationId: String) -> Unit = { _ -> },
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    when (detailPageOf(state)) {
-        // A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê só o pedido.
-        DetailPage.Conversation -> {
-            ChatTaskPage(
-                onBack = onBack,
-                onOpenChat = onOpenChat,
-                onOpenProject = onOpenProject,
-            )
-            return
-        }
-        DetailPage.Person -> Unit
-    }
     val deleted = (state as? TaskDetailUiState.Content)?.deleted == true
     LaunchedEffect(deleted) { if (deleted) onBack() }
     // Voltar do formulário de edição (ou de outra tela) relê a tarefa; o primeiro ON_RESUME é o de abrir a tela.
@@ -223,8 +210,6 @@ fun TaskDetailScreen(
                 when (state) {
                     TaskDetailUiState.Loading -> Message("Carregando tarefa…")
                     TaskDetailUiState.Missing -> Message("Tarefa não encontrada.", alert = true)
-                    // A conversa é desenhada por `ChatTaskPage`, antes desta tela; o ramo só fecha o `when`.
-                    TaskDetailUiState.Conversation -> Message("Carregando conversa…")
                     TaskDetailUiState.Failed -> {
                         Message("Não foi possível carregar a tarefa. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)

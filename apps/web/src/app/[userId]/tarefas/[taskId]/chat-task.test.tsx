@@ -34,13 +34,12 @@ beforeEach(() => {
   net.authedFetch.mockImplementation(api.authedFetch);
 });
 
-test("o id que e so de conversa (a tarefa responde 404) abre o detalhe da conversa", async () => {
+test("o id que e so de conversa (a tarefa responde 404) nao abre detalhe nenhum: a conversa se abre pela thread", async () => {
   open("run-chat");
 
-  expect(await screen.findByRole("heading", { level: 1, name: "Conversa nova" })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Conversa" })).toBeInTheDocument();
-  expect(api.calls.filter((call) => call.pathname.startsWith("/api/requests")).length).toBeGreaterThan(0);
-  expect(screen.getByRole("button", { name: "Para revisar. Mudar situação" })).toBeInTheDocument();
+  expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Conversa" })).toBeNull();
+  expect(api.calls.filter((call) => call.pathname.startsWith("/api/requests"))).toEqual([]);
 });
 
 test("o id que nao e tarefa nem conversa de chat segue dizendo que nao ha tarefa", async () => {

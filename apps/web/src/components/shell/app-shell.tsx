@@ -63,7 +63,7 @@ export function AppShell({
       {children}
       <MobileNavigation userId={userId} onHubOpenChange={setHubOpen} onMenuOpenChange={setMenuOpen} theme={theme} onThemeChange={chooseTheme} />
       {/* Depois da barra no DOM, para ficar por cima do degradê que apaga o conteúdo atrás dela. */}
-      {userId && !readOnly ? <ExecutionDrawer userId={userId} active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
+      {userId && !readOnly ? <ExecutionDrawer active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
     </div>
   );
 }
