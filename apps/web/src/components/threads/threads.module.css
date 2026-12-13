@@ -1,22 +1,57 @@
 /*
  * A tela de Execucoes como lista de threads (ADR 0045). As linhas, o icone de status e a gaveta sao as de
- * `agent-runs/run-parts.module.css`; aqui ficam so o que e da thread: a barra de busca, o grupo destacado, a faixa de
- * controles e a contagem de execucoes.
+ * `agent-runs/run-parts.module.css`; aqui ficam so o que e da thread: a faixa Em andamento, o grupo destacado, a linha com a
+ * situacao a esquerda e o balao da conversa a direita, a faixa de controles e a contagem de execucoes.
  */
-.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.search { flex: 1 1 180px; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
-.search::placeholder { color: var(--faint); }
-.projectFilter { flex: 0 1 180px; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; }
-.clear { height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--brand); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+
+/* A barra de navegacao: Tarefas agendadas e Nova conversa, so com o icone, na ponta direita. */
+.navActions { display: flex; align-items: center; gap: 2px; }
+.navAction { composes: iconButton from "../ui/controls.module.css"; }
+
+/* A faixa Em andamento, a do chat (`hub/other-conversations.module.css`): titulo mono com a contagem e uma linha de 40 px por thread. */
+.strip { overflow: hidden; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
+.stripHeading { display: flex; align-items: center; gap: 8px; height: 30px; margin: 0; padding: 0 14px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 400; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.stripCount { padding: 0 6px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--background); font-size: 10px; letter-spacing: 0; line-height: 16px; color: var(--muted); }
+.stripList { list-style: none; margin: 0; padding: 0; }
+.stripRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 40px; padding-right: 6px; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--ink); }
+.stripLink { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 0 0 0 14px; color: inherit; }
+.stripLink:hover .stripTitle { text-decoration: underline; text-underline-offset: 4px; }
+.stripLink > svg { color: var(--muted); }
+.stripTitle { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stripStatus { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; color: var(--muted); }
+.stripStatus[data-status="running"] { color: var(--brand-accent); }
+.stripStatus[data-status="awaiting_user"] { color: var(--warning); }
+
+/* O atalho da conversa: o balao da linha (que vira Responder em ambar) e a seta da faixa. */
+.conversation { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.conversation:hover { background: var(--soft); color: var(--ink); }
+.conversation:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.conversation svg { width: 18px; height: 18px; }
+.conversation[data-variant="arrow"] svg { width: 16px; height: 16px; }
+.conversation[data-reply="true"] { color: var(--warning); background: color-mix(in oklab, var(--warning) 12%, transparent); }
+.conversation[data-reply="true"]:hover { background: color-mix(in oklab, var(--warning) 20%, transparent); }
 
 /* O grupo que espera a pessoa fica na frente e com a cor da marca no titulo e na borda. */
 .group[data-highlight="true"] { padding: 4px 14px 6px; border: 1px solid color-mix(in oklab, var(--brand-accent) 38%, var(--line)); border-radius: 16px; background: color-mix(in oklab, var(--brand-accent) 7%, var(--card)); }
 .group[data-highlight="true"] > button { color: var(--brand-accent); }
-.threadRow { position: relative; display: block; min-height: 70px; padding: 13px 0; box-sizing: border-box; }
+
+/* A linha: a situacao a esquerda, o meio (titulo, quando/status/projeto, nota) e o balao a direita. */
+.threadRow { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; column-gap: 6px; min-height: 70px; padding: 10px 0; box-sizing: border-box; }
 .threadRow + .threadRow::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
-.threadLink { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 44px; color: inherit; }
+.situation { align-self: start; }
+.situationButton { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.situationButton:hover, .situationButton[aria-expanded="true"] { background: var(--soft); color: var(--ink); }
+.situationButton:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.situationButton svg { width: 20px; height: 20px; }
+.situationButton[data-situation="awaiting_review"] { color: var(--brand-accent); }
+.situationButton[data-situation="finished"] { color: var(--brand); }
+.threadRow > .conversation { align-self: center; }
+.threadLink { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 44px; padding-top: 2px; color: inherit; }
 .threadLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
-.count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+.threadTitle { overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.threadMeta { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 18px; }
+.threadMeta > * { flex: none; }
+.count { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); font-size: 12px; line-height: 18px; }
 .noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
 
 /* A thread aberta: o cabecalho com a decisao e a lista das execucoes. */

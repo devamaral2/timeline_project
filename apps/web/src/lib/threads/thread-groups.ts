@@ -1,4 +1,4 @@
-import type { ProjectDto, ThreadDto, ThreadSituation } from "@repo/contracts";
+import type { ProjectDto, SetThreadSituationInput, ThreadDto, ThreadKind, ThreadSituation } from "@repo/contracts";
 import { isActiveAgentRun, isOpenAgentRun } from "@repo/contracts";
 
 /**
@@ -23,6 +23,37 @@ export const THREAD_CHOICES: readonly { situation: Exclude<ThreadSituation, "rou
   { situation: "reserved", label: "Reservar", done: "Reservada" },
   { situation: "finished", label: "Finalizar", done: "Finalizada" },
 ];
+
+/** O valor da escolha de situacao: as tres que a pessoa decide e "none", a thread sem marcacao. */
+export type SituationChoice = Exclude<ThreadSituation, "routines"> | "none";
+
+export interface SituationChoiceOption {
+  value: SituationChoice;
+  /** O nome na lista de escolha. */
+  label: string;
+  /** O nome da situacao que a thread tem. */
+  current: string;
+}
+
+/** A situacao que a escolha mostra: a rotina em Rotinas (o padrao dela) e a thread sem situacao valem "none". */
+export const situationChoiceOf = (situation: ThreadSituation | null): SituationChoice =>
+  situation === null || situation === "routines" ? "none" : situation;
+
+/** O que se grava na escolha: "none" limpa (`null`; o servidor devolve a rotina a Rotinas). */
+export const situationFromChoice = (choice: SituationChoice): SetThreadSituationInput["situation"] => (choice === "none" ? null : choice);
+
+/** A situacao que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas. */
+export const shownSituation = (kind: ThreadKind, situation: SetThreadSituationInput["situation"]): ThreadSituation | null =>
+  situation ?? (kind === "routine" ? "routines" : null);
+
+/** As escolhas da lista, na ordem dela, a partir de `THREAD_CHOICES`. A que limpa se chama "Sem marcação", e "Padrão (Rotinas)" na rotina. */
+export function threadSituationChoices(kind: ThreadKind): SituationChoiceOption[] {
+  const none = kind === "routine" ? "Padrão (Rotinas)" : "Sem marcação";
+  return [
+    ...THREAD_CHOICES.map(({ situation, label, done }) => ({ value: situation, label, current: done })),
+    { value: "none", label: none, current: none },
+  ];
+}
 
 export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation ?? "recent";
 
@@ -59,12 +90,11 @@ export const isThreadRunning = (thread: Pick<ThreadDto, "status">): boolean => t
 /** O predicado de **thread ativa** da faixa Em andamento (ADR 0046): na fila, rodando ou aguardando resposta. */
 export const isThreadActive = (thread: Pick<ThreadDto, "status">): boolean => thread.status !== null && isActiveAgentRun(thread.status);
 
-/** A frase de cima da lista: o filtro conta o que achou; sem filtro diz o que espera a pessoa. */
-export function threadsSummary(input: { filtering: boolean; shown: number; awaiting: number; reserved: number }): string {
-  if (input.filtering) return `${input.shown} ${input.shown === 1 ? "thread" : "threads"} no filtro`;
-  if (input.awaiting === 0 && input.reserved === 0) return "Nada aguardando revisão";
-  return [input.awaiting ? `${input.awaiting} aguardando revisão` : "", input.reserved ? `${input.reserved} reservada${input.reserved === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
-}
+/** As threads da faixa Em andamento, na ordem da lista: as de qualquer tipo cuja ultima execucao esta na fila, roda ou aguarda resposta. */
+export const activeThreads = <T extends Pick<ThreadDto, "status">>(threads: readonly T[]): T[] => threads.filter(isThreadActive);
+
+/** A thread parou numa pergunta do agente: o balao da linha vira "Responder". */
+export const awaitsReply = (thread: Pick<ThreadDto, "status">): boolean => thread.status === "awaiting_user";
 
 /** O titulo que a lista mostra: o da thread, ou um nome pelo tipo quando ninguem o deu. */
 export function threadTitle(thread: Pick<ThreadDto, "title" | "kind">): string {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectDto, ThreadDto } from "@repo/contracts";
+import type { ProjectDto, SetThreadSituationInput, ThreadDto } from "@repo/contracts";
 import { Bot, CalendarClock, ChevronDown, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -8,20 +8,21 @@ import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
-import page from "@/components/ui/page.module.css";
 import { listProjects } from "@/lib/api/projects";
-import { listThreads } from "@/lib/api/threads";
+import { listThreads, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadsSummary } from "@/lib/threads/thread-groups";
+import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
+import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
 
 /** De quanto em quanto tempo a lista relê enquanto alguma thread anda. */
 const REFRESH_MS = 3000;
 const PAGE_SIZE = 100;
 const LOAD_FAILURE = "Não foi possível carregar as execuções.";
+const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente de novo.";
 
 /** A primeira página relida vale sobre o que já havia; o que veio de páginas mais antigas continua depois dela. */
 function mergeFirstPage(previous: readonly ThreadDto[] | null, first: readonly ThreadDto[]): ThreadDto[] {
@@ -33,8 +34,9 @@ function mergeFirstPage(previous: readonly ThreadDto[] | null, first: readonly T
 /**
  * A tela de Execuções: a lista de threads (ADR 0045). Cada thread é um fio com as execuções dela e mostra o status da última.
  * Os grupos seguem a decisão da pessoa: Aguardando revisão (destacado, no topo), Rotinas, Reservados, Finalizadas e, por
- * último, as Recentes, que ainda não foram decididas. A busca e o filtro por projeto ficam na própria tela. Enquanto alguma
- * thread anda, a lista se relê sozinha.
+ * último, as Recentes, que ainda não foram decididas. No topo, só a barra de navegação e, havendo thread ativa, a faixa Em
+ * andamento. Cada linha troca a situação pelo ícone da esquerda (gravada na hora, desfeita se o servidor recusa) e abre a
+ * conversa pelo balão da direita. Enquanto alguma thread anda, a lista se relê sozinha.
  */
 export function ThreadsScreen({ userId }: { userId: string }) {
   const now = useNow();
@@ -45,6 +47,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [filter, setFilter] = useState<ThreadFilter>(NO_THREAD_FILTER);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ finished: true });
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const found = await listThreads({ limit: PAGE_SIZE });
@@ -89,50 +92,44 @@ export function ThreadsScreen({ userId }: { userId: string }) {
     }
   }
 
+  // A decisao vale na hora na linha (que muda de grupo); se o servidor a recusa, a linha volta ao que era e a tela avisa.
+  async function chooseSituation(thread: ThreadDto, next: SetThreadSituationInput["situation"]) {
+    const before = thread.situation;
+    const setSituation = (situation: ThreadDto["situation"]) => setThreads((current) => current?.map((item) => (item.id === thread.id ? { ...item, situation } : item)) ?? current);
+    setNotice(null);
+    setSituation(shownSituation(thread.kind, next));
+    try {
+      const saved = await setThreadSituation(thread.id, next);
+      setSituation(saved.situation);
+    } catch {
+      setSituation(before);
+      setNotice(SITUATION_FAILURE);
+    }
+  }
+
   const filtering = isFilteringThreads(filter);
   const shown = useMemo(() => (threads ? filterThreads(threads, filter, projects) : null), [threads, filter, projects]);
   const groups = shown ? groupThreads(shown) : null;
-  const all = threads ? groupThreads(threads) : null;
+  const inProgress = useMemo(() => activeThreads(threads ?? []), [threads]);
   const projectOf = (thread: ThreadDto) => projects.find((project) => project.id === thread.projectId);
-  const summary = threadsSummary({ filtering, shown: shown?.length ?? 0, awaiting: all?.awaiting_review.length ?? 0, reserved: all?.reserved.length ?? 0 });
 
+  // So a barra de navegacao: o cabecalho grande (resumo, titulo, Nova conversa e busca) saiu da lista. A busca e o filtro por
+  // projeto vao para a gaveta de filtros (#371); o estado do filtro (`filter`) segue aqui para ela.
   const lead = (
-    <>
-      <DetailNav label="Navegação das execuções" back={<BackLink href={`/${userId}`} label="Voltar à agenda" />} title="Execuções" />
-      <div className={agentRuns.headRow}>
-        <h1 className={page.eyebrow}>Threads</h1>
-        <Link href={`/${userId}/assistente`} className={agentRuns.newChat}>
+    <DetailNav label="Navegação das execuções" back={<BackLink href={`/${userId}`} label="Voltar à agenda" />} title="Execuções">
+      <div className={styles.navActions}>
+        <Link href={`/${userId}/execucoes/agendadas`} className={styles.navAction} aria-label="Tarefas agendadas" title="Tarefas agendadas">
+          <CalendarClock aria-hidden />
+        </Link>
+        <Link href={`/${userId}/assistente`} className={styles.navAction} aria-label="Nova conversa" title="Nova conversa">
           <MessageSquarePlus aria-hidden />
-          Nova conversa
         </Link>
       </div>
-      {threads ? <p className={agentRuns.summary} role="status">{summary}</p> : null}
-      <Link href={`/${userId}/execucoes/agendadas`} className={agentRuns.sideLink}>
-        <CalendarClock aria-hidden />
-        Tarefas agendadas
-      </Link>
-      {threads && threads.length > 0 ? (
-        <div className={styles.tools}>
-          <input
-            type="search"
-            className={styles.search}
-            placeholder="Buscar por título ou projeto"
-            aria-label="Buscar threads"
-            value={filter.query}
-            onChange={(event) => setFilter((current) => ({ ...current, query: event.target.value }))}
-          />
-          <select className={styles.projectFilter} aria-label="Filtrar por projeto" value={filter.projectId} onChange={(event) => setFilter((current) => ({ ...current, projectId: event.target.value }))}>
-            <option value="">Todos os projetos</option>
-            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </select>
-          {filtering ? <button type="button" className={styles.clear} onClick={() => setFilter(NO_THREAD_FILTER)}>Limpar</button> : null}
-        </div>
-      ) : null}
-    </>
+    </DetailNav>
   );
 
   return (
-    <DetailFrame leadLabel="Resumo das execuções" bodyLabel="Threads de agente" lead={lead}>
+    <DetailFrame leadLabel="Topo das execuções" bodyLabel="Threads de agente" lead={lead}>
       <div className={agentRuns.body}>
         {failed && !threads ? (
           <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}<button type="button" className={agentRuns.retry} onClick={() => { setFailed(false); load().catch(() => setFailed(true)); }}>Tentar de novo</button></p>
@@ -152,6 +149,8 @@ export function ThreadsScreen({ userId }: { userId: string }) {
         ) : (
           <>
             {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}
+            {notice ? <p role="alert" className={agentRuns.message}>{notice}</p> : null}
+            <ThreadsInProgress threads={inProgress} userId={userId} />
             {THREAD_GROUPS.map((group) => {
               const list = groups[group];
               if (list.length === 0) return null;
@@ -165,7 +164,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
                   </button>
                   {closed ? null : (
                     <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[group]}`}>
-                      {list.map((thread) => <ThreadRow key={thread.id} thread={thread} userId={userId} project={projectOf(thread)} now={now} />)}
+                      {list.map((thread) => <ThreadRow key={thread.id} thread={thread} userId={userId} project={projectOf(thread)} now={now} onChoose={(row, next) => void chooseSituation(row, next)} />)}
                     </ul>
                   )}
                 </section>
