@@ -60,7 +60,7 @@ import java.time.Instant
 @Composable
 fun ThreadConversationPage(
     onBack: () -> Unit,
-    onOpenConversation: (String) -> Unit,
+    onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -69,7 +69,7 @@ fun ThreadConversationPage(
         onPauseOrDispose { viewModel.setVisible(false) }
     }
     (state as? ThreadConversationUiState.OpensChat)?.let { opens ->
-        LaunchedEffect(opens.threadId) { onOpenConversation(opens.threadId) }
+        LaunchedEffect(opens.threadId) { onOpenConversation(opens.threadId, opens.runId, opens.focus) }
     }
     ThreadConversationScreen(
         state = state,

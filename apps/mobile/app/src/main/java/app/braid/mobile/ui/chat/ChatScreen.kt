@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidBrand
@@ -99,11 +100,15 @@ import app.braid.mobile.domain.request.isModelCommand
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /** Quanto a barra inferior (dock de 66dp com o respiro de baixo) ocupa: o chat termina logo acima dela. */
 private val DockReserve = 90.dp
+
+/** Quanto o turno aberto pela thread fica tingido antes de a cor voltar ao normal (a volta está em `UserBubble`). */
+private val TURN_FLASH_MS = Motion.ms(4_800).toLong()
 
 /** O respiro entre o campo e o teclado aberto (o mesmo do web, `shell.module.css`): o campo não encosta nas teclas. */
 private val KeyboardGap = 12.dp
@@ -138,6 +143,7 @@ fun ChatOverlay(
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
         onToggleReview = chat::toggleReview,
+        onConsumeOpenTarget = chat::consumeOpenTarget,
         onNewConversation = chat::startNewConversation,
         onOpenOther = chat::openOther,
         onConversationModel = chat::showConversationModel,
@@ -192,9 +198,13 @@ fun ChatScreen(
     model: ModelActions = ModelActions(),
     /** Um toque em Revisada ou Guardada, embaixo da última resposta. */
     onToggleReview: (TaskSituation) -> Unit = {},
+    /** A conversa cumpriu o pedido de turno e de foco (`state.openTarget`): a tela o tira, para o destaque e o foco valerem uma vez. */
+    onConsumeOpenTarget: () -> Unit = {},
     composerActions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
+    // O campo recebe o foco quando a conversa o pede ("Responder"), além de quando o chat abre.
+    val fieldFocus = remember { FocusRequester() }
     var prompt by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(promptEdits) { promptEdits.collect { prompt = it.take(PROMPT_MAX_LENGTH) } }
     LaunchedEffect(prompt) { onDraft(prompt) }
@@ -292,11 +302,23 @@ fun ChatScreen(
                             prompt = ""
                         }
                     state.pane == ChatPane.Process -> AgentTraceView(state.turns, Modifier.padding(top = 20.dp))
-                    else -> Conversation(state, status, links, onChoose, onRetry, onToggleReview, onClose)
+                    else ->
+                        Conversation(
+                            state,
+                            status,
+                            links,
+                            onChoose,
+                            onRetry,
+                            onToggleReview,
+                            onClose,
+                            onFocusField = { runCatching { fieldFocus.requestFocus() } },
+                            onConsumeOpenTarget = onConsumeOpenTarget,
+                        )
                 }
             }
             ChatField(
                 state = state,
+                focus = fieldFocus,
                 // Com a conversa à vista, a linha de status vai logo abaixo da última mensagem; no início, nos comandos e
                 // na aba "Processo" ela fica em cima do campo.
                 status = status.takeUnless { statusInLog },
@@ -701,6 +723,10 @@ private fun Conversation(
     onRetry: (String) -> Unit,
     onToggleReview: (TaskSituation) -> Unit,
     onClose: () -> Unit,
+    /** Põe o foco no campo de mensagem ("Responder"). */
+    onFocusField: () -> Unit,
+    /** Cumpriu o pedido de turno e de foco da conversa aberta pela thread. */
+    onConsumeOpenTarget: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val last = state.messages.lastOrNull()
@@ -710,9 +736,29 @@ private fun Conversation(
     // A linha de status, quando aparece, é o último item; os ícones de situação vêm logo antes dela.
     val marks = state.review?.takeIf { state.reviewMarksShown }
     val count = shown.size + (if (marks != null) 1 else 0) + (if (status != null) 1 else 0)
-    // Rola até o fim a cada mensagem nova.
+    // Aberta pela thread (spec 364, ticket 367): rola até o turno da execução pedida, o destaca uma vez e, no "Responder", foca
+    // o campo. Sem o turno entre os lidos, a conversa fica no fim.
+    var flashed by remember { mutableStateOf<String?>(null) }
+    val target = state.openTarget
+    val targetIndex = target?.turnId?.let { id -> shown.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+    LaunchedEffect(target?.nonce) {
+        if (target == null) return@LaunchedEffect
+        if (targetIndex != null) {
+            listState.scrollToItem(targetIndex)
+            flashed = target.turnId
+        }
+        if (target.focus) onFocusField()
+        onConsumeOpenTarget()
+    }
+    LaunchedEffect(flashed) {
+        if (flashed != null) {
+            delay(TURN_FLASH_MS)
+            flashed = null
+        }
+    }
+    // Rola até o fim a cada mensagem nova, menos na abertura que pediu um turno: o destaque fica onde está.
     LaunchedEffect(lastId, count) {
-        if (count > 0) listState.animateScrollToItem(count - 1)
+        if (count > 0 && targetIndex == null) listState.animateScrollToItem(count - 1)
     }
     LazyColumn(
         modifier =
@@ -728,7 +774,7 @@ private fun Conversation(
     ) {
         itemsIndexed(shown, key = { _, message -> message.id }) { _, message ->
             when (message) {
-                is ChatMessage.User -> UserBubble(message)
+                is ChatMessage.User -> UserBubble(message, flashed = message.id == flashed)
                 is ChatMessage.Assistant ->
                     Column {
                         // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
@@ -782,6 +828,7 @@ private fun chatStatus(state: ChatUiState): ChatStatus? {
 @Composable
 private fun ChatField(
     state: ChatUiState,
+    focus: FocusRequester,
     /** A linha de status em cima do campo; nula quando ela está na conversa, abaixo da última mensagem, ou com a conversa parada. */
     status: ChatStatus?,
     prompt: String,
@@ -795,7 +842,6 @@ private fun ChatField(
     val scheme = MaterialTheme.colorScheme
     val window = state.freeWindow
     // Abrir o chat foca o campo, para já dar para digitar (o campo só aceita foco depois de a sessão chegar).
-    val focus = remember { FocusRequester() }
     LaunchedEffect(state.ready) {
         if (state.ready) runCatching { focus.requestFocus() }
     }

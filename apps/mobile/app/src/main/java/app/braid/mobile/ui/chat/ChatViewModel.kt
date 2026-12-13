@@ -253,9 +253,17 @@ class ChatViewModel
         /**
          * Abre no chat uma conversa que já existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): lê os turnos e
          * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela.
-         * Sem a conversa, o chat avisa e fica como estava.
+         * Sem a conversa, o chat avisa e fica como estava. [runId] é a execução da thread que o chat leva ao turno dela (rolado e
+         * destacado, uma vez) e [focus] põe o foco no campo ("Responder"); sem eles, abre no fim.
          */
-        fun openConversation(id: String) = conversations.openConversation(id)
+        fun openConversation(
+            id: String,
+            runId: String? = null,
+            focus: Boolean = false,
+        ) = conversations.openConversation(id, runId, focus)
+
+        /** A tela cumpriu o pedido de turno e de foco da conversa aberta: tira-o, para o destaque e o foco valerem uma vez só. */
+        fun consumeOpenTarget() = conversations.consumeOpenTarget()
 
         /**
          * Tocar numa linha da faixa "Em andamento": abre a conversa no chat, o mesmo caminho do "Continuar de onde parou" do

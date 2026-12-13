@@ -97,6 +97,8 @@ data class TurnResponderDto(
 @Serializable
 data class RequestTurnDto(
     val id: String,
+    /** A execução de agente que rodou o turno (`AgentRunDto.id`): como a thread leva uma execução ao turno dela no chat. */
+    val runId: String? = null,
     val route: String = "steps",
     val status: String = "completed",
     val text: String,
@@ -351,6 +353,7 @@ private fun RequestTraceDto.toDomain() =
 private fun RequestTurnDto.toDomain() =
     RequestTurn(
         id = id,
+        runId = runId,
         text = text,
         createdAt = instantOf(createdAt),
         finishedAt = finishedAt?.let(::instantOrNull),

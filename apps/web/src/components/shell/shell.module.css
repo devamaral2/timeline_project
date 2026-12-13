@@ -533,8 +533,8 @@
 .chatMark:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .chatMarkGlyph { display: block; }
 @media (prefers-reduced-motion: reduce) { .chatMark { transition: none; } .chatMark:active { transform: none; } }
-/* O turno que a thread pediu: a fala da pessoa vem tingida e volta ao normal, uma vez (a mesma duracao de TURN_FLASH_MS). */
-.chatBubble[data-role="user"][data-highlighted="true"] { animation: turnFlash 2400ms ease-out; }
+/* O turno que a thread pediu: a fala da pessoa vem tingida e volta ao normal, uma vez (40 x --duration-slow = 2400 ms, o TURN_FLASH_MS do painel). */
+.chatBubble[data-role="user"][data-highlighted="true"] { animation: turnFlash calc(var(--duration-slow) * 40) ease-out; }
 @keyframes turnFlash { from { background: color-mix(in oklab, var(--brand-accent) 22%, var(--soft)); } to { background: var(--soft); } }
 @media (prefers-reduced-motion: reduce) { .chatBubble[data-role="user"][data-highlighted="true"] { animation: none; background: color-mix(in oklab, var(--brand-accent) 14%, var(--soft)); } }
 .chatBubble[data-role="error"] { padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent); border-radius: var(--radius-xs); color: var(--destructive); font-size: 13px; line-height: 20px; }

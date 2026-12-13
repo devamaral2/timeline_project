@@ -55,8 +55,9 @@ class ThreadConversationViewModelTest {
     private fun newViewModel(
         threadId: String,
         runId: String? = null,
+        reply: Boolean = false,
     ) = ThreadConversationViewModel(
-        SavedStateHandle(listOfNotNull("threadId" to threadId, runId?.let { "runId" to it }).toMap()),
+        SavedStateHandle(listOfNotNull("threadId" to threadId, runId?.let { "runId" to it }, "reply" to reply).toMap()),
         DefaultThreadRepository(graph.apis.create(ThreadsApi::class.java)),
         DefaultAgentRunRepository(graph.apis.create(AgentRunsApi::class.java)),
         AppClock { now },
@@ -152,6 +153,17 @@ class ThreadConversationViewModelTest {
 
             assertEquals(ThreadConversationUiState.OpensChat("thread-conversa"), state)
             assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.endsWith("/updates") == true })
+        }
+
+    @Test
+    fun `the anchor of a chat thread, and the reply, go along to the chat`() =
+        runTest {
+            backend.route("GET", "/api/threads/thread-conversa", fixture("thread-detail"))
+
+            val chat = newViewModel("thread-conversa", runId = "run-2", reply = true)
+            val state = chat.state.first { it !is ThreadConversationUiState.Loading }
+
+            assertEquals(ThreadConversationUiState.OpensChat("thread-conversa", runId = "run-2", focus = true), state)
         }
 
     @Test

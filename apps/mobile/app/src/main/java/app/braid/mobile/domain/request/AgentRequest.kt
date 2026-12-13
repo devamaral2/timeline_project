@@ -210,6 +210,8 @@ data class RequestTurn(
     val text: String,
     val createdAt: Instant,
     val finishedAt: Instant?,
+    /** A execução de agente que rodou o turno; é por ela que a thread leva ao turno no chat. Nula quando a API não a diz. */
+    val runId: String? = null,
     val route: RequestRoute = RequestRoute.Steps,
     val status: TaskStatus = TaskStatus.Completed,
     val steps: List<RequestStep> = emptyList(),

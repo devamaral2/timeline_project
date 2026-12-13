@@ -24,6 +24,7 @@
   "turns": [
     {
       "id": "t1",
+      "runId": "run-1",
       "route": "steps",
       "status": "completed",
       "text": "monte meus treinos da semana",

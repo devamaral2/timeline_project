@@ -43,17 +43,33 @@ internal class ChatConversations(
     private var fixed by store::fixed
     private var recovering by store::recovering
 
+    /** Da conversa da tela, a execução de cada turno (`RequestTurn.runId` para o `id`): o pedido sobre a conversa já aberta acha o turno sem reler. */
+    private val turnOfRun = mutableMapOf<String, String>()
+    private var openNonce = 0
+
     /**
      * Abre no chat uma conversa que já existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): lê os turnos e
      * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela. Um turno em
      * andamento é acompanhado como um recém-enviado. A conversa que estava na tela, se rodava, segue por trás.
      * A rota do primeiro turno decide o modo (a conversa antiga de rota `hermes` abre como a do assistente, sem modo).
      * Sem a conversa, o chat avisa e fica como estava.
+     *
+     * [runId] (spec 364, ticket 367) é a execução da thread que o chat leva ao turno dela (rolado e destacado pela tela, uma
+     * vez) e [focus] põe o foco no campo. A API entrega os turnos mais recentes da conversa (até o teto do detalhe) e não tem
+     * paginação para trás: a execução que não está entre eles abre a conversa no fim, sem erro. Sem nenhum dos dois, abre no fim.
      */
-    fun openConversation(id: String) {
+    fun openConversation(
+        id: String,
+        runId: String? = null,
+        focus: Boolean = false,
+    ) {
         if (userId == null) return
-        // Já está na tela: não há o que carregar.
-        if (sessionId == id) return
+        val wantsTarget = runId != null || focus
+        // Já está na tela: não há o que carregar, mas o pedido de turno e de foco vale.
+        if (sessionId == id) {
+            if (wantsTarget) requestOpenTarget(runId, focus)
+            return
+        }
         val sent = epoch
         openingId = id
         scope.launch {
@@ -94,7 +110,23 @@ internal class ChatConversations(
             mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
             sessionId = id
             showConversation(id, view)
+            if (wantsTarget) requestOpenTarget(runId, focus)
         }
+    }
+
+    /** O turno da execução [runId] (o `clientMessageId` dele), ou nulo quando ela não está entre os turnos lidos. */
+    private fun requestOpenTarget(
+        runId: String?,
+        focus: Boolean,
+    ) {
+        openNonce += 1
+        val nonce = openNonce
+        store.commit { it.copy(openTarget = ChatOpenTarget(runId?.let(turnOfRun::get), focus, nonce)) }
+    }
+
+    /** A tela cumpriu o pedido de turno e de foco: tira-o, para o destaque e o foco valerem uma vez só. */
+    fun consumeOpenTarget() {
+        store.commit { it.copy(openTarget = null) }
     }
 
     /** Põe na tela os turnos da conversa [view]: a pessoa e a resposta de cada um, o rastro de cada turno e o modo dela. */
@@ -103,6 +135,8 @@ internal class ChatConversations(
         view: AgentRequest,
     ) {
         val turns = view.conversationTurns()
+        turnOfRun.clear()
+        for (turn in turns) turn.runId?.let { turnOfRun[it] = turn.id }
         val mode = turns.firstOrNull()?.let { ChatAgent.of(it.route) }
         val opened = mutableListOf<ChatMessage>()
         for (turn in turns) {
@@ -222,8 +256,10 @@ internal class ChatConversations(
         sessionId = null
         openingId = null
         fixed = null
+        turnOfRun.clear()
         store.commit {
             it.copy(
+                openTarget = null,
                 messages = emptyList(),
                 turns = emptyList(),
                 pending = null,
