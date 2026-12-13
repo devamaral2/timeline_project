@@ -55,6 +55,21 @@ test("PUT /api/agent-runs/:runId/situation grava a situacao na thread da execuca
   await app.close();
 });
 
+test("a execucao aguardando resposta aceita a decisao (a thread decide, o agente nao trabalha) e sai na forma que o cliente le", async () => {
+  const app = setup([record("r1", { threadId: "thread-1", status: "awaiting_user" })]);
+
+  const legacy = await put(app, "r1", { situation: "to_review" });
+  expect(legacy.status).toBe(200);
+  expect(legacy.body).toMatchObject({ id: "r1", status: "succeeded", phase: "waiting", meta: { situation: "to_review" } });
+
+  const response = await app.inject({
+    method: "PUT", url: "/api/agent-runs/r1/situation?acceptStatus=awaiting_user", headers: session, payload: { situation: "bookmarked" },
+  });
+  expect(JSON.parse(response.body)).toMatchObject({ id: "r1", status: "awaiting_user", meta: { situation: "bookmarked" } });
+  expect(app.writes.map((write) => write.situation)).toEqual(["awaiting_review", "reserved"]);
+  await app.close();
+});
+
 test("corpo invalido e 400, execucao ausente e de outro usuario sao 404 e execucao ainda aberta e 409", async () => {
   const app = setup([
     record("r1"),

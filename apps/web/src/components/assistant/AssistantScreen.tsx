@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDto, type ProjectDto, type TaskSituation, isFinishedAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type ProjectDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
 import { ArrowUp, History, Plus, Square } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -73,7 +73,8 @@ export function AssistantScreen({ userId }: { userId: string }) {
   const turns = thread.turns;
   const lastId = turns.at(-1) ?? null;
   const last = lastId ? infos[lastId] : undefined;
-  const pending = Boolean(lastId && last && last.status !== null && !isFinishedAgentRun(last.status));
+  // Pendente e o turno que o worker ainda conduz: a execucao que aguarda resposta nao trava o campo, e a resposta e o proximo turno.
+  const pending = Boolean(lastId && last && last.status !== null && isOpenAgentRun(last.status));
   const steps = turns.reduce((sum, runId) => sum + (infos[runId]?.steps ?? 0), 0);
   // O que espera revisão são threads (ADR 0045): uma thread com várias execuções conta uma vez.
   const toReview = useMemo(() => new Set(groupByDrawer(finishedRuns(runs), situations.situationOf).to_review.map((run) => run.threadId)).size, [runs, situations]);
