@@ -1396,11 +1396,14 @@ for svc in api auth mcp web; do
   grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
 done
 for svc in api auth mcp web; do
-  kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA"
+  kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA" \
+    || { echo "Falhou ao trocar a imagem de $svc; a release não foi registrada"; exit 1; }
 done
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
+# Como no deploy, o MCP não trava a volta: web, auth e API não dependem dele.
+kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP não assentou na imagem anterior"
 ```
 
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
@@ -1419,7 +1422,19 @@ kubectl -n braid get deploy api auth mcp web \
   -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.containers[0].securityContext.runAsNonRoot}{"\n"}{end}'
 ```
 
+Registre a release no mesmo terminal (o `$SHA` é o da release anterior). O registro só
+acontece se os quatro Deployments estiverem na imagem pedida e se API, auth e web tiverem
+pod pronto; um Deployment que ficou em zero réplica passa no `rollout status` sem subir nada.
+
 ```bash
+for svc in api auth mcp web; do
+  IMAGE=$(kubectl -n braid get deploy "$svc" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$svc\")].image}")
+  test "$IMAGE" = "braid-$svc:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
+done
+for svc in api auth web; do
+  READY=$(kubectl -n braid get deploy "$svc" -o jsonpath='{.status.readyReplicas}')
+  test "${READY:-0}" -ge 1 || { echo "$svc sem pod pronto; a release não foi registrada"; exit 1; }
+done
 cp /opt/braid/previous-release.env /opt/braid/release.env
 ```
 
@@ -1482,8 +1497,9 @@ sudo test -f "$DIR/$COPY" &&
 ```
 
 Depois publique a imagem anterior pelos comandos de rollback acima. Eles só trocam a imagem e não devolvem a réplica:
-com o Deployment em zero, o `rollout status` termina na hora sem subir pod. Suba-o em seguida com
-`kubectl -n braid scale deployment/api --replicas=1` e espere o `rollout status` de novo. Sem essa cópia no
+com o Deployment em zero, o `rollout status` termina na hora sem subir pod. Antes do bloco que registra a release,
+suba-o com `kubectl -n braid scale deployment/api --replicas=1` e espere
+`kubectl -n braid rollout status deployment/api --timeout=300s`; sem pod pronto, o registro se recusa. Sem essa cópia no
 volume, o `api.sqlite` está no pacote cifrado do backup (o ensaio de restauração do passo 20 mostra como abri-lo).
 Estes comandos de troca de arquivo não foram ensaiados no cluster.
 
