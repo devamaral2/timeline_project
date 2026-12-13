@@ -745,7 +745,8 @@ printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 
 docker build -f apps/api/Dockerfile -t "braid-api:$SHA" .
 docker build -f apps/auth/Dockerfile -t "braid-auth:$SHA" .
-docker build --no-cache \
+docker build \
+  --build-arg "BUILD_NONCE=$(date +%s%N)" \
   --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
   --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
   -f apps/web/Dockerfile -t "braid-web:$SHA" .
@@ -753,8 +754,14 @@ docker build --no-cache \
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web usa `--no-cache` para que alterações do arquivo montado como secret não
-reutilizem um build com configuração antiga. Isso aumenta o tempo de build.
+O web lê valores do 1Password em build time, no estágio `builder`. O `BUILD_NONCE`
+(obrigatório, um valor novo a cada build) invalida o cache só desse passo: ele roda
+em todo build, enquanto os estágios `base`, `pruner` e `deps` seguem em cache. O hash
+do turbo inclui `BACKEND_URL`, `AUTH_SERVICE_URL` e `NODE_ENV` (`globalEnv` do
+`turbo.json`), então um valor alterado no Environment é um miss do turbo dentro
+desse passo, e um valor igual reaproveita o que já foi compilado. Não use
+`--no-cache-filter builder`: o BuildKit entrega um cache mount vazio a um passo sem
+cache, e o cache do turbo e do Next (mounts `turbo` e `next-cache`) nunca seria usado.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -1457,19 +1464,22 @@ lockfile, `turbo.json`, `tsconfig.base.json`, `scripts/onepassword`). Mudou algo
 
 Na dúvida o script constrói: imagem ausente do Docker ou do k3s, commit base fora do clone, Deployment inexistente.
 Mudanças que não passam por um commit não são vistas, em especial os valores do 1Password que o web lê em build time
-(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node. Para forçar a construção, antes do deploy:
+(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node (o digest dela está nos Dockerfiles, então trocá-lo é um commit). Para forçar a construção, antes do deploy:
 
 ```bash
 echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
 ```
 
-Para pegar uma imagem base nova do Node, baixe-a antes: o `docker build` reaproveita a `node:24-bookworm-slim` que já
-está no Docker, e o `--no-cache` do web não a atualiza. Puxe a base e force todas as imagens:
+A imagem base do Node está fixada por digest nos quatro Dockerfiles (`ARG NODE_IMAGE=node:24-bookworm-slim@sha256:...`,
+a mesma nos quatro, conferida por `pnpm ops:test`). Para pegar uma base nova, troque o digest nos quatro arquivos e
+faça o commit: a mudança em `apps/*/Dockerfile` reconstrói as quatro imagens, e o `docker build` baixa a base pelo
+digest se ela não estiver no Docker. Para achar o digest atual, no seu computador:
 
 ```bash
-sudo docker pull node:24-bookworm-slim
-echo all | sudo tee /opt/braid/force-rebuild
+docker buildx imagetools inspect node:24-bookworm-slim   # use o "Digest:" do topo (o índice multi-arquitetura)
 ```
+
+Não é preciso `docker pull` nem `force-rebuild` para isso.
 
 O arquivo vale para a próxima release que terminar e é apagado ao fim dela. `pnpm ops:test` (roda no job `checks` do CI) confere a tabela
 com os `package.json` do monorepo, de modo que um workspace novo do qual um app passa a depender e que não entre na linha

@@ -75,6 +75,13 @@ OP_SERVICE_ACCOUNT_TOKEN="$(cat /opt/braid/private/onepassword-token)" \
   ONEPASSWORD_SCOPE=api-runtime node scripts/onepassword/check.mjs
 ```
 
+Com `ONEPASSWORD_SCOPE`, o carregador (`scripts/onepassword/exec.mjs`) não repassa o
+`OP_SERVICE_ACCOUNT_TOKEN` ao processo filho: o app, o `next build` e os scripts das
+dependências recebem só as variáveis do scope, e o token (que abre o Environment inteiro)
+não fica legível a eles. Sem scope (`pnpm dev`, `pnpm secrets:exec`) o token continua no
+filho, porque os carregadores aninhados precisam dele. Por isso o Deployment do web não
+tem `envFrom` do Secret `onepassword-loader`: ele só lê valores em build time.
+
 Depois de alterar uma variável do Environment, reinicie somente os serviços
 afetados. Depois de rotacionar o token da Service Account, atualize o arquivo,
 recrie o Secret e reinicie API/Auth.
