@@ -6,6 +6,7 @@ import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
 import app.braid.mobile.domain.agentrun.AgentRunRepository
+import app.braid.mobile.domain.agentrun.RunUpdatesPage
 import retrofit2.HttpException
 import javax.inject.Inject
 
@@ -20,6 +21,19 @@ class DefaultAgentRunRepository
         override suspend fun get(runId: String): AgentRunDetail =
             try {
                 api.get(runId).toDomain()
+            } catch (failure: HttpException) {
+                if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) throw AgentRunNotFoundException(failure)
+                throw failure
+            }
+
+        // O log de outra execução (404) ou de outro usuário (403) é o mesmo "não encontrada" do detalhe.
+        override suspend fun updates(
+            runId: String,
+            after: Long,
+            limit: Int,
+        ): RunUpdatesPage =
+            try {
+                api.updates(runId, after, limit).toDomain()
             } catch (failure: HttpException) {
                 if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) throw AgentRunNotFoundException(failure)
                 throw failure

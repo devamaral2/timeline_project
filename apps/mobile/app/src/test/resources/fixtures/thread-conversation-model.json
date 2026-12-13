@@ -1,0 +1,107 @@
+{
+  "pageSize": 10,
+  "windows": [
+    {
+      "total": 4,
+      "pages": 1,
+      "anchorIndex": null,
+      "start": 0
+    },
+    {
+      "total": 25,
+      "pages": 1,
+      "anchorIndex": null,
+      "start": 15
+    },
+    {
+      "total": 25,
+      "pages": 2,
+      "anchorIndex": null,
+      "start": 5
+    },
+    {
+      "total": 25,
+      "pages": 3,
+      "anchorIndex": null,
+      "start": 0
+    },
+    {
+      "total": 25,
+      "pages": 1,
+      "anchorIndex": 12,
+      "start": 12
+    },
+    {
+      "total": 25,
+      "pages": 2,
+      "anchorIndex": 12,
+      "start": 5
+    },
+    {
+      "total": 25,
+      "pages": 1,
+      "anchorIndex": 20,
+      "start": 15
+    }
+  ],
+  "numbers": [
+    {
+      "runCount": 3,
+      "loaded": 3,
+      "index": 1,
+      "number": 2
+    },
+    {
+      "runCount": 250,
+      "loaded": 200,
+      "index": 0,
+      "number": 51
+    },
+    {
+      "runCount": 250,
+      "loaded": 200,
+      "index": 199,
+      "number": 250
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "routine",
+      "runKinds": [],
+      "label": "Rotina",
+      "reads": true
+    },
+    {
+      "kind": "local",
+      "runKinds": [
+        "local-chat-turn"
+      ],
+      "label": "Sessão local",
+      "reads": true
+    },
+    {
+      "kind": "run",
+      "runKinds": [
+        "general-agent"
+      ],
+      "label": "Pedido solto",
+      "reads": true
+    },
+    {
+      "kind": "run",
+      "runKinds": [
+        "deploy"
+      ],
+      "label": "Deploy",
+      "reads": true
+    },
+    {
+      "kind": "chat",
+      "runKinds": [
+        "chat-turn"
+      ],
+      "label": "Chat",
+      "reads": false
+    }
+  ]
+}

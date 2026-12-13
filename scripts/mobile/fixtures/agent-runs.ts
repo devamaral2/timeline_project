@@ -7,7 +7,9 @@
  * `threadDetailSchema`, e o nome, o grupo e a contagem que o web dá a cada uma (`threadTitle`, `groupOf`, `runCountLabel`).
  */
 import { AGENT_RUN_STATUSES, isActiveAgentRun, isOpenAgentRun } from "../../../packages/contracts/src/agent-runs/agent-run-status";
-import { agentRunDetailSchema, agentRunSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
+import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
+import { applyUpdates, emptyTimeline } from "../../../apps/web/src/lib/agent-runs/timeline";
+import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, threadKindLabel } from "../../../apps/web/src/lib/threads/thread-conversation";
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
 import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
@@ -102,6 +104,60 @@ const threads = [
 const threadDetail = threadDetailSchema.parse({ ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, failedTurn, 2), runs: [firstTurn, failedTurn] });
 const routineDetail = threadDetailSchema.parse({ ...threadOf({ id: "routine-vazia", kind: "routine", title: "Backup semanal", situation: "routines", updatedAt: at("12:00:00") }, null, 0), runs: [] });
 
+/**
+ * A conversa de leitura das threads que nao sao chat (spec 364, #368): uma rotina com duas execucoes, cada uma com o log
+ * (pedido e resposta), uma rotina longa (12 execucoes, para a pagina) e o que o web calcula para a janela, o `#n` e o tipo.
+ */
+const at2 = (day: number) => `2026-12-${String(day).padStart(2, "0")}T09:00:00.000Z`;
+const resumoRuns = [1, 2].map((n) =>
+  run({ id: `run-resumo-${n}`, kind: "scheduled-run", prompt: "Resumir os e-mails da noite", threadId: "routine-resumo", createdAt: at2(9 + n), startedAt: at2(9 + n), finishedAt: at2(9 + n), meta: { scheduledTaskId: "routine-resumo", attempt: n } }),
+);
+const routineRuns = threadDetailSchema.parse({ ...threadOf({ id: "routine-resumo", kind: "routine", title: "Resumo da noite", situation: "routines", updatedAt: at2(11) }, resumoRuns[1], 2), runs: resumoRuns });
+const longRuns = Array.from({ length: 12 }, (_, index) =>
+  run({ id: `run-longa-${index + 1}`, kind: "scheduled-run", prompt: "Backup semanal", threadId: "routine-longa", createdAt: at2(index + 1), startedAt: at2(index + 1), finishedAt: at2(index + 1) }),
+);
+const routineLong = threadDetailSchema.parse({ ...threadOf({ id: "routine-longa", kind: "routine", title: "Backup semanal", situation: "routines", updatedAt: at2(12) }, longRuns[11], 12), runs: longRuns });
+
+const updatesPage = (updates: Array<{ seq: number; type: string; data: unknown }>) =>
+  agentRunUpdatesPageSchema.parse({ items: updates.map((update) => ({ ...update, at: at("13:00:00") })), cursor: updates.at(-1)?.seq ?? 0, finished: true });
+const answerLog = (answer: string) => updatesPage([
+  { seq: 1, type: "run.queued", data: { kind: "scheduled-run" } },
+  { seq: 2, type: "message", data: { role: "user", text: "Resumir os e-mails da noite" } },
+  { seq: 3, type: "message", data: { role: "assistant", text: answer } },
+]);
+
+/** O log de um turno cheio: rascunho que a mensagem fecha, ferramenta, mensagem descartada, e uma mensagem que fica pendente. */
+const fullLog = updatesPage([
+  { seq: 1, type: "run.queued", data: { kind: "chat-turn" } },
+  { seq: 2, type: "message", data: { role: "user", text: "Como estão meus treinos?" } },
+  { seq: 3, type: "tool.started", data: { toolCallId: "t1", name: "list_tasks" } },
+  { seq: 4, type: "text", data: { delta: "Olhando " } },
+  { seq: 5, type: "text", data: { delta: "as tarefas" } },
+  { seq: 6, type: "message.discarded", data: {} },
+  { seq: 7, type: "tool.finished", data: { toolCallId: "t1", name: "list_tasks", isError: false } },
+  { seq: 8, type: "text", data: { delta: "Três treinos" } },
+  { seq: 9, type: "message", data: { role: "assistant", text: "Três treinos nesta semana." } },
+  { seq: 10, type: "message", data: { role: "system", text: "ignorada" } },
+  { seq: 11, type: "text", data: { delta: "Mais um detalhe" } },
+]);
+const conversationOf = (log: ReturnType<typeof updatesPage>) => {
+  const timeline = applyUpdates(emptyTimeline(), log.items);
+  return {
+    cursor: timeline.cursor,
+    messages: timeline.entries.flatMap((entry) => (entry.kind === "message" ? [{ role: entry.role, text: entry.text }] : [])),
+    pending: timeline.pending,
+  };
+};
+
+const windowCases = [
+  { total: 4, pages: 1, anchorIndex: null }, { total: 25, pages: 1, anchorIndex: null }, { total: 25, pages: 2, anchorIndex: null },
+  { total: 25, pages: 3, anchorIndex: null }, { total: 25, pages: 1, anchorIndex: 12 }, { total: 25, pages: 2, anchorIndex: 12 }, { total: 25, pages: 1, anchorIndex: 20 },
+];
+const numberCases = [{ runCount: 3, loaded: 3, index: 1 }, { runCount: 250, loaded: 200, index: 0 }, { runCount: 250, loaded: 200, index: 199 }];
+const kindCases = [
+  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"] }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
+] as const;
+
 const derivedThread = (item: (typeof threads)[number]) => ({
   id: item.id,
   title: threadTitle(item),
@@ -165,6 +221,18 @@ export function agentRunFixtures(): Record<string, unknown> {
     "thread-detail-cleared": { ...threadDetail, situation: null },
     "thread-detail-routine": routineDetail,
     "threads-model": threads.map(derivedThread),
+    "thread-detail-routine-runs": routineRuns,
+    "thread-detail-routine-long": routineLong,
+    "agent-run-updates-resumo-1": answerLog("Cinco e-mails: duas faturas e três avisos."),
+    "agent-run-updates-resumo-2": answerLog("Sem e-mails novos."),
+    "agent-run-updates-full": fullLog,
+    "run-conversation-model": { updates: fullLog, expected: conversationOf(fullLog) },
+    "thread-conversation-model": {
+      pageSize: CONVERSATION_PAGE_SIZE,
+      windows: windowCases.map((input) => ({ ...input, start: conversationStart(input) })),
+      numbers: numberCases.map((input) => ({ ...input, number: blockNumber(input) })),
+      kinds: kindCases.map(({ kind, runKinds }) => ({ kind, runKinds, label: threadKindLabel(kind, runKinds.map((runKind) => ({ kind: runKind }))), reads: opensReading(kind) })),
+    },
     "agent-runs-list": runs,
     "agent-runs-empty": [],
     "agent-run-deploy": detailDeploy,

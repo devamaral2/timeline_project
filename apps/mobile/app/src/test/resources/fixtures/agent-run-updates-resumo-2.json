@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "seq": 1,
+      "type": "run.queued",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "kind": "scheduled-run"
+      }
+    },
+    {
+      "seq": 2,
+      "type": "message",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "role": "user",
+        "text": "Resumir os e-mails da noite"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "message",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "role": "assistant",
+        "text": "Sem e-mails novos."
+      }
+    }
+  ],
+  "cursor": 3,
+  "finished": true
+}

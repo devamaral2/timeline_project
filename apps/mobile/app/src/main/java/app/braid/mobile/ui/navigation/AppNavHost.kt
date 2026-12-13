@@ -84,6 +84,7 @@ import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
 import app.braid.mobile.ui.tasks.TasksScreen
+import app.braid.mobile.ui.threads.ThreadConversationPage
 import app.braid.mobile.ui.threads.ThreadPage
 import app.braid.mobile.ui.threads.ThreadsPage
 import kotlinx.coroutines.delay
@@ -404,6 +405,18 @@ fun AppNavHost(
                             chat.open()
                         },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                    )
+                }
+                composable<ThreadConversationRoute> {
+                    ThreadConversationPage(
+                        onBack = { navController.popBackStack() },
+                        // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
+                        onOpenConversation = { conversationId ->
+                            menuOpen = false
+                            chat.openConversation(conversationId)
+                            chat.open()
+                            navController.popBackStack()
+                        },
                     )
                 }
                 composable<AgentRunRoute> {

@@ -6,7 +6,12 @@ import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunMeta
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.agentrun.RunUpdate
+import app.braid.mobile.domain.agentrun.RunUpdatesPage
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -27,6 +32,14 @@ interface AgentRunsApi {
         @Path("runId") runId: String,
         @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): AgentRunDetailDto
+
+    /** `GET /api/agent-runs/{runId}/updates`: uma página do log depois do cursor `after`; 404 se não existe e 403 se é de outro usuário. */
+    @GET("api/agent-runs/{runId}/updates")
+    suspend fun updates(
+        @Path("runId") runId: String,
+        @Query("after") after: Long,
+        @Query("limit") limit: Int,
+    ): AgentRunUpdatesPageDto
 }
 
 /**
@@ -35,6 +48,35 @@ interface AgentRunsApi {
  */
 const val ACCEPT_STATUS_QUERY = "acceptStatus"
 const val ACCEPT_AWAITING_USER = "awaiting_user"
+
+/** `agentRunUpdateSchema`: só o que a conversa lê; `data` é a forma que o `type` diz. */
+@Serializable
+data class AgentRunUpdateDto(
+    val seq: Long,
+    val type: String,
+    val data: JsonElement? = null,
+)
+
+/** `agentRunUpdatesPageSchema`. */
+@Serializable
+data class AgentRunUpdatesPageDto(
+    val items: List<AgentRunUpdateDto> = emptyList(),
+    val cursor: Long = 0,
+    val finished: Boolean = false,
+)
+
+private fun JsonElement?.field(key: String): String? =
+    (this as? JsonObject)
+        ?.get(key)
+        ?.let {
+            it as? JsonPrimitive
+        }?.takeIf { it.isString }
+        ?.content
+
+fun AgentRunUpdateDto.toDomain() =
+    RunUpdate(seq = seq, type = type, role = data.field("role"), text = data.field("text"), delta = data.field("delta"))
+
+fun AgentRunUpdatesPageDto.toDomain() = RunUpdatesPage(items.map { it.toDomain() }, cursor, finished)
 
 /** `agentRunMetaSchema`: só as chaves que o app lê; as outras o `BraidJson` ignora. */
 @Serializable

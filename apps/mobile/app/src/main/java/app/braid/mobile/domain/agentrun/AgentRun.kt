@@ -124,4 +124,11 @@ interface AgentRunRepository {
 
     /** A execução com o projeto; 404 e 403 sobem como [AgentRunNotFoundException]. */
     suspend fun get(runId: String): AgentRunDetail
+
+    /** Uma página do log da execução depois de [after] (o `seq` da última atualização que o app já tem), com até [limit]. */
+    suspend fun updates(
+        runId: String,
+        after: Long,
+        limit: Int,
+    ): RunUpdatesPage
 }
