@@ -168,6 +168,13 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    // A conversa de leitura da thread que nao e chat: a execucao avulsa e uma thread `run`, entao abre aqui.
+    route: "/[userId]/execucoes/threads/[threadId]/conversa",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/threads/${seed.runId}/conversa`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
+  },
+  {
     route: "/[userId]/notas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/notas/nova`,

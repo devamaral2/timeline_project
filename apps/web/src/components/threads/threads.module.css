@@ -35,3 +35,14 @@
 .opens { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
 .openChat { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+
+/* A conversa de leitura: um bloco por execucao, com a ancora `#exec-<runId>`; o bloco pedido pela ancora ganha o destaque da marca. */
+.blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.block { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 16px; border: 1px solid var(--line); border-radius: 16px; scroll-margin-top: 16px; }
+.block[data-target="true"] { border-color: color-mix(in oklab, var(--brand-accent) 55%, var(--line)); background: color-mix(in oklab, var(--brand-accent) 7%, var(--card)); }
+.blockHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.blockTitle { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.blockWhen { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.blockStatus { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.blockNote { margin: 0; color: var(--faint); font-size: 13px; }
+.blockNote[role="alert"] { color: var(--destructive); }
