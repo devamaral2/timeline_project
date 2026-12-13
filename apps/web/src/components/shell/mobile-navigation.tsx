@@ -380,7 +380,8 @@ openConversationRef.current = agendaChat.chat.openConversation;
       if (requested) startNewConversationRef.current();
       // "Continuar de onde parou": o chat abre com a conversa da tarefa carregada.
       if (detail?.conversation) {
-        void openConversationRef.current(detail.conversation.id);
+        const { id, runId, focus } = detail.conversation;
+        void openConversationRef.current(id, { ...(runId ? { runId } : {}), ...(focus ? { focus } : {}) });
         setHubView("chat");
       }
       setFreeWindow(requested);

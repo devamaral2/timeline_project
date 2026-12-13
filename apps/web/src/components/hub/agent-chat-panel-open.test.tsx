@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
-import { beforeEach, expect, test, vi } from "vitest";
-import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { AgentChatEntityRef, ChatOpenOptions } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, agentEntityHref, useAgendaChat } from "./agent-chat-panel";
@@ -42,7 +42,7 @@ function seed(overrides: Partial<RequestDto> & { turns: RequestTurnDto[] }, opti
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
-let open: (id: string) => Promise<void> = async () => {};
+let open: (id: string, options?: ChatOpenOptions) => Promise<void> = async () => {};
 const onClose = vi.fn();
 
 function Harness() {
@@ -58,8 +58,8 @@ beforeEach(() => {
 });
 
 const TURNS = [
-  turn({ id: "t1", text: "Monte meus treinos da semana", message: "Criei os três treinos." }),
-  turn({ id: "t2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
+  turn({ id: "t1", runId: "run-1", text: "Monte meus treinos da semana", message: "Criei os três treinos." }),
+  turn({ id: "t2", runId: "run-2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
 ];
 
 test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respostas, em ordem, e o Assistente no topo", async () => {
@@ -75,6 +75,94 @@ test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respost
     "Passe o de quinta para sexta", "Pronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
+});
+
+// Aberta pela thread (spec 364, ticket 367): o chat rola ate o turno da execucao pedida, destaca-o uma vez e, com "Responder", foca o campo.
+describe("a conversa aberta no turno de uma execucao", () => {
+  // O jsdom nao rola: cada `scrollIntoView` registra o elemento que rolou (`this`) e o alinhamento pedido.
+  const scrolled = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    scrolled.mockReset();
+    Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) { scrolled(this, arg); };
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  const bubble = (text: string) => within(screen.getByRole("log")).getByText(text).closest("li") as HTMLElement;
+  const highlighted = () => within(screen.getByRole("log")).queryAllByText(/./).map((node) => node.closest("li")).filter((item) => item?.dataset.highlighted === "true");
+  const rolledTo = () => scrolled.mock.calls.map(([element, arg]) => ({ element: element as HTMLElement, arg }));
+
+  test("com a execucao pedida, rola ate o turno dela (o alinhamento no topo) e o destaca", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+
+    await act(async () => { await open(CHAT, { runId: "run-1" }); });
+
+    const first = bubble("Monte meus treinos da semana");
+    expect(first).toHaveAttribute("data-highlighted", "true");
+    expect(bubble("Passe o de quinta para sexta")).not.toHaveAttribute("data-highlighted");
+    // A ultima rolagem e a do turno, no topo; a do fim da conversa veio antes e nao a desfez.
+    expect(rolledTo().at(-1)).toEqual({ element: first, arg: { block: "start" } });
+  });
+
+  test("o destaque e o foco valem uma vez: uma mensagem nova depois nao volta ao turno", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+    await act(async () => { await open(CHAT, { runId: "run-1" }); });
+    const first = bubble("Monte meus treinos da semana");
+    const before = rolledTo().filter((entry) => entry.element === first).length;
+
+    const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+    fireEvent.change(textbox, { target: { value: "e a sexta?" } });
+    fireEvent.submit(textbox.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname === "/api/requests")).toBe(true));
+
+    expect(rolledTo().filter((entry) => entry.element === first)).toHaveLength(before);
+  });
+
+  test("sem execucao pedida, abre no fim: nada destacado e a rolagem e a do fim da conversa", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+
+    await act(async () => { await open(CHAT); });
+
+    expect(highlighted()).toEqual([]);
+    expect(rolledTo().every((entry) => entry.arg !== undefined && (entry.arg as ScrollIntoViewOptions).block === "end")).toBe(true);
+    expect(rolledTo().length).toBeGreaterThan(0);
+  });
+
+  test("execucao que nao esta entre os turnos carregados: abre no fim, sem destaque nem erro", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+
+    await act(async () => { await open(CHAT, { runId: "run-que-nao-existe" }); });
+
+    expect(highlighted()).toEqual([]);
+    expect(rolledTo().every((entry) => (entry.arg as ScrollIntoViewOptions).block === "end")).toBe(true);
+    expect(within(screen.getByRole("log")).queryByText(/Não foi possível/)).not.toBeInTheDocument();
+    expect(screen.getByText("Criei os três treinos.")).toBeInTheDocument();
+  });
+
+  test("Responder (o foco pedido) poe o foco no campo de mensagem", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+
+    await act(async () => { await open(CHAT, { runId: "run-2", focus: true }); });
+
+    expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveFocus();
+    expect(bubble("Passe o de quinta para sexta")).toHaveAttribute("data-highlighted", "true");
+  });
+
+  test("sem o foco pedido, o campo nao o recebe", async () => {
+    seed({ turns: TURNS });
+    render(<Harness />);
+
+    await act(async () => { await open(CHAT, { runId: "run-2" }); });
+
+    expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).not.toHaveFocus();
+  });
 });
 
 test("o link Execucoes (no lugar do antigo check) leva a lista de threads e fecha o painel", async () => {

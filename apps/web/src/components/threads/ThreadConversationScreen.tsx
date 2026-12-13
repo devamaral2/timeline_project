@@ -16,7 +16,7 @@ import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { isThreadRunning, threadTitle } from "@/lib/threads/thread-groups";
 import {
-  anchorRunIdOf, blockNumber, conversationStart, opensReading, runAnchorId, threadKindLabel,
+  anchorRunIdOf, blockNumber, conversationStart, opensReading, replyOf, runAnchorId, threadKindLabel,
 } from "@/lib/threads/thread-conversation";
 import { useRunTimeline } from "@/lib/threads/use-run-timeline";
 import styles from "./threads.module.css";
@@ -36,6 +36,8 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
   const [error, setError] = useState<"not_found" | "failed" | null>(null);
   const [pages, setPages] = useState(1);
   const [target, setTarget] = useState<string | null>(null);
+  // "Responder": o chat abre com o foco no campo de mensagem.
+  const [reply, setReply] = useState(false);
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
@@ -55,20 +57,26 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
 
   // A ancora e o `location.hash`: o Next nao redesenha quando so ele muda, entao a tela o escuta.
   useEffect(() => {
-    const read = () => setTarget(anchorRunIdOf(window.location.hash));
+    const read = () => {
+      setTarget(anchorRunIdOf(window.location.hash));
+      setReply(replyOf(window.location.search));
+    };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
-  // Uma thread de chat nunca abre a leitura: abre o chat com a conversa e deixa o detalhe da thread por baixo.
+  // Uma thread de chat nunca abre a leitura: abre o chat com a conversa, no turno da execucao da ancora (e com o foco no
+  // campo, no "Responder"), e deixa o detalhe da thread por baixo. O chat acha o turno pela execucao; sem ancora, abre no fim.
   const reads = thread ? opensReading(thread.kind) : true;
   const detailHref = `/${userId}/execucoes/threads/${encodeURIComponent(threadId)}`;
   const chatId = thread && !reads ? thread.id : null;
   useEffect(() => {
     if (!chatId) return;
-    requestHubOpen({ conversation: { id: chatId } });
+    requestHubOpen({ conversation: { id: chatId, ...(target ? { runId: target } : {}), ...(reply ? { focus: true } : {}) } });
     router.replace(detailHref);
+    // O pedido sai uma vez, quando a thread de chat chega: a ancora e o "Responder" ja foram lidos nesse momento.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `target` e `reply` so mudam a leitura do endereco, que nao refaz o pedido.
   }, [chatId, detailHref, router]);
 
   const runs = thread?.runs ?? [];

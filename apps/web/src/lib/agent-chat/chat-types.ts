@@ -70,6 +70,26 @@ export interface AgentChatOther {
 }
 
 /**
+ * O que o pedido de abrir a conversa quis alem dela (spec 364, ticket 367): `runId` e a execucao da thread cujo turno o
+ * chat rola e destaca; `focus` poe o foco no campo de mensagem ("Responder"). Sem nenhum dos dois, a conversa abre no fim.
+ */
+export interface ChatOpenOptions {
+  runId?: string;
+  focus?: boolean;
+}
+
+/**
+ * O que a tela faz uma vez depois de abrir a conversa: rolar ate o turno e destaca-lo (`turnId`; `null` quando a execucao
+ * nao esta entre os turnos lidos, e a conversa fica no fim) e, com `focus`, focar o campo. `nonce` distingue um pedido do
+ * outro sobre a mesma conversa.
+ */
+export interface ChatOpenTarget {
+  turnId: string | null;
+  focus: boolean;
+  nonce: number;
+}
+
+/**
  * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: `model` e o que a
  * conversa fixou no modo modelo (o nome dele e o titulo do chat).
  */

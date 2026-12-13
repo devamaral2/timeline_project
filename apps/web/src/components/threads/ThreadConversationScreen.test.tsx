@@ -164,6 +164,33 @@ test("uma thread de chat nunca abre a leitura: vai ao chat com a conversa carreg
   expect(screen.queryByText("pronto")).toBeNull();
 });
 
+test("a ancora de uma thread de chat leva o chat ao turno daquela execucao; Responder (?responder=1) leva tambem o foco", async () => {
+  install({
+    "agent-threads": [threadFixture({ id: "t1", kind: "chat" })],
+    "agent-runs": [
+      agentRunFixture({ id: "r1", threadId: "t1", conversationId: "t1", prompt: "primeiro" }),
+      agentRunFixture({ id: "r2", threadId: "t1", conversationId: "t1", prompt: "segundo" }),
+    ],
+  });
+  const opened: Array<HubOpenDetail["conversation"]> = [];
+  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail?.conversation);
+  window.addEventListener(hubOpenEvent, onOpen);
+
+  window.history.replaceState(null, "", "/user-1/execucoes/threads/t1/conversa#exec-r2");
+  const first = render(<ThreadConversationScreen userId="user-1" threadId="t1" />);
+  await waitFor(() => expect(opened).toHaveLength(1));
+  first.unmount();
+
+  router.replace.mockClear();
+  window.history.replaceState(null, "", "/user-1/execucoes/threads/t1/conversa?responder=1#exec-r1");
+  render(<ThreadConversationScreen userId="user-1" threadId="t1" />);
+  await waitFor(() => expect(opened).toHaveLength(2));
+  window.removeEventListener(hubOpenEvent, onOpen);
+  window.history.replaceState(null, "", "/");
+
+  expect(opened).toEqual([{ id: "t1", runId: "r2" }, { id: "t1", runId: "r1", focus: true }]);
+});
+
 test("a thread que nao existe diz que nao foi encontrada", async () => {
   install({});
   render(<ThreadConversationScreen userId="user-1" threadId="nada" />);

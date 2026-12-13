@@ -1,11 +1,17 @@
 import { expect, test } from "vitest";
 import {
-  anchorRunIdOf, blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, runAnchorId, threadConversationHref, threadKindLabel,
+  anchorRunIdOf, blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, replyOf, runAnchorId, threadConversationHref, threadKindLabel,
 } from "./thread-conversation";
 
 test("o link da conversa leva a thread, e a ancora leva a execucao pedida", () => {
   expect(threadConversationHref("u1", "t 1")).toBe("/u1/execucoes/threads/t%201/conversa");
   expect(threadConversationHref("u1", "t1", "r2")).toBe("/u1/execucoes/threads/t1/conversa#exec-r2");
+  // "Responder" e o mesmo caminho com o foco no campo de mensagem (`?responder=1`, antes da ancora).
+  expect(threadConversationHref("u1", "t1", "r2", { reply: true })).toBe("/u1/execucoes/threads/t1/conversa?responder=1#exec-r2");
+  expect(threadConversationHref("u1", "t1", undefined, { reply: true })).toBe("/u1/execucoes/threads/t1/conversa?responder=1");
+  expect(replyOf("?responder=1")).toBe(true);
+  expect(replyOf("?outra=1")).toBe(false);
+  expect(replyOf("")).toBe(false);
   expect(anchorRunIdOf("#exec-r2")).toBe("r2");
   expect(anchorRunIdOf("#exec-run%201")).toBe("run 1");
   expect(anchorRunIdOf("#outra")).toBeNull();

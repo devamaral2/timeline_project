@@ -8,9 +8,15 @@ export interface FreeWindow {
   endsAtMidnight: boolean;
 }
 
-/** A conversa (tarefa `chat`) que o painel abre carregada: o "Continuar de onde parou" do detalhe a pede. */
+/**
+ * A conversa (thread de chat) que o painel abre carregada: o "Abrir a conversa" da thread a pede. `runId` e a execucao da
+ * thread cujo turno o chat rola e destaca (spec 364, ticket 367); `focus` e o "Responder", com o foco no campo de mensagem.
+ * Sem eles, a conversa abre no fim.
+ */
 export interface HubOpenConversation {
   id: string;
+  runId?: string;
+  focus?: boolean;
 }
 
 /** O que acompanha o pedido de abrir o painel do chat. */
