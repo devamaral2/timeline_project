@@ -19,7 +19,8 @@ import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
 import { runStatusView } from "@/lib/agent-runs/run-status";
-import { hasSituation, RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS, useRunSituations } from "@/lib/agent-runs/run-situation";
+import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
+import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "@/lib/agent-runs/run-situation-options";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";

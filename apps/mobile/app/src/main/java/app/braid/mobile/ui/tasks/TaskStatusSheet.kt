@@ -79,10 +79,10 @@ fun TaskSituationSheet(
     }
 }
 
-/** A folha inferior das escolhas de uma tarefa: as opções em coluna, com rolagem. */
+/** A folha inferior das escolhas de uma tarefa: as opções em coluna, com rolagem. A situação da execução (`ui/agentruns`) a reaproveita. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChoiceSheet(
+internal fun ChoiceSheet(
     description: String,
     onDismiss: () -> Unit,
     options: @Composable ColumnScope.() -> Unit,
@@ -105,7 +105,7 @@ private fun ChoiceSheet(
 }
 
 @Composable
-private fun ChoiceOption(
+internal fun ChoiceOption(
     name: String,
     selected: Boolean,
     onClick: () -> Unit,

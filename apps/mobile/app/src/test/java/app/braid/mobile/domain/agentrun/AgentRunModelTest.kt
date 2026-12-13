@@ -3,6 +3,7 @@ package app.braid.mobile.domain.agentrun
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonNull
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -85,6 +87,40 @@ class AgentRunModelTest {
         assertTrue(waiting.ongoing)
         assertEquals("Aguardando resposta", waiting.label)
         assertEquals("Aguardando resposta do usuário", waiting.longLabel)
+    }
+
+    @Test
+    fun `the situation selector offers the web's three options, in its order and with its names (spec 364, 372)`() {
+        val model = Fixtures.json("run-situation-model").jsonObject
+        val web = model.getValue("options").jsonArray.map { it.jsonObject }
+
+        assertEquals(web.map { it.text("situation") }, RUN_SITUATIONS.map { it.code })
+        assertEquals(web.map { it.text("name") }, RUN_SITUATIONS.map(::runSituationName))
+        assertEquals(listOf("Para revisar", "Reservadas", "Revisadas"), RUN_SITUATIONS.map(::runSituationName))
+    }
+
+    @Test
+    fun `only the kinds the web reviews have a situation, and never while the worker still drives the run`() {
+        expected.zip(runs).forEach { (web, run) ->
+            assertEquals(web.text("id"), web.flag("reviewable"), runKindReviewable(run.kind))
+        }
+        assertFalse(runKindReviewable("save-content"))
+        assertFalse(runKindReviewable("local-chat-turn"))
+        val finishedChat = runs.single { it.id == "run-chat" }
+        assertTrue(hasSituation(finishedChat))
+        assertFalse("in the queue or running", hasSituation(runs.single { it.id == "run-queued" }))
+        assertFalse("in the queue or running", hasSituation(runs.single { it.id == "run-deploy" }))
+    }
+
+    @Test
+    fun `a finished run reads the situation the server sent, and Revisadas when it sent none or one the app does not know`() {
+        val chat = runs.single { it.id == "run-chat" }
+
+        assertEquals(TaskSituation.Reviewed, runSituationOf(chat))
+        assertEquals(TaskSituation.ToReview, runSituationOf(chat.copy(meta = chat.meta.copy(situation = TaskSituation.ToReview))))
+        assertEquals(TaskSituation.Bookmarked, runSituationOf(chat.copy(meta = chat.meta.copy(situation = TaskSituation.Bookmarked))))
+        assertEquals(TaskSituation.Reviewed, runSituationOf(chat.copy(meta = chat.meta.copy(situation = TaskSituation.Unknown))))
+        assertNull(runSituationOf(runs.single { it.id == "run-queued" }))
     }
 
     @Test

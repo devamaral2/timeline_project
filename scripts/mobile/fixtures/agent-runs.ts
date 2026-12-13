@@ -13,6 +13,7 @@ import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, t
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
 import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
+import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
 import { groupOf, isThreadActive, isThreadRunning, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { PERSONAL_PROJECT } from "./project";
@@ -211,6 +212,17 @@ export function agentRunFixtures(): Record<string, unknown> {
       ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, awaitingTurn, 2),
       runs: [firstTurn, awaitingTurn],
     }),
+    /**
+     * A situação no detalhe da execução (spec 364, #372): `meta.situation` é a da thread na escolha antiga (a rota
+     * `PUT /api/agent-runs/{id}/situation`), mesmo na execução que aguarda resposta e no registro automático (que não a
+     * oferece); as opções e os nomes são os do web.
+     */
+    "agent-run-situation-to-review": detail({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "to_review" } }),
+    "agent-run-situation-reviewed": detail({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "reviewed" } }),
+    "agent-run-situation-bookmarked": run({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "bookmarked" } }),
+    "agent-run-situation-awaiting": detail({ id: "run-review", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "reviewed" } }),
+    "agent-run-situation-automatic": detail({ id: "run-review", kind: "save-content", prompt: "https://exemplo.com", meta: { situation: "reviewed" } }),
+    "run-situation-model": { options: RUN_SITUATION_OPTIONS.map((situation) => ({ situation, name: RUN_SITUATION_NAMES[situation] })) },
     "agent-run-awaiting": detail({ id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa" }),
     "threads-list": { items: threads, nextCursor: null },
     "threads-page-1": { items: threads.slice(0, 3), nextCursor: "cursor-2" },

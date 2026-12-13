@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
 import app.braid.mobile.domain.agentrun.AgentRunRepository
+import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -22,6 +24,7 @@ const val RUN_LOADING_TEXT = "Carregando execução…"
 const val RUN_NOT_FOUND_TEXT = "Execução não encontrada."
 const val RUN_LOAD_FAILED_TEXT = "Não foi possível carregar a execução. Tente novamente."
 const val RUN_PULL_FAILED_TEXT = "Não foi possível atualizar a execução. Tente novamente."
+const val RUN_SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
 
 sealed interface AgentRunDetailUiState {
     data object Loading : AgentRunDetailUiState
@@ -38,6 +41,10 @@ sealed interface AgentRunDetailUiState {
         val refreshing: Boolean = false,
         /** O puxar em que a leitura falhou, com o que estava na tela mantido. */
         val pullNotice: String? = null,
+        /** A gravação da situação em curso: o seletor fica desligado até ela voltar, e a releitura espera. */
+        val savingSituation: Boolean = false,
+        /** A situação que o servidor recusou, com a anterior de volta na tela. */
+        val situationNotice: String? = null,
     ) : AgentRunDetailUiState
 }
 
@@ -87,7 +94,7 @@ class AgentRunDetailViewModel
         /** O puxar para recarregar: relê sem o esqueleto; a falha mantém a tela e avisa, e 404 vira "não encontrada". */
         fun pull() {
             val content = mutableState.value as? AgentRunDetailUiState.Content ?: return
-            if (content.refreshing) return
+            if (content.refreshing || content.savingSituation) return
             updateContent { it.copy(refreshing = true) }
             viewModelScope.launch {
                 try {
@@ -110,6 +117,40 @@ class AgentRunDetailViewModel
                 }
             }
         }
+
+        /**
+         * Decide a situação da thread da execução (Para revisar, Reservadas, Revisadas). A tela já mostra a escolha; a recusa do
+         * servidor a desfaz e avisa. Não grava a que já está, nem em execução que anda ou é registro automático (o seletor nem
+         * aparece nelas). A resposta do servidor só confirma a situação: o status e o projeto da tela não mudam com ela.
+         */
+        fun chooseSituation(situation: TaskSituation) {
+            val content = mutableState.value as? AgentRunDetailUiState.Content ?: return
+            val run = content.detail.run
+            if (content.savingSituation || runSituationOf(run).let { it == null || it == situation }) return
+            updateContent {
+                it.copy(detail = it.detail.withSituation(situation), savingSituation = true, situationNotice = null)
+            }
+            viewModelScope.launch {
+                try {
+                    val saved = runs.setSituation(runId, situation)
+                    showSituation(saved.meta.situation ?: situation)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    showSituation(run.meta.situation, RUN_SITUATION_FAILED_TEXT)
+                } finally {
+                    updateContent { it.copy(savingSituation = false) }
+                }
+            }
+        }
+
+        private fun showSituation(
+            situation: TaskSituation?,
+            notice: String? = null,
+        ) = updateContent { it.copy(detail = it.detail.withSituation(situation), situationNotice = notice) }
+
+        private fun AgentRunDetail.withSituation(situation: TaskSituation?) =
+            copy(run = run.copy(meta = run.meta.copy(situation = situation)))
 
         /** A tela está à vista ou não: a releitura só anda com ela à vista. */
         fun setVisible(value: Boolean) {

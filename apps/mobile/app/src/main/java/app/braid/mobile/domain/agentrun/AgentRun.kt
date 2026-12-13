@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.agentrun
 
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.task.TaskSituation
 import java.time.Instant
 
 /*
@@ -48,6 +49,8 @@ data class AgentRunMeta(
     val url: String? = null,
     val scheduledTaskId: String? = null,
     val attempt: Int? = null,
+    /** A situação da thread da execução, na escolha antiga (`meta.situation`, ADR 0045); o servidor só a manda na que não anda. */
+    val situation: TaskSituation? = null,
 )
 
 data class AgentRun(
@@ -92,6 +95,39 @@ private val KIND_LABELS =
         "food-generation" to "Alimento",
     )
 
+/** `false` é o registro automático (conteúdo salvo, chat local): não tem situação. Um tipo que o app não conhece vale como revisável (`runKindMeta`). */
+fun runKindReviewable(kind: String): Boolean = kind !in NOT_REVIEWABLE_KINDS
+
+private val NOT_REVIEWABLE_KINDS = setOf("save-content", "local-chat-turn")
+
+/**
+ * As três opções do seletor de situação do detalhe da execução, na ordem do web (`RUN_SITUATION_OPTIONS`): Para revisar espera
+ * revisão na thread, Reservadas a reserva e Revisadas a deixa sem situação. Conferido contra o fixture `run-situation-model`.
+ */
+val RUN_SITUATIONS: List<TaskSituation> = listOf(TaskSituation.ToReview, TaskSituation.Bookmarked, TaskSituation.Reviewed)
+
+/** O nome da opção, o do web (`RUN_SITUATION_NAMES`); o que o app não conhece diz só "Situação". */
+fun runSituationName(situation: TaskSituation): String =
+    when (situation) {
+        TaskSituation.ToReview -> "Para revisar"
+        TaskSituation.Bookmarked -> "Reservadas"
+        TaskSituation.Reviewed -> "Revisadas"
+        TaskSituation.Unknown -> "Situação"
+    }
+
+/** A execução tem situação: a que o worker não conduz mais (nem fila nem rodando) e que não é registro automático (`hasSituation`). */
+fun hasSituation(run: AgentRun): Boolean = !run.status.active && runKindReviewable(run.kind)
+
+/**
+ * A situação que o seletor mostra, ou `null` quando a execução não tem. O servidor a manda lida da thread; sem ela, ou com um
+ * código que o app não conhece, vale Revisadas, o que a thread sem situação (e a Finalizada, e a Rotinas) lê na escolha antiga.
+ */
+fun runSituationOf(run: AgentRun): TaskSituation? {
+    if (!hasSituation(run)) return null
+    val sent = run.meta.situation
+    return if (sent == null || sent == TaskSituation.Unknown) TaskSituation.Reviewed else sent
+}
+
 /** O nome do tipo; o que o app não nomeia aparece com o próprio código, sem quebrar a tela (`runKindMeta`). */
 fun runKindLabel(kind: String): String = KIND_LABELS[kind] ?: kind
 
@@ -131,4 +167,13 @@ interface AgentRunRepository {
         after: Long,
         limit: Int,
     ): RunUpdatesPage
+
+    /**
+     * Grava a situação da thread da execução (`PUT /api/agent-runs/{id}/situation`) e devolve a execução como o servidor a leu, sem
+     * o projeto; 404 e 403 sobem como [AgentRunNotFoundException], e a execução que ainda anda (409) como a falha do servidor.
+     */
+    suspend fun setSituation(
+        runId: String,
+        situation: TaskSituation,
+    ): AgentRun
 }
