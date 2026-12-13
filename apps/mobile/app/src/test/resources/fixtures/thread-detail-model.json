@@ -123,10 +123,10 @@
       "choice": "finished"
     }
   ],
-  "notes": [
+  "excerpts": [
     {
       "run": {
-        "id": "note-answer",
+        "id": "excerpt-answer",
         "kind": "chat-turn",
         "status": "succeeded",
         "prompt": "",
@@ -140,14 +140,14 @@
         "finishedAt": "2026-12-04T13:01:05.000Z",
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-answer",
+        "threadId": "thread-excerpt-answer",
         "meta": {}
       },
-      "note": "Três treinos nesta semana."
+      "excerpt": "Três treinos nesta semana."
     },
     {
       "run": {
-        "id": "note-blank",
+        "id": "excerpt-blank",
         "kind": "chat-turn",
         "status": "succeeded",
         "prompt": "",
@@ -161,14 +161,14 @@
         "finishedAt": "2026-12-04T13:01:05.000Z",
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-blank",
+        "threadId": "thread-excerpt-blank",
         "meta": {}
       },
-      "note": ""
+      "excerpt": ""
     },
     {
       "run": {
-        "id": "note-plain",
+        "id": "excerpt-plain",
         "kind": "chat-turn",
         "status": "succeeded",
         "prompt": "",
@@ -180,14 +180,14 @@
         "finishedAt": "2026-12-04T13:01:05.000Z",
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-plain",
+        "threadId": "thread-excerpt-plain",
         "meta": {}
       },
-      "note": ""
+      "excerpt": ""
     },
     {
       "run": {
-        "id": "note-null",
+        "id": "excerpt-null",
         "kind": "chat-turn",
         "status": "succeeded",
         "prompt": "",
@@ -199,14 +199,14 @@
         "finishedAt": "2026-12-04T13:01:05.000Z",
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-null",
+        "threadId": "thread-excerpt-null",
         "meta": {}
       },
-      "note": ""
+      "excerpt": ""
     },
     {
       "run": {
-        "id": "note-failed",
+        "id": "excerpt-failed",
         "kind": "chat-turn",
         "status": "failed",
         "prompt": "",
@@ -218,14 +218,14 @@
         "finishedAt": "2026-12-04T13:01:05.000Z",
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-failed",
+        "threadId": "thread-excerpt-failed",
         "meta": {}
       },
-      "note": "Sem resposta do modelo"
+      "excerpt": "Sem resposta do modelo"
     },
     {
       "run": {
-        "id": "note-asking",
+        "id": "excerpt-asking",
         "kind": "chat-turn",
         "status": "awaiting_user",
         "prompt": "",
@@ -237,18 +237,18 @@
         "finishedAt": null,
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-asking",
+        "threadId": "thread-excerpt-asking",
         "meta": {
           "askUser": {
             "question": "Em qual projeto:\n Casa ou Trabalho?"
           }
         }
       },
-      "note": "Em qual projeto: Casa ou Trabalho?"
+      "excerpt": "Em qual projeto: Casa ou Trabalho?"
     },
     {
       "run": {
-        "id": "note-asking-empty",
+        "id": "excerpt-asking-empty",
         "kind": "chat-turn",
         "status": "awaiting_user",
         "prompt": "",
@@ -260,14 +260,14 @@
         "finishedAt": null,
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-asking-empty",
+        "threadId": "thread-excerpt-asking-empty",
         "meta": {}
       },
-      "note": ""
+      "excerpt": ""
     },
     {
       "run": {
-        "id": "note-running",
+        "id": "excerpt-running",
         "kind": "chat-turn",
         "status": "running",
         "prompt": "",
@@ -281,10 +281,10 @@
         "finishedAt": null,
         "phase": null,
         "conversationId": null,
-        "threadId": "thread-note-running",
+        "threadId": "thread-excerpt-running",
         "meta": {}
       },
-      "note": ""
+      "excerpt": ""
     }
   ]
 }

@@ -410,7 +410,14 @@ private fun RunLine(
                 )
             }
             if (excerpt.isNotEmpty()) {
-                Text(excerpt,color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    excerpt,
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(

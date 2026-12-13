@@ -183,10 +183,12 @@ class ThreadDetailViewModelTest {
             val content = newViewModel().content()
 
             assertEquals("Treino de pernas ou de costas?", awaitingQuestion(content.detail))
+            val thread = content.detail.thread
             val last = content.detail.runs.last()
+            val replies = last.status == AgentRunStatus.AwaitingUser
             assertEquals(
                 ConversationTarget.Chat("thread-conversa", last.id, focus = true),
-                conversationTarget(content.detail.thread.kind, content.detail.thread.id, last.id, reply = last.status == AgentRunStatus.AwaitingUser),
+                conversationTarget(thread.kind, thread.id, last.id, reply = replies),
             )
         }
 

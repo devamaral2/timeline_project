@@ -10,6 +10,8 @@ import app.braid.mobile.domain.agentrun.AgentRunStatus
 
 private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()
 
+private fun firstFilledLine(text: String): String = text.lines().firstOrNull { it.isNotBlank() }.orEmpty()
+
 /**
  * O trecho de uma linha da execução: a pergunta em que o agente parou, o motivo da falha ou a primeira linha da resposta
  * (`result.text`). Vazio nas demais (na fila, rodando, sem resposta registrada).
@@ -18,13 +20,16 @@ fun runExcerpt(run: AgentRun): String =
     when (run.status) {
         AgentRunStatus.AwaitingUser -> oneLine(run.meta.askUser.orEmpty())
         AgentRunStatus.Failed -> oneLine(run.error.orEmpty())
-        AgentRunStatus.Succeeded -> oneLine(run.resultText.orEmpty().lines().firstOrNull { it.isNotBlank() }.orEmpty())
+        AgentRunStatus.Succeeded -> oneLine(firstFilledLine(run.resultText.orEmpty()))
         else -> ""
     }
 
 /** A pergunta do aviso "Aguardando resposta do usuário": só a thread nesse status a tem, e vem da última execução (vazia se faltar). */
-fun awaitingQuestion(detail: ThreadDetail): String? =
-    if (detail.thread.status == AgentRunStatus.AwaitingUser) oneLine(detail.runs.lastOrNull()?.meta?.askUser.orEmpty()) else null
+fun awaitingQuestion(detail: ThreadDetail): String? {
+    if (detail.thread.status != AgentRunStatus.AwaitingUser) return null
+    val last = detail.runs.lastOrNull()
+    return oneLine(last?.meta?.askUser.orEmpty())
+}
 
 /** Para onde um link para a conversa leva: o chat (no turno da execução, com o foco no "Responder") ou a leitura da thread. */
 sealed interface ConversationTarget {

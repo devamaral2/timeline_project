@@ -59,7 +59,8 @@ class ThreadDetailModelTest {
         val detail = BraidJson.decodeFromString(ThreadDetailDto.serializer(), Fixtures.text("thread-detail-awaiting")).toDomain()
 
         assertEquals("Treino de pernas ou de costas?", awaitingQuestion(detail))
-        assertNull("only a thread waiting for the answer has the notice", awaitingQuestion(detail.copy(thread = detail.thread.copy(status = null))))
+        val running = detail.copy(thread = detail.thread.copy(status = null))
+        assertNull("only a thread waiting for the answer has the notice", awaitingQuestion(running))
     }
 
     @Test
