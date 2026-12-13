@@ -2,8 +2,11 @@ import type { ArtifactDto } from "../artifacts/artifact.dto";
 import type { ProjectDto, TaskCardDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 
-/** Onde a execucao esta. `queued` e `running` seguem; os outros tres sao finais. */
-export type AgentRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+/**
+ * Onde a execucao esta. `queued` e `running` seguem (o worker as conduz); `awaiting_user` (Aguardando resposta, ADR 0046) e
+ * o agente parado numa pergunta para a pessoa: nao e final e ninguem a conduz; os outros tres sao finais.
+ */
+export type AgentRunStatus = "queued" | "running" | "awaiting_user" | "succeeded" | "failed" | "cancelled";
 
 /**
  * O que a execucao guarda alem do pedido: tipado, com as chaves conhecidas, todas opcionais. Uma chave que o contrato

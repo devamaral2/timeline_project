@@ -771,7 +771,7 @@ export const requestSchema = z.object({
   turns: z.array(requestTurnSchema).optional(),
 }).strict();
 
-const agentRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
+const agentRunStatusSchema = z.enum(["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"]);
 
 /**
  * `AgentRunMeta`: o que a execucao guarda alem do pedido. Tipado, nao livre: as chaves conhecidas, todas opcionais. Uma

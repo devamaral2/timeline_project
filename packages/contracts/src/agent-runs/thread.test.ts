@@ -23,6 +23,17 @@ test("a thread tem projeto sempre, situacao nula quando e comum e o status da ul
   for (const situation of THREAD_SITUATIONS) expect(threadSchema.safeParse({ ...thread, situation }).success).toBe(true);
 });
 
+test("a thread aguardando resposta mostra o status da ultima execucao, sem mudar a situacao", () => {
+  const waiting = {
+    ...thread,
+    situation: "awaiting_review",
+    status: "awaiting_user",
+    lastRun: { ...thread.lastRun, status: "awaiting_user", finishedAt: null },
+  };
+  expect(threadSchema.parse(waiting)).toEqual(waiting);
+  expect(threadDetailSchema.safeParse({ ...waiting, runs: [] }).success).toBe(true);
+});
+
 test("a rotina que ainda nao disparou nao tem ultima execucao nem status", () => {
   const routine = { ...thread, kind: "routine", situation: "routines", status: null, phase: null, lastRun: null, runCount: 0 };
   expect(threadSchema.parse(routine)).toEqual(routine);
