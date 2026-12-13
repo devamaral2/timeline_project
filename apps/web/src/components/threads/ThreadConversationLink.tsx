@@ -31,8 +31,8 @@ export function ThreadConversationLink({ userId, threadId, kind, runId, reply = 
       className={className}
       onClick={
         chat
-          ? (event) => {
-              event.preventDefault();
+          ? (click) => {
+              click.preventDefault();
               requestHubOpen({ conversation: { id: threadId, ...(runId ? { runId } : {}), ...(reply ? { focus: true } : {}) } });
             }
           : undefined
