@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +69,11 @@ import app.braid.mobile.domain.thread.situationChoiceOf
 import app.braid.mobile.domain.thread.situationChoices
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
+import app.braid.mobile.ui.shell.ExecutionDrawerLayout
+import app.braid.mobile.ui.shell.PublishThreadsMenu
+import app.braid.mobile.ui.shell.SectionMenuModel
+import app.braid.mobile.ui.shell.SectionSearch
+import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
@@ -81,7 +88,9 @@ import java.time.Instant
  * threads ativas de qualquer tipo). "Aguardando revisão" abre a lista, destacada; depois Rotinas, Reservados, Finalizadas
  * (recolhida) e Recentes. Cada linha tem à esquerda o ícone da situação, que abre a escolha; no meio o título (abre o detalhe),
  * o quando, o status, o projeto e a contagem de execuções; à direita o balão da conversa, que vira "Responder" quando a thread
- * espera a resposta. Sem a busca e o filtro por projeto do web (a gaveta de filtros os leva, #371).
+ * espera a resposta. A busca por título e as fichas de projeto moram na gaveta de filtros da barra inferior (#371): a lista mantém
+ * a barra com a Agenda marcada e tocar nela abre a mesma gaveta de Tarefas, Agenda e Artefatos. O filtro estreita os grupos, não
+ * a faixa Em andamento.
  */
 @Composable
 fun ThreadsPage(
@@ -108,6 +117,24 @@ fun ThreadsPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onLoadMore = viewModel::loadMore,
+        onClearFilters = viewModel::clearFilters,
+    )
+    // A gaveta de filtros da barra (tocar de novo na aba marcada): a busca por título e as fichas de projeto, a mesma de
+    // Tarefas, Agenda e Artefatos. Com filtro, o título diz quantas threads passaram ("1 de 5").
+    PublishThreadsMenu(
+        SectionMenuModel(
+            count = (state as? ThreadsUiState.Content)?.let { if (it.filtering) it.shown.size else it.threads.size },
+            total = (state as? ThreadsUiState.Content)?.takeIf { it.filtering }?.threads?.size,
+            facets = sectionFacets((state as? ThreadsUiState.Content)?.facetRows.orEmpty(), viewModel::toggleFacet),
+            search =
+                SectionSearch(
+                    label = "Buscar nas execuções",
+                    value = (state as? ThreadsUiState.Content)?.filter?.query.orEmpty(),
+                    onChange = viewModel::search,
+                ),
+            filtered = (state as? ThreadsUiState.Content)?.filtering == true,
+            onClear = viewModel::clearFilters,
+        ),
     )
 }
 
@@ -123,8 +150,10 @@ internal fun ThreadsScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
+    onClearFilters: () -> Unit,
 ) {
     val content = state as? ThreadsUiState.Content
+    val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     Column(
         Modifier
             .fillMaxSize()
@@ -164,7 +193,8 @@ internal fun ThreadsScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+                    // A barra inferior fica por cima do fim da lista (é por ela que se abre a gaveta de filtros).
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = ExecutionDrawerLayout.NavigationReserve + bottomInset),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 when (state) {
@@ -178,8 +208,14 @@ internal fun ThreadsScreen(
                         if (state.threads.isEmpty()) {
                             Message("Nenhuma execução ainda. Peça algo ao assistente e acompanhe o que ele faz.")
                         } else {
+                            // A faixa lê todas as threads: o que anda aparece mesmo com filtro e mesmo quando nada combina.
                             InProgress(state.inProgress, onOpen, onOpenConversation)
-                            Groups(state, onOpen, onOpenConversation, onChoose)
+                            if (state.shown.isEmpty()) {
+                                Message("Nenhuma thread encontrada. Nada combina com a busca ou o projeto escolhido.")
+                                BraidPill(text = "Limpar filtros", onClick = onClearFilters)
+                            } else {
+                                Groups(state, onOpen, onOpenConversation, onChoose)
+                            }
                             if (state.nextCursor != null) {
                                 BraidPill(
                                     text = if (state.loadingMore) "Carregando…" else "Carregar mais",
@@ -328,7 +364,7 @@ private fun Groups(
 ) {
     // A linha cuja situação está sendo escolhida: uma folha só para a lista inteira.
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
-    val groups = groupThreads(state.threads)
+    val groups = groupThreads(state.shown)
     ThreadGroup.entries.forEach { group ->
         val threads = groups[group].orEmpty()
         if (threads.isEmpty()) return@forEach

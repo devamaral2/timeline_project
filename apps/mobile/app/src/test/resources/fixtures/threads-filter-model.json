@@ -1,0 +1,288 @@
+[
+  {
+    "query": "",
+    "selection": {},
+    "ids": [
+      "f-treino",
+      "f-deploy",
+      "f-noite",
+      "f-fornecedores",
+      "f-timeline",
+      "f-sem-titulo"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-timeline",
+            "label": "timeline_project",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "TREINO",
+    "selection": {},
+    "ids": [
+      "f-treino"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "  ",
+    "selection": {},
+    "ids": [
+      "f-treino",
+      "f-deploy",
+      "f-noite",
+      "f-fornecedores",
+      "f-timeline",
+      "f-sem-titulo"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-timeline",
+            "label": "timeline_project",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "acai",
+    "selection": {},
+    "ids": [],
+    "views": []
+  },
+  {
+    "query": "açaí",
+    "selection": {},
+    "ids": [
+      "f-deploy",
+      "f-fornecedores"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "timeline",
+    "selection": {},
+    "ids": [
+      "f-timeline",
+      "f-sem-titulo"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-timeline",
+            "label": "timeline_project",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "",
+    "selection": {
+      "project": [
+        "project-acai"
+      ]
+    },
+    "ids": [
+      "f-deploy",
+      "f-fornecedores"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": true,
+            "empty": false
+          },
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-timeline",
+            "label": "timeline_project",
+            "selected": false,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "",
+    "selection": {
+      "project": [
+        "project-acai",
+        "project-timeline"
+      ]
+    },
+    "ids": [
+      "f-deploy",
+      "f-fornecedores",
+      "f-timeline",
+      "f-sem-titulo"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": true,
+            "empty": false
+          },
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-timeline",
+            "label": "timeline_project",
+            "selected": true,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "pesquisar",
+    "selection": {
+      "project": [
+        "project-acai"
+      ]
+    },
+    "ids": [
+      "f-fornecedores"
+    ],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": true,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "pesquisar",
+    "selection": {
+      "project": [
+        "project-personal"
+      ]
+    },
+    "ids": [],
+    "views": [
+      {
+        "id": "project",
+        "label": "Projeto",
+        "options": [
+          {
+            "id": "project-acai",
+            "label": "Açaí",
+            "selected": false,
+            "empty": false
+          },
+          {
+            "id": "project-personal",
+            "label": "diario",
+            "selected": true,
+            "empty": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "query": "nada disso existe",
+    "selection": {},
+    "ids": [],
+    "views": []
+  }
+]

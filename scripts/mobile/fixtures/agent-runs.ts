@@ -7,7 +7,7 @@
  * `threadDetailSchema`, e o nome, o grupo e a contagem que o web dá a cada uma (`threadTitle`, `groupOf`, `runCountLabel`).
  */
 import { AGENT_RUN_STATUSES, isActiveAgentRun, isOpenAgentRun } from "../../../packages/contracts/src/agent-runs/agent-run-status";
-import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
+import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, projectSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
 import { applyUpdates, emptyTimeline } from "../../../apps/web/src/lib/agent-runs/timeline";
 import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, threadKindLabel } from "../../../apps/web/src/lib/threads/thread-conversation";
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
@@ -16,8 +16,9 @@ import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-lis
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
 import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
-import { activeThreads, awaitsReply, groupOf, isThreadActive, isThreadRunning, runCountLabel, shownSituation, situationChoiceOf, situationChoices, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
-import { PERSONAL_PROJECT } from "./project";
+import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, shownSituation, situationChoiceOf, situationChoices, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { facetViews } from "../../../apps/web/src/lib/filters/facets";
+import { ACAI_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
 
@@ -105,6 +106,40 @@ const threads = [
   threadOf({ id: "thread-pronta", title: "Pesquisar passagens", situation: "finished", updatedAt: at("10:00:00") }, run({ id: "run-pronta", kind: "general-agent", prompt: "Pesquisar passagens", threadId: "thread-pronta" }), 1),
   threadOf({ id: "thread-recente", title: null, updatedAt: at("09:00:00") }, run({ id: "run-recente", kind: "voice", prompt: "comecei a estudar", threadId: "thread-recente" }), 1),
 ].map((thread) => threadSchema.parse(thread));
+
+/**
+ * A gaveta de filtros da lista de threads (spec 364, #371): threads de tres projetos (a `diario`, a `Açaí` e a
+ * `timeline_project`) e, para cada busca e escolha de fichas, o que o web responde: os ids que passam e as fileiras de fichas
+ * (`filterThreads`, `facetViews` sobre `threadFacetDefs`). A porta Kotlin e conferida contra elas.
+ */
+const filterProjects = projectSchema.array().parse([PERSONAL_PROJECT, ACAI_PROJECT, TIMELINE_PROJECT]);
+const filterThreadsList = [
+  threadOf({ id: "f-treino", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, failedTurn, 2),
+  threadOf({ id: "f-deploy", projectId: ACAI_PROJECT.id, title: "Deploy do Açaí", updatedAt: at("13:00:05") }, deployRun, 1),
+  threadOf({ id: "f-noite", kind: "routine", title: "Resumo da noite", situation: "routines", updatedAt: at("12:30:00") }, routineRun, 1),
+  threadOf({ id: "f-fornecedores", projectId: ACAI_PROJECT.id, title: "Pesquisar fornecedores", situation: "reserved", updatedAt: at("11:00:00") }, run({ id: "run-fornecedores", kind: "general-agent", prompt: "Pesquisar fornecedores", threadId: "f-fornecedores" }), 1),
+  threadOf({ id: "f-timeline", projectId: TIMELINE_PROJECT.id, title: "Revisar o pipeline", updatedAt: at("10:00:00") }, run({ id: "run-timeline", kind: "general-agent", prompt: "Revisar o pipeline", threadId: "f-timeline" }), 1),
+  threadOf({ id: "f-sem-titulo", projectId: TIMELINE_PROJECT.id, title: null, updatedAt: at("09:00:00") }, run({ id: "run-sem-titulo", kind: "voice", prompt: "comecei a estudar", threadId: "f-sem-titulo" }), 1),
+].map((thread) => threadSchema.parse(thread));
+const filterCases: Array<{ query: string; selection: Record<string, string[]> }> = [
+  { query: "", selection: {} },
+  { query: "TREINO", selection: {} },
+  { query: "  ", selection: {} },
+  { query: "acai", selection: {} },
+  { query: "açaí", selection: {} },
+  { query: "timeline", selection: {} },
+  { query: "", selection: { project: [ACAI_PROJECT.id] } },
+  { query: "", selection: { project: [ACAI_PROJECT.id, TIMELINE_PROJECT.id] } },
+  { query: "pesquisar", selection: { project: [ACAI_PROJECT.id] } },
+  { query: "pesquisar", selection: { project: [PERSONAL_PROJECT.id] } },
+  { query: "nada disso existe", selection: {} },
+];
+const filterModel = filterCases.map(({ query, selection }) => ({
+  query,
+  selection,
+  ids: filterThreads(filterThreadsList, { query, selection }, filterProjects).map((thread) => thread.id),
+  views: facetViews(filterThreads(filterThreadsList, { query, selection: {} }, filterProjects), threadFacetDefs(filterProjects), selection),
+}));
 
 const threadDetail = threadDetailSchema.parse({ ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, failedTurn, 2), runs: [firstTurn, failedTurn] });
 const routineDetail = threadDetailSchema.parse({ ...threadOf({ id: "routine-vazia", kind: "routine", title: "Backup semanal", situation: "routines", updatedAt: at("12:00:00") }, null, 0), runs: [] });
@@ -267,6 +302,8 @@ export function agentRunFixtures(): Record<string, unknown> {
     "threads-page-1": { items: threads.slice(0, 3), nextCursor: "cursor-2" },
     "threads-page-2": { items: threads.slice(3), nextCursor: null },
     "threads-empty": { items: [], nextCursor: null },
+    "threads-filter-list": { items: filterThreadsList, nextCursor: null },
+    "threads-filter-model": filterModel,
     "thread-detail": threadDetail,
     "thread-detail-reserved": { ...threadDetail, situation: "reserved" },
     "thread-detail-cleared": { ...threadDetail, situation: null },

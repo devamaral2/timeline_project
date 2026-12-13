@@ -192,7 +192,15 @@ class ThreadsViewModelTest {
 
     private val put = "/api/threads/thread-conversa/situation"
 
-    private fun sentBodies() = backend.requestsTo("PUT", put).map { Json.parseToJsonElement(it.body.readUtf8()) }
+    /** O corpo do PUT: a linha muda na hora, e a gravação sai logo depois, por outra thread; espera ela chegar ao servidor. */
+    private suspend fun sentBodies(): List<Any> {
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                while (backend.requestsTo("PUT", put).isEmpty()) delay(5)
+            }
+        }
+        return backend.requestsTo("PUT", put).map { Json.parseToJsonElement(it.body.readUtf8()) }
+    }
 
     private fun ThreadsUiState.Content.group(group: ThreadGroup) = groupThreads(threads)[group].orEmpty().map { it.id }
 
@@ -335,4 +343,90 @@ class ThreadsViewModelTest {
                 rowConversation(waiting, forReply = false),
             )
         }
+
+    private val everyThread = listOf("f-treino", "f-deploy", "f-noite", "f-fornecedores", "f-timeline", "f-sem-titulo")
+
+    private fun ThreadsUiState.Content.shownIds() = shown.map { it.id }
+
+    private suspend fun ThreadsViewModel.after(condition: (ThreadsUiState.Content) -> Boolean) =
+        state.first { it is ThreadsUiState.Content && condition(it) } as ThreadsUiState.Content
+
+    @Test
+    fun `the drawer offers one chip of project for each project in the threads, most used first`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val content = newViewModel().content()
+
+            assertEquals(everyThread, content.shownIds())
+            assertEquals(false, content.filtering)
+            val projectRow = content.facetRows.single()
+            assertEquals("project", projectRow.id)
+            assertEquals("Projeto", projectRow.label)
+            // Duas de cada: o desempate é o nome.
+            assertEquals(listOf("Açaí", "diario", "timeline_project"), projectRow.options.map { it.label })
+        }
+
+    @Test
+    fun `chips of project add up and the search by title narrows every group, while Em andamento keeps what runs`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.toggleFacet("project", "project-personal")
+            val personal = viewModel.after { it.filtering }
+            assertEquals(listOf("f-treino", "f-noite"), personal.shownIds())
+            // A faixa lê todas as threads: a que roda é de outro projeto e continua nela.
+            assertEquals(listOf("f-deploy"), personal.inProgress.map { it.id })
+
+            viewModel.toggleFacet("project", "project-acai")
+            assertEquals(listOf("f-treino", "f-deploy", "f-noite", "f-fornecedores"), viewModel.after { it.shown.size == 4 }.shownIds())
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.search("FORNEC")
+            val searched = viewModel.after { it.filter.query == "FORNEC" }
+            assertEquals(listOf("f-fornecedores"), searched.shownIds())
+            assertEquals(listOf("f-deploy"), searched.inProgress.map { it.id })
+        }
+
+    @Test
+    fun `a search that matches nothing leaves the list empty and Em andamento in place, and clearing brings the whole list back`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.search("nada disso existe")
+            val none = viewModel.after { it.filter.query.isNotEmpty() }
+            assertEquals(emptyList<String>(), none.shownIds())
+            assertEquals(true, none.filtering)
+            assertEquals(listOf("f-deploy"), none.inProgress.map { it.id })
+
+            viewModel.clearFilters()
+            val all = viewModel.after { !it.filtering }
+            assertEquals(everyThread, all.shownIds())
+            assertEquals("", all.filter.query)
+            assertEquals(emptyMap<String, List<String>>(), all.filter.selection)
+        }
+
+    @Test
+    fun `a blank search is not a filter, and a thread changing group under a filter still follows it`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.search("   ")
+            assertEquals(false, viewModel.after { it.filter.query == "   " }.filtering)
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.choose("f-treino", SituationChoice.Reserved)
+            val moved = viewModel.after { content -> content.groupOfShown("f-treino") == ThreadGroup.Reserved }
+            assertEquals(listOf("f-treino", "f-noite"), moved.shownIds())
+        }
+
+    private fun ThreadsUiState.Content.groupOfShown(id: String): ThreadGroup? =
+        ThreadGroup.entries.firstOrNull { group -> groupThreads(shown)[group].orEmpty().any { it.id == id } }
 }
