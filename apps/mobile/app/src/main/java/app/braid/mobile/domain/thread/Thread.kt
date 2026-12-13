@@ -112,8 +112,11 @@ fun runCountLabel(count: Int): String =
         else -> "$count execuções"
     }
 
-/** A thread ainda anda: a última execução não terminou. */
+/** A thread ainda anda: a última execução está na fila ou rodando. É o que liga a releitura de 3 s (aguardando resposta não liga). */
 fun isThreadRunning(thread: Thread): Boolean = thread.status?.active == true
+
+/** A thread conta na faixa Em andamento: roda, ou parou numa pergunta e espera a resposta (`isThreadActive` do web, ADR 0046). */
+fun isThreadActive(thread: Thread): Boolean = thread.status?.ongoing == true
 
 /** O que o controle "Limpar" faz: devolve a thread a Recentes (ou a Rotinas, na rotina). Só vale com uma decisão a limpar. */
 fun canClear(thread: Thread): Boolean =

@@ -34,6 +34,18 @@ class ThreadRepositoryTest {
     fun tearDown() = backend.close()
 
     @Test
+    fun `a thread whose last run waits for the answer keeps both, the status of the agent and the decision of the person (ADR 0046)`() =
+        runBlocking {
+            backend.route("GET", "/api/threads/thread-conversa", fixture("thread-detail-awaiting"))
+
+            val detail = repository.get("thread-conversa")
+
+            assertEquals(AgentRunStatus.AwaitingUser, detail.thread.status)
+            assertEquals(ThreadSituation.AwaitingReview, detail.thread.situation)
+            assertEquals(listOf(AgentRunStatus.Succeeded, AgentRunStatus.AwaitingUser), detail.runs.map { it.status })
+        }
+
+    @Test
     fun `a page is read as sent, with the limit and the cursor asked for`() =
         runBlocking {
             backend.route("GET", "/api/threads", fixture("threads-page-1"))

@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "id": "thread-queued",
+      "kind": "chat",
+      "title": "execucao queued",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "queued",
+      "phase": null,
+      "lastRun": {
+        "id": "run-queued",
+        "kind": "chat-turn",
+        "status": "queued",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": null
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    },
+    {
+      "id": "thread-running",
+      "kind": "chat",
+      "title": "execucao running",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "running",
+      "phase": null,
+      "lastRun": {
+        "id": "run-running",
+        "kind": "chat-turn",
+        "status": "running",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": null
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    },
+    {
+      "id": "thread-awaiting_user",
+      "kind": "chat",
+      "title": "execucao awaiting_user",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "awaiting_user",
+      "phase": null,
+      "lastRun": {
+        "id": "run-awaiting_user",
+        "kind": "chat-turn",
+        "status": "awaiting_user",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": null
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    },
+    {
+      "id": "thread-succeeded",
+      "kind": "chat",
+      "title": "execucao succeeded",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-succeeded",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    },
+    {
+      "id": "thread-failed",
+      "kind": "chat",
+      "title": "execucao failed",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "failed",
+      "phase": null,
+      "lastRun": {
+        "id": "run-failed",
+        "kind": "chat-turn",
+        "status": "failed",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    },
+    {
+      "id": "thread-cancelled",
+      "kind": "chat",
+      "title": "execucao cancelled",
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "cancelled",
+      "phase": null,
+      "lastRun": {
+        "id": "run-cancelled",
+        "kind": "chat-turn",
+        "status": "cancelled",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:01:05.000Z"
+    }
+  ],
+  "nextCursor": null
+}

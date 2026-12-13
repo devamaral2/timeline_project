@@ -18,14 +18,23 @@ interface AgentRunsApi {
     @GET("api/agent-runs")
     suspend fun list(
         @Query("limit") limit: Int,
+        @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): List<AgentRunDto>
 
     /** `GET /api/agent-runs/{runId}`: a execução com o projeto; 404 se não existe e 403 se é de outro usuário. */
     @GET("api/agent-runs/{runId}")
     suspend fun get(
         @Path("runId") runId: String,
+        @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): AgentRunDetailDto
 }
+
+/**
+ * O app conhece `awaiting_user` (ADR 0046): sem este parâmetro a API o traduziria para "concluída, fase waiting", que é o que os
+ * clientes publicados antes do status leem. O web manda o mesmo (`KNOWS_AWAITING_USER`).
+ */
+const val ACCEPT_STATUS_QUERY = "acceptStatus"
+const val ACCEPT_AWAITING_USER = "awaiting_user"
 
 /** `agentRunMetaSchema`: só as chaves que o app lê; as outras o `BraidJson` ignora. */
 @Serializable

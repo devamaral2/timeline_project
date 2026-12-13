@@ -185,6 +185,12 @@ private fun Facts(
     val run = detail.run
     Column {
         HorizontalDivider(color = hairlineColor())
+        FactRow("Status") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AgentStatusIcon(status = run.status.taskStatus(), size = 16.dp, decorative = true)
+                FactText(run.status.longLabel)
+            }
+        }
         FactRow("Tipo") { FactText(runKindLabel(run.kind)) }
         FactRow("Projeto") {
             detail.project?.let { ProjectDetailLink(it, onOpenProject) } ?: FactText("Sem projeto")

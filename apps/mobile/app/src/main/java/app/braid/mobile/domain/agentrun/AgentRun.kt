@@ -9,18 +9,31 @@ import java.time.Instant
  * pelas fixtures `agent-runs-*`.
  */
 
-/** O estado da execução; [label] é o nome que a lista e o detalhe mostram (`agentRunStatusName`). */
+/**
+ * O estado da execução; [label] é o nome que a lista e o detalhe mostram (`agentRunStatusName`). Copia a tabela `runStatusView`
+ * do web (nome curto e longo, desenho do ícone e tom); a cópia é conferida contra `agent-runs-status-model`. Aguardando resposta
+ * (ADR 0046) é o agente parado numa pergunta: não é "Esperando" (o status das tarefas de agente) nem "Aguardando revisão"
+ * (a situação, decisão da pessoa).
+ */
 enum class AgentRunStatus(
     val code: String,
     val label: String,
-    /** Na fila ou em andamento: o servidor ainda trabalha nela. */
+    /** Na fila ou em andamento: o servidor ainda trabalha nela (`isOpenAgentRun`): é o que se relê a cada 3 s e se cancela. */
     val active: Boolean,
+    /** Na faixa Em andamento (`isActiveAgentRun`): aberta, ou aguardando a resposta da pessoa. */
+    val ongoing: Boolean,
+    /** O nome por extenso, na linha Status das Informações. */
+    val longLabel: String,
+    /** O desenho do ícone (`RunStatusIconKind` do web) e a cor (`RunStatusTone`). */
+    val icon: String,
+    val tone: String,
 ) {
-    Queued("queued", "Na fila", true),
-    Running("running", "Em andamento", true),
-    Succeeded("succeeded", "Concluída", false),
-    Failed("failed", "Falhou", false),
-    Cancelled("cancelled", "Cancelada", false),
+    Queued("queued", "Na fila", true, true, "Na fila", "dot", "muted"),
+    Running("running", "Em andamento", true, true, "Em andamento", "pulse", "accent"),
+    AwaitingUser("awaiting_user", "Aguardando resposta", false, true, "Aguardando resposta do usuário", "dots", "warning"),
+    Succeeded("succeeded", "Concluída", false, false, "Concluída", "tick", "success"),
+    Failed("failed", "Falhou", false, false, "Falhou", "alert", "danger"),
+    Cancelled("cancelled", "Cancelada", false, false, "Cancelada", "cross", "muted"),
     ;
 
     companion object {
