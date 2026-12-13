@@ -4,7 +4,7 @@ import { projects, type ProjectRow } from "../database/tables";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
 import { automaticMarkOf } from "./project-mark-rows";
-import { ensurePersonalProject } from "./resolve-project";
+import { ensureGeneralProject, ensurePersonalProject } from "./resolve-project";
 
 export function toProjectRef(row: Pick<ProjectRow, "id" | "name" | "personal" | "glyph" | "glyphChosen" | "hue" | "color">): ProjectRef {
   return {
@@ -61,11 +61,11 @@ export class SqliteProjectQuery implements ProjectQuery {
   }
 
   /**
-   * O projeto padrao das acoes de IA da pessoa: o pessoal (`diario`), criado na primeira necessidade (ADR 0045). E o que o
+   * O projeto padrao das acoes de IA da pessoa: `Geral`, criado na primeira necessidade (ADR 0045). E o que o
    * `agents.db` recebe como `defaultProject` para que toda thread nasca com projeto.
    */
   defaultProjectId(userId: string): Promise<string> {
-    return this.db.transaction((tx) => ensurePersonalProject(tx, userId));
+    return this.db.transaction((tx) => ensureGeneralProject(tx, userId));
   }
 
   find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {

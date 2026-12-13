@@ -189,3 +189,5 @@ export type ArtifactRow = RowOf<typeof artifacts.columns>;
 
 /** O nome do projeto pessoal de cada usuario (o CHECK `projects_personal_name` tem o mesmo). */
 export const PERSONAL_PROJECT_NAME = "diario";
+/** O projeto padrao das acoes de IA (ADR 0045): criado na primeira necessidade, como um projeto comum da pessoa. */
+export const GENERAL_PROJECT_NAME = "Geral";

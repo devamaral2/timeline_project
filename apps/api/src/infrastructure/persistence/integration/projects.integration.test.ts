@@ -101,6 +101,27 @@ describe("projetos", () => {
     return id;
   }
 
+  describe("o projeto padrao das acoes de IA (Geral)", () => {
+    test("nasce na primeira necessidade, uma vez so, ao lado do diario, e cada usuario tem o seu", async () => {
+      const resolved = await Promise.all(Array.from({ length: 8 }, () => query.defaultProjectId(USER)));
+
+      expect(new Set(resolved).size).toBe(1);
+      const own = (await projectsOf(USER)).map((row) => ({ name: row.name, personal: row.personal }));
+      expect(own).toEqual([
+        { name: "Geral", personal: false },
+        { name: "diario", personal: true },
+      ]);
+      expect(await query.defaultProjectId(OTHER_USER)).not.toBe(resolved[0]);
+    });
+
+    test("um projeto da pessoa chamado geral (sem diferenciar maiusculas) ja serve de padrao", async () => {
+      const mine = await projects.create(USER, "geral");
+
+      expect(await query.defaultProjectId(USER)).toBe(mine.id);
+      expect(await projectsOf(USER)).toHaveLength(2);
+    });
+  });
+
   describe("o personal", () => {
     test("nasce na primeira necessidade, e uma vez so, mesmo com varias gravacoes ao mesmo tempo", async () => {
       expect(await projectsOf(USER)).toEqual([]);

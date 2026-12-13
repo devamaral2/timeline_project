@@ -40,8 +40,9 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
    revisão, Reservados e Finalizadas (a conversa voltou a andar). A situação não depende do status: uma thread pode
    esperar revisão com a última execução ainda rodando.
 4. **Toda ação de IA tem projeto.** A execução e a thread nascem com o `projectId` que o pedido nomeou ou, sem ele, o
-   **projeto padrão da pessoa**, criado na primeira necessidade: o `diario`, o projeto pessoal que cada usuário já tem
-   (`ensurePersonalProject`) e que não se renomeia nem se apaga. O store recebe `defaultProject(userId)` por injeção (API e
+   **projeto padrão da pessoa**, criado na primeira necessidade: o **`Geral`**, um projeto comum (não o pessoal `diario`)
+   que a pessoa pode renomear e apagar (apagado, nasce de novo na próxima necessidade; um projeto dela que já se chame
+   "geral" serve, porque o nome é único) (`ensureGeneralProject`). O store recebe `defaultProject(userId)` por injeção (API e
    worker passam o do `app.db`), então o `agents.db` continua sem enxergar o `app.db`. A linha antiga sem projeto recebe o
    padrão na primeira leitura (a coluna da migration aceita nulo só porque ela não vê o `app.db`).
 5. **A API tem as rotas da thread** (`GET /api/threads?situation&projectId&limit&cursor`, `GET /api/threads/:id` com as
@@ -65,8 +66,8 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
   rotina precisa de uma casa que sobreviva aos disparos. A thread cobre os quatro casos com uma tabela e uma regra.
 - **Migrar as rotas e os DTOs de uma vez.** Quebraria o Android e o desktop publicados; a tradução de leitura e escrita é
   pequena, tem testes, e sai quando os clientes passarem à rota da thread.
-- **Um projeto novo "Geral" como padrão.** Faria cada pessoa ter dois projetos de entrada; o `diario` já é o padrão de tarefas,
-  artefatos e conversas (ADR 0042, item 6).
+- **O `diario` como padrão das threads.** Era a escolha do implementador; o dono pediu o `Geral` (separa o que a IA fez do
+  diário pessoal). O `diario` segue sendo o padrão de tarefas e artefatos criados pela pessoa ou pelo agente sem projeto.
 - **Guardar o status na thread.** Duas fontes para o mesmo fato; o status da thread é o da última execução, lido junto.
 - **Uma thread por disparo da rotina.** A lista ficaria cheia de uma linha por disparo, que é o que a ADR 0036 já evitou.
 
@@ -81,8 +82,9 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
   Recentes, e as rotas antigas a leem como Revisada. A migration 0002 só leva adiante a escolha explícita (Para revisar e
   Guardada); a execução antiga terminada sem escolha vai para Recentes, em vez de Para revisar como a regra da ADR 0042 a
   tratava por omissão.
-- O projeto padrão é o `diario`, não um projeto "Geral" novo: é onde a conversa sem projeto já nasce (ADR 0042, item 6), a
-  pessoa já o tem e ele não se apaga. Trocar é mudar a função `defaultProject` que a API e o worker injetam no store.
+- O projeto padrão é o `Geral` (decisão do dono), e vale para a **thread e a execução**; a tarefa ou o artefato que o agente
+  cria sem projeto continua caindo no `diario` (regra de domínio, ADR 0042, item 6). As threads já criadas em
+  desenvolvimento com o `diario` ficam como estão. Trocar é mudar a função `defaultProject` que a API e o worker injetam.
 - Uma execução em `agent_runs` sem thread é erro de integridade (o gatilho aborta a escrita). Quem cria execuções fora do
   `insertRun` precisa passar `threadId`, `conversationId` ou `originRunId`.
 - O app.db não muda (a migration 0020 segue igual). O `agents.db` ganha a 0002, que preenche o que existe: conversas viram

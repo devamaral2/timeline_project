@@ -32,7 +32,7 @@ project. `insertRun` picks the thread, in this order: the `threadId` asked for; 
 id, so the `requestId`/`sessionId` of the clients do not change); the thread of the run that caused it (`originRunId`, same
 user: the food calculation a chat turn created); the routine thread of the agent (one per scheduled task, id = agent id, one
 run per firing); otherwise a new thread whose id is the first run id. The project is the one named or, without one, the
-caller's default (`defaultProject(userId)`, injected into the store: the personal project `diario`, created on demand).
+caller's default (`defaultProject(userId)`, injected into the store: the `Geral` project, created on demand; tasks and artifacts the agent creates without a project still land in the personal `diario`).
 
 | Operation | Notes |
 | --- | --- |
