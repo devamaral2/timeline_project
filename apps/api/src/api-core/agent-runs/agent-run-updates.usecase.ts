@@ -1,4 +1,4 @@
-import { isFinishedAgentRun, type AgentRunUpdateDto, type AgentRunUpdatesPageDto } from "@repo/contracts";
+import { type AgentRunStatus, isOpenAgentRun, type AgentRunUpdateDto, type AgentRunUpdatesPageDto } from "@repo/contracts";
 import { NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { toAgentRunUpdateDto } from "./agent-run.dto";
@@ -18,6 +18,12 @@ export const DEFAULT_UPDATES_POLL_MS = 250;
 export const DEFAULT_KEEP_ALIVE_MS = 15_000;
 const PAGE_SIZE = 200;
 const MAX_PAGE_SIZE = 500;
+
+/**
+ * Nao ha mais o que acrescentar ao log: a execucao acabou, ou parou numa pergunta (`awaiting_user`, ADR 0046), caso em que a
+ * resposta da pessoa abre a execucao seguinte, com o seu proprio log. So `queued` e `running` seguem escrevendo.
+ */
+const isSettled = (status: AgentRunStatus): boolean => !isOpenAgentRun(status);
 
 /**
  * As atualizacoes de uma execucao, lidas por cursor (`seq` maior que o ultimo visto): em paginas (`page`) ou como um stream
@@ -41,7 +47,7 @@ export class AgentRunUpdatesUseCase {
     const run = await this.runtime.getRun(actor.userId, runId);
     if (!run) throw new NotFoundError("Agent run not found");
     // O estado antes da leitura: se ja era final, tudo o que o log tem esta no que a leitura devolve.
-    const settled = isFinishedAgentRun(run.status);
+    const settled = isSettled(run.status);
     const read = await this.runtime.readUpdates(actor.userId, runId, after, Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE));
     return { items: read.updates.map(toAgentRunUpdateDto), cursor: read.cursor, finished: settled && read.drained };
   }
@@ -58,7 +64,7 @@ export class AgentRunUpdatesUseCase {
   ): Promise<AsyncIterable<AgentRunStreamItem> | undefined> {
     const run = await this.runtime.getRun(actor.userId, runId);
     if (!run) throw new NotFoundError("Agent run not found");
-    if (isFinishedAgentRun(run.status)) {
+    if (isSettled(run.status)) {
       const read = await this.runtime.readUpdates(actor.userId, runId, after, 1);
       if (read.cursor === after) return undefined;
     }
@@ -72,7 +78,7 @@ export class AgentRunUpdatesUseCase {
       // O estado antes da leitura: uma execucao ja final cujo log a leitura esvaziou nao tem mais nada a entregar.
       const run = await this.runtime.getRun(actor.userId, runId);
       if (!run) return;
-      const settled = isFinishedAgentRun(run.status);
+      const settled = isSettled(run.status);
       const read = await this.runtime.readUpdates(actor.userId, runId, cursor, PAGE_SIZE);
       cursor = read.cursor;
       for (const update of read.updates) {

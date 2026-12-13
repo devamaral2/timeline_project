@@ -1,6 +1,6 @@
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { expect, test } from "vitest";
-import { filterThreads, groupThreads, isThreadRunning, NO_THREAD_FILTER, runCountLabel, threadsSummary, threadTitle } from "./thread-groups";
+import { filterThreads, groupThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, threadsSummary, threadTitle } from "./thread-groups";
 
 const thread = (id: string, overrides: Partial<ThreadDto> = {}): ThreadDto => ({
   id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
@@ -33,6 +33,13 @@ test("o resumo conta o filtro ou o que espera a pessoa; a thread que anda e a de
   expect(threadsSummary({ filtering: false, shown: 5, awaiting: 3, reserved: 1 })).toBe("3 aguardando revisão · 1 reservada");
   expect(threadsSummary({ filtering: false, shown: 5, awaiting: 0, reserved: 0 })).toBe("Nada aguardando revisão");
   expect([isThreadRunning({ status: "running" }), isThreadRunning({ status: "queued" }), isThreadRunning({ status: "failed" }), isThreadRunning({ status: null })]).toEqual([true, true, false, false]);
+});
+
+test("thread ativa e a que esta na fila, roda ou aguarda resposta; a releitura automatica e so de quem roda", () => {
+  const statuses = ["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled", null] as const;
+  expect(statuses.map((status) => isThreadActive({ status }))).toEqual([true, true, true, false, false, false, false]);
+  // Aguardando resposta e ativa (aparece em Em andamento) mas nada anda sozinho nela: a tela nao relê de tempos em tempos.
+  expect(statuses.map((status) => isThreadRunning({ status }))).toEqual([true, true, false, false, false, false, false]);
 });
 
 test("o titulo cai num nome pelo tipo e a contagem tem plural", () => {

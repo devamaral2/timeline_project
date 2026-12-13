@@ -138,6 +138,21 @@ class AgentRunDetailViewModelTest {
         }
 
     @Test
+    fun `a run waiting for the answer is shown as it is and is not re-read since nothing changes until the person answers`() =
+        runTest {
+            val awaiting = "/api/agent-runs/run-chat-3"
+            backend.route("GET", awaiting, fixture("agent-run-awaiting"))
+            val viewModel = newViewModel("run-chat-3")
+            val content = viewModel.content()
+            assertEquals(AgentRunStatus.AwaitingUser, content.detail.run.status)
+
+            viewModel.setVisible(true)
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(1, backend.requestsTo("GET", awaiting).size)
+        }
+
+    @Test
     fun `a pull that fails keeps the run and warns, and the next one that works clears the warning`() =
         runTest {
             var broken = false

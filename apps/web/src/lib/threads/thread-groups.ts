@@ -1,5 +1,5 @@
 import type { ProjectDto, ThreadDto, ThreadSituation } from "@repo/contracts";
-import { isFinishedAgentRun } from "@repo/contracts";
+import { isActiveAgentRun, isOpenAgentRun } from "@repo/contracts";
 
 /**
  * Como a tela de Execucoes reparte as threads (ADR 0045). Cada thread tem no maximo uma situacao, que a pessoa decide (ou o
@@ -53,8 +53,11 @@ export function filterThreads(threads: readonly ThreadDto[], filter: ThreadFilte
   });
 }
 
-/** A thread ainda anda: a ultima execucao nao terminou. */
-export const isThreadRunning = (thread: Pick<ThreadDto, "status">): boolean => thread.status !== null && !isFinishedAgentRun(thread.status);
+/** A thread anda: a ultima execucao espera na fila ou roda. So ela precisa de releitura automatica (nada muda sozinho em Aguardando resposta). */
+export const isThreadRunning = (thread: Pick<ThreadDto, "status">): boolean => thread.status !== null && isOpenAgentRun(thread.status);
+
+/** O predicado de **thread ativa** da faixa Em andamento (ADR 0046): na fila, rodando ou aguardando resposta. */
+export const isThreadActive = (thread: Pick<ThreadDto, "status">): boolean => thread.status !== null && isActiveAgentRun(thread.status);
 
 /** A frase de cima da lista: o filtro conta o que achou; sem filtro diz o que espera a pessoa. */
 export function threadsSummary(input: { filtering: boolean; shown: number; awaiting: number; reserved: number }): string {

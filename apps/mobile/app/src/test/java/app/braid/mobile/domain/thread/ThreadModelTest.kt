@@ -3,9 +3,11 @@ package app.braid.mobile.domain.thread
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.threads.ThreadPageDto
 import app.braid.mobile.data.threads.toDomain
+import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -20,6 +22,8 @@ class ThreadModelTest {
     private val expected = Fixtures.json("threads-model").jsonArray.map { it.jsonObject }
 
     private fun JsonObject.text(key: String): String? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.content
+
+    private fun JsonObject.flag(key: String): Boolean = getValue(key).jsonPrimitive.boolean
 
     private fun ThreadGroup.webId() =
         when (this) {
@@ -62,6 +66,22 @@ class ThreadModelTest {
     @Test
     fun `a thread runs while its last run has not finished`() {
         assertEquals(listOf("run-deploy"), threads.filter(::isThreadRunning).map { it.id })
+    }
+
+    @Test
+    fun `a thread waiting for the answer is on the strip but is not re-read, thread by thread as the web says`() {
+        val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
+        val web = Fixtures.json("threads-status-model").jsonArray.map { it.jsonObject }
+        assertEquals(web.map { it.text("id") }, statusThreads.map { it.id })
+        web.zip(statusThreads).forEach { (expected, thread) ->
+            val id = expected.text("id")
+            assertEquals(id, expected.flag("active"), isThreadActive(thread))
+            assertEquals(id, expected.flag("running"), isThreadRunning(thread))
+            assertEquals(id, expected.text("statusName"), thread.status?.label)
+        }
+        val waiting = statusThreads.single { it.status == AgentRunStatus.AwaitingUser }
+        assertTrue(isThreadActive(waiting))
+        assertFalse(isThreadRunning(waiting))
     }
 
     @Test

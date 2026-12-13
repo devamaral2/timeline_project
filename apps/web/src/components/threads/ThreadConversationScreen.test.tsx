@@ -86,6 +86,27 @@ test("a rotina mostra a conversa de cada execucao em ordem, sem campo de respost
   expect(router.replace).not.toHaveBeenCalled();
 });
 
+test("uma execucao aguardando resposta mostra o nome do status e nao relê o log: nada muda ate a pessoa responder", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    install({
+      "agent-threads": [threadFixture({ id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa" })],
+      "agent-runs": [agentRunFixture({ id: "r1", threadId: "routine-1", kind: "scheduled-run", status: "awaiting_user", prompt: "faça o backup", projectId: "p-casa" })],
+      "agent-run-updates": [runUpdate("r1", 1, "message", { role: "assistant", text: "Qual pasta?" })],
+    });
+    render(<ThreadConversationScreen userId="user-1" threadId="routine-1" />);
+    await waitFor(() => expect(screen.getByText("Qual pasta?")).toBeInTheDocument());
+    expect(within(blocks()[0]).getByText("Aguardando resposta")).toBeInTheDocument();
+
+    const reads = () => api.calls.filter((call) => call.pathname === "/api/agent-runs/r1/updates").length;
+    const before = reads();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reads()).toBe(before);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("a ancora leva a segunda execucao: rola ate ela e a destaca", async () => {
   routineWithTwoRuns();
   window.history.replaceState(null, "", "#exec-r2");

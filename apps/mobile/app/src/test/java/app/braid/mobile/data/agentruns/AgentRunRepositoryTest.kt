@@ -55,6 +55,35 @@ class AgentRunRepositoryTest {
         }
 
     @Test
+    fun `the app says it knows awaiting_user, on the list and on the detail, and reads a run waiting for the answer as it is (ADR 0046)`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs", fixture("agent-runs-status-list"))
+            backend.route("GET", "/api/agent-runs/run-chat-3", fixture("agent-run-awaiting"))
+
+            val waiting = repository.list(limit = 50).single { it.id == "run-awaiting_user" }
+            val detail = repository.get("run-chat-3")
+
+            assertEquals(AgentRunStatus.AwaitingUser, waiting.status)
+            assertEquals(AgentRunStatus.AwaitingUser, detail.run.status)
+            assertEquals(
+                "awaiting_user",
+                backend
+                    .requestsTo("GET", "/api/agent-runs")
+                    .single()
+                    .requestUrl!!
+                    .queryParameter("acceptStatus"),
+            )
+            assertEquals(
+                "awaiting_user",
+                backend
+                    .requestsTo("GET", "/api/agent-runs/run-chat-3")
+                    .single()
+                    .requestUrl!!
+                    .queryParameter("acceptStatus"),
+            )
+        }
+
+    @Test
     fun `an empty list is empty`() =
         runBlocking {
             backend.route("GET", "/api/agent-runs", fixture("agent-runs-empty"))

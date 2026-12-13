@@ -46,6 +46,8 @@
 .status[data-status="succeeded"]::before { background: var(--brand); }
 .status[data-status="failed"] { color: var(--destructive); }
 .status[data-status="failed"]::before { background: var(--destructive); }
+.status[data-status="awaiting_user"] { color: var(--warning); }
+.status[data-status="awaiting_user"]::before { background: var(--warning); }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .status[data-status="running"]::before { animation: none; } }
 

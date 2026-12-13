@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, isFinishedAgentRun } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, isOpenAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -18,6 +18,7 @@ import { DRAWER_TITLES } from "@/lib/agent-runs/history";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
+import { runStatusView } from "@/lib/agent-runs/run-status";
 import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
@@ -77,7 +78,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     );
   }
 
-  const active = !isFinishedAgentRun(status);
+  // Ativa para esta tela e a que o worker conduz (ao vivo, com Cancelar); a que aguarda resposta nao se cancela.
+  const active = isOpenAgentRun(status);
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
   const failure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
@@ -169,6 +171,9 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
             </div>
           )}
           <DetailFacts label="Fatos da execução">
+            <DetailFact label="Status">
+              <span className={styles.eyebrowStatus}><RunStatusIcon status={status} phase={phase} size={14} decorative />{runStatusView(status, phase).longName}</span>
+            </DetailFact>
             <DetailFact label="Tipo">
               <span className={styles.kindFact}><RunKindMark kind={detail.kind} />{kind.label}{model ? <span className={styles.modelHint}>· {model}</span> : null}</span>
             </DetailFact>

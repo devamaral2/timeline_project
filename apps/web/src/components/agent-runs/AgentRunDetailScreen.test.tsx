@@ -94,6 +94,22 @@ test("a execucao que acaba mostra o desfecho, lista as tarefas e os artefatos cr
   expect(document.querySelector("[data-draft]")).toBeNull();
 });
 
+test("a execucao aguardando resposta mostra o nome longo nas fatos, nao se cancela, nao abre stream e aceita a decisao da thread", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-1", status: "awaiting_user", projectId: "p-casa", prompt: "organize a semana", conversationId: "t1", threadId: "t1" })],
+    "agent-run-updates": log,
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+
+  await screen.findByText("Aguardando resposta", { selector: "span" });
+  expect(within(screen.getByLabelText("Fatos da execução")).getByText("Aguardando resposta do usuário")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Cancelar execução" })).toBeNull();
+  expect(screen.queryByText("Ao vivo")).toBeNull();
+  // O web avisa que conhece o status novo, e a execucao chega com ele; o log foi lido ate o fim e nao ha stream a abrir.
+  expect(api.calls.find((call) => call.pathname === "/api/agent-runs/run-1")?.query).toEqual({ acceptStatus: "awaiting_user" });
+  expect(FakeStream.last).toBeUndefined();
+});
+
 test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a espera maxima, nao 'cancelada'", async () => {
   install({ "agent-runs": [runningRun()], "agent-run-updates": log });
   render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);

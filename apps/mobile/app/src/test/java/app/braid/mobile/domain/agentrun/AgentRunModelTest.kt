@@ -7,6 +7,7 @@ import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -25,6 +26,8 @@ class AgentRunModelTest {
     private val expected = Fixtures.json("agent-runs-model").jsonArray.map { it.jsonObject }
 
     private fun JsonObject.text(key: String): String? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.content
+
+    private fun JsonObject.flag(key: String): Boolean = getValue(key).jsonPrimitive.boolean
 
     @Test
     fun `the title, the kind, the status and the duration are the web's, run by run`() {
@@ -52,6 +55,36 @@ class AgentRunModelTest {
             ),
             runs.associate { it.id to it.status.active },
         )
+    }
+
+    @Test
+    fun `each of the six statuses reads as the web's does, names and icon and tone and open and active (ADR 0046)`() {
+        val statusRuns =
+            BraidJson
+                .decodeFromString(ListSerializer(AgentRunDto.serializer()), Fixtures.text("agent-runs-status-list"))
+                .map(AgentRunDto::toDomain)
+        val web = Fixtures.json("agent-runs-status-model").jsonArray.map { it.jsonObject }
+        assertEquals(AgentRunStatus.entries.map { it.code }, web.map { it.text("status") })
+        assertEquals(web.map { it.text("id") }, statusRuns.map { it.id })
+        web.zip(statusRuns).forEach { (expected, run) ->
+            val id = expected.text("id")
+            assertEquals(id, expected.text("name"), run.status.label)
+            assertEquals(id, expected.text("longName"), run.status.longLabel)
+            assertEquals(id, expected.flag("open"), run.status.active)
+            assertEquals(id, expected.flag("active"), run.status.ongoing)
+            assertEquals(id, expected.text("icon"), run.status.icon)
+            assertEquals(id, expected.text("tone"), run.status.tone)
+        }
+    }
+
+    @Test
+    fun `a run waiting for the answer is not open for the worker but is still on the strip`() {
+        val waiting = AgentRunStatus.fromCode("awaiting_user")
+        assertEquals(AgentRunStatus.AwaitingUser, waiting)
+        assertFalse("nothing to poll: the person answers", waiting.active)
+        assertTrue(waiting.ongoing)
+        assertEquals("Aguardando resposta", waiting.label)
+        assertEquals("Aguardando resposta do usuário", waiting.longLabel)
     }
 
     @Test

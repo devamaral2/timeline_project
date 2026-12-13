@@ -1,0 +1,62 @@
+[
+  {
+    "id": "run-queued",
+    "status": "queued",
+    "name": "Na fila",
+    "longName": "Na fila",
+    "icon": "dot",
+    "tone": "muted",
+    "open": true,
+    "active": true
+  },
+  {
+    "id": "run-running",
+    "status": "running",
+    "name": "Em andamento",
+    "longName": "Em andamento",
+    "icon": "pulse",
+    "tone": "accent",
+    "open": true,
+    "active": true
+  },
+  {
+    "id": "run-awaiting_user",
+    "status": "awaiting_user",
+    "name": "Aguardando resposta",
+    "longName": "Aguardando resposta do usuário",
+    "icon": "dots",
+    "tone": "warning",
+    "open": false,
+    "active": true
+  },
+  {
+    "id": "run-succeeded",
+    "status": "succeeded",
+    "name": "Concluída",
+    "longName": "Concluída",
+    "icon": "tick",
+    "tone": "success",
+    "open": false,
+    "active": false
+  },
+  {
+    "id": "run-failed",
+    "status": "failed",
+    "name": "Falhou",
+    "longName": "Falhou",
+    "icon": "alert",
+    "tone": "danger",
+    "open": false,
+    "active": false
+  },
+  {
+    "id": "run-cancelled",
+    "status": "cancelled",
+    "name": "Cancelada",
+    "longName": "Cancelada",
+    "icon": "cross",
+    "tone": "muted",
+    "open": false,
+    "active": false
+  }
+]

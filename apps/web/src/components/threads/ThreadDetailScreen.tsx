@@ -12,6 +12,7 @@ import { ProjectMark } from "@/components/projects/project-line";
 import { durationLabel, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { runKindMeta } from "@/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
+import { runStatusView } from "@/lib/agent-runs/run-status";
 import { listProjects } from "@/lib/api/projects";
 import { getThread, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -111,6 +112,11 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
           </DetailHeading>
           <ThreadSituationControls situation={thread.situation} kind={thread.kind} disabled={saving} onChoose={(next) => void choose(next)} />
           <DetailFacts label="Fatos da thread">
+            {status ? (
+              <DetailFact label="Status">
+                <span><RunStatusIcon status={status} phase={thread.phase} size={14} decorative /> {runStatusView(status, thread.phase).longName}</span>
+              </DetailFact>
+            ) : null}
             <DetailFact label="Situação">{group}</DetailFact>
             <DetailFact label="Projeto">{project ? <span><ProjectMark project={project} /> {project.name}</span> : "Projeto padrão"}</DetailFact>
             <DetailFact label="Atividade">{now ? whenLabel(thread.updatedAt, now) : thread.updatedAt}</DetailFact>

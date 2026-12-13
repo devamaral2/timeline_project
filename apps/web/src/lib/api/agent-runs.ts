@@ -1,4 +1,15 @@
-import type { AgentRunDetailDto, AgentRunDto, TaskSituation, AgentRunUpdatesPageDto, CancelAgentRunResultDto, CreateAgentRunInput, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
+import {
+  ACCEPT_AWAITING_USER_QUERY,
+  ACCEPT_AWAITING_USER_VALUE,
+  type AgentRunDetailDto,
+  type AgentRunDto,
+  type TaskSituation,
+  type AgentRunUpdatesPageDto,
+  type CancelAgentRunResultDto,
+  type CreateAgentRunInput,
+  type DeployRunSnapshot,
+  type DeployStepLogRead,
+} from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -23,9 +34,15 @@ export const pendingAgentRunRoutes: Record<string, string> = {};
 /** O stream SSE da execucao. Quem o abre e o `EventSource` (use-agent-run), nao o `authedFetch`. */
 export const agentRunStreamRoute = "GET /api/agent-runs/{runId}/stream";
 
+/**
+ * O aviso de que este cliente conhece Aguardando resposta (`awaiting_user`, ADR 0046). Sem ele, as rotas de execucao devolvem
+ * Concluida com a fase `waiting`, que e o que os clientes publicados leem.
+ */
+const KNOWS_AWAITING_USER = { [ACCEPT_AWAITING_USER_QUERY]: ACCEPT_AWAITING_USER_VALUE };
+
 /** As execucoes do usuario, da mais nova para a mais antiga; `projectId` estreita por projeto. */
 export function listAgentRuns(filters: { projectId?: string; limit?: number } = {}): Promise<AgentRunDto[]> {
-  return apiRequest<AgentRunDto[]>("GET", "/api/agent-runs", { query: { projectId: filters.projectId, limit: filters.limit } });
+  return apiRequest<AgentRunDto[]>("GET", "/api/agent-runs", { query: { projectId: filters.projectId, limit: filters.limit, ...KNOWS_AWAITING_USER } });
 }
 
 /**
@@ -38,7 +55,7 @@ export function createAgentRun(input: CreateAgentRunInput, options: { idempotenc
 
 /** A execucao com o projeto dela e as tarefas e os artefatos que ela criou. */
 export function getAgentRun(runId: string): Promise<AgentRunDetailDto> {
-  return apiRequest<AgentRunDetailDto>("GET", `/api/agent-runs/${encodeURIComponent(runId)}`);
+  return apiRequest<AgentRunDetailDto>("GET", `/api/agent-runs/${encodeURIComponent(runId)}`, { query: KNOWS_AWAITING_USER });
 }
 
 /**
@@ -52,7 +69,7 @@ export function cancelAgentRun(runId: string): Promise<CancelAgentRunResultDto> 
 
 /** A revisao da execucao que terminou; vale a ultima gravacao. Devolve a execucao, com a situacao em `meta.situation`. */
 export function setAgentRunSituation(runId: string, situation: TaskSituation): Promise<AgentRunDto> {
-  return apiRequest<AgentRunDto>("PUT", `/api/agent-runs/${encodeURIComponent(runId)}/situation`, { body: { situation } });
+  return apiRequest<AgentRunDto>("PUT", `/api/agent-runs/${encodeURIComponent(runId)}/situation`, { body: { situation }, query: KNOWS_AWAITING_USER });
 }
 
 /** Uma pagina do log depois do cursor (o mesmo `seq` do stream). */

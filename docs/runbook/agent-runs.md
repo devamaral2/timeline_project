@@ -50,6 +50,27 @@ conversation clears `awaiting_review`, `reserved` and `finished`. The `send_conv
 To check by hand: `sqlite3 .data/agents.sqlite "select count(*) from agent_runs where thread_id is null"` must be 0, and
 `select kind, situation, count(*) from agent_threads group by 1, 2` shows what migration 0002 made of the old data.
 
+### Awaiting an answer (`awaiting_user`, ADR 0046)
+
+A run can be `awaiting_user`: the agent stopped on a question and only goes on when the person answers (the tool that puts it
+there is ticket #366). It is not terminal (`finished_at` stays null), the worker does not drive it, and it is not cancellable
+like a running one (`POST /api/agent-runs/:id/cancel` is 409). The idle sweep (`listIdle`) ignores it on purpose. The status of
+a thread is still the one of its last run, so the person's next message opens a new run and the thread goes back to
+`queued`/`running` with no write. Jobs keep five statuses; only runs have `awaiting_user` (migration 0003 rebuilt `agent_runs`).
+
+Published clients (Android and desktop before this status) do not know the value, so the API translates it unless the client
+says it does:
+
+| Route | What an old client gets | What a client sending `?acceptStatus=awaiting_user` gets |
+| --- | --- | --- |
+| `GET /api/agent-runs`, `GET /api/agent-runs/:id`, `PUT /api/agent-runs/:id/situation` | `status: "succeeded"`, `phase: <its phase or "waiting">` | `status: "awaiting_user"` |
+| `GET /api/requests*` | `status: "waiting"` (what the request API already used for "the agent asked") | the same: this API has no new value |
+| `GET /api/threads*` | the real value (the routes are new, no published client reads them) | the real value |
+
+To check by hand: `sqlite3 .data/agents.sqlite "select status, count(*) from agent_runs group by 1"` shows if any run is
+`awaiting_user`; `curl -H "Authorization: Bearer ..." "$API/api/agent-runs/<id>"` must return `succeeded`/`waiting` and the
+same call with `?acceptStatus=awaiting_user` the real status. The translation goes away when the old clients do.
+
 ### Conversations (`conversationId`)
 
 `POST /api/agent-runs` with `conversationId` goes through the store's turn path (`AgentsStore.enqueueTurn`, through

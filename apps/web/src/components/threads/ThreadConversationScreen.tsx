@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDto, type ThreadDetailDto, isFinishedAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type ThreadDetailDto, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { RunConversation } from "@/components/agent-runs/RunConversation";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
@@ -146,7 +146,8 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
 
 /** Um bloco: "Execucao #n · hora", o status e a conversa daquela execucao. A ancora e o id do bloco. */
 function RunBlock({ run, number, now, current, onReady }: { run: AgentRunDto; number: number; now: Date | null; current: boolean; onReady: (runId: string) => void }) {
-  const active = !isFinishedAgentRun(run.status);
+  // Só a execução que o worker dirige (na fila ou rodando) muda o log sozinha; a que aguarda a resposta da pessoa não (ADR 0046).
+  const active = isOpenAgentRun(run.status);
   const { timeline, loaded, failed } = useRunTimeline(run.id, run.status, active);
   useEffect(() => {
     if (loaded) onReady(run.id);

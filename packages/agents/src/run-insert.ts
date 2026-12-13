@@ -6,7 +6,8 @@ import { runsTable, type RunStatus } from "./tables";
 
 const runDecoder = rowDecoder(runsTable.columns);
 
-export const isTerminal = (status: RunStatus): boolean => status !== "queued" && status !== "running";
+/** A execucao nao muda mais de estado. `awaiting_user` nao: a resposta da pessoa a continua (ADR 0046). */
+export const isTerminal = (status: RunStatus): boolean => status === "succeeded" || status === "failed" || status === "cancelled";
 
 export interface NewRunRow {
   id: string;

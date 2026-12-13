@@ -212,6 +212,15 @@ private fun Facts(
     val thread = state.detail.thread
     Column {
         HorizontalDivider(color = hairlineColor())
+        // O status é o do agente (a última execução) e a situação a decisão da pessoa: as duas linhas convivem (ADR 0046).
+        thread.status?.let { status ->
+            FactRow("Status") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AgentStatusIcon(status = status.taskStatus(), size = 16.dp, decorative = true)
+                    FactText(status.longLabel)
+                }
+            }
+        }
         FactRow("Situação") { FactText(groupOf(thread).title) }
         FactRow("Projeto") { state.project?.let { ProjectDetailLink(it, onOpenProject) } ?: FactText("Projeto padrão") }
         FactRow("Atividade") { FactText(whenLabel(thread.updatedAt, state.now)) }

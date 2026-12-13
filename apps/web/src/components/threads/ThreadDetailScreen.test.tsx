@@ -52,6 +52,33 @@ test("a thread mostra o status da ultima execucao e cada execucao com o proprio 
   expect(within(rows[1]).getByText("Concluída")).toBeInTheDocument();
 });
 
+test("a thread aguardando resposta mostra o nome curto no topo e o longo nas fatos, sem trocar a situacao nem reler sozinha", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    install({
+      "agent-runs": [agentRunFixture({ id: "r1", threadId: "t1", conversationId: "t1", prompt: "organize a semana", status: "awaiting_user", projectId: "p-casa" })],
+      "agent-threads": [threadFixture({ id: "t1", kind: "chat", situation: "awaiting_review" })],
+    });
+    render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+    await screen.findByRole("heading", { name: "organize a semana" });
+
+    expect(screen.getByText(/Aguardando resposta · 1 execução/)).toBeInTheDocument();
+    const facts = screen.getByLabelText("Fatos da thread");
+    expect(within(facts).getByText("Aguardando resposta do usuário")).toBeInTheDocument();
+    // A situacao segue sendo a decisao da pessoa: o status novo nao a muda.
+    expect(within(facts).getByText("Aguardando revisão")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Aguardando resposta/ })).toHaveAttribute("href", "/user-1/execucoes/r1");
+
+    // Nada anda sozinho nela: a tela nao relê de tempos em tempos (so quem fila ou roda tem releitura automatica).
+    const reads = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/threads/t1").length;
+    const before = reads();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reads()).toBe(before);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("Abrir a conversa leva ao chat com a conversa da thread carregada, sem rota de resumo", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });

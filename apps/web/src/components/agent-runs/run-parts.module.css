@@ -7,6 +7,8 @@
 .statusIcon[data-status="running"] { color: var(--brand-accent); }
 .statusIcon[data-status="succeeded"] { color: var(--brand); }
 .statusIcon[data-status="failed"] { color: var(--destructive); }
+/* Aguardando resposta: o âmbar do aviso (o mesmo do status Esperando das tarefas de agente), com os três pontos. */
+.statusIcon[data-status="awaiting_user"] { color: var(--warning); }
 .statusIcon [data-part="dot"], .statusIcon [data-part="pulse"] { fill: currentColor; stroke: none; }
 .statusIcon [data-part="solid"] { fill: currentColor; }
 .statusIcon [data-part="tick"] { stroke: var(--background); }
@@ -44,6 +46,7 @@
 .row[data-reviewed="true"] .rowTitle { color: var(--muted); }
 .rowStatus { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .rowStatus[data-status="failed"] { color: var(--destructive); }
+.rowStatus[data-status="awaiting_user"] { color: var(--warning); }
 .rowMeta { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 18px; }
 .rowMeta > * { flex: none; }
 .rowMeta .rowOutcome { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -72,3 +75,4 @@
 .stripRowTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stripRowState { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
 .stripRowState[data-status="running"] { color: var(--brand-accent); }
+.stripRowState[data-status="awaiting_user"] { color: var(--warning); }

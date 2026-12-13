@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 import type { CancelTranscriptionUseCase } from "../request-transcription/cancel-transcription.usecase";
 
 export const FORMAT_CANCEL_CONFLICT = "The formatting follows the transcription request: cancel the request instead";
+export const AWAITING_USER_CANCEL_CONFLICT = "The agent run waits for the user's answer: nothing runs, so there is nothing to cancel";
 
 /**
  * Pede o cancelamento. A execucao que ainda espera para na hora; a que roda no worker, outro processo, para quando o worker
@@ -25,6 +26,8 @@ export class CancelAgentRunUseCase {
   async execute(runId: string, actor: AuthenticatedUser): Promise<CancelAgentRunResultDto> {
     const run = await this.runtime.getRun(actor.userId, runId);
     if (!run) throw new NotFoundError("Agent run not found");
+    // Aguardando resposta (ADR 0046) nao e fila nem rodando: nenhum worker a conduz, entao nao ha o que parar.
+    if (run.status === "awaiting_user") throw new ConflictError(AWAITING_USER_CANCEL_CONFLICT);
     if (run.kind === "food-generation") throw new ConflictError(FOOD_CANCEL_CONFLICT);
     if (run.kind === "local-chat-turn") throw new ConflictError(LOCAL_CANCEL_CONFLICT);
     if (run.kind === TRANSCRIPTION_FORMAT_RUN_KIND) throw new ConflictError(FORMAT_CANCEL_CONFLICT);

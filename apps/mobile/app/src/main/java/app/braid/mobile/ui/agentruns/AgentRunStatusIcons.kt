@@ -8,6 +8,9 @@ internal fun AgentRunStatus.taskStatus(): TaskStatus =
     when (this) {
         AgentRunStatus.Queued -> TaskStatus.Queued
         AgentRunStatus.Running -> TaskStatus.Running
+        // As três bolinhas âmbar do web. O nome de TaskStatus.Waiting ("Esperando") nunca chega à tela: todo uso na execução e
+        // na thread é decorativo e o texto ao lado é o `label` ("Aguardando resposta").
+        AgentRunStatus.AwaitingUser -> TaskStatus.Waiting
         AgentRunStatus.Succeeded -> TaskStatus.Completed
         AgentRunStatus.Failed -> TaskStatus.Failed
         AgentRunStatus.Cancelled -> TaskStatus.Cancelled

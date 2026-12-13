@@ -6,13 +6,15 @@
  * As threads (ADR 0045) entram aqui também: a lista e o detalhe de `GET /api/threads*` validados por `threadPageSchema` e
  * `threadDetailSchema`, e o nome, o grupo e a contagem que o web dá a cada uma (`threadTitle`, `groupOf`, `runCountLabel`).
  */
+import { AGENT_RUN_STATUSES, isActiveAgentRun, isOpenAgentRun } from "../../../packages/contracts/src/agent-runs/agent-run-status";
 import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
 import { applyUpdates, emptyTimeline } from "../../../apps/web/src/lib/agent-runs/timeline";
 import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, threadKindLabel } from "../../../apps/web/src/lib/threads/thread-conversation";
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
 import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
-import { groupOf, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
+import { groupOf, isThreadActive, isThreadRunning, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { PERSONAL_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
@@ -84,6 +86,7 @@ function threadOf(input: Record<string, unknown> & { id: string }, last: ReturnT
 
 const failedTurn = run({ id: "run-chat-2", kind: "chat-turn", status: "failed", prompt: "E o de pernas?", error: "Sem resposta do modelo", conversationId: "thread-conversa", threadId: "thread-conversa", createdAt: at("13:10:00"), startedAt: at("13:10:01"), finishedAt: at("13:10:20") });
 const firstTurn = run({ id: "run-chat-1", kind: "chat-turn", prompt: "Como estão meus treinos?", conversationId: "thread-conversa", threadId: "thread-conversa" });
+const awaitingTurn = run({ id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa", createdAt: at("13:10:00"), startedAt: at("13:10:01") });
 const deployRun = run({ id: "run-deploy", kind: "deploy", status: "running", finishedAt: null, meta: { title: "Deploy 09a2a33" }, threadId: "run-deploy" });
 const routineRun = run({ id: "run-routine-1", kind: "scheduled-run", prompt: "Resumir os e-mails da noite", threadId: "routine-1", meta: { scheduledTaskId: "routine-1", attempt: 1 } });
 
@@ -163,8 +166,52 @@ const derivedThread = (item: (typeof threads)[number]) => ({
   statusName: item.status ? agentRunStatusName(item.status) : null,
 });
 
+/**
+ * Uma execucao de cada status (os seis, com Aguardando resposta, ADR 0046): o que o web diz de cada um (nome curto e longo,
+ * icone, tom, aberta, ativa) e o que a lista de threads diz da thread que tem esse status na ultima execucao. Sem fase: o aro
+ * da fila que espera o transcritor (`awaiting_transcription`) o Android ainda nao desenha (so o web).
+ */
+const statusRuns = AGENT_RUN_STATUSES.map((status) =>
+  run({
+    id: `run-${status}`,
+    kind: "chat-turn",
+    status,
+    prompt: `execucao ${status}`,
+    conversationId: `thread-${status}`,
+    threadId: `thread-${status}`,
+    ...(status === "queued" || status === "running" || status === "awaiting_user" ? { finishedAt: null } : {}),
+    ...(status === "queued" ? { startedAt: null } : {}),
+  }),
+);
+
+const statusThreads = statusRuns.map((last) => threadSchema.parse(threadOf({ id: last.threadId, kind: "chat", title: last.prompt, updatedAt: at("13:01:05") }, last, 1)));
+
+const derivedStatus = (item: ReturnType<typeof run>) => {
+  const view = runStatusView(item.status, item.phase);
+  return {
+    id: item.id,
+    status: item.status,
+    name: view.name,
+    longName: view.longName,
+    icon: view.icon,
+    tone: view.tone,
+    open: isOpenAgentRun(item.status),
+    active: isActiveAgentRun(item.status),
+  };
+};
+
 export function agentRunFixtures(): Record<string, unknown> {
   return {
+    "agent-runs-status-list": statusRuns,
+    "agent-runs-status-model": statusRuns.map(derivedStatus),
+    "threads-status-list": { items: statusThreads, nextCursor: null },
+    "threads-status-model": statusThreads.map((thread) => ({ id: thread.id, active: isThreadActive(thread), running: isThreadRunning(thread), statusName: thread.status ? agentRunStatusName(thread.status) : null })),
+    /** A thread de chat que parou numa pergunta: duas execucoes, a ultima aguardando resposta, na situacao Aguardando revisao. */
+    "thread-detail-awaiting": threadDetailSchema.parse({
+      ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, awaitingTurn, 2),
+      runs: [firstTurn, awaitingTurn],
+    }),
+    "agent-run-awaiting": detail({ id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa" }),
     "threads-list": { items: threads, nextCursor: null },
     "threads-page-1": { items: threads.slice(0, 3), nextCursor: "cursor-2" },
     "threads-page-2": { items: threads.slice(3), nextCursor: null },

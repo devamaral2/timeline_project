@@ -64,6 +64,29 @@ test("as threads se repartem nos grupos pela decisao: Aguardando revisao primeir
   expect(screen.getByRole("status")).toHaveTextContent("1 aguardando revisão");
 });
 
+test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    install({
+      "agent-runs": [agentRunFixture({ id: "r9", threadId: "t-ask", conversationId: "t-ask", prompt: "qual o dia?", status: "awaiting_user", projectId: "p-casa", createdAt: "2026-12-11T09:00:00.000Z" })],
+      "agent-threads": [threadFixture({ id: "t-ask", kind: "chat", situation: "reserved" })],
+    });
+    render(<ThreadsScreen userId="user-1" />);
+    const reserved = await screen.findByRole("region", { name: "Reservados" });
+
+    // A situacao e a decisao da pessoa (Reservados); o status e o do agente (parou numa pergunta): as duas coisas aparecem juntas.
+    expect(within(reserved).getByText("Aguardando resposta")).toBeInTheDocument();
+    expect(titles(reserved)).toEqual(["qual o dia?"]);
+
+    const reads = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/threads").length;
+    const before = reads();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reads()).toBe(before);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("a linha mostra o titulo, o projeto, o status da ultima execucao, a contagem e leva ao detalhe da thread", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });

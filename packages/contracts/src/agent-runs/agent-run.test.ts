@@ -6,7 +6,7 @@ import {
   cancelAgentRunResultSchema,
   createAgentRunInputSchema,
 } from "../schemas";
-import { AGENT_RUN_STATUSES, isFinishedAgentRun } from "./agent-run-status";
+import { AGENT_RUN_STATUSES, isActiveAgentRun, isFinishedAgentRun, isOpenAgentRun, legacyAgentRun } from "./agent-run-status";
 
 const run = {
   id: "run-1",
@@ -82,4 +82,31 @@ test("o resultado do cancelamento diz a espera de pior caso", () => {
 
 test("so tres estados fecham a execucao", () => {
   expect(AGENT_RUN_STATUSES.filter(isFinishedAgentRun)).toEqual(["succeeded", "failed", "cancelled"]);
+});
+
+test("Aguardando resposta e um status novo: a execucao o aceita, nao esta fechada e o worker nao a conduz mais", () => {
+  expect(AGENT_RUN_STATUSES).toEqual(["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"]);
+  const waiting = { ...run, status: "awaiting_user", finishedAt: null };
+  expect(agentRunSchema.parse(waiting)).toEqual(waiting);
+  expect(agentRunDetailSchema.safeParse({ ...waiting, project: null, tasks: [], artifacts: [] }).success).toBe(true);
+  expect(isFinishedAgentRun("awaiting_user")).toBe(false);
+  expect(isOpenAgentRun("awaiting_user")).toBe(false);
+  expect(isActiveAgentRun("awaiting_user")).toBe(true);
+});
+
+test("ativa e fila, rodando ou aguardando resposta; so a fila e o que roda sao abertas", () => {
+  expect(AGENT_RUN_STATUSES.filter(isActiveAgentRun)).toEqual(["queued", "running", "awaiting_user"]);
+  expect(AGENT_RUN_STATUSES.filter(isOpenAgentRun)).toEqual(["queued", "running"]);
+});
+
+test("a execucao com Aguardando resposta tem uma forma antiga que os clientes publicados leem", () => {
+  const waiting = { ...run, status: "awaiting_user" as const, phase: null };
+  // Concluida e com a fase `waiting` (a mesma que `status-map` ja le como "o agente perguntou"): o cliente antigo para de esperar.
+  expect(legacyAgentRun(waiting)).toEqual({ ...waiting, status: "succeeded", phase: "waiting" });
+  expect(legacyAgentRun({ ...waiting, phase: "asked" })).toEqual({ ...waiting, status: "succeeded", phase: "asked" });
+  // Os outros cinco passam como vieram (a mesma referencia).
+  for (const status of ["queued", "running", "succeeded", "failed", "cancelled"] as const) {
+    const other = { ...run, status };
+    expect(legacyAgentRun(other)).toBe(other);
+  }
 });
