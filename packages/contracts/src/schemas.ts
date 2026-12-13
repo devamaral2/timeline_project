@@ -731,6 +731,7 @@ const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reac
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({
   id: z.string(),
+  runId: z.string().optional(),
   route: requestRouteSchema,
   status: requestStatusSchema,
   text: z.string(),

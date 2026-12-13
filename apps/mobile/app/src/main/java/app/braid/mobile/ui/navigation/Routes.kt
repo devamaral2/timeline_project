@@ -81,6 +81,8 @@ data class ThreadRoute(
 data class ThreadConversationRoute(
     val threadId: String,
     val runId: String? = null,
+    /** "Responder": na thread de chat, o chat abre no turno da execução com o foco no campo de mensagem (no web, `?responder=1`). */
+    val reply: Boolean = false,
 )
 
 /**

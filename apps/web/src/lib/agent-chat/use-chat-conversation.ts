@@ -9,7 +9,7 @@ import { operationId } from "@/lib/api/operation-id";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
-import type { AgentChatMessage } from "./chat-types";
+import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
 import { agentOf, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { EFFORT_LABELS, modelName, providerName } from "./model-selection";
@@ -26,7 +26,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
     conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
     rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setConversationRoute, setTaskId, agentModeRef,
-    reviewRef, reviewSavingRef, commitReview,
+    reviewRef, reviewSavingRef, commitReview, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   } = session;
   const { applyView, followRequest, watchInBackground } = following;
 
@@ -54,6 +54,8 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     commitPending(null);
     commitConversation(null);
     commitReview(null);
+    consumeOpenTarget();
+    turnOfRunRef.current.clear();
     followingRef.current.clear();
     sessionRef.current = undefined;
     messagesRef.current = [];
@@ -62,8 +64,9 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     setTraces([]);
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
-    commitAgentMode, commitConversation, commitPending, commitReview, conversationRef, deferredRef, epochRef, fixedRef, followingRef, messagesRef,
-    pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef, watchInBackground,
+    commitAgentMode, commitConversation, commitPending, commitReview, consumeOpenTarget, conversationRef, deferredRef, epochRef, fixedRef, followingRef,
+    messagesRef, pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef, turnOfRunRef,
+    watchInBackground,
   ]);
 
   /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */
@@ -77,12 +80,20 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
    * os mostra em ordem, no modo e no modelo que a conversa fixou, de modo que a proxima mensagem e mais um turno dela.
    * Um turno em andamento e acompanhado como um recem-enviado. A conversa que estava na tela, se roda, segue por tras.
    * Sem a conversa, o chat avisa e fica como estava.
+   *
+   * `options` (spec 364, ticket 367): `runId` e a execucao da thread que o chat leva ao turno dela (rolado e destacado pela
+   * tela, uma vez) e `focus` poe o foco no campo. A API entrega os turnos mais recentes da conversa (ate o teto do detalhe) e
+   * nao tem paginacao para tras: a execucao que nao esta entre eles abre a conversa no fim, sem erro. Sem `options`, abre no fim.
    */
   const openConversation = useCallback(
-    async (id: string): Promise<void> => {
+    async (id: string, options: ChatOpenOptions = {}): Promise<void> => {
       if (!userId) return;
-      // Já está na tela: não há o que carregar.
-      if (sessionRef.current === id) return;
+      const wantsTarget = options.runId !== undefined || options.focus === true;
+      // Já está na tela: não há o que carregar, mas o pedido de turno e de foco vale.
+      if (sessionRef.current === id) {
+        if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
+        return;
+      }
       const epoch = epochRef.current;
       let view: RequestDto;
       try {
@@ -105,6 +116,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       sessionRef.current = id;
 
       const turns = turnsOf(view);
+      for (const turn of turns) if (turn.runId) turnOfRunRef.current.set(turn.runId, turn.id);
       const first = turns[0];
       const answerer = first ? agentOf(first.route) : null;
       // O chat local (ADR 0032) so se le aqui: a rota do primeiro turno e a da conversa inteira e nao e um modo em que se escreve.
@@ -158,10 +170,13 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         applyView(tail.id, tailView);
         void followRequest(tail.id, id);
       }
+
+      if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
     },
     [
       agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
-      disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, sessionRef, setMessages, setOthers, userId,
+      disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, requestOpenTarget, sessionRef, setMessages,
+      setOthers, turnOfRunRef, userId,
     ],
   );
 

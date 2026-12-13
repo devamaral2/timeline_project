@@ -411,9 +411,9 @@ fun AppNavHost(
                     ThreadConversationPage(
                         onBack = { navController.popBackStack() },
                         // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
-                        onOpenConversation = { conversationId ->
+                        onOpenConversation = { conversationId, runId, focus ->
                             menuOpen = false
-                            chat.openConversation(conversationId)
+                            chat.openConversation(conversationId, runId, focus)
                             chat.open()
                             navController.popBackStack()
                         },

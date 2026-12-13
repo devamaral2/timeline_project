@@ -63,9 +63,14 @@ sealed interface ThreadConversationUiState {
 
     data object Failed : ThreadConversationUiState
 
-    /** A thread de chat nunca abre a leitura: a tela abre o chat com a conversa dela. */
+    /**
+     * A thread de chat nunca abre a leitura: a tela abre o chat com a conversa dela, no turno da execução [runId] (a âncora, se
+     * houver) e, no "Responder", com o [focus] no campo de mensagem.
+     */
     data class OpensChat(
         val threadId: String,
+        val runId: String? = null,
+        val focus: Boolean = false,
     ) : ThreadConversationUiState
 
     data class Content(
@@ -120,6 +125,9 @@ class ThreadConversationViewModel
     ) : ViewModel() {
         private val threadId: String = checkNotNull(savedState["threadId"]) { "A conversa abre com o id da thread" }
         private val target: String? = savedState["runId"]
+
+        /** "Responder": o chat abre com o foco no campo de mensagem. */
+        private val reply: Boolean = savedState["reply"] ?: false
         private val mutableState = MutableStateFlow<ThreadConversationUiState>(ThreadConversationUiState.Loading)
         val state: StateFlow<ThreadConversationUiState> = mutableState.asStateFlow()
 
@@ -142,7 +150,7 @@ class ThreadConversationViewModel
                         if (opensReading(detail.thread.kind)) {
                             ThreadConversationUiState.Content(detail, clock.now(), target = target)
                         } else {
-                            ThreadConversationUiState.OpensChat(detail.thread.id)
+                            ThreadConversationUiState.OpensChat(detail.thread.id, runId = target, focus = reply)
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled

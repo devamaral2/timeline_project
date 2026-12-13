@@ -120,7 +120,17 @@ test("continuing a chat task from its detail opens the panel with that conversat
   act(() => requestHubOpen({ conversation: { id: "chat-1" } }));
 
   expect(hubDialog().hasAttribute("open")).toBe(true);
-  expect(openConversation).toHaveBeenCalledWith("chat-1");
+  expect(openConversation).toHaveBeenCalledWith("chat-1", {});
+});
+
+test("opening a thread conversation at an execution (and replying) passes the execution and the focus to the chat", () => {
+  openConversation.mockReset();
+  render(<AppShell>conteúdo</AppShell>);
+
+  act(() => requestHubOpen({ conversation: { id: "chat-1", runId: "run-7", focus: true } }));
+
+  expect(hubDialog().hasAttribute("open")).toBe(true);
+  expect(openConversation).toHaveBeenCalledWith("chat-1", { runId: "run-7", focus: true });
 });
 
 test("closing the chat ends the listening request: the next opening asks again", async () => {

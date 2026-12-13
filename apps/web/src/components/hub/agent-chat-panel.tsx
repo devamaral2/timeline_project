@@ -56,6 +56,9 @@ function responderName(chat: ReturnType<typeof useAgentChat>): string {
   return "Modelo";
 }
 
+/** Quanto o turno aberto pela thread fica destacado (a animacao do CSS dura o mesmo: `chatBubble[data-flash]`). */
+const TURN_FLASH_MS = 2400;
+
 /** Quanto a voz precisa ficar parada para o que foi dito seguir para a IA. */
 const SILENCE_SEND_MS = 1800;
 
@@ -244,6 +247,31 @@ export function AgentChatPanel({
   }, [lastMessageId, progressLabel]);
 
   const view = chat.messages.length > 0 ? "conversation" : "home";
+
+  // Aberto pela thread (spec 364, ticket 367): rola ate o turno da execucao pedida e o destaca, uma vez; "Responder" tambem
+  // poe o foco no campo. Fica depois da rolagem ao fim, que roda na mesma abertura e nao pode desfazer esta. Sem o turno
+  // entre os lidos, a conversa fica no fim.
+  const { openTarget, consumeOpenTarget } = chat;
+  const logRef = useRef<HTMLOListElement>(null);
+  const [flashedTurn, setFlashedTurn] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openTarget || view !== "conversation") return;
+    const turn = openTarget.turnId
+      ? [...(logRef.current?.querySelectorAll<HTMLElement>("[data-turn-id]") ?? [])].find((item) => item.dataset.turnId === openTarget.turnId)
+      : undefined;
+    if (turn) {
+      turn.scrollIntoView?.({ block: "start" });
+      setFlashedTurn(openTarget.turnId);
+    }
+    if (openTarget.focus) inputRef.current?.focus({ preventScroll: true });
+    consumeOpenTarget();
+  }, [openTarget, view, consumeOpenTarget]);
+  useEffect(() => {
+    if (!flashedTurn) return;
+    const timer = window.setTimeout(() => setFlashedTurn(null), TURN_FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flashedTurn]);
+
   // Com a assinatura do Claude na conversa, a barra "/" oferece tambem os comandos do Claude Code (ADR 0037): a
   // mensagem com um deles vai ao `claude` como esta.
   // A mesma regra do envio: a conversa do modelo segue com o dela, a do assistente nele; outra rota abre com o seletor.
@@ -517,11 +545,12 @@ export function AgentChatPanel({
           </div>
         ) : (
           <>
-            <ol className={styles.chatLog} role="log" aria-live="polite" aria-label="Conversa com a IA">
+            <ol ref={logRef} className={styles.chatLog} role="log" aria-live="polite" aria-label="Conversa com a IA">
               {chat.messages.map((message) => (
                 <ChatBubble
                   key={message.id}
                   message={message}
+                  flashed={message.id === flashedTurn}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.readOnly && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
@@ -643,6 +672,8 @@ interface ChatBubbleProps {
   onOpenEntity?: () => void;
   /** O que o servidor oferece ao modo modelo: dá o nome do modelo no rodapé da resposta. */
   modelOptions?: ModelOptionsDto | null;
+  /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
+  flashed?: boolean;
 }
 
 /**
@@ -650,10 +681,11 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null, flashed = false }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
-      <li className={styles.chatBubble} data-role="user">
+      // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
+      <li className={styles.chatBubble} data-role="user" data-turn-id={message.id} data-highlighted={flashed ? "true" : undefined}>
         <p>{message.text}</p>
       </li>
     );
