@@ -103,8 +103,12 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const navRef = useRef<HTMLElement>(null);
   useKeyboardViewport(navRef, menuOpen);
   const menuId = useId();
-  const section: SectionId = onTasks ? "tasks" : onNotes ? "notes" : "agenda";
-  const sectionTitle = onTasks ? "Tarefas" : onNotes ? "Artefatos" : "Agenda";
+  // A lista de Execuções (so ela, nao o detalhe da thread nem as agendadas) mostra a barra com a Agenda marcada e abre a gaveta
+  // de filtros das threads: o mesmo gesto das abas, com a busca e as fichas que a tela publica.
+  const threadsHref = userId ? `/${userId}/execucoes` : null;
+  const onThreads = threadsHref !== null && pathname.replace(/\/$/, "") === threadsHref;
+  const section: SectionId = onTasks ? "tasks" : onNotes ? "notes" : onThreads ? "threads" : "agenda";
+  const sectionTitle = onTasks ? "Tarefas" : onNotes ? "Artefatos" : onThreads ? "Execuções" : "Agenda";
   const sectionMenu = useSectionMenu(section);
   // De que lado a pílula sai na frente ao trocar de tela.
   const navIndex = onTasks ? 0 : onNotes ? 2 : 1;

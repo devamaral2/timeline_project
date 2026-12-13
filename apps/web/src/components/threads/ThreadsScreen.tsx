@@ -8,12 +8,14 @@ import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
+import { facetViews, toggleFacet } from "@/lib/filters/facets";
+import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { listProjects } from "@/lib/api/projects";
 import { listThreads, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter } from "@/lib/threads/thread-groups";
+import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
 import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
@@ -113,8 +115,20 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const inProgress = useMemo(() => activeThreads(threads ?? []), [threads]);
   const projectOf = (thread: ThreadDto) => projects.find((project) => project.id === thread.projectId);
 
-  // So a barra de navegacao: o cabecalho grande (resumo, titulo, Nova conversa e busca) saiu da lista. A busca e o filtro por
-  // projeto vao para a gaveta de filtros (#371); o estado do filtro (`filter`) segue aqui para ela.
+  // A gaveta de filtros da barra inferior (a mesma de Tarefas, Agenda e Artefatos): a busca por titulo e as fichas de projeto.
+  // As fichas contam as threads que a busca deixa; o titulo diz quantas passaram ("1 de 5"). A faixa Em andamento nao entra
+  // na conta: ela le sempre todas as threads.
+  const searched = useMemo(() => (threads ? filterThreads(threads, { ...filter, selection: {} }, projects) : []), [threads, filter, projects]);
+  usePublishSectionMenu("threads", {
+    count: threads ? (filtering && shown ? shown.length : threads.length) : undefined,
+    total: threads && filtering ? threads.length : undefined,
+    facets: sectionFacets(facetViews(searched, threadFacetDefs(projects), filter.selection), (facetId, value) => setFilter((current) => ({ ...current, selection: toggleFacet(current.selection, facetId, value) }))),
+    search: { label: "Buscar nas execuções", value: filter.query, onChange: (query) => setFilter((current) => ({ ...current, query })) },
+    filtered: filtering,
+    onClear: () => setFilter(NO_THREAD_FILTER),
+  });
+
+  // So a barra de navegacao: o cabecalho grande (resumo, titulo, Nova conversa e busca) saiu da lista.
   const lead = (
     <DetailNav label="Navegação das execuções" back={<BackLink href={`/${userId}`} label="Voltar à agenda" />} title="Execuções">
       <div className={styles.navActions}>
@@ -129,13 +143,16 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   );
 
   return (
-    <DetailFrame leadLabel="Topo das execuções" bodyLabel="Threads de agente" lead={lead}>
+    <DetailFrame keepsBar leadLabel="Topo das execuções" bodyLabel="Threads de agente" lead={lead}>
       <div className={agentRuns.body}>
         {failed && !threads ? (
           <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}<button type="button" className={agentRuns.retry} onClick={() => { setFailed(false); load().catch(() => setFailed(true)); }}>Tentar de novo</button></p>
         ) : !shown || !groups ? (
           <ListSkeleton label="Carregando execuções…" />
         ) : shown.length === 0 ? (
+          <>
+          {/* A faixa Em andamento nao obedece ao filtro: o que anda aparece mesmo quando nada combina. */}
+          <ThreadsInProgress threads={inProgress} userId={userId} />
           <div className={agentRuns.empty}>
             <Bot aria-hidden />
             <h2 className={agentRuns.emptyTitle}>{filtering ? "Nenhuma thread encontrada" : "Nenhuma execução ainda"}</h2>
@@ -146,6 +163,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
               <Link href={`/${userId}/assistente`} className={agentRuns.retry}>Abrir o assistente</Link>
             )}
           </div>
+          </>
         ) : (
           <>
             {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}

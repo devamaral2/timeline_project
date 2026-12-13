@@ -14,12 +14,12 @@ export const detailIcon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH 
  * O molde do registro aberto, numa coluna: `lead` é o resumo (voltar, data,
  * título, situação, fatos) e `children`, o conteúdo, que fecha com o campo do
  * Hermes. `type` pinta o tipo da tarefa. O shell esconde a barra inferior
- * (`data-detail`). `edit` é o
+ * (`data-detail`), salvo com `keepsBar` (a lista de threads: é pela barra que se abre a gaveta de filtros). `edit` é o
  * modo de edição: o pé da tela é o rodapé de Descartar e Salvar, não o campo do Hermes.
  */
-export function DetailFrame({ type, edit = false, leadLabel, bodyLabel, lead, children }: { type?: string; edit?: boolean; leadLabel: string; bodyLabel: string; lead: ReactNode; children: ReactNode }) {
+export function DetailFrame({ type, edit = false, keepsBar = false, leadLabel, bodyLabel, lead, children }: { type?: string; edit?: boolean; keepsBar?: boolean; leadLabel: string; bodyLabel: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <main id="conteudo" className={`${page.frame} ${styles.frame}`} data-detail data-edit={edit || undefined} data-type={type}>
+    <main id="conteudo" className={`${page.frame} ${styles.frame}`} data-detail data-keeps-bar={keepsBar || undefined} data-edit={edit || undefined} data-type={type}>
       <section className={`${page.lead} ${styles.lead}`} aria-label={leadLabel}>{lead}</section>
       <section className={`${page.body} ${styles.body}`} aria-label={bodyLabel}>{children}</section>
     </main>

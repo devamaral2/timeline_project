@@ -1,5 +1,6 @@
 import type { ProjectDto, SetThreadSituationInput, ThreadDto, ThreadKind, ThreadSituation } from "@repo/contracts";
 import { isActiveAgentRun, isOpenAgentRun } from "@repo/contracts";
+import { type FacetDef, type FacetSelection, facetSelectionCount, filterByFacets } from "@/lib/filters/facets";
 
 /**
  * Como a tela de Execucoes reparte as threads (ADR 0045). Cada thread tem no maximo uma situacao, que a pessoa decide (ou o
@@ -65,23 +66,27 @@ export function groupThreads(threads: readonly ThreadDto[]): Record<ThreadGroupI
 
 export interface ThreadFilter {
   query: string;
-  /** O id do projeto, ou vazio para todos. */
-  projectId: string;
+  /** As fichas da gaveta de filtros (`lib/filters/facets.ts`): so a faceta Projeto, por id. Sem escolha, todos os projetos. */
+  selection: FacetSelection;
 }
 
-export const NO_THREAD_FILTER: ThreadFilter = { query: "", projectId: "" };
+export const NO_THREAD_FILTER: ThreadFilter = { query: "", selection: {} };
 
-export const isFilteringThreads = (filter: ThreadFilter): boolean => filter.query.trim() !== "" || filter.projectId !== "";
+export const isFilteringThreads = (filter: ThreadFilter): boolean => filter.query.trim() !== "" || facetSelectionCount(filter.selection) > 0;
 
-/** A busca olha o titulo e o nome do projeto; o projeto estreita. */
+/** As facetas da gaveta de filtros da lista de threads: o Projeto, uma ficha por projeto (o nome vem da lista de projetos). */
+export function threadFacetDefs(projects: readonly ProjectDto[]): FacetDef<ThreadDto>[] {
+  const names = new Map(projects.map((project) => [project.id, project.name]));
+  return [{ id: "project", label: "Projeto", valuesOf: (thread) => [thread.projectId], labelOf: (value) => names.get(value) ?? value }];
+}
+
+/** A busca olha o titulo e o nome do projeto; as fichas de projeto somam entre si e estreitam junto com a busca. */
 export function filterThreads(threads: readonly ThreadDto[], filter: ThreadFilter, projects: readonly ProjectDto[]): ThreadDto[] {
   const query = filter.query.trim().toLowerCase();
   const names = new Map(projects.map((project) => [project.id, project.name]));
-  return threads.filter((thread) => {
-    if (filter.projectId && thread.projectId !== filter.projectId) return false;
-    if (query && !`${thread.title ?? ""} ${names.get(thread.projectId) ?? ""}`.toLowerCase().includes(query)) return false;
-    return true;
-  });
+  const narrowed = filterByFacets(threads, threadFacetDefs(projects), filter.selection);
+  if (!query) return narrowed;
+  return narrowed.filter((thread) => `${thread.title ?? ""} ${names.get(thread.projectId) ?? ""}`.toLowerCase().includes(query));
 }
 
 /** A thread anda: a ultima execucao espera na fila ou roda. So ela precisa de releitura automatica (nada muda sozinho em Aguardando resposta). */

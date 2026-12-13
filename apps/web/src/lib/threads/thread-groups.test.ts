@@ -1,6 +1,7 @@
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { expect, test } from "vitest";
-import { activeThreads, awaitsReply, filterThreads, groupThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationChoices, situationFromChoice, threadTitle } from "./thread-groups";
+import { facetViews } from "@/lib/filters/facets";
+import { activeThreads, awaitsReply, filterThreads, groupThreads, isFilteringThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationChoices, situationFromChoice, type ThreadFilter, threadFacetDefs, threadTitle } from "./thread-groups";
 
 const thread = (id: string, overrides: Partial<ThreadDto> = {}): ThreadDto => ({
   id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
@@ -19,13 +20,31 @@ test("os grupos seguem a situacao da thread e a que nao tem vai para Recentes", 
   });
 });
 
-test("a busca olha o titulo e o nome do projeto, e o projeto estreita", () => {
-  const threads = [thread("1", { title: "Treino da semana", projectId: "p1" }), thread("2", { title: "Deploy", projectId: "p2" })];
-  const projects = [project("p1", "Saúde"), project("p2", "Casa")];
+test("a busca olha o titulo e o nome do projeto, e as fichas de projeto somam entre si e estreitam com a busca", () => {
+  const threads = [thread("1", { title: "Treino da semana", projectId: "p1" }), thread("2", { title: "Deploy", projectId: "p2" }), thread("3", { title: "Treino de casa", projectId: "p2" })];
+  const projects = [project("p1", "Saúde"), project("p2", "Casa"), project("p3", "Trabalho")];
+  const ids = (filter: ThreadFilter) => filterThreads(threads, filter, projects).map((item) => item.id);
 
-  expect(filterThreads(threads, { ...NO_THREAD_FILTER, query: "TREINO" }, projects).map((item) => item.id)).toEqual(["1"]);
-  expect(filterThreads(threads, { ...NO_THREAD_FILTER, query: "casa" }, projects).map((item) => item.id)).toEqual(["2"]);
-  expect(filterThreads(threads, { ...NO_THREAD_FILTER, projectId: "p1" }, projects).map((item) => item.id)).toEqual(["1"]);
+  expect(ids({ ...NO_THREAD_FILTER, query: "TREINO" })).toEqual(["1", "3"]);
+  expect(ids({ ...NO_THREAD_FILTER, query: "casa" })).toEqual(["2", "3"]);
+  expect(ids({ ...NO_THREAD_FILTER, selection: { project: ["p1"] } })).toEqual(["1"]);
+  expect(ids({ ...NO_THREAD_FILTER, selection: { project: ["p1", "p2"] } })).toEqual(["1", "2", "3"]);
+  expect(ids({ query: "treino", selection: { project: ["p2"] } })).toEqual(["3"]);
+  expect(ids(NO_THREAD_FILTER)).toEqual(["1", "2", "3"]);
+});
+
+test("filtrar so conta com busca ou ficha escolhida", () => {
+  expect([isFilteringThreads(NO_THREAD_FILTER), isFilteringThreads({ query: "  ", selection: {} }), isFilteringThreads({ query: "x", selection: {} }), isFilteringThreads({ query: "", selection: { project: ["p1"] } })]).toEqual([false, false, true, true]);
+});
+
+test("a faceta Projeto tem uma ficha por projeto que aparece nas threads, a mais usada primeiro, com o nome do projeto", () => {
+  const threads = [thread("1", { projectId: "p1" }), thread("2", { projectId: "p2" }), thread("3", { projectId: "p2" })];
+  const projects = [project("p1", "Saúde"), project("p2", "Casa"), project("p3", "Trabalho")];
+
+  const [view] = facetViews(threads, threadFacetDefs(projects), { project: ["p1"] });
+
+  expect(view).toMatchObject({ id: "project", label: "Projeto" });
+  expect(view?.options.map((option) => [option.label, option.selected])).toEqual([["Casa", false], ["Saúde", true]]);
 });
 
 test("a thread que anda e a de ultima execucao aberta", () => {

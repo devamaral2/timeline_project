@@ -628,8 +628,8 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 
 /* No detalhe a barra some (o robô pousa no campo dele), menos com o chat aberto por cima: aí ela volta, com o X que o
    fecha, como em qualquer tela (o "Continuar de onde parou" da tarefa de chat abre o chat no detalhe). */
-.shell:has(:is(.detailMain, [data-detail])):not(:has(.sectionMenu[data-hub-view][open])) .bottomNav:not([data-flight="dock"]),
-.shell:has(:is(.detailMain, [data-detail])):not(:has(.sectionMenu[data-hub-view][open])) .bottomFade { display: none; }
+.shell:has(:is(.detailMain, [data-detail]:not([data-keeps-bar]))):not(:has(.sectionMenu[data-hub-view][open])) .bottomNav:not([data-flight="dock"]),
+.shell:has(:is(.detailMain, [data-detail]:not([data-keeps-bar]))):not(:has(.sectionMenu[data-hub-view][open])) .bottomFade { display: none; }
 .detailMain { padding: 20px 25px 36px; }
 .detailNavigation { margin-bottom: 35px; }
 .detailNavigation .backLink { width: 40px; height: 40px; }

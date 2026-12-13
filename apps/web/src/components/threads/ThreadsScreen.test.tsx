@@ -15,6 +15,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 const { ThreadsScreen } = await import("./ThreadsScreen");
+const { SectionMenu } = await import("@/components/shell/section-menu");
 
 let api: FakeApi;
 const home = projectFixture("p-casa", "Casa");
@@ -300,6 +301,107 @@ test("o seta da faixa abre a conversa no momento atual: o chat no turno, ou a le
   window.removeEventListener(hubOpenEvent, onOpen);
 
   expect(opened).toEqual([{ conversation: { id: "t-pergunta", runId: "a3" } }]);
+});
+
+/** A lista com a gaveta de filtros da barra aberta (a que Tarefas, Agenda e Artefatos usam): a busca e as fichas moram nela. */
+function renderWithDrawer() {
+  render(
+    <>
+      <ThreadsScreen userId="user-1" />
+      <SectionMenu id="menu-execucoes" section="threads" title="Execuções" open onClose={() => {}} />
+    </>,
+  );
+  return within(screen.getByRole("region", { name: "Opções de execuções" }));
+}
+const search = (drawer: ReturnType<typeof within>, text: string) => fireEvent.change(drawer.getByRole("searchbox", { name: "Buscar nas execuções" }), { target: { value: text } });
+const chip = (drawer: ReturnType<typeof within>, name: string) => drawer.getByRole("button", { name });
+
+test("a lista mantem a barra inferior, de onde a gaveta de filtros abre (o detalhe da thread a esconde)", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  expect(screen.getByRole("main")).toHaveAttribute("data-keeps-bar", "true");
+});
+
+test("a gaveta de filtros tem a busca e uma ficha por projeto, e o titulo conta as threads", async () => {
+  const drawer = renderWithDrawer();
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("5");
+  expect(drawer.getByRole("group", { name: "Projeto" })).toBeInTheDocument();
+  expect(chip(drawer, "Casa")).toHaveAttribute("aria-pressed", "false");
+  expect(chip(drawer, "Trabalho")).toHaveAttribute("aria-pressed", "false");
+  expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toBeInTheDocument();
+  expect(drawer.queryByRole("button", { name: "Limpar filtros" })).toBeNull();
+});
+
+test("a busca por titulo e a ficha de projeto filtram as threads em todos os grupos", async () => {
+  const drawer = renderWithDrawer();
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  fireEvent.click(chip(drawer, "Trabalho"));
+  expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Rotinas" })).toBeNull();
+  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
+  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("1 de 5");
+  expect(drawer.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+
+  fireEvent.click(chip(drawer, "Trabalho"));
+  fireEvent.click(chip(drawer, "Casa"));
+  expect(screen.queryByRole("region", { name: "Recentes" })).toBeNull();
+  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  search(drawer, "manhã");
+  expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
+  expect(titles(group("Rotinas"))).toEqual(["Resumo da manhã"]);
+});
+
+test("Limpar volta a lista inteira", async () => {
+  const drawer = renderWithDrawer();
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  fireEvent.click(chip(drawer, "Trabalho"));
+  search(drawer, "e-mails");
+  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
+  fireEvent.click(drawer.getByRole("button", { name: "Limpar filtros" }));
+
+  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  expect(titles(group("Rotinas"))).toEqual(["Backup semanal", "Resumo da manhã"]);
+  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
+  expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toHaveValue("");
+  expect(chip(drawer, "Trabalho")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("sem resultado a lista diz que nada combina e oferece limpar", async () => {
+  const drawer = renderWithDrawer();
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  search(drawer, "nada disso existe");
+  expect(await screen.findByText("Nenhuma thread encontrada")).toBeInTheDocument();
+  expect(screen.getByText("Nada combina com a busca ou o projeto escolhido.")).toBeInTheDocument();
+  fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Limpar filtros" }));
+
+  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toHaveValue("");
+});
+
+test("a faixa Em andamento continua mostrando o que anda, com filtro e ate quando nada combina", async () => {
+  install({
+    "agent-runs": [
+      agentRunFixture({ id: "a1", threadId: "t-roda", prompt: "rodando agora", status: "running", projectId: "p-trabalho", createdAt: "2026-12-11T09:10:00.000Z" }),
+      agentRunFixture({ id: "a2", threadId: "t-casa", prompt: "arrume a casa", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T09:20:00.000Z" }),
+    ],
+    "agent-threads": [],
+  });
+  const drawer = renderWithDrawer();
+  await screen.findByRole("region", { name: "Em andamento" });
+
+  fireEvent.click(chip(drawer, "Casa"));
+  expect(titles(screen.getByRole("region", { name: "Em andamento" }))).toEqual(["rodando agora"]);
+  expect(titles(group("Recentes"))).toEqual(["arrume a casa"]);
+
+  search(drawer, "nada disso existe");
+  expect(await screen.findByText("Nenhuma thread encontrada")).toBeInTheDocument();
+  expect(titles(screen.getByRole("region", { name: "Em andamento" }))).toEqual(["rodando agora"]);
 });
 
 test("sem nenhuma thread o aviso leva ao assistente; lista que nao carrega mostra o erro e Tentar de novo recarrega", async () => {
