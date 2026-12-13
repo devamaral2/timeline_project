@@ -178,45 +178,115 @@ test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento 
   expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
 });
 
-test("a execucao que terminou tem a situacao no cabecalho, que muda pela pilula; o registro automatico nao tem", async () => {
-  install({
-    "agent-runs": [
-      agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" }),
-      agentRunFixture({ id: "run-5", status: "succeeded", prompt: "pagina salva", kind: "save-content" }),
-    ],
-    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null }), runUpdate("run-5", 1, "run.finished", { status: "succeeded", error: null })],
-    "agent-threads": [threadFixture({ id: "thread-run-4", situation: "awaiting_review" })],
-  });
-  const first = render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
-  const pill = await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ });
-  expect(pill).toHaveTextContent("Para revisão");
-  fireEvent.click(pill);
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
-  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Para depois");
-  first.unmount();
+const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];
+const situationChoice = () => screen.getByRole("button", { name: /Trocar a situação de/ });
+const situationOfThread = (threadId: string) => (api.store.table("agent-threads").get(threadId) as { situation?: string | null } | undefined)?.situation;
+const puts = () => api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body]);
 
-  render(<AgentRunDetailScreen userId="user-1" runId="run-5" />);
-  expect(await screen.findByText("Registro automático")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Mudar a condição/ })).toBeNull();
-});
-
-test("a pilula da situacao grava no servidor e, se ele recusa, volta ao que era e avisa", async () => {
+test("trocar a situacao no detalhe da execucao muda a situacao da thread: Para revisar, Reservadas e Revisadas, cada uma com o glifo", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
-    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null })],
+    "agent-run-updates": finishedLog("run-4"),
     "agent-threads": [threadFixture({ id: "thread-run-4", situation: "awaiting_review" })],
   });
   render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
-  fireEvent.click(await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ }));
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "Revisadas" }));
-  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/run-4/situation", { situation: "reviewed" }]]));
-  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
 
+  const choice = await screen.findByRole("button", { name: "Situação: Para revisar. Trocar a situação de “resumo”" });
+  expect(choice).toHaveTextContent("Para revisar");
+  fireEvent.click(choice);
+  const options = within(screen.getByRole("listbox", { name: "Situação da execução" })).getAllByRole("option");
+  expect(options.map((option) => option.textContent)).toEqual(["Para revisar", "Reservadas", "Revisadas"]);
+  expect(options.map((option) => option.querySelector("svg")?.getAttribute("data-situation"))).toEqual(["to_review", "bookmarked", "reviewed"]);
+  expect(options.map((option) => option.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+
+  fireEvent.click(screen.getByRole("option", { name: "Reservadas" }));
+  await waitFor(() => expect(situationOfThread("thread-run-4")).toBe("reserved"));
+  expect(situationChoice()).toHaveTextContent("Reservadas");
+
+  fireEvent.click(situationChoice());
+  fireEvent.click(screen.getByRole("option", { name: "Para revisar" }));
+  await waitFor(() => expect(situationOfThread("thread-run-4")).toBe("awaiting_review"));
+
+  fireEvent.click(situationChoice());
+  fireEvent.click(screen.getByRole("option", { name: "Revisadas" }));
+  await waitFor(() => expect(situationOfThread("thread-run-4")).toBeNull());
+  expect(situationChoice()).toHaveTextContent("Revisadas");
+  expect(puts()).toEqual([
+    ["/api/agent-runs/run-4/situation", { situation: "bookmarked" }],
+    ["/api/agent-runs/run-4/situation", { situation: "to_review" }],
+    ["/api/agent-runs/run-4/situation", { situation: "reviewed" }],
+  ]);
+});
+
+test("a thread Finalizada aparece como Revisadas, e escolher Revisadas nela nao grava nada", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
+    "agent-run-updates": finishedLog("run-4"),
+    "agent-threads": [threadFixture({ id: "thread-run-4", situation: "finished" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+
+  expect(await screen.findByRole("button", { name: "Situação: Revisadas. Trocar a situação de “resumo”" })).toHaveTextContent("Revisadas");
+  fireEvent.click(situationChoice());
+  expect(screen.getByRole("option", { name: "Revisadas" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(screen.getByRole("option", { name: "Revisadas" }));
+
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(puts()).toEqual([]);
+  expect(situationOfThread("thread-run-4")).toBe("finished");
+});
+
+test("a execucao aguardando resposta aceita a situacao e a grava na thread; a que anda, na fila ou rodando, nao tem seletor", async () => {
+  install({
+    "agent-runs": [
+      agentRunFixture({ id: "run-wait", status: "awaiting_user", prompt: "qual treino?", conversationId: "t-wait", threadId: "t-wait" }),
+      agentRunFixture({ id: "run-live", status: "running", prompt: "organize" }),
+      agentRunFixture({ id: "run-fila", status: "queued", prompt: "organize" }),
+    ],
+    "agent-run-updates": [...log, runUpdate("run-live", 1, "run.queued", {}), runUpdate("run-fila", 1, "run.queued", {})],
+  });
+  const waiting = render(<AgentRunDetailScreen userId="user-1" runId="run-wait" />);
+  await screen.findByText("Aguardando resposta", { selector: "span" });
+  expect(situationChoice()).toHaveTextContent("Revisadas");
+  fireEvent.click(situationChoice());
+  fireEvent.click(screen.getByRole("option", { name: "Para revisar" }));
+  await waitFor(() => expect(situationOfThread("t-wait")).toBe("awaiting_review"));
+  expect(situationChoice()).toHaveTextContent("Para revisar");
+  waiting.unmount();
+
+  for (const runId of ["run-live", "run-fila"]) {
+    const open = render(<AgentRunDetailScreen userId="user-1" runId={runId} />);
+    await screen.findByRole("button", { name: "Cancelar execução" });
+    expect(screen.queryByRole("button", { name: /Trocar a situação de/ })).toBeNull();
+    open.unmount();
+  }
+});
+
+test("o registro automatico nao tem situacao", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-5", status: "succeeded", prompt: "pagina salva", kind: "save-content" })],
+    "agent-run-updates": finishedLog("run-5"),
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-5" />);
+  expect(await screen.findByText("Registro automático")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Trocar a situação de/ })).toBeNull();
+});
+
+test("se o servidor recusa a situacao, o seletor volta ao que era e avisa", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
+    "agent-run-updates": finishedLog("run-4"),
+    "agent-threads": [threadFixture({ id: "thread-run-4", situation: "awaiting_review" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+  await screen.findByRole("button", { name: /Trocar a situação de “resumo”/ });
   api.failNext("PUT", "/api/agent-runs/run-4/situation", 500);
-  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição/ }));
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
-  expect(await screen.findByText("Não foi possível guardar a condição. Tente de novo.")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
+  fireEvent.click(situationChoice());
+  fireEvent.click(screen.getByRole("option", { name: "Reservadas" }));
+
+  expect(await screen.findByText("Não foi possível guardar a situação. Tente de novo.")).toBeInTheDocument();
+  expect(situationChoice()).toHaveTextContent("Para revisar");
+  expect(situationOfThread("thread-run-4")).toBe("awaiting_review");
 });
 
 test("falha oferece 'Tentar novamente', que abre uma execucao nova com o mesmo pedido e projeto", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, isOpenAgentRun } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -10,16 +10,16 @@ import {
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
+import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { startThread } from "@/lib/assistant/thread-store";
-import { DRAWER_TITLES } from "@/lib/agent-runs/history";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
 import { runStatusView } from "@/lib/agent-runs/run-status";
-import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
+import { hasSituation, RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS, useRunSituations } from "@/lib/agent-runs/run-situation";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
@@ -34,7 +34,6 @@ import { RunKindBody } from "./RunKindBody";
 import { RunKindMark } from "./RunKindMark";
 import { processCount, RunProcess } from "./RunProcess";
 import { RunStatusIcon } from "./RunStatusIcon";
-import { SituationPicker } from "./SituationPicker";
 
 function cancelNotice(outcome: "cancelled" | "requested" | "finished", maxLatencyMs: number): string {
   if (outcome === "cancelled") return "Execução cancelada.";
@@ -161,10 +160,14 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
           ) : (
             <div className={styles.controlRow}>
               {situation ? (
-                <SituationPicker current={situation} title={title} align="left" className={styles.situationPill} onPick={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a condição. Tente de novo.", alert: true }))}>
-                  <TaskSituationGlyph situation={situation} size={16} decorative />
-                  <span>{DRAWER_TITLES[situation]}</span>
-                </SituationPicker>
+                <TaskChoice<TaskSituation>
+                  value={situation}
+                  ariaLabel={`Situação: ${RUN_SITUATION_NAMES[situation]}. Trocar a situação de “${title}”`}
+                  listLabel="Situação da execução"
+                  options={RUN_SITUATION_OPTIONS.map((value) => ({ value, label: RUN_SITUATION_NAMES[value], icon: <TaskSituationGlyph situation={value} size={18} decorative /> }))}
+                  trigger={<><TaskSituationGlyph situation={situation} size={18} decorative />{RUN_SITUATION_NAMES[situation]}</>}
+                  onChange={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a situação. Tente de novo.", alert: true }))}
+                />
               ) : (
                 <span className={styles.aside}>Registro automático</span>
               )}

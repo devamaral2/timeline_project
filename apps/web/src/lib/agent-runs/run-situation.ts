@@ -17,6 +17,18 @@ import { runKindMeta } from "./run-kinds";
  */
 const SITUATIONS: readonly TaskSituation[] = ["to_review", "bookmarked", "reviewed"];
 
+/**
+ * As três opções do seletor do detalhe da execução (a linguagem antiga da rota `PUT /api/agent-runs/{id}/situation`), na ordem
+ * em que aparecem, e o nome de cada uma. Para revisar espera revisão na thread, Reservadas a reserva e Revisadas a deixa sem
+ * situação (a Finalizada também se lê como Revisadas: a escolha que já está não grava nada).
+ */
+export const RUN_SITUATION_OPTIONS: readonly TaskSituation[] = SITUATIONS;
+export const RUN_SITUATION_NAMES: Record<TaskSituation, string> = {
+  to_review: "Para revisar",
+  bookmarked: "Reservadas",
+  reviewed: "Revisadas",
+};
+
 type Stored = Record<string, TaskSituation>;
 const EMPTY: Stored = {};
 
