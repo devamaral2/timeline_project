@@ -47,7 +47,7 @@ describe("criar e ler", () => {
       status: "preparing",
       name: "Resumo da manhã",
       description: "Resuma o que está marcado para hoje.",
-      project: { name: "diario" },
+      project: { name: "Geral" },
       schedule: schedule(),
       nextRunAt: "2099-03-02T10:00:00.000Z",
       runs: [],
