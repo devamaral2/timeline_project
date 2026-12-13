@@ -47,6 +47,13 @@ test("a fase, a conversa e os metadados tipados acompanham a execucao", () => {
   expect(agentRunDetailSchema.parse({ ...turn, project: null, tasks: [], artifacts: [] }).conversationId).toBe("c1");
 });
 
+test("a pergunta do agente (askUser) acompanha a execucao so com o texto, sem o id da chamada", () => {
+  const asked = { ...run, status: "awaiting_user", meta: { askUser: { question: "Em qual projeto: Casa ou Trabalho?" } } };
+  expect(agentRunSchema.parse(asked)).toEqual(asked);
+  expect(agentRunSchema.parse({ ...run, meta: { askUser: { question: "Qual?", toolCallId: "call-1" } } }).meta).toEqual({ askUser: { question: "Qual?" } });
+  expect(agentRunSchema.safeParse({ ...run, meta: { askUser: { question: 3 } } }).success).toBe(false);
+});
+
 test("o detalhe leva o projeto e o que a execucao criou", () => {
   const detail = { ...run, project: null, tasks: [], artifacts: [] };
   expect(agentRunDetailSchema.parse(detail)).toEqual(detail);
