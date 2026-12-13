@@ -86,11 +86,10 @@ const ALLOWED = new Set([
   "TEMP",
   // A conta escolhida continua valendo: e ela que diz qual login o `claude` usa.
   "CLAUDE_CONFIG_DIR",
-  // O agente de chaves do dono (git por ssh) e o barramento da sessao (cofre de senhas do sistema).
+  // O agente de chaves do dono (git por ssh). O barramento da sessao (D-Bus, cofre de senhas do sistema) e as variaveis da
+  // sessao grafica (`DISPLAY`, `WAYLAND_DISPLAY`) ficam de fora: o login do `claude` esta em `~/.claude`, e os comandos que ele
+  // roda nao devem alcançar o cofre nem a tela do dono.
   "SSH_AUTH_SOCK",
-  "DBUS_SESSION_BUS_ADDRESS",
-  "DISPLAY",
-  "WAYLAND_DISPLAY",
   // A rede: proxy e certificados da maquina.
   "HTTP_PROXY",
   "HTTPS_PROXY",

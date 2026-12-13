@@ -46,6 +46,10 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
       ADMIN_PASSWORD: "senha",
       NOVO_PROVEDOR_CHAVE: "x",
       OPENROUTER_API_KEY: "sk-or",
+      // O cofre de senhas e a sessao grafica do dono nao sao do `claude`.
+      DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+      DISPLAY: ":0",
+      WAYLAND_DISPLAY: "wayland-1",
     });
     expect(env).toEqual({ PATH: "/usr/bin" });
   });

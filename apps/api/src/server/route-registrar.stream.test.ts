@@ -226,16 +226,40 @@ describe("rota de stream (SSE)", () => {
     const other = await open({ ...session, "x-auth-user-id": "user-2" });
     expect(other.response.status).toBe(200);
 
-    // Fechar um stream devolve a vaga.
+    // Fechar um stream devolve a vaga: o servidor so a ve quando o fechamento chega, entao se tenta ate abrir (sem espera fixa).
     first.controller.abort();
-    await tick(50);
-    const again = await open(session);
+    let again = await open(session);
+    for (let attempt = 0; again.response.status === 429 && attempt < 100; attempt += 1) {
+      await tick(20);
+      again = await open(session);
+    }
     expect(again.response.status).toBe(200);
 
     for (const stream of [second, other, again]) stream.controller.abort();
   });
 
-  test("o teto padrao e de dez streams por pessoa", async () => {
+  test("sem a opcao, o teto e o padrao de dez streams por pessoa: o decimo primeiro responde 429", async () => {
+    const url = await serve(
+      streamRoute(async (_request, signal) =>
+        (async function* (): AsyncGenerator<ApiStreamFrame> {
+          yield { comment: "aberto" };
+          await untilAborted(signal);
+        })(),
+      ),
+    );
+    const controllers: AbortController[] = [];
+    for (let index = 0; index < MAX_STREAMS_PER_USER; index += 1) {
+      const controller = new AbortController();
+      controllers.push(controller);
+      const response = await fetch(`${url}/api/stream/1`, { headers: session, signal: controller.signal });
+      expect(response.status).toBe(200);
+    }
+
+    const refused = await fetch(`${url}/api/stream/1`, { headers: session });
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ error: "Too many open streams", limit: MAX_STREAMS_PER_USER });
     expect(MAX_STREAMS_PER_USER).toBe(10);
+
+    for (const controller of controllers) controller.abort();
   });
 });
