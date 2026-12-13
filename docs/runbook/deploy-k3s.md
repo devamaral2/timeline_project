@@ -1377,6 +1377,16 @@ não virar o alvo de um rollback futuro:
 cp /opt/braid/previous-release.env /opt/braid/release.env
 ```
 
+Para tentar de novo depois de corrigir o passo que falhou, aponte o registro outra vez para
+o commit novo antes de recomeçar. Sem isso, o `source` do bloco seguinte carrega o SHA
+antigo e o `apply` publica a release anterior:
+
+```bash
+cd /opt/braid/src
+export SHA=$(git rev-parse HEAD)
+printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
+```
+
 Só se todos terminarem com sucesso:
 
 ```bash
@@ -1459,14 +1469,33 @@ revisão imediatamente anterior, que depois de uma troca de imagem é a que falh
 
 ```bash
 kubectl -n braid rollout history deployment/<app>
-# Veja a imagem e o securityContext da revisão candidata antes de voltar a ela.
-kubectl -n braid rollout history deployment/<app> --revision=<N>
+# Veja a imagem e o securityContext da revisão candidata antes de voltar a ela. Com `-o yaml`
+# sai o pod template inteiro; a saída resumida não mostra runAsNonRoot nem as capacidades.
+kubectl -n braid rollout history deployment/<app> --revision=<N> -o yaml
 kubectl -n braid rollout undo deployment/<app> --to-revision=<N>
 kubectl -n braid rollout status deployment/<app> --timeout=300s
 ```
 
 O Deployment volta com a imagem e a política de segurança daquela revisão. É uma volta
 consciente a uma política mais antiga; corrija o template e publique de novo.
+
+O registro guarda um SHA só para os quatro serviços. Faça a volta nos quatro Deployments,
+para a revisão da release anterior, mesmo nos que subiram bem. Confira as imagens em uso e
+só então registre essa release. Elas devem ser as da release anterior; um serviço que não
+mudou nela segue com a tag de uma release mais velha, o que é esperado.
+
+```bash
+cat /opt/braid/previous-release.env
+kubectl -n braid get deploy api auth mcp web \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[0].image}{"\n"}{end}'
+```
+
+```bash
+cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+Se a falha veio do deploy automático, o `release.env` não chegou a mudar (o
+`deploy-release.sh` só o grava no fim) e o `cp` não altera nada.
 
 Rollback de imagem não desfaz migrations. Não aplique arquivos `down.sql`
 automaticamente: podem perder dados escritos após o deploy. Conserve imagens
