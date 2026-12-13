@@ -88,10 +88,11 @@ To check by hand (with an `awaiting_user` run in the thread):
 
 ```
 sqlite3 .data/agents.sqlite "select id, status, finished_at is null as open, json_extract(meta,'$.askUser.question') from agent_runs where status = 'awaiting_user'"
-sqlite3 .data/agents.sqlite "select type, json_extract(payload,'$.status') from agent_run_events where run_id = '<id>' order by seq desc limit 3"
+curl -H "Authorization: Bearer ..." "$API/api/agent-runs/<id>/updates"
 ```
 
-The first shows the question and `open = 1`; the second ends with `run.finished` / `awaiting_user`. `GET /api/threads/<conversationId>`
+The first shows the question and `open = 1`; the last update of the second is `run.finished` with `status: "awaiting_user"`, right after a
+`message` from the assistant whose text is the question. `GET /api/threads/<conversationId>`
 returns the thread with `lastRun.status = "awaiting_user"` and its `situation` as before. After the answer is sent, the same
 first query no longer lists the old run (it is `succeeded`, `finished_at` filled) and the thread shows the new run's status.
 The automated check is `apps/worker/src/agents/chat-turn/ask-user/ask-user.integration.test.ts` and
