@@ -39,3 +39,6 @@ next-env.d.ts
 
 # Bancos SQLite locais (ADR 0024).
 .data/
+
+# Arquivos temporarios de analise arquitetural (grafo de conhecimento): gerados, 49 MB, nao sao codigo
+.ua/

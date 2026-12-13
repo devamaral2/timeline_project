@@ -64,37 +64,60 @@ export function claudeCodeCwd(env: ClaudeCodeEnv = claudeCodeEnvFrom(), home: st
   return existsSync(projects) ? projects : home;
 }
 
-/** Variaveis que o `claude` le do ambiente e que mudariam quem paga ou para onde ele fala. */
-const CREDENTIAL_PREFIXES = ["ANTHROPIC_"];
-/** As da sessao do Claude Code que tenha subido a API (uma worktree aberta de dentro dele, por exemplo). */
-const SESSION_PREFIX = "CLAUDE";
-/** A conta escolhida continua valendo: e ela que diz qual login o `claude` usa. */
-const KEPT = new Set(["CLAUDE_CONFIG_DIR"]);
-/** Os segredos e a configuracao da propria API: o Claude Code roda comandos, e nada disso e dele. */
-const SECRET = /(^|_)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|SENHA|CREDENTIALS?)(_|$)/i;
-const API_PREFIXES = ["API_", "AUTH_", "MCP_", "OPENROUTER_", "OPENAI_", "JEV_", "AI_", "AGENT_", "BRAID_", "DATABASE_"];
-/** O carregador do `tsx` e o modo da API nao sao do processo filho. */
-const NODE_KEYS = new Set(["NODE_ENV", "NODE_OPTIONS"]);
+/**
+ * O que o `claude` recebe do ambiente da API: so o que ele precisa para rodar, achar o login e falar com a rede. Tudo o mais
+ * fica de fora, de proposito: uma lista de bloqueio deixaria passar o segredo que ninguem lembrou de nomear (`STRIPE_*`, `GH_*`,
+ * a chave de um provedor novo), e o Claude Code roda comandos. Precisando de mais uma variavel, ela entra aqui, de caso pensado.
+ */
+const ALLOWED = new Set([
+  // Quem e e onde esta: o `claude` acha o login em `~/.claude`, e os comandos que ele roda precisam de shell e PATH.
+  "PATH",
+  "HOME",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "TERM",
+  "COLORTERM",
+  "LANG",
+  "LANGUAGE",
+  "TZ",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  // A conta escolhida continua valendo: e ela que diz qual login o `claude` usa.
+  "CLAUDE_CONFIG_DIR",
+  // O agente de chaves do dono (git por ssh) e o barramento da sessao (cofre de senhas do sistema).
+  "SSH_AUTH_SOCK",
+  "DBUS_SESSION_BUS_ADDRESS",
+  "DISPLAY",
+  "WAYLAND_DISPLAY",
+  // A rede: proxy e certificados da maquina.
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "ALL_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "all_proxy",
+  "no_proxy",
+  "NODE_EXTRA_CA_CERTS",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+]);
+/** Familias inteiras que nao guardam segredo: a localidade (`LC_*`) e as pastas da sessao (`XDG_*`). */
+const ALLOWED_PREFIXES = ["LC_", "XDG_"];
 
 /**
- * O ambiente do `claude` que a API abre: o do processo, sem nenhuma credencial da Anthropic (com a
- * `ANTHROPIC_API_KEY` do modo modelo ele cobraria a chave em vez de usar a assinatura), sem as variaveis de uma
- * sessao do Claude Code que tenha aberto a API e sem os segredos da API.
+ * O ambiente do `claude` que a API abre: so a lista de permissao acima, tirada do ambiente do processo. Por isso ficam de fora a
+ * `ANTHROPIC_API_KEY` do modo modelo (com ela o `claude` cobraria a chave em vez de usar a assinatura), as variaveis de uma
+ * sessao do Claude Code que tenha aberto a API (`CLAUDECODE`, `CLAUDE_CODE_*`), o `NODE_OPTIONS` do carregador e todo
+ * segredo ou configuracao da propria API.
  */
 export function claudeChildEnv(source: NodeJS.ProcessEnv = process.env): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
     if (value === undefined) continue;
-    if (KEPT.has(key)) {
-      env[key] = value;
-      continue;
-    }
-    if (CREDENTIAL_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
-    if (key.startsWith(SESSION_PREFIX)) continue;
-    if (NODE_KEYS.has(key)) continue;
-    if (API_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
-    if (SECRET.test(key)) continue;
-    env[key] = value;
+    if (ALLOWED.has(key) || ALLOWED_PREFIXES.some((prefix) => key.startsWith(prefix))) env[key] = value;
   }
   return env;
 }

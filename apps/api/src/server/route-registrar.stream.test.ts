@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { ApiStreamFrame, ApiStreamRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "./route-registrar";
+import { createFastifyInstance, MAX_STREAMS_PER_USER, registerApiRoutes } from "./route-registrar";
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "user-1" };
@@ -15,12 +15,13 @@ afterEach(async () => {
 
 const tick = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function serve(route: ApiStreamRoute, options: { cors?: boolean } = {}): Promise<string> {
+async function serve(route: ApiStreamRoute, options: { cors?: boolean; maxStreamsPerUser?: number } = {}): Promise<string> {
   app = createFastifyInstance({ cors: options.cors });
   registerApiRoutes(app, [route], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
+    ...(options.maxStreamsPerUser === undefined ? {} : { maxStreamsPerUser: options.maxStreamsPerUser }),
   });
   return app.listen({ port: 0, host: "127.0.0.1" });
 }
@@ -196,5 +197,45 @@ describe("rota de stream (SSE)", () => {
     await fetch(`${url}/api/stream/abc`, { headers: { ...session, "Last-Event-ID": "7" } });
 
     expect(seen).toEqual({ id: "abc", last: "7", user: "user-1" });
+  });
+
+  test("cada pessoa tem um teto de streams abertos: o excesso responde 429, e as outras pessoas e as vagas liberadas seguem", async () => {
+    const url = await serve(
+      streamRoute(async (_request, signal) =>
+        (async function* (): AsyncGenerator<ApiStreamFrame> {
+          yield { comment: "aberto" };
+          await untilAborted(signal);
+        })(),
+      ),
+      { maxStreamsPerUser: 2 },
+    );
+    const open = (headers: Record<string, string>) => {
+      const controller = new AbortController();
+      return fetch(`${url}/api/stream/1`, { headers, signal: controller.signal }).then((response) => ({ response, controller }));
+    };
+
+    const first = await open(session);
+    const second = await open(session);
+    expect([first.response.status, second.response.status]).toEqual([200, 200]);
+
+    const refused = await fetch(`${url}/api/stream/1`, { headers: session });
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ error: "Too many open streams", limit: 2 });
+
+    // Outra pessoa nao paga pelo excesso desta.
+    const other = await open({ ...session, "x-auth-user-id": "user-2" });
+    expect(other.response.status).toBe(200);
+
+    // Fechar um stream devolve a vaga.
+    first.controller.abort();
+    await tick(50);
+    const again = await open(session);
+    expect(again.response.status).toBe(200);
+
+    for (const stream of [second, other, again]) stream.controller.abort();
+  });
+
+  test("o teto padrao e de dez streams por pessoa", async () => {
+    expect(MAX_STREAMS_PER_USER).toBe(10);
   });
 });
