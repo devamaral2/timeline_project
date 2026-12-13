@@ -219,8 +219,8 @@ private fun Block(
             Text(run.status.label, color = scheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 18.sp)
         }
         when (val conversation = block.conversation) {
-            RunConversationState.Loading -> Note(RUN_CONVERSATION_LOADING_TEXT)
-            RunConversationState.Failed -> Note(RUN_CONVERSATION_FAILED_TEXT, alert = true)
+            RunConversationState.Loading -> RunLine(RUN_CONVERSATION_LOADING_TEXT)
+            RunConversationState.Failed -> RunLine(RUN_CONVERSATION_FAILED_TEXT, alert = true)
             is RunConversationState.Loaded -> Turns(block, conversation.conversation)
         }
     }
@@ -255,15 +255,15 @@ private fun Turns(
             }
         }
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
-            Note(run.error, alert = true)
+            RunLine(run.error, alert = true)
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
-            Note(RUN_CONVERSATION_EMPTY_TEXT)
+            RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }
     }
 }
 
 @Composable
-private fun Note(
+private fun RunLine(
     text: String,
     alert: Boolean = false,
 ) {

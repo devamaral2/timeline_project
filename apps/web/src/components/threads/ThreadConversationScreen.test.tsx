@@ -106,9 +106,9 @@ test("trocar a ancora na mesma tela leva a outra execucao", async () => {
   render(<ThreadConversationScreen userId="user-1" threadId="routine-1" />);
   await waitFor(() => expect(scrolled).toHaveBeenCalledWith("exec-r2"));
 
+  // O navegador troca a ancora e avisa a tela sozinho (jsdom tambem).
   act(() => {
-    window.history.replaceState(null, "", "#exec-r1");
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    window.location.hash = "#exec-r1";
   });
 
   await waitFor(() => expect(scrolled).toHaveBeenCalledWith("exec-r1"));

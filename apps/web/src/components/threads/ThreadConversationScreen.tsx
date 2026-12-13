@@ -64,11 +64,12 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
   // Uma thread de chat nunca abre a leitura: abre o chat com a conversa e deixa o detalhe da thread por baixo.
   const reads = thread ? opensReading(thread.kind) : true;
   const detailHref = `/${userId}/execucoes/threads/${encodeURIComponent(threadId)}`;
+  const chatId = thread && !reads ? thread.id : null;
   useEffect(() => {
-    if (!thread || reads) return;
-    requestHubOpen({ conversation: { id: thread.id } });
+    if (!chatId) return;
+    requestHubOpen({ conversation: { id: chatId } });
     router.replace(detailHref);
-  }, [thread?.id, reads, detailHref, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chatId, detailHref, router]);
 
   const runs = thread?.runs ?? [];
   const targetIndex = target ? runs.findIndex((run) => run.id === target) : -1;
@@ -78,10 +79,11 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
   const targetShown = target !== null && shown.some((run) => run.id === target);
 
   // Rola ate a execucao pedida quando ela esta na tela e de novo quando a conversa dela chega (o bloco cresce).
+  const scrollId = target && targetShown ? runAnchorId(target) : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `targetReady` so refaz a rolagem quando a conversa do alvo chega.
   useEffect(() => {
-    if (!target || !targetShown) return;
-    document.getElementById(runAnchorId(target))?.scrollIntoView?.({ block: "start" });
-  }, [target, targetShown, targetReady]);
+    if (scrollId) document.getElementById(scrollId)?.scrollIntoView?.({ block: "start" });
+  }, [scrollId, targetReady]);
 
   const markReady = useCallback((runId: string) => setReady((current) => (current.has(runId) ? current : new Set(current).add(runId))), []);
 
