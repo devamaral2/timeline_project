@@ -52,8 +52,7 @@ To check by hand: `sqlite3 .data/agents.sqlite "select count(*) from agent_runs 
 
 ### Awaiting an answer (`awaiting_user`, ADR 0046)
 
-A run can be `awaiting_user`: the agent stopped on a question and only goes on when the person answers (the tool that puts it
-there is ticket #366). It is not terminal (`finished_at` stays null), the worker does not drive it, and it is not cancellable
+A run can be `awaiting_user`: the agent stopped on a question and only goes on when the person answers. It is not terminal (`finished_at` stays null), the worker does not drive it, and it is not cancellable
 like a running one (`POST /api/agent-runs/:id/cancel` is 409). The idle sweep (`listIdle`) ignores it on purpose. The status of
 a thread is still the one of its last run, so the person's next message opens a new run and the thread goes back to
 `queued`/`running` with no write. Jobs keep five statuses; only runs have `awaiting_user` (migration 0003 rebuilt `agent_runs`).
@@ -70,6 +69,33 @@ says it does:
 To check by hand: `sqlite3 .data/agents.sqlite "select status, count(*) from agent_runs group by 1"` shows if any run is
 `awaiting_user`; `curl -H "Authorization: Bearer ..." "$API/api/agent-runs/<id>"` must return `succeeded`/`waiting` and the
 same call with `?acceptStatus=awaiting_user` the real status. The translation goes away when the old clients do.
+
+#### How a run gets there and leaves (`ask_user`)
+
+Only the chat agent (a `chat-turn` run of a conversation, any destination that builds a pi agent: general agent, write, model
+mode) has the `ask_user` tool; scheduled runs, AI edits and the other kinds never do, and `claude_code` turns do not have it
+yet. The tool stores `{ question, toolCallId }` in `agent_runs.meta.askUser` and ends the turn: the question becomes the last
+assistant message of the log and `result.text`, the job closes `succeeded` and the run closes `awaiting_user` with
+`finished_at` null and a `run.finished` update whose `status` is `awaiting_user`. The situation of the thread does not change.
+A chat turn that merely ends with a "?" in its text is `succeeded`: only the tool call counts.
+
+The person's next message (`POST /api/requests` with the same conversation, `AgentsStore.enqueueTurn`) creates the next run and,
+in the same transaction, closes every `awaiting_user` run of that conversation as `succeeded`, with `finished_at` = when the run
+stopped (its `updated_at`), so old questions never stay "waiting" in the history. Repeating the same `turnId` creates nothing and
+closes nothing. There is no expiry: a question nobody answers stays `awaiting_user`.
+
+To check by hand (with an `awaiting_user` run in the thread):
+
+```
+sqlite3 .data/agents.sqlite "select id, status, finished_at is null as open, json_extract(meta,'$.askUser.question') from agent_runs where status = 'awaiting_user'"
+sqlite3 .data/agents.sqlite "select type, json_extract(payload,'$.status') from agent_run_events where run_id = '<id>' order by seq desc limit 3"
+```
+
+The first shows the question and `open = 1`; the second ends with `run.finished` / `awaiting_user`. `GET /api/threads/<conversationId>`
+returns the thread with `lastRun.status = "awaiting_user"` and its `situation` as before. After the answer is sent, the same
+first query no longer lists the old run (it is `succeeded`, `finished_at` filled) and the thread shows the new run's status.
+The automated check is `apps/worker/src/agents/chat-turn/ask-user/ask-user.integration.test.ts` and
+`packages/agents/src/awaiting-user.integration.test.ts`.
 
 ### Conversations (`conversationId`)
 

@@ -30,9 +30,9 @@ A pessoa pediu um status próprio, com nome e ícone próprios, que apareça na 
    com a última execução aguardando resposta).
 2. **Quem põe e quem tira.** Quem põe é o agente, pela ferramenta de perguntar ao usuário (#366), e a execução fica
    `awaiting_user` sem `finished_at`. Quem tira é a pessoa: a mensagem seguinte abre **uma execução nova** na mesma thread
-   (o status da thread é o da última, então ela volta a `queued`/`running` sozinha, sem escrita). O que acontece com a execução
-   antiga ao chegar a resposta (fecha como `succeeded`, por exemplo) é do #366; esta ADR só garante que o `settleRun` fecha uma
-   execução `awaiting_user` e que `update` a move de e para `queued`/`running`.
+   (o status da thread é o da última, então ela volta a `queued`/`running` sozinha, sem escrita). Esta ADR garante que o
+   `settleRun` fecha uma execução `awaiting_user` e que `update` a move de e para `queued`/`running`; a ferramenta e o que
+   acontece com a execução antiga estão no item 8.
 3. **Regra de vida.** `awaiting_user` não é terminal (`finished_at` nulo, não entra em `isFinishedAgentRun`) e **não é aberta
    para o worker** (`isOpenAgentRun` = só `queued` e `running`). Daí: o worker não a dirige; não se cancela como se cancela
    uma que anda (`POST /api/agent-runs/:id/cancel` responde 409 e `jobs.requestCancel` não a acha); o stream SSE a trata como
@@ -61,6 +61,30 @@ A pessoa pediu um status próprio, com nome e ícone próprios, que apareça na 
    pela lista, pelas duas telas de detalhe (linha **Status** nas Informações, que antes não existia) e pelo ícone. O Android
    copia a tabela em `AgentRunStatus` (`label`, `longLabel`, `icon`, `tone`, `active`, `ongoing`) e a confere contra a saída do
    web por fixtures (`agent-runs-status-model`, `threads-status-model`), nas duas pontas.
+8. **A pergunta do agente e a resposta da pessoa (#366).**
+   - **Quem põe: a ferramenta `ask_user`** (`apps/worker/src/agents/chat-turn/ask-user/`), só do agente do **chat**: entra em
+     `chatCapabilities`, ao lado das ações da conversa, para o agente geral, a escrita e o modo modelo do pi, e só quando a
+     execução tem conversa (é a mensagem seguinte da conversa que responde). A execução agendada, a edição por IA e os outros
+     tipos nunca a montam (invariante em `scheduled-run.integration.test.ts`); o `claude_code` não a tem ainda (ele usa o MCP,
+     S30). Não se adivinha pelo texto: sem a chamada, uma resposta com "?" continua `succeeded`.
+   - **Como encerra o turno.** A ferramenta guarda `{ question, toolCallId }` em `agent_runs.meta.askUser` (uma pergunta por
+     turno: a primeira vale; a mesma chamada repetida na retomada não muda nada) e devolve `terminate`, o aviso do pi para o
+     laço parar depois do lote. O `runAgent` ganhou `finalAnswer`: ao fim do laco, sem falha nem cancelamento, o texto devolvido
+     vira a **última fala do agente** (uma mensagem do assistente, sem custo próprio, no log e na transcrição). Assim a pergunta
+     é a resposta do turno (`result.text`, o que o histórico da conversa e a leitura mostram) e não só o argumento de uma
+     chamada. O `chat-turn` ligou o `finalAnswer` no `ctx.runAgent`, então vale para qualquer destino que monte um agente.
+   - **Como o status chega ao banco.** O handler devolve `awaitingUser(outcome)` (`@repo/agents`); o `AgentWorker` fecha o job
+     como `succeeded` e a execução como `awaiting_user` (`JobOutcome.awaitingUser`), com `finished_at` nulo e `run.finished` no
+     log com `status: "awaiting_user"` (é por ele que o web fecha o stream). A fase não muda. A **situação da thread não
+     muda** por causa do status.
+   - **A execução antiga, quando a pessoa responde (decisão):** **passa a `succeeded`**, não fica `awaiting_user` no histórico.
+     O `enqueueTurn`, na mesma transação que cria a execução seguinte (e só se ela foi criada: repetir o `turnId` não conta),
+     fecha as `awaiting_user` da conversa com `finished_at` = o instante em que ela parou de trabalhar (o `updated_at`), não o
+     da resposta. Razões: a pergunta foi respondida, então "Aguardando resposta" ficaria mentindo em cada execução antiga da
+     lista de execuções do detalhe; o histórico da conversa (`ctx.history`) só lê `succeeded` e precisa da pergunta e da
+     resposta do turno; e a duração mostrada é a do trabalho do agente, não a do tempo que a pessoa levou para responder.
+     O log dela não ganha um segundo `run.finished`: o que vale é a coluna.
+   - **Sem prazo.** Se a pessoa nunca responde, a execução fica `awaiting_user` (nada a fecha, como já dito na regra de vida).
 
 ## Alternativas rejeitadas
 
@@ -72,6 +96,10 @@ A pessoa pediu um status próprio, com nome e ícone próprios, que apareça na 
   testar e o que o cliente novo escolhe mandar.
 - **Alterar o `CHECK` no lugar.** O SQLite não altera um `CHECK`; refazer a tabela é o caminho, e a migration é imutável
   depois de mesclada, então fica uma só.
+- **Deixar a execução antiga `awaiting_user` no histórico.** Cada pergunta respondida seguiria "aguardando" para sempre, e o
+  histórico da conversa (só `succeeded`) perderia a troca.
+- **Adivinhar a pergunta pelo texto** (termina em "?"). Confunde pergunta retórica com parada de verdade; a ferramenta é a
+  intenção do agente, explícita.
 - **Reusar `waiting` das tarefas de agente.** É outro conceito (a tarefa que espera um horário ou uma dependência) e outro
   nome ("Esperando"); só o desenho do ícone é o mesmo.
 
@@ -82,5 +110,5 @@ A pessoa pediu um status próprio, com nome e ícone próprios, que apareça na 
 - Quem escrever uma nova checagem de "ainda anda" precisa escolher entre `isOpenAgentRun` e `isActiveAgentRun`; usar
   `!isFinishedAgentRun` para isso está errado (incluiria `awaiting_user` na releitura e no cancelamento).
 - A execução parada numa pergunta fica aberta no banco enquanto a pessoa não responde. Se ela nunca responder, nada a fecha
-  (a varredura a ignora de propósito); o prazo é uma decisão de produto do #366.
+  (a varredura a ignora de propósito); não há prazo (decisão do #366, item 8).
 - Qualquer coluna ou índice novo de `agent_runs` agora parte da tabela refeita pela 0003.
