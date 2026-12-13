@@ -27,6 +27,8 @@ export interface AgentRunMeta {
   scheduledTaskId?: string;
   /** Qual tentativa e esta (a primeira e 1, quando o tipo conta). */
   attempt?: number;
+  /** A pergunta em que o agente parou (execucao `awaiting_user`, ADR 0046): o texto que a pessoa le e responde. */
+  askUser?: { question: string };
 }
 
 /** Uma execucao de agente (`agent_runs`): o que foi pedido, onde esta e como acabou. */

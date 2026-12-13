@@ -4,7 +4,7 @@ import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
-import app.braid.mobile.domain.thread.RowConversation
+import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.groupThreads
@@ -205,7 +205,10 @@ class ThreadsViewModelTest {
             assertEquals(listOf("thread-conversa"), viewModel.content().group(ThreadGroup.AwaitingReview))
 
             viewModel.choose("thread-conversa", SituationChoice.Reserved)
-            val moved = viewModel.state.first { it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved) } as ThreadsUiState.Content
+            val moved =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved)
+                } as ThreadsUiState.Content
 
             assertEquals(emptyList<String>(), moved.group(ThreadGroup.AwaitingReview))
             assertEquals(listOf("thread-conversa", "thread-guardada"), moved.group(ThreadGroup.Reserved))
@@ -221,7 +224,10 @@ class ThreadsViewModelTest {
             viewModel.content()
 
             viewModel.choose("thread-conversa", SituationChoice.None)
-            val cleared = viewModel.state.first { it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Recent) } as ThreadsUiState.Content
+            val cleared =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Recent)
+                } as ThreadsUiState.Content
 
             assertEquals(listOf("thread-conversa", "run-deploy", "thread-recente").toSet(), cleared.group(ThreadGroup.Recent).toSet())
             assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonNull))), sentBodies())
@@ -298,9 +304,18 @@ class ThreadsViewModelTest {
             backend.route("GET", path, fixture("threads-list"))
             val threads = newViewModel().content().threads.associateBy { it.id }
 
-            assertEquals(RowConversation.Chat("thread-conversa", "run-chat-2", focus = false), rowConversation(threads.getValue("thread-conversa"), forReply = true))
-            assertEquals(RowConversation.Reading("run-deploy", "run-deploy"), rowConversation(threads.getValue("run-deploy"), forReply = true))
-            assertEquals(RowConversation.Reading("routine-1", "run-routine-1"), rowConversation(threads.getValue("routine-1"), forReply = true))
+            assertEquals(
+                ConversationTarget.Chat("thread-conversa", "run-chat-2", focus = false),
+                rowConversation(threads.getValue("thread-conversa"), forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Reading("run-deploy", "run-deploy"),
+                rowConversation(threads.getValue("run-deploy"), forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Reading("routine-1", "run-routine-1"),
+                rowConversation(threads.getValue("routine-1"), forReply = true),
+            )
             // A rotina que ainda não disparou não tem conversa.
             assertNull(rowConversation(threads.getValue("routine-vazia"), forReply = true))
         }
@@ -311,7 +326,13 @@ class ThreadsViewModelTest {
             backend.route("GET", path, fixture("threads-status-list"))
             val waiting = newViewModel().content().threads.single { it.id == "thread-awaiting_user" }
 
-            assertEquals(RowConversation.Chat("thread-awaiting_user", "run-awaiting_user", focus = true), rowConversation(waiting, forReply = true))
-            assertEquals(RowConversation.Chat("thread-awaiting_user", "run-awaiting_user", focus = false), rowConversation(waiting, forReply = false))
+            assertEquals(
+                ConversationTarget.Chat("thread-awaiting_user", "run-awaiting_user", focus = true),
+                rowConversation(waiting, forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Chat("thread-awaiting_user", "run-awaiting_user", focus = false),
+                rowConversation(waiting, forReply = false),
+            )
         }
 }

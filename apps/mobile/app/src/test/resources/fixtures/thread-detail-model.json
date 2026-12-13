@@ -1,0 +1,290 @@
+{
+  "choices": [
+    {
+      "kind": "chat",
+      "options": [
+        {
+          "value": "awaiting_review",
+          "label": "Aguardar revisão",
+          "current": "Aguardando revisão"
+        },
+        {
+          "value": "reserved",
+          "label": "Reservar",
+          "current": "Reservada"
+        },
+        {
+          "value": "finished",
+          "label": "Finalizar",
+          "current": "Finalizada"
+        },
+        {
+          "value": "none",
+          "label": "Sem marcação",
+          "current": "Sem marcação"
+        }
+      ]
+    },
+    {
+      "kind": "local",
+      "options": [
+        {
+          "value": "awaiting_review",
+          "label": "Aguardar revisão",
+          "current": "Aguardando revisão"
+        },
+        {
+          "value": "reserved",
+          "label": "Reservar",
+          "current": "Reservada"
+        },
+        {
+          "value": "finished",
+          "label": "Finalizar",
+          "current": "Finalizada"
+        },
+        {
+          "value": "none",
+          "label": "Sem marcação",
+          "current": "Sem marcação"
+        }
+      ]
+    },
+    {
+      "kind": "run",
+      "options": [
+        {
+          "value": "awaiting_review",
+          "label": "Aguardar revisão",
+          "current": "Aguardando revisão"
+        },
+        {
+          "value": "reserved",
+          "label": "Reservar",
+          "current": "Reservada"
+        },
+        {
+          "value": "finished",
+          "label": "Finalizar",
+          "current": "Finalizada"
+        },
+        {
+          "value": "none",
+          "label": "Sem marcação",
+          "current": "Sem marcação"
+        }
+      ]
+    },
+    {
+      "kind": "routine",
+      "options": [
+        {
+          "value": "awaiting_review",
+          "label": "Aguardar revisão",
+          "current": "Aguardando revisão"
+        },
+        {
+          "value": "reserved",
+          "label": "Reservar",
+          "current": "Reservada"
+        },
+        {
+          "value": "finished",
+          "label": "Finalizar",
+          "current": "Finalizada"
+        },
+        {
+          "value": "none",
+          "label": "Padrão (Rotinas)",
+          "current": "Padrão (Rotinas)"
+        }
+      ]
+    }
+  ],
+  "of": [
+    {
+      "situation": null,
+      "choice": "none"
+    },
+    {
+      "situation": "routines",
+      "choice": "none"
+    },
+    {
+      "situation": "awaiting_review",
+      "choice": "awaiting_review"
+    },
+    {
+      "situation": "reserved",
+      "choice": "reserved"
+    },
+    {
+      "situation": "finished",
+      "choice": "finished"
+    }
+  ],
+  "excerpts": [
+    {
+      "run": {
+        "id": "excerpt-answer",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "prompt": "",
+        "projectId": null,
+        "result": {
+          "text": "\n\nTrês treinos nesta semana.\nMais um detalhe"
+        },
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-answer",
+        "meta": {}
+      },
+      "excerpt": "Três treinos nesta semana."
+    },
+    {
+      "run": {
+        "id": "excerpt-blank",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "prompt": "",
+        "projectId": null,
+        "result": {
+          "text": "   "
+        },
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-blank",
+        "meta": {}
+      },
+      "excerpt": ""
+    },
+    {
+      "run": {
+        "id": "excerpt-plain",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "prompt": "",
+        "projectId": null,
+        "result": "texto solto",
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-plain",
+        "meta": {}
+      },
+      "excerpt": ""
+    },
+    {
+      "run": {
+        "id": "excerpt-null",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-null",
+        "meta": {}
+      },
+      "excerpt": ""
+    },
+    {
+      "run": {
+        "id": "excerpt-failed",
+        "kind": "chat-turn",
+        "status": "failed",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": "Sem resposta\ndo modelo",
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-failed",
+        "meta": {}
+      },
+      "excerpt": "Sem resposta do modelo"
+    },
+    {
+      "run": {
+        "id": "excerpt-asking",
+        "kind": "chat-turn",
+        "status": "awaiting_user",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": null,
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-asking",
+        "meta": {
+          "askUser": {
+            "question": "Em qual projeto:\n Casa ou Trabalho?"
+          }
+        }
+      },
+      "excerpt": "Em qual projeto: Casa ou Trabalho?"
+    },
+    {
+      "run": {
+        "id": "excerpt-asking-empty",
+        "kind": "chat-turn",
+        "status": "awaiting_user",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": null,
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-asking-empty",
+        "meta": {}
+      },
+      "excerpt": ""
+    },
+    {
+      "run": {
+        "id": "excerpt-running",
+        "kind": "chat-turn",
+        "status": "running",
+        "prompt": "",
+        "projectId": null,
+        "result": {
+          "text": "ainda não"
+        },
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": null,
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-running",
+        "meta": {}
+      },
+      "excerpt": ""
+    }
+  ]
+}

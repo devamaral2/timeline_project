@@ -212,7 +212,7 @@ test("o balao da thread de chat abre o chat no turno da ultima execucao, sem sai
   const opened: unknown[] = [];
   const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
   window.addEventListener(hubOpenEvent, onOpen);
-  fireEvent.click(within(rowOf(/^oi/)).getByRole("button", { name: "Conversa de “oi”" }));
+  fireEvent.click(within(rowOf(/^oi/)).getByRole("link", { name: "Conversa de “oi”" }));
   window.removeEventListener(hubOpenEvent, onOpen);
 
   expect(opened).toEqual([{ conversation: { id: "t-chat", runId: "r2" } }]);
@@ -240,7 +240,7 @@ test("a thread aguardando resposta tem o balao Responder em ambar, que abre o ch
   const opened: unknown[] = [];
   const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
   window.addEventListener(hubOpenEvent, onOpen);
-  const reply = within(recent).getByRole("button", { name: "Responder em “qual o dia?”" });
+  const reply = within(recent).getByRole("link", { name: "Responder em “qual o dia?”" });
   expect(reply).toHaveTextContent("Responder");
   expect(reply).toHaveAttribute("data-reply", "true");
   fireEvent.click(reply);
@@ -296,7 +296,7 @@ test("o seta da faixa abre a conversa no momento atual: o chat no turno, ou a le
   const opened: unknown[] = [];
   const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
   window.addEventListener(hubOpenEvent, onOpen);
-  fireEvent.click(within(strip).getByRole("button", { name: "Abrir a conversa de “qual o dia?”" }));
+  fireEvent.click(within(strip).getByRole("link", { name: "Abrir a conversa de “qual o dia?”" }));
   window.removeEventListener(hubOpenEvent, onOpen);
 
   expect(opened).toEqual([{ conversation: { id: "t-pergunta", runId: "a3" } }]);

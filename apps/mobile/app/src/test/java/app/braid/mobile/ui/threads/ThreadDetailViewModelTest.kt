@@ -5,7 +5,11 @@ import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
+import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.awaitingQuestion
+import app.braid.mobile.domain.thread.conversationTarget
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -134,6 +138,58 @@ class ThreadDetailViewModelTest {
 
             assertNull(saved.detail.thread.situation)
             assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonNull))), sentBodies())
+        }
+
+    @Test
+    fun `choosing the situation the thread already has writes nothing, and the routine in Rotinas is already without a mark`() =
+        runTest {
+            backend.route("GET", read, fixture("thread-detail-reserved"))
+            backend.route("GET", "/api/threads/routine-vazia", fixture("thread-detail-routine"))
+            val viewModel = newViewModel()
+            val reserved = viewModel.content()
+            val routine = newViewModel("routine-vazia")
+            routine.content()
+
+            viewModel.choose(ThreadSituation.Reserved)
+            routine.choose(null)
+
+            assertEquals(ThreadSituation.Reserved, (viewModel.state.value as ThreadDetailUiState.Content).detail.thread.situation)
+            assertEquals(reserved.detail, (viewModel.state.value as ThreadDetailUiState.Content).detail)
+            assertTrue(backend.requestsTo("PUT", put).isEmpty())
+            assertTrue(backend.requestsTo("PUT", "/api/threads/routine-vazia/situation").isEmpty())
+        }
+
+    @Test
+    fun `copying the id says so in the screen, and a decision after it clears the line`() =
+        runTest {
+            backend.route("GET", read, fixture("thread-detail"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.idCopied()
+            assertEquals("ID copiado: thread-conversa", (viewModel.state.value as ThreadDetailUiState.Content).info)
+
+            viewModel.choose(ThreadSituation.Reserved)
+            val saved = viewModel.state.first { it is ThreadDetailUiState.Content && !it.saving } as ThreadDetailUiState.Content
+            assertNull(saved.info)
+        }
+
+    @Test
+    fun `a thread waiting for the answer carries the question of the agent and the way to answer it`() =
+        runTest {
+            backend.route("GET", read, fixture("thread-detail-awaiting"))
+
+            val content = newViewModel().content()
+
+            assertEquals("Treino de pernas ou de costas?", awaitingQuestion(content.detail))
+            val thread = content.detail.thread
+            val last = content.detail.runs.last()
+            val replies = last.status == AgentRunStatus.AwaitingUser
+            assertEquals(
+                ConversationTarget.Chat("thread-conversa", last.id, focus = true),
+                conversationTarget(thread.kind, thread.id, last.id, reply = replies),
+            )
         }
 
     @Test

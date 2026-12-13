@@ -55,20 +55,30 @@
 .noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
 
 /* A thread aberta: o cabecalho com a decisao e a lista das execucoes. */
-.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
-.control { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
-.control[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 12%, var(--card)); color: var(--brand); }
-.control:disabled { opacity: .5; cursor: default; }
-.control svg { width: 16px; height: 16px; }
-.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; color: var(--muted); font-size: 13px; }
-.runList { list-style: none; margin: 0; padding: 0; }
-.runItem { position: relative; padding: 12px 0; }
-.runItem + .runItem::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
-.runLink { display: flex; flex-direction: column; gap: 6px; min-height: 44px; color: inherit; }
-.runLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
-.runTop, .runBottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.situationRow { margin-top: 12px; }
 .opens { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
-.openChat { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.openConversation, .factLink, .askReply { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.factStatus { display: inline-flex; align-items: center; gap: 6px; }
+
+/* O aviso ambar: o agente parou numa pergunta e espera a resposta da pessoa (ADR 0046). */
+.askNotice { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--warning) 45%, var(--line)); border-radius: 14px; background: color-mix(in oklab, var(--warning) 9%, var(--card)); }
+.askTitle { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--warning); font-size: 13px; font-weight: 600; }
+.askQuestion { margin: 0; color: var(--ink); font-size: 14px; line-height: 20px; }
+.askReply { align-self: flex-start; font-size: 13.5px; }
+
+/* As execucoes: uma linha do tempo enxuta, sem cartao. */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timelineItem { position: relative; display: flex; gap: 12px; padding: 12px 0; }
+.timelineItem + .timelineItem::before { content: ""; position: absolute; top: 0; left: 28px; right: 0; height: 1px; background: var(--hairline); }
+.timelineMark { display: inline-flex; flex: none; padding-top: 2px; }
+.timelineBody { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.timelineHead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.runNumber { flex: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.timelineTitle { min-width: 0; overflow: hidden; color: var(--ink); font-size: 14.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.timelineTitle:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+.timelineExcerpt { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.timelineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.timelineLink { color: var(--brand); font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
 
 /* A conversa de leitura: um bloco por execucao, com a ancora `#exec-<runId>`; o bloco pedido pela ancora ganha o destaque da marca. */

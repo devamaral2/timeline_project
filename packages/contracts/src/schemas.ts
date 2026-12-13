@@ -785,6 +785,8 @@ export const agentRunMetaSchema = z.object({
   url: z.string().optional(),
   scheduledTaskId: z.string().optional(),
   attempt: z.number().int().min(0).optional(),
+  /** A pergunta em que o agente parou (ADR 0046): so o texto sai; o id da chamada fica no banco. */
+  askUser: z.object({ question: z.string() }).optional(),
 });
 
 /** `AgentRunDto`. */

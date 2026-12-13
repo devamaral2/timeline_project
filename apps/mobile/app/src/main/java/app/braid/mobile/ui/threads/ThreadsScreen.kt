@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +56,8 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.artifact.whenLabel
-import app.braid.mobile.domain.thread.RowConversation
+import app.braid.mobile.domain.thread.ConversationTarget
+import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.groupThreads
@@ -88,7 +88,7 @@ fun ThreadsPage(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     onOpenScheduled: () -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
     onNewConversation: () -> Unit,
     viewModel: ThreadsViewModel = hiltViewModel(),
 ) {
@@ -117,9 +117,9 @@ internal fun ThreadsScreen(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     onOpenScheduled: () -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
     onNewConversation: () -> Unit,
-    onChoose: (String, app.braid.mobile.domain.thread.SituationChoice) -> Unit,
+    onChoose: (String, SituationChoice) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -204,7 +204,7 @@ internal fun ThreadsScreen(
 private fun InProgress(
     threads: List<Thread>,
     onOpen: (String) -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
 ) {
     if (threads.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
@@ -255,7 +255,7 @@ private fun InProgress(
 private fun InProgressRow(
     thread: Thread,
     onOpen: (String) -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val status = thread.status
@@ -323,8 +323,8 @@ private fun kindIcon(thread: Thread) =
 private fun Groups(
     state: ThreadsUiState.Content,
     onOpen: (String) -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
-    onChoose: (String, app.braid.mobile.domain.thread.SituationChoice) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
+    onChoose: (String, SituationChoice) -> Unit,
 ) {
     // A linha cuja situação está sendo escolhida: uma folha só para a lista inteira.
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -412,7 +412,7 @@ private fun ThreadRow(
     highlighted: Boolean,
     onOpen: () -> Unit,
     onChooseSituation: () -> Unit,
-    onOpenConversation: (RowConversation) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val status = thread.status
@@ -468,10 +468,10 @@ private fun ThreadRow(
 @Composable
 private fun ConversationBalloon(
     thread: Thread,
-    conversation: RowConversation,
+    conversation: ConversationTarget,
     onClick: () -> Unit,
 ) {
-    val reply = conversation is RowConversation.Chat && conversation.focus
+    val reply = conversation is ConversationTarget.Chat && conversation.focus
     val tokens = braidTokens()
     val tint = if (reply) tokens.warning else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -488,7 +488,16 @@ private fun ConversationBalloon(
     ) {
         SvgIcon(BraidIcons.messageSquare, size = 18.dp, color = tint, strokeWidth = 1.75f)
         if (reply) {
-            Text("Responder", modifier = Modifier.clearAndSetSemantics {}, color = tint, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+            Text(
+                "Responder",
+                modifier =
+                    Modifier.clearAndSetSemantics {
+                    },
+                color = tint,
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }

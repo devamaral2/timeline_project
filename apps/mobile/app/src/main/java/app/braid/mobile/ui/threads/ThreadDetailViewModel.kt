@@ -11,6 +11,7 @@ import app.braid.mobile.domain.thread.ThreadNotFoundException
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.isThreadRunning
+import app.braid.mobile.domain.thread.situationChoiceOf
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,7 @@ const val THREAD_NOT_FOUND_TEXT = "Thread não encontrada."
 const val THREAD_LOAD_FAILED_TEXT = "Não foi possível carregar a thread. Tente novamente."
 const val THREAD_PULL_FAILED_TEXT = "Não foi possível atualizar a thread. Tente novamente."
 const val THREAD_SITUATION_FAILED_TEXT = "Não foi possível guardar a decisão. Tente de novo."
+const val THREAD_ID_COPIED_PREFIX = "ID copiado: "
 
 sealed interface ThreadDetailUiState {
     data object Loading : ThreadDetailUiState
@@ -44,12 +46,14 @@ sealed interface ThreadDetailUiState {
         /** A gravação da decisão em curso: os controles ficam desligados até ela voltar. */
         val saving: Boolean = false,
         val notice: String? = null,
+        /** O aviso que não é erro: o id copiado pelo menu da barra. */
+        val info: String? = null,
     ) : ThreadDetailUiState
 }
 
 /**
- * A thread aberta pelo id (ADR 0045), por `GET /api/threads/{threadId}`, com os controles de decisão (Aguardar revisão, Reservar,
- * Finalizar, Limpar) por `PUT /api/threads/{threadId}/situation`. A decisão vale na hora na tela e volta ao que era se o servidor a
+ * A thread aberta pelo id (ADR 0045), por `GET /api/threads/{threadId}`, com a situação no seletor do status da tarefa (Aguardar
+ * revisão, Reservar, Finalizar, Sem marcação) por `PUT /api/threads/{threadId}/situation`. A decisão vale na hora na tela e volta ao que era se o servidor a
  * recusa. Com a última execução andando e a tela à vista, a thread se relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS].
  */
 @HiltViewModel
@@ -118,13 +122,20 @@ class ThreadDetailViewModel
             }
         }
 
+        /** O id da thread foi para a área de transferência (o "Copiar ID da thread" do menu da barra): a tela o diz. */
+        fun idCopied() {
+            updateContent { it.copy(info = "$THREAD_ID_COPIED_PREFIX$threadId") }
+        }
+
         /**
-         * Decide a thread, ou a limpa com `null`. A tela já mostra a decisão; a recusa do servidor a desfaz e avisa. Limpar uma
+         * Decide a thread, ou a limpa com `null`, pelo seletor da situação. Escolher a que a thread já tem não grava nada (a
+         * rotina em Rotinas já está sem marcação). A tela já mostra a decisão; a recusa do servidor a desfaz e avisa. Limpar uma
          * rotina a devolve a Rotinas, como o servidor faz.
          */
         fun choose(situation: ThreadSituation?) {
             val content = mutableState.value as? ThreadDetailUiState.Content ?: return
             if (content.saving) return
+            if (situationChoiceOf(content.detail.thread.situation) == situationChoiceOf(situation)) return
             val before = content.detail
             val shown = situation ?: ThreadSituation.Routines.takeIf { before.thread.kind == "routine" }
             updateContent {
@@ -132,6 +143,7 @@ class ThreadDetailViewModel
                     detail = it.detail.copy(thread = it.detail.thread.copy(situation = shown)),
                     saving = true,
                     notice = null,
+                    info = null,
                 )
             }
             viewModelScope.launch {

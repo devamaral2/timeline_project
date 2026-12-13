@@ -1,30 +1,40 @@
 package app.braid.mobile.ui.threads
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -32,23 +42,32 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidDisplayFont
+import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.agentrun.AgentRun
+import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.runDuration
-import app.braid.mobile.domain.agentrun.runKindLabel
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
-import app.braid.mobile.domain.thread.ThreadChoice
+import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadSituation
-import app.braid.mobile.domain.thread.canClear
-import app.braid.mobile.domain.thread.groupOf
+import app.braid.mobile.domain.thread.awaitingQuestion
+import app.braid.mobile.domain.thread.blockNumber
+import app.braid.mobile.domain.thread.conversationTarget
+import app.braid.mobile.domain.thread.opensReading
 import app.braid.mobile.domain.thread.runCountLabel
+import app.braid.mobile.domain.thread.runExcerpt
+import app.braid.mobile.domain.thread.situationChoiceOf
+import app.braid.mobile.domain.thread.situationChoices
+import app.braid.mobile.domain.thread.threadKindLabel
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
 import app.braid.mobile.ui.project.ProjectDetailLink
+import app.braid.mobile.ui.taskdetail.ChoiceChip
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.FactRow
 import app.braid.mobile.ui.taskdetail.FactText
@@ -60,21 +79,22 @@ import app.braid.mobile.ui.tasks.AgentStatusIcon
 import java.time.Instant
 
 /**
- * Uma thread aberta (ADR 0045): o título, o status da última execução, os controles de decisão (Aguardar revisão, Reservar,
- * Finalizar, Limpar), que valem para a thread inteira, os fatos (situação, projeto, atividade) e as execuções dela, da mais nova
- * para a mais antiga, cada uma com o próprio status e o caminho até o detalhe. A conversa e a tarefa agendada que deram origem à
- * thread têm o seu atalho.
+ * Uma thread aberta (ADR 0045; spec 364, #369): o título, a situação no seletor do status da tarefa (vale para a thread inteira),
+ * o caminho para a conversa ("Responder na conversa" no chat, "Abrir conversa" nas outras), o aviso quando o agente parou numa
+ * pergunta, as Informações e as execuções em linhas enxutas, da mais nova para a mais antiga, cada uma com o link para o momento
+ * dela na conversa. O menu da barra copia o id da thread.
  */
 @Composable
 fun ThreadPage(
     onBack: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenConversation: (String) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
     onOpenScheduled: (String) -> Unit,
     viewModel: ThreadDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
         onPauseOrDispose { viewModel.setVisible(false) }
@@ -85,6 +105,11 @@ fun ThreadPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onChoose = viewModel::choose,
+        onCopyId = { id ->
+            (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
+                ?.setPrimaryClip(ClipData.newPlainText("ID da thread", id))
+            viewModel.idCopied()
+        },
         onOpenRun = onOpenRun,
         onOpenProject = onOpenProject,
         onOpenConversation = onOpenConversation,
@@ -99,23 +124,39 @@ internal fun ThreadScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onChoose: (ThreadSituation?) -> Unit,
+    onCopyId: (String) -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenConversation: (String) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
     onOpenScheduled: (String) -> Unit,
 ) {
+    val content = state as? ThreadDetailUiState.Content
+    val menu: (@Composable (close: () -> Unit) -> Unit)? =
+        if (content == null) {
+            null
+        } else {
+            { close ->
+                DropdownMenuItem(
+                    text = { Text("Copiar ID da thread", fontSize = 14.sp) },
+                    onClick = {
+                        close()
+                        onCopyId(content.detail.thread.id)
+                    },
+                )
+            }
+        }
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        DetailTopBar(title = "THREAD", onBack = onBack)
+        DetailTopBar(title = "THREAD", onBack = onBack, menu = menu)
         BraidPullToRefresh(
-            refreshing = (state as? ThreadDetailUiState.Content)?.refreshing == true,
+            refreshing = content?.refreshing == true,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxWidth().weight(1f),
-            enabled = state is ThreadDetailUiState.Content,
+            enabled = content != null,
         ) {
             Column(
                 Modifier
@@ -132,12 +173,13 @@ internal fun ThreadScreen(
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
                     is ThreadDetailUiState.Content -> {
-                        Header(state.detail)
-                        Controls(state.detail, state.saving, onChoose)
+                        Header(state.detail, state.saving, onChoose)
+                        OpenConversation(state.detail, onOpenConversation)
+                        AwaitingNotice(state.detail, onOpenConversation)
                         state.notice?.let { NoticeLine(it) }
-                        Facts(state, onOpenProject)
-                        Origins(state.detail, onOpenConversation, onOpenScheduled)
-                        Runs(state.detail, state.now, onOpenRun)
+                        state.info?.let { InfoLine(it) }
+                        Facts(state, onOpenProject, onOpenConversation, onOpenScheduled)
+                        Runs(state.detail, state.now, onOpenRun, onOpenConversation)
                     }
                 }
             }
@@ -145,22 +187,19 @@ internal fun ThreadScreen(
     }
 }
 
-/** O status da última execução com o ícone dele, e o título da thread em serifa. */
+/** O título da thread e, sob ele, a situação no seletor do status da tarefa. */
 @Composable
-private fun Header(detail: ThreadDetail) {
+private fun Header(
+    detail: ThreadDetail,
+    saving: Boolean,
+    onChoose: (ThreadSituation?) -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val thread = detail.thread
+    var open by rememberSaveable { mutableStateOf(false) }
+    val current = situationChoiceOf(thread.situation)
+    val name = situationChoices(thread.kind).first { it.choice == current }.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            thread.status?.let { AgentStatusIcon(status = it.taskStatus(), size = 16.dp, decorative = true) }
-            Text(
-                "${statusText(thread.status)} · ${runCountLabel(thread.runCount)}",
-                modifier = Modifier.padding(start = if (thread.status != null) 8.dp else 0.dp),
-                color = scheme.onBackground,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-        }
         Text(
             text = threadTitle(thread),
             color = scheme.onBackground,
@@ -169,74 +208,126 @@ private fun Header(detail: ThreadDetail) {
             lineHeight = 36.sp,
             letterSpacing = (-0.015).em,
         )
-    }
-}
-
-/**
- * Os controles da thread: a situação atual fica ligada (selecionada) e tocar nela de novo a limpa; "Limpar" devolve a thread a
- * Recentes (ou a Rotinas, na rotina).
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun Controls(
-    detail: ThreadDetail,
-    saving: Boolean,
-    onChoose: (ThreadSituation?) -> Unit,
-) {
-    val thread = detail.thread
-    FlowRow(
-        Modifier.semantics { contentDescription = "Decisão sobre a thread" },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ThreadChoice.entries.forEach { choice ->
-            val on = thread.situation == choice.situation
-            Row(Modifier.semantics { selected = on }) {
-                BraidPill(
-                    text = if (on) choice.done else choice.label,
-                    onClick = { onChoose(if (on) null else choice.situation) },
-                    enabled = !saving,
-                    brandDot = on,
-                )
+        Row {
+            ChoiceChip(
+                description = "Situação: $name. Trocar situação da thread",
+                enabled = !saving,
+                onClick = { open = true },
+            ) {
+                SituationGlyph(current)
+                Text(name, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
-        BraidPill(text = "Limpar", onClick = { onChoose(null) }, enabled = !saving && canClear(thread))
+    }
+    if (open) {
+        ThreadSituationSheet(
+            kind = thread.kind,
+            current = current,
+            onPick = {
+                open = false
+                onChoose(it.situation)
+            },
+            onDismiss = { open = false },
+        )
     }
 }
 
+/** "Responder na conversa" (chat, no turno da última execução, com o foco no campo) ou "Abrir conversa" (a leitura). */
+@Composable
+private fun OpenConversation(
+    detail: ThreadDetail,
+    onOpen: (ConversationTarget) -> Unit,
+) {
+    val thread = detail.thread
+    val last = detail.runs.lastOrNull() ?: return
+    if (opensReading(thread.kind)) {
+        UnderlinedAction("Abrir conversa", onClick = { onOpen(conversationTarget(thread.kind, thread.id, null, reply = false)) })
+    } else {
+        UnderlinedAction("Responder na conversa", onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = true)) })
+    }
+}
+
+/** O aviso âmbar: o agente parou numa pergunta. Só aparece com a thread aguardando resposta. */
+@Composable
+private fun AwaitingNotice(
+    detail: ThreadDetail,
+    onOpen: (ConversationTarget) -> Unit,
+) {
+    val question = awaitingQuestion(detail) ?: return
+    val last = detail.runs.lastOrNull() ?: return
+    val thread = detail.thread
+    val amber = braidTokens().warning
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, amber.copy(alpha = 0.5f)), RoundedCornerShape(14.dp))
+            .background(amber.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgentStatusIcon(status = AgentRunStatus.AwaitingUser.taskStatus(), size = 14.dp, decorative = true)
+            Text(
+                AgentRunStatus.AwaitingUser.longLabel,
+                color = amber,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (question.isNotEmpty()) {
+            Text(question, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+        UnderlinedAction("Responder", onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = true)) })
+    }
+}
+
+/** O aviso que não é erro (o id copiado). */
+@Composable
+private fun InfoLine(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+}
+
+/** Informações: Status, Tipo, Projeto, Conversa e Atividade; a rotina mostra também a tarefa agendada. */
 @Composable
 private fun Facts(
     state: ThreadDetailUiState.Content,
     onOpenProject: (String) -> Unit,
-) {
-    val thread = state.detail.thread
-    Column {
-        HorizontalDivider(color = hairlineColor())
-        // O status é o do agente (a última execução) e a situação a decisão da pessoa: as duas linhas convivem (ADR 0046).
-        thread.status?.let { status ->
-            FactRow("Status") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AgentStatusIcon(status = status.taskStatus(), size = 16.dp, decorative = true)
-                    FactText(status.longLabel)
-                }
-            }
-        }
-        FactRow("Situação") { FactText(groupOf(thread).title) }
-        FactRow("Projeto") { state.project?.let { ProjectDetailLink(it, onOpenProject) } ?: FactText("Projeto padrão") }
-        FactRow("Atividade") { FactText(whenLabel(thread.updatedAt, state.now)) }
-    }
-}
-
-/** A conversa e a tarefa agendada que deram origem à thread: o id da thread é o delas. */
-@Composable
-private fun Origins(
-    detail: ThreadDetail,
-    onOpenConversation: (String) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
     onOpenScheduled: (String) -> Unit,
 ) {
-    val thread = detail.thread
-    if (thread.kind == "chat") UnderlinedAction("Abrir a conversa", onClick = { onOpenConversation(thread.id) })
-    if (thread.kind == "routine") UnderlinedAction("Abrir a tarefa agendada", onClick = { onOpenScheduled(thread.id) })
+    val thread = state.detail.thread
+    val last = state.detail.runs.lastOrNull()
+    val activity =
+        listOfNotNull(whenLabel(thread.updatedAt, state.now), last?.let(::runDuration)).joinToString(" · ")
+    Section("Informações") {
+        Column {
+            HorizontalDivider(color = hairlineColor())
+            // O status é o do agente (a última execução): a situação, a decisão da pessoa, é o seletor sob o título (ADR 0046).
+            thread.status?.let { status ->
+                FactRow("Status") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AgentStatusIcon(status = status.taskStatus(), size = 16.dp, decorative = true)
+                        FactText(status.longLabel)
+                    }
+                }
+            }
+            FactRow("Tipo") { FactText(threadKindLabel(thread.kind, state.detail.runs.map { it.kind })) }
+            FactRow("Projeto") { state.project?.let { ProjectDetailLink(it, onOpenProject) } ?: FactText("Projeto padrão") }
+            if (last != null) {
+                FactRow("Conversa") {
+                    UnderlinedAction(
+                        "Abrir conversa completa (${runCountLabel(thread.runCount)})",
+                        onClick = { onOpenConversation(conversationTarget(thread.kind, thread.id, null, reply = false)) },
+                    )
+                }
+            }
+            FactRow("Atividade") { FactText(activity) }
+            if (thread.kind == "routine") {
+                FactRow("Tarefa agendada") { UnderlinedAction("Abrir a tarefa agendada", onClick = { onOpenScheduled(thread.id) }) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -244,15 +335,27 @@ private fun Runs(
     detail: ThreadDetail,
     now: Instant,
     onOpenRun: (String) -> Unit,
+    onOpenConversation: (ConversationTarget) -> Unit,
 ) {
-    Section("Execuções", count = detail.thread.runCount.toString()) {
+    val thread = detail.thread
+    Section("Execuções", count = thread.runCount.toString()) {
         if (detail.runs.isEmpty()) {
             Message("Esta rotina ainda não disparou.")
         } else {
             Column {
                 HorizontalDivider(color = hairlineColor())
-                detail.runs.asReversed().forEach { run ->
-                    RunRow(run, now) { onOpenRun(run.id) }
+                detail.runs.asReversed().forEachIndexed { offset, run ->
+                    val number = blockNumber(thread.runCount, detail.runs.size, detail.runs.size - 1 - offset)
+                    RunLine(
+                        run = run,
+                        number = number,
+                        now = now,
+                        onOpenRun = { onOpenRun(run.id) },
+                        onOpenConversation = {
+                            val reply = run.status == AgentRunStatus.AwaitingUser
+                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = reply))
+                        },
+                    )
                     HorizontalDivider(color = hairlineColor())
                 }
             }
@@ -260,33 +363,81 @@ private fun Runs(
     }
 }
 
+/**
+ * Uma execução na linha do tempo, sem cartão: o ícone do status, o `#n`, o título (leva ao detalhe da execução), uma linha de
+ * trecho (a pergunta, o erro ou a resposta), a hora e a duração, e "Na conversa ↗" ("Responder ↗" na que aguarda a resposta), que leva ao momento dela na conversa.
+ */
 @Composable
-private fun RunRow(
+private fun RunLine(
     run: AgentRun,
+    number: Int,
     now: Instant,
-    onClick: () -> Unit,
+    onOpenRun: () -> Unit,
+    onOpenConversation: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val excerpt = runExcerpt(run)
+    val awaiting = run.status == AgentRunStatus.AwaitingUser
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        AgentStatusIcon(status = run.status.taskStatus(), size = 20.dp, decorative = true)
+        AgentStatusIcon(
+            status = run.status.taskStatus(),
+            size = 16.dp,
+            label = run.status.label,
+            modifier = Modifier.padding(top = 3.dp),
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(runTitle(run), color = scheme.onBackground, fontSize = 15.sp, lineHeight = 22.sp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(runKindLabel(run.kind), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
-                Text(run.status.label, color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+            Row(
+                Modifier
+                    .defaultMinSize(minHeight = 32.dp)
+                    .clickable(role = Role.Button, onClick = onOpenRun),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("#$number", color = scheme.onSurfaceVariant, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
+                Text(
+                    runTitle(run),
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = scheme.onBackground,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (excerpt.isNotEmpty()) {
+                Text(
+                    excerpt,
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     listOfNotNull(whenLabel(run.createdAt, now), runDuration(run)?.takeUnless { run.status.active }).joinToString(" · "),
                     color = scheme.onSurfaceVariant,
+                    fontFamily = BraidMonoFont,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
+                Text(
+                    if (awaiting) "Responder ↗" else "Na conversa ↗",
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clickable(role = Role.Button, onClick = onOpenConversation)
+                            .padding(vertical = 12.dp),
+                    color = scheme.onBackground,
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

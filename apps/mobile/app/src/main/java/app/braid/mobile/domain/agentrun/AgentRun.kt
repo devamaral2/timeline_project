@@ -51,6 +51,8 @@ data class AgentRunMeta(
     val attempt: Int? = null,
     /** A situação da thread da execução, na escolha antiga (`meta.situation`, ADR 0045); o servidor só a manda na que não anda. */
     val situation: TaskSituation? = null,
+    /** A pergunta em que o agente parou (execução Aguardando resposta, ADR 0046). */
+    val askUser: String? = null,
 )
 
 data class AgentRun(
@@ -68,6 +70,8 @@ data class AgentRun(
     val phase: String?,
     val conversationId: String?,
     val meta: AgentRunMeta,
+    /** O texto da resposta (`result.text`), quando a execução acabou com uma; a nota de uma linha do detalhe da thread lê dele. */
+    val resultText: String? = null,
 )
 
 /** A execução com o projeto dela (`GET /api/agent-runs/{id}`). */
