@@ -1367,7 +1367,17 @@ printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 ```
 
 Repita os comandos de build, migrations e importação do **passo 12**, incluindo
-a checagem de compatibilidade do auth. Só se todos terminarem com sucesso:
+a checagem de compatibilidade do auth.
+
+O `release.env` já aponta para o commit novo, que ainda não está no cluster. Se algum
+desses passos falhar antes do `apply`, devolva o registro, para a release que nunca subiu
+não virar o alvo de um rollback futuro:
+
+```bash
+cp /opt/braid/previous-release.env /opt/braid/release.env
+```
+
+Só se todos terminarem com sucesso:
 
 ```bash
 source /opt/braid/release.env
@@ -1439,10 +1449,23 @@ cp /opt/braid/previous-release.env /opt/braid/release.env
 ```
 
 O `/opt/braid/k8s/apps.yaml` fica com o SHA da release que falhou até o próximo deploy, que o
-reescreve. Se a falha for do próprio manifesto, e não da imagem (por exemplo
-`CreateContainerConfigError` depois de uma mudança no `securityContext`), trocar a imagem não
-resolve: `kubectl -n braid rollout undo deployment/<app>` devolve o Deployment ao pod
-template anterior, com a imagem e a política de segurança que ele tinha. É uma volta
+reescreve.
+
+Se a falha for do próprio manifesto, e não da imagem (por exemplo
+`CreateContainerConfigError` depois de uma mudança no `securityContext`), não use os comandos
+acima: trocar a imagem cria outra revisão com a mesma política que falha. Volte o Deployment
+à revisão que funcionava, escolhida pelo número. Um `rollout undo` sem número vai para a
+revisão imediatamente anterior, que depois de uma troca de imagem é a que falhou.
+
+```bash
+kubectl -n braid rollout history deployment/<app>
+# Veja a imagem e o securityContext da revisão candidata antes de voltar a ela.
+kubectl -n braid rollout history deployment/<app> --revision=<N>
+kubectl -n braid rollout undo deployment/<app> --to-revision=<N>
+kubectl -n braid rollout status deployment/<app> --timeout=300s
+```
+
+O Deployment volta com a imagem e a política de segurança daquela revisão. É uma volta
 consciente a uma política mais antiga; corrija o template e publique de novo.
 
 Rollback de imagem não desfaz migrations. Não aplique arquivos `down.sql`
