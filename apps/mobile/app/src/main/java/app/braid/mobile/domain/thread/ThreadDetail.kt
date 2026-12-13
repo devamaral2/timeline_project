@@ -26,7 +26,7 @@ fun runExcerpt(run: AgentRun): String =
 
 /** A pergunta do aviso "Aguardando resposta do usuário": só a thread nesse status a tem, e vem da última execução (vazia se faltar). */
 fun awaitingQuestion(detail: ThreadDetail): String? {
-    if (detail.thread.status != AgentRunStatus.AwaitingUser) return null
+    if (!awaitsReply(detail.thread)) return null
     val last = detail.runs.lastOrNull()
     return oneLine(last?.meta?.askUser.orEmpty())
 }

@@ -9,6 +9,7 @@ import app.braid.mobile.domain.agentrun.AgentRunRepository
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.task.TaskSituation
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -24,7 +25,6 @@ const val RUN_LOADING_TEXT = "Carregando execução…"
 const val RUN_NOT_FOUND_TEXT = "Execução não encontrada."
 const val RUN_LOAD_FAILED_TEXT = "Não foi possível carregar a execução. Tente novamente."
 const val RUN_PULL_FAILED_TEXT = "Não foi possível atualizar a execução. Tente novamente."
-const val RUN_SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
 
 sealed interface AgentRunDetailUiState {
     data object Loading : AgentRunDetailUiState
@@ -137,7 +137,7 @@ class AgentRunDetailViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    showSituation(run.meta.situation, RUN_SITUATION_FAILED_TEXT)
+                    showSituation(run.meta.situation, SITUATION_FAILED_TEXT)
                 } finally {
                     updateContent { it.copy(savingSituation = false) }
                 }

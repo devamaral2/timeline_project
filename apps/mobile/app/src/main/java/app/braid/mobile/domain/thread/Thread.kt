@@ -42,6 +42,9 @@ enum class SituationChoice(
     None("none", null),
 }
 
+/** O aviso quando o servidor recusa a escolha da situação (da thread, ou da execução pelo detalhe dela): `SITUATION_FAILURE` do web. */
+const val SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
+
 /** Uma escolha: [label] é o nome na lista; [current] é o nome no botão, quando é a situação da thread. */
 data class SituationChoiceOption(
     val choice: SituationChoice,
@@ -160,7 +163,7 @@ fun isThreadActive(thread: Thread): Boolean = thread.status?.ongoing == true
 fun activeThreads(threads: List<Thread>): List<Thread> = threads.filter(::isThreadActive)
 
 /** A thread parou numa pergunta do agente: o balão da linha vira "Responder" (`awaitsReply` do web). */
-fun awaitsReply(thread: Thread): Boolean = thread.status == AgentRunStatus.AwaitingUser
+fun awaitsReply(thread: Thread): Boolean = thread.status?.awaitsReply == true
 
 interface ThreadRepository {
     /** Uma página de threads, da atividade mais recente para a mais antiga. */

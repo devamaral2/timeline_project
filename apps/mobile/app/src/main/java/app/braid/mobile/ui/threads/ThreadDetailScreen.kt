@@ -48,7 +48,6 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.agentrun.AgentRun
-import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
@@ -256,6 +255,7 @@ private fun AwaitingNotice(
     val question = awaitingQuestion(detail) ?: return
     val last = detail.runs.lastOrNull() ?: return
     val thread = detail.thread
+    val status = thread.status ?: return
     val amber = braidTokens().warning
     Column(
         Modifier
@@ -266,9 +266,9 @@ private fun AwaitingNotice(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AgentStatusIcon(status = AgentRunStatus.AwaitingUser.taskStatus(), size = 14.dp, decorative = true)
+            AgentStatusIcon(status = status.taskStatus(), size = 14.dp, decorative = true)
             Text(
-                AgentRunStatus.AwaitingUser.longLabel,
+                status.longLabel,
                 color = amber,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -352,8 +352,7 @@ private fun Runs(
                         now = now,
                         onOpenRun = { onOpenRun(run.id) },
                         onOpenConversation = {
-                            val reply = run.status == AgentRunStatus.AwaitingUser
-                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = reply))
+                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = run.status.awaitsReply))
                         },
                     )
                     HorizontalDivider(color = hairlineColor())
@@ -377,7 +376,7 @@ private fun RunLine(
 ) {
     val scheme = MaterialTheme.colorScheme
     val excerpt = runExcerpt(run)
-    val awaiting = run.status == AgentRunStatus.AwaitingUser
+    val awaiting = run.status.awaitsReply
     Row(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

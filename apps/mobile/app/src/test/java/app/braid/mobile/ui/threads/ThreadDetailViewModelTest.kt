@@ -7,6 +7,7 @@ import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.thread.ConversationTarget
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.awaitingQuestion
 import app.braid.mobile.domain.thread.conversationTarget
@@ -207,7 +208,7 @@ class ThreadDetailViewModelTest {
                 } as ThreadDetailUiState.Content
 
             assertEquals(ThreadSituation.AwaitingReview, failed.detail.thread.situation)
-            assertEquals(THREAD_SITUATION_FAILED_TEXT, failed.notice)
+            assertEquals(SITUATION_FAILED_TEXT, failed.notice)
         }
 
     @Test

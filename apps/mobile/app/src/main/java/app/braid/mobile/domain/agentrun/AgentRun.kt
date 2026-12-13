@@ -37,6 +37,9 @@ enum class AgentRunStatus(
     Cancelled("cancelled", "Cancelada", false, false, "Cancelada", "cross", "muted"),
     ;
 
+    /** O agente parou numa pergunta e só continua quando a pessoa responder: o "Responder" da linha e da conversa. */
+    val awaitsReply: Boolean get() = this == AwaitingUser
+
     companion object {
         /** Um código que o app não conhece vale como terminada: a execução não fica "em andamento" para sempre. */
         fun fromCode(code: String): AgentRunStatus = entries.firstOrNull { it.code == code } ?: Succeeded
@@ -134,6 +137,25 @@ fun runSituationOf(run: AgentRun): TaskSituation? {
 
 /** O nome do tipo; o que o app não nomeia aparece com o próprio código, sem quebrar a tela (`runKindMeta`). */
 fun runKindLabel(kind: String): String = KIND_LABELS[kind] ?: kind
+
+private val KIND_ICONS =
+    mapOf(
+        "chat-turn" to "chat",
+        "general-agent" to "agent",
+        KIND_DEPLOY to "deploy",
+        KIND_SCHEDULED_RUN to "scheduled",
+        "transcription" to "audio",
+        "transcription-format" to "audio",
+        "save-content" to "bookmark",
+        "local-chat-turn" to "desktop",
+        "voice" to "audio",
+        "entity-edit" to "edit",
+        "agent-file-edit" to "file",
+        "food-generation" to "food",
+    )
+
+/** O desenho do tipo (`runKindMeta().icon` do web, o `RunKindMark`); o tipo que o app não conhece desenha o agente. */
+fun runKindIcon(kind: String): String = KIND_ICONS[kind] ?: "agent"
 
 private const val TITLE_LIMIT = 90
 

@@ -6,6 +6,7 @@ import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadFilter
@@ -33,7 +34,6 @@ const val THREADS_LOADING_TEXT = "Carregando threads…"
 const val THREADS_FAILED_TEXT = "Não foi possível carregar as threads."
 const val THREADS_PULL_FAILED_TEXT = "Não foi possível atualizar as threads. Tente novamente."
 const val THREADS_MORE_FAILED_TEXT = "Não foi possível carregar mais threads. Tente novamente."
-const val THREADS_SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
 
 /** Quantas threads cada página pede: as de atividade mais recente. */
 const val THREADS_PAGE_SIZE = 50
@@ -199,7 +199,7 @@ class ThreadsViewModel
                     throw cancelled
                 } catch (_: Exception) {
                     setSituationOf(threadId, before)
-                    updateContent { it.copy(notice = THREADS_SITUATION_FAILED_TEXT) }
+                    updateContent { it.copy(notice = SITUATION_FAILED_TEXT) }
                 }
             }
         }

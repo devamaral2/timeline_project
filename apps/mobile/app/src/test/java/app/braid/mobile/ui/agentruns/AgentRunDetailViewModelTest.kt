@@ -6,6 +6,7 @@ import app.braid.mobile.data.agentruns.DefaultAgentRunRepository
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.task.TaskSituation
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -259,7 +260,7 @@ class AgentRunDetailViewModelTest {
 
             failed as AgentRunDetailUiState.Content
             assertEquals(TaskSituation.ToReview, failed.detail.run.meta.situation)
-            assertEquals(RUN_SITUATION_FAILED_TEXT, failed.situationNotice)
+            assertEquals(SITUATION_FAILED_TEXT, failed.situationNotice)
         }
 
     @Test

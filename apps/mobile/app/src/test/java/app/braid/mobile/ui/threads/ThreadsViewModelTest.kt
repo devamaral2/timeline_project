@@ -5,6 +5,7 @@ import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
 import app.braid.mobile.domain.thread.ConversationTarget
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.groupThreads
@@ -268,7 +269,7 @@ class ThreadsViewModelTest {
             viewModel.choose("thread-conversa", SituationChoice.Finished)
             val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
 
-            assertEquals(THREADS_SITUATION_FAILED_TEXT, failed.notice)
+            assertEquals(SITUATION_FAILED_TEXT, failed.notice)
             assertEquals(listOf("thread-conversa"), failed.group(ThreadGroup.AwaitingReview))
             assertEquals(listOf("thread-pronta"), failed.group(ThreadGroup.Finished))
         }

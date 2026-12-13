@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadNotFoundException
 import app.braid.mobile.domain.thread.ThreadRepository
@@ -27,7 +28,6 @@ const val THREAD_LOADING_TEXT = "Carregando thread…"
 const val THREAD_NOT_FOUND_TEXT = "Thread não encontrada."
 const val THREAD_LOAD_FAILED_TEXT = "Não foi possível carregar a thread. Tente novamente."
 const val THREAD_PULL_FAILED_TEXT = "Não foi possível atualizar a thread. Tente novamente."
-const val THREAD_SITUATION_FAILED_TEXT = "Não foi possível guardar a decisão. Tente de novo."
 const val THREAD_ID_COPIED_PREFIX = "ID copiado: "
 
 sealed interface ThreadDetailUiState {
@@ -153,7 +153,7 @@ class ThreadDetailViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    updateContent { it.copy(detail = before, notice = THREAD_SITUATION_FAILED_TEXT) }
+                    updateContent { it.copy(detail = before, notice = SITUATION_FAILED_TEXT) }
                 } finally {
                     updateContent { it.copy(saving = false) }
                 }
