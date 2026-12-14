@@ -1,0 +1,21 @@
+/*
+ * A faixa de abas por status (`StatusTabs`): a mesma aba do sistema (`agent-runs` `PaneTabs`), com o fio embaixo da faixa e o
+ * fio de 2 px sob a aberta. Sem pilula e sem fundo. Cores so por token.
+ */
+.tabs { display: flex; align-items: stretch; gap: 16px; border-bottom: 1px solid var(--hairline); }
+.tab { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: color var(--motion-swipe-snap) var(--ease-out); }
+.tab[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
+.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 6px; }
+.icon { display: inline-flex; }
+.icon svg { display: block; width: 18px; height: 18px; }
+.count { color: var(--faint); font-variant-numeric: tabular-nums; transition: color var(--motion-swipe-snap) var(--ease-out); }
+/* Uma linha esta chegando a esta aba: o glifo e a contagem tomam a cor da acao enquanto ela fecha. */
+.tab[data-landing="success"] { color: var(--success); }
+.tab[data-landing="warning"] { color: var(--warning); }
+.tab[data-landing="destructive"] { color: var(--destructive); }
+.tab[data-landing="muted"] { color: var(--foreground); }
+.tab[data-landing] .count { color: inherit; }
+.empty { margin: 0; padding: 18px 0; color: var(--muted-foreground); font: 400 14px/1.4 var(--font-sans); }
+@media (prefers-reduced-motion: reduce) {
+  .tab, .count { transition: none; }
+}

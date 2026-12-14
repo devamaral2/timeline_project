@@ -53,8 +53,10 @@ test("a scheduled task is created on the form, listed as a thread, run now, edit
   // O detalhe antigo da tarefa agendada (Executar agora, Editar, Excluir) segue em /execucoes/agendadas/<id>.
   const taskUrl = threadUrl.replace("/execucoes/threads/", "/execucoes/agendadas/");
 
-  // A thread esta na lista de execucoes (Rotinas ou Reservadas); a lista de tarefas nao a traz.
+  // A thread esta na lista de execucoes, na aba Rotinas (a que repete) ou Reservadas (a de uma vez); a lista de tarefas nao a traz.
   await page.goto(listUrl);
+  await page.getByRole("tab", { name: /^Rotinas,/ }).click();
+  if ((await page.getByRole("link", { name }).count()) === 0) await page.getByRole("tab", { name: /^Reservadas,/ }).click();
   await expect(page.getByRole("link", { name })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.getByRole("link", { name })).toHaveCount(0);

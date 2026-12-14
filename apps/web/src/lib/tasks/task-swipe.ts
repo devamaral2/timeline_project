@@ -1,9 +1,9 @@
 import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 
 /**
- * O que cada gesto faz numa linha de tarefa (ADR 0047, telas "Gestos"): para a direita, Feito (soltando) ou, segurando, a
- * escolha entre Feito e Cancelar; para a esquerda, Reservar. Reservada devolve a Em aberto para a esquerda; Feita e Cancelada
- * só voltam a Em aberto, para a direita. Funções puras: o `SwipeRow` desenha e a tela grava.
+ * O que cada gesto faz numa linha de tarefa (ADR 0047, spec "Deslizar com paradas"): para a direita, a primeira parada é
+ * Feito e a segunda, Cancelar; para a esquerda, Reservar. Reservada devolve a Em aberto para a esquerda; Feita e Cancelada só
+ * voltam a Em aberto, para a direita. Funções puras: o `SwipeRow` desenha e a tela grava.
  */
 
 export interface TaskSwipeAction {
@@ -11,15 +11,15 @@ export interface TaskSwipeAction {
   label: string;
   /** O status para onde a tarefa vai. */
   status: HumanTaskStatus;
-  /** A linha volta ao lugar depois de escolher, em vez de sair voando e fechar (a agenda, quando a tarefa fica no dia). */
+  /** A linha fica onde está depois da ação, em vez de fechar a altura e sair (a agenda, quando a tarefa fica no dia). */
   returns?: boolean;
 }
 
 export interface TaskSwipe {
   toRight: TaskSwipeAction | null;
   toLeft: TaskSwipeAction | null;
-  /** As duas escolhas de segurar à direita; só onde Feito é a ação do gesto. */
-  hold?: readonly [TaskSwipeAction, TaskSwipeAction];
+  /** A segunda parada à direita (Cancelar); só onde Feito é a primeira. */
+  toRightSecond: TaskSwipeAction | null;
 }
 
 /** Onde a linha está: na lista de tarefas, a que muda de status sai da aba; na agenda, Feito e Em aberto ficam no dia. */
@@ -39,12 +39,12 @@ export function taskSwipe(card: Pick<TaskCardDto, "status">, context: TaskSwipeC
   switch (card.status) {
     case "done":
     case "cancel":
-      return { toRight: staysInDay(ACTIONS.reopen), toLeft: null };
+      return { toRight: staysInDay(ACTIONS.reopen), toRightSecond: null, toLeft: null };
     case "reserved":
-      return { toRight: done, toLeft: ACTIONS.reopen, hold: [done, ACTIONS.cancel] };
+      return { toRight: done, toRightSecond: ACTIONS.cancel, toLeft: ACTIONS.reopen };
     case "todo":
     case undefined:
-      return { toRight: done, toLeft: ACTIONS.reserve, hold: [done, ACTIONS.cancel] };
+      return { toRight: done, toRightSecond: ACTIONS.cancel, toLeft: ACTIONS.reserve };
   }
 }
 

@@ -12,7 +12,7 @@ import { webUrl } from "./web-url";
  */
 const { test } = signedInTest(__filename);
 
-test("a conversation that only exists in agents.db is no row of the task list, even with every drawer open", async ({ page, owner }) => {
+test("a conversation that only exists in agents.db is no row of the task list, in any of its tabs", async ({ page, owner }) => {
   const title = `Conversa fora da lista ${Date.now()}`;
   const taskName = `Tarefa de pessoa ${Date.now()}`;
   const taskId = await createTaskThroughApi(page, { name: taskName, status: "todo" });
@@ -22,11 +22,10 @@ test("a conversation that only exists in agents.db is no row of the task list, e
 
   const list = page.getByRole("region", { name: "Lista de tarefas" });
   await expect(list.getByRole("link", { name: new RegExp(taskName) })).toHaveAttribute("href", `/${owner.id}/tarefas/${taskId}`);
-  for (const drawer of [/Para depois/, /Finalizadas/]) {
-    const toggle = list.getByRole("button", { name: drawer });
-    if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+  for (const tab of [/^Em aberto,/, /^Reservadas,/, /^Feitas,/, /^Canceladas,/]) {
+    await list.getByRole("tab", { name: tab }).click();
+    await expect(list.getByText(title)).toHaveCount(0);
   }
-  await expect(list.getByText(title)).toHaveCount(0);
   await expect(page.locator(`a[href*="/conversas/"]`)).toHaveCount(0);
   // O atalho das agendadas e de Execucoes, nao do cabecalho de Tarefas.
   await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);

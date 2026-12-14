@@ -19,10 +19,10 @@ export function taskStatusName(actor: "human" | "agent", status: HumanStatusOrNo
 }
 
 /**
- * O glifo do status. O de pessoa e um circulo, e o que fica dentro diz qual: nao
- * tem moldura nem fundo, e a cor sai do `data-status` no CSS. Tarefa de pessoa sem
- * status (`null`) e o ponto azul "Sem status". O de agente e o icone quadrado
- * (`AgentStatusIcon`), nos mesmos lugares em que o de pessoa seria desenhado.
+ * O glifo do status. O de pessoa nao tem moldura nem fundo, e a cor sai do `data-status` no CSS: Em aberto e o circulo com um
+ * ponto no centro; Reservada, o marcador; Feito, o visto; Cancelada, o X (os tres soltos, sem circulo); a tarefa sem status
+ * (`null`) e o ponto azul "Sem status". O de agente e o icone quadrado (`AgentStatusIcon`), nos mesmos lugares em que o de
+ * pessoa seria desenhado.
  */
 export function TaskStatusGlyph(props: TaskStatusGlyphProps) {
   if (props.actor === "agent") return <AgentStatusIcon status={props.status} size={props.size} className={props.className} />;
@@ -39,24 +39,26 @@ export function TaskStatusGlyph(props: TaskStatusGlyphProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={dataStatus === "done" || dataStatus === "cancel" ? 2 : 1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       data-status={dataStatus}
       data-actor="human"
       className={className ?? styles.statusGlyph}
     >
-      {dataStatus === "reference" ? (
-        <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
-      ) : (
-        <circle cx="12" cy="12" r="9" />
-      )}
-      {dataStatus === "reserved" ? <path d="M9.5 7.5h5v9l-2.5-2-2.5 2z" /> : null}
-      {dataStatus === "done" ? <path d="m8.5 12.2 2.4 2.4 4.6-4.9" /> : null}
+      {dataStatus === "reference" ? <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" /> : null}
+      {dataStatus === "todo" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+        </>
+      ) : null}
+      {dataStatus === "reserved" ? <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /> : null}
+      {dataStatus === "done" ? <path d="M20 6 9 17l-5-5" /> : null}
       {dataStatus === "cancel" ? (
         <>
-          <path d="m9.5 9.5 5 5" />
-          <path d="m14.5 9.5-5 5" />
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
         </>
       ) : null}
     </svg>

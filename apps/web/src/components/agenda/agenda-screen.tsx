@@ -52,6 +52,13 @@ const INFINITE_STEP_DAYS = 7;
 const INFINITE_MAX_DAYS = 364;
 
 /** "Setembro" no ano corrente; "Setembro de 2027" quando se navega para outro ano. */
+/** Reescreve as tarefas de cada dia: `change` devolve o que fica no lugar de cada uma (nada, ela mesma ou outra). */
+function mapDayTasks(byDay: Record<string, ExampleTask[]>, change: (task: ExampleTask) => ExampleTask[]): Record<string, ExampleTask[]> {
+  const next: Record<string, ExampleTask[]> = {};
+  for (const [dayKey, tasks] of Object.entries(byDay)) next[dayKey] = tasks.flatMap(change);
+  return next;
+}
+
 function monthName(dayKey: string, todayKey: string) {
   return dayKey.slice(0, 4) === todayKey.slice(0, 4) ? monthLabel(dayKey).replace(/ de \d{4}$/, "") : monthLabel(dayKey);
 }
@@ -79,6 +86,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // O aviso do último gesto que falhou, e o contador que refaz as linhas para a que ficou fechada voltar.
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [swipeEpoch, setSwipeEpoch] = useState(0);
+  /** As gravações que partiram de um gesto e ainda esperam a linha terminar: por tarefa, a falha ou `null`. */
+  const swipeSaves = useRef(new Map<string, Promise<unknown>>());
   const [mode, setMode] = useState<ViewMode>("day");
   const [showFreeTime, setShowFreeTime] = useState(false);
   // A janela livre leva ao chat para planejar: o visitante do link da agenda não a tem.
@@ -122,28 +131,32 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
    * tela antecipa o cartão para o glifo mudar e a linha que saiu fechar sem esperar a releitura. Revisão velha avisa e
    * recarrega; o recarregamento traz a linha nova.
    */
-  async function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
+  /**
+   * O gesto na agenda, nos três momentos do `SwipeRow`. Ao soltar, a gravação parte e fica guardada. Quando a linha passa a
+   * mostrar o status novo, a tela antecipa o cartão (o glifo troca; a que vai sair ainda fica). Quando a linha termina, a que
+   * sai do dia (Reservada, Cancelada) some, e só então a agenda relê: uma releitura antes cortaria a animação pela metade.
+   */
+  function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
-    const leaves = action.status === "reserved" || action.status === "cancel";
-    setTasksByDay((current) => {
-      const next: Record<string, ExampleTask[]> = {};
-      for (const [dayKey, tasks] of Object.entries(current)) {
-        next[dayKey] = tasks.flatMap((task) => {
-          if (task.card?.id !== card.id) return [task];
-          return leaves ? [] : [{ ...task, card: afterStatusChange(task.card, action.status, new Date()) }];
-        });
-      }
-      return next;
-    });
-    try {
-      await updateTask(card.id, statusPatch(card, action.status, new Date()));
-      window.dispatchEvent(new Event(agendaRefreshEvent));
-    } catch (cause) {
-      window.dispatchEvent(new Event(agendaRefreshEvent));
-      setSwipeEpoch((current) => current + 1);
-      setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
-    }
+    swipeSaves.current.set(card.id, updateTask(card.id, statusPatch(card, action.status, new Date())).then(() => null, (cause: unknown) => cause ?? new Error("falhou")));
+  }
+
+  function swipeChanged(card: TaskCardDto, action: TaskSwipeAction) {
+    if (!swipeSaves.current.has(card.id)) return;
+    setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [{ ...task, card: afterStatusChange(task.card, action.status, new Date()) }] : [task])));
+  }
+
+  async function swipeLeft(card: TaskCardDto, action: TaskSwipeAction) {
+    const saved = swipeSaves.current.get(card.id);
+    if (!saved) return;
+    swipeSaves.current.delete(card.id);
+    if (action.status === "reserved" || action.status === "cancel") setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [] : [task])));
+    const cause = await saved;
+    window.dispatchEvent(new Event(agendaRefreshEvent));
+    if (cause === null) return;
+    setSwipeEpoch((current) => current + 1);
+    setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
   }
 
   function changeShowFreeTime(show: boolean) {
@@ -475,7 +488,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             if (dayKey) setSelectedDay(dayKey);
           }}
         >
-          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} swipeEpoch={swipeEpoch} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
+          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} onSwipeChange={swipeChanged} onSwipeLeave={(card, action) => void swipeLeft(card, action)} swipeEpoch={swipeEpoch} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
         </section>
         {userId && loadState === "loading" ? <p role="status" className={styles.note}>Carregando sua agenda…</p> : null}
         {userId && loadState === "failed" ? <p role="alert" className={styles.note}>Não foi possível carregar a agenda. Tente novamente.</p> : null}

@@ -29,28 +29,28 @@ function card(overrides: Partial<TaskCardDto> = {}): TaskCardDto {
 const statusOf = (action: { status: string } | null) => action?.status ?? null;
 
 describe("taskSwipe", () => {
-  it("Em aberto e Sem status: direita Feito (segurando, Feito ou Cancelar), esquerda Reservar", () => {
+  it("Em aberto e Sem status: direita Feito na primeira parada e Cancelar na segunda, esquerda Reservar", () => {
     for (const status of ["todo", undefined] as const) {
       const swipe = taskSwipe({ status }, "list");
       expect(statusOf(swipe.toRight)).toBe("done");
       expect(statusOf(swipe.toLeft)).toBe("reserved");
-      expect(swipe.hold?.map((action) => action.status)).toEqual(["done", "cancel"]);
+      expect(statusOf(swipe.toRightSecond)).toBe("cancel");
     }
   });
 
-  it("Reservada: direita Feito, esquerda volta a Em aberto", () => {
+  it("Reservada: direita Feito e, na segunda parada, Cancelar; esquerda volta a Em aberto", () => {
     const swipe = taskSwipe({ status: "reserved" }, "list");
     expect(statusOf(swipe.toRight)).toBe("done");
     expect(statusOf(swipe.toLeft)).toBe("todo");
-    expect(swipe.hold?.map((action) => action.status)).toEqual(["done", "cancel"]);
+    expect(statusOf(swipe.toRightSecond)).toBe("cancel");
   });
 
-  it("Feita e Cancelada: só a direita, que reabre; não há esquerda nem segurar", () => {
+  it("Feita e Cancelada: só a direita, que reabre; não há esquerda nem segunda parada", () => {
     for (const status of ["done", "cancel"] as const) {
       const swipe = taskSwipe({ status }, "list");
       expect(statusOf(swipe.toRight)).toBe("todo");
       expect(swipe.toLeft).toBeNull();
-      expect(swipe.hold).toBeUndefined();
+      expect(swipe.toRightSecond).toBeNull();
     }
   });
 
@@ -59,7 +59,7 @@ describe("taskSwipe", () => {
     const agenda = taskSwipe({ status: "todo" }, "agenda");
     expect(agenda.toRight?.returns).toBe(true);
     expect(agenda.toLeft?.returns).toBeUndefined();
-    expect(agenda.hold?.[1].returns).toBeUndefined();
+    expect(agenda.toRightSecond?.returns).toBeUndefined();
     expect(taskSwipe({ status: "done" }, "agenda").toRight?.returns).toBe(true);
   });
 });

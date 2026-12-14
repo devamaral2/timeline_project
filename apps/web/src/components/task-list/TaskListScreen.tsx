@@ -1,17 +1,20 @@
 "use client";
 
-import { ChevronDown, ListChecks } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, Check, ListChecks, X } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
-import { dayKeyOf, zonedDayStart } from "@repo/timeline";
 import { isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
+import { OpenMark } from "@/components/tasks/open-mark";
 import { TaskRow } from "@/components/tasks/task-row";
 import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
+import { type StatusTabTone, StatusTabs, statusPanelId, statusTabId } from "@/components/ui/status-tabs";
+import tabStyles from "@/components/ui/status-tabs.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { listReferenceTasks, listTrackedTasks, updateTask } from "@/lib/api/tasks";
+import { listTrackedTasks, updateTask } from "@/lib/api/tasks";
+import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { taskFacetDefs } from "@/lib/tasks/task-facets";
@@ -21,7 +24,7 @@ import { useNow } from "@/lib/tasks/use-now";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "@/lib/tasks/task-groups";
 import { afterStatusChange, type TaskSwipeAction, taskSwipe } from "@/lib/tasks/task-swipe";
-import { TASK_TABS, type TaskTabKey, tabsOf } from "@/lib/tasks/task-tabs";
+import { TASK_TABS, type TaskTabKey, tabOf, tabsOf } from "@/lib/tasks/task-tabs";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { SubtaskDrawer } from "./subtask-drawer";
 import styles from "./tasks.module.css";
@@ -36,30 +39,38 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar as tarefas. Tente 
 /** Espera depois da última tecla antes de consultar a API pelo texto. Igual à aba Notas. */
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** A tarefa de referência passa na busca quando o texto aparece no nome, na descrição ou numa tag (a rota delas não busca). */
-function matchesQuery(card: TaskCardDto, query: string): boolean {
-  const needle = query.toLocaleLowerCase("pt-BR");
-  return [card.name, card.description, ...card.tags].some((text) => text.toLocaleLowerCase("pt-BR").includes(needle));
-}
+/** O glifo de cada aba, na cor do texto dela: o do status, sem a cor do status (ela só aparece quando uma linha chega). */
+const TAB_ICONS: Record<TaskTabKey, ReactNode> = {
+  open: <OpenMark />,
+  reserved: <Bookmark strokeWidth={1.75} />,
+  done: <Check strokeWidth={2} />,
+  cancel: <X strokeWidth={2} />,
+};
+
+/** A cor que a aba de destino toma enquanto a linha chega: a da ação do gesto. */
+const LANDING_TONE: Record<TaskSwipeAction["kind"], StatusTabTone> = { done: "success", reserveTask: "warning", cancel: "destructive", reopen: "muted" };
 
 /**
- * A lista de tarefas (ADR 0047): só as tarefas de pessoa, uma gaveta por status empilhada em cascata (Em aberto, Reservadas,
- * Feitas, Canceladas e Sem status, com a contagem ao lado; Em aberto e Reservadas vêm abertas, as outras fechadas, e a gaveta
- * vazia não aparece), cada uma uma lista simples na ordem de `task-tabs.ts`. As com status vêm
- * de `GET /api/tasks/tracked`; as Sem status, de `GET /api/tasks/reference` (de hoje em diante). As conversas e as tarefas
- * agendadas dos agentes não são tarefa e não estão aqui: moram em Execuções, e o que o agente ainda faz está na gaveta de
- * execução do shell. Cada linha é a `TaskRow`, que desliza (`taskSwipe`): a linha que muda de status sai voando e fecha, e a
- * contagem das gavetas acompanha. A subtarefa com a principal na lista não vira linha: fica na gaveta embaixo da principal, e o
- * glifo dela abre a escolha dos cinco status. O texto buscado é parâmetro da consulta; as fichas (tipo, projeto, tag,
- * prioridade, quando e outros; o status são as gavetas) estreitam na tela a lista que a consulta devolveu
- * (`lib/tasks/task-facets.ts`). Os filtros moram no menu de opções da barra inferior (tocar na aba Tarefas já selecionada).
+ * A lista de tarefas (ADR 0047, spec "Deslizar com paradas"): só as tarefas de pessoa com status, numa faixa de abas por status
+ * (Em aberto, Reservadas, Feitas e Canceladas, cada uma com o glifo e a contagem; uma aberta por vez, e a tela entra em Em
+ * aberto). A tarefa Sem status não aparece aqui: mora na agenda. As tarefas vêm de `GET /api/tasks/tracked`. As conversas e as
+ * tarefas agendadas dos agentes não são tarefa e não estão aqui: moram em Execuções, e o que o agente ainda faz está na gaveta
+ * de execução acima da barra inferior. O status muda pelos gestos da linha (`taskSwipe`, `SwipeRow`) e pelo detalhe: a linha
+ * que mudou fecha no lugar, já com o glifo novo, e só então sai da aba, enquanto a contagem das abas acompanha. A subtarefa com
+ * a principal na lista não vira linha: fica na gaveta embaixo da principal, e o glifo dela abre a escolha de status. As fichas
+ * da gaveta de filtros (tipo, projeto, tag, prioridade, quando e outros; o status são as abas) estreitam na tela a lista que a
+ * consulta devolveu (`filterByFacets`), e a busca vai na consulta.
  */
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
   const [cards, setCards] = useState<TaskCardDto[] | null>(null);
   const [error, setError] = useState(false);
-  /** As gavetas abertas ou fechadas ao contrário do padrão delas. */
-  const [flipped, setFlipped] = useState<TaskTabKey[]>([]);
+  /** A aba aberta. A tela entra em Em aberto e não lembra a escolha entre visitas. */
+  const [tab, setTab] = useState<TaskTabKey>("open");
+  /** As linhas de saída depois de um gesto: ficam onde estavam até a animação terminar. */
+  const { leaving, hold, reveal, drop } = useSwipeLeaving<TaskCardDto>();
+  /** A aba para onde uma linha está indo, e a cor da ação. */
+  const [landing, setLanding] = useState<{ key: TaskTabKey; tone: StatusTabTone } | null>(null);
   /** As tarefas com a gaveta das subtarefas fechada. Começam todas abertas. */
   const [closedSubtasks, setClosedSubtasks] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -87,7 +98,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const activeFilters = facetSelectionCount(selection) + (query ? 1 : 0);
 
   /**
-   * Relê a lista com os filtros atuais: as com status e as Sem status (de hoje em diante, no fuso da timeline). Falha vira o
+   * Relê a lista com os filtros atuais: as tarefas com status. Falha vira o
    * aviso de carregamento com "Tentar de novo". Releitura silenciosa (`quiet`, a de quem puxa a tela) troca os dados sem o
    * estado de carregando e, se falhar, mantém a lista que já está na tela. Devolve `false` só quando esta leitura falhou; a
    * que foi atropelada por uma mais nova não conta.
@@ -95,11 +106,9 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const refresh = useCallback(async (quiet = false): Promise<boolean> => {
     const request = ++latestRequest.current;
     try {
-      const from = zonedDayStart(dayKeyOf(new Date())).toISOString();
-      const [tracked, reference] = await Promise.all([listTrackedTasks({ q: query || undefined }), listReferenceTasks(from)]);
+      const tracked = await listTrackedTasks({ q: query || undefined });
       if (request !== latestRequest.current) return true;
-      const withStatus = new Set(tracked.map((card) => card.id));
-      setCards([...tracked, ...reference.filter((card) => !withStatus.has(card.id) && (!query || matchesQuery(card, query)))]);
+      setCards(tracked);
       setError(false);
       return true;
     } catch {
@@ -140,15 +149,14 @@ export function TaskListScreen({ userId }: { userId: string }) {
 
   /**
    * Grava o status escolhido com a revisão lida; revisão velha relê a lista e avisa. Escolher o status que a tarefa já tem só
-   * fecha a escolha. O gesto (`swiped`) já tirou a linha da vista: a tela antecipa o cartão no status novo, para a linha chegar
-   * à gaveta certa e a contagem acompanhar, e, se a gravação falhar, relê a lista e refaz as linhas.
+   * fecha a escolha. No gesto (`swiped`) a gravação parte ao soltar e a linha segue a animação dela (`swipeChanged`,
+   * `swipeLeft`); se a gravação falhar, a tela relê a lista e refaz as linhas, e a que saía volta ao lugar.
    */
   async function changeStatus(card: TaskCardDto, status: HumanTaskStatus | null, swiped = false) {
     setStatusCard(null);
     if ((!swiped && saving) || status === (card.status ?? null)) return;
     setSaving(true);
     setNotice(null);
-    if (swiped) setCards((current) => current?.map((item) => (item.id === card.id ? afterStatusChange(item, status, new Date()) : item)) ?? null);
     try {
       await updateTask(card.id, statusPatch(card, status, new Date()));
       window.dispatchEvent(new Event(agendaRefreshEvent));
@@ -161,25 +169,53 @@ export function TaskListScreen({ userId }: { userId: string }) {
         setNotice(FAILURE_MESSAGE);
         if (swiped) await refresh();
       }
+      if (swiped) {
+        drop(card.id);
+        setLanding(null);
+      }
       setEpoch((current) => current + 1);
     } finally {
       setSaving(false);
     }
   }
 
+  /** Ao soltar numa parada: a gravação parte, e a linha fica guardada como era, para não mudar de aba no meio da animação. */
   function swipe(card: ListCard, action: TaskSwipeAction) {
-    if (!isAgentCard(card)) void changeStatus(card, action.status, true);
+    if (isAgentCard(card)) return;
+    hold(card);
+    void changeStatus(card, action.status, true);
+  }
+
+  /** A linha passou a mostrar o status novo: a tela antecipa o cartão, as abas contam e a de destino toma a cor da ação. */
+  function swipeChanged(card: ListCard, action: TaskSwipeAction) {
+    if (isAgentCard(card)) return;
+    reveal(card.id);
+    setCards((current) => current?.map((item) => (item.id === card.id ? afterStatusChange(item, action.status, new Date()) : item)) ?? null);
+    const key = tabOf({ status: action.status });
+    if (key) setLanding({ key, tone: LANDING_TONE[action.kind] });
+  }
+
+  /** A linha terminou de sair: daqui em diante ela mora na aba do status novo. */
+  function swipeLeft(card: ListCard) {
+    drop(card.id);
+    setLanding(null);
   }
 
   // Uma série aparece uma vez; a subtarefa com a principal na lista vai para a gaveta dela.
   const listed = useMemo(() => oneRowPerSeries(cards ?? []), [cards]);
   // As fichas estreitam o que a consulta devolveu. A subtarefa que passa sem a principal vira linha.
   const facetDefs = useMemo(() => taskFacetDefs(listed, now ?? undefined), [listed, now]);
-  const rows = useMemo(() => filterByFacets(listed, facetDefs, selection), [listed, facetDefs, selection]);
-  const tree = useMemo(() => nestSubtasks(rows), [rows]);
+  // A linha de saída mostra e conta o status de antes até fechar de volta, ainda que a gravação já tenha voltado: a tela
+  // segue a animação, não a rede. Daí em diante as contagens seguem o status novo, com a linha ainda onde estava.
+  const current = useMemo(() => showLeaving(listed, leaving), [listed, leaving]);
+  const rows = useMemo(() => filterByFacets(current, facetDefs, selection), [current, facetDefs, selection]);
+  const counts = useMemo(() => tabsOf(nestSubtasks(rows).roots), [rows]);
+  const placed = useMemo(() => filterByFacets(placeLeaving(listed, leaving), facetDefs, selection), [listed, leaving, facetDefs, selection]);
+  const tree = useMemo(() => nestSubtasks(placed), [placed]);
   const tabs = useMemo(() => tabsOf(tree.roots), [tree]);
+  const latest = useMemo(() => new Map(current.map((card) => [card.id, card])), [current]);
   const toggleSubtasks = (taskId: string) => setClosedSubtasks((current) => toggleIn(current, taskId));
-  const openCount = tabs.open.length;
+  const openCount = counts.open.length;
   const empty = TASK_TABS.every((entry) => tabs[entry.key].length === 0);
 
   // O menu da barra inferior: as fichas e a busca. Com ficha escolhida, o título diz quantas tarefas passaram.
@@ -225,51 +261,54 @@ export function TaskListScreen({ userId }: { userId: string }) {
             )}
           </div>
         ) : (
-          <div className={styles.groups}>
-            {TASK_TABS.filter((drawer) => tabs[drawer.key].length > 0).map((drawer) => {
-              const labelId = `tarefas-${drawer.key}`;
-              const isOpen = drawer.collapsedByDefault === flipped.includes(drawer.key);
-              return (
-                <section key={drawer.key} id={labelId} aria-labelledby={`${labelId}-titulo`} className={styles.group}>
-                  <h2 id={`${labelId}-titulo`} className={styles.groupHead} data-collapsible="true">
-                    <button type="button" className={styles.groupToggle} aria-expanded={isOpen} onClick={() => setFlipped((current) => toggleIn(current, drawer.key))}>
-                      <ChevronDown aria-hidden />{drawer.name}<span>{tabs[drawer.key].length}</span>
-                    </button>
-                  </h2>
-                  {isOpen ? (
-                    <ul className={styles.list}>
-                      {tabs[drawer.key].map((card) => {
-                        const subtasks = tree.subtasksOf(card.id);
-                        return (
-                          <TaskRow
-                            key={`${card.id}:${epoch}`}
-                            card={card}
+          <>
+            <StatusTabs
+              label="Tarefas por status"
+              idPrefix="tarefas"
+              tabs={TASK_TABS.map((entry) => ({ key: entry.key, name: entry.name, icon: TAB_ICONS[entry.key], count: counts[entry.key].length }))}
+              value={tab}
+              onChange={setTab}
+              landing={landing}
+            />
+            <div role="tabpanel" id={statusPanelId("tarefas", tab)} aria-labelledby={statusTabId("tarefas", tab)}>
+              {tabs[tab].length === 0 ? (
+                <p className={tabStyles.empty}>Nenhuma tarefa aqui.</p>
+              ) : (
+                <ul className={styles.list}>
+                  {tabs[tab].map((placedCard) => {
+                    // A linha fica onde o cartão de antes do gesto a põe, mas mostra o cartão como ele é agora.
+                    const card = latest.get(placedCard.id) ?? placedCard;
+                    const subtasks = tree.subtasksOf(card.id);
+                    return (
+                      <TaskRow
+                        key={`${card.id}:${epoch}`}
+                        card={card}
+                        userId={userId}
+                        now={now}
+                        ruleInPlaceOfTime={showsSeriesRule(card)}
+                        swipe={readOnly ? undefined : taskSwipe(placedCard, "list")}
+                        onSwipe={swipe}
+                        onSwipeChange={swipeChanged}
+                        onSwipeLeave={swipeLeft}
+                      >
+                        {subtasks.length > 0 ? (
+                          <SubtaskDrawer
+                            parent={card}
+                            tree={tree}
                             userId={userId}
                             now={now}
-                            ruleInPlaceOfTime={showsSeriesRule(card)}
-                            swipe={readOnly ? undefined : taskSwipe(card, "list")}
-                            onSwipe={swipe}
-                          >
-                            {subtasks.length > 0 ? (
-                              <SubtaskDrawer
-                                parent={card}
-                                tree={tree}
-                                userId={userId}
-                                now={now}
-                                closedIds={closedSubtasks}
-                                onToggle={toggleSubtasks}
-                                onStatusClick={openStatusPicker}
-                              />
-                            ) : null}
-                          </TaskRow>
-                        );
-                      })}
-                    </ul>
-                  ) : null}
-                </section>
-              );
-            })}
-          </div>
+                            closedIds={closedSubtasks}
+                            onToggle={toggleSubtasks}
+                            onStatusClick={openStatusPicker}
+                          />
+                        ) : null}
+                      </TaskRow>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </>
         )}
       </section>
       {statusCard ? (

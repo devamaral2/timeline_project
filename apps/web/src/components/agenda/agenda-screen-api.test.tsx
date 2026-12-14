@@ -1,7 +1,7 @@
 import type { TaskDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { SWIPE_THRESHOLD_PX } from "@/components/threads/SwipeRow";
+import { SWIPE_SECOND_STOP_PX, SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
@@ -192,7 +192,7 @@ function drag(target: Element, dx: number) {
   pointer(target, "pointermove", 200 + dx);
   pointer(target, "pointerup", 200 + dx);
 }
-const FAR = SWIPE_THRESHOLD_PX + 40;
+const FAR = SWIPE_STOP_PX + 40;
 const patches = (api: ReturnType<typeof installApi>) => api.calls.filter((call) => call.method === "PATCH");
 
 test("arrastar para a direita e soltar dá Feito: manda a revisão lida e o glifo da linha muda, com a linha no dia", async () => {
@@ -222,7 +222,7 @@ test("a Sem status também desliza: Feito grava com a revisão lida", async () =
   expect(patches(api)[0]).toMatchObject({ pathname: "/api/tasks/ev-2", body: { expectedRevision: 1, status: "done" } });
 });
 
-test("arrastar para a esquerda reserva: a linha sai voando, fecha e some da agenda", async () => {
+test("arrastar para a esquerda reserva: a linha fecha no lugar, fecha a altura e some da agenda", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
@@ -232,6 +232,18 @@ test("arrastar para a esquerda reserva: a linha sai voando, fecha e some da agen
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 2000 });
   expect(patches(api)[0]).toMatchObject({ pathname: "/api/tasks/ev-1", body: { expectedRevision: 1, status: "reserved" } });
   expect(patches(api)[0].body).not.toHaveProperty("finishedAt");
+  await waitFor(() => expect(within(dayOf(TODAY)).queryByRole("link", { name: "Revisar proposta" })).not.toBeInTheDocument());
+});
+
+test("arrastar para a direita até a segunda parada cancela: a tarefa sai da agenda", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+
+  drag(sliderOf("Revisar proposta"), SWIPE_SECOND_STOP_PX + 6);
+
+  await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 2000 });
+  expect(patches(api)[0]).toMatchObject({ pathname: "/api/tasks/ev-1", body: { expectedRevision: 1, status: "cancel" } });
   await waitFor(() => expect(within(dayOf(TODAY)).queryByRole("link", { name: "Revisar proposta" })).not.toBeInTheDocument());
 });
 

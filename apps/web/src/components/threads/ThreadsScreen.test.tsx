@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -7,7 +7,8 @@ import { projectsArea } from "@/test/fake-api/projects";
 import { threadFixture } from "@/test/fake-api/threads";
 import { threadsArea } from "@/test/fake-api/threads";
 import { projectFixture } from "@/test/project-fixture";
-import { SWIPE_THRESHOLD_PX } from "./SwipeRow";
+import { motion } from "@repo/theme";
+import { SWIPE_STOP_PX } from "./SwipeRow";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -51,7 +52,16 @@ function install(seed: Record<string, unknown[]> = {}) {
   });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
-const group = (name: string) => screen.getByRole("region", { name });
+/** A aba de uma situacao; o nome acessivel dela e "Reservadas, 2". */
+const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name},`) });
+const countOf = (name: string) => Number(tab(name).getAttribute("aria-label")?.split(", ")[1]);
+/** Abre a aba da situacao e devolve o painel dela: so uma aba fica aberta por vez. */
+function group(name: string): HTMLElement {
+  fireEvent.click(tab(name));
+  return screen.getByRole("tabpanel");
+}
+/** A tela carregou: as abas estao la. */
+const loaded = () => screen.findByRole("tab", { name: /^Aguardando revisão,/ });
 const titles = (region: HTMLElement) => [...region.querySelectorAll("[data-part=title]")].map((title) => title.textContent);
 const putCalls = () => api.calls.filter((call) => call.method === "PUT");
 const rowOf = (name: RegExp) => screen.getByRole("link", { name }).closest("li") as HTMLElement;
@@ -68,30 +78,48 @@ function drag(target: HTMLElement, dx: number, options: { hold?: boolean; dy?: n
   pointer(target, "pointermove", 200 + dx, 10 + (options.dy ?? 0));
   if (!options.hold) pointer(target, "pointerup", 200 + dx, 10 + (options.dy ?? 0));
 }
-const FAR = SWIPE_THRESHOLD_PX + 80;
+const FAR = SWIPE_STOP_PX + 80;
 
 beforeEach(() => {
   net.authedFetch.mockReset();
   install();
 });
 
-test("as threads se repartem em quatro grupos, nesta ordem, sem Recentes nem fundo colorido, e Finalizadas vem recolhida", async () => {
+test("as situacoes sao quatro abas, nesta ordem, com a contagem; entra em Aguardando revisao e so uma fica aberta", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
-  const order = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")).filter((name) => ["Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas", "Reservados", "Recentes"].includes(name ?? ""));
-  expect(order).toEqual(["Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas"]);
-  expect(group("Aguardando revisão")).not.toHaveAttribute("data-highlight");
-  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  const tabs = within(screen.getByRole("tablist", { name: "Threads por situação" })).getAllByRole("tab");
+  expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Aguardando revisão, 2", "Reservadas, 2", "Rotinas, 2", "Finalizadas, 1"]);
+  expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
+  // So a aba aberta escreve o nome; as outras mostram o glifo e a contagem.
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["Aguardando revisão2", "2", "2", "1"]);
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(titles(group("Reservadas"))).toEqual(["Voos de março", "leia o relatório"]);
   expect(titles(group("Rotinas"))).toEqual(["Backup semanal", "Resumo da manhã"]);
-  expect(titles(group("Finalizadas"))).toEqual([]);
+  expect(titles(group("Finalizadas"))).toEqual(["pesquise passagens"]);
+  expect(tab("Finalizadas")).toHaveAttribute("aria-selected", "true");
+  expect(tab("Aguardando revisão")).toHaveAttribute("aria-selected", "false");
   expect(screen.queryByText("Sem marcação")).toBeNull();
+});
+
+test("as setas trocam de aba, e a aba vazia continua na faixa com zero", async () => {
+  install({ "agent-threads": [threadFixture({ id: "t-review", situation: "awaiting_review" })] });
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  fireEvent.keyDown(tab("Aguardando revisão"), { key: "ArrowRight" });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(countOf("Reservadas")).toBe(0);
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Nenhuma thread aqui.");
+  fireEvent.keyDown(tab("Reservadas"), { key: "ArrowLeft" });
+  expect(tab("Aguardando revisão")).toHaveAttribute("aria-selected", "true");
 });
 
 test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista das agendadas", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   const nav = screen.getByRole("navigation", { name: "Navegação das execuções" });
   expect(within(nav).getByRole("link", { name: "Voltar à agenda" })).toHaveAttribute("href", "/user-1");
@@ -111,7 +139,8 @@ test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no 
       "agent-threads": [threadFixture({ id: "t-ask", kind: "chat", situation: "reserved" })],
     });
     render(<ThreadsScreen userId="user-1" />);
-    const reserved = await screen.findByRole("region", { name: "Reservadas" });
+    await loaded();
+    const reserved = group("Reservadas");
 
     // A situacao e a decisao da pessoa (Reservadas); o status e o do agente (parou numa pergunta): as duas coisas aparecem juntas.
     expect(within(reserved).getByText("Aguardando resposta")).toBeInTheDocument();
@@ -128,9 +157,9 @@ test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no 
 
 test("a linha tem duas linhas: o titulo com o status na ponta direita, e embaixo o projeto e depois a data; sem icone de situacao, balao nem contagem", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
-  const row = within(group("Aguardando revisão")).getByRole("link", { name: /^organize a semana/ });
+  const row = within(screen.getByRole("tabpanel")).getByRole("link", { name: /^organize a semana/ });
   expect(row).toHaveAttribute("href", "/user-1/execucoes/threads/t-review");
   // O status e o da ULTIMA execucao (a que falhou), nao o da primeira.
   const head = row.querySelector("[data-part=title]")?.parentElement as HTMLElement;
@@ -146,9 +175,11 @@ test("a linha tem duas linhas: o titulo com o status na ponta direita, e embaixo
 
 test("a agendada de uma vez que ainda nao disparou, e a rotina sem execucao, mostram Agendada", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Rotinas" });
+  await loaded();
 
+  group("Reservadas");
   expect(within(rowOf(/^Voos de março/)).getByText("Agendada")).toBeInTheDocument();
+  group("Rotinas");
   expect(within(rowOf(/^Backup semanal/)).getByText("Agendada")).toBeInTheDocument();
   // A rotina que ja disparou mostra o status da ultima execucao.
   expect(within(rowOf(/^Resumo da manhã/)).getByText("Concluída")).toBeInTheDocument();
@@ -159,70 +190,92 @@ test("a agendada de uma vez enquanto roda mostra o status da execucao, nao Agend
     "agent-runs": [agentRunFixture({ id: "r-once", threadId: "t-once", kind: "scheduled-run", prompt: "Voos de março", status: "running", projectId: "p-casa", createdAt: "2026-12-14T12:00:00.000Z" })],
   });
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Reservadas" });
+  await loaded();
 
   const row = within(group("Reservadas")).getByRole("link", { name: /^Voos de março/ });
   expect(within(row).queryByText("Agendada")).toBeNull();
   expect(row.querySelector("[data-status=running]")).not.toBeNull();
 });
 
-test("a gaveta de Finalizadas abre ao clicar", async () => {
+test("deslizar para a direita finaliza: a parada arma, a gravacao parte ao soltar, a linha fecha no lugar e so entao sai da aba", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Finalizadas" });
-
-  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
-
-  expect(titles(group("Finalizadas"))).toEqual(["pesquise passagens"]);
-});
-
-test("deslizar para a direita finaliza: o simbolo cresce atras da linha, e passado o limite a thread vai a Finalizadas e grava (PUT)", async () => {
-  render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   const target = slider(/^organize a semana/);
-  drag(target, 60, { hold: true });
-  const symbol = screen.getByRole("img", { name: "Finalizar" });
-  expect(symbol).toHaveAttribute("data-armed", "false");
+  drag(target, 40, { hold: true });
+  expect(screen.getByRole("img", { name: "Finalizar" })).toHaveAttribute("data-armed", "false");
   expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "drag");
   pointer(target, "pointermove", 200 + FAR);
   expect(screen.getByRole("img", { name: "Finalizar" })).toHaveAttribute("data-armed", "true");
   pointer(target, "pointerup", 200 + FAR);
 
-  await waitFor(() => expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]));
+  // A gravacao parte ao soltar; a linha ainda esta na aba, confirmando.
+  expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "confirm");
   await waitFor(() => expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/threads/t-review/situation", { situation: "finished" }]]));
-  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
+  // As abas contam, e a de destino toma a cor da acao enquanto a linha fecha.
+  await waitFor(() => expect(tab("Finalizadas")).toHaveAttribute("data-landing", "success"));
+  expect(countOf("Finalizadas")).toBe(2);
+  expect(countOf("Aguardando revisão")).toBe(1);
+  expect(titles(screen.getByRole("tabpanel"))).toContain("organize a semana");
+
+  await waitFor(() => expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails"]));
+  expect(tab("Finalizadas")).not.toHaveAttribute("data-landing");
   expect(titles(group("Finalizadas")).sort()).toEqual(["organize a semana", "pesquise passagens"]);
+});
+
+test("a tela segue a animacao, nao a rede: com o servidor respondendo antes de a linha fechar, as abas so contam no fechar", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+  vi.useFakeTimers();
+  try {
+    drag(slider(/^organize a semana/), FAR);
+    await act(async () => { await vi.advanceTimersByTimeAsync(motion.swipeConfirm - 10); });
+
+    // O PUT ja voltou, mas a linha ainda confirma na parada: situacao e contagens de antes.
+    expect(putCalls()).toHaveLength(1);
+    expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "confirm");
+    expect([countOf("Aguardando revisão"), countOf("Finalizadas")]).toEqual([2, 1]);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+    expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "close");
+    expect([countOf("Aguardando revisão"), countOf("Finalizadas")]).toEqual([1, 2]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("deslizar para a esquerda reserva a thread (Reservadas) e grava", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   const target = slider(/^organize a semana/);
-  drag(target, -60, { hold: true });
+  drag(target, -40, { hold: true });
   expect(screen.getByRole("img", { name: "Reservar" })).toBeInTheDocument();
   pointer(target, "pointermove", 200 - FAR);
   pointer(target, "pointerup", 200 - FAR);
 
-  await waitFor(() => expect(titles(group("Reservadas"))).toContain("organize a semana"));
+  await waitFor(() => expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails"]));
   expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/threads/t-review/situation", { situation: "reserved" }]]);
-  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]);
+  expect(titles(group("Reservadas"))).toContain("organize a semana");
 });
 
 test("em Reservadas deslizar para a esquerda volta a Aguardando revisao, e em Finalizadas deslizar para a direita tambem", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Reservadas" });
+  await loaded();
 
+  group("Reservadas");
   const reserved = slider(/^leia o relatório/);
-  drag(reserved, -60, { hold: true });
-  expect(screen.getByRole("img", { name: "Voltar para Aguardando revisão" })).toBeInTheDocument();
+  drag(reserved, -40, { hold: true });
+  expect(screen.getByRole("img", { name: "Aguardando revisão" })).toBeInTheDocument();
   pointer(reserved, "pointermove", 200 - FAR);
   pointer(reserved, "pointerup", 200 - FAR);
-  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("leia o relatório"));
+  await waitFor(() => expect(titles(screen.getByRole("tabpanel"))).not.toContain("leia o relatório"));
+  expect(titles(group("Aguardando revisão"))).toContain("leia o relatório");
 
-  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
+  group("Finalizadas");
   drag(slider(/^pesquise passagens/), FAR);
-  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("pesquise passagens"));
+  await waitFor(() => expect(screen.getByRole("tabpanel")).toHaveTextContent("Nenhuma thread aqui."));
+  expect(titles(group("Aguardando revisão"))).toContain("pesquise passagens");
   expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([
     ["/api/threads/t-res/situation", { situation: "awaiting_review" }],
     ["/api/threads/t-done/situation", { situation: "awaiting_review" }],
@@ -231,10 +284,10 @@ test("em Reservadas deslizar para a esquerda volta a Aguardando revisao, e em Fi
 
 test("abaixo do limite a linha volta ao lugar e nada grava; na vertical a lista rola e a linha nao anda", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   const target = slider(/^organize a semana/);
-  drag(target, SWIPE_THRESHOLD_PX - 30);
+  drag(target, SWIPE_STOP_PX - 30);
   await waitFor(() => expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle"));
   expect(screen.queryByRole("img", { name: "Finalizar" })).toBeNull();
 
@@ -253,7 +306,7 @@ test("abaixo do limite a linha volta ao lugar e nada grava; na vertical a lista 
 
 test("o toque abre o detalhe, mas o clique que fecha um arraste e engolido", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   const link = screen.getByRole("link", { name: /^organize a semana/ });
   expect(link).toHaveAttribute("href", "/user-1/execucoes/threads/t-review");
@@ -272,7 +325,7 @@ test("o toque abre o detalhe, mas o clique que fecha um arraste e engolido", asy
   };
   expect(clickReaches()).toBe(true);
 
-  drag(link.parentElement as HTMLElement, SWIPE_THRESHOLD_PX - 30);
+  drag(link.parentElement as HTMLElement, SWIPE_STOP_PX - 30);
   expect(clickReaches()).toBe(false);
   // Passado o arraste, o toque seguinte volta a abrir o detalhe.
   expect(clickReaches()).toBe(true);
@@ -280,9 +333,10 @@ test("o toque abre o detalhe, mas o clique que fecha um arraste e engolido", asy
 
 test("a rotina e a agendada de uma vez nao deslizam", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Rotinas" });
+  await loaded();
 
-  for (const name of [/^Resumo da manhã/, /^Backup semanal/, /^Voos de março/]) {
+  for (const [situation, name] of [["Rotinas", /^Resumo da manhã/], ["Rotinas", /^Backup semanal/], ["Reservadas", /^Voos de março/]] as const) {
+    group(situation);
     drag(slider(name), FAR, { hold: true });
     expect(screen.queryByRole("img", { name: "Finalizar" })).toBeNull();
     pointer(slider(name), "pointerup", 200 + FAR);
@@ -296,19 +350,25 @@ test("a rotina e a agendada de uma vez nao deslizam", async () => {
 
 test("a situacao que o servidor recusa volta a linha ao grupo de antes e avisa", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
   drag(slider(/^organize a semana/), FAR);
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação");
-  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("organize a semana"));
+  // A linha refeita volta a ser uma linha comum, no lugar de antes, e as contagens tambem.
+  await waitFor(() => expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle"));
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  expect(countOf("Aguardando revisão")).toBe(2);
+  expect(tab("Finalizadas")).not.toHaveAttribute("data-landing");
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(within(group("Finalizadas")).queryByText("organize a semana")).toBeNull();
 });
 
 test("sem thread ativa nao ha faixa Em andamento", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   expect(screen.queryByRole("region", { name: "Em andamento" })).toBeNull();
   expect(screen.queryByText("Em andamento")).toBeNull();
@@ -335,7 +395,7 @@ test("Em andamento aceita threads de qualquer tipo, pelo status da ultima execuc
   expect(within(strip).getByRole("link", { name: /^rodando/ })).toHaveTextContent("Em andamento");
   expect(within(strip).getByRole("link", { name: /^na fila/ })).toHaveTextContent("Na fila");
   // A faixa vem antes dos grupos.
-  expect(strip.compareDocumentPosition(screen.getByRole("region", { name: "Aguardando revisão" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(strip.compareDocumentPosition(screen.getByRole("tablist", { name: "Threads por situação" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test("a seta da faixa abre a conversa no momento atual: o chat no turno, ou a leitura da thread", async () => {
@@ -377,14 +437,14 @@ const chip = (drawer: ReturnType<typeof within>, name: string) => drawer.getByRo
 
 test("a lista mantem a barra inferior, de onde a gaveta de filtros abre (o detalhe da thread a esconde)", async () => {
   render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   expect(screen.getByRole("main")).toHaveAttribute("data-keeps-bar", "true");
 });
 
 test("a gaveta de filtros tem a busca e uma ficha por projeto, e o titulo conta as threads", async () => {
   const drawer = await renderWithDrawer();
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("7");
   expect(drawer.getByRole("group", { name: "Projeto" })).toBeInTheDocument();
@@ -396,11 +456,11 @@ test("a gaveta de filtros tem a busca e uma ficha por projeto, e o titulo conta 
 
 test("a busca por titulo e a ficha de projeto filtram as threads em todos os grupos", async () => {
   const drawer = await renderWithDrawer();
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   fireEvent.click(chip(drawer, "Trabalho"));
-  expect(screen.queryByRole("region", { name: "Reservadas" })).toBeNull();
-  expect(screen.queryByRole("region", { name: "Rotinas" })).toBeNull();
+  expect(countOf("Reservadas")).toBe(0);
+  expect(countOf("Rotinas")).toBe(0);
   expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]);
   expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("1 de 7");
   expect(drawer.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
@@ -409,13 +469,13 @@ test("a busca por titulo e a ficha de projeto filtram as threads em todos os gru
   fireEvent.click(chip(drawer, "Casa"));
   expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
   search(drawer, "manhã");
-  expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
+  expect(countOf("Aguardando revisão")).toBe(0);
   expect(titles(group("Rotinas"))).toEqual(["Resumo da manhã"]);
 });
 
 test("Limpar volta a lista inteira", async () => {
   const drawer = await renderWithDrawer();
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   fireEvent.click(chip(drawer, "Trabalho"));
   search(drawer, "e-mails");
@@ -430,7 +490,7 @@ test("Limpar volta a lista inteira", async () => {
 
 test("sem resultado a lista diz que nada combina e oferece limpar", async () => {
   const drawer = await renderWithDrawer();
-  await screen.findByRole("region", { name: "Aguardando revisão" });
+  await loaded();
 
   search(drawer, "nada disso existe");
   expect(await screen.findByText("Nenhuma thread encontrada")).toBeInTheDocument();

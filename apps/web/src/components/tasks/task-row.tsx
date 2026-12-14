@@ -28,10 +28,13 @@ export interface TaskRowProps {
   ruleInPlaceOfTime?: boolean;
   /**
    * Os gestos da linha (`taskSwipe`): sem eles (a sessão somente leitura, o cartão de agente) a linha não desliza. Quem muda
-   * o status e relê a lista é a tela, que recebe a ação escolhida em `onSwipe`.
+   * o status e relê a lista é a tela, que recebe a ação escolhida em `onSwipe`, ao soltar.
    */
   swipe?: TaskSwipe;
   onSwipe?: (card: ListCard, action: TaskSwipeAction) => void;
+  /** A linha passou a mostrar o estado novo (a tela antecipa o status) e, depois, terminou de sair. */
+  onSwipeChange?: (card: ListCard, action: TaskSwipeAction) => void;
+  onSwipeLeave?: (card: ListCard, action: TaskSwipeAction) => void;
   /**
    * A lista trata a situação do pedido de agente: o glifo da esquerda mostra a situação e o toque nele avisa a tela,
    * que abre a escolha das três. Sem isto, não há nada à esquerda da linha.
@@ -59,7 +62,7 @@ function When({ when }: { when: CardWhen }) {
  * o status muda pelos gestos (`SwipeRow`) e pelo detalhe. A situação do pedido de agente terminado ainda é um botão à
  * esquerda, quando a tela o trata. O código do tipo não aparece na linha: fica no detalhe.
  */
-export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, onSituationClick, children }: TaskRowProps) {
+export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, onSwipeChange, onSwipeLeave, onSituationClick, children }: TaskRowProps) {
   const agent: AgentCard | null = isAgentCard(card) ? card : null;
   const human: TaskCardDto | null = isAgentCard(card) ? null : card;
   // A tarefa agendada não tem horário próprio: a segunda linha diz o status por extenso e a regra.
@@ -74,11 +77,12 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, 
   return (
     <SwipeRow
       variant="task"
-      labelled
       toRight={swipe?.toRight ?? null}
+      toRightSecond={swipe?.toRightSecond ?? null}
       toLeft={swipe?.toLeft ?? null}
-      hold={swipe?.hold}
       onCommit={(action) => onSwipe?.(card, action)}
+      onChange={(action) => onSwipeChange?.(card, action)}
+      onLeave={(action) => onSwipeLeave?.(card, action)}
     >
       <div className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"}>
         {situation ? (
@@ -94,7 +98,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, 
         ) : null}
         <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body} draggable={false}>
           <span className={styles.head} data-row-head>
-            <span className={styles.title}>{card.name}</span>
+            <span className={styles.title} data-swipe-title>{card.name}</span>
             <span className={styles.aside} data-row-aside>
               {taskKindName(card.kind)}
               <TaskKindMark kind={card.kind} showCode={false} />

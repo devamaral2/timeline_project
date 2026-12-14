@@ -71,7 +71,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
   );
 }
 
-export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onSwipe, swipeEpoch = 0, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
+export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onSwipe, onSwipeChange, onSwipeLeave, swipeEpoch = 0, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
   dayKey: string;
   now: number;
   trackings: Record<string, ExampleTrackedTask>;
@@ -79,7 +79,10 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
   onSelectTask: (selected: { task: ExampleTask; dayKey: string }) => void;
   onPlanFreeWindow?: (window: FreeWindow) => void;
   /** O gesto escolhido numa tarefa de pessoa (Feito, Reservar, Cancelar, Em aberto); a tela grava o status. */
+  /** Os três momentos do gesto (`SwipeRow`): ao soltar (a tela grava), quando a linha mostra o status novo e quando ela termina. */
   onSwipe?: (card: TaskCardDto, action: TaskSwipeAction) => void;
+  onSwipeChange?: (card: TaskCardDto, action: TaskSwipeAction) => void;
+  onSwipeLeave?: (card: TaskCardDto, action: TaskSwipeAction) => void;
   /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
   swipeEpoch?: number;
   tasks?: ExampleTask[];
@@ -123,11 +126,12 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                 <SwipeRow
                   key={`${card.id}:${swipeEpoch}`}
                   variant="task"
-                  labelled
                   toRight={swipe?.toRight ?? null}
+                  toRightSecond={swipe?.toRightSecond ?? null}
                   toLeft={swipe?.toLeft ?? null}
-                  hold={swipe?.hold}
                   onCommit={(action) => onSwipe?.(card, action)}
+                  onChange={(action) => onSwipeChange?.(card, action)}
+                  onLeave={(action) => onSwipeLeave?.(card, action)}
                   data-fresh={(task.id && freshIds?.has(task.id)) || undefined}
                   style={{ "--vt": vtName("agenda", `${dayKey}-${card.id}`) } as CSSProperties}
                 >

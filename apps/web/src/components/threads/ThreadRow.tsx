@@ -37,18 +37,20 @@ function RowStatus({ thread }: { thread: ThreadDto }) {
 }
 
 /**
- * Uma thread da lista, em duas linhas e sem icone na frente (o grupo ja diz a situacao): o titulo e, na ponta direita, o status
+ * Uma thread da lista, em duas linhas e sem icone na frente (a aba ja diz a situacao): o titulo e, na ponta direita, o status
  * da ultima execucao; embaixo, o projeto e depois a data. A linha toda leva ao detalhe da thread e desliza (`SwipeRow`): para a
  * direita finaliza, para a esquerda reserva (e volta a Aguardando revisao quando ja esta no destino). A rotina nao desliza.
  */
-export function ThreadRow({ thread, userId, project, now, arrived = false, onSwipe }: {
+export function ThreadRow({ thread, userId, project, now, onSwipe, onSwipeChange, onSwipeLeave }: {
   thread: ThreadDto;
   userId: string;
   project?: ProjectDto;
   now: Date | null;
-  /** A linha acabou de chegar a este grupo pelo gesto: entra abrindo a altura. */
-  arrived?: boolean;
+  /** Ao soltar numa parada: a tela grava a situacao. */
   onSwipe: (thread: ThreadDto, action: SwipeAction) => void;
+  /** A linha passou a mostrar a situacao nova e, depois, terminou de sair. */
+  onSwipeChange?: (thread: ThreadDto, action: SwipeAction) => void;
+  onSwipeLeave?: (thread: ThreadDto, action: SwipeAction) => void;
 }) {
   const when = now ? whenLabel(thread.updatedAt, now) : "";
   return (
@@ -56,8 +58,9 @@ export function ThreadRow({ thread, userId, project, now, arrived = false, onSwi
       toRight={swipeTarget(thread, "right")}
       toLeft={swipeTarget(thread, "left")}
       onCommit={(action) => onSwipe(thread, action)}
+      onChange={(action) => onSwipeChange?.(thread, action)}
+      onLeave={(action) => onSwipeLeave?.(thread, action)}
       data-situation={thread.situation}
-      data-arrived={arrived ? "true" : undefined}
     >
       <Link href={`/${userId}/execucoes/threads/${encodeURIComponent(thread.id)}`} className={styles.threadLink} draggable={false}>
         <span className={styles.threadHead}>

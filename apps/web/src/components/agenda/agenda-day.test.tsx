@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { taskFixture } from "@/test/fake-api/tasks";
-import { SWIPE_THRESHOLD_PX } from "@/components/threads/SwipeRow";
+import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY } from "./agenda-examples";
 
@@ -38,14 +38,14 @@ test("arrastar para a direita e soltar dá Feito e a linha volta ao lugar; o vis
   const { unmount } = render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={onSwipe} />);
 
   const slider = screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement;
-  dragRight(slider, SWIPE_THRESHOLD_PX + 40);
+  dragRight(slider, SWIPE_STOP_PX + 40);
   expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ kind: "done", status: "done", returns: true }));
   unmount();
 
   onSwipe.mockClear();
   setReadOnly(true);
   render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={onSwipe} />);
-  dragRight(screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement, SWIPE_THRESHOLD_PX + 40);
+  dragRight(screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement, SWIPE_STOP_PX + 40);
   expect(onSwipe).not.toHaveBeenCalled();
 });
 
