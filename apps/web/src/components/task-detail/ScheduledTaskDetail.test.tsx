@@ -177,20 +177,20 @@ describe("o detalhe da tarefa agendada", () => {
     expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1/editar");
   });
 
-  it("Excluir pede confirmação, avisando das execuções, e volta para a lista das agendadas", async () => {
+  it("Excluir pede confirmação, avisando que as execuções ficam na thread, e volta para as execuções", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
 
     chooseAction("Excluir");
     const dialog = screen.getByRole("alertdialog", { name: "Excluir tarefa agendada" });
-    expect(dialog).toHaveTextContent("As execuções vão junto e nada mais é agendado. A que estiver em andamento é cancelada, mas o que ela já começou ainda pode terminar.");
+    expect(dialog).toHaveTextContent("Nada mais é agendado e a thread vai para Finalizadas; as execuções feitas continuam nela. A que estiver em andamento é cancelada, mas o que ela já começou ainda pode terminar.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
     expect(writes()).toHaveLength(0);
 
     chooseAction("Excluir");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes"));
     expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/requests/scheduled/agendada-1" })]);
     expect(api.store.table("scheduled").has("agendada-1")).toBe(false);
   });

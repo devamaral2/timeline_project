@@ -1,36 +1,43 @@
 "use client";
 
 import type { ProjectDto, SetThreadSituationInput, ThreadDetailDto } from "@repo/contracts";
-import { Copy } from "lucide-react";
-import Link from "next/link";
+import { scheduleLabel } from "@repo/timeline";
+import { ArrowUpRight, CircleX, Clock, Copy, Pencil, Repeat } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import {
-  BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, MenuItem, detailIcon,
+  BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, MenuItem, MenuLink, detailIcon,
 } from "@/components/detail/detail-parts";
 import { ProjectMark } from "@/components/projects/project-line";
 import { durationLabel } from "@/lib/agent-runs/run-extras";
 import { runStatusView } from "@/lib/agent-runs/run-status";
 import { listProjects } from "@/lib/api/projects";
+import { deleteScheduledTask } from "@/lib/api/scheduled-tasks";
 import { getThread, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
+import { momentLabel } from "@/lib/tasks/task-read-model";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { blockNumber, opensReading, threadKindLabel } from "@/lib/threads/thread-conversation";
-import { isThreadRunning, runCountLabel, SITUATION_FAILURE, threadTitle } from "@/lib/threads/thread-groups";
+import { blockNumber, opensReading } from "@/lib/threads/thread-conversation";
+import { isThreadRunning, SITUATION_FAILURE, threadTitle } from "@/lib/threads/thread-groups";
+import { scheduledEditHref } from "../agent-runs/scheduled/scheduled-routes";
+import { CancelRoutineSheet } from "./CancelRoutineSheet";
 import { ThreadConversationLink } from "./ThreadConversationLink";
 import { ThreadRunRow } from "./ThreadRunRow";
 import { ThreadSituationChoice } from "./ThreadSituationChoice";
 import styles from "./threads.module.css";
 
 const REFRESH_MS = 3000;
+const CANCEL_FAILURE = "Não foi possível cancelar a rotina. Tente de novo.";
 
 /**
- * Uma thread aberta (ADR 0045; spec 364, ticket 369): o titulo, a situacao no seletor do status da tarefa (vale para a thread
- * inteira), o caminho para a conversa ("Responder na conversa" no chat, "Abrir conversa" nas outras), o aviso quando o agente
- * parou numa pergunta, as Informacoes e as execucoes em linhas enxutas, da mais nova para a mais antiga, cada uma com o link
- * para o momento dela na conversa. O menu da barra copia o id da thread.
+ * Uma thread aberta (ADR 0045): o titulo e, sob ele, a situacao num seletor sem borda (vale para a thread inteira) e a seta para a
+ * conversa. A tarefa agendada em pe (a rotina, ou a de uma vez que ainda nao disparou) no lugar do seletor tem a marca fixa
+ * "Rotina" ("Agendada"), que nao se toca: a unica saida e "Cancelar rotina", que pede confirmacao. Segue o aviso quando o agente
+ * parou numa pergunta, as Informacoes e as execucoes em duas linhas, da mais nova para a mais antiga, cada uma com a seta para o
+ * momento dela na conversa. O menu da barra copia o id da thread e, na tarefa agendada, leva a editar.
  */
 export function ThreadDetailScreen({ userId, threadId }: { userId: string; threadId: string }) {
   const now = useNow();
@@ -39,6 +46,9 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   const [error, setError] = useState<"not_found" | "failed" | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; alert: boolean } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -72,7 +82,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
     setSaving(true);
     setNotice(null);
     // A decisão vale na hora; se o servidor a recusa, volta ao que era.
-    setThread({ ...thread, situation: next ?? (thread.kind === "routine" ? "routines" : null) });
+    setThread({ ...thread, situation: next });
     try {
       setThread(await setThreadSituation(thread.id, next));
     } catch {
@@ -80,6 +90,22 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
       setNotice({ text: SITUATION_FAILURE, alert: true });
     } finally {
       setSaving(false);
+    }
+  }
+
+  // Cancelar a rotina tira o agendamento (o id da thread e o da tarefa agendada): a thread vai para Finalizadas e as execuções ficam.
+  async function cancelRoutine() {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      await deleteScheduledTask(threadId);
+      window.dispatchEvent(new Event(agendaRefreshEvent));
+      setConfirming(false);
+      await load();
+    } catch {
+      setCancelError(CANCEL_FAILURE);
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -93,9 +119,15 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   }
 
   const back = <BackLink href={`/${userId}/execucoes`} label="Voltar às execuções" />;
+  const { schedule } = thread ?? { schedule: null };
   const menu = (
     <DetailMenu label="Mais ações">
-      {(close) => <MenuItem icon={<Copy {...detailIcon} />} onClick={() => { close(); void copyId(); }}>Copiar ID da thread</MenuItem>}
+      {(close) => (
+        <>
+          {schedule ? <MenuLink icon={<Pencil {...detailIcon} />} href={scheduledEditHref(userId, threadId)}>Editar rotina</MenuLink> : null}
+          <MenuItem icon={<Copy {...detailIcon} />} onClick={() => { close(); void copyId(); }}>Copiar ID da thread</MenuItem>
+        </>
+      )}
     </DetailMenu>
   );
   const frame = { leadLabel: "Resumo da thread", bodyLabel: "Execuções da thread" };
@@ -118,23 +150,32 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   const duration = lastRun ? durationLabel(lastRun.startedAt, lastRun.finishedAt) : null;
   const activity = now ? whenLabel(thread.updatedAt, now) : thread.updatedAt;
   const conversation = { userId, threadId: thread.id, kind: thread.kind };
+  const once = schedule?.mode === "once";
+  const mark = once ? "Agendada" : "Rotina";
+  const statusName = status ? runStatusView(status, thread.phase).longName : "Agendada";
+  const projectFact = <DetailFact label="Projeto">{project ? <span><ProjectMark project={project} /> {project.name}</span> : "Projeto padrão"}</DetailFact>;
   return (
     <DetailFrame
       {...frame}
       lead={
         <>
-          <DetailNav label="Navegação da thread" back={back} title="Thread">{menu}</DetailNav>
+          <DetailNav label="Navegação da thread" back={back} title={schedule ? mark : "Thread"}>{menu}</DetailNav>
           <DetailHeading sans>{threadTitle(thread)}</DetailHeading>
           <div className={styles.situationRow}>
-            <ThreadSituationChoice situation={thread.situation} kind={thread.kind} disabled={saving} onChoose={(next) => void choose(next)} />
-          </div>
-          {lastRun ? (
-            <div className={styles.opens}>
-              <ThreadConversationLink {...conversation} runId={reads ? undefined : lastRun.id} reply={!reads} className={styles.openConversation}>
-                {reads ? "Abrir conversa" : "Responder na conversa"}
+            {schedule ? (
+              <span className={styles.staticMark}>
+                {once ? <Clock aria-hidden /> : <Repeat aria-hidden />}
+                {mark}
+              </span>
+            ) : (
+              <ThreadSituationChoice situation={thread.situation} disabled={saving} onChoose={(next) => void choose(next)} />
+            )}
+            {lastRun ? (
+              <ThreadConversationLink {...conversation} runId={reads ? undefined : lastRun.id} className={styles.openIcon} attributes={{ "aria-label": "Abrir a conversa" }}>
+                <ArrowUpRight aria-hidden />
               </ThreadConversationLink>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {awaitingQuestion !== null && lastRun ? (
             <section className={styles.askNotice} aria-label="Aguardando resposta do usuário">
               <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> Aguardando resposta do usuário</p>
@@ -148,27 +189,32 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
       {notice ? <DetailMessage alert={notice.alert}>{notice.text}</DetailMessage> : null}
       <DetailSection title="Informações" labelId="thread-info">
         <DetailFacts label="Informações da thread">
-          {status ? (
+          {status || schedule ? (
             <DetailFact label="Status">
-              <span className={styles.factStatus}><RunStatusIcon status={status} phase={thread.phase} size={14} decorative />{runStatusView(status, thread.phase).longName}</span>
+              <span className={styles.factStatus} data-status={status ?? undefined}>
+                {status ? <RunStatusIcon status={status} phase={thread.phase} size={14} decorative /> : null}
+                {statusName}
+              </span>
             </DetailFact>
           ) : null}
-          <DetailFact label="Tipo">{threadKindLabel(thread.kind, thread.runs)}</DetailFact>
-          <DetailFact label="Projeto">{project ? <span><ProjectMark project={project} /> {project.name}</span> : "Projeto padrão"}</DetailFact>
-          {lastRun ? (
-            <DetailFact label="Conversa">
-              <ThreadConversationLink {...conversation} className={styles.factLink}>Abrir conversa completa ({runCountLabel(thread.runCount)})</ThreadConversationLink>
-            </DetailFact>
-          ) : null}
-          <DetailFact label="Atividade">{duration ? `${activity} · ${duration}` : activity}</DetailFact>
-          {thread.kind === "routine" ? (
-            <DetailFact label="Tarefa agendada"><Link href={`/${userId}/execucoes/agendadas/${thread.id}`} className={styles.factLink}>Abrir a tarefa agendada</Link></DetailFact>
-          ) : null}
+          {schedule ? (
+            <>
+              <DetailFact label="Agenda">{scheduleLabel(schedule.rule)}</DetailFact>
+              <DetailFact label="Próximo disparo">{schedule.nextRunAt ? momentLabel(schedule.nextRunAt) : "—"}</DetailFact>
+              <DetailFact label="Agente">{schedule.agentName}</DetailFact>
+              {projectFact}
+            </>
+          ) : (
+            <>
+              {projectFact}
+              <DetailFact label="Atividade">{duration ? `${activity} · ${duration}` : activity}</DetailFact>
+            </>
+          )}
         </DetailFacts>
       </DetailSection>
       <DetailSection title="Execuções" labelId="thread-runs" count={thread.runCount}>
         {runs.length === 0 ? (
-          <p className={styles.noStatus}>Esta rotina ainda não disparou.</p>
+          <p className={styles.noStatus}>{schedule ? "Esta rotina ainda não disparou." : "Esta thread ainda não tem execuções."}</p>
         ) : (
           <ol className={styles.timeline} aria-label="Execuções da thread">
             {runs.map((run, offset) => (
@@ -183,6 +229,13 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
           </ol>
         )}
       </DetailSection>
+      {schedule ? (
+        <button type="button" className={styles.cancelRoutine} onClick={() => { setCancelError(null); setConfirming(true); }}>
+          <CircleX aria-hidden />
+          Cancelar rotina
+        </button>
+      ) : null}
+      {confirming ? <CancelRoutineSheet busy={cancelling} error={cancelError} onConfirm={() => void cancelRoutine()} onClose={() => setConfirming(false)} /> : null}
     </DetailFrame>
   );
 }

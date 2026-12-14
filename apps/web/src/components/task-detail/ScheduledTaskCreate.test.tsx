@@ -95,8 +95,8 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     save();
 
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
-    // O id da tarefa criada é o que a API devolveu: o detalhe dela mora em /execucoes/agendadas, não em /tarefas.
-    expect(replace.mock.calls[0]?.[0]).toMatch(/^\/user-1\/execucoes\/agendadas\/[^/]+$/);
+    // O id da tarefa criada é o que a API devolveu: o detalhe dela é o da thread (mesmo id), em /execucoes/threads, não em /tarefas.
+    expect(replace.mock.calls[0]?.[0]).toMatch(/^\/user-1\/execucoes\/threads\/[^/]+$/);
     expect(back).not.toHaveBeenCalled();
     expect(posts()).toHaveLength(1);
     expect(posts()[0]).toMatchObject({ pathname: "/api/requests/scheduled", idempotencyKey: expect.any(String) });

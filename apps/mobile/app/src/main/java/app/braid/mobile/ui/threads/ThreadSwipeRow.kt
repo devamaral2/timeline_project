@@ -114,7 +114,7 @@ internal fun SwipeableRow(
     val open = remember { Animatable(if (arriving) 0f else 1f) }
     var leaving by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (arriving) open.animateTo(1f, tween(Motion.DURATION_SLOW_MS, easing = FastOutSlowInEasing))
+        if (arriving) open.animateTo(1f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
     }
     val threshold = width * COMMIT_FRACTION
 
@@ -122,8 +122,8 @@ internal fun SwipeableRow(
         leaving = true
         scope.launch {
             val sign = if (direction == SwipeDirection.Right) 1f else -1f
-            offset.animateTo(sign * (width + slot), tween(Motion.FLIGHT_OUT_MS, easing = FastOutLinearInEasing))
-            open.animateTo(0f, tween(Motion.DURATION_SLOW_MS, easing = FastOutSlowInEasing))
+            offset.animateTo(sign * (width + slot), tween(Motion.SWIPE_FLY_MS, easing = FastOutLinearInEasing))
+            open.animateTo(0f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
             onCommit(direction)
         }
     }

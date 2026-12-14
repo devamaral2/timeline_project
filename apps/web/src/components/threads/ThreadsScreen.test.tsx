@@ -2,11 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, expect, test, vi } from "vitest";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
-import { agentRunFixture, agentRunsArea } from "@/test/fake-api/agent-runs";
+import { agentRunFixture, agentRunsArea, FAKE_ROUTINE_RULE } from "@/test/fake-api/agent-runs";
 import { projectsArea } from "@/test/fake-api/projects";
 import { threadFixture } from "@/test/fake-api/threads";
 import { threadsArea } from "@/test/fake-api/threads";
 import { projectFixture } from "@/test/project-fixture";
+import { SWIPE_THRESHOLD_PX } from "./SwipeRow";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -30,14 +31,20 @@ function install(seed: Record<string, unknown[]> = {}) {
         agentRunFixture({ id: "r1", threadId: "t-review", prompt: "organize a semana", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T09:00:00.000Z" }),
         agentRunFixture({ id: "r2", threadId: "t-review", prompt: "agora a de sexta", status: "failed", projectId: "p-casa", createdAt: "2026-12-11T09:30:00.000Z" }),
         agentRunFixture({ id: "r3", threadId: "t-recent", prompt: "resuma os e-mails", status: "succeeded", projectId: "p-trabalho", createdAt: "2026-12-11T10:00:00.000Z" }),
-        agentRunFixture({ id: "r4", threadId: "t-routine", prompt: "resumo da manhã", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T07:00:00.000Z" }),
+        agentRunFixture({ id: "r4", threadId: "t-routine", kind: "scheduled-run", prompt: "resumo da manhã", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T07:00:00.000Z" }),
         agentRunFixture({ id: "r5", threadId: "t-done", prompt: "pesquise passagens", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-10T07:00:00.000Z" }),
+        agentRunFixture({ id: "r6", threadId: "t-res", prompt: "leia o relatório", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T08:00:00.000Z" }),
       ],
       "agent-threads": [
         threadFixture({ id: "t-review", situation: "awaiting_review" }),
         threadFixture({ id: "t-routine", kind: "routine", title: "Resumo da manhã" }),
         threadFixture({ id: "t-done", situation: "finished" }),
+        threadFixture({ id: "t-res", situation: "reserved" }),
         threadFixture({ id: "t-empty", kind: "routine", title: "Backup semanal", projectId: "p-casa" }),
+        threadFixture({
+          id: "t-once", kind: "routine", title: "Voos de março", projectId: "p-casa",
+          schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+        }),
       ],
       ...seed,
     },
@@ -48,38 +55,52 @@ const group = (name: string) => screen.getByRole("region", { name });
 const titles = (region: HTMLElement) => [...region.querySelectorAll("[data-part=title]")].map((title) => title.textContent);
 const putCalls = () => api.calls.filter((call) => call.method === "PUT");
 const rowOf = (name: RegExp) => screen.getByRole("link", { name }).closest("li") as HTMLElement;
+/** O elemento que desliza da linha: o pai do link. */
+const slider = (name: RegExp) => screen.getByRole("link", { name }).parentElement as HTMLElement;
+
+/** Um toque: o jsdom nao tem o tipo de ponteiro, entao o gesto usa o mouse com o nome do ponteiro (o React le `clientX` dele). */
+const pointer = (target: HTMLElement, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", x: number, y = 10) =>
+  fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+/** Arrasta o dedo de `from` ate `to` (com uma parada no caminho) e solta, a menos que `hold`. */
+function drag(target: HTMLElement, dx: number, options: { hold?: boolean; dy?: number } = {}) {
+  pointer(target, "pointerdown", 200);
+  pointer(target, "pointermove", 200 + dx / 2, 10 + (options.dy ?? 0) / 2);
+  pointer(target, "pointermove", 200 + dx, 10 + (options.dy ?? 0));
+  if (!options.hold) pointer(target, "pointerup", 200 + dx, 10 + (options.dy ?? 0));
+}
+const FAR = SWIPE_THRESHOLD_PX + 80;
 
 beforeEach(() => {
   net.authedFetch.mockReset();
   install();
 });
 
-test("as threads se repartem nos grupos pela decisao: Aguardando revisao primeiro e destacado, Finalizadas recolhida", async () => {
+test("as threads se repartem em quatro grupos, nesta ordem, sem Recentes nem fundo colorido, e Finalizadas vem recolhida", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
-  const order = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")).filter((name) => ["Aguardando revisão", "Rotinas", "Reservados", "Finalizadas", "Recentes"].includes(name ?? ""));
-  expect(order).toEqual(["Aguardando revisão", "Rotinas", "Finalizadas", "Recentes"]);
-  expect(group("Aguardando revisão")).toHaveAttribute("data-highlight", "true");
-  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  const order = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")).filter((name) => ["Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas", "Reservados", "Recentes"].includes(name ?? ""));
+  expect(order).toEqual(["Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas"]);
+  expect(group("Aguardando revisão")).not.toHaveAttribute("data-highlight");
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  expect(titles(group("Reservadas"))).toEqual(["Voos de março", "leia o relatório"]);
   expect(titles(group("Rotinas"))).toEqual(["Backup semanal", "Resumo da manhã"]);
-  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
   expect(titles(group("Finalizadas"))).toEqual([]);
+  expect(screen.queryByText("Sem marcação")).toBeNull();
 });
 
-test("a lista nao tem o cabecalho grande: so a barra com Agenda, Execucoes, Tarefas agendadas e Nova conversa", async () => {
+test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista das agendadas", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   const nav = screen.getByRole("navigation", { name: "Navegação das execuções" });
   expect(within(nav).getByRole("link", { name: "Voltar à agenda" })).toHaveAttribute("href", "/user-1");
   expect(within(nav).getByText("Execuções")).toBeInTheDocument();
-  expect(within(nav).getByRole("link", { name: "Tarefas agendadas" })).toHaveAttribute("href", "/user-1/execucoes/agendadas");
+  expect(within(nav).getByRole("link", { name: "Nova tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/nova");
   expect(within(nav).getByRole("link", { name: "Nova conversa" })).toHaveAttribute("href", "/user-1/assistente");
+  expect(within(nav).queryByRole("link", { name: "Tarefas agendadas" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Threads" })).toBeNull();
-  expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.queryByRole("combobox")).toBeNull();
 });
 
 test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", async () => {
@@ -90,9 +111,9 @@ test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no 
       "agent-threads": [threadFixture({ id: "t-ask", kind: "chat", situation: "reserved" })],
     });
     render(<ThreadsScreen userId="user-1" />);
-    const reserved = await screen.findByRole("region", { name: "Reservados" });
+    const reserved = await screen.findByRole("region", { name: "Reservadas" });
 
-    // A situacao e a decisao da pessoa (Reservados); o status e o do agente (parou numa pergunta): as duas coisas aparecem juntas.
+    // A situacao e a decisao da pessoa (Reservadas); o status e o do agente (parou numa pergunta): as duas coisas aparecem juntas.
     expect(within(reserved).getByText("Aguardando resposta")).toBeInTheDocument();
     expect(titles(reserved)).toEqual(["qual o dia?"]);
 
@@ -105,25 +126,32 @@ test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no 
   }
 });
 
-test("a linha mostra o titulo, o projeto, o status da ultima execucao, a contagem e leva ao detalhe da thread", async () => {
+test("a linha tem duas linhas: o titulo com o status na ponta direita, e embaixo o projeto e depois a data; sem icone de situacao, balao nem contagem", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   const row = within(group("Aguardando revisão")).getByRole("link", { name: /^organize a semana/ });
   expect(row).toHaveAttribute("href", "/user-1/execucoes/threads/t-review");
   // O status e o da ULTIMA execucao (a que falhou), nao o da primeira.
-  expect(within(row).getByText("Falhou")).toBeInTheDocument();
-  expect(within(row).getByText("2 execuções")).toBeInTheDocument();
-  expect(within(row).getByText("Casa")).toBeInTheDocument();
+  const head = row.querySelector("[data-part=title]")?.parentElement as HTMLElement;
+  expect(head).toHaveTextContent(/^organize a semanaFalhou$/);
+  const meta = head.nextElementSibling as HTMLElement;
+  expect(meta.firstElementChild).toHaveTextContent("Casa");
+  expect(meta.children).toHaveLength(2);
+  const li = row.closest("li") as HTMLElement;
+  expect(within(li).queryByRole("button")).toBeNull();
+  expect(within(li).queryByText(/execuç/)).toBeNull();
+  expect(within(li).queryByRole("link", { name: /^Conversa de/ })).toBeNull();
 });
 
-test("a rotina que ainda nao disparou aparece sem status e sem execucoes", async () => {
+test("a agendada de uma vez que ainda nao disparou, e a rotina sem execucao, mostram Agendada", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Rotinas" });
 
-  const row = within(group("Rotinas")).getByRole("link", { name: /^Backup semanal/ });
-  expect(within(row).getByText("Aguardando o primeiro disparo")).toBeInTheDocument();
-  expect(within(row).getByText("sem execuções")).toBeInTheDocument();
+  expect(within(rowOf(/^Voos de março/)).getByText("Agendada")).toBeInTheDocument();
+  expect(within(rowOf(/^Backup semanal/)).getByText("Agendada")).toBeInTheDocument();
+  // A rotina que ja disparou mostra o status da ultima execucao.
+  expect(within(rowOf(/^Resumo da manhã/)).getByText("Concluída")).toBeInTheDocument();
 });
 
 test("a gaveta de Finalizadas abre ao clicar", async () => {
@@ -135,119 +163,135 @@ test("a gaveta de Finalizadas abre ao clicar", async () => {
   expect(titles(group("Finalizadas"))).toEqual(["pesquise passagens"]);
 });
 
-test("o icone da situacao abre a escolha e trocar move a linha de grupo, gravando na thread (PUT)", async () => {
+test("deslizar para a direita finaliza: o simbolo cresce atras da linha, e passado o limite a thread vai a Finalizadas e grava (PUT)", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
-  const row = within(group("Recentes")).getByRole("button", { name: "Situação de “resuma os e-mails”: Sem marcação" }).closest("li") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: /Situação de/ }));
-  const list = within(row).getByRole("listbox", { name: "Situação da thread" });
-  expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Aguardar revisão", "Reservar", "Finalizar", "Sem marcação"]);
-  expect(within(list).getByRole("option", { name: "Sem marcação" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(within(list).getByRole("option", { name: "Reservar" }));
+  const target = slider(/^organize a semana/);
+  drag(target, 60, { hold: true });
+  const symbol = screen.getByRole("img", { name: "Finalizar" });
+  expect(symbol).toHaveAttribute("data-armed", "false");
+  expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "drag");
+  pointer(target, "pointermove", 200 + FAR);
+  expect(screen.getByRole("img", { name: "Finalizar" })).toHaveAttribute("data-armed", "true");
+  pointer(target, "pointerup", 200 + FAR);
 
-  // A linha muda de grupo na hora e a decisao vai para a thread.
-  expect(titles(await screen.findByRole("region", { name: "Reservados" }))).toEqual(["resuma os e-mails"]);
-  expect(screen.queryByRole("region", { name: "Recentes" })).toBeNull();
-  await waitFor(() => expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/threads/t-recent/situation", { situation: "reserved" }]]));
-  expect(screen.queryByRole("listbox")).toBeNull();
+  await waitFor(() => expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]));
+  await waitFor(() => expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/threads/t-review/situation", { situation: "finished" }]]));
+  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
+  expect(titles(group("Finalizadas")).sort()).toEqual(["organize a semana", "pesquise passagens"]);
 });
 
-test("Sem marcacao limpa a situacao: a thread volta a Recentes e a rotina a Rotinas, onde a opcao se chama Padrao (Rotinas)", async () => {
+test("deslizar para a esquerda reserva a thread (Reservadas) e grava", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
-  fireEvent.click(screen.getByRole("button", { name: "Situação de “organize a semana”: Aguardando revisão" }));
-  fireEvent.click(screen.getByRole("option", { name: "Sem marcação" }));
-  expect(titles(await screen.findByRole("region", { name: "Recentes" })).sort()).toEqual(["organize a semana", "resuma os e-mails"]);
-  expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
+  const target = slider(/^organize a semana/);
+  drag(target, -60, { hold: true });
+  expect(screen.getByRole("img", { name: "Reservar" })).toBeInTheDocument();
+  pointer(target, "pointermove", 200 - FAR);
+  pointer(target, "pointerup", 200 - FAR);
 
-  fireEvent.click(screen.getByRole("button", { name: "Situação de “Resumo da manhã”: Padrão (Rotinas)" }));
-  expect(screen.getByRole("option", { name: "Padrão (Rotinas)" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(screen.getByRole("option", { name: "Finalizar" }));
-  // Finalizadas abre recolhida: a linha que chega a ela so aparece com a gaveta aberta.
-  fireEvent.click(await screen.findByRole("button", { name: /Finalizadas/ }));
-  expect(titles(group("Finalizadas")).sort()).toEqual(["Resumo da manhã", "pesquise passagens"]);
-
-  fireEvent.click(screen.getByRole("button", { name: "Situação de “Resumo da manhã”: Finalizada" }));
-  fireEvent.click(screen.getByRole("option", { name: "Padrão (Rotinas)" }));
-  await waitFor(() => expect(titles(group("Rotinas"))).toContain("Resumo da manhã"));
-  expect(putCalls().map((call) => call.body)).toEqual([{ situation: null }, { situation: "finished" }, { situation: null }]);
+  await waitFor(() => expect(titles(group("Reservadas"))).toContain("organize a semana"));
+  expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/threads/t-review/situation", { situation: "reserved" }]]);
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]);
 });
 
-test("escolher a situacao que a linha ja tem nao grava nada", async () => {
+test("em Reservadas deslizar para a esquerda volta a Aguardando revisao, e em Finalizadas deslizar para a direita tambem", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Reservadas" });
+
+  const reserved = slider(/^leia o relatório/);
+  drag(reserved, -60, { hold: true });
+  expect(screen.getByRole("img", { name: "Voltar para Aguardando revisão" })).toBeInTheDocument();
+  pointer(reserved, "pointermove", 200 - FAR);
+  pointer(reserved, "pointerup", 200 - FAR);
+  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("leia o relatório"));
+
+  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
+  drag(slider(/^pesquise passagens/), FAR);
+  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("pesquise passagens"));
+  expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([
+    ["/api/threads/t-res/situation", { situation: "awaiting_review" }],
+    ["/api/threads/t-done/situation", { situation: "awaiting_review" }],
+  ]);
+});
+
+test("abaixo do limite a linha volta ao lugar e nada grava; na vertical a lista rola e a linha nao anda", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
-  fireEvent.click(screen.getByRole("button", { name: "Situação de “organize a semana”: Aguardando revisão" }));
-  fireEvent.click(screen.getByRole("option", { name: "Aguardar revisão" }));
+  const target = slider(/^organize a semana/);
+  drag(target, SWIPE_THRESHOLD_PX - 30);
+  await waitFor(() => expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle"));
+  expect(screen.queryByRole("img", { name: "Finalizar" })).toBeNull();
 
-  expect(screen.queryByRole("listbox")).toBeNull();
+  drag(target, 12, { dy: 60 });
+  expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle");
+  expect(screen.queryByRole("img", { name: "Finalizar" })).toBeNull();
+
+  pointer(target, "pointerdown", 200);
+  pointer(target, "pointermove", 280);
+  pointer(target, "pointercancel", 280);
+  await waitFor(() => expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle"));
+
   expect(putCalls()).toHaveLength(0);
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails", "organize a semana"]);
 });
 
-test("a situacao que o servidor recusa volta ao que era e avisa", async () => {
+test("o toque abre o detalhe, mas o clique que fecha um arraste e engolido", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Aguardando revisão" });
+
+  const link = screen.getByRole("link", { name: /^organize a semana/ });
+  expect(link).toHaveAttribute("href", "/user-1/execucoes/threads/t-review");
+  expect(link).toHaveAttribute("draggable", "false");
+  // O clique "chega" quando passa pela linha ate o documento; o que o arraste engole para na linha. O ouvinte tambem impede a navegacao do jsdom.
+  const clickReaches = (): boolean => {
+    let reached = false;
+    const onClick = (event: Event) => {
+      reached = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener("click", onClick);
+    fireEvent.click(link);
+    document.removeEventListener("click", onClick);
+    return reached;
+  };
+  expect(clickReaches()).toBe(true);
+
+  drag(link.parentElement as HTMLElement, SWIPE_THRESHOLD_PX - 30);
+  expect(clickReaches()).toBe(false);
+  // Passado o arraste, o toque seguinte volta a abrir o detalhe.
+  expect(clickReaches()).toBe(true);
+});
+
+test("a rotina e a agendada de uma vez nao deslizam", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Rotinas" });
+
+  for (const name of [/^Resumo da manhã/, /^Backup semanal/, /^Voos de março/]) {
+    drag(slider(name), FAR, { hold: true });
+    expect(screen.queryByRole("img", { name: "Finalizar" })).toBeNull();
+    pointer(slider(name), "pointerup", 200 + FAR);
+    drag(slider(name), -FAR);
+    expect(rowOf(name)).toHaveAttribute("data-phase", "idle");
+  }
+  expect(putCalls()).toHaveLength(0);
+  expect(titles(group("Rotinas"))).toEqual(["Backup semanal", "Resumo da manhã"]);
+  expect(titles(group("Reservadas"))).toEqual(["Voos de março", "leia o relatório"]);
+});
+
+test("a situacao que o servidor recusa volta a linha ao grupo de antes e avisa", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
-  fireEvent.click(screen.getByRole("button", { name: "Situação de “organize a semana”: Aguardando revisão" }));
-  fireEvent.click(screen.getByRole("option", { name: "Finalizar" }));
+  drag(slider(/^organize a semana/), FAR);
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação");
-  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  await waitFor(() => expect(titles(group("Aguardando revisão"))).toContain("organize a semana"));
   expect(within(group("Finalizadas")).queryByText("organize a semana")).toBeNull();
-});
-
-test("o balao da thread de chat abre o chat no turno da ultima execucao, sem sair da lista", async () => {
-  install({
-    "agent-runs": [
-      agentRunFixture({ id: "r1", threadId: "t-chat", conversationId: "t-chat", prompt: "oi", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" }),
-      agentRunFixture({ id: "r2", threadId: "t-chat", conversationId: "t-chat", prompt: "e agora?", status: "succeeded", createdAt: "2026-12-11T09:30:00.000Z" }),
-    ],
-    "agent-threads": [threadFixture({ id: "t-chat", kind: "chat" })],
-  });
-  render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Recentes" });
-
-  const opened: unknown[] = [];
-  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
-  window.addEventListener(hubOpenEvent, onOpen);
-  fireEvent.click(within(rowOf(/^oi/)).getByRole("link", { name: "Conversa de “oi”" }));
-  window.removeEventListener(hubOpenEvent, onOpen);
-
-  expect(opened).toEqual([{ conversation: { id: "t-chat", runId: "r2" } }]);
-});
-
-test("o balao das threads que nao sao chat leva a conversa de leitura, na ultima execucao, e o titulo segue para o detalhe", async () => {
-  render(<ThreadsScreen userId="user-1" />);
-  await screen.findByRole("region", { name: "Aguardando revisão" });
-
-  const row = rowOf(/^resuma os e-mails/);
-  expect(within(row).getByRole("link", { name: "Conversa de “resuma os e-mails”" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-recent/conversa#exec-r3");
-  expect(within(row).getByRole("link", { name: /^resuma os e-mails/ })).toHaveAttribute("href", "/user-1/execucoes/threads/t-recent");
-  // A rotina que ainda nao disparou nao tem conversa a ler.
-  expect(within(rowOf(/^Backup semanal/)).queryByRole("link", { name: /^Conversa de/ })).toBeNull();
-});
-
-test("a thread aguardando resposta tem o balao Responder em ambar, que abre o chat no turno com o foco no campo", async () => {
-  install({
-    "agent-runs": [agentRunFixture({ id: "r9", threadId: "t-ask", conversationId: "t-ask", prompt: "qual o dia?", status: "awaiting_user", createdAt: "2026-12-11T09:00:00.000Z" })],
-    "agent-threads": [threadFixture({ id: "t-ask", kind: "chat" })],
-  });
-  render(<ThreadsScreen userId="user-1" />);
-  const recent = await screen.findByRole("region", { name: "Recentes" });
-
-  const opened: unknown[] = [];
-  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
-  window.addEventListener(hubOpenEvent, onOpen);
-  const reply = within(recent).getByRole("link", { name: "Responder em “qual o dia?”" });
-  expect(reply).toHaveTextContent("Responder");
-  expect(reply).toHaveAttribute("data-reply", "true");
-  fireEvent.click(reply);
-  window.removeEventListener(hubOpenEvent, onOpen);
-
-  expect(opened).toEqual([{ conversation: { id: "t-ask", runId: "r9", focus: true } }]);
 });
 
 test("sem thread ativa nao ha faixa Em andamento", async () => {
@@ -279,10 +323,10 @@ test("Em andamento aceita threads de qualquer tipo, pelo status da ultima execuc
   expect(within(strip).getByRole("link", { name: /^rodando/ })).toHaveTextContent("Em andamento");
   expect(within(strip).getByRole("link", { name: /^na fila/ })).toHaveTextContent("Na fila");
   // A faixa vem antes dos grupos.
-  expect(strip.compareDocumentPosition(screen.getByRole("region", { name: "Recentes" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(strip.compareDocumentPosition(screen.getByRole("region", { name: "Aguardando revisão" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-test("o seta da faixa abre a conversa no momento atual: o chat no turno, ou a leitura da thread", async () => {
+test("a seta da faixa abre a conversa no momento atual: o chat no turno, ou a leitura da thread", async () => {
   install({
     "agent-runs": [
       agentRunFixture({ id: "a2", threadId: "t-roda", kind: "scheduled-run", prompt: "rodando", status: "running", createdAt: "2026-12-11T09:10:00.000Z" }),
@@ -304,14 +348,17 @@ test("o seta da faixa abre a conversa no momento atual: o chat no turno, ou a le
 });
 
 /** A lista com a gaveta de filtros da barra aberta (a que Tarefas, Agenda e Artefatos usam): a busca e as fichas moram nela. */
-function renderWithDrawer() {
+async function renderWithDrawer() {
   render(
     <>
       <ThreadsScreen userId="user-1" />
       <SectionMenu id="menu-execucoes" section="threads" title="Execuções" open onClose={() => {}} />
     </>,
   );
-  return within(screen.getByRole("region", { name: "Opções de execuções" }));
+  const drawer = within(screen.getByRole("region", { name: "Opções de execuções" }));
+  // As fichas de projeto chegam com os projetos, que carregam a parte da lista.
+  await drawer.findByRole("button", { name: "Casa" });
+  return drawer;
 }
 const search = (drawer: ReturnType<typeof within>, text: string) => fireEvent.change(drawer.getByRole("searchbox", { name: "Buscar nas execuções" }), { target: { value: text } });
 const chip = (drawer: ReturnType<typeof within>, name: string) => drawer.getByRole("button", { name });
@@ -324,10 +371,10 @@ test("a lista mantem a barra inferior, de onde a gaveta de filtros abre (o detal
 });
 
 test("a gaveta de filtros tem a busca e uma ficha por projeto, e o titulo conta as threads", async () => {
-  const drawer = renderWithDrawer();
+  const drawer = await renderWithDrawer();
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
-  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("5");
+  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("7");
   expect(drawer.getByRole("group", { name: "Projeto" })).toBeInTheDocument();
   expect(chip(drawer, "Casa")).toHaveAttribute("aria-pressed", "false");
   expect(chip(drawer, "Trabalho")).toHaveAttribute("aria-pressed", "false");
@@ -336,19 +383,18 @@ test("a gaveta de filtros tem a busca e uma ficha por projeto, e o titulo conta 
 });
 
 test("a busca por titulo e a ficha de projeto filtram as threads em todos os grupos", async () => {
-  const drawer = renderWithDrawer();
+  const drawer = await renderWithDrawer();
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   fireEvent.click(chip(drawer, "Trabalho"));
-  expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Reservadas" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Rotinas" })).toBeNull();
-  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
-  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("1 de 5");
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]);
+  expect(drawer.getByRole("heading", { name: /Execuções/ })).toHaveTextContent("1 de 7");
   expect(drawer.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
 
   fireEvent.click(chip(drawer, "Trabalho"));
   fireEvent.click(chip(drawer, "Casa"));
-  expect(screen.queryByRole("region", { name: "Recentes" })).toBeNull();
   expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
   search(drawer, "manhã");
   expect(screen.queryByRole("region", { name: "Aguardando revisão" })).toBeNull();
@@ -356,23 +402,22 @@ test("a busca por titulo e a ficha de projeto filtram as threads em todos os gru
 });
 
 test("Limpar volta a lista inteira", async () => {
-  const drawer = renderWithDrawer();
+  const drawer = await renderWithDrawer();
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   fireEvent.click(chip(drawer, "Trabalho"));
   search(drawer, "e-mails");
-  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails"]);
   fireEvent.click(drawer.getByRole("button", { name: "Limpar filtros" }));
 
-  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(titles(group("Rotinas"))).toEqual(["Backup semanal", "Resumo da manhã"]);
-  expect(titles(group("Recentes"))).toEqual(["resuma os e-mails"]);
   expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toHaveValue("");
   expect(chip(drawer, "Trabalho")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("sem resultado a lista diz que nada combina e oferece limpar", async () => {
-  const drawer = renderWithDrawer();
+  const drawer = await renderWithDrawer();
   await screen.findByRole("region", { name: "Aguardando revisão" });
 
   search(drawer, "nada disso existe");
@@ -380,7 +425,7 @@ test("sem resultado a lista diz que nada combina e oferece limpar", async () => 
   expect(screen.getByText("Nada combina com a busca ou o projeto escolhido.")).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Limpar filtros" }));
 
-  expect(titles(group("Aguardando revisão"))).toEqual(["organize a semana"]);
+  expect(titles(group("Aguardando revisão"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toHaveValue("");
 });
 
@@ -392,12 +437,12 @@ test("a faixa Em andamento continua mostrando o que anda, com filtro e ate quand
     ],
     "agent-threads": [],
   });
-  const drawer = renderWithDrawer();
+  const drawer = await renderWithDrawer();
   await screen.findByRole("region", { name: "Em andamento" });
 
   fireEvent.click(chip(drawer, "Casa"));
   expect(titles(screen.getByRole("region", { name: "Em andamento" }))).toEqual(["rodando agora"]);
-  expect(titles(group("Recentes"))).toEqual(["arrume a casa"]);
+  expect(titles(group("Aguardando revisão"))).toEqual(["arrume a casa"]);
 
   search(drawer, "nada disso existe");
   expect(await screen.findByText("Nenhuma thread encontrada")).toBeInTheDocument();

@@ -1,52 +1,73 @@
 "use client";
 
-import type { ProjectDto, SetThreadSituationInput, ThreadDto } from "@repo/contracts";
-import { Layers } from "lucide-react";
+import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import Link from "next/link";
 import { ProjectLine } from "@/components/projects/project-line";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
 import { whenLabel } from "@/lib/notes/notes-model";
-import { runCountLabel, threadTitle } from "@/lib/threads/thread-groups";
+import { type SwipeAction, swipeTarget, threadTitle } from "@/lib/threads/thread-groups";
 import { RunStatusIcon } from "../agent-runs/RunStatusIcon";
 import parts from "../agent-runs/run-parts.module.css";
-import { ThreadRowConversation } from "./ThreadRowConversation";
-import { ThreadSituationMenu } from "./ThreadSituationMenu";
+import { ScheduledStatusIcon } from "./ScheduledStatusIcon";
+import { SwipeRow } from "./SwipeRow";
 import styles from "./threads.module.css";
 
 /**
- * Uma thread da lista, em tres colunas: o icone da situacao (abre a escolha), o meio (o titulo, o quando, o status e o projeto,
- * e uma linha de nota com a contagem de execucoes) e o balao da conversa. O meio leva ao detalhe da thread; o balao, a
- * conversa (o chat no turno, ou a leitura): os dois destinos nao se sobrepoem. A rotina que ainda nao disparou nao tem status.
+ * O status da linha, na ponta direita: o nome e, colado na borda, o icone. A agendada de uma vez que ainda nao disparou (e a
+ * rotina sem nenhuma execucao) mostra "Agendada" com o relogio apagado; as demais, o status da ultima execucao.
  */
-export function ThreadRow({ thread, userId, project, now, onChoose }: {
+function RowStatus({ thread }: { thread: ThreadDto }) {
+  const { status, schedule } = thread;
+  if (schedule && (schedule.mode === "once" || status === null)) {
+    return (
+      <span className={styles.scheduledStatus}>
+        Agendada
+        <ScheduledStatusIcon size={18} />
+      </span>
+    );
+  }
+  if (!status) return null;
+  return (
+    <span className={parts.rowStatus} data-status={status}>
+      {agentRunStatusName(status)}
+      <RunStatusIcon status={status} phase={thread.phase} size={18} decorative />
+    </span>
+  );
+}
+
+/**
+ * Uma thread da lista, em duas linhas e sem icone na frente (o grupo ja diz a situacao): o titulo e, na ponta direita, o status
+ * da ultima execucao; embaixo, o projeto e depois a data. A linha toda leva ao detalhe da thread e desliza (`SwipeRow`): para a
+ * direita finaliza, para a esquerda reserva (e volta a Aguardando revisao quando ja esta no destino). A rotina nao desliza.
+ */
+export function ThreadRow({ thread, userId, project, now, arrived = false, onSwipe }: {
   thread: ThreadDto;
   userId: string;
   project?: ProjectDto;
   now: Date | null;
-  onChoose: (thread: ThreadDto, next: SetThreadSituationInput["situation"]) => void;
+  /** A linha acabou de chegar a este grupo pelo gesto: entra abrindo a altura. */
+  arrived?: boolean;
+  onSwipe: (thread: ThreadDto, action: SwipeAction) => void;
 }) {
-  const status = thread.status;
   const when = now ? whenLabel(thread.updatedAt, now) : "";
   return (
-    <li className={styles.threadRow} data-situation={thread.situation ?? "none"}>
-      <ThreadSituationMenu thread={thread} onChoose={(next) => onChoose(thread, next)} />
-      <Link href={`/${userId}/execucoes/threads/${encodeURIComponent(thread.id)}`} className={styles.threadLink}>
-        <span className={styles.threadTitle} data-part="title">{threadTitle(thread)}</span>
-        <span className={styles.threadMeta}>
-          <span className={parts.when}>{when}</span>
-          {status ? (
-            <span className={parts.rowStatus} data-status={status}>
-              {agentRunStatusName(status)}
-              <RunStatusIcon status={status} phase={thread.phase} decorative />
-            </span>
-          ) : (
-            <span className={styles.noStatus}>Aguardando o primeiro disparo</span>
-          )}
-          {project ? <ProjectLine project={project} markFirst /> : null}
+    <SwipeRow
+      toRight={swipeTarget(thread, "right")}
+      toLeft={swipeTarget(thread, "left")}
+      onCommit={(action) => onSwipe(thread, action)}
+      data-situation={thread.situation}
+      data-arrived={arrived ? "true" : undefined}
+    >
+      <Link href={`/${userId}/execucoes/threads/${encodeURIComponent(thread.id)}`} className={styles.threadLink} draggable={false}>
+        <span className={styles.threadHead}>
+          <span className={styles.threadTitle} data-part="title">{threadTitle(thread)}</span>
+          <RowStatus thread={thread} />
         </span>
-        <span className={styles.count}><Layers width={13} height={13} aria-hidden />{runCountLabel(thread.runCount)}</span>
+        <span className={styles.threadMeta}>
+          {project ? <ProjectLine project={project} markFirst /> : null}
+          <span className={parts.when}>{when}</span>
+        </span>
       </Link>
-      <ThreadRowConversation thread={thread} userId={userId} variant="balloon" />
-    </li>
+    </SwipeRow>
   );
 }

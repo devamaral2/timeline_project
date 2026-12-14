@@ -131,6 +131,15 @@ export function MenuItem({ icon, danger = false, disabled = false, title, onClic
   );
 }
 
+/** Um item do menu que leva a outra tela (o mesmo desenho de `MenuItem`). */
+export function MenuLink({ icon, href, children }: { icon: ReactNode; href: string; children: ReactNode }) {
+  return (
+    <Link role="menuitem" href={href}>
+      {icon}{children}
+    </Link>
+  );
+}
+
 export function DetailHead({ children }: { children: ReactNode }) {
   return <header className={styles.head}>{children}</header>;
 }
