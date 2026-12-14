@@ -68,7 +68,7 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
     }
   }
 
-  const changeStatus = (status: HumanTaskStatus) =>
+  const changeStatus = (status: HumanTaskStatus | null) =>
     change(statusPatch(task, status, new Date()), "Não foi possível trocar o status. Tente novamente.");
   const changePriority = (priority: TaskPriority) =>
     change(priorityPatch(task, priority), "Não foi possível trocar a prioridade. Tente novamente.");

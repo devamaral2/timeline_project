@@ -28,7 +28,7 @@ function installApi() {
         // Nas duas listas: agenda (tem horario, nao e longo) e acompanhado (tem status).
         taskFixture({ id: "both", name: "Revisar proposta", status: "todo", startedAt: at(60), notifyOffsetsMinutes: [15] }),
         // So na lista de acompanhados: tarefa longa, o aviso conta do prazo.
-        taskFixture({ id: "long", name: "Entrega longa", status: "doing", longRunning: true, startedAt: at(-300), estimatedFinishAt: at(2 * 24 * 60), notifyOffsetsMinutes: [60] }),
+        taskFixture({ id: "long", name: "Entrega longa", status: "todo", longRunning: true, startedAt: at(-300), estimatedFinishAt: at(2 * 24 * 60), notifyOffsetsMinutes: [60] }),
       ],
     },
   });

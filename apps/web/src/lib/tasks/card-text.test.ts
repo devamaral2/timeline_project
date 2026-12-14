@@ -6,6 +6,7 @@ import {
   cardDurationLabel,
   cardIsOverdue,
   cardWhenLabel,
+  cardWhenParts,
   recurrenceRuleLabel,
   visibleRowTags,
 } from "./card-text";
@@ -83,7 +84,7 @@ describe("cardWhenLabel", () => {
   });
 
   it("tarefa sem data mostra 'Sem data'", () => {
-    expect(cardWhenLabel(card({ status: "toDefine" }), NOW)).toBe("Sem data");
+    expect(cardWhenLabel(card({ status: undefined }), NOW)).toBe("Sem data");
   });
 
   it("ocorrencia de serie mostra a regra no lugar do horario quando a lista pede", () => {
@@ -209,5 +210,28 @@ describe("recurrenceRuleLabel", () => {
     expect(
       recurrenceRuleLabel({ frequency: "daily", interval: 1, timeOfDay: "18:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-01" }),
     ).toBe("Todo dia, 18:00");
+  });
+});
+
+describe("cardWhenParts", () => {
+  it("separa o relativo do absoluto: hoje, daqui a dias e atrasada", () => {
+    expect(cardWhenParts(card({ startedAt: "2026-11-14T18:30:00-03:00" }), NOW)).toEqual({ relative: "hoje", overdue: false, absolute: "18:30" });
+    expect(cardWhenParts(card({ startedAt: "2026-11-17T09:00:00-03:00" }), NOW)).toEqual({ relative: "em 3 dias", overdue: false, absolute: "17/11, 09:00" });
+    expect(cardWhenParts(card({ startedAt: "2026-11-13T18:00:00-03:00" }), NOW)).toEqual({ relative: "atrasada 1 dia", overdue: true, absolute: "13/11, 18:00" });
+  });
+
+  it("o dia sem hora escreve só a data", () => {
+    expect(cardWhenParts(card({ startedAt: "2026-11-20T00:00:00-03:00" }), NOW)).toMatchObject({ relative: "em 6 dias", absolute: "20/11" });
+  });
+
+  it("só a Em aberto atrasa: a feita de um dia passado diz só a data", () => {
+    const past = { startedAt: "2026-11-13T18:00:00-03:00" };
+    expect(cardWhenParts(card({ ...past, status: "done" }), NOW)).toEqual({ overdue: false, absolute: "13/11, 18:00" });
+    expect(cardWhenParts(card({ ...past, status: undefined }), NOW)?.overdue).toBe(false);
+  });
+
+  it("a tarefa longa conta pelo prazo; sem data, nada", () => {
+    expect(cardWhenParts(card({ longRunning: true, estimatedFinishAt: "2026-11-16T00:00:00-03:00" }), NOW)).toMatchObject({ relative: "prazo em 2 dias", overdue: false });
+    expect(cardWhenParts(card(), NOW)).toBeNull();
   });
 });

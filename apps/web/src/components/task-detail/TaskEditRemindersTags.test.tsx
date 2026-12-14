@@ -25,7 +25,7 @@ function training(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: "Treino de força",
     kind: "training",
-    status: "doing",
+    status: "todo",
     priority: "medium",
     startedAt: "2026-11-14T18:30:00-03:00",
     estimatedFinishAt: "2026-11-14T19:20:00-03:00",

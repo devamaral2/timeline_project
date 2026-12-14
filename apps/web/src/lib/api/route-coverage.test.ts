@@ -8,7 +8,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listReferenceTasks, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -144,6 +144,7 @@ const cases: Case[] = [
   ...casesOf("tarefas", tasksRoutes, {
     listAgenda: () => listAgenda({ from: "2026-09-14T00:00:00-03:00", to: "2026-09-15T00:00:00-03:00" }),
     listTrackedTasks: () => listTrackedTasks(),
+    listReferenceTasks: () => listReferenceTasks("2026-09-14T03:00:00.000Z"),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
     updateTask: () => updateTask("ID", anyBody()),

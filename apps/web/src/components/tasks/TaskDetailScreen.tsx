@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowLeft, Bell, Check, Circle, CircleCheck, CircleDashed, CirclePause, CircleSlash,
+  ArrowLeft, Bell, Check, Circle, CircleCheck, CirclePause, CircleSlash,
   Flag, MoreVertical, Pencil, Trash2, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +25,7 @@ import styles from "./task-detail-screen.module.css";
  * a tela real lê a tarefa com `getTask` (ver `@repo/contracts`).
  */
 export type PreviewPriority = "urgent" | "normal" | "flexible";
-type PreviewStatus = Extract<NonNullable<TaskCardDto["status"]>, "todo" | "toDefine" | "inHold" | "done" | "cancel">;
+type PreviewStatus = Extract<NonNullable<TaskCardDto["status"]>, "todo" | "reserved" | "done" | "cancel">;
 
 const previewPriorityLabels: Record<PreviewPriority, string> = {
   urgent: "Urgente",
@@ -347,10 +347,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const statusView: Record<PreviewStatus, { Icon: LucideIcon; label: string }> = {
-  todo: { Icon: Circle, label: "A fazer" },
-  toDefine: { Icon: CircleDashed, label: "A definir" },
-  inHold: { Icon: CirclePause, label: "Em espera" },
-  done: { Icon: CircleCheck, label: "Concluída" },
+  todo: { Icon: Circle, label: "Em aberto" },
+  reserved: { Icon: CirclePause, label: "Reservada" },
+  done: { Icon: CircleCheck, label: "Feito" },
   cancel: { Icon: CircleSlash, label: "Cancelada" },
 };
 

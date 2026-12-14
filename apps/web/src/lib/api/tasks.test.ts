@@ -7,6 +7,7 @@ import {
   deleteTask,
   getTask,
   listAgenda,
+  listReferenceTasks,
   listTrackedTasks,
   newIdempotencyKey,
   suggestTags,
@@ -69,7 +70,7 @@ describe("agenda", () => {
     install({
       tasks: [
         taskFixture({ id: "ev-1", startedAt: `${MORNING}08:00:00-03:00` }),
-        taskFixture({ id: "ev-longo", longRunning: true, status: "doing", startedAt: `${MORNING}09:00:00-03:00` }),
+        taskFixture({ id: "ev-longo", longRunning: true, status: "todo", startedAt: `${MORNING}09:00:00-03:00` }),
         taskFixture({ id: "ev-sem-hora" }),
       ],
     });
@@ -84,15 +85,15 @@ describe("lista de tarefas", () => {
       tasks: [
         taskFixture({ id: "ev-1", status: "todo", priority: "urgent" }),
         taskFixture({ id: "ev-2", status: "done", priority: "urgent" }),
-        taskFixture({ id: "ev-3", status: "doing", priority: "low" }),
+        taskFixture({ id: "ev-3", status: "todo", priority: "low" }),
       ],
     });
 
-    const tasks = await listTrackedTasks({ status: ["todo", "doing"], priority: ["urgent", "high"] });
+    const tasks = await listTrackedTasks({ status: ["todo", "reserved"], priority: ["urgent", "high"] });
 
     expect(api.calls[0]).toMatchObject({
       pathname: "/api/tasks/tracked",
-      query: { status: "todo,doing", priority: "urgent,high" },
+      query: { status: "todo,reserved", priority: "urgent,high" },
     });
     expect(tasks.map((task) => task.id)).toEqual(["ev-1"]);
   });
@@ -101,6 +102,23 @@ describe("lista de tarefas", () => {
     await listTrackedTasks({ tag: "casa", q: "lixo", longRunning: false });
 
     expect(api.calls[0].query).toEqual({ tag: "casa", q: "lixo", longRunning: "false" });
+  });
+});
+
+describe("tarefas Sem status", () => {
+  test("pede a partir do instante dado e devolve só as sem status", async () => {
+    install({
+      tasks: [
+        taskFixture({ id: "ref-1", status: undefined, startedAt: "2026-09-15T10:00:00-03:00" }),
+        taskFixture({ id: "ref-0", status: undefined, startedAt: "2026-09-10T10:00:00-03:00" }),
+        taskFixture({ id: "ev-1", status: "todo", startedAt: "2026-09-15T10:00:00-03:00" }),
+      ],
+    });
+
+    const tasks = await listReferenceTasks("2026-09-14T03:00:00.000Z");
+
+    expect(api.calls[0]).toMatchObject({ pathname: "/api/tasks/reference", query: { from: "2026-09-14T03:00:00.000Z" } });
+    expect(tasks.map((task) => task.id)).toEqual(["ref-1"]);
   });
 });
 

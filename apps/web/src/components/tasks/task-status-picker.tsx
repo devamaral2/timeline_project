@@ -3,12 +3,12 @@
 import type { TaskCardDto, HumanTaskStatus } from "@repo/contracts";
 import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
-import { humanStatusOptions } from "@/lib/tasks/task-read-model";
+import { choiceOfStatus, type StatusChoice, statusChoiceOptions, statusOfChoice } from "@/lib/tasks/task-read-model";
 import { RowPicker } from "./row-picker";
 import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 
 /**
- * A escolha dos sete status de pessoa, aberta pelo glifo de uma linha: o glifo
+ * A escolha dos cinco status de pessoa (os quatro e Sem status), aberta pelo glifo de uma linha: o glifo
  * de qualquer tarefa de pessoa, na agenda e na lista de tarefas. A lista é a
  * mesma do topo do detalhe; aqui ela abre logo
  * abaixo do glifo tocado, alinhada à esquerda dele (acima, quando não cabe
@@ -18,23 +18,23 @@ import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 export function TaskStatusPicker({ card, anchor, onPick, onClose }: {
   card: TaskCardDto;
   anchor?: HTMLElement | null;
-  onPick: (status: HumanTaskStatus) => void;
+  onPick: (status: HumanTaskStatus | null) => void;
   onClose: () => void;
 }) {
   // O contrato garante status de pessoa (ou nenhum) quando o ator é pessoa; o glifo de agente não abre a escolha.
   const current = card.actor === "human" ? ((card.status ?? null) as HumanTaskStatus | null) : null;
   return (
     <RowPicker label={`Status de “${card.name}”`} anchor={anchor} onClose={onClose}>
-      <TaskChoiceList<HumanTaskStatus>
+      <TaskChoiceList<StatusChoice>
         listLabel="Status da tarefa"
-        value={current}
+        value={choiceOfStatus(current)}
         className={detail.choiceList}
-        options={humanStatusOptions(card).map((value) => ({
+        options={statusChoiceOptions(card).map((value) => ({
           value,
-          label: taskStatusName("human", value),
-          icon: <TaskStatusGlyph actor="human" status={value} size={18} />,
+          label: taskStatusName("human", statusOfChoice(value)),
+          icon: <TaskStatusGlyph actor="human" status={statusOfChoice(value)} size={18} />,
         }))}
-        onPick={onPick}
+        onPick={(value) => onPick(statusOfChoice(value))}
       />
     </RowPicker>
   );

@@ -1,15 +1,12 @@
 import type { HumanTaskStatus } from "@repo/contracts";
 
-/** Os sete nomes de status de pessoa (no glifo, na escolha de status e nas fichas de filtro). */
+/** Os quatro nomes de status de pessoa (no glifo, na escolha de status e nos gestos). ADR 0047. */
 export const humanStatusNames: Record<HumanTaskStatus, string> = {
-  todo: "A fazer",
-  toDefine: "Sem data",
-  doing: "Em curso",
-  inHold: "Em espera",
+  todo: "Em aberto",
+  reserved: "Reservada",
   done: "Feito",
-  cancel: "Cancelado",
-  missed: "Não realizado",
+  cancel: "Cancelada",
 };
 
-/** O nome da tarefa de pessoa sem status: ela só marca um horário na agenda. */
-export const REFERENCE_STATUS_NAME = "Só agenda";
+/** O nome da tarefa de pessoa sem status (a de referência): ela só marca um horário na agenda. */
+export const REFERENCE_STATUS_NAME = "Sem status";
