@@ -220,9 +220,9 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   /** Enquanto o dedo esta embaixo, soltar ou cancelar em qualquer lugar da pagina encerra o gesto desta linha. */
   function listenForTheEnd() {
     stopListening.current?.();
-    const up = (event: PointerEvent) => {
+    const up = (touch: PointerEvent) => {
       stop();
-      latest.current.up(event);
+      latest.current.up(touch);
     };
     const cancel = () => {
       stop();

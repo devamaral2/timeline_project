@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import styles from "./threads.module.css";
 
@@ -26,26 +26,26 @@ export function CancelRoutineSheet({ busy, error, onConfirm, onClose }: { busy: 
   }, [busy]);
 
   /** Tab e Shift+Tab dao a volta dentro da folha; sem nenhum botao ativo o foco fica na propria folha. */
-  function onTab(event: ReactKeyboardEvent<HTMLElement>) {
-    if (event.key !== "Tab") return;
+  function onTab(key: KeyboardEvent<HTMLElement>) {
+    if (key.key !== "Tab") return;
     const stops = [...(sheet.current?.querySelectorAll<HTMLElement>("button") ?? [])].filter((stop) => !stop.hasAttribute("disabled"));
     const first = stops[0];
     const last = stops.at(-1);
     if (!first || !last) {
-      event.preventDefault();
+      key.preventDefault();
       sheet.current?.focus();
-    } else if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet.current)) {
-      event.preventDefault();
+    } else if (key.shiftKey && (document.activeElement === first || document.activeElement === sheet.current)) {
+      key.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
+    } else if (!key.shiftKey && document.activeElement === last) {
+      key.preventDefault();
       first.focus();
     }
   }
 
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
+    function onKey(press: globalThis.KeyboardEvent) {
+      if (press.key === "Escape" && !busy) onClose();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
