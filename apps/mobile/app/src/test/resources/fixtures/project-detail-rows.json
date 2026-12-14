@@ -3,7 +3,7 @@
   "tasks": [
     {
       "id": "task-23",
-      "sub": "A fazer · Hoje, 09:00"
+      "sub": "Em aberto · Hoje, 09:00"
     },
     {
       "id": "task-22",
@@ -11,11 +11,11 @@
     },
     {
       "id": "task-21",
-      "sub": "Só agenda · Amanhã, 15:00"
+      "sub": "Sem status · Amanhã, 15:00"
     },
     {
       "id": "task-20",
-      "sub": "Em curso · Hoje, 11:48"
+      "sub": "Em aberto · Hoje, 11:48"
     },
     {
       "id": "task-19",
@@ -23,23 +23,23 @@
     },
     {
       "id": "task-18",
-      "sub": "Em curso · Prazo 30 nov"
+      "sub": "Em aberto · Prazo 30 nov"
     },
     {
       "id": "task-17",
-      "sub": "A fazer · Sem data"
+      "sub": "Em aberto · Sem data"
     },
     {
       "id": "task-16",
-      "sub": "A fazer · Sem data"
+      "sub": "Em aberto · Sem data"
     },
     {
       "id": "task-15",
-      "sub": "A fazer · Sem data"
+      "sub": "Em aberto · Sem data"
     },
     {
       "id": "task-14",
-      "sub": "A fazer · Sem data"
+      "sub": "Em aberto · Sem data"
     }
   ],
   "artifacts": [

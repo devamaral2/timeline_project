@@ -43,14 +43,14 @@ class StatusChangeTest {
         for (entry in cases) {
             val case = entry.jsonObject
             val from = statusOf(case.getValue("from"))
-            val to = checkNotNull(statusOf(case.getValue("to")))
+            val to = statusOf(case.getValue("to"))
             val expected = case.getValue("patch").jsonObject
 
             val patch = statusPatch(card(status = from, revision = case.getValue("revision").jsonPrimitive.int), to, now)
 
-            val label = "${from?.code} -> ${to.code}"
+            val label = "${from?.code} -> ${to?.code}"
             assertEquals(label, expected.getValue("expectedRevision").jsonPrimitive.int, patch.expectedRevision)
-            assertEquals(label, expected.getValue("status").jsonPrimitive.content, patch.status.code)
+            assertEquals(label, expected.getValue("status").jsonPrimitive.content, patch.status?.code)
             val finishedAt = expected["finishedAt"]
             val expectedChange =
                 when {
@@ -63,7 +63,7 @@ class StatusChangeTest {
     }
 
     @Test
-    fun `the picker offers the seven person statuses, and a long task never gets missed`() {
+    fun `the picker offers the four person statuses, and Sem status unless the task is long`() {
         for (entry in fixture.getValue("options") as JsonArray) {
             val case = entry.jsonObject
             val expected = (case.getValue("statuses") as JsonArray).map { it.jsonPrimitive.content }

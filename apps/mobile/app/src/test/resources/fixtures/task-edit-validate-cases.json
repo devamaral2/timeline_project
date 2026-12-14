@@ -243,36 +243,11 @@
     }
   },
   {
-    "name": "persistent missed",
-    "draft": {
-      "kind": "common",
-      "name": "Algo",
-      "status": "missed",
-      "priority": "medium",
-      "startDate": "",
-      "startTime": "",
-      "endDate": "",
-      "endTime": "",
-      "description": "",
-      "location": "",
-      "reminders": [],
-      "tags": [],
-      "longRunning": true,
-      "parentTaskId": null,
-      "subtaskIds": [],
-      "artifacts": [],
-      "project": null
-    },
-    "errors": {
-      "status": "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado."
-    }
-  },
-  {
     "name": "persistent over 31 days",
     "draft": {
       "kind": "common",
       "name": "Algo",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "startDate": "2026-01-01",
       "startTime": "",
@@ -295,7 +270,7 @@
     "draft": {
       "kind": "common",
       "name": "Algo",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "startDate": "2026-09-20",
       "startTime": "",

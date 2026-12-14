@@ -1,0 +1,770 @@
+{
+  "now": "2026-09-14T15:00:00.000Z",
+  "todayKey": "2026-09-14",
+  "tomorrowKey": "2026-09-15",
+  "tracked": [
+    {
+      "id": "done-old",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
+      "priority": "medium",
+      "name": "Feita há tempos",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-01T12:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-02T12:00:00.000Z"
+    },
+    {
+      "id": "open-future",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Daqui a 12 dias",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-26T13:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "reserved-old",
+      "actor": "human",
+      "kind": "common",
+      "status": "reserved",
+      "priority": "medium",
+      "name": "Reservada antiga",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-05T12:00:00.000Z"
+    },
+    {
+      "id": "open-no-date",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Sem data",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "cancel-new",
+      "actor": "human",
+      "kind": "common",
+      "status": "cancel",
+      "priority": "medium",
+      "name": "Cancelada ontem",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-10T12:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-13T12:00:00.000Z"
+    },
+    {
+      "id": "open-overdue",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Atrasada",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-13T21:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "reserved-new",
+      "actor": "human",
+      "kind": "common",
+      "status": "reserved",
+      "priority": "medium",
+      "name": "Reservada nova",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-12T12:00:00.000Z"
+    },
+    {
+      "id": "open-today",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Hoje à noite",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T21:30:00.000Z",
+      "estimatedFinishAt": "2026-09-14T22:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "done-new",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
+      "priority": "medium",
+      "name": "Feita ontem",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-13T12:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-13T20:00:00.000Z"
+    },
+    {
+      "id": "open-tomorrow",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Amanhã",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-15T12:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "open-day-only",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Dia inteiro",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-16T03:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "open-long",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Prazo longo",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-01T12:00:00.000Z",
+      "estimatedFinishAt": "2026-09-20T12:00:00.000Z",
+      "longRunning": true,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "cancel-old",
+      "actor": "human",
+      "kind": "common",
+      "status": "cancel",
+      "priority": "medium",
+      "name": "Cancelada antiga",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-04T12:00:00.000Z"
+    },
+    {
+      "id": "sub-of-open",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
+      "priority": "medium",
+      "name": "Subtarefa feita",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "parentTaskId": "open-tomorrow",
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-14T09:00:00.000Z"
+    },
+    {
+      "id": "series-1",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Meditar",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T21:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "recurrence": {
+        "id": "series-a",
+        "occurrenceOn": "2026-09-14",
+        "detached": false,
+        "rule": {
+          "frequency": "daily",
+          "interval": 1,
+          "timeOfDay": "18:00",
+          "timeZone": "America/Sao_Paulo",
+          "startsOn": "2026-09-01"
+        }
+      },
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "series-2",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Meditar",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-15T21:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "recurrence": {
+        "id": "series-a",
+        "occurrenceOn": "2026-09-15",
+        "detached": false,
+        "rule": {
+          "frequency": "daily",
+          "interval": 1,
+          "timeOfDay": "18:00",
+          "timeZone": "America/Sao_Paulo",
+          "startsOn": "2026-09-01"
+        }
+      },
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    }
+  ],
+  "reference": [
+    {
+      "id": "ref-late",
+      "actor": "human",
+      "kind": "sleep",
+      "priority": "medium",
+      "name": "Dormir",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T22:30:00.000Z",
+      "estimatedFinishAt": "2026-09-15T06:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "ref-early",
+      "actor": "human",
+      "kind": "training",
+      "priority": "medium",
+      "name": "Caminhada",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T15:30:00.000Z",
+      "estimatedFinishAt": "2026-09-14T16:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "ref-tomorrow",
+      "actor": "human",
+      "kind": "meal",
+      "priority": "medium",
+      "name": "Almoço com a Ana",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-15T15:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    }
+  ],
+  "roots": [
+    "done-old",
+    "open-future",
+    "reserved-old",
+    "open-no-date",
+    "cancel-new",
+    "open-overdue",
+    "reserved-new",
+    "open-today",
+    "done-new",
+    "open-tomorrow",
+    "open-day-only",
+    "open-long",
+    "cancel-old",
+    "series-1",
+    "ref-late",
+    "ref-early",
+    "ref-tomorrow"
+  ],
+  "tabs": [
+    {
+      "tab": "open",
+      "ids": [
+        "open-overdue",
+        "series-1",
+        "open-today",
+        "open-tomorrow",
+        "open-day-only",
+        "open-long",
+        "open-future",
+        "open-no-date"
+      ],
+      "count": 8
+    },
+    {
+      "tab": "reserved",
+      "ids": [
+        "reserved-new",
+        "reserved-old"
+      ],
+      "count": 2
+    },
+    {
+      "tab": "done",
+      "ids": [
+        "done-new",
+        "done-old"
+      ],
+      "count": 2
+    },
+    {
+      "tab": "cancelled",
+      "ids": [
+        "cancel-new",
+        "cancel-old"
+      ],
+      "count": 2
+    },
+    {
+      "tab": "no-status",
+      "ids": [
+        "ref-early",
+        "ref-late",
+        "ref-tomorrow"
+      ],
+      "count": 3
+    }
+  ],
+  "withoutReference": {
+    "roots": [
+      "done-old",
+      "open-future",
+      "reserved-old",
+      "open-no-date",
+      "cancel-new",
+      "open-overdue",
+      "reserved-new",
+      "open-today",
+      "done-new",
+      "open-tomorrow",
+      "open-day-only",
+      "open-long",
+      "cancel-old",
+      "series-1"
+    ],
+    "tabs": [
+      {
+        "tab": "open",
+        "ids": [
+          "open-overdue",
+          "series-1",
+          "open-today",
+          "open-tomorrow",
+          "open-day-only",
+          "open-long",
+          "open-future",
+          "open-no-date"
+        ],
+        "count": 8
+      },
+      {
+        "tab": "reserved",
+        "ids": [
+          "reserved-new",
+          "reserved-old"
+        ],
+        "count": 2
+      },
+      {
+        "tab": "done",
+        "ids": [
+          "done-new",
+          "done-old"
+        ],
+        "count": 2
+      },
+      {
+        "tab": "cancelled",
+        "ids": [
+          "cancel-new",
+          "cancel-old"
+        ],
+        "count": 2
+      },
+      {
+        "tab": "no-status",
+        "ids": [],
+        "count": 0
+      }
+    ]
+  },
+  "whens": [
+    {
+      "id": "done-old",
+      "when": {
+        "relative": null,
+        "detail": "01/09, 09:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "open-future",
+      "when": {
+        "relative": "em 12 dias",
+        "detail": "26/09, 10:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "reserved-old",
+      "when": null
+    },
+    {
+      "id": "open-no-date",
+      "when": null
+    },
+    {
+      "id": "cancel-new",
+      "when": {
+        "relative": null,
+        "detail": "10/09, 09:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "open-overdue",
+      "when": {
+        "relative": "atrasada 1 dia",
+        "detail": "13/09, 18:00",
+        "overdue": true
+      }
+    },
+    {
+      "id": "reserved-new",
+      "when": null
+    },
+    {
+      "id": "open-today",
+      "when": {
+        "relative": "hoje",
+        "detail": "18:30",
+        "overdue": false
+      }
+    },
+    {
+      "id": "done-new",
+      "when": {
+        "relative": null,
+        "detail": "13/09, 09:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "open-tomorrow",
+      "when": {
+        "relative": "em 1 dia",
+        "detail": "15/09, 09:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "open-day-only",
+      "when": {
+        "relative": "em 2 dias",
+        "detail": "16/09",
+        "overdue": false
+      }
+    },
+    {
+      "id": "open-long",
+      "when": {
+        "relative": "prazo em 6 dias",
+        "detail": "20/09, 09:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "cancel-old",
+      "when": null
+    },
+    {
+      "id": "sub-of-open",
+      "when": null
+    },
+    {
+      "id": "series-1",
+      "when": {
+        "relative": "hoje",
+        "detail": "18:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "series-2",
+      "when": {
+        "relative": "em 1 dia",
+        "detail": "15/09, 18:00",
+        "overdue": false
+      }
+    },
+    {
+      "id": "ref-late",
+      "when": {
+        "relative": "hoje",
+        "detail": "19:30",
+        "overdue": false
+      }
+    },
+    {
+      "id": "ref-early",
+      "when": {
+        "relative": "hoje",
+        "detail": "12:30",
+        "overdue": false
+      }
+    },
+    {
+      "id": "ref-tomorrow",
+      "when": {
+        "relative": "em 1 dia",
+        "detail": "15/09, 12:30",
+        "overdue": false
+      }
+    }
+  ]
+}

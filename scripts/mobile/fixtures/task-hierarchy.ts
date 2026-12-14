@@ -46,11 +46,11 @@ const NOW = "2026-09-14T15:30:45.123Z";
 
 const open = task({ id: "task-open", name: "Planejar a viagem", revision: 3, parentTaskId: "task-parent", subtaskIds: ["task-sub-1", "task-sub-2"] });
 const lone = task({ id: "task-lone", name: "Tarefa solta", revision: 2 });
-const parent = task({ id: "task-parent", name: "Viagem de setembro", status: "doing", subtaskIds: ["task-open"] });
-const otherParent = task({ id: "task-parent-2", name: "Projeto do trimestre", status: "toDefine", startedAt: undefined });
+const parent = task({ id: "task-parent", name: "Viagem de setembro", status: "todo", subtaskIds: ["task-open"] });
+const otherParent = task({ id: "task-parent-2", name: "Projeto do trimestre", status: "reserved", startedAt: undefined });
 const sub1 = task({ id: "task-sub-1", name: "Comprar passagens", parentTaskId: "task-open" });
 const sub2 = task({ id: "task-sub-2", name: "Reservar hotel", status: "done", finishedAt: "2026-09-13T20:00:00.000Z", parentTaskId: "task-open" });
-const agentTask = task({ id: "task-agent", status: "doing", name: "Buscar voos", startedAt: "2026-09-14T14:48:00.000Z" });
+const agentTask = task({ id: "task-agent", status: "todo", name: "Buscar voos", startedAt: "2026-09-14T14:48:00.000Z" });
 const created = task({ id: "task-created", name: "Alugar um carro" });
 const hermesTop = task({ id: "task-h1", name: "Preparar a mala" });
 const hermesChild = task({ id: "task-h2", name: "Separar os casacos", parentTaskId: "task-h1" });

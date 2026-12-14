@@ -12,29 +12,11 @@
     },
     {
       "from": null,
-      "to": "toDefine",
+      "to": "reserved",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": null,
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": null,
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
+        "status": "reserved"
       }
     },
     {
@@ -54,15 +36,6 @@
       "patch": {
         "expectedRevision": 4,
         "status": "cancel"
-      }
-    },
-    {
-      "from": null,
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
       }
     },
     {
@@ -76,29 +49,11 @@
     },
     {
       "from": "todo",
-      "to": "toDefine",
+      "to": "reserved",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": "todo",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "todo",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
+        "status": "reserved"
       }
     },
     {
@@ -121,16 +76,7 @@
       }
     },
     {
-      "from": "todo",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
-      }
-    },
-    {
-      "from": "toDefine",
+      "from": "reserved",
       "to": "todo",
       "revision": 4,
       "patch": {
@@ -139,34 +85,16 @@
       }
     },
     {
-      "from": "toDefine",
-      "to": "toDefine",
+      "from": "reserved",
+      "to": "reserved",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
-        "status": "toDefine"
+        "status": "reserved"
       }
     },
     {
-      "from": "toDefine",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "toDefine",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
-      }
-    },
-    {
-      "from": "toDefine",
+      "from": "reserved",
       "to": "done",
       "revision": 4,
       "patch": {
@@ -176,149 +104,12 @@
       }
     },
     {
-      "from": "toDefine",
+      "from": "reserved",
       "to": "cancel",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
         "status": "cancel"
-      }
-    },
-    {
-      "from": "toDefine",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "todo",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "todo"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "toDefine",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "done",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "done",
-        "finishedAt": "2026-09-14T15:30:45.123Z"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "cancel",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "cancel"
-      }
-    },
-    {
-      "from": "doing",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "todo",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "todo"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "toDefine",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "done",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "done",
-        "finishedAt": "2026-09-14T15:30:45.123Z"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "cancel",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "cancel"
-      }
-    },
-    {
-      "from": "inHold",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
       }
     },
     {
@@ -333,31 +124,11 @@
     },
     {
       "from": "done",
-      "to": "toDefine",
+      "to": "reserved",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
-        "status": "toDefine",
-        "finishedAt": null
-      }
-    },
-    {
-      "from": "done",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing",
-        "finishedAt": null
-      }
-    },
-    {
-      "from": "done",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold",
+        "status": "reserved",
         "finishedAt": null
       }
     },
@@ -382,16 +153,6 @@
       }
     },
     {
-      "from": "done",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed",
-        "finishedAt": null
-      }
-    },
-    {
       "from": "cancel",
       "to": "todo",
       "revision": 4,
@@ -402,29 +163,11 @@
     },
     {
       "from": "cancel",
-      "to": "toDefine",
+      "to": "reserved",
       "revision": 4,
       "patch": {
         "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": "cancel",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "cancel",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
+        "status": "reserved"
       }
     },
     {
@@ -444,79 +187,6 @@
       "patch": {
         "expectedRevision": 4,
         "status": "cancel"
-      }
-    },
-    {
-      "from": "cancel",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "todo",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "todo"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "toDefine",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "toDefine"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "doing",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "doing"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "inHold",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "inHold"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "done",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "done",
-        "finishedAt": "2026-09-14T15:30:45.123Z"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "cancel",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "cancel"
-      }
-    },
-    {
-      "from": "missed",
-      "to": "missed",
-      "revision": 4,
-      "patch": {
-        "expectedRevision": 4,
-        "status": "missed"
       }
     }
   ],
@@ -525,21 +195,16 @@
       "longRunning": false,
       "statuses": [
         "todo",
-        "toDefine",
-        "doing",
-        "inHold",
+        "reserved",
         "done",
-        "cancel",
-        "missed"
+        "cancel"
       ]
     },
     {
       "longRunning": true,
       "statuses": [
         "todo",
-        "toDefine",
-        "doing",
-        "inHold",
+        "reserved",
         "done",
         "cancel"
       ]
@@ -641,17 +306,7 @@
     },
     {
       "actor": "human",
-      "status": "toDefine",
-      "open": false
-    },
-    {
-      "actor": "human",
-      "status": "doing",
-      "open": false
-    },
-    {
-      "actor": "human",
-      "status": "inHold",
+      "status": "reserved",
       "open": false
     },
     {
@@ -662,11 +317,6 @@
     {
       "actor": "human",
       "status": "cancel",
-      "open": false
-    },
-    {
-      "actor": "human",
-      "status": "missed",
       "open": false
     },
     {

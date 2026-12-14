@@ -11,6 +11,8 @@ import app.braid.mobile.domain.timeline.shiftDayKey
 import app.braid.mobile.domain.timeline.shortDate
 import app.braid.mobile.domain.timeline.zonedDayStart
 import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /*
@@ -21,8 +23,8 @@ import java.util.Locale
 
 private const val MINUTE_MS = 60_000L
 
-/** Status de pessoa que ainda pede ação. */
-private val OPEN_HUMAN_STATUSES = setOf(TaskStatus.Todo, TaskStatus.Doing, TaskStatus.InHold, TaskStatus.ToDefine)
+/** Status de pessoa que ainda pede ação: só Em aberto (a reservada nunca tem data). */
+private val OPEN_HUMAN_STATUSES = setOf(TaskStatus.Todo)
 
 /**
  * O quando da linha: "Hoje, 09:00", "Era ontem", "Sem data", "Prazo 30 nov", "na fila · há 3 min"... Com
@@ -159,3 +161,56 @@ private fun dayMonthLabel(dayKey: String): String = shortDate(dayKey).lowercase(
 
 /** O início à meia-noite local é o "dia sem hora": sem horário e sem duração. */
 private fun isDayStart(instant: Instant): Boolean = instant == zonedDayStart(dayKeyOf(instant))
+
+/*
+ * O "quando" do card da tarefa (ADR 0047, prancha Cards): o tempo relativo e, depois, a data e a hora, como
+ * "atrasada 1 dia 13/12, 18:00", "hoje 18:30", "em 1 dia 15/12, 09:00". Sem data, nada. A parte relativa vai à parte
+ * porque a atrasada se pinta em `--destructive` e o resto não.
+ */
+
+/** O quando de uma linha: [relative] ("atrasada 1 dia", "hoje", "em 2 dias"; nulo quando não há) e [detail] ("13/12, 18:00"). */
+data class RowWhen(
+    val relative: String?,
+    val detail: String?,
+    val overdue: Boolean,
+) {
+    /** O texto inteiro, como o leitor de tela o anuncia. */
+    val text: String get() = listOfNotNull(relative, detail).joinToString(" ")
+}
+
+private fun daysLabel(days: Long): String = if (days == 1L) "1 dia" else "$days dias"
+
+/** "13/12": o dia e o mês, com dois dígitos, de uma chave `YYYY-MM-DD`. */
+private fun slashDate(dayKey: String): String = "${dayKey.substring(8, 10)}/${dayKey.substring(5, 7)}"
+
+/**
+ * O quando da linha da lista de Tarefas. A tarefa longa conta pelo prazo ("prazo em 3 dias 14/12"); a que segue uma série,
+ * com [ruleInPlaceOfTime], mostra a regra no lugar da data; sem data não há quando. O "atrasada" é só da em aberto
+ * (`cardIsOverdue`); feita, cancelada e sem status com o dia passado mostram só a data.
+ */
+fun cardRowWhen(
+    card: TaskCard,
+    now: Instant,
+    ruleInPlaceOfTime: Boolean = false,
+): RowWhen? {
+    val recurrence = card.recurrence
+    if (ruleInPlaceOfTime && recurrence != null && !recurrence.detached) {
+        return RowWhen(null, recurrenceRuleLabel(recurrence.rule), overdue = false)
+    }
+    val instant = (if (card.longRunning) card.estimatedFinishAt else card.startedAt) ?: return null
+    val todayKey = dayKeyOf(now)
+    val dayKey = dayKeyOf(instant)
+    val diff = ChronoUnit.DAYS.between(LocalDate.parse(todayKey), LocalDate.parse(dayKey))
+    val overdue = cardIsOverdue(card, now)
+    val time = if (isDayStart(instant)) null else formatTime(instant)
+    val relative =
+        when {
+            diff == 0L -> "hoje"
+            diff > 0L -> "em ${daysLabel(diff)}"
+            overdue -> "atrasada ${daysLabel(-diff)}"
+            else -> null
+        }
+    // Hoje a data é a de hoje: só a hora completa o quando ("hoje 18:30").
+    val detail = if (diff == 0L) time else listOfNotNull(slashDate(dayKey), time).joinToString(", ")
+    return RowWhen(if (card.longRunning) relative?.let { "prazo $it" } ?: "prazo" else relative, detail, overdue)
+}

@@ -289,7 +289,7 @@ fun buildTaskPatch(
 
 /**
  * As recusas da própria tela, antes de enviar; a API continua valendo. Na tarefa persistente o prazo não se compara
- * com o início, o status é obrigatório e não pode ser "não realizado", e sem prazo não há lembrete. Fora dela, o bloco
+ * com o início, o status é obrigatório, e sem prazo não há lembrete. Fora dela, o bloco
  * não termina antes de começar nem dura mais de 31 dias.
  */
 fun validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
@@ -301,7 +301,7 @@ fun validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
     val start = instantFromDraft(draft.startDate, draft.startTime)
     val end = instantFromDraft(draft.endDate, draft.endTime)
     if (draft.longRunning) {
-        if (draft.status == null || draft.status == TaskStatus.Missed) errors[TaskDraftField.Status] = LONG_STATUS_MESSAGE
+        if (draft.status == null) errors[TaskDraftField.Status] = LONG_STATUS_MESSAGE
         if (end == null && draft.reminders.isNotEmpty()) errors[TaskDraftField.Reminders] = LONG_NO_DEADLINE_REMINDER_MESSAGE
     } else if (start != null && end != null) {
         if (end < start) {

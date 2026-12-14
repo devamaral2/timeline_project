@@ -130,6 +130,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         model = model?.toDomain(),
         local = local,
         schedule = schedule?.toDomain(),
+        updatedAt = parseInstantOrNull(updatedAt),
     )
 
 fun TaskRecurrenceDto.toDomain() =
@@ -152,11 +153,13 @@ fun TaskRecurrenceDto.toDomain() =
 
 private fun parseInstant(value: String) = OffsetDateTime.parse(value).toInstant()
 
+private fun parseInstantOrNull(value: String) = runCatching { parseInstant(value) }.getOrNull()
+
 /** O corpo do `PATCH`: `finishedAt` ausente não muda a conclusão e `null` a apaga, então não dá para ser um DTO com padrão. */
 fun StatusPatch.toBody(): JsonObject =
     buildJsonObject {
         put("expectedRevision", expectedRevision)
-        put("status", status.code)
+        put("status", status?.let { JsonPrimitive(it.code) } ?: JsonNull)
         when (val change = finishedAt) {
             FinishedAtChange.Unchanged -> Unit
             FinishedAtChange.Cleared -> put("finishedAt", JsonNull)
