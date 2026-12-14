@@ -72,7 +72,7 @@ const reference = task({ id: "task-9", name: "Pagar o condomínio", startedAt: "
 const long = task({
   id: "task-7",
   name: "Projeto longo",
-  status: "doing",
+  status: "todo",
   longRunning: true,
   startedAt: "2026-09-01T12:00:00.000Z",
   estimatedFinishAt: "2026-11-30T12:00:00.000Z",
@@ -80,7 +80,7 @@ const long = task({
   revision: 2,
 });
 const done = task({ id: "task-4", name: "Enviar o relatório", status: "done", finishedAt: "2026-09-13T20:00:00.000Z", startedAt: "2026-09-13T15:00:00.000Z", revision: 3 });
-const bare = task({ id: "task-5", name: "Ideia sem data", status: "toDefine", revision: 1 });
+const bare = task({ id: "task-5", name: "Ideia sem data", status: "reserved", revision: 1 });
 
 /** Uma ocorrência da série `rec-1` de `recurrence.ts` (toda segunda e quarta... às 10:30, desde 21 set). */
 const occurrence = task({
@@ -125,8 +125,8 @@ const patchCases = [
   { name: "kind and priority", task: full, draft: edit(full, { kind: "meal", priority: "urgent" }) },
   { name: "description", task: full, draft: edit(full, { description: "Outra pauta." }) },
   { name: "status to done", task: full, draft: edit(full, { status: "done" }) },
-  { name: "status doing", task: full, draft: edit(full, { status: "doing" }) },
-  { name: "status reopened from done", task: done, draft: edit(done, { status: "doing" }) },
+  { name: "status reserved", task: full, draft: edit(full, { status: "reserved" }) },
+  { name: "status reopened from done", task: done, draft: edit(done, { status: "todo" }) },
   { name: "status to reference", task: full, draft: edit(full, { status: null }) },
   { name: "reference gets status", task: reference, draft: edit(reference, { status: "todo" }) },
   { name: "location cleared", task: full, draft: edit(full, { location: "   " }) },
@@ -195,7 +195,7 @@ const createDrafts: { name: string; draft: TaskDraft }[] = [
   { name: "project chosen", draft: { ...emptyTaskDraft("No projeto"), project: TIMELINE_PROJECT } },
   { name: "personal chosen leaves the project out", draft: { ...emptyTaskDraft("Em personal"), project: PERSONAL_PROJECT } },
   { name: "done", draft: { ...emptyTaskDraft("Já fiz"), status: "done" } },
-  { name: "day only", draft: { ...emptyTaskDraft("Dia inteiro"), status: "toDefine", startDate: "2026-09-21", endDate: "2026-09-22" } },
+  { name: "day only", draft: { ...emptyTaskDraft("Dia inteiro"), status: "todo", startDate: "2026-09-21", endDate: "2026-09-22" } },
   { name: "blank location", draft: { ...emptyTaskDraft("Sem local"), location: "   " } },
 ].map((item) => item);
 
@@ -216,9 +216,8 @@ const validateDrafts: { name: string; draft: TaskDraft }[] = [
   { name: "exactly 31 days", draft: { ...emptyTaskDraft("Algo"), startDate: "2026-09-01", endDate: "2026-10-02" } },
   { name: "over 31 days", draft: { ...emptyTaskDraft("Algo"), startDate: "2026-09-01", endDate: "2026-10-03" } },
   { name: "persistent without status", draft: { ...emptyTaskDraft("Algo"), longRunning: true } },
-  { name: "persistent missed", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "missed" } },
-  { name: "persistent over 31 days", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "doing", startDate: "2026-01-01", endDate: "2026-12-31" } },
-  { name: "persistent end before start", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "doing", startDate: "2026-09-20", endDate: "2026-09-10" } },
+  { name: "persistent over 31 days", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "todo", startDate: "2026-01-01", endDate: "2026-12-31" } },
+  { name: "persistent end before start", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "todo", startDate: "2026-09-20", endDate: "2026-09-10" } },
   { name: "persistent reminders without deadline", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "todo", reminders: [30] } },
   { name: "persistent reminders with deadline", draft: { ...emptyTaskDraft("Algo"), longRunning: true, status: "todo", endDate: "2026-12-01", reminders: [30] } },
   { name: "several", draft: { ...emptyTaskDraft(""), longRunning: true, location: "x".repeat(301), endTime: "10:00" } },
@@ -247,7 +246,7 @@ const rebaseCases = [
     draft: edit(inProject, { name: "Meu título", project: AGENT_SKILLS_PROJECT }),
   },
   { name: "project untouched follows the new one", previous: inProject, next: task({ ...inProject, project: AGENT_SKILLS_PROJECT, revision: 3 }), draft: edit(inProject, {}) },
-  { name: "dates and status", previous: full, next: task({ ...full, status: "doing", startedAt: "2026-09-15T12:00:00.000Z", revision: 5 }), draft: edit(full, { status: "done" }) },
+  { name: "dates and status", previous: full, next: task({ ...full, status: "reserved", startedAt: "2026-09-15T12:00:00.000Z", revision: 5 }), draft: edit(full, { status: "done" }) },
 ].map((item) => ({ ...item, expected: rebaseDraft(item.draft, item.previous, item.next) }));
 
 const reminderInputs: { amount: number; unit: ReminderUnit }[] = [

@@ -8,7 +8,8 @@ import { agendaPageSchema, taskCardSchema } from "../../../packages/contracts/sr
 import { dayKeyOf, zonedDayEnd, zonedDayStart, weekOf } from "../../../packages/timeline/src/index";
 import { agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
 import { hasOpenAgentTask } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { humanStatusOptions, statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
+import { statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
+import { HUMAN_STATUSES, humanStatusOptions } from "./status-names";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, elapsedLabel, visibleRowTags } from "../../../apps/web/src/lib/tasks/card-text";
 import { agentCard } from "./agent-card";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
@@ -39,17 +40,17 @@ function card(input: CardInput) {
 const cards = [
   card({ id: "task-1", name: "Reunião de planejamento", project: TIMELINE_PROJECT, status: "todo", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"] }),
   card({ id: "task-2", name: "Almoço", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z", tags: ["casa"] }),
-  card({ id: "task-6", name: "Dormir", kind: "sleep", status: "doing", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" }),
-  card({ id: "task-7", name: "Projeto longo", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
+  card({ id: "task-6", name: "Dormir", kind: "sleep", status: "todo", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" }),
+  card({ id: "task-7", name: "Projeto longo", status: "todo", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
   card({ id: "task-9", name: "Pagar o condomínio", status: undefined, revision: 4, startedAt: "2026-09-14T03:00:00.000Z" }),
   card({ id: "task-10", name: "Ligar para o banco", status: "todo", startedAt: "2026-09-13T15:00:00.000Z", estimatedFinishAt: "2026-09-13T15:15:00.000Z" }),
   card({ id: "task-11", name: "Devolver o livro", status: "todo", startedAt: "2026-09-11T15:00:00.000Z" }),
-  card({ id: "task-12", name: "Ideia sem data", status: "toDefine" }),
+  card({ id: "task-12", name: "Ideia sem data", status: "reserved" }),
   card({ id: "task-13", name: "Declarar imposto", status: "todo", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-10T12:00:00.000Z" }),
   card({ id: "task-14", name: "Treino de amanhã", kind: "training", status: "todo", startedAt: "2026-09-15T11:00:00.000Z", tags: ["saúde"] }),
   card({ id: "task-17", name: "Jantar até a meia-noite", kind: "meal", status: "todo", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T03:00:00.000Z" }),
   card({ id: "task-18", name: "Prova de 1h30", status: "todo", startedAt: "2026-09-16T12:00:00.000Z", estimatedFinishAt: "2026-09-16T13:30:00.000Z" }),
-  card({ id: "task-20", name: "Em espera", status: "inHold", startedAt: "2026-09-17T12:00:00.000Z", estimatedFinishAt: "2026-09-17T14:00:00.000Z" }),
+  card({ id: "task-20", name: "Dentista", status: "todo", startedAt: "2026-09-17T12:00:00.000Z", estimatedFinishAt: "2026-09-17T14:00:00.000Z" }),
 ];
 
 const GROUPING_CARDS = [...cards];
@@ -59,7 +60,6 @@ const WEEK_CARDS = cards.filter((item) => item.id !== "task-12" && item.id !== "
 const pageOne = WEEK_CARDS.slice(0, 6);
 const pageTwo = [WEEK_CARDS[2], ...WEEK_CARDS.slice(6)];
 
-const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 const AGENT_STATUSES = ["preparing", "queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const STATUS_NOW = new Date("2026-09-14T15:30:45.123Z");
 
@@ -86,7 +86,7 @@ export function tasksFixtures(): Record<string, unknown> {
       ],
     },
     "tasks-agenda-empty": agendaPageSchema.parse({ items: [] }),
-    "tasks-agenda-reference-doing": agendaPageSchema.parse({ items: [referenceCard("doing", 5)] }),
+    "tasks-agenda-reference-todo": agendaPageSchema.parse({ items: [referenceCard("todo", 5)] }),
     "tasks-agenda-reference-done": agendaPageSchema.parse({ items: [referenceCard("done", 5)] }),
     /** As saídas de `statusPatch`, `humanStatusOptions` e `hasOpenAgentTask` do web, para todas as entradas que importam. */
     "tasks-status-change": {
@@ -99,7 +99,7 @@ export function tasksFixtures(): Record<string, unknown> {
           patch: statusPatch({ revision: 4, status: from ?? undefined }, to, STATUS_NOW),
         })),
       ),
-      options: [false, true].map((longRunning) => ({ longRunning, statuses: humanStatusOptions({ longRunning }) })),
+      options: [false, true].map((longRunning) => ({ longRunning, statuses: humanStatusOptions() })),
       openAgent: [
         ...AGENT_STATUSES.map((status) => ({ actor: "agent", status, open: hasOpenAgentTask([{ actor: "agent", status } as never]) })),
         // A tarefa agendada que só aguarda o horário não conta como em aberto.

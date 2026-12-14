@@ -173,12 +173,13 @@ class FacetsFixturesTest {
             ?.let(Instant::parse)
 
     @Test
-    fun `the status chip is the displayed name, shared by a person and an agent`() {
+    fun `the status chip is the displayed name`() {
         val expected = tasks.getValue("statusValues").jsonObject
         for (card in cards) assertEquals(card.id, expected.text(card.id), taskStatusFacetValue(card))
-        assertEquals(expected.text("t-cancel"), expected.text("t-agent-cancelled"))
+        // A pessoa cancela ("Cancelada") e o agente é cancelado ("Cancelado"): são duas fichas.
+        assertEquals("Cancelada", expected.text("t-cancel"))
         assertEquals("Cancelado", taskStatusFacetValue(cards.first { it.id == "t-agent-cancelled" }))
-        assertEquals("Só agenda", taskStatusFacetValue(cards.first { it.id == "t-reference" }))
+        assertEquals("Sem status", taskStatusFacetValue(cards.first { it.id == "t-reference" }))
     }
 
     @Test

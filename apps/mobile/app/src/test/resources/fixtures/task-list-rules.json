@@ -34,7 +34,7 @@
       "id": "task-2",
       "actor": "human",
       "kind": "common",
-      "status": "doing",
+      "status": "todo",
       "priority": "urgent",
       "name": "Revisar contrato",
       "description": "",
@@ -61,7 +61,7 @@
       "id": "task-6",
       "actor": "human",
       "kind": "common",
-      "status": "toDefine",
+      "status": "reserved",
       "priority": "low",
       "name": "Ideia sem data",
       "description": "",
@@ -87,7 +87,7 @@
       "id": "task-7",
       "actor": "human",
       "kind": "common",
-      "status": "inHold",
+      "status": "reserved",
       "priority": "medium",
       "name": "Esperando retorno do banco",
       "description": "",
@@ -99,7 +99,6 @@
         "hue": null,
         "glyphChosen": false
       },
-      "startedAt": "2026-09-16T12:00:00.000Z",
       "longRunning": false,
       "notifyOffsetsMinutes": [],
       "tags": [
@@ -142,9 +141,9 @@
       "id": "task-12",
       "actor": "human",
       "kind": "common",
-      "status": "missed",
+      "status": "cancel",
       "priority": "medium",
-      "name": "Consulta perdida",
+      "name": "Consulta cancelada",
       "description": "",
       "project": {
         "id": "project-personal",
@@ -167,7 +166,7 @@
       "id": "task-13",
       "actor": "human",
       "kind": "common",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "name": "Projeto longo",
       "description": "",
@@ -457,7 +456,7 @@
       "id": "series-c-2",
       "actor": "human",
       "kind": "common",
-      "status": "inHold",
+      "status": "todo",
       "priority": "medium",
       "name": "Pagar a luz",
       "description": "",
@@ -524,7 +523,7 @@
     {
       "id": "task-7",
       "showsRule": false,
-      "when": "16 set, 09:00"
+      "when": "Sem data"
     },
     {
       "id": "task-8",
@@ -690,9 +689,9 @@
   ],
   "patches": {
     "now": "2026-09-14T15:30:45.123Z",
-    "doing": {
+    "reserved": {
       "expectedRevision": 3,
-      "status": "doing"
+      "status": "reserved"
     },
     "reopen": {
       "expectedRevision": 1,

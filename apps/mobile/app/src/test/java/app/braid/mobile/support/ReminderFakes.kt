@@ -60,12 +60,19 @@ class FakeReminderAlarms(
 class FakeReminderNotifier : ReminderNotifier {
     val shown = mutableListOf<Reminder>()
 
+    /** Os ids de tarefa de cada pedido de dispensa: a tarefa virou reservada, feita ou cancelada. */
+    val dismissed = mutableListOf<Set<String>>()
+
     /** Chamado antes de mostrar: o teste espera ou cancela no meio, como a espera pela tela cheia. */
     var beforeShow: suspend () -> Unit = {}
 
     override suspend fun show(reminder: Reminder) {
         beforeShow()
         shown += reminder
+    }
+
+    override suspend fun dismissTasks(taskIds: Set<String>) {
+        dismissed += taskIds
     }
 }
 

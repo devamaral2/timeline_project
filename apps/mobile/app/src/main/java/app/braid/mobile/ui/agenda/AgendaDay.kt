@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,8 +40,10 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.domain.agenda.AgendaRow
 import app.braid.mobile.domain.agenda.FreeWindow
-import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.ui.tasks.TaskSwipeRow
+import app.braid.mobile.ui.threads.SwipeReveal
 import java.time.Instant
 
 /** O que um dia mostra: o esqueleto até chegar, o erro se a leitura falhou, o dia livre ou as linhas. */
@@ -51,7 +54,9 @@ fun AgendaDay(
     load: AgendaLoad,
     now: Instant,
     onRetry: () -> Unit,
-    onStatusClick: (TaskCard) -> Unit,
+    reveal: SwipeReveal,
+    arriving: Set<String>,
+    onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
     modifier: Modifier = Modifier,
@@ -61,7 +66,7 @@ fun AgendaDay(
         if (rows != null && load == AgendaLoad.Failed) LoadFailed(onRetry)
         when {
             rows != null && rows.isEmpty() -> FreeDay()
-            rows != null -> AgendaRows(dayKey, rows, now, onStatusClick, onOpenTask, onPlanFreeWindow)
+            rows != null -> AgendaRows(dayKey, rows, now, reveal, arriving, onChangeStatus, onOpenTask, onPlanFreeWindow)
             load == AgendaLoad.Failed -> LoadFailed(onRetry)
             else -> LoadingDay()
         }
@@ -74,27 +79,33 @@ fun AgendaRows(
     dayKey: String,
     rows: List<AgendaRow>,
     now: Instant,
-    onStatusClick: (TaskCard) -> Unit,
+    reveal: SwipeReveal,
+    arriving: Set<String>,
+    onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     rows.forEachIndexed { index, row ->
-        // No celular o fio entre as linhas corre de ponta a ponta, como no web.
-        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        when (row) {
-            is AgendaRow.Task -> {
-                val card = row.card
-                // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente não muda status.
-                val opensPicker = card.actor == TaskActor.Human
-                AgendaLedgerRow(
-                    card = card,
-                    now = now,
-                    onClick = { onOpenTask(card.id) },
-                    onStatusClick = if (opensPicker) ({ onStatusClick(card) }) else null,
-                )
+        // A chave é o id: a linha que sai voando e fecha não passa o estado dela para a vizinha.
+        key(if (row is AgendaRow.Task) row.card.id else "livre-${row.startMs}") {
+            // No celular o fio entre as linhas corre de ponta a ponta, como no web.
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            when (row) {
+                is AgendaRow.Task -> {
+                    val card = row.card
+                    TaskSwipeRow(
+                        card = card,
+                        arriving = card.id in arriving,
+                        reveal = reveal,
+                        onChange = onChangeStatus,
+                        inAgenda = true,
+                    ) {
+                        AgendaLedgerRow(card = card, now = now, onClick = { onOpenTask(card.id) })
+                    }
+                }
+                is AgendaRow.Free -> FreeTimeRow(row.slot) { onPlanFreeWindow(row.window(dayKey)) }
             }
-            is AgendaRow.Free -> FreeTimeRow(row.slot) { onPlanFreeWindow(row.window(dayKey)) }
         }
     }
 }

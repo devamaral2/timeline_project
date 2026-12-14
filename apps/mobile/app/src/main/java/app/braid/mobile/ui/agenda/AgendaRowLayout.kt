@@ -8,7 +8,6 @@ import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.cardDurationLabel
 import app.braid.mobile.domain.task.taskKindName
-import app.braid.mobile.domain.task.visibleRowTags
 import app.braid.mobile.domain.timeline.formatTime
 import app.braid.mobile.domain.timeline.longDate
 import app.braid.mobile.domain.timeline.weekday
@@ -18,9 +17,9 @@ import java.time.Instant
 enum class AgendaRowPosition { Past, Running, Upcoming }
 
 /**
- * O que a linha da Agenda desenha no livro-razão (`agenda-row.tsx` do web), sem Compose: o horário de início e de fim na
- * coluna da esquerda; no primeiro andar o título e a duração; no segundo o tipo (ícone e nome) e as tags e, na ponta
- * direita, a prioridade, o status e o projeto. [AgendaLedgerRow] só pinta este modelo.
+ * O que a linha da Agenda desenha (ADR 0047, prancha Cards), sem Compose: o horário de início e de fim na coluna da
+ * esquerda; no primeiro andar o título e o tipo (nome e ícone); no segundo o projeto, a duração e as tags e, na ponta
+ * direita, o glifo de status (inerte) e a prioridade. [AgendaLedgerRow] só pinta este modelo.
  */
 data class AgendaRowLayout(
     val title: String,
@@ -38,17 +37,15 @@ data class AgendaRowLayout(
     val priority: TaskPriority?,
     val project: Project,
     val position: AgendaRowPosition,
-    /** As duas primeiras tags; o resto conta em [hiddenTags]. */
+    /** Todas as tags: a segunda linha do card as quebra em vez de cortar. */
     val tags: List<String>,
-    val hiddenTags: Int,
 )
 
 fun agendaRowLayout(
     card: TaskCard,
     now: Instant,
-): AgendaRowLayout {
-    val (visible, hidden) = visibleRowTags(card.tags, AGENDA_TAG_LIMIT)
-    return AgendaRowLayout(
+): AgendaRowLayout =
+    AgendaRowLayout(
         title = card.name,
         start = formatTime(card.startedAt ?: now),
         end = card.estimatedFinishAt?.let(::formatTime),
@@ -60,10 +57,8 @@ fun agendaRowLayout(
         priority = card.priority.takeIf { it != TaskPriority.Low },
         project = card.project,
         position = agendaRowPosition(card, now),
-        tags = visible,
-        hiddenTags = hidden,
+        tags = card.tags,
     )
-}
 
 /** A posição no relógio (`agendaCardPosition` do web): sem início conta agora; sem fim, o fim é o início. */
 fun agendaRowPosition(
@@ -89,5 +84,3 @@ fun agendaRowStatus(
 fun agendaHeading(dayKey: String): String = "${weekday(dayKey)}, ${longDate(dayKey).replace(YEAR_SUFFIX, "")}"
 
 private val YEAR_SUFFIX = Regex(" de \\d{4}$")
-
-private const val AGENDA_TAG_LIMIT = 2

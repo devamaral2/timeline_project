@@ -510,7 +510,7 @@
         "id": "free-3",
         "actor": "human",
         "kind": "common",
-        "status": "doing",
+        "status": "todo",
         "priority": "medium",
         "name": "Pessoa no vão",
         "description": "",

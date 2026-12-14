@@ -82,7 +82,7 @@ class AgentStatusGroupsTest {
     }
 
     @Test
-    fun `a person card is silenced by done and cancel and an agent card by any final status`() {
+    fun `a person card is silenced by done, cancel and reserved and an agent card by any final status`() {
         for (actor in TaskActor.entries) {
             assertFalse("$actor todo", endsReminders(actor, TaskStatus.Todo))
             assertFalse("$actor none", endsReminders(actor, null))
@@ -90,7 +90,7 @@ class AgentStatusGroupsTest {
         }
         assertTrue(endsReminders(TaskActor.Human, TaskStatus.Done))
         assertTrue(endsReminders(TaskActor.Human, TaskStatus.Cancel))
-        assertFalse(endsReminders(TaskActor.Human, TaskStatus.Missed))
+        assertTrue(endsReminders(TaskActor.Human, TaskStatus.Reserved))
         for (status in TaskStatus.entries) {
             assertEquals("agent $status", status in FINAL_AGENT_STATUSES, endsReminders(TaskActor.Agent, status))
         }
@@ -98,7 +98,7 @@ class AgentStatusGroupsTest {
 
     @Test
     fun `a subtask is closed when its executor is done with it`() {
-        val human = setOf(TaskStatus.Done, TaskStatus.Cancel, TaskStatus.Missed)
+        val human = setOf(TaskStatus.Done, TaskStatus.Cancel)
         val agent = FINAL_AGENT_STATUSES
 
         for (status in TaskStatus.entries) {

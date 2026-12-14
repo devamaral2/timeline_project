@@ -69,7 +69,7 @@ const FREE_DAY = "2026-09-16";
 const FREE_CARDS = [
   card({ id: "free-1", name: "Primeira", startedAt: iso(FREE_DAY, "09:00"), estimatedFinishAt: iso(FREE_DAY, "10:00") }),
   card({ id: "free-2", name: "Dentro da primeira", startedAt: iso(FREE_DAY, "09:30"), estimatedFinishAt: iso(FREE_DAY, "09:45") }),
-  card({ id: "free-3", name: "Pessoa no vão", status: "doing", startedAt: iso(FREE_DAY, "10:30"), estimatedFinishAt: iso(FREE_DAY, "11:30") }),
+  card({ id: "free-3", name: "Pessoa no vão", status: "todo", startedAt: iso(FREE_DAY, "10:30"), estimatedFinishAt: iso(FREE_DAY, "11:30") }),
   card({ id: "free-4", name: "Sem hora de fim", startedAt: iso(FREE_DAY, "12:00") }),
   card({ id: "free-5", name: "Concluída antes do fim planejado", status: "done", startedAt: iso(FREE_DAY, "13:00"), estimatedFinishAt: iso(FREE_DAY, "14:00"), finishedAt: iso(FREE_DAY, "13:10") }),
   card({ id: "free-6", name: "Lacuna de 10 min", startedAt: iso(FREE_DAY, "14:10"), estimatedFinishAt: iso(FREE_DAY, "14:20") }),

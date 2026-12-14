@@ -48,12 +48,12 @@ export const REMINDER_NOW = "2026-09-14T15:00:00.000Z";
 /** Cada tarefa isola uma regra: status, tarefa longa, tarefa de referência, sem data e deslocamentos que se cruzam. */
 export const reminderCards = [
   reminderCard({ id: "meeting", name: "Reunião de planejamento", status: "todo", startedAt: "2026-09-14T18:00:00.000Z", estimatedFinishAt: "2026-09-14T19:00:00.000Z", notifyOffsetsMinutes: [5, 30, 60, 1440] }),
-  reminderCard({ id: "project", name: "Entrega do projeto", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-09-16T12:00:00.000Z", notifyOffsetsMinutes: [60, 2880] }),
+  reminderCard({ id: "project", name: "Entrega do projeto", status: "todo", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-09-16T12:00:00.000Z", notifyOffsetsMinutes: [60, 2880] }),
   reminderCard({ id: "bill", name: "Pagar o condomínio", startedAt: "2026-09-15T13:00:00.000Z", notifyOffsetsMinutes: [15] }),
   reminderCard({ id: "finished", name: "Almoço", status: "done", startedAt: "2026-09-14T16:00:00.000Z", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "cancelled", name: "Treino", kind: "training", status: "cancel", startedAt: "2026-09-14T16:00:00.000Z", notifyOffsetsMinutes: [10] }),
-  reminderCard({ id: "no-date", name: "Ideia sem data", status: "toDefine", notifyOffsetsMinutes: [10] }),
-  reminderCard({ id: "long-no-deadline", name: "Estudar sempre", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", notifyOffsetsMinutes: [10] }),
+  reminderCard({ id: "no-date", name: "Ideia sem data", status: "reserved", notifyOffsetsMinutes: [10] }),
+  reminderCard({ id: "long-no-deadline", name: "Estudar sempre", status: "todo", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "agent", name: "Buscar passagens", status: "todo", startedAt: "2026-09-14T17:00:00.000Z", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "plain", name: "Sem aviso", status: "todo", startedAt: "2026-09-14T17:00:00.000Z" }),
   reminderCard({ id: "month-out", name: "Declarar imposto", status: "todo", startedAt: "2026-10-30T12:00:00.000Z", notifyOffsetsMinutes: [43200, 1] }),

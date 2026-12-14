@@ -45,8 +45,8 @@ class SubtaskLabelsTest {
 
     @Test
     fun `the glyph of a person subtask says the status and what the tap does`() {
-        assertEquals("A fazer. Mudar status de “Comprar passagens”", subtaskGlyphLabel(byId.getValue("sub-2")))
-        assertEquals("Sem data. Mudar status de “Sem dia ainda”", subtaskGlyphLabel(byId.getValue("sub-7")))
+        assertEquals("Em aberto. Mudar status de “Comprar passagens”", subtaskGlyphLabel(byId.getValue("sub-2")))
+        assertEquals("Reservada. Mudar status de “Sem dia ainda”", subtaskGlyphLabel(byId.getValue("sub-7")))
     }
 
     @Test

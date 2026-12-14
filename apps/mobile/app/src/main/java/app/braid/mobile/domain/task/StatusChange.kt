@@ -13,27 +13,26 @@ sealed interface FinishedAtChange {
     data object Cleared : FinishedAtChange
 }
 
-/** O `PATCH /api/tasks/{id}` que troca o status: a revisão lida, o novo status e o que acontece com a conclusão. */
+/**
+ * O `PATCH /api/tasks/{id}` que troca o status: a revisão lida, o novo status (`null` é "Sem status": a tarefa volta a ser
+ * de referência) e o que acontece com a conclusão.
+ */
 data class StatusPatch(
     val expectedRevision: Int,
-    val status: TaskStatus,
+    val status: TaskStatus?,
     val finishedAt: FinishedAtChange,
 )
 
-/** A ordem dos sete status de pessoa no seletor. */
-private val HUMAN_STATUS_ORDER =
-    listOf(
-        TaskStatus.Todo,
-        TaskStatus.ToDefine,
-        TaskStatus.Doing,
-        TaskStatus.InHold,
-        TaskStatus.Done,
-        TaskStatus.Cancel,
-        TaskStatus.Missed,
-    )
+/** A ordem dos quatro status de pessoa no seletor. */
+private val HUMAN_STATUS_ORDER = listOf(TaskStatus.Todo, TaskStatus.Reserved, TaskStatus.Done, TaskStatus.Cancel)
 
-/** Os status que o seletor oferece: "Não realizado" é marca da tarefa comum, a tarefa longa nunca a recebe. */
-fun humanStatusOptions(longRunning: Boolean): List<TaskStatus> = HUMAN_STATUS_ORDER.filterNot { longRunning && it == TaskStatus.Missed }
+/** Os quatro status que o seletor oferece; a tarefa longa e as demais têm os mesmos (ADR 0047). */
+@Suppress("UNUSED_PARAMETER")
+fun humanStatusOptions(longRunning: Boolean): List<TaskStatus> = HUMAN_STATUS_ORDER
+
+/** As opções da folha de status: os quatro e, por último, "Sem status" (`null`); a tarefa longa nunca fica sem status. */
+fun statusPickerOptions(longRunning: Boolean): List<TaskStatus?> =
+    humanStatusOptions(longRunning) + if (longRunning) emptyList() else listOf(null)
 
 /**
  * Concluir envia `finishedAt` com o instante atual e sair de `done` o envia nulo: a API não grava a conclusão
@@ -41,7 +40,7 @@ fun humanStatusOptions(longRunning: Boolean): List<TaskStatus> = HUMAN_STATUS_OR
  */
 fun statusPatch(
     card: TaskCard,
-    status: TaskStatus,
+    status: TaskStatus?,
     now: Instant,
 ): StatusPatch =
     StatusPatch(

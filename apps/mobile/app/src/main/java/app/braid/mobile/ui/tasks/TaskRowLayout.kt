@@ -1,76 +1,48 @@
 package app.braid.mobile.ui.tasks
 
-import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.project.Project
-import app.braid.mobile.domain.task.TaskActor
+import app.braid.mobile.domain.task.RowWhen
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
+import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.cardDurationLabel
-import app.braid.mobile.domain.task.cardIsOverdue
-import app.braid.mobile.domain.task.cardWhenLabel
-import app.braid.mobile.domain.task.scheduledTaskStatusName
+import app.braid.mobile.domain.task.cardRowWhen
 import app.braid.mobile.domain.task.taskKindName
-import app.braid.mobile.domain.task.visibleRowTags
-import app.braid.mobile.domain.timeline.scheduleLabel
 import java.time.Instant
 
 /**
- * O que a Linha Pura da lista desenha, sem Compose (`task-row.tsx` do web): o ícone do tipo colado no título e, na ponta
- * direita da mesma linha, o "quando" com a duração, o ícone do status de agente e a marca do projeto. As tags descem para
- * uma segunda linha, até três e o `+N` do resto. O código do tipo, a prioridade e o provedor não aparecem na linha: ficam
- * no detalhe. [TaskRow] só pinta este modelo, e os testes o conferem na JVM.
+ * O que o card da tarefa desenha, sem Compose (ADR 0047, prancha Cards): na primeira linha o título e, na ponta direita, o
+ * nome do tipo e o ícone dele; na segunda o projeto, o quando e as tags (que quebram linha se não couberem) e, na ponta
+ * direita, o glifo do status e a prioridade. [TaskRow] só pinta este modelo, e os testes o conferem na JVM.
  */
 data class TaskRowLayout(
     val kind: TaskKind,
-    /** O nome do tipo, a descrição do ícone para o leitor de tela. */
+    /** O nome do tipo ("Treino"), que também descreve o ícone para o leitor de tela. */
     val kindName: String,
     val title: String,
-    /** Nulo na tarefa agendada, que não tem horário próprio: o status e a regra vão na segunda linha. */
-    val whenText: String?,
-    val overdue: Boolean,
-    /** A duração depois do "quando" ("· 1h30"); nula quando a tarefa não tem. */
-    val duration: String?,
-    /** A tarefa é de agente: a linha leva o ícone quadrado do status à direita. */
-    val isAgent: Boolean,
-    /** O status da tarefa de agente; nulo na de pessoa ou quando a API não mandou. */
-    val agentStatus: TaskStatus?,
+    /** O quando ("atrasada 1 dia 13/12, 18:00"); nulo sem data. */
+    val whenText: RowWhen?,
     val project: Project,
-    /** Só na tarefa agendada: o status por extenso, que abre a segunda linha e é o nome do ícone. */
-    val scheduledStatus: String?,
-    /** Só na tarefa agendada: a regra ("Todo dia · 07:00"), depois do status. */
-    val scheduleText: String?,
-    /** A rota do chat local ("Claude (local)"), que abre a segunda linha antes das tags; nula nas demais tarefas. */
-    val routeName: String?,
-    /** As tags da segunda linha; vazia quando a tarefa não tem (sem linha). */
+    /** Todas as tags, na ordem; a segunda linha as quebra em vez de cortar. */
     val tags: List<String>,
-    /** Quantas tags não couberam: o `+N`. */
-    val hiddenTags: Int,
+    /** O status de pessoa; nulo é "Sem status". */
+    val status: TaskStatus?,
+    /** A prioridade só aparece quando não é baixa. */
+    val priority: TaskPriority?,
 )
 
 fun taskRowLayout(
     card: TaskCard,
     now: Instant,
     ruleInPlaceOfTime: Boolean = false,
-): TaskRowLayout {
-    val (visible, hidden) = visibleRowTags(card.tags, ROW_TAG_LIMIT)
-    val scheduled = card.kind == TaskKind.Cron
-    return TaskRowLayout(
+): TaskRowLayout =
+    TaskRowLayout(
         kind = card.kind,
         kindName = taskKindName(card.kind),
         title = card.name,
-        whenText = if (scheduled) null else cardWhenLabel(card, now, ruleInPlaceOfTime),
-        overdue = cardIsOverdue(card, now),
-        duration = cardDurationLabel(card),
-        isAgent = card.actor == TaskActor.Agent,
-        agentStatus = card.status.takeIf { card.actor == TaskActor.Agent },
+        whenText = cardRowWhen(card, now, ruleInPlaceOfTime),
         project = card.project,
-        scheduledStatus = if (scheduled) scheduledTaskStatusName(card.status) else null,
-        scheduleText = card.schedule?.takeIf { scheduled }?.let(::scheduleLabel),
-        routeName = LOCAL_ROUTE_NAME.takeIf { card.local },
-        tags = visible,
-        hiddenTags = hidden,
+        tags = card.tags,
+        status = card.status,
+        priority = card.priority.takeIf { it != TaskPriority.Low },
     )
-}
-
-private const val ROW_TAG_LIMIT = 3

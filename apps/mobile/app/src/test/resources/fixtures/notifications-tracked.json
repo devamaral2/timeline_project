@@ -34,7 +34,7 @@
     "id": "project",
     "actor": "human",
     "kind": "common",
-    "status": "doing",
+    "status": "todo",
     "priority": "medium",
     "name": "Entrega do projeto",
     "description": "",

@@ -71,6 +71,12 @@ class ReminderAlertService : Service() {
             }
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_DISMISS_TASKS) {
+            // A tarefa do lembrete que toca virou reservada, feita ou cancelada: o alarme em primeiro plano se cala.
+            val taskIds = intent.getStringArrayListExtra(EXTRA_DISMISS_TASK_IDS).orEmpty().toSet()
+            if (currentReminder?.taskId in taskIds) stopServiceNow()
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_DETACH) {
             val key = intent.getStringExtra(EXTRA_DISMISS_KEY)
             if (key != null && key == currentKey) {
@@ -193,6 +199,8 @@ class ReminderAlertService : Service() {
         private const val ACTION_ALERT = "app.braid.mobile.reminder.ALERT"
         private const val ACTION_DISMISS = "app.braid.mobile.reminder.DISMISS"
         private const val ACTION_DETACH = "app.braid.mobile.reminder.DETACH"
+        private const val ACTION_DISMISS_TASKS = "app.braid.mobile.reminder.DISMISS_TASKS"
+        private const val EXTRA_DISMISS_TASK_IDS = "dismissTaskIds"
         private const val EXTRA_DISMISS_KEY = "dismissKey"
 
         fun alertIntent(
@@ -217,6 +225,18 @@ class ReminderAlertService : Service() {
             key: String,
         ) {
             runCatching { context.startService(dismissIntent(context, key)) }
+        }
+
+        /** Para o alarme em primeiro plano se ele toca o lembrete de uma das [taskIds]; sem serviço ativo não faz nada. */
+        fun stopTasks(
+            context: Context,
+            taskIds: Set<String>,
+        ) {
+            val intent =
+                Intent(context, ReminderAlertService::class.java)
+                    .setAction(ACTION_DISMISS_TASKS)
+                    .putStringArrayListExtra(EXTRA_DISMISS_TASK_IDS, ArrayList(taskIds))
+            runCatching { context.startService(intent) }
         }
 
         /** Solta o serviço em primeiro plano mantendo uma notificação comum na gaveta. */

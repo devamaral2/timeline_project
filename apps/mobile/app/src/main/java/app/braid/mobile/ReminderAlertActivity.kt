@@ -75,6 +75,10 @@ class ReminderAlertActivity : ComponentActivity() {
         reminder = first
         showOverLockScreen()
         keepScreenOn()
+        // A tarefa virou reservada, feita ou cancelada com a tela cheia aberta: o lembrete deixou de valer, a tela se fecha.
+        lifecycleScope.launch {
+            presence.silencedTasks.collect { taskIds -> if (reminder?.taskId in taskIds) finish() }
+        }
 
         // Lida antes do primeiro quadro, como na MainActivity: quem escolheu um tema não vê o do sistema piscar.
         val savedTheme = runBlocking { themes.choice.first() }

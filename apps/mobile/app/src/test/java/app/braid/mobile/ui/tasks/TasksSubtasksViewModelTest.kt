@@ -3,8 +3,8 @@ package app.braid.mobile.ui.tasks
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskDrawerKey
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.TaskTab
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
@@ -86,8 +86,11 @@ class TasksSubtasksViewModelTest {
         id: String,
     ): TaskCard = state.cards.orEmpty().first { it.id == id }
 
-    private fun drawerIds(state: TasksUiState): Map<TaskDrawerKey, List<String>> =
-        state.drawers.associate { drawer -> drawer.key to drawer.cards.map { it.id } }
+    private fun tabIds(state: TasksUiState): Map<TaskTab, List<String>> =
+        state.tabs.associate { rows ->
+            rows.tab to
+                rows.cards.map { it.id }
+        }
 
     private fun patchBody(path: String): JsonObject =
         Json
@@ -101,7 +104,7 @@ class TasksSubtasksViewModelTest {
             ).jsonObject
 
     @Test
-    fun `a subtask whose parent is in the list leaves the list drawers and goes into its parent's subtask drawer`() =
+    fun `a subtask whose parent is in the list leaves the tabs and goes into its parent's subtask drawer`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-subtasks"))
 
@@ -109,11 +112,13 @@ class TasksSubtasksViewModelTest {
 
             assertEquals(
                 mapOf(
-                    TaskDrawerKey.Now to listOf("trip", "orphan", "cyc-a", "cyc-b", "cyc-tail"),
-                    TaskDrawerKey.Later to listOf("self"),
-                    TaskDrawerKey.Ended to listOf("closed-parent"),
+                    TaskTab.Open to listOf("trip", "orphan", "cyc-a", "cyc-b", "cyc-tail"),
+                    TaskTab.Reserved to listOf("self"),
+                    TaskTab.Done to listOf("closed-parent"),
+                    TaskTab.Cancelled to emptyList(),
+                    TaskTab.NoStatus to emptyList(),
                 ),
-                drawerIds(state),
+                tabIds(state),
             )
             // A "sub-3" é de agente: a lista pede `actor=human`, e ela não chega.
             assertEquals(
@@ -128,14 +133,14 @@ class TasksSubtasksViewModelTest {
         }
 
     @Test
-    fun `the tasks for now and the drawers count rows only, not the subtasks`() =
+    fun `the tab counts are rows only, not the subtasks`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-subtasks"))
 
             val state = newViewModel().settled()
 
-            // Para agora 5 (a principal e as quatro soltas); Para depois e Finalizadas não contam, e as subtarefas não são linha.
-            assertEquals(5, state.toNowCount)
+            // Em aberto 5 (a principal e as quatro soltas), Reservadas 1, Feitas 1; as subtarefas não são linha.
+            assertEquals(listOf(5, 1, 1, 0, 0), state.tabs.map { it.count })
             assertEquals(14, state.cards!!.size)
         }
 
@@ -163,16 +168,14 @@ class TasksSubtasksViewModelTest {
         }
 
     @Test
-    fun `the subtasks of a done parent stay in its drawer, in the closed drawer`() =
+    fun `the subtasks of a done parent stay in its drawer, in the Feitas tab`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-subtasks"))
             val viewModel = newViewModel()
             val state = viewModel.settled()
-            val ended = state.drawers.first { it.key == TaskDrawerKey.Ended }
 
             assertEquals(listOf("sub-6"), state.tree.subtasksOf("closed-parent").map { it.id })
-            assertFalse(state.isExpanded(ended))
-            assertFalse("sub-6" in drawerIds(state).values.flatten())
+            assertFalse("sub-6" in tabIds(state).values.flatten())
         }
 
     @Test
@@ -203,7 +206,7 @@ class TasksSubtasksViewModelTest {
             assertTrue(backend.requestsTo("PATCH", "/api/tasks/trip").isEmpty())
             assertEquals(4, card(after, "sub-2").revision)
             // A principal continua na mesma linha e a subtarefa continua na gaveta dela.
-            assertTrue("trip" in drawerIds(after).getValue(TaskDrawerKey.Now))
+            assertTrue("trip" in tabIds(after).getValue(TaskTab.Open))
             assertTrue(after.tree.subtasksOf("trip").any { it.id == "sub-2" })
             assertNull(after.notice)
         }
@@ -216,12 +219,12 @@ class TasksSubtasksViewModelTest {
             val viewModel = newViewModel()
             viewModel.openStatusPicker(card(viewModel.settled(), "sub-4"))
 
-            viewModel.chooseStatus(TaskStatus.Doing)
+            viewModel.chooseStatus(TaskStatus.Reserved)
             viewModel.state.first { !it.saving && backend.requestsTo("PATCH", "/api/tasks/sub-4").isNotEmpty() }
 
             val body = patchBody("/api/tasks/sub-4")
             assertEquals(2, body.getValue("expectedRevision").jsonPrimitive.int)
-            assertEquals("doing", body.getValue("status").jsonPrimitive.content)
+            assertEquals("reserved", body.getValue("status").jsonPrimitive.content)
         }
 
     @Test
@@ -253,11 +256,10 @@ class TasksSubtasksViewModelTest {
             viewModel.settled()
             val reads = backend.requestsTo("GET", listPath).size
 
-            // As fichas estreitam no aparelho: a principal ("Em curso") sai, e as subtarefas viram linhas sem nova leitura.
-            viewModel.toggleFacet("status", "A fazer")
-            viewModel.toggleFacet("status", "Feito")
+            // As fichas estreitam no aparelho: a principal (prioridade alta) sai, e as subtarefas viram linhas sem nova leitura.
+            viewModel.toggleFacet("priority", "medium")
             val filtered = viewModel.state.value
-            val rows = filtered.drawers.flatMap { it.cards }.map { it.id }
+            val rows = filtered.tabs.flatMap { it.cards }.map { it.id }
             assertTrue("sub-2" in rows)
             assertTrue("sub-1" in rows)
             // A sub-4 continua dentro da sub-2, que agora é linha.
@@ -266,10 +268,9 @@ class TasksSubtasksViewModelTest {
             assertFalse("trip" in rows)
             assertEquals(reads, backend.requestsTo("GET", listPath).size)
 
-            viewModel.toggleFacet("status", "A fazer")
-            viewModel.toggleFacet("status", "Feito")
+            viewModel.toggleFacet("priority", "medium")
             assertTrue(
-                viewModel.state.value.drawers
+                viewModel.state.value.tabs
                     .flatMap { it.cards }
                     .any { it.id == "trip" },
             )

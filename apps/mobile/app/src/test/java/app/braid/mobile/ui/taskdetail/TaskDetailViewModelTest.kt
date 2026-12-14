@@ -120,14 +120,14 @@ class TaskDetailViewModelTest {
     @Test
     fun `reload reads the task again, so the detail shows what the edit form saved`() =
         runTest {
-            backend.route("GET", taskPath, fixture("task-detail-person"), fixture("task-detail-reloaded-doing"))
+            backend.route("GET", taskPath, fixture("task-detail-person"), fixture("task-detail-reloaded-reserved"))
             serveHierarchy()
             val viewModel = newViewModel()
             viewModel.content()
 
             viewModel.reload()
 
-            assertEquals(TaskStatus.Doing, viewModel.contentWith(TaskStatus.Doing).task.status)
+            assertEquals(TaskStatus.Reserved, viewModel.contentWith(TaskStatus.Reserved).task.status)
             assertEquals(2, backend.requestsTo("GET", taskPath).size)
         }
 
@@ -200,7 +200,7 @@ class TaskDetailViewModelTest {
     fun `changing the status sends the revision that was read and shows the re-read task`() =
         runTest {
             var saved = false
-            backend.route("GET", taskPath) { if (saved) fixture("task-detail-reloaded-doing") else fixture("task-detail-person") }
+            backend.route("GET", taskPath) { if (saved) fixture("task-detail-reloaded-reserved") else fixture("task-detail-person") }
             backend.route("PATCH", taskPath) {
                 saved = true
                 MockResponse().setResponseCode(204)
@@ -209,10 +209,10 @@ class TaskDetailViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.changeStatus(TaskStatus.Doing)
-            val after = viewModel.contentWith(TaskStatus.Doing)
+            viewModel.changeStatus(TaskStatus.Reserved)
+            val after = viewModel.contentWith(TaskStatus.Reserved)
 
-            assertEquals(expectedStatusPatch("todo", "doing"), patchBody())
+            assertEquals(expectedStatusPatch("todo", "reserved"), patchBody())
             assertEquals(
                 4,
                 patchBody()
@@ -304,7 +304,7 @@ class TaskDetailViewModelTest {
     @Test
     fun `a stale revision re-reads the task before warning`() =
         runTest {
-            backend.route("GET", taskPath, fixture("task-detail-person"), fixture("task-detail-reloaded-doing"))
+            backend.route("GET", taskPath, fixture("task-detail-person"), fixture("task-detail-reloaded-reserved"))
             backend.route("PATCH", taskPath, status(409))
             serveHierarchy()
             val viewModel = newViewModel()
@@ -314,7 +314,7 @@ class TaskDetailViewModelTest {
             val after = viewModel.state.first { it is TaskDetailUiState.Content && it.notice != null } as TaskDetailUiState.Content
 
             assertEquals("Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo.", after.notice)
-            assertEquals(TaskStatus.Doing, after.task.status)
+            assertEquals(TaskStatus.Reserved, after.task.status)
             assertEquals(5, after.task.card.revision)
         }
 
@@ -463,7 +463,7 @@ class TaskDetailViewModelTest {
     fun `a pull reads the task again, keeps it on screen and turns the flag on and off`() =
         runTest {
             val gate = RequestGate()
-            val bodies = ArrayDeque(listOf("task-detail-person", "task-detail-reloaded-doing"))
+            val bodies = ArrayDeque(listOf("task-detail-person", "task-detail-reloaded-reserved"))
             backend.route("GET", taskPath) {
                 gate.pass()
                 fixture(if (bodies.size > 1) bodies.removeFirst() else bodies.first())
@@ -480,7 +480,7 @@ class TaskDetailViewModelTest {
             assertEquals(before.task, during.task)
             assertEquals(before.parent, during.parent)
             gate.open()
-            val after = viewModel.state.first { it is TaskDetailUiState.Content && !it.refreshing && it.task.status == TaskStatus.Doing }
+            val after = viewModel.state.first { it is TaskDetailUiState.Content && !it.refreshing && it.task.status == TaskStatus.Reserved }
             assertEquals(2, backend.requestsTo("GET", taskPath).size)
             assertEquals(before.parent, (after as TaskDetailUiState.Content).parent)
         }

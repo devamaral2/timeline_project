@@ -78,6 +78,8 @@ fun taskFacetDefs(
     cards: List<TaskCard>,
     now: Instant? = null,
     hiddenKinds: List<String> = emptyList(),
+    /** A lista de Tarefas troca a faceta Status pelas abas (ADR 0047) e pede `false`; a Agenda a mantém. */
+    includeStatus: Boolean = true,
 ): List<FacetDef<TaskCard>> {
     val projectNames = HashMap<String, String>()
     for (card in cards) projectNames[card.project.id] = card.project.name
@@ -87,14 +89,16 @@ fun taskFacetDefs(
     val otherNames = OTHER_NAMES.toMap()
 
     val defs = mutableListOf<FacetDef<TaskCard>>()
-    defs +=
-        FacetDef(
-            id = "status",
-            label = "Status",
-            valuesOf = { listOf(taskStatusFacetValue(it)) },
-            labelOf = { it },
-            order = TASK_STATUS_FACET_ORDER,
-        )
+    if (includeStatus) {
+        defs +=
+            FacetDef(
+                id = "status",
+                label = "Status",
+                valuesOf = { listOf(taskStatusFacetValue(it)) },
+                labelOf = { it },
+                order = TASK_STATUS_FACET_ORDER,
+            )
+    }
     defs +=
         FacetDef(
             id = "kind",
