@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,7 +32,6 @@ class ThreadModelTest {
             ThreadGroup.Routines -> "routines"
             ThreadGroup.Reserved -> "reserved"
             ThreadGroup.Finished -> "finished"
-            ThreadGroup.Recent -> "recent"
         }
 
     @Test
@@ -46,21 +46,91 @@ class ThreadModelTest {
     }
 
     @Test
-    fun `the groups come in the screen's order, the one that waits for the person first`() {
+    fun `the groups are the four situations, in the screen's order, the one that waits for the person first`() {
         assertEquals(
-            listOf("Aguardando revisão", "Rotinas", "Reservados", "Finalizadas", "Recentes"),
+            listOf("Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas"),
             ThreadGroup.entries.map { it.title },
         )
         assertEquals(
+            listOf(ThreadSituation.AwaitingReview, ThreadSituation.Reserved, ThreadSituation.Routines, ThreadSituation.Finished),
+            ThreadGroup.entries.map { it.situation },
+        )
+        // As threads sem marcação de antes (o deploy e a execução sem pedido) nascem em Aguardando revisão: não há mais Recentes.
+        assertEquals(
             mapOf(
-                ThreadGroup.AwaitingReview to listOf("thread-conversa"),
-                ThreadGroup.Routines to listOf("routine-1", "routine-vazia"),
+                ThreadGroup.AwaitingReview to listOf("thread-conversa", "run-deploy", "thread-recente"),
                 ThreadGroup.Reserved to listOf("thread-guardada"),
+                ThreadGroup.Routines to listOf("routine-1", "routine-vazia"),
                 ThreadGroup.Finished to listOf("thread-pronta"),
-                ThreadGroup.Recent to listOf("run-deploy", "thread-recente"),
             ),
             groupThreads(threads).mapValues { (_, group) -> group.map { it.id } },
         )
+    }
+
+    @Test
+    fun `the names of the situations are the ones of the menu and of the groups`() {
+        assertEquals(
+            listOf("Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas"),
+            ThreadSituation.entries.map { it.label },
+        )
+        // O menu do detalhe oferece só as três que a pessoa escolhe: Rotinas é do servidor.
+        assertEquals(
+            listOf(ThreadSituation.AwaitingReview, ThreadSituation.Reserved, ThreadSituation.Finished),
+            CHOOSABLE_SITUATIONS,
+        )
+    }
+
+    private val scheduled =
+        BraidJson
+            .decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-schedule-list"))
+            .toDomain()
+            .items
+            .associateBy { it.id }
+
+    @Test
+    fun `swiping right finishes the thread, and in Finalizadas takes it back to review`() {
+        assertEquals(ThreadSituation.Finished, swipeTarget(threads.single { it.id == "thread-conversa" }, SwipeDirection.Right))
+        assertEquals(ThreadSituation.Finished, swipeTarget(threads.single { it.id == "thread-guardada" }, SwipeDirection.Right))
+        assertEquals(ThreadSituation.AwaitingReview, swipeTarget(threads.single { it.id == "thread-pronta" }, SwipeDirection.Right))
+    }
+
+    @Test
+    fun `swiping left reserves the thread, and in Reservadas takes it back to review`() {
+        assertEquals(ThreadSituation.Reserved, swipeTarget(threads.single { it.id == "thread-conversa" }, SwipeDirection.Left))
+        assertEquals(ThreadSituation.Reserved, swipeTarget(threads.single { it.id == "thread-pronta" }, SwipeDirection.Left))
+        assertEquals(ThreadSituation.AwaitingReview, swipeTarget(threads.single { it.id == "thread-guardada" }, SwipeDirection.Left))
+    }
+
+    @Test
+    fun `a routine and a task scheduled for once do not swipe, in either direction`() {
+        listOf("routine-diaria", "routine-cron", "agendada-voos").forEach { id ->
+            val thread = scheduled.getValue(id)
+            assertFalse(id, canChangeSituation(thread))
+            assertNull(id, swipeTarget(thread, SwipeDirection.Right))
+            assertNull(id, swipeTarget(thread, SwipeDirection.Left))
+        }
+        // O dado que chega em Rotinas sem o agendamento também não desliza: o servidor o recusaria.
+        listOf("routine-1", "routine-vazia").forEach { id ->
+            assertNull(id, swipeTarget(threads.single { it.id == id }, SwipeDirection.Right))
+            assertNull(id, swipeTarget(threads.single { it.id == id }, SwipeDirection.Left))
+        }
+    }
+
+    @Test
+    fun `a routine that was cancelled is an ordinary thread in Finalizadas and swipes again`() {
+        val cancelled = scheduled.getValue("routine-cancelada")
+
+        assertTrue(canChangeSituation(cancelled))
+        assertEquals(ThreadSituation.AwaitingReview, swipeTarget(cancelled, SwipeDirection.Right))
+        assertEquals(ThreadSituation.Reserved, swipeTarget(cancelled, SwipeDirection.Left))
+    }
+
+    @Test
+    fun `the task scheduled for once that has not fired says Agendada, the other threads do not`() {
+        assertTrue(isAwaitingFirstFire(scheduled.getValue("agendada-voos")))
+        assertFalse(isAwaitingFirstFire(scheduled.getValue("routine-cron")))
+        assertFalse(isAwaitingFirstFire(scheduled.getValue("routine-diaria")))
+        assertFalse(isAwaitingFirstFire(scheduled.getValue("thread-comum")))
     }
 
     @Test
@@ -86,36 +156,19 @@ class ThreadModelTest {
     }
 
     @Test
-    fun `the situation choices, the one a situation shows and the one shown while it is cleared are the web's, and so is the strip`() {
-        val web = Fixtures.json("thread-situation-model").jsonObject
-        web.getValue("choices").jsonArray.map { it.jsonObject }.forEach { entry ->
-            val kind = entry.text("kind")!!
-            val options = entry.getValue("options").jsonArray.map { it.jsonObject }
-            assertEquals(kind, options.map { it.text("value") }, situationChoices(kind).map { it.choice.code })
-            assertEquals(kind, options.map { it.text("label") }, situationChoices(kind).map { it.label })
-            assertEquals(kind, options.map { it.text("current") }, situationChoices(kind).map { it.current })
-        }
-        web.getValue("choiceOf").jsonArray.map { it.jsonObject }.forEach { entry ->
-            assertEquals(entry.text("choice"), situationChoiceOf(ThreadSituation.fromCode(entry.text("situation"))).code)
-        }
-        web.getValue("shown").jsonArray.map { it.jsonObject }.forEach { entry ->
-            val kind = entry.text("kind")!!
-            assertEquals(
-                "$kind ${entry.text("situation")}",
-                entry.text("shown"),
-                shownSituation(kind, ThreadSituation.fromCode(entry.text("situation")))?.code,
-            )
-        }
+    fun `the strip of threads in progress is the one the web reads from the status of the last run`() {
         val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
+        val web = Fixtures.json("threads-status-model").jsonArray.map { it.jsonObject }
         assertEquals(
-            web.getValue("inProgress").jsonArray.map { it.jsonPrimitive.content },
+            web.filter { it.flag("active") }.map { it.text("id") },
             activeThreads(statusThreads).map { it.id },
         )
     }
 
     @Test
-    fun `a situation the app does not know is no decision`() {
-        assertEquals(null, ThreadSituation.fromCode("novo"))
+    fun `a situation the app does not know waits for review, as the server reads the old row`() {
+        assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode("novo"))
+        assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode(null))
         assertEquals(ThreadSituation.Reserved, ThreadSituation.fromCode("reserved"))
     }
 }

@@ -2,10 +2,15 @@ package app.braid.mobile.data.threads
 
 import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
+import app.braid.mobile.data.tasks.ScheduleDto
+import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadPage
+import app.braid.mobile.domain.thread.ThreadSchedule
+import app.braid.mobile.domain.thread.ThreadScheduleDetail
+import app.braid.mobile.domain.thread.ThreadScheduleMode
 import app.braid.mobile.domain.thread.ThreadSituation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -32,8 +37,8 @@ interface ThreadsApi {
     ): ThreadDetailDto
 
     /**
-     * `PUT /api/threads/{threadId}/situation` (`{"situation": "awaiting_review" | "reserved" | "finished" | null}`): decide a
-     * thread, ou a limpa com `null` (o `JsonNull` vai no corpo: o `BraidJson` omitiria um campo nulo). Responde a thread como ficou.
+     * `PUT /api/threads/{threadId}/situation` (`{"situation": "awaiting_review" | "reserved" | "finished"}`): decide a thread.
+     * Responde a thread como ficou; 409 quando ela tem agendamento em pé (a saída é cancelar a rotina).
      */
     @PUT("api/threads/{threadId}/situation")
     suspend fun setSituation(
@@ -51,6 +56,23 @@ data class ThreadLastRunDto(
     val phase: String? = null,
 )
 
+/** `threadScheduleSchema`. */
+@Serializable
+data class ThreadScheduleDto(
+    val mode: String,
+    val nextRunAt: String? = null,
+)
+
+/** `threadScheduleDetailSchema`: `description` é a instrução da rotina, e `rule` a regra de quando ela dispara. */
+@Serializable
+data class ThreadScheduleDetailDto(
+    val mode: String,
+    val nextRunAt: String? = null,
+    val rule: ScheduleDto? = null,
+    val description: String = "",
+    val agentName: String = "",
+)
+
 /** `threadSchema`. */
 @Serializable
 data class ThreadDto(
@@ -59,6 +81,7 @@ data class ThreadDto(
     val title: String? = null,
     val projectId: String,
     val situation: String? = null,
+    val schedule: ThreadScheduleDto? = null,
     val status: String? = null,
     val phase: String? = null,
     val lastRun: ThreadLastRunDto? = null,
@@ -74,7 +97,7 @@ data class ThreadPageDto(
     val nextCursor: String? = null,
 )
 
-/** `threadDetailSchema`: a thread com as execuções. */
+/** `threadDetailSchema`: a thread com as execuções e o agendamento por extenso. */
 @Serializable
 data class ThreadDetailDto(
     val id: String,
@@ -82,6 +105,7 @@ data class ThreadDetailDto(
     val title: String? = null,
     val projectId: String,
     val situation: String? = null,
+    val schedule: ThreadScheduleDetailDto? = null,
     val status: String? = null,
     val phase: String? = null,
     val lastRun: ThreadLastRunDto? = null,
@@ -100,6 +124,7 @@ fun ThreadDto.toDomain() =
         title = title,
         projectId = projectId,
         situation = ThreadSituation.fromCode(situation),
+        schedule = schedule?.let { ThreadSchedule(ThreadScheduleMode.fromCode(it.mode), it.nextRunAt?.let(::parseInstant)) },
         status = status?.let(AgentRunStatus::fromCode),
         phase = phase?.takeIf { it.isNotEmpty() },
         lastRunKind = lastRun?.kind,
@@ -111,8 +136,35 @@ fun ThreadDto.toDomain() =
 
 fun ThreadPageDto.toDomain() = ThreadPage(items.map { it.toDomain() }, nextCursor)
 
-fun ThreadDetailDto.toDomain() =
-    ThreadDetail(
-        thread = ThreadDto(id, kind, title, projectId, situation, status, phase, lastRun, runCount, createdAt, updatedAt).toDomain(),
+fun ThreadDetailDto.toDomain(): ThreadDetail {
+    val mode = schedule?.let { ThreadScheduleMode.fromCode(it.mode) }
+    val thread =
+        ThreadDto(
+            id = id,
+            kind = kind,
+            title = title,
+            projectId = projectId,
+            situation = situation,
+            schedule = schedule?.let { ThreadScheduleDto(it.mode, it.nextRunAt) },
+            status = status,
+            phase = phase,
+            lastRun = lastRun,
+            runCount = runCount,
+            createdAt = createdAt,
+            updatedAt = updatedAt,
+        ).toDomain()
+    return ThreadDetail(
+        thread = thread,
         runs = runs.map { it.toDomain() },
+        schedule =
+            schedule?.let {
+                ThreadScheduleDetail(
+                    mode = checkNotNull(mode),
+                    nextRunAt = it.nextRunAt?.let(::parseInstant),
+                    rule = it.rule?.toDomain(),
+                    instruction = it.description,
+                    agentName = it.agentName,
+                )
+            },
     )
+}

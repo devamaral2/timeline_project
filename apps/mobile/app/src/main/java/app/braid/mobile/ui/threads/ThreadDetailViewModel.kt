@@ -6,13 +6,15 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadNotFoundException
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.canChangeSituation
+import app.braid.mobile.domain.thread.isScheduled
 import app.braid.mobile.domain.thread.isThreadRunning
-import app.braid.mobile.domain.thread.situationChoiceOf
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -29,6 +31,7 @@ const val THREAD_NOT_FOUND_TEXT = "Thread não encontrada."
 const val THREAD_LOAD_FAILED_TEXT = "Não foi possível carregar a thread. Tente novamente."
 const val THREAD_PULL_FAILED_TEXT = "Não foi possível atualizar a thread. Tente novamente."
 const val THREAD_ID_COPIED_PREFIX = "ID copiado: "
+const val ROUTINE_CANCEL_FAILED_TEXT = "Não foi possível cancelar a rotina. Tente de novo."
 
 sealed interface ThreadDetailUiState {
     data object Loading : ThreadDetailUiState
@@ -48,7 +51,14 @@ sealed interface ThreadDetailUiState {
         val notice: String? = null,
         /** O aviso que não é erro: o id copiado pelo menu da barra. */
         val info: String? = null,
-    ) : ThreadDetailUiState
+        /** A confirmação "Cancelar a rotina?" aberta. */
+        val confirmingCancel: Boolean = false,
+        /** O cancelamento em curso: os botões da confirmação ficam desligados. */
+        val cancelling: Boolean = false,
+    ) : ThreadDetailUiState {
+        /** A thread tem agendamento em pé: no lugar do seletor da situação vai a marca "Rotina", e há "Cancelar rotina". */
+        val cancellable: Boolean get() = isScheduled(detail.thread)
+    }
 }
 
 /**
@@ -62,6 +72,7 @@ class ThreadDetailViewModel
     constructor(
         savedState: SavedStateHandle,
         private val threads: ThreadRepository,
+        private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
     ) : ViewModel() {
@@ -127,20 +138,68 @@ class ThreadDetailViewModel
             updateContent { it.copy(info = "$THREAD_ID_COPIED_PREFIX$threadId") }
         }
 
+        /** "Cancelar rotina": abre a confirmação. Só a thread com agendamento em pé a tem. */
+        fun askCancel() {
+            val content = mutableState.value as? ThreadDetailUiState.Content ?: return
+            if (!content.cancellable || content.cancelling) return
+            updateContent { it.copy(confirmingCancel = true, notice = null, info = null) }
+        }
+
+        /** "Manter rotina": fecha a confirmação sem cancelar. */
+        fun dismissCancel() = updateContent { if (it.cancelling) it else it.copy(confirmingCancel = false) }
+
         /**
-         * Decide a thread, ou a limpa com `null`, pelo seletor da situação. Escolher a que a thread já tem não grava nada (a
-         * rotina em Rotinas já está sem marcação). A tela já mostra a decisão; a recusa do servidor a desfaz e avisa. Limpar uma
-         * rotina a devolve a Rotinas, como o servidor faz.
+         * "Cancelar rotina" da confirmação (`DELETE /api/requests/scheduled/{id}`, o id da tarefa é o da thread): o agendamento
+         * deixa de disparar e a thread vai para Finalizadas, com as execuções. Depois a thread se relê, que é quem diz como ficou;
+         * a recusa deixa tudo como estava e avisa.
          */
-        fun choose(situation: ThreadSituation?) {
+        fun confirmCancel() {
+            val content = mutableState.value as? ThreadDetailUiState.Content ?: return
+            if (!content.cancellable || content.cancelling) return
+            updateContent { it.copy(cancelling = true, notice = null, info = null) }
+            viewModelScope.launch {
+                try {
+                    scheduledTasks.delete(threadId)
+                    val read = attempt()
+                    if (read.exceptionOrNull() is ThreadNotFoundException) {
+                        mutableState.value = ThreadDetailUiState.Missing
+                        return@launch
+                    }
+                    updateContent {
+                        val loaded = read.getOrNull()
+                        it.copy(
+                            detail = loaded ?: it.detail.finishedByCancel(),
+                            now = clock.now(),
+                            confirmingCancel = false,
+                        )
+                    }
+                    syncPolling()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    updateContent { it.copy(confirmingCancel = false, notice = ROUTINE_CANCEL_FAILED_TEXT) }
+                } finally {
+                    updateContent { it.copy(cancelling = false) }
+                }
+            }
+        }
+
+        /** O que o cancelamento deixa quando a releitura falha: a thread em Finalizadas, sem agendamento. */
+        private fun ThreadDetail.finishedByCancel() =
+            copy(thread = thread.copy(situation = ThreadSituation.Finished, schedule = null), schedule = null)
+
+        /**
+         * Decide a thread pelo seletor da situação. Escolher a que a thread já tem não grava nada, e a thread com agendamento em pé
+         * não tem seletor (o servidor responderia 409). A tela já mostra a decisão; a recusa do servidor a desfaz e avisa.
+         */
+        fun choose(situation: ThreadSituation) {
             val content = mutableState.value as? ThreadDetailUiState.Content ?: return
             if (content.saving) return
-            if (situationChoiceOf(content.detail.thread.situation) == situationChoiceOf(situation)) return
+            if (!canChangeSituation(content.detail.thread) || content.detail.thread.situation == situation) return
             val before = content.detail
-            val shown = situation ?: ThreadSituation.Routines.takeIf { before.thread.kind == "routine" }
             updateContent {
                 it.copy(
-                    detail = it.detail.copy(thread = it.detail.thread.copy(situation = shown)),
+                    detail = it.detail.copy(thread = it.detail.thread.copy(situation = situation)),
                     saving = true,
                     notice = null,
                     info = null,

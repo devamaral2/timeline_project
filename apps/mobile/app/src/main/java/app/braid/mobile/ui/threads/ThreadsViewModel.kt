@@ -5,18 +5,19 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
-import app.braid.mobile.domain.thread.SituationChoice
+import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadFilter
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.activeThreads
+import app.braid.mobile.domain.thread.canChangeSituation
 import app.braid.mobile.domain.thread.filterThreads
 import app.braid.mobile.domain.thread.isThreadRunning
-import app.braid.mobile.domain.thread.shownSituation
-import app.braid.mobile.domain.thread.situationChoiceOf
+import app.braid.mobile.domain.thread.swipeTarget
 import app.braid.mobile.domain.thread.threadFacetDefs
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,8 +46,8 @@ sealed interface ThreadsUiState {
 
     data class Content(
         val threads: List<Thread>,
-        /** O nome do projeto por id, para a linha dizer a qual projeto a thread pertence. */
-        val projectNames: Map<String, String>,
+        /** O projeto por id, para a linha dizer a qual projeto a thread pertence (nome e marca). */
+        val projects: Map<String, Project>,
         val nextCursor: String?,
         val now: Instant,
         val refreshing: Boolean = false,
@@ -55,6 +56,9 @@ sealed interface ThreadsUiState {
         /** A busca e as fichas de projeto da gaveta de filtros. */
         val filter: ThreadFilter = ThreadFilter(),
     ) : ThreadsUiState {
+        /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
+        val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
+
         /** As threads da faixa Em andamento, de qualquer tipo; sem nenhuma ativa, a faixa não aparece. O filtro não a estreita. */
         val inProgress: List<Thread> get() = activeThreads(threads)
 
@@ -178,22 +182,35 @@ class ThreadsViewModel
         }
 
         /**
-         * Troca a situação de uma thread pelo ícone da linha. A linha muda de grupo na hora; a recusa do servidor a devolve ao que
-         * era e avisa. Escolher a que a thread já tem não grava nada. Limpar uma rotina a devolve a Rotinas, como o servidor faz.
+         * O gesto sobre a linha: para a direita, Finalizar (em Finalizadas, volta a Aguardando revisão); para a esquerda, Reservar
+         * (em Reservadas, volta a Aguardando revisão). A rotina e a agendada de uma vez não deslizam: nada acontece.
          */
-        fun choose(
+        fun swipe(
             threadId: String,
-            choice: SituationChoice,
+            direction: SwipeDirection,
         ) {
             val content = mutableState.value as? ThreadsUiState.Content ?: return
             val thread = content.threads.firstOrNull { it.id == threadId } ?: return
-            if (situationChoiceOf(thread.situation) == choice) return
+            swipeTarget(thread, direction)?.let { choose(threadId, it) }
+        }
+
+        /**
+         * Troca a situação de uma thread. A linha muda de grupo na hora; a recusa do servidor a devolve ao que era e avisa. Escolher
+         * a que a thread já tem não grava nada, e a thread com agendamento em pé não muda (o servidor responderia 409).
+         */
+        fun choose(
+            threadId: String,
+            situation: ThreadSituation,
+        ) {
+            val content = mutableState.value as? ThreadsUiState.Content ?: return
+            val thread = content.threads.firstOrNull { it.id == threadId } ?: return
+            if (!canChangeSituation(thread) || thread.situation == situation) return
             val before = thread.situation
-            setSituationOf(threadId, shownSituation(thread.kind, choice.situation))
+            setSituationOf(threadId, situation)
             updateContent { it.copy(notice = null) }
             viewModelScope.launch {
                 try {
-                    val saved = threads.setSituation(threadId, choice.situation)
+                    val saved = threads.setSituation(threadId, situation)
                     setSituationOf(threadId, saved.thread.situation)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -206,7 +223,7 @@ class ThreadsViewModel
 
         private fun setSituationOf(
             threadId: String,
-            situation: ThreadSituation?,
+            situation: ThreadSituation,
         ) = updateContent { content ->
             content.copy(threads = content.threads.map { if (it.id == threadId) it.copy(situation = situation) else it })
         }
@@ -245,10 +262,10 @@ class ThreadsViewModel
                 null
             }
 
-        // O nome do projeto é um enfeite da linha: sem a lista de projetos a thread aparece sem ele.
-        private suspend fun names(): Map<String, String> =
+        // O projeto é um enfeite da linha: sem a lista de projetos a thread aparece sem ele.
+        private suspend fun names(): Map<String, Project> =
             try {
-                projects.list().associate { it.id to it.name }
+                projects.list().associateBy { it.id }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
