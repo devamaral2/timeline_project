@@ -70,7 +70,7 @@ describe("GET /api/requests/:id", () => {
     expect(response.status).toBe(200);
     const dto = contract(response.json);
     expect(dto).toMatchObject({
-      id: conversation.id, kind: "chat", route: "steps", status: "queued", skipReview: true, bookmarked: false,
+      id: conversation.id, kind: "chat", route: "steps", status: "queued", skipReview: false, bookmarked: false,
       project: { personal: true, name: "diario" },
       turns: [{ id: `${conversation.id}-t0`, text: "oi", status: "queued" }, { id: `${conversation.id}-t1`, text: "e agora?", status: "queued" }],
     });
@@ -331,7 +331,7 @@ describe("PUT /api/requests/:id/skip-review", () => {
     const { conversation, turns } = await chat(user);
     await claim(turns[0]!.id);
     await finish(turns[0]!.id);
-    expect((await get(user, conversation.id)).json).toMatchObject({ situation: "reviewed", skipReview: true });
+    expect((await get(user, conversation.id)).json).toMatchObject({ situation: "to_review", skipReview: false });
 
     const bookmarked = await putSkipReview(user, conversation.id, { choice: "bookmarked" });
     expect(bookmarked.json).toMatchObject({ skipReview: false, bookmarked: true, choice: "bookmarked", situation: "bookmarked" });
@@ -362,6 +362,6 @@ describe("PUT /api/requests/:id/skip-review", () => {
     const { conversation } = await chat(owner);
 
     for (const target of [conversation.id, OLD_ID, "nao-existe"]) expect((await putSkipReview(stranger, target, { choice: "to_review" })).status, target).toBe(404);
-    expect((await get(owner, conversation.id)).json.skipReview).toBe(true);
+    expect((await get(owner, conversation.id)).json.skipReview).toBe(false);
   });
 });
