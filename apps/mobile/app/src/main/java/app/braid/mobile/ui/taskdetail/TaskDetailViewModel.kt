@@ -214,7 +214,7 @@ class TaskDetailViewModel
         }
 
         /** Troca o status com a revisão lida; escolher o que já está não grava nada. */
-        fun changeStatus(status: TaskStatus) {
+        fun changeStatus(status: TaskStatus?) {
             val content = mutableState.value as? TaskDetailUiState.Content ?: return
             if (!content.task.hasHumanControls || status == content.task.status) return
             change(FAILED_STATUS_NOTICE) { task -> tasks.changeStatus(task.id, statusPatch(task.card, status, clock.now())) }

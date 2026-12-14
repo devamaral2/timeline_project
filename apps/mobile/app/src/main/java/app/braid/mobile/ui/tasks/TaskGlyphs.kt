@@ -49,13 +49,11 @@ fun taskStatusName(
         when (status) {
             null -> REFERENCE_STATUS_NAME
             TaskStatus.Unknown -> "Tarefa"
-            else -> humanStatusName(status) ?: "A fazer"
+            else -> humanStatusName(status) ?: "Em aberto"
         }
     }
 
 private const val GLYPH_STROKE = 1.75f
-private const val ACTIVE_DOT_OUTLINE = 2f
-private val DASHED_CIRCLE = listOf(2.4f, 2.31f)
 
 /** A cor do glifo de pessoa por status, a do `task-glyphs.module.css`. */
 @Composable
@@ -63,7 +61,7 @@ private fun glyphColor(status: TaskStatus?): Color {
     val tokens = braidTokens()
     return when (status) {
         null -> tokens.routine
-        TaskStatus.Doing, TaskStatus.InHold -> tokens.warning
+        TaskStatus.Reserved -> tokens.warning
         TaskStatus.Done -> tokens.success
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -71,7 +69,7 @@ private fun glyphColor(status: TaskStatus?): Color {
 
 /**
  * O glifo do status: o de pessoa é um círculo, e o que fica dentro diz qual; tarefa de pessoa sem status é o ponto azul
- * "Só agenda". O de agente é o ícone quadrado ([AgentStatusIcon]), nos mesmos lugares em que o de pessoa seria desenhado.
+ * "Sem status". O de agente é o ícone quadrado ([AgentStatusIcon]), nos mesmos lugares em que o de pessoa seria desenhado.
  */
 @Composable
 fun TaskStatusGlyph(
@@ -85,40 +83,24 @@ fun TaskStatusGlyph(
         return
     }
     val color = glyphColor(status)
-    val background = MaterialTheme.colorScheme.background
-    val brand = braidTokens().brand
     val parts =
-        remember(status, color, background, brand) {
+        remember(status) {
             buildList {
                 if (status == null) {
+                    // Sem status: o ponto azul da tarefa de referência.
                     add(SvgPart(svgCircle(12f, 12f, 4.5f), fill = true))
                 } else {
-                    add(SvgPart(svgCircle(12f, 12f, 9f), dash = DASHED_CIRCLE.takeIf { status == TaskStatus.ToDefine }))
+                    add(SvgPart(svgCircle(12f, 12f, 9f)))
                 }
                 when (status) {
-                    TaskStatus.Doing -> add(SvgPart("M12 6a6 6 0 0 1 0 12Z", fill = true))
-                    TaskStatus.InHold -> {
-                        add(SvgPart("M10 9v6"))
-                        add(SvgPart("M14 9v6"))
-                    }
+                    // Reservada: o marcador dentro do círculo (ADR 0047).
+                    TaskStatus.Reserved -> add(SvgPart("M9.5 7.5h5v9l-2.5-2-2.5 2z"))
                     TaskStatus.Done -> add(SvgPart("m8.5 12.2 2.4 2.4 4.6-4.9"))
                     TaskStatus.Cancel -> {
                         add(SvgPart("m9.5 9.5 5 5"))
                         add(SvgPart("m14.5 9.5-5 5"))
                     }
-                    TaskStatus.Missed -> add(SvgPart("m9 15 6-6"))
                     else -> Unit
-                }
-                if (status == TaskStatus.Doing) {
-                    add(
-                        SvgPart(
-                            svgCircle(19f, 5f, 3f),
-                            fill = true,
-                            color = brand,
-                            outline = background,
-                            outlineWidth = ACTIVE_DOT_OUTLINE,
-                        ),
-                    )
                 }
             }
         }
@@ -131,16 +113,17 @@ fun TaskStatusGlyph(
     )
 }
 
-/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16, no tom apagado; [name] é o que o leitor de tela anuncia. */
+/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16 (18 no card), no tom apagado; [name] é o que o leitor de tela anuncia. */
 @Composable
 fun TaskKindIcon(
     kind: TaskKind,
     name: String,
     modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
 ) {
     SvgIcon(
         BraidIcons.taskKind(kind.code),
-        size = 16.dp,
+        size = size,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         strokeWidth = 1.9f,
         modifier =

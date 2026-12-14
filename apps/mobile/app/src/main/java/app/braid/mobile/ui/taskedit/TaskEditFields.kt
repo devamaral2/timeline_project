@@ -67,9 +67,9 @@ import app.braid.mobile.domain.task.TaskDraftField
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.humanStatusOptions
 import app.braid.mobile.domain.task.reminderLabel
 import app.braid.mobile.domain.task.reminderMinutes
+import app.braid.mobile.domain.task.statusPickerOptions
 import app.braid.mobile.domain.timeline.shortDate
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.openMap
@@ -133,22 +133,14 @@ internal fun HeaderFields(
         FieldError(errors, TaskDraftField.Status)
     }
     if (statusOpen) {
-        val statuses: List<TaskStatus?> = humanStatusOptions(draft.longRunning) + if (draft.longRunning) emptyList() else listOf(null)
+        val statuses: List<TaskStatus?> = statusPickerOptions(draft.longRunning)
         OptionSheet(
             description = "Status da tarefa",
             options =
                 statuses.map { status ->
                     Option(
                         status,
-                        taskStatusName(TaskActor.Human, status).let { name ->
-                            if (status ==
-                                null
-                            ) {
-                                "Sem status"
-                            } else {
-                                name
-                            }
-                        },
+                        taskStatusName(TaskActor.Human, status),
                         status == draft.status,
                     )
                 },
