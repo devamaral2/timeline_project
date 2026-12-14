@@ -12,7 +12,7 @@ test("sem marcacao e a situacao vazia, e a rotina em Rotinas conta como sem marc
   expect(situationChoiceOf(null)).toBe("none");
   expect(situationChoiceOf("routines")).toBe("none");
   expect(situationChoiceOf("awaiting_review")).toBe("awaiting_review");
-  expect(situationFromChoice("none")).toBeNull();
+  expect(situationFromChoice("none")).toBe("awaiting_review");
   expect(situationFromChoice("finished")).toBe("finished");
 });
 

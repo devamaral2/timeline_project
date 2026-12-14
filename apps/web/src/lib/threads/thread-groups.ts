@@ -31,12 +31,16 @@ export const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente
 /** O valor do seletor da situacao (o mesmo do status da tarefa): as tres de `THREAD_CHOICES` e "none", a thread sem marcacao. */
 export type SituationChoice = Exclude<ThreadSituation, "routines"> | "none";
 
-/** A situacao que o seletor mostra: a rotina em Rotinas (o padrao dela) e a thread sem situacao valem "none". */
+/** A situacao que o seletor mostra: a rotina em Rotinas (o padrao dela) vale "none". */
 export const situationChoiceOf = (situation: ThreadSituation | null): SituationChoice =>
   situation === null || situation === "routines" ? "none" : situation;
 
-/** O que se grava na escolha: "none" limpa (`null`; o servidor devolve a rotina a Rotinas). */
-export const situationFromChoice = (choice: SituationChoice): SetThreadSituationInput["situation"] => (choice === "none" ? null : choice);
+/**
+ * O que se grava na escolha. A thread nao tem mais "sem situacao" (ADR 0045: toda thread tem uma e nasce em Aguardando revisao,
+ * e `null` nao e mais aceito), entao "none" grava Aguardando revisao. Remanescente da tela antiga ("Sem marcacao"); a tela das
+ * quatro situacoes o tira.
+ */
+export const situationFromChoice = (choice: SituationChoice): SetThreadSituationInput["situation"] => (choice === "none" ? "awaiting_review" : choice);
 
 export interface SituationChoiceOption {
   value: SituationChoice;
@@ -55,11 +59,11 @@ export function situationChoices(kind: ThreadKind): SituationChoiceOption[] {
   return [...THREAD_CHOICES.map(({ situation, label, done }) => ({ value: situation, label, current: done })), { value: "none", label: none, current: none }];
 }
 
-/** A situacao que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas. */
-export const shownSituation = (kind: ThreadKind, situation: SetThreadSituationInput["situation"]): ThreadSituation | null =>
-  situation ?? (kind === "routine" ? "routines" : null);
+/** A situacao que a linha mostra na hora, antes de o servidor responder: a que a pessoa escolheu. */
+export const shownSituation = (_kind: ThreadKind, situation: SetThreadSituationInput["situation"]): ThreadSituation => situation;
 
-export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation ?? "recent";
+/** O grupo da thread: a situacao dela. "recent" ficou sem uso (toda thread tem situacao) e sai com a tela das quatro situacoes. */
+export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation;
 
 export function groupThreads(threads: readonly ThreadDto[]): Record<ThreadGroupId, ThreadDto[]> {
   const groups: Record<ThreadGroupId, ThreadDto[]> = { awaiting_review: [], routines: [], reserved: [], finished: [], recent: [] };

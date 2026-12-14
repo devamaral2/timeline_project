@@ -8,9 +8,9 @@ export const threadsRoutes = {
   setThreadSituation: "PUT /api/threads/{threadId}/situation",
 } as const;
 
-/** O filtro da lista: a situacao (`none` e a thread comum, sem decisao), o projeto e a pagina. */
+/** O filtro da lista: a situacao (`none` nao existe mais: toda thread tem uma), o projeto e a pagina. */
 export interface ThreadListFilter {
-  situation?: ThreadSituation | "none";
+  situation?: ThreadSituation;
   projectId?: string;
   limit?: number;
   cursor?: string;
@@ -26,7 +26,7 @@ export function getThread(threadId: string): Promise<ThreadDetailDto> {
   return apiRequest<ThreadDetailDto>("GET", `/api/threads/${encodeURIComponent(threadId)}`);
 }
 
-/** Decide a thread (Aguardando revisao, Reservados, Finalizadas) ou a limpa com `null`; vale a ultima gravacao. */
+/** Decide a thread (Aguardando revisao, Reservadas, Finalizadas); vale a ultima gravacao. 409: e uma tarefa agendada em pe. */
 export function setThreadSituation(threadId: string, situation: SetThreadSituationInput["situation"]): Promise<ThreadDetailDto> {
   return apiRequest<ThreadDetailDto>("PUT", `/api/threads/${encodeURIComponent(threadId)}/situation`, { body: { situation } });
 }

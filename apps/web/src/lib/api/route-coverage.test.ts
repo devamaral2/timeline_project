@@ -210,7 +210,7 @@ const cases: Case[] = [
   ...casesOf("threads", threadsRoutes, {
     listThreads: () => listThreads(),
     getThread: () => getThread("ID"),
-    setThreadSituation: () => setThreadSituation("ID", null),
+    setThreadSituation: () => setThreadSituation("ID", "finished"),
   }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),

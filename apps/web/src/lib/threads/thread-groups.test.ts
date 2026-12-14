@@ -4,19 +4,19 @@ import { facetViews } from "@/lib/filters/facets";
 import { activeThreads, awaitsReply, filterThreads, groupThreads, isFilteringThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationChoices, situationFromChoice, type ThreadFilter, threadFacetDefs, threadTitle } from "./thread-groups";
 
 const thread = (id: string, overrides: Partial<ThreadDto> = {}): ThreadDto => ({
-  id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
+  id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: "awaiting_review", schedule: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
   createdAt: "2026-12-11T12:00:00.000Z", updatedAt: "2026-12-11T12:00:00.000Z", ...overrides,
 });
 const project = (id: string, name: string) => ({ id, name }) as ProjectDto;
 
-test("os grupos seguem a situacao da thread e a que nao tem vai para Recentes", () => {
+test("os grupos seguem a situacao da thread (toda thread tem uma; Recentes ficou vazio)", () => {
   const groups = groupThreads([
     thread("a", { situation: "awaiting_review" }), thread("b", { situation: "reserved" }), thread("c", { situation: "routines", kind: "routine" }),
     thread("d", { situation: "finished" }), thread("e"),
   ]);
 
   expect(Object.fromEntries(Object.entries(groups).map(([group, list]) => [group, list.map((item) => item.id)]))).toEqual({
-    awaiting_review: ["a"], routines: ["c"], reserved: ["b"], finished: ["d"], recent: ["e"],
+    awaiting_review: ["a", "e"], routines: ["c"], reserved: ["b"], finished: ["d"], recent: [],
   });
 });
 
@@ -70,16 +70,15 @@ test("as escolhas de situacao tem o Sem marcacao no fim, que na rotina se chama 
   expect(situationChoices("routine").at(-1)).toEqual({ value: "none", label: "Padrão (Rotinas)", current: "Padrão (Rotinas)" });
 });
 
-test("a situacao da linha e a escolha: a thread sem marcacao e a rotina em Rotinas valem none, e limpar grava null", () => {
-  const situations: ThreadDto["situation"][] = [null, "routines", "awaiting_review", "reserved", "finished"];
-  expect(situations.map(situationChoiceOf)).toEqual(["none", "none", "awaiting_review", "reserved", "finished"]);
-  expect([situationFromChoice("none"), situationFromChoice("reserved")]).toEqual([null, "reserved"]);
+test("a situacao da linha e a escolha: a rotina em Rotinas vale none, e none grava Aguardando revisao (null nao existe mais)", () => {
+  const situations: ThreadDto["situation"][] = ["routines", "awaiting_review", "reserved", "finished"];
+  expect(situations.map(situationChoiceOf)).toEqual(["none", "awaiting_review", "reserved", "finished"]);
+  expect([situationFromChoice("none"), situationFromChoice("reserved")]).toEqual(["awaiting_review", "reserved"]);
 });
 
-test("a escolha vale na hora: limpar uma rotina a devolve a Rotinas, e a thread comum a Recentes", () => {
-  expect(shownSituation("routine", null)).toBe("routines");
-  expect(shownSituation("chat", null)).toBeNull();
+test("a escolha vale na hora na linha", () => {
   expect(shownSituation("chat", "finished")).toBe("finished");
+  expect(shownSituation("routine", "awaiting_review")).toBe("awaiting_review");
 });
 
 test("so a thread que parou numa pergunta pede resposta", () => {

@@ -209,7 +209,7 @@ test("trocar a situacao no detalhe da execucao muda a situacao da thread: Para r
 
   fireEvent.click(situationChoice());
   fireEvent.click(screen.getByRole("option", { name: "Revisadas" }));
-  await waitFor(() => expect(situationOfThread("thread-run-4")).toBeNull());
+  await waitFor(() => expect(situationOfThread("thread-run-4")).toBe("finished"));
   expect(situationChoice()).toHaveTextContent("Revisadas");
   expect(puts()).toEqual([
     ["/api/agent-runs/run-4/situation", { situation: "bookmarked" }],
@@ -247,7 +247,11 @@ test("a execucao aguardando resposta aceita a situacao e a grava na thread; a qu
   });
   const waiting = render(<AgentRunDetailScreen userId="user-1" runId="run-wait" />);
   await screen.findByText("Aguardando resposta", { selector: "span" });
-  expect(situationChoice()).toHaveTextContent("Revisadas");
+  // A thread nasce em Aguardando revisao (ADR 0045): troca-se para Reservadas e volta.
+  expect(situationChoice()).toHaveTextContent("Para revisar");
+  fireEvent.click(situationChoice());
+  fireEvent.click(screen.getByRole("option", { name: "Reservadas" }));
+  await waitFor(() => expect(situationOfThread("t-wait")).toBe("reserved"));
   fireEvent.click(situationChoice());
   fireEvent.click(screen.getByRole("option", { name: "Para revisar" }));
   await waitFor(() => expect(situationOfThread("t-wait")).toBe("awaiting_review"));

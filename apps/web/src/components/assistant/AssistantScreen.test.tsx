@@ -45,10 +45,10 @@ beforeEach(() => {
 afterEach(() => FakeStream.uninstall());
 
 test("conversa vazia explica, e o histórico leva às execuções com o número das que esperam revisão", async () => {
-  // A contagem é de threads aguardando revisão: a thread comum (r3) e a segunda execução da mesma thread (r2b) não somam.
+  // A contagem é de threads aguardando revisão: a finalizada (r3) e a segunda execução da mesma thread (r2b) não somam.
   install({
     "agent-runs": [agentRunFixture({ id: "r1", status: "succeeded" }), agentRunFixture({ id: "r2", status: "failed" }), agentRunFixture({ id: "r2b", threadId: "thread-r2", status: "succeeded" }), agentRunFixture({ id: "r3", status: "succeeded" })],
-    "agent-threads": [threadFixture({ id: "thread-r1", situation: "awaiting_review" }), threadFixture({ id: "thread-r2", situation: "awaiting_review" })],
+    "agent-threads": [threadFixture({ id: "thread-r1", situation: "awaiting_review" }), threadFixture({ id: "thread-r2", situation: "awaiting_review" }), threadFixture({ id: "thread-r3", situation: "finished" })],
   });
   render(<AssistantScreen userId="user-1" />);
 
