@@ -1,40 +1,61 @@
 "use client";
 
-import type { ThreadKind, ThreadSituation } from "@repo/contracts";
-import { TaskChoice } from "@/components/task-detail/TaskChoice";
+import type { ThreadSituation } from "@repo/contracts";
+import { Archive, Bookmark, ChevronDown, Eye, type LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { useDismiss } from "@/components/detail/detail-parts";
+import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
 import detail from "@/components/task-detail/task-detail.module.css";
-import { type SituationChoice, situationChoiceOf, situationChoices, situationFromChoice } from "@/lib/threads/thread-groups";
-import { SituationGlyph } from "./SituationGlyph";
+import { THREAD_CHOICES, THREAD_GROUP_TITLES, type ThreadChoice } from "@/lib/threads/thread-groups";
+import styles from "./threads.module.css";
+
+const ICONS: Record<ThreadChoice, LucideIcon> = { awaiting_review: Eye, reserved: Bookmark, finished: Archive };
 
 /**
- * A situacao da thread (ADR 0045) no mesmo seletor do status da tarefa (`TaskChoice`): Aguardar revisao, Reservar, Finalizar
- * e Sem marcacao (na rotina, Padrao (Rotinas)). Quem decide e a thread, nao cada execucao. Escolher a que ja esta nao grava
- * nada (`TaskChoice`); `onChoose` recebe o que gravar, com `null` para limpar.
+ * A situacao da thread (ADR 0045) sob o titulo do detalhe: sem borda, o icone, o nome e o chevron, alinhados a margem do titulo.
+ * O menu oferece Aguardando revisao, Reservadas e Finalizadas (a lista do status da tarefa, `TaskChoiceList`). Quem decide e a
+ * thread, nao cada execucao. Escolher a que ja esta nao grava nada; `onChoose` recebe o que gravar.
  */
-export function ThreadSituationChoice({ situation, kind, disabled, onChoose }: {
-  situation: ThreadSituation | null;
-  kind: ThreadKind;
+export function ThreadSituationChoice({ situation, disabled, onChoose }: {
+  situation: ThreadSituation;
   disabled?: boolean;
-  onChoose: (next: ReturnType<typeof situationFromChoice>) => void;
+  onChoose: (next: ThreadChoice) => void;
 }) {
-  const value = situationChoiceOf(situation);
-  const options = situationChoices(kind);
-  const current = options.find((option) => option.value === value) ?? options[options.length - 1];
-  const glyph = (choice: SituationChoice) => <SituationGlyph choice={choice} size={18} />;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, ref, () => setOpen(false));
+  const Icon = ICONS[situation as ThreadChoice] ?? Eye;
+  const name = THREAD_GROUP_TITLES[situation];
   return (
-    <TaskChoice<SituationChoice>
-      value={value}
-      ariaLabel={`Situação: ${current.current}. Trocar situação da thread`}
-      listLabel="Situação da thread"
-      disabled={disabled}
-      options={options.map((option) => ({ value: option.value, label: option.label, icon: glyph(option.value) }))}
-      trigger={
-        <>
-          <span aria-hidden className={detail.glyph}>{glyph(value)}</span>
-          {current.current}
-        </>
-      }
-      onChange={(next) => onChoose(situationFromChoice(next))}
-    />
+    <div className={styles.situationAnchor} ref={ref}>
+      <button
+        type="button"
+        className={styles.situationTrigger}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Situação: ${name}. Trocar situação da thread`}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <Icon size={18} strokeWidth={1.75} aria-hidden />
+        {name}
+        <ChevronDown aria-hidden />
+      </button>
+      {open ? (
+        <TaskChoiceList<ThreadChoice>
+          listLabel="Situação da thread"
+          value={situation as ThreadChoice}
+          className={detail.choiceList}
+          options={THREAD_CHOICES.map(({ situation: value, label }) => {
+            const Glyph = ICONS[value];
+            return { value, label, icon: <Glyph size={18} strokeWidth={1.75} /> };
+          })}
+          onPick={(picked) => {
+            setOpen(false);
+            if (picked !== situation) onChoose(picked);
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
