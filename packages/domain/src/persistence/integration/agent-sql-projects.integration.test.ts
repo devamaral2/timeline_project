@@ -13,7 +13,7 @@ beforeAll(async () => {
     (${id("PA", 1)}, 'user-a', 'diario', 1, 'wave'), (${id("PA", 2)}, 'user-a', 'Educação', 0, 'knot'), (${id("PB", 1)}, 'user-b', 'Educação', 0, 'knot')`);
   for (const [n, owner, project, status, name] of [
     [1, "user-a", id("PA", 2), "todo", "Matricular"],
-    [2, "user-a", id("PA", 2), "doing", "Estudar"],
+    [2, "user-a", id("PA", 2), "todo", "Estudar"],
     [3, "user-a", id("PA", 2), "done", "Comprar livro"],
     [4, "user-a", id("PA", 2), null, "Aula"],
     [5, "user-a", id("PA", 1), "todo", "Fora do projeto"],
@@ -40,7 +40,7 @@ const rowsOf = async (text: string) => {
 /** "Me mostre todas as tarefas do projeto x que nao estao finalizadas", como o agente de consulta e instruido a fazer. */
 test("as tarefas em aberto de um projeto saem pela coluna project, so as da pessoa", async () => {
   const rows = await rowsOf(
-    "SELECT name FROM tasks WHERE project = 'Educação' AND status IN ('todo','toDefine','doing','inHold') ORDER BY name",
+    "SELECT name FROM tasks WHERE project = 'Educação' AND status = 'todo' ORDER BY name",
   );
   expect(rows.flat()).toEqual(["Estudar", "Matricular"]);
 });

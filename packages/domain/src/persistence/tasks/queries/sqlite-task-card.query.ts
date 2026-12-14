@@ -3,6 +3,7 @@ import type {
   AgendaPage,
   AgendaQueryParams,
   TaskCard,
+  ReferenceQueryParams,
   TaskCardQuery,
   TrackedQueryParams,
 } from "../../../ports";
@@ -23,7 +24,7 @@ const countRow = rowDecoder({ total: c.integer });
 const agendaRow = rowDecoder({ id: c.text, startedAt: c.timestamp });
 
 /** Os status de pessoa em que a tarefa ainda esta em aberto. */
-const OPEN_STATUSES = ["todo", "toDefine", "doing", "inHold"] as const;
+const OPEN_STATUSES = ["todo"] as const;
 
 function hasTag(userId: string, tag: string): SqlFragment {
   return sql`EXISTS (
@@ -41,12 +42,14 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
   constructor(private readonly db: Db) {}
 
   async agenda(params: AgendaQueryParams): Promise<AgendaPage> {
-    // As mesmas condicoes do indice parcial `tasks_agenda_idx`.
+    // As mesmas condicoes do indice parcial `tasks_agenda_idx`, mais a cancelada, que sai da agenda (ADR 0047). A
+    // reservada sai sozinha: nao tem data.
     const conditions: SqlFragment[] = [
       sql`e.user_id = ${params.userId}`,
       sql`e.started_at IS NOT NULL`,
       sql`NOT e.long_running`,
       sql`e.deleted_at IS NULL`,
+      sql`(e.status IS NULL OR e.status <> 'cancel')`,
     ];
     if (params.to) conditions.push(sql`e.started_at <= ${params.to}`);
     if (params.from) {
@@ -115,6 +118,18 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
       WHERE ${sql.join(conditions, sql` AND `)}
       ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id
       ${params.limit === undefined ? sql.empty : sql`LIMIT ${params.limit}`}
+    `);
+    return this.cardsOf(result.map((row) => row.id));
+  }
+
+  async reference(params: ReferenceQueryParams): Promise<TaskCard[]> {
+    const result = await this.db.all<{ id: string }>(sql`
+      SELECT e.id AS "id"
+      FROM tasks e
+      WHERE e.user_id = ${params.userId} AND e.status IS NULL AND e.deleted_at IS NULL
+        AND e.started_at >= ${params.from}
+      ORDER BY e.started_at, e.id
+      LIMIT ${params.limit}
     `);
     return this.cardsOf(result.map((row) => row.id));
   }

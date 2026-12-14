@@ -8,7 +8,11 @@ export const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
 /** Os tipos da tarefa: so a tarefa de pessoa mora em `app.db` (o trabalho de agente e do `agents.db`). */
 export const TASK_KINDS = HUMAN_KINDS;
 
-export const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
+/**
+ * Os status da tarefa de pessoa (ADR 0047): em aberto, reservada (sem data), feita e cancelada. Sem status, a tarefa e de
+ * referencia.
+ */
+export const HUMAN_STATUSES = ["todo", "reserved", "done", "cancel"] as const;
 export const TASK_STATUSES = HUMAN_STATUSES;
 
 /**
