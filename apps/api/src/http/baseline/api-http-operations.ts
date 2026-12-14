@@ -27,6 +27,7 @@ export interface ApiHttpOperation {
 export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/tasks", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/tasks/tracked", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/tasks/reference", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks/daily-reading", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks/daily-reading/whatsapp-summary", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

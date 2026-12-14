@@ -276,6 +276,17 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As tarefas que passam nos filtros.", schema: "TaskCard", list: true },
     errors: { 400: invalid },
   },
+  "GET /api/tasks/reference": {
+    tag: "Tarefas",
+    summary: "Lista as tarefas sem status",
+    description:
+      "As tarefas de referência (sem status, só marcam um horário) do usuário com início em `from` ou depois, pelo início crescente, no máximo 200, no mesmo formato de `GET /api/tasks/tracked`. É a aba Sem status da lista de tarefas.",
+    query: {
+      from: { ...instant("O início da janela: o começo do dia de hoje no fuso da timeline."), required: true },
+    },
+    success: { status: 200, description: "As tarefas sem status a partir de `from`.", schema: "TaskCard", list: true },
+    errors: { 400: invalid },
+  },
   "POST /api/tasks": {
     tag: "Tarefas",
     summary: "Cria uma tarefa",
