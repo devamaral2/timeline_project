@@ -5,7 +5,6 @@ import type {
   TaskCard,
   TaskCardQuery,
   RecurrenceRepository,
-  ReferenceQueryParams,
   TrackedQueryParams,
 } from "@repo/domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
@@ -99,19 +98,6 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
 
     const rows = params.limit === undefined ? matching : matching.slice(0, params.limit);
     return this.cardsOf(rows.map((task) => task.id));
-  }
-
-  async reference(params: ReferenceQueryParams): Promise<TaskCard[]> {
-    const matching = this.database.tasks
-      .filter(
-        (task) =>
-          task.userId === params.userId && task.status === undefined && task.startedAt && task.startedAt >= params.from,
-      )
-      .sort(
-        (left, right) =>
-          (left.startedAt as Date).getTime() - (right.startedAt as Date).getTime() || compareIds(left.id, right.id),
-      );
-    return this.cardsOf(matching.slice(0, params.limit).map((task) => task.id));
   }
 
   async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
