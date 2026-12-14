@@ -4,7 +4,7 @@ import type { ModelSelection, TaskSituation } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatAgent } from "./chat-mode-command";
 import type {
-  AgentChatConversation, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace,
+  AgentChatConversation, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace, ChatOpenTarget,
 } from "./chat-types";
 import { useModelSelection } from "./model-selection-store";
 
@@ -78,6 +78,20 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     setReview(next);
   }, []);
 
+  /**
+   * O pedido de abrir a conversa num turno e/ou com o foco no campo; a tela o cumpre uma vez e o consome. `turnOfRunRef`
+   * guarda, da conversa da tela, a execucao de cada turno (`RequestTurnDto.runId` -> `id`), para um pedido sobre a conversa
+   * que ja esta aberta achar o turno sem reler.
+   */
+  const [openTarget, setOpenTarget] = useState<ChatOpenTarget | null>(null);
+  const openNonceRef = useRef(0);
+  const turnOfRunRef = useRef(new Map<string, string>());
+  const requestOpenTarget = useCallback((turnId: string | null, focus: boolean) => {
+    openNonceRef.current += 1;
+    setOpenTarget({ turnId, focus, nonce: openNonceRef.current });
+  }, []);
+  const consumeOpenTarget = useCallback(() => setOpenTarget(null), []);
+
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
   }, [onEntitiesChanged]);
@@ -147,5 +161,6 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     conversation, conversationRef, commitConversation, taskId, setTaskId,
     review, reviewRef, reviewSavingRef, commitReview,
     fixedRef, conversationModel, setConversationModel, conversationRoute, setConversationRoute, rememberConversation, fixedFor,
+    openTarget, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   };
 }

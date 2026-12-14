@@ -1,9 +1,11 @@
 import { c, defineTable } from "@repo/sqlite";
 
-export const RUN_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;
+/** `awaiting_user` e so da execucao (ADR 0046): o agente parou numa pergunta, e nenhum job a conduz. */
+export const RUN_STATUSES = ["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
-export const JOB_STATUSES = RUN_STATUSES;
-export type JobStatus = RunStatus;
+/** Os cinco de sempre: a fila nao conhece `awaiting_user`. */
+export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const CONVERSATION_KINDS = ["chat", "local"] as const;
 export type ConversationKind = (typeof CONVERSATION_KINDS)[number];

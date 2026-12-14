@@ -8,6 +8,7 @@ import { useChatSession } from "./use-chat-session";
 
 export type {
   AgentChatConversation, AgentChatEntityRef, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace, AgentTraceView,
+  ChatOpenOptions, ChatOpenTarget,
 } from "./chat-types";
 export type { ChatFailureCode } from "./chat-failures";
 export { agentEndLabel, agentEndText, agentFailureText, endCode, startFailureCode } from "./chat-failures";
@@ -57,6 +58,10 @@ export function useAgentChat({
     /** O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. */
     readOnly: session.conversation?.local === true,
     openConversation,
+    /** O que a tela cumpre uma vez depois de abrir a conversa (rolar ate o turno e destaca-lo, focar o campo), ou `null`. */
+    openTarget: session.openTarget,
+    /** A tela cumpriu o `openTarget`: tira-o, para o destaque e o foco valerem uma vez so. */
+    consumeOpenTarget: session.consumeOpenTarget,
     /** A escolha da conversa para os proximos turnos (Revisada, Guardada ou nenhuma), ou `null` sem conversa. */
     review: session.review,
     /** Toque em Revisada ou Guardada: liga, ou desliga os dois se ja estava ligado. */

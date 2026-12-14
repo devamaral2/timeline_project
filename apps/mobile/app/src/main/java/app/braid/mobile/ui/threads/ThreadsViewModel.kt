@@ -2,11 +2,22 @@ package app.braid.mobile.ui.threads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.filters.FacetView
+import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
+import app.braid.mobile.domain.thread.SituationChoice
 import app.braid.mobile.domain.thread.Thread
+import app.braid.mobile.domain.thread.ThreadFilter
 import app.braid.mobile.domain.thread.ThreadRepository
+import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.activeThreads
+import app.braid.mobile.domain.thread.filterThreads
 import app.braid.mobile.domain.thread.isThreadRunning
+import app.braid.mobile.domain.thread.shownSituation
+import app.braid.mobile.domain.thread.situationChoiceOf
+import app.braid.mobile.domain.thread.threadFacetDefs
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -17,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import javax.inject.Inject
+import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 
 const val THREADS_LOADING_TEXT = "Carregando threads…"
 const val THREADS_FAILED_TEXT = "Não foi possível carregar as threads."
@@ -40,7 +52,25 @@ sealed interface ThreadsUiState {
         val refreshing: Boolean = false,
         val loadingMore: Boolean = false,
         val notice: String? = null,
-    ) : ThreadsUiState
+        /** A busca e as fichas de projeto da gaveta de filtros. */
+        val filter: ThreadFilter = ThreadFilter(),
+    ) : ThreadsUiState {
+        /** As threads da faixa Em andamento, de qualquer tipo; sem nenhuma ativa, a faixa não aparece. O filtro não a estreita. */
+        val inProgress: List<Thread> get() = activeThreads(threads)
+
+        /** Há busca ou ficha escolhida na gaveta. */
+        val filtering: Boolean get() = filter.active
+
+        /** As threads que a lista reparte em grupos: todas, ou as que passam na busca e nas fichas. */
+        val shown: List<Thread> get() = if (filtering) filterThreads(threads, filter, projectNames) else threads
+
+        /** As fileiras da gaveta: as fichas contam as threads que a busca deixa (sem as fichas), como no web. */
+        val facetRows: List<FacetView>
+            get() {
+                val searched = filterThreads(threads, filter.copy(selection = emptyMap()), projectNames)
+                return facetViews(searched, threadFacetDefs(projectNames), filter.selection)
+            }
+    }
 }
 
 /**
@@ -68,6 +98,18 @@ class ThreadsViewModel
         }
 
         fun retry() = load()
+
+        /** A busca por título da gaveta de filtros. Estreita a lista no aparelho: não lê nada da rede. */
+        fun search(text: String) = updateContent { it.copy(filter = it.filter.copy(query = text)) }
+
+        /** Marca ou desmarca uma ficha de projeto da gaveta. */
+        fun toggleFacet(
+            facetId: String,
+            value: String,
+        ) = updateContent { it.copy(filter = it.filter.copy(selection = toggledFacet(it.filter.selection, facetId, value))) }
+
+        /** Limpa a busca e as fichas: a lista volta inteira. */
+        fun clearFilters() = updateContent { it.copy(filter = ThreadFilter()) }
 
         private fun load() {
             mutableState.value = ThreadsUiState.Loading
@@ -133,6 +175,40 @@ class ThreadsViewModel
                     }
                 }
             }
+        }
+
+        /**
+         * Troca a situação de uma thread pelo ícone da linha. A linha muda de grupo na hora; a recusa do servidor a devolve ao que
+         * era e avisa. Escolher a que a thread já tem não grava nada. Limpar uma rotina a devolve a Rotinas, como o servidor faz.
+         */
+        fun choose(
+            threadId: String,
+            choice: SituationChoice,
+        ) {
+            val content = mutableState.value as? ThreadsUiState.Content ?: return
+            val thread = content.threads.firstOrNull { it.id == threadId } ?: return
+            if (situationChoiceOf(thread.situation) == choice) return
+            val before = thread.situation
+            setSituationOf(threadId, shownSituation(thread.kind, choice.situation))
+            updateContent { it.copy(notice = null) }
+            viewModelScope.launch {
+                try {
+                    val saved = threads.setSituation(threadId, choice.situation)
+                    setSituationOf(threadId, saved.thread.situation)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    setSituationOf(threadId, before)
+                    updateContent { it.copy(notice = SITUATION_FAILED_TEXT) }
+                }
+            }
+        }
+
+        private fun setSituationOf(
+            threadId: String,
+            situation: ThreadSituation?,
+        ) = updateContent { content ->
+            content.copy(threads = content.threads.map { if (it.id == threadId) it.copy(situation = situation) else it })
         }
 
         /** A tela está à vista ou não; voltar a ela relê a lista (a decisão tomada no detalhe muda o grupo). */

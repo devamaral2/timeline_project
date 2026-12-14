@@ -6,12 +6,19 @@
  * As threads (ADR 0045) entram aqui também: a lista e o detalhe de `GET /api/threads*` validados por `threadPageSchema` e
  * `threadDetailSchema`, e o nome, o grupo e a contagem que o web dá a cada uma (`threadTitle`, `groupOf`, `runCountLabel`).
  */
-import { agentRunDetailSchema, agentRunSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
+import { AGENT_RUN_STATUSES, isActiveAgentRun, isOpenAgentRun } from "../../../packages/contracts/src/agent-runs/agent-run-status";
+import { agentRunDetailSchema, agentRunSchema, agentRunUpdatesPageSchema, projectSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
+import { applyUpdates, emptyTimeline } from "../../../apps/web/src/lib/agent-runs/timeline";
+import { blockNumber, CONVERSATION_PAGE_SIZE, conversationStart, opensReading, threadKindLabel } from "../../../apps/web/src/lib/threads/thread-conversation";
 import { durationLabel, runMeta, runPhase, runTitle } from "../../../apps/web/src/lib/agent-runs/run-extras";
-import { runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
+import { KNOWN_RUN_KINDS, runKindMeta } from "../../../apps/web/src/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-list";
-import { groupOf, runCountLabel, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
-import { PERSONAL_PROJECT } from "./project";
+import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
+import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
+import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
+import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, shownSituation, situationChoiceOf, situationChoices, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { facetViews } from "../../../apps/web/src/lib/filters/facets";
+import { ACAI_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
 
@@ -82,6 +89,10 @@ function threadOf(input: Record<string, unknown> & { id: string }, last: ReturnT
 
 const failedTurn = run({ id: "run-chat-2", kind: "chat-turn", status: "failed", prompt: "E o de pernas?", error: "Sem resposta do modelo", conversationId: "thread-conversa", threadId: "thread-conversa", createdAt: at("13:10:00"), startedAt: at("13:10:01"), finishedAt: at("13:10:20") });
 const firstTurn = run({ id: "run-chat-1", kind: "chat-turn", prompt: "Como estão meus treinos?", conversationId: "thread-conversa", threadId: "thread-conversa" });
+const awaitingTurn = run({
+  id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa",
+  createdAt: at("13:10:00"), startedAt: at("13:10:01"), meta: { askUser: { question: "Treino de pernas ou de costas?" } },
+});
 const deployRun = run({ id: "run-deploy", kind: "deploy", status: "running", finishedAt: null, meta: { title: "Deploy 09a2a33" }, threadId: "run-deploy" });
 const routineRun = run({ id: "run-routine-1", kind: "scheduled-run", prompt: "Resumir os e-mails da noite", threadId: "routine-1", meta: { scheduledTaskId: "routine-1", attempt: 1 } });
 
@@ -96,8 +107,116 @@ const threads = [
   threadOf({ id: "thread-recente", title: null, updatedAt: at("09:00:00") }, run({ id: "run-recente", kind: "voice", prompt: "comecei a estudar", threadId: "thread-recente" }), 1),
 ].map((thread) => threadSchema.parse(thread));
 
+/**
+ * A gaveta de filtros da lista de threads (spec 364, #371): threads de tres projetos (a `diario`, a `Açaí` e a
+ * `timeline_project`) e, para cada busca e escolha de fichas, o que o web responde: os ids que passam e as fileiras de fichas
+ * (`filterThreads`, `facetViews` sobre `threadFacetDefs`). A porta Kotlin e conferida contra elas.
+ */
+const filterProjects = projectSchema.array().parse([PERSONAL_PROJECT, ACAI_PROJECT, TIMELINE_PROJECT]);
+const filterThreadsList = [
+  threadOf({ id: "f-treino", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, failedTurn, 2),
+  threadOf({ id: "f-deploy", projectId: ACAI_PROJECT.id, title: "Deploy do Açaí", updatedAt: at("13:00:05") }, deployRun, 1),
+  threadOf({ id: "f-noite", kind: "routine", title: "Resumo da noite", situation: "routines", updatedAt: at("12:30:00") }, routineRun, 1),
+  threadOf({ id: "f-fornecedores", projectId: ACAI_PROJECT.id, title: "Pesquisar fornecedores", situation: "reserved", updatedAt: at("11:00:00") }, run({ id: "run-fornecedores", kind: "general-agent", prompt: "Pesquisar fornecedores", threadId: "f-fornecedores" }), 1),
+  threadOf({ id: "f-timeline", projectId: TIMELINE_PROJECT.id, title: "Revisar o pipeline", updatedAt: at("10:00:00") }, run({ id: "run-timeline", kind: "general-agent", prompt: "Revisar o pipeline", threadId: "f-timeline" }), 1),
+  threadOf({ id: "f-sem-titulo", projectId: TIMELINE_PROJECT.id, title: null, updatedAt: at("09:00:00") }, run({ id: "run-sem-titulo", kind: "voice", prompt: "comecei a estudar", threadId: "f-sem-titulo" }), 1),
+].map((thread) => threadSchema.parse(thread));
+const filterCases: Array<{ query: string; selection: Record<string, string[]> }> = [
+  { query: "", selection: {} },
+  { query: "TREINO", selection: {} },
+  { query: "  ", selection: {} },
+  { query: "acai", selection: {} },
+  { query: "açaí", selection: {} },
+  { query: "timeline", selection: {} },
+  { query: "", selection: { project: [ACAI_PROJECT.id] } },
+  { query: "", selection: { project: [ACAI_PROJECT.id, TIMELINE_PROJECT.id] } },
+  { query: "pesquisar", selection: { project: [ACAI_PROJECT.id] } },
+  { query: "pesquisar", selection: { project: [PERSONAL_PROJECT.id] } },
+  { query: "nada disso existe", selection: {} },
+];
+const filterModel = filterCases.map(({ query, selection }) => ({
+  query,
+  selection,
+  ids: filterThreads(filterThreadsList, { query, selection }, filterProjects).map((thread) => thread.id),
+  views: facetViews(filterThreads(filterThreadsList, { query, selection: {} }, filterProjects), threadFacetDefs(filterProjects), selection),
+}));
+
 const threadDetail = threadDetailSchema.parse({ ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, failedTurn, 2), runs: [firstTurn, failedTurn] });
 const routineDetail = threadDetailSchema.parse({ ...threadOf({ id: "routine-vazia", kind: "routine", title: "Backup semanal", situation: "routines", updatedAt: at("12:00:00") }, null, 0), runs: [] });
+
+/**
+ * A conversa de leitura das threads que nao sao chat (spec 364, #368): uma rotina com duas execucoes, cada uma com o log
+ * (pedido e resposta), uma rotina longa (12 execucoes, para a pagina) e o que o web calcula para a janela, o `#n` e o tipo.
+ */
+const at2 = (day: number) => `2026-12-${String(day).padStart(2, "0")}T09:00:00.000Z`;
+const resumoRuns = [1, 2].map((n) =>
+  run({ id: `run-resumo-${n}`, kind: "scheduled-run", prompt: "Resumir os e-mails da noite", threadId: "routine-resumo", createdAt: at2(9 + n), startedAt: at2(9 + n), finishedAt: at2(9 + n), meta: { scheduledTaskId: "routine-resumo", attempt: n } }),
+);
+const routineRuns = threadDetailSchema.parse({ ...threadOf({ id: "routine-resumo", kind: "routine", title: "Resumo da noite", situation: "routines", updatedAt: at2(11) }, resumoRuns[1], 2), runs: resumoRuns });
+const longRuns = Array.from({ length: 12 }, (_, index) =>
+  run({ id: `run-longa-${index + 1}`, kind: "scheduled-run", prompt: "Backup semanal", threadId: "routine-longa", createdAt: at2(index + 1), startedAt: at2(index + 1), finishedAt: at2(index + 1) }),
+);
+const routineLong = threadDetailSchema.parse({ ...threadOf({ id: "routine-longa", kind: "routine", title: "Backup semanal", situation: "routines", updatedAt: at2(12) }, longRuns[11], 12), runs: longRuns });
+
+const updatesPage = (updates: Array<{ seq: number; type: string; data: unknown }>) =>
+  agentRunUpdatesPageSchema.parse({ items: updates.map((update) => ({ ...update, at: at("13:00:00") })), cursor: updates.at(-1)?.seq ?? 0, finished: true });
+const answerLog = (answer: string) => updatesPage([
+  { seq: 1, type: "run.queued", data: { kind: "scheduled-run" } },
+  { seq: 2, type: "message", data: { role: "user", text: "Resumir os e-mails da noite" } },
+  { seq: 3, type: "message", data: { role: "assistant", text: answer } },
+]);
+
+/** O log de um turno cheio: rascunho que a mensagem fecha, ferramenta, mensagem descartada, e uma mensagem que fica pendente. */
+const fullLog = updatesPage([
+  { seq: 1, type: "run.queued", data: { kind: "chat-turn" } },
+  { seq: 2, type: "message", data: { role: "user", text: "Como estão meus treinos?" } },
+  { seq: 3, type: "tool.started", data: { toolCallId: "t1", name: "list_tasks" } },
+  { seq: 4, type: "text", data: { delta: "Olhando " } },
+  { seq: 5, type: "text", data: { delta: "as tarefas" } },
+  { seq: 6, type: "message.discarded", data: {} },
+  { seq: 7, type: "tool.finished", data: { toolCallId: "t1", name: "list_tasks", isError: false } },
+  { seq: 8, type: "text", data: { delta: "Três treinos" } },
+  { seq: 9, type: "message", data: { role: "assistant", text: "Três treinos nesta semana." } },
+  { seq: 10, type: "message", data: { role: "system", text: "ignorada" } },
+  { seq: 11, type: "text", data: { delta: "Mais um detalhe" } },
+]);
+const conversationOf = (log: ReturnType<typeof updatesPage>) => {
+  const timeline = applyUpdates(emptyTimeline(), log.items);
+  return {
+    cursor: timeline.cursor,
+    messages: timeline.entries.flatMap((entry) => (entry.kind === "message" ? [{ role: entry.role, text: entry.text }] : [])),
+    pending: timeline.pending,
+  };
+};
+
+/**
+ * O detalhe da thread (spec 364, #369): as escolhas da situacao por tipo de thread, o que cada situacao vale no seletor e a
+ * trecho de uma linha de cada execucao, como o web os calcula.
+ */
+const excerptRuns = [
+  run({ id: "excerpt-answer", kind: "chat-turn", result: { text: "\n\nTrês treinos nesta semana.\nMais um detalhe" } }),
+  run({ id: "excerpt-blank", kind: "chat-turn", result: { text: "   " } }),
+  run({ id: "excerpt-plain", kind: "chat-turn", result: "texto solto" }),
+  run({ id: "excerpt-null", kind: "chat-turn" }),
+  run({ id: "excerpt-failed", kind: "chat-turn", status: "failed", error: "Sem resposta\ndo modelo" }),
+  run({ id: "excerpt-asking", kind: "chat-turn", status: "awaiting_user", finishedAt: null, meta: { askUser: { question: "Em qual projeto:\n Casa ou Trabalho?" } } }),
+  run({ id: "excerpt-asking-empty", kind: "chat-turn", status: "awaiting_user", finishedAt: null }),
+  run({ id: "excerpt-running", kind: "chat-turn", status: "running", finishedAt: null, result: { text: "ainda não" } }),
+];
+const threadDetailModel = {
+  choices: (["chat", "local", "run", "routine"] as const).map((kind) => ({ kind, options: situationChoices(kind) })),
+  of: ([null, "routines", "awaiting_review", "reserved", "finished"] as const).map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+  excerpts: excerptRuns.map((item) => ({ run: item, excerpt: runExcerpt(item) })),
+};
+
+const windowCases = [
+  { total: 4, pages: 1, anchorIndex: null }, { total: 25, pages: 1, anchorIndex: null }, { total: 25, pages: 2, anchorIndex: null },
+  { total: 25, pages: 3, anchorIndex: null }, { total: 25, pages: 1, anchorIndex: 12 }, { total: 25, pages: 2, anchorIndex: 12 }, { total: 25, pages: 1, anchorIndex: 20 },
+];
+const numberCases = [{ runCount: 3, loaded: 3, index: 1 }, { runCount: 250, loaded: 200, index: 0 }, { runCount: 250, loaded: 200, index: 199 }];
+const kindCases = [
+  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"] }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
+] as const;
 
 const derivedThread = (item: (typeof threads)[number]) => ({
   id: item.id,
@@ -107,17 +226,102 @@ const derivedThread = (item: (typeof threads)[number]) => ({
   statusName: item.status ? agentRunStatusName(item.status) : null,
 });
 
+/**
+ * Uma execucao de cada status (os seis, com Aguardando resposta, ADR 0046): o que o web diz de cada um (nome curto e longo,
+ * icone, tom, aberta, ativa) e o que a lista de threads diz da thread que tem esse status na ultima execucao. Sem fase: o aro
+ * da fila que espera o transcritor (`awaiting_transcription`) o Android ainda nao desenha (so o web).
+ */
+const statusRuns = AGENT_RUN_STATUSES.map((status) =>
+  run({
+    id: `run-${status}`,
+    kind: "chat-turn",
+    status,
+    prompt: `execucao ${status}`,
+    conversationId: `thread-${status}`,
+    threadId: `thread-${status}`,
+    ...(status === "queued" || status === "running" || status === "awaiting_user" ? { finishedAt: null } : {}),
+    ...(status === "queued" ? { startedAt: null } : {}),
+  }),
+);
+
+const statusThreads = statusRuns.map((last) => threadSchema.parse(threadOf({ id: last.threadId, kind: "chat", title: last.prompt, updatedAt: at("13:01:05") }, last, 1)));
+
+const derivedStatus = (item: ReturnType<typeof run>) => {
+  const view = runStatusView(item.status, item.phase);
+  return {
+    id: item.id,
+    status: item.status,
+    name: view.name,
+    longName: view.longName,
+    icon: view.icon,
+    tone: view.tone,
+    open: isOpenAgentRun(item.status),
+    active: isActiveAgentRun(item.status),
+  };
+};
+
+const THREAD_KINDS = ["chat", "local", "run", "routine"] as const;
+const THREAD_SITUATIONS = [null, "awaiting_review", "reserved", "finished", "routines"] as const;
+/** O que se grava na escolha de situacao: as tres que a pessoa decide e `null`, que limpa. */
+const THREAD_CLEAR_INPUTS = [null, "reserved"] as const;
+
 export function agentRunFixtures(): Record<string, unknown> {
   return {
+    "agent-runs-status-list": statusRuns,
+    "agent-runs-status-model": statusRuns.map(derivedStatus),
+    "threads-status-list": { items: statusThreads, nextCursor: null },
+    "threads-status-model": statusThreads.map((thread) => ({ id: thread.id, active: isThreadActive(thread), running: isThreadRunning(thread), awaitsReply: awaitsReply(thread), statusName: thread.status ? agentRunStatusName(thread.status) : null })),
+    /**
+     * A situacao na lista de threads (spec 364, #370): as escolhas de cada tipo (Sem marcacao, e Padrao (Rotinas) na rotina), a
+     * escolha que cada situacao mostra, a situacao que a linha mostra na hora ao limpar e as threads da faixa Em andamento.
+     */
+    "thread-situation-model": {
+      choices: THREAD_KINDS.map((kind) => ({ kind, options: situationChoices(kind) })),
+      choiceOf: THREAD_SITUATIONS.map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+      shown: THREAD_KINDS.flatMap((kind) => THREAD_CLEAR_INPUTS.map((situation) => ({ kind, situation, shown: shownSituation(kind, situation) }))),
+      inProgress: activeThreads(statusThreads).map((thread) => thread.id),
+    },
+    /** A thread de chat que parou numa pergunta: duas execucoes, a ultima aguardando resposta, na situacao Aguardando revisao. */
+    "thread-detail-awaiting": threadDetailSchema.parse({
+      ...threadOf({ id: "thread-conversa", kind: "chat", title: "Treinos da semana", situation: "awaiting_review", updatedAt: at("13:10:20") }, awaitingTurn, 2),
+      runs: [firstTurn, awaitingTurn],
+    }),
+    /**
+     * A situação no detalhe da execução (spec 364, #372): `meta.situation` é a da thread na escolha antiga (a rota
+     * `PUT /api/agent-runs/{id}/situation`), mesmo na execução que aguarda resposta e no registro automático (que não a
+     * oferece); as opções e os nomes são os do web.
+     */
+    "agent-run-situation-to-review": detail({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "to_review" } }),
+    "agent-run-situation-reviewed": detail({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "reviewed" } }),
+    "agent-run-situation-bookmarked": run({ id: "run-review", kind: "chat-turn", prompt: "resumo", conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "bookmarked" } }),
+    "agent-run-situation-awaiting": detail({ id: "run-review", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa", meta: { situation: "reviewed" } }),
+    "agent-run-situation-automatic": detail({ id: "run-review", kind: "save-content", prompt: "https://exemplo.com", meta: { situation: "reviewed" } }),
+    "run-situation-model": { options: RUN_SITUATION_OPTIONS.map((situation) => ({ situation, name: RUN_SITUATION_NAMES[situation] })) },
+    "agent-run-awaiting": detail({ id: "run-chat-3", kind: "chat-turn", status: "awaiting_user", prompt: "Qual treino hoje?", finishedAt: null, conversationId: "thread-conversa", threadId: "thread-conversa" }),
     "threads-list": { items: threads, nextCursor: null },
     "threads-page-1": { items: threads.slice(0, 3), nextCursor: "cursor-2" },
     "threads-page-2": { items: threads.slice(3), nextCursor: null },
     "threads-empty": { items: [], nextCursor: null },
+    "threads-filter-list": { items: filterThreadsList, nextCursor: null },
+    "threads-filter-model": filterModel,
     "thread-detail": threadDetail,
     "thread-detail-reserved": { ...threadDetail, situation: "reserved" },
     "thread-detail-cleared": { ...threadDetail, situation: null },
     "thread-detail-routine": routineDetail,
     "threads-model": threads.map(derivedThread),
+    "thread-detail-routine-runs": routineRuns,
+    "thread-detail-routine-long": routineLong,
+    "agent-run-updates-resumo-1": answerLog("Cinco e-mails: duas faturas e três avisos."),
+    "agent-run-updates-resumo-2": answerLog("Sem e-mails novos."),
+    "agent-run-updates-full": fullLog,
+    "run-conversation-model": { updates: fullLog, expected: conversationOf(fullLog) },
+    "thread-detail-model": threadDetailModel,
+    "thread-conversation-model": {
+      pageSize: CONVERSATION_PAGE_SIZE,
+      windows: windowCases.map((input) => ({ ...input, start: conversationStart(input) })),
+      numbers: numberCases.map((input) => ({ ...input, number: blockNumber(input) })),
+      kinds: kindCases.map(({ kind, runKinds }) => ({ kind, runKinds, label: threadKindLabel(kind, runKinds.map((runKind) => ({ kind: runKind }))), reads: opensReading(kind) })),
+    },
     "agent-runs-list": runs,
     "agent-runs-empty": [],
     "agent-run-deploy": detailDeploy,
@@ -126,5 +330,7 @@ export function agentRunFixtures(): Record<string, unknown> {
     /** O deploy que terminou: a releitura que para o relógio da tela. */
     "agent-run-deploy-done": detail({ id: "run-deploy", kind: "deploy", status: "succeeded", meta: { title: "Deploy 09a2a33" } }, PERSONAL_PROJECT),
     "agent-runs-model": runs.map(derived),
+    /** O desenho do tipo (`runKindMeta().icon`, o `RunKindMark` do web) de cada tipo que o web nomeia e de um que não conhece. */
+    "agent-run-kind-icons": [...KNOWN_RUN_KINDS, "novo-tipo"].map((kind) => ({ kind, icon: runKindMeta(kind).icon })),
   };
 }

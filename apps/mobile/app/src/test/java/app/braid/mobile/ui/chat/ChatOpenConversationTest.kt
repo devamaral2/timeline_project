@@ -382,6 +382,78 @@ class ChatOpenConversationTest {
             assertEquals(1, backend.requestsTo("GET", chatPath).size)
         }
 
+    // Aberta pela thread (spec 364, ticket 367): o pedido de abrir leva a execução, que o chat traduz no turno dela, e o foco no campo.
+    @Test
+    fun `without a run or the focus the chat opens at the end, with nothing to scroll to or highlight`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertNull(open.openTarget)
+        }
+
+    @Test
+    fun `with the run asked for the target is the turn of that run, and consuming it clears it`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId, runId = "run-1")
+            val open = chat.until { it.openTarget != null }
+
+            assertEquals("t1", open.openTarget?.turnId)
+            assertFalse(open.openTarget?.focus ?: true)
+            chat.consumeOpenTarget()
+            assertNull(chat.state.value.openTarget)
+        }
+
+    @Test
+    fun `replying carries the focus to the message field along with the turn`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId, runId = "run-2", focus = true)
+            val open = chat.until { it.openTarget != null }
+
+            assertEquals("t2", open.openTarget?.turnId)
+            assertTrue(open.openTarget?.focus ?: false)
+        }
+
+    @Test
+    fun `a run that is not among the loaded turns opens at the end without an error, and the focus still counts`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId, runId = "run-fora", focus = true)
+            val open = chat.until { it.openTarget != null }
+
+            assertNull(open.openTarget?.turnId)
+            assertTrue(open.openTarget?.focus ?: false)
+            assertFalse(open.messages.any { it is ChatMessage.Error })
+            assertEquals(chatId, open.conversation?.id)
+        }
+
+    @Test
+    fun `the conversation already on the screen is not loaded again, but the turn and the focus asked for count`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.until { it.conversation != null }
+
+            chat.openConversation(chatId, runId = "run-1", focus = true)
+
+            val target = chat.state.value.openTarget
+            assertEquals("t1", target?.turnId)
+            assertTrue(target?.focus ?: false)
+            assertEquals(1, backend.requestsTo("GET", chatPath).size)
+        }
+
     @Test
     fun `the plus clears the open conversation and the link to its task`() =
         runTest {

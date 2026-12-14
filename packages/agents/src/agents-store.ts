@@ -109,6 +109,12 @@ export class AgentsStore {
         maxAttempts: input.maxAttempts,
       });
       if (enqueued.created) {
+        // A mensagem e a resposta a pergunta que o agente fez (ADR 0046): a execucao que perguntou fecha concluida, no instante
+        // em que parou (nao no da resposta, que e outro tempo da conversa), e a thread passa a mostrar a execucao nova.
+        await tx.execute(
+          sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
+            WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}`,
+        );
         await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
         // Uma mensagem nova tira a thread da revisao, da reserva e da fila de finalizadas: a pessoa voltou a ela. A rotina fica.
         await tx.execute(

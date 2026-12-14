@@ -10,7 +10,8 @@ const projection = jobsTable.select();
 const decoder = rowDecoder(jobsTable.columns);
 
 export type JobOutcome =
-  | { status: "succeeded"; result?: unknown }
+  /** `awaitingUser`: o job conclui, mas a execucao para numa pergunta (`awaiting_user`, sem `finished_at`; ADR 0046). */
+  | { status: "succeeded"; result?: unknown; awaitingUser?: boolean }
   | { status: "failed"; error: string; retryable: boolean }
   | { status: "cancelled" };
 
@@ -287,14 +288,17 @@ async function settleRun(
   retry: boolean,
 ): Promise<void> {
   const result = outcome.status === "succeeded" && outcome.result !== undefined ? outcome.result : null;
-  const finished = jobStatus === "queued" ? null : at;
+  // O agente parou numa pergunta (ADR 0046): o job concluiu, a execucao nao acabou (sem `finished_at`).
+  const awaiting = outcome.status === "succeeded" && outcome.awaitingUser === true && jobStatus === "succeeded";
+  const runStatus = awaiting ? "awaiting_user" : jobStatus;
+  const finished = jobStatus === "queued" || awaiting ? null : at;
   await tx.execute(
-    sql`UPDATE agent_runs SET status = ${jobStatus}, error = ${error},
+    sql`UPDATE agent_runs SET status = ${runStatus}, error = ${error},
         result = ${result === null ? null : sql.json(result)}, updated_at = ${at}, finished_at = ${finished}
       WHERE id = ${job.runId}`,
   );
   const event: NewRunEvent = retry
     ? { type: "run.retry", payload: { attempt: job.attempts, error } }
-    : { type: "run.finished", payload: { status: jobStatus, error } };
+    : { type: "run.finished", payload: { status: runStatus, error } };
   await appendInTransaction(tx, job.runId, [event], at);
 }

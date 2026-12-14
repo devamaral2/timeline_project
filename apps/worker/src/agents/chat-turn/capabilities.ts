@@ -1,5 +1,6 @@
 import type { AgentCapability } from "@repo/agents";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { createAskUserCapability } from "./ask-user/ask-user";
 import { createConversationActionsCapability } from "./conversation-actions/conversation-actions";
 import type { TurnContext } from "./destination";
 
@@ -17,5 +18,7 @@ export function chatCapabilities(ctx: TurnContext, options: { scheduling?: boole
   });
   // A escrita de entidades cria series (recorrencia do usuario), nao tarefas agendadas do agente: la a ferramenta de agendar confundiria as duas.
   const scheduling = options.scheduling === false ? [] : [ctx.scheduling.capability()];
-  return [...scheduling, ...(conversationActions ? [conversationActions] : [])];
+  // O agente pergunta (`ask_user`): so o turno de uma conversa tem para quem; a execucao agendada e as outras nunca a montam.
+  const askUser = createAskUserCapability({ store: ctx.store, run: ctx.run });
+  return [...scheduling, ...(conversationActions ? [conversationActions] : []), ...(askUser ? [askUser] : [])];
 }

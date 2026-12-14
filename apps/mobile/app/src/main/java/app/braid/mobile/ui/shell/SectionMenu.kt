@@ -127,6 +127,8 @@ fun SectionMenuBody(
     searching: Boolean,
     onSearchingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** O nome da seção no cabeçalho; a lista de Execuções usa a barra da Agenda mas se chama pelo próprio nome. */
+    title: String = tab.label,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -138,7 +140,7 @@ fun SectionMenuBody(
     }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val settings = model?.settings.orEmpty()
-    val lower = tab.label.lowercase()
+    val lower = title.lowercase()
 
     // Fechar a gaveta sempre tira o foco do campo e esconde o teclado.
     LaunchedEffect(open) {
@@ -190,7 +192,7 @@ fun SectionMenuBody(
         // No modo de busca o cabeçalho sai: sobram o trilho dos filtros escolhidos e o campo.
         if (!searching) {
             Header(
-                title = tab.label,
+                title = title,
                 count = count,
                 hasSettings = settings.isNotEmpty(),
                 settingsOpen = settingsOpen,

@@ -5,24 +5,24 @@ import { useCallback, useRef, useSyncExternalStore } from "react";
 import { setAgentRunSituation } from "@/lib/api/agent-runs";
 import { createStorageStore } from "@/lib/storage-store";
 import { runMeta } from "./run-extras";
+import { RUN_SITUATION_OPTIONS } from "./run-situation-options";
 import { runKindMeta } from "./run-kinds";
 
 /**
- * A situação de revisão de uma execução que terminou (Para revisar, Guardada, Revisada). O backend a guarda em `meta.situation`
+ * A situação de revisão de uma execução que o worker largou, no detalhe da execução (Para revisar, Reservadas, Revisadas:
+ * `RUN_SITUATION_NAMES`; a decisão que vale é a da thread, ADR 0045). O backend a guarda em `meta.situation`
  * (`PUT /api/agent-runs/{runId}/situation`, `setAgentRunSituation` em `lib/api/agent-runs.ts`) e é ele quem vale. Quem muda a
  * escolha aqui a vê na hora (uma escolha em memória, a "otimista") e a grava no servidor; se o servidor recusa, ela volta ao
  * que era. Entregue ao servidor e relida a lista, a escolha em memória sai de cena e vale o que a lista trouxe.
  * O que este navegador guardava antes da rota existir (`localStorage`) só vale para a execução que o servidor não decidiu;
  * nada novo é gravado lá.
  */
-const SITUATIONS: readonly TaskSituation[] = ["to_review", "bookmarked", "reviewed"];
-
 type Stored = Record<string, TaskSituation>;
 const EMPTY: Stored = {};
 
 const store = createStorageStore<Stored>("braid.agent-run-situations.v1", EMPTY, (raw) => {
   if (!raw || typeof raw !== "object") return EMPTY;
-  return Object.fromEntries(Object.entries(raw).filter((pair): pair is [string, TaskSituation] => SITUATIONS.includes(pair[1] as TaskSituation)));
+  return Object.fromEntries(Object.entries(raw).filter((pair): pair is [string, TaskSituation] => RUN_SITUATION_OPTIONS.includes(pair[1] as TaskSituation)));
 });
 
 /** A escolha ainda não conferida com a lista: `token` distingue uma escolha da seguinte na mesma execução. */
@@ -72,7 +72,7 @@ export function situationOf(run: AgentRunDto, stored: Stored, chosen: Choices = 
   const mine = chosen[run.id];
   if (mine) return mine.value;
   const fromApi = runMeta(run).situation;
-  if (SITUATIONS.includes(fromApi as TaskSituation)) return fromApi as TaskSituation;
+  if (RUN_SITUATION_OPTIONS.includes(fromApi as TaskSituation)) return fromApi as TaskSituation;
   return stored[run.id] ?? "to_review";
 }
 

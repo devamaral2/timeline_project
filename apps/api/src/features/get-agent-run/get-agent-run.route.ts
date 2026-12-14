@@ -1,4 +1,5 @@
 import type { AgentRunDetailDto } from "@repo/contracts";
+import { runForClient } from "../../api-core/agent-runs/legacy-run-status";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { GetAgentRunUseCase } from "./get-agent-run.usecase";
 
@@ -13,6 +14,7 @@ export const getAgentRunOperation = {
 export function getAgentRunRoute(getAgentRun: GetAgentRunUseCase): ApiRoute {
   return {
     ...getAgentRunOperation,
-    handler: ({ params, actor }): Promise<AgentRunDetailDto> => getAgentRun.execute(params.runId as string, actor),
+    handler: async ({ params, query, actor }): Promise<AgentRunDetailDto> =>
+      runForClient(await getAgentRun.execute(params.runId as string, actor), query),
   };
 }

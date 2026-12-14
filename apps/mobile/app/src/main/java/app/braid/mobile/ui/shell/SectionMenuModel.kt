@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.braid.mobile.domain.filters.FacetView
 
 /**
@@ -96,7 +99,19 @@ sealed interface SectionSetting {
 class SectionMenus {
     private val models = mutableStateMapOf<MainTab, SectionMenuModel>()
 
+    /** O menu da lista de Execuções: ela não é uma aba, mas mostra a barra com a Agenda marcada e abre a gaveta pelo mesmo gesto. */
+    var threads: SectionMenuModel? by mutableStateOf(null)
+        private set
+
     operator fun get(tab: MainTab): SectionMenuModel? = models[tab]
+
+    internal fun publishThreads(model: SectionMenuModel) {
+        threads = model
+    }
+
+    internal fun withdrawThreads() {
+        threads = null
+    }
 
     internal fun publish(
         tab: MainTab,
@@ -111,6 +126,14 @@ class SectionMenus {
 }
 
 val LocalSectionMenus = compositionLocalOf { SectionMenus() }
+
+/** A lista de Execuções publica a gaveta de filtros das threads a cada composição e a retira ao sair. */
+@Composable
+fun PublishThreadsMenu(model: SectionMenuModel) {
+    val menus = LocalSectionMenus.current
+    SideEffect { menus.publishThreads(model) }
+    DisposableEffect(menus) { onDispose { menus.withdrawThreads() } }
+}
 
 /** A tela publica o menu dela a cada composição e o retira ao sair. */
 @Composable

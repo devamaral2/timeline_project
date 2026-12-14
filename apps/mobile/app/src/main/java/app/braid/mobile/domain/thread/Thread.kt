@@ -28,16 +28,55 @@ enum class ThreadSituation(
     }
 }
 
-/** A decisão que a pessoa pode tomar: nome do botão e o texto dele já ligado, na ordem em que os controles aparecem. */
-enum class ThreadChoice(
-    val situation: ThreadSituation,
-    val label: String,
-    val done: String,
+/**
+ * O valor do seletor da situação, o mesmo do status da tarefa: as três situações que a pessoa escolhe e [None], a thread sem
+ * marcação. [code] é o valor do web (`SituationChoice`). O seletor do detalhe e o da lista de threads usam este.
+ */
+enum class SituationChoice(
+    val code: String,
+    val situation: ThreadSituation?,
 ) {
-    AwaitReview(ThreadSituation.AwaitingReview, "Aguardar revisão", "Aguardando revisão"),
-    Reserve(ThreadSituation.Reserved, "Reservar", "Reservada"),
-    Finish(ThreadSituation.Finished, "Finalizar", "Finalizada"),
+    AwaitingReview("awaiting_review", ThreadSituation.AwaitingReview),
+    Reserved("reserved", ThreadSituation.Reserved),
+    Finished("finished", ThreadSituation.Finished),
+    None("none", null),
 }
+
+/** O aviso quando o servidor recusa a escolha da situação (da thread, ou da execução pelo detalhe dela): `SITUATION_FAILURE` do web. */
+const val SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
+
+/** Uma escolha: [label] é o nome na lista; [current] é o nome no botão, quando é a situação da thread. */
+data class SituationChoiceOption(
+    val choice: SituationChoice,
+    val label: String,
+    val current: String,
+)
+
+/** As escolhas, na ordem da lista (`situationChoices` do web). A que limpa se chama "Sem marcação", e "Padrão (Rotinas)" na rotina. */
+fun situationChoices(kind: String): List<SituationChoiceOption> {
+    val none = if (kind == "routine") "Padrão (Rotinas)" else "Sem marcação"
+    return listOf(
+        SituationChoiceOption(SituationChoice.AwaitingReview, "Aguardar revisão", "Aguardando revisão"),
+        SituationChoiceOption(SituationChoice.Reserved, "Reservar", "Reservada"),
+        SituationChoiceOption(SituationChoice.Finished, "Finalizar", "Finalizada"),
+        SituationChoiceOption(SituationChoice.None, none, none),
+    )
+}
+
+/** A situação que o seletor mostra: a rotina em Rotinas (o padrão dela) e a thread sem situação valem [SituationChoice.None]. */
+fun situationChoiceOf(situation: ThreadSituation?): SituationChoice =
+    when (situation) {
+        ThreadSituation.AwaitingReview -> SituationChoice.AwaitingReview
+        ThreadSituation.Reserved -> SituationChoice.Reserved
+        ThreadSituation.Finished -> SituationChoice.Finished
+        ThreadSituation.Routines, null -> SituationChoice.None
+    }
+
+/** A situação que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas (`shownSituation` do web). */
+fun shownSituation(
+    kind: String,
+    situation: ThreadSituation?,
+): ThreadSituation? = situation ?: ThreadSituation.Routines.takeIf { kind == "routine" }
 
 /** Os grupos da lista, na ordem da tela: o que espera a pessoa primeiro. */
 enum class ThreadGroup(
@@ -61,6 +100,8 @@ data class Thread(
     val status: AgentRunStatus?,
     val phase: String?,
     val lastRunKind: String?,
+    /** A última execução: o balão da lista abre a conversa no momento dela; nula na rotina que ainda não disparou. */
+    val lastRunId: String? = null,
     val runCount: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
@@ -112,12 +153,17 @@ fun runCountLabel(count: Int): String =
         else -> "$count execuções"
     }
 
-/** A thread ainda anda: a última execução não terminou. */
+/** A thread ainda anda: a última execução está na fila ou rodando. É o que liga a releitura de 3 s (aguardando resposta não liga). */
 fun isThreadRunning(thread: Thread): Boolean = thread.status?.active == true
 
-/** O que o controle "Limpar" faz: devolve a thread a Recentes (ou a Rotinas, na rotina). Só vale com uma decisão a limpar. */
-fun canClear(thread: Thread): Boolean =
-    thread.situation != null && !(thread.kind == "routine" && thread.situation == ThreadSituation.Routines)
+/** A thread conta na faixa Em andamento: roda, ou parou numa pergunta e espera a resposta (`isThreadActive` do web, ADR 0046). */
+fun isThreadActive(thread: Thread): Boolean = thread.status?.ongoing == true
+
+/** As threads da faixa Em andamento, na ordem da lista: as de qualquer tipo ativas (`activeThreads` do web). */
+fun activeThreads(threads: List<Thread>): List<Thread> = threads.filter(::isThreadActive)
+
+/** A thread parou numa pergunta do agente: o balão da linha vira "Responder" (`awaitsReply` do web). */
+fun awaitsReply(thread: Thread): Boolean = thread.status?.awaitsReply == true
 
 interface ThreadRepository {
     /** Uma página de threads, da atividade mais recente para a mais antiga. */

@@ -118,3 +118,13 @@ na `ConversationActionsFromUseCases` da API:
   (retomada do runtime) devolve o resultado guardado e nao regrava, entao nao desfaz o que a pessoa mudou no app antes da retomada.
   As gravacoes sao absolutas e, como o titulo, usam `store.conversations.update` (a tool call e cercada por `tool.started` e
   `tool.finished`, conferidos pelo lease). Nao ha tipo de atualizacao novo no log: a mudanca aparece na leitura da conversa.
+
+## A pergunta ao usuario (`ask-user/`, ADR 0046 item 8)
+
+`ask_user({ question })` e a capability `ask-user`, na mesma lista de `chatCapabilities` (agente geral, escrita e modo modelo do pi;
+nao o `claude_code`). So existe para execucao com conversa. A ferramenta guarda a pergunta em `run.meta.askUser` e devolve
+`terminate` (o laco do pi para depois do lote); `ctx.runAgent` passa `finalAnswer` ao `runAgent`, que grava a pergunta como a
+ultima mensagem do assistente. O handler (`chat-turn.ts`) le a pergunta (`askedQuestion`) e devolve `awaitingUser({ text })`: o
+`AgentWorker` fecha o job `succeeded` e a execucao `awaiting_user`, sem `finished_at`. A mensagem seguinte da conversa
+(`AgentsStore.enqueueTurn`) fecha a antiga como `succeeded`. Uma pergunta por turno; a situacao da thread nao muda.
+Teste: `ask-user/ask-user.integration.test.ts`.

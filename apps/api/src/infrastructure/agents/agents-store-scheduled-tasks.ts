@@ -20,6 +20,9 @@ function runStatusOf(run: AgentRun): ScheduledRunStatus {
       return "completed";
     case "failed":
       return run.phase === "interrupted" ? "interrupted" : "failed";
+    case "awaiting_user":
+      // So o chat pergunta (ADR 0046): uma rodada de tarefa agendada nunca chega aqui. Por seguranca, segue como em andamento.
+      return "running";
     default:
       return run.status;
   }

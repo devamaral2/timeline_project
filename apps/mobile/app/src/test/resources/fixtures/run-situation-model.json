@@ -1,0 +1,16 @@
+{
+  "options": [
+    {
+      "situation": "to_review",
+      "name": "Para revisar"
+    },
+    {
+      "situation": "bookmarked",
+      "name": "Reservadas"
+    },
+    {
+      "situation": "reviewed",
+      "name": "Revisadas"
+    }
+  ]
+}

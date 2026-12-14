@@ -1,0 +1,44 @@
+[
+  {
+    "id": "thread-queued",
+    "active": true,
+    "running": true,
+    "awaitsReply": false,
+    "statusName": "Na fila"
+  },
+  {
+    "id": "thread-running",
+    "active": true,
+    "running": true,
+    "awaitsReply": false,
+    "statusName": "Em andamento"
+  },
+  {
+    "id": "thread-awaiting_user",
+    "active": true,
+    "running": false,
+    "awaitsReply": true,
+    "statusName": "Aguardando resposta"
+  },
+  {
+    "id": "thread-succeeded",
+    "active": false,
+    "running": false,
+    "awaitsReply": false,
+    "statusName": "Concluída"
+  },
+  {
+    "id": "thread-failed",
+    "active": false,
+    "running": false,
+    "awaitsReply": false,
+    "statusName": "Falhou"
+  },
+  {
+    "id": "thread-cancelled",
+    "active": false,
+    "running": false,
+    "awaitsReply": false,
+    "statusName": "Cancelada"
+  }
+]

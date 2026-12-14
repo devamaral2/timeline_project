@@ -1,13 +1,7 @@
 import type { AgentRunStatus } from "@repo/contracts";
+import { runStatusView } from "./run-status";
 
-const STATUS_NAMES: Record<AgentRunStatus, string> = {
-  queued: "Na fila",
-  running: "Em andamento",
-  succeeded: "Concluída",
-  failed: "Falhou",
-  cancelled: "Cancelada",
-};
-
+/** O nome curto do status da execução; o longo e o ícone saem de `runStatusView`. */
 export function agentRunStatusName(status: AgentRunStatus): string {
-  return STATUS_NAMES[status];
+  return runStatusView(status).name;
 }

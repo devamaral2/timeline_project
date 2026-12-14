@@ -50,6 +50,54 @@ conversation clears `awaiting_review`, `reserved` and `finished`. The `send_conv
 To check by hand: `sqlite3 .data/agents.sqlite "select count(*) from agent_runs where thread_id is null"` must be 0, and
 `select kind, situation, count(*) from agent_threads group by 1, 2` shows what migration 0002 made of the old data.
 
+### Awaiting an answer (`awaiting_user`, ADR 0046)
+
+A run can be `awaiting_user`: the agent stopped on a question and only goes on when the person answers. It is not terminal (`finished_at` stays null), the worker does not drive it, and it is not cancellable
+like a running one (`POST /api/agent-runs/:id/cancel` is 409). The idle sweep (`listIdle`) ignores it on purpose. The status of
+a thread is still the one of its last run, so the person's next message opens a new run and the thread goes back to
+`queued`/`running` with no write. Jobs keep five statuses; only runs have `awaiting_user` (migration 0003 rebuilt `agent_runs`).
+
+Published clients (Android and desktop before this status) do not know the value, so the API translates it unless the client
+says it does:
+
+| Route | What an old client gets | What a client sending `?acceptStatus=awaiting_user` gets |
+| --- | --- | --- |
+| `GET /api/agent-runs`, `GET /api/agent-runs/:id`, `PUT /api/agent-runs/:id/situation` | `status: "succeeded"`, `phase: <its phase or "waiting">` | `status: "awaiting_user"` |
+| `GET /api/requests*` | `status: "waiting"` (what the request API already used for "the agent asked") | the same: this API has no new value |
+| `GET /api/threads*` | the real value (the routes are new, no published client reads them) | the real value |
+
+To check by hand: `sqlite3 .data/agents.sqlite "select status, count(*) from agent_runs group by 1"` shows if any run is
+`awaiting_user`; `curl -H "Authorization: Bearer ..." "$API/api/agent-runs/<id>"` must return `succeeded`/`waiting` and the
+same call with `?acceptStatus=awaiting_user` the real status. The translation goes away when the old clients do.
+
+#### How a run gets there and leaves (`ask_user`)
+
+Only the chat agent (a `chat-turn` run of a conversation, any destination that builds a pi agent: general agent, write, model
+mode) has the `ask_user` tool; scheduled runs, AI edits and the other kinds never do, and `claude_code` turns do not have it
+yet. The tool stores `{ question, toolCallId }` in `agent_runs.meta.askUser` and ends the turn: the question becomes the last
+assistant message of the log and `result.text`, the job closes `succeeded` and the run closes `awaiting_user` with
+`finished_at` null and a `run.finished` update whose `status` is `awaiting_user`. The situation of the thread does not change.
+A chat turn that merely ends with a "?" in its text is `succeeded`: only the tool call counts.
+
+The person's next message (`POST /api/requests` with the same conversation, `AgentsStore.enqueueTurn`) creates the next run and,
+in the same transaction, closes every `awaiting_user` run of that conversation as `succeeded`, with `finished_at` = when the run
+stopped (its `updated_at`), so old questions never stay "waiting" in the history. Repeating the same `turnId` creates nothing and
+closes nothing. There is no expiry: a question nobody answers stays `awaiting_user`.
+
+To check by hand (with an `awaiting_user` run in the thread):
+
+```
+sqlite3 .data/agents.sqlite "select id, status, finished_at is null as open, json_extract(meta,'$.askUser.question') from agent_runs where status = 'awaiting_user'"
+curl -H "Authorization: Bearer ..." "$API/api/agent-runs/<id>/updates"
+```
+
+The first shows the question and `open = 1`; the last update of the second is `run.finished` with `status: "awaiting_user"`, right after a
+`message` from the assistant whose text is the question. `GET /api/threads/<conversationId>`
+returns the thread with `lastRun.status = "awaiting_user"` and its `situation` as before. After the answer is sent, the same
+first query no longer lists the old run (it is `succeeded`, `finished_at` filled) and the thread shows the new run's status.
+The automated check is `apps/worker/src/agents/chat-turn/ask-user/ask-user.integration.test.ts` and
+`packages/agents/src/awaiting-user.integration.test.ts`.
+
 ### Conversations (`conversationId`)
 
 `POST /api/agent-runs` with `conversationId` goes through the store's turn path (`AgentsStore.enqueueTurn`, through
@@ -424,6 +472,7 @@ The assistant and the agent runs live in `apps/web` (spec #346, mockup `agent-ru
 | `/{userId}/assistente` | the conversation with the assistant: one turn is one agent run, answers arrive live over SSE, tools used and the project link sit in the turn's "Processo" tab, "Nova conversa" starts over | `components/assistant/`, `lib/assistant/thread-store.ts` |
 | `/{userId}/execucoes` | the threads (ADR 0045): grouped Aguardando revisão (highlighted, on top), Rotinas, Reservados, Finalizadas (collapsed) and Recentes; each row has the title, the project, the status of the last run, the run count and the time; search and project filter in the page. The link to it is the robot icon at the top-left of the chat header (the bottom bar has three tabs and the assistant button) | `components/threads/ThreadsScreen.tsx`, `lib/threads/thread-groups.ts` |
 | `/{userId}/execucoes/threads/{threadId}` | the thread: the controls Aguardar revisão / Reservar / Finalizar / Limpar, the facts and the runs, each with its own status, linking to the run | `components/threads/ThreadDetailScreen.tsx` |
+| `/{userId}/execucoes/threads/{threadId}/conversa[#exec-{runId}]` | read-only conversation of a thread that is not a chat (routine, local session, loose request, deploy): one block per run, oldest first, each with that run's Conversa (read from `GET /api/agent-runs/{id}/updates`, no stream, no reply field); the ten newest blocks first, "Mostrar anteriores" for more, always up to the anchored run; a chat thread goes to the chat instead | `components/threads/ThreadConversationScreen.tsx`, `lib/threads/thread-conversation.ts` |
 | `/{userId}/execucoes/{runId}` | the run detail: conversation, "Processo" (steps, routing decisions, voice parsing, tools, cost) and a body chosen by run `kind` (`RunKindBody`) | `components/agent-runs/AgentRunDetailScreen.tsx`, `RunKindBody.tsx` |
 | `/{userId}/execucoes/agendadas` (+ `nova`, `{id}`, `{id}/editar`) | scheduled-task management: the screens of the old task detail, re-hosted; each scheduled execution links to `/execucoes/{runId}` | `components/agent-runs/scheduled/` |
 
@@ -451,8 +500,16 @@ the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 1. `AgentRunDto` and `AgentRunDetailDto` carry `phase`, `conversationId` and `meta` (see above). The web reads `meta.title` and
    `meta.situation` first; the first line of `prompt` and the `localStorage` situation (`lib/agent-runs/run-situation.ts`) are only
    fallbacks.
-2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation picker (`setAgentRunSituation` in
-   `lib/api/agent-runs.ts`, optimistic with a revert on failure).
+2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation selector of the run detail (`setAgentRunSituation` in
+   `lib/api/agent-runs.ts`, optimistic with a revert on failure; spec 364, #372). The selector is the `TaskChoice` of the task
+   status, with **Para revisar** (`to_review`: the thread goes to Aguardando revisão), **Reservadas** (`bookmarked`: Reservados)
+   and **Revisadas** (`reviewed`: no situation; a routine goes back to Rotinas), names and order in
+   `lib/agent-runs/run-situation-options.ts`. It reads `meta.situation`, so a `finished` (or `routines`) thread shows as
+   Revisadas, and picking Revisadas on it writes nothing (the client sends nothing when the value is the one already shown).
+   Which run takes the decision: any run that is not `queued`/`running` (the ones the worker still drives answer 409 and show no
+   selector), so a run waiting for the answer (`awaiting_user`) takes it, because the decision is the thread's (ADR 0046);
+   the automatic records (`save-content`, `local-chat-turn`) have no selector. The Android detail does the same
+   (`AgentRunDetailViewModel.chooseSituation`, always with `acceptStatus=awaiting_user` so the answer keeps the status).
 3. `conversationId` is accepted by `POST /api/agent-runs` (see "Conversations"). **Still open:** the assistant screen does not
    create conversations: a thread is a client-side list of run ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn
    is independent. Moving the assistant to `chat-turn` runs with a conversation is an owner decision.

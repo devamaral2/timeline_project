@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.chat
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,8 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.TypeCapsule
+import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
@@ -105,14 +109,26 @@ private fun rememberSpinnerAngle(reduced: Boolean): State<Float> {
     )
 }
 
-/** A mensagem de quem escreve (C1 Linha Pura): só o texto, na faixa de largura inteira com fios de 1 dp em cima e embaixo. */
+/**
+ * A mensagem de quem escreve (C1 Linha Pura): só o texto, na faixa de largura inteira com fios de 1 dp em cima e embaixo.
+ * [flashed] é o turno que a thread pediu: a faixa vem tingida de marca e volta ao normal, uma vez (a mesma do web).
+ */
 @Composable
-internal fun UserBubble(message: ChatMessage.User) {
+internal fun UserBubble(
+    message: ChatMessage.User,
+    flashed: Boolean = false,
+) {
     val scheme = MaterialTheme.colorScheme
+    val background by animateColorAsState(
+        targetValue = if (flashed) braidBrand().copy(alpha = FLASH_ALPHA).compositeOver(scheme.secondary) else scheme.secondary,
+        // Tinge na hora; ao fim do destaque volta ao normal devagar.
+        animationSpec = tween(Motion.ms(if (flashed) 0 else 6_400)),
+        label = "turnFlash",
+    )
     Column(
         Modifier
             .bleed(CHAT_MARGIN)
-            .background(scheme.secondary),
+            .background(background),
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
         Text(
@@ -124,6 +140,9 @@ internal fun UserBubble(message: ChatMessage.User) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }
 }
+
+/** O quanto da marca tinge o turno destacado. */
+private const val FLASH_ALPHA = 0.18f
 
 /** A margem lateral do chat: a faixa da pessoa a desfaz para ir de uma borda da tela à outra. */
 internal val CHAT_MARGIN = 16.dp

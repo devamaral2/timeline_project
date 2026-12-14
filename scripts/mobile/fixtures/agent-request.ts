@@ -113,7 +113,7 @@ const conversationRunning = request({ ...conversation, status: "running", progre
 function openTurn(index: number, text: string, message: string, route = "steps") {
   const minute = String(48 + index * 5).padStart(2, "0");
   return {
-    id: `t${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
+    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
     steps: [], entities: [], message,
     trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: `2026-09-14T14:${minute}:05.000Z` }] },
   };

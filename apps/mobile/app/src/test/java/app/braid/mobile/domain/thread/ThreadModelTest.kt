@@ -3,9 +3,11 @@ package app.braid.mobile.domain.thread
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.threads.ThreadPageDto
 import app.braid.mobile.data.threads.toDomain
+import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -20,6 +22,8 @@ class ThreadModelTest {
     private val expected = Fixtures.json("threads-model").jsonArray.map { it.jsonObject }
 
     private fun JsonObject.text(key: String): String? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.content
+
+    private fun JsonObject.flag(key: String): Boolean = getValue(key).jsonPrimitive.boolean
 
     private fun ThreadGroup.webId() =
         when (this) {
@@ -65,11 +69,48 @@ class ThreadModelTest {
     }
 
     @Test
-    fun `only a decision can be cleared, and a routine keeps being a routine`() {
-        val byId = threads.associateBy { it.id }
-        assertTrue(canClear(byId.getValue("thread-conversa")))
-        assertFalse("nothing to clear on an ordinary thread", canClear(byId.getValue("run-deploy")))
-        assertFalse("a routine in Rotinas has nothing the person decided", canClear(byId.getValue("routine-1")))
+    fun `a thread waiting for the answer is on the strip but is not re-read, thread by thread as the web says`() {
+        val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
+        val web = Fixtures.json("threads-status-model").jsonArray.map { it.jsonObject }
+        assertEquals(web.map { it.text("id") }, statusThreads.map { it.id })
+        web.zip(statusThreads).forEach { (expected, thread) ->
+            val id = expected.text("id")
+            assertEquals(id, expected.flag("active"), isThreadActive(thread))
+            assertEquals(id, expected.flag("running"), isThreadRunning(thread))
+            assertEquals(id, expected.flag("awaitsReply"), awaitsReply(thread))
+            assertEquals(id, expected.text("statusName"), thread.status?.label)
+        }
+        val waiting = statusThreads.single { it.status == AgentRunStatus.AwaitingUser }
+        assertTrue(isThreadActive(waiting))
+        assertFalse(isThreadRunning(waiting))
+    }
+
+    @Test
+    fun `the situation choices, the one a situation shows and the one shown while it is cleared are the web's, and so is the strip`() {
+        val web = Fixtures.json("thread-situation-model").jsonObject
+        web.getValue("choices").jsonArray.map { it.jsonObject }.forEach { entry ->
+            val kind = entry.text("kind")!!
+            val options = entry.getValue("options").jsonArray.map { it.jsonObject }
+            assertEquals(kind, options.map { it.text("value") }, situationChoices(kind).map { it.choice.code })
+            assertEquals(kind, options.map { it.text("label") }, situationChoices(kind).map { it.label })
+            assertEquals(kind, options.map { it.text("current") }, situationChoices(kind).map { it.current })
+        }
+        web.getValue("choiceOf").jsonArray.map { it.jsonObject }.forEach { entry ->
+            assertEquals(entry.text("choice"), situationChoiceOf(ThreadSituation.fromCode(entry.text("situation"))).code)
+        }
+        web.getValue("shown").jsonArray.map { it.jsonObject }.forEach { entry ->
+            val kind = entry.text("kind")!!
+            assertEquals(
+                "$kind ${entry.text("situation")}",
+                entry.text("shown"),
+                shownSituation(kind, ThreadSituation.fromCode(entry.text("situation")))?.code,
+            )
+        }
+        val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
+        assertEquals(
+            web.getValue("inProgress").jsonArray.map { it.jsonPrimitive.content },
+            activeThreads(statusThreads).map { it.id },
+        )
     }
 
     @Test

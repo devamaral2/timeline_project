@@ -85,6 +85,11 @@ export interface TurnResponderDto {
 export interface RequestTurnDto {
   /** O `clientMessageId` da mensagem; as entradas e os passos do turno levam o mesmo id. */
   id: string;
+  /**
+   * A execucao de agente (`AgentRunDto.id`) que rodou o turno: e como a thread leva uma execucao ao turno dela no chat
+   * (spec 364, ticket 367), ja que o `id` do turno e o `clientMessageId` e nao o da execucao.
+   */
+  runId?: string;
   route: RequestRoute;
   /** O ultimo turno aberto da conversa e o status dela. */
   status: RequestStatus;

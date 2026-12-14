@@ -1,0 +1,21 @@
+{
+  "id": "run-review",
+  "kind": "chat-turn",
+  "status": "awaiting_user",
+  "prompt": "Qual treino hoje?",
+  "projectId": null,
+  "result": null,
+  "error": null,
+  "createdAt": "2026-12-04T13:00:00.000Z",
+  "startedAt": "2026-12-04T13:00:05.000Z",
+  "finishedAt": null,
+  "phase": null,
+  "conversationId": "thread-conversa",
+  "threadId": "thread-conversa",
+  "meta": {
+    "situation": "reviewed"
+  },
+  "project": null,
+  "tasks": [],
+  "artifacts": []
+}

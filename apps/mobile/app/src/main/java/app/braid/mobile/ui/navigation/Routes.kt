@@ -73,6 +73,19 @@ data class ThreadRoute(
 )
 
 /**
+ * A conversa de leitura de uma thread que não é chat (spec 364, D2): a Conversa de cada execução em sequência, sem campo de
+ * resposta. [runId] é a âncora: a execução que a tela rola para o topo e destaca (no web, `#exec-<runId>`). A thread de chat não
+ * abre aqui: vai ao chat.
+ */
+@Serializable
+data class ThreadConversationRoute(
+    val threadId: String,
+    val runId: String? = null,
+    /** "Responder": na thread de chat, o chat abre no turno da execução com o foco no campo de mensagem (no web, `?responder=1`). */
+    val reply: Boolean = false,
+)
+
+/**
  * Uma execução de agente: o deploy, a agendada, o turno de conversa... O ViewModel lê o [runId] do argumento, e o corpo próprio
  * do tipo (`kind`) é escolhido pela tela.
  */

@@ -52,7 +52,7 @@ const menuOpen = (section: string) => menu(section).hasAttribute("data-open");
 const chip = (section: string, name: RegExp | string) => within(menu(section)).getByRole("button", { name, hidden: true });
 
 /** Uma tela de mentira que publica o menu dela, como as telas de verdade fazem. */
-function Screen({ section, model }: { section: "tasks" | "agenda" | "notes"; model: SectionMenuModel }) {
+function Screen({ section, model }: { section: "tasks" | "agenda" | "notes" | "threads"; model: SectionMenuModel }) {
   usePublishSectionMenu(section, model);
   return null;
 }
@@ -391,6 +391,40 @@ test("Execuções não é aba: a dock tem as três abas de sempre e nenhuma dela
   expect(bar().style.getPropertyValue("--nav-count")).toBe("3");
   // O chat (o círculo na ponta) segue na barra.
   expect(within(bar()).getByRole("button", { name: "Buscar e criar", hidden: true })).toBeInTheDocument();
+});
+
+test("na lista de Execuções a aba marcada abre a gaveta de filtros das threads, com o título Execuções e o ponto da aba quando há filtro", () => {
+  nav.pathname = "/user-1/execucoes";
+  const onToggle = vi.fn();
+  const model: SectionMenuModel = {
+    count: 1,
+    total: 4,
+    facets: [{ id: "project", label: "Projeto", options: [{ id: "p1", label: "Casa", selected: true, empty: false, onToggle }] }],
+    search: { label: "Buscar nas execuções", value: "", onChange: () => {} },
+    filtered: true,
+  };
+  render(<><Screen section="threads" model={model} /><MobileNavigation userId="user-1" /></>);
+
+  expect(tab("Agenda")).toHaveAttribute("aria-current", "page");
+  expect(tab("Agenda").querySelector("[data-on]")).not.toBeNull();
+  fireEvent.click(tab("Agenda"));
+
+  expect(menuOpen("execuções")).toBe(true);
+  expect(nav.push).not.toHaveBeenCalled();
+  expect(within(menu("execuções")).getByRole("heading", { name: /Execuções/, hidden: true })).toHaveTextContent("1 de 4");
+  fireEvent.click(chip("execuções", "Casa"));
+  expect(onToggle).toHaveBeenCalledTimes(1);
+  expect(within(menu("execuções")).getByRole("searchbox", { name: "Buscar nas execuções", hidden: true })).toBeInTheDocument();
+});
+
+test("o detalhe da thread e as outras rotas de Execuções seguem com o menu da Agenda", () => {
+  nav.pathname = "/user-1/execucoes/threads/t-1";
+  render(<MobileNavigation userId="user-1" />);
+
+  fireEvent.click(tab("Agenda"));
+
+  expect(menuOpen("agenda")).toBe(true);
+  expect(menu("execuções")).toBeNull();
 });
 
 test("o visitante do link da agenda tem as mesmas três abas", () => {

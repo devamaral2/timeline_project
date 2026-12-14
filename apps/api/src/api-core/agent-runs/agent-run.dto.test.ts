@@ -31,6 +31,12 @@ test("os metadados saem tipados: so as chaves conhecidas, e um valor de tipo err
   expect(toAgentRunDto(record({ meta: { attempt: 1.5 } })).meta).toEqual({});
 });
 
+test("a pergunta do agente sai so com o texto; o id da chamada fica no banco", () => {
+  const meta = toAgentRunDto(record({ status: "awaiting_user", meta: { askUser: { question: "Casa ou Trabalho?", toolCallId: "call-1" } } })).meta;
+  expect(meta).toEqual({ askUser: { question: "Casa ou Trabalho?" } });
+  expect(toAgentRunDto(record({ meta: { askUser: { question: 3 } } })).meta).toEqual({});
+});
+
 test("o que sai do mapeamento passa no esquema do contrato", () => {
   const dto = { ...toAgentRunDto(record({ meta: { situation: "to_review", lixo: 1 } })), project: null, tasks: [], artifacts: [] };
   expect(agentRunDetailSchema.parse(dto)).toEqual(dto);

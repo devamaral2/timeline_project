@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDetailDto, type AgentRunStatus, isFinishedAgentRun } from "@repo/contracts";
+import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agentRunStreamUrl, getAgentRun, listAgentRunUpdates } from "@/lib/api/agent-runs";
 import { applyUpdates, emptyTimeline, type Timeline } from "./timeline";
@@ -26,7 +26,7 @@ export interface AgentRunView {
 }
 
 const statusOfOutcome = (status: string): AgentRunStatus | null =>
-  status === "succeeded" || status === "failed" || status === "cancelled" ? status : null;
+  status === "awaiting_user" || status === "succeeded" || status === "failed" || status === "cancelled" ? status : null;
 
 /**
  * Acompanha uma execucao: le o detalhe e o log inteiro pelas paginas (recarregar a pagina reconstroi tudo, sem perder o
@@ -106,7 +106,8 @@ export function useAgentRun(runId: string): AgentRunView {
             const latest = await getAgentRun(runId);
             if (!aliveRef.current) return;
             setDetail(latest);
-            if (isFinishedAgentRun(latest.status)) {
+            // Aguardando resposta (ADR 0046) tambem fecha o stream: nada mais chega a este log, a resposta abre outra execucao.
+            if (!isOpenAgentRun(latest.status)) {
               setConnection("closed");
               return;
             }
@@ -137,7 +138,7 @@ export function useAgentRun(runId: string): AgentRunView {
         if (finished) {
           setConnection("closed");
           // O detalhe lido no comeco pode ser de antes do fim.
-          if (!isFinishedAgentRun(first.status)) void refreshDetail();
+          if (isOpenAgentRun(first.status)) void refreshDetail();
           return;
         }
         open();

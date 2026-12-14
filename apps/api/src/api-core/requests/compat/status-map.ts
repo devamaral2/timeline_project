@@ -13,6 +13,8 @@ import type { AgentRunStatus, RequestStatus } from "@repo/contracts";
  * - `succeeded` e `completed`, salvo a fase `waiting`: a execucao acabou perguntando algo e o pedido segue aberto, a
  *   espera da resposta da pessoa.
  * - `failed` e `failed`, salvo a fase `interrupted` (o trabalho parou no meio, `interrupted`).
+ * - `awaiting_user` (Aguardando resposta, ADR 0046) e sempre `waiting`: `RequestDto` nao conhece o status novo, e o pedido
+ *   segue aberto na espera da pessoa.
  * - `cancelled` e sempre `cancelled`.
  */
 const RUNNING_PHASES: Readonly<Record<string, RequestStatus>> = {
@@ -31,6 +33,9 @@ export function requestStatusOf(status: AgentRunStatus, phase: string | null): R
       return "queued";
     case "running":
       return (phase !== null && Object.hasOwn(RUNNING_PHASES, phase) ? RUNNING_PHASES[phase] : undefined) ?? "running";
+    case "awaiting_user":
+      // Aguardando resposta (ADR 0046): o pedido segue aberto, na espera da pessoa, como a execucao concluida com a fase `waiting`.
+      return "waiting";
     case "succeeded":
       return phase === "waiting" ? "waiting" : "completed";
     case "failed":

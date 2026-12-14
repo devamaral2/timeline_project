@@ -85,8 +85,8 @@ export interface IdleRunFilter {
 }
 
 export interface RunPatch {
-  /** So `queued` e `running`: o fim de uma execucao e o `settleRun`. */
-  status?: "queued" | "running";
+  /** So `queued`, `running` e `awaiting_user`: o fim de uma execucao e o `settleRun`. */
+  status?: "queued" | "running" | "awaiting_user";
   phase?: string | null;
   /** Troca a entrada inteira (o instantaneo do deploy e um upsert, nao um log). */
   payload?: unknown;

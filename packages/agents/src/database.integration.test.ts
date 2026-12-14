@@ -77,7 +77,11 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
       const path = join(dir, "agents.sqlite");
       const [initial, ...rest] = agentsMigrations();
       expect(initial?.name).toBe("0000_inicial.sql");
-      expect(rest.map((migration) => migration.name)).toEqual(["0001_conversas_logs_agendamentos.sql", "0002_threads.sql"]);
+      expect(rest.map((migration) => migration.name)).toEqual([
+        "0001_conversas_logs_agendamentos.sql",
+        "0002_threads.sql",
+        "0003_aguardando_resposta.sql",
+      ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
       await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES ('a1', 'u1', 'agenda')`);
@@ -93,7 +97,12 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_run_events`)).toEqual({ n: 1 });
         expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_jobs`)).toEqual({ n: 1 });
         const applied = (await upgraded.all<{ name: string }>(sql`SELECT name FROM schema_migrations ORDER BY name`)).map((row) => row.name);
-        expect(applied).toEqual(["0000_inicial.sql", "0001_conversas_logs_agendamentos.sql", "0002_threads.sql"]);
+        expect(applied).toEqual([
+          "0000_inicial.sql",
+          "0001_conversas_logs_agendamentos.sql",
+          "0002_threads.sql",
+          "0003_aguardando_resposta.sql",
+        ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
         openUpToDateAgentsDatabase(path).close();
@@ -192,5 +201,66 @@ describe("a migration 0002 (threads) sobre um agents.db que ja tem a 0001", () =
     await expect(
       temp.database.execute(sql`INSERT INTO agent_threads (id, user_id, situation) VALUES ('t3', 'u1', 'archived')`),
     ).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a 0002", () => {
+  it("reconstroi agent_runs sem perder linha, filhas, indices nem gatilhos, e passa a aceitar awaiting_user so na execucao", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    const path = join(dir, "agents.sqlite");
+    try {
+      const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 3) as Migration[] });
+      await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES ('ag1', 'u1', 'Resumo')`);
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind) VALUES ('c1', 'u1', 'chat')`);
+      await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind) VALUES ('c1', 'u1', 'chat'), ('r2', 'u1', 'run')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, user_id, kind, status, conversation_id, thread_id, external_key, meta, phase, payload, finished_at)
+        VALUES ('r1', 'u1', 'chat-turn', 'succeeded', 'c1', 'c1', 'k1', '{"title":"Um"}', 'done', '{"text":"oi"}', '2026-12-01T00:00:00.000Z')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, user_id, kind, thread_id) VALUES ('r2', 'u1', 'voice', 'r2')`);
+      await old.execute(sql`INSERT INTO agent_run_events (run_id, seq, type, payload) VALUES ('r1', 1, 'run.queued', '{}')`);
+      await old.execute(sql`INSERT INTO agent_jobs (id, run_id, user_id, kind) VALUES ('j1', 'r1', 'u1', 'chat-turn')`);
+      await old.execute(sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id) VALUES ('ag1', 'u1', '{}', 'r2')`);
+      const before = old.handle
+        .prepare("SELECT name, type FROM sqlite_schema WHERE tbl_name = 'agent_runs' AND type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .all();
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        const after = upgraded.handle
+          .prepare("SELECT name, type FROM sqlite_schema WHERE tbl_name = 'agent_runs' AND type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name")
+          .all();
+        expect(after).toEqual(before);
+        const columns = (upgraded.handle.prepare("PRAGMA table_info(agent_runs)").all() as { name: string }[]).map((row) => row.name);
+        expect(columns).toEqual([
+          "id", "user_id", "agent_id", "kind", "project_id", "status", "payload", "result", "error", "created_at", "updated_at",
+          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id",
+        ]);
+        expect(await upgraded.get(sql`SELECT * FROM agent_runs WHERE id = 'r1'`)).toMatchObject({
+          status: "succeeded", conversation_id: "c1", thread_id: "c1", external_key: "k1", meta: '{"title":"Um"}', phase: "done",
+          payload: '{"text":"oi"}', finished_at: "2026-12-01T00:00:00.000Z",
+        });
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_runs`)).toEqual({ n: 2 });
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_run_events`)).toEqual({ n: 1 });
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_jobs`)).toEqual({ n: 1 });
+        expect(await upgraded.get(sql`SELECT last_run_id AS id FROM agent_schedules`)).toEqual({ id: "r2" });
+
+        // A execucao aceita o status novo; o job e o resto do esquema seguem como eram.
+        await upgraded.execute(sql`UPDATE agent_runs SET status = 'awaiting_user' WHERE id = 'r2'`);
+        await expect(upgraded.execute(sql`UPDATE agent_runs SET status = 'paused' WHERE id = 'r2'`)).rejects.toThrow(/CHECK/);
+        await expect(upgraded.execute(sql`UPDATE agent_jobs SET status = 'awaiting_user' WHERE id = 'j1'`)).rejects.toThrow(/CHECK/);
+        await expect(upgraded.execute(sql`INSERT INTO agent_runs (id, user_id, kind) VALUES ('orphan', 'u1', 'voice')`)).rejects.toThrow(/thread_id is required/);
+
+        // As chaves estrangeiras apontam para a tabela nova: apagar a thread leva a execucao, o log e o job em cascata.
+        await upgraded.execute(sql`PRAGMA foreign_keys = ON`);
+        await upgraded.execute(sql`DELETE FROM agent_threads WHERE id = 'c1'`);
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_runs WHERE id = 'r1'`)).toEqual({ n: 0 });
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_run_events`)).toEqual({ n: 0 });
+        expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_jobs`)).toEqual({ n: 0 });
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

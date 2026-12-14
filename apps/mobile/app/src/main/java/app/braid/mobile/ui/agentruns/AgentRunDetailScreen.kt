@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +42,16 @@ import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.KIND_DEPLOY
 import app.braid.mobile.domain.agentrun.KIND_SCHEDULED_RUN
+import app.braid.mobile.domain.agentrun.RUN_SITUATIONS
 import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.runKindLabel
+import app.braid.mobile.domain.agentrun.runSituationName
+import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.ui.project.ProjectDetailLink
+import app.braid.mobile.ui.taskdetail.ChoiceChip
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.FactRow
 import app.braid.mobile.ui.taskdetail.FactText
@@ -54,13 +60,17 @@ import app.braid.mobile.ui.taskdetail.NoticeLine
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import app.braid.mobile.ui.tasks.AgentStatusIcon
+import app.braid.mobile.ui.tasks.ChoiceOption
+import app.braid.mobile.ui.tasks.ChoiceSheet
+import app.braid.mobile.ui.tasks.TaskSituationGlyph
 import java.time.Instant
 
 /**
- * A execução de agente (S31b, spec 346): o título, o estado, os fatos (tipo, projeto, tempo), a falha e o corpo próprio do
- * tipo, que o `kind` escolhe: o deploy (o pipeline, as sessões e o log) e a agendada (a tentativa e o caminho de volta à
- * tarefa agendada). Os demais tipos mostram só o pedido: o caminho até a conversa é a thread. É a versão enxuta da tela do
- * web: sem as abas Conversa e Processo, sem cancelar nem a situação de revisão.
+ * A execução de agente (S31b, spec 346): o título, o estado, a situação (Para revisar, Reservadas, Revisadas, no mesmo botão
+ * de escolha do status da tarefa; spec 364, #372), os fatos (tipo, projeto, tempo), a falha e o corpo próprio do tipo, que o
+ * `kind` escolhe: o deploy (o pipeline, as sessões e o log) e a agendada (a tentativa e o caminho de volta à tarefa agendada).
+ * Os demais tipos mostram só o pedido: o caminho até a conversa é a thread. É a versão enxuta da tela do web: sem as abas
+ * Conversa e Processo, nem cancelar.
  */
 @Composable
 fun AgentRunPage(
@@ -84,6 +94,7 @@ fun AgentRunPage(
             viewModel.pull()
             deploy?.pull()
         },
+        onChooseSituation = viewModel::chooseSituation,
         onOpenProject = onOpenProject,
         onOpenScheduled = onOpenScheduled,
         deployBody = {
@@ -100,6 +111,7 @@ internal fun AgentRunScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
+    onChooseSituation: (TaskSituation) -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     deployBody: @Composable () -> Unit,
@@ -133,7 +145,8 @@ internal fun AgentRunScreen(
                     }
                     is AgentRunDetailUiState.Content -> {
                         state.pullNotice?.let { NoticeLine(it) }
-                        Header(state.detail, state.now)
+                        state.situationNotice?.let { NoticeLine(it) }
+                        Header(state.detail, state.savingSituation, onChooseSituation)
                         Facts(state.detail, state.now, onOpenProject)
                         state.detail.run.error
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
@@ -146,11 +159,15 @@ internal fun AgentRunScreen(
     }
 }
 
-/** O estado e o título: "Em andamento" com o ícone do estado, e o título da execução em serifa, como o do deploy. */
+/**
+ * O estado e o título: "Em andamento" com o ícone do estado, e o título da execução em serifa, como o do deploy; e, na que o
+ * worker não conduz mais (e não é registro automático), a situação no mesmo botão de escolha do status da tarefa.
+ */
 @Composable
 private fun Header(
     detail: AgentRunDetail,
-    now: Instant,
+    savingSituation: Boolean,
+    onChooseSituation: (TaskSituation) -> Unit,
 ) {
     val run = detail.run
     val scheme = MaterialTheme.colorScheme
@@ -173,6 +190,53 @@ private fun Header(
             lineHeight = 36.sp,
             letterSpacing = (-0.015).em,
         )
+        runSituationOf(run)?.let { SituationChoice(runTitle(run), it, savingSituation, onChooseSituation) }
+    }
+}
+
+/** O seletor da situação: o glifo e o nome com a seta, que abre a folha das três opções (o `TaskChoice` do web). */
+@Composable
+private fun SituationChoice(
+    title: String,
+    situation: TaskSituation,
+    saving: Boolean,
+    onChoose: (TaskSituation) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val name = runSituationName(situation)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ChoiceChip(description = "Situação: $name. Trocar a situação de “$title”", enabled = !saving, onClick = { open = true }) {
+            TaskSituationGlyph(situation, size = 18.dp, description = "")
+            Text(name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+    }
+    if (open) {
+        RunSituationSheet(
+            runTitle = title,
+            current = situation,
+            onPick = {
+                open = false
+                onChoose(it)
+            },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+/** As três opções na folha inferior do status da tarefa: o glifo e o nome de cada uma, a atual marcada. */
+@Composable
+private fun RunSituationSheet(
+    runTitle: String,
+    current: TaskSituation,
+    onPick: (TaskSituation) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ChoiceSheet(description = "Situação de “$runTitle”", onDismiss = onDismiss) {
+        RUN_SITUATIONS.forEach { situation ->
+            ChoiceOption(name = runSituationName(situation), selected = situation == current, onClick = { onPick(situation) }) {
+                TaskSituationGlyph(situation, size = 18.dp, description = "")
+            }
+        }
     }
 }
 
@@ -185,6 +249,12 @@ private fun Facts(
     val run = detail.run
     Column {
         HorizontalDivider(color = hairlineColor())
+        FactRow("Status") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AgentStatusIcon(status = run.status.taskStatus(), size = 16.dp, decorative = true)
+                FactText(run.status.longLabel)
+            }
+        }
         FactRow("Tipo") { FactText(runKindLabel(run.kind)) }
         FactRow("Projeto") {
             detail.project?.let { ProjectDetailLink(it, onOpenProject) } ?: FactText("Sem projeto")

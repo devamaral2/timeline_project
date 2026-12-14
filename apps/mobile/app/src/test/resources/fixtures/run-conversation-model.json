@@ -1,0 +1,114 @@
+{
+  "updates": {
+    "items": [
+      {
+        "seq": 1,
+        "type": "run.queued",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "kind": "chat-turn"
+        }
+      },
+      {
+        "seq": 2,
+        "type": "message",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "role": "user",
+          "text": "Como estão meus treinos?"
+        }
+      },
+      {
+        "seq": 3,
+        "type": "tool.started",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "toolCallId": "t1",
+          "name": "list_tasks"
+        }
+      },
+      {
+        "seq": 4,
+        "type": "text",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "delta": "Olhando "
+        }
+      },
+      {
+        "seq": 5,
+        "type": "text",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "delta": "as tarefas"
+        }
+      },
+      {
+        "seq": 6,
+        "type": "message.discarded",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {}
+      },
+      {
+        "seq": 7,
+        "type": "tool.finished",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "toolCallId": "t1",
+          "name": "list_tasks",
+          "isError": false
+        }
+      },
+      {
+        "seq": 8,
+        "type": "text",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "delta": "Três treinos"
+        }
+      },
+      {
+        "seq": 9,
+        "type": "message",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "role": "assistant",
+          "text": "Três treinos nesta semana."
+        }
+      },
+      {
+        "seq": 10,
+        "type": "message",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "role": "system",
+          "text": "ignorada"
+        }
+      },
+      {
+        "seq": 11,
+        "type": "text",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "delta": "Mais um detalhe"
+        }
+      }
+    ],
+    "cursor": 11,
+    "finished": true
+  },
+  "expected": {
+    "cursor": 11,
+    "messages": [
+      {
+        "role": "user",
+        "text": "Como estão meus treinos?"
+      },
+      {
+        "role": "assistant",
+        "text": "Três treinos nesta semana."
+      }
+    ],
+    "pending": "Mais um detalhe"
+  }
+}

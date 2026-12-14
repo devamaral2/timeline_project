@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "id": "f-treino",
+      "kind": "chat",
+      "title": "Treinos da semana",
+      "projectId": "project-personal",
+      "situation": "awaiting_review",
+      "status": "failed",
+      "phase": null,
+      "lastRun": {
+        "id": "run-chat-2",
+        "kind": "chat-turn",
+        "status": "failed",
+        "phase": null,
+        "createdAt": "2026-12-04T13:10:00.000Z",
+        "finishedAt": "2026-12-04T13:10:20.000Z"
+      },
+      "runCount": 2,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:10:20.000Z"
+    },
+    {
+      "id": "f-deploy",
+      "kind": "run",
+      "title": "Deploy do Açaí",
+      "projectId": "project-acai",
+      "situation": null,
+      "status": "running",
+      "phase": null,
+      "lastRun": {
+        "id": "run-deploy",
+        "kind": "deploy",
+        "status": "running",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": null
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T13:00:05.000Z"
+    },
+    {
+      "id": "f-noite",
+      "kind": "routine",
+      "title": "Resumo da noite",
+      "projectId": "project-personal",
+      "situation": "routines",
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-routine-1",
+        "kind": "scheduled-run",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T12:30:00.000Z"
+    },
+    {
+      "id": "f-fornecedores",
+      "kind": "run",
+      "title": "Pesquisar fornecedores",
+      "projectId": "project-acai",
+      "situation": "reserved",
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-fornecedores",
+        "kind": "general-agent",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "f-timeline",
+      "kind": "run",
+      "title": "Revisar o pipeline",
+      "projectId": "project-timeline",
+      "situation": null,
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-timeline",
+        "kind": "general-agent",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "f-sem-titulo",
+      "kind": "run",
+      "title": null,
+      "projectId": "project-timeline",
+      "situation": null,
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-sem-titulo",
+        "kind": "voice",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T09:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

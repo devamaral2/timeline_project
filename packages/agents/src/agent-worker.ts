@@ -17,6 +17,27 @@ export interface JobContext {
 /** Roda o job. O que devolve fica em `agent_runs.result`; um erro fecha a execucao como falha (ver `RunFailedError`). */
 export type JobHandler = (context: JobContext) => Promise<unknown>;
 
+const AWAITING_USER = Symbol.for("repo.agents.awaitingUser");
+
+/** O que o handler devolve quando o agente parou numa pergunta: o resultado da execucao, marcado (ver `awaitingUser`). */
+export interface AwaitingUserOutcome<T = unknown> {
+  readonly [AWAITING_USER]: true;
+  readonly result: T;
+}
+
+/**
+ * O handler devolve isto no lugar do resultado quando o agente parou numa pergunta para a pessoa (ADR 0046): o job fecha
+ * concluido, mas a execucao fica `awaiting_user` (sem `finished_at`), com `result` como resultado. A resposta da pessoa abre
+ * a execucao seguinte; quem a abre fecha esta como concluida.
+ */
+export function awaitingUser<T>(result: T): AwaitingUserOutcome<T> {
+  return { [AWAITING_USER]: true, result };
+}
+
+export function isAwaitingUser(value: unknown): value is AwaitingUserOutcome {
+  return typeof value === "object" && value !== null && (value as Record<symbol, unknown>)[AWAITING_USER] === true;
+}
+
 export interface AgentWorkerOptions {
   store: AgentsStore;
   /** O handler de cada tipo de job; o worker so pega os tipos que tem handler. */
@@ -166,7 +187,8 @@ export class AgentWorker {
       const handler = handlers[job.kind];
       if (!run || !handler) throw new RunFailedError(`Job ${job.id} has no run or no handler`, false);
       const result = await handler({ store, job, run, fence, signal: controller.signal });
-      await this.close(fence, { status: "succeeded", result });
+      if (isAwaitingUser(result)) await this.close(fence, { status: "succeeded", result: result.result, awaitingUser: true });
+      else await this.close(fence, { status: "succeeded", result });
     } catch (error) {
       await this.settle(fence, controller.signal, error);
     } finally {

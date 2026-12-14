@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, isFinishedAgentRun } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -10,21 +10,24 @@ import {
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
+import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { startThread } from "@/lib/assistant/thread-store";
-import { DRAWER_TITLES } from "@/lib/agent-runs/history";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
+import { runStatusView } from "@/lib/agent-runs/run-status";
 import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
+import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "@/lib/agent-runs/run-situation-options";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
 import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
+import { SITUATION_FAILURE } from "@/lib/threads/thread-groups";
 import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agent-runs.module.css";
 import { PanePanel, PaneTabs } from "./PaneTabs";
@@ -33,7 +36,6 @@ import { RunKindBody } from "./RunKindBody";
 import { RunKindMark } from "./RunKindMark";
 import { processCount, RunProcess } from "./RunProcess";
 import { RunStatusIcon } from "./RunStatusIcon";
-import { SituationPicker } from "./SituationPicker";
 
 function cancelNotice(outcome: "cancelled" | "requested" | "finished", maxLatencyMs: number): string {
   if (outcome === "cancelled") return "Execução cancelada.";
@@ -77,7 +79,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     );
   }
 
-  const active = !isFinishedAgentRun(status);
+  // Ativa para esta tela e a que o worker conduz (ao vivo, com Cancelar); a que aguarda resposta nao se cancela.
+  const active = isOpenAgentRun(status);
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
   const failure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
@@ -159,16 +162,23 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
           ) : (
             <div className={styles.controlRow}>
               {situation ? (
-                <SituationPicker current={situation} title={title} align="left" className={styles.situationPill} onPick={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a condição. Tente de novo.", alert: true }))}>
-                  <TaskSituationGlyph situation={situation} size={16} decorative />
-                  <span>{DRAWER_TITLES[situation]}</span>
-                </SituationPicker>
+                <TaskChoice<TaskSituation>
+                  value={situation}
+                  ariaLabel={`Situação: ${RUN_SITUATION_NAMES[situation]}. Trocar a situação de “${title}”`}
+                  listLabel="Situação da execução"
+                  options={RUN_SITUATION_OPTIONS.map((value) => ({ value, label: RUN_SITUATION_NAMES[value], icon: <TaskSituationGlyph situation={value} size={18} decorative /> }))}
+                  trigger={<><TaskSituationGlyph situation={situation} size={18} decorative />{RUN_SITUATION_NAMES[situation]}</>}
+                  onChange={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: SITUATION_FAILURE, alert: true }))}
+                />
               ) : (
                 <span className={styles.aside}>Registro automático</span>
               )}
             </div>
           )}
           <DetailFacts label="Fatos da execução">
+            <DetailFact label="Status">
+              <span className={styles.eyebrowStatus}><RunStatusIcon status={status} phase={phase} size={14} decorative />{runStatusView(status, phase).longName}</span>
+            </DetailFact>
             <DetailFact label="Tipo">
               <span className={styles.kindFact}><RunKindMark kind={detail.kind} />{kind.label}{model ? <span className={styles.modelHint}>· {model}</span> : null}</span>
             </DetailFact>

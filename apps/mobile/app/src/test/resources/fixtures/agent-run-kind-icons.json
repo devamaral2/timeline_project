@@ -1,0 +1,54 @@
+[
+  {
+    "kind": "chat-turn",
+    "icon": "chat"
+  },
+  {
+    "kind": "general-agent",
+    "icon": "agent"
+  },
+  {
+    "kind": "deploy",
+    "icon": "deploy"
+  },
+  {
+    "kind": "scheduled-run",
+    "icon": "scheduled"
+  },
+  {
+    "kind": "transcription",
+    "icon": "audio"
+  },
+  {
+    "kind": "transcription-format",
+    "icon": "audio"
+  },
+  {
+    "kind": "save-content",
+    "icon": "bookmark"
+  },
+  {
+    "kind": "local-chat-turn",
+    "icon": "desktop"
+  },
+  {
+    "kind": "voice",
+    "icon": "audio"
+  },
+  {
+    "kind": "entity-edit",
+    "icon": "edit"
+  },
+  {
+    "kind": "agent-file-edit",
+    "icon": "file"
+  },
+  {
+    "kind": "food-generation",
+    "icon": "food"
+  },
+  {
+    "kind": "novo-tipo",
+    "icon": "agent"
+  }
+]

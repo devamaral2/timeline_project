@@ -731,6 +731,7 @@ const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reac
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({
   id: z.string(),
+  runId: z.string().optional(),
   route: requestRouteSchema,
   status: requestStatusSchema,
   text: z.string(),
@@ -771,7 +772,7 @@ export const requestSchema = z.object({
   turns: z.array(requestTurnSchema).optional(),
 }).strict();
 
-const agentRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
+const agentRunStatusSchema = z.enum(["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"]);
 
 /**
  * `AgentRunMeta`: o que a execucao guarda alem do pedido. Tipado, nao livre: as chaves conhecidas, todas opcionais. Uma
@@ -784,6 +785,8 @@ export const agentRunMetaSchema = z.object({
   url: z.string().optional(),
   scheduledTaskId: z.string().optional(),
   attempt: z.number().int().min(0).optional(),
+  /** A pergunta em que o agente parou (ADR 0046): so o texto sai; o id da chamada fica no banco. */
+  askUser: z.object({ question: z.string() }).optional(),
 });
 
 /** `AgentRunDto`. */

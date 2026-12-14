@@ -27,6 +27,7 @@
   "turns": [
     {
       "id": "t1",
+      "runId": "run-1",
       "route": "model",
       "status": "completed",
       "text": "monte meus treinos da semana",
@@ -53,6 +54,7 @@
     },
     {
       "id": "t2",
+      "runId": "run-2",
       "route": "model",
       "status": "completed",
       "text": "passe o de quinta para sexta",

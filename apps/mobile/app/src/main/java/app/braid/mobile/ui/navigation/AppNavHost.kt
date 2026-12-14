@@ -40,6 +40,7 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
+import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
 import app.braid.mobile.ui.auth.LoginScreen
@@ -84,6 +85,7 @@ import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
 import app.braid.mobile.ui.tasks.TasksScreen
+import app.braid.mobile.ui.threads.ThreadConversationPage
 import app.braid.mobile.ui.threads.ThreadPage
 import app.braid.mobile.ui.threads.ThreadsPage
 import kotlinx.coroutines.delay
@@ -154,7 +156,11 @@ fun AppNavHost(
     }
 
     // Trocar de seção, ou sair delas, fecha o menu; o voltar do sistema o fecha antes de qualquer outra coisa.
-    LaunchedEffect(currentTab) { menuOpen = false }
+    // A lista de Execuções (só ela, não o detalhe da thread) mostra a barra com a Agenda marcada e abre a gaveta de filtros das
+    // threads pelo mesmo gesto das abas; o web faz o mesmo (`onThreads` do `MobileNavigation`).
+    val onThreads = destination?.hasRoute(ThreadsRoute::class) == true
+    val markedTab = currentTab ?: MainTab.Agenda.takeIf { onThreads }
+    LaunchedEffect(markedTab, onThreads) { menuOpen = false }
     BackHandler(enabled = menuOpen) { menuOpen = false }
     // Fechada a gaveta, a busca não fica "em foco" para a próxima abertura.
     LaunchedEffect(menuOpen) { if (!menuOpen) searchFocused = false }
@@ -264,15 +270,15 @@ fun AppNavHost(
     }
 
     // A barra avisa ao voo quando aparece ou sai (entrar num detalhe a esconde).
-    SideEffect { flight.barChanged(currentTab != null) }
+    SideEffect { flight.barChanged(markedTab != null) }
     // A barra que sai se apaga em `barAway` (Motion); voltando de um detalhe, reaparece depois que o botão começa a voltar.
     val barAlpha = remember { Animatable(1f) }
-    var lastTab by remember { mutableStateOf(currentTab) }
-    if (currentTab != null) SideEffect { lastTab = currentTab }
+    var lastTab by remember { mutableStateOf(markedTab) }
+    if (markedTab != null) SideEffect { lastTab = markedTab }
     val undocking = flight.current?.kind == FlightKind.Undock
     // No detalhe a barra sai, menos com o chat aberto por cima ("Continuar de onde parou" da tarefa de chat): aí ela
     // volta, com o botão que fecha o chat, como em qualquer tela. O web faz o mesmo (`shell.module.css`).
-    val barShown = currentTab != null || chatState.open
+    val barShown = markedTab != null || chatState.open
     LaunchedEffect(barShown, undocking) {
         when {
             !barShown -> barAlpha.animateTo(0f, tween(BAR_AWAY_MS))
@@ -390,6 +396,25 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpen = { navController.navigate(ThreadRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                        // O balão da linha e a seta da faixa: o chat no turno da execução, ou a leitura da thread.
+                        onOpenConversation = { target ->
+                            when (target) {
+                                is ConversationTarget.Chat -> {
+                                    menuOpen = false
+                                    chat.openConversation(target.threadId, target.runId, target.focus)
+                                    chat.open()
+                                }
+                                is ConversationTarget.Reading ->
+                                    navController.navigate(
+                                        ThreadConversationRoute(target.threadId, target.runId),
+                                    )
+                            }
+                        },
+                        onNewConversation = {
+                            menuOpen = false
+                            chat.startNewConversation()
+                            chat.open()
+                        },
                     )
                 }
                 composable<ThreadRoute> {
@@ -397,13 +422,32 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
-                        // A conversa não tem tela de resumo: "Abrir a conversa" reabre o chat com ela carregada, como o web.
-                        onOpenConversation = { conversationId ->
-                            menuOpen = false
-                            chat.openConversation(conversationId)
-                            chat.open()
+                        // A thread de chat abre o chat com a conversa carregada, no turno da execução e com o foco no "Responder"; as
+                        // outras abrem a conversa de leitura, no bloco da execução (a âncora da rota).
+                        onOpenConversation = { target ->
+                            when (target) {
+                                is ConversationTarget.Chat -> {
+                                    menuOpen = false
+                                    chat.openConversation(target.threadId, target.runId, target.focus)
+                                    chat.open()
+                                }
+                                is ConversationTarget.Reading ->
+                                    navController.navigate(ThreadConversationRoute(target.threadId, target.runId))
+                            }
                         },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                    )
+                }
+                composable<ThreadConversationRoute> {
+                    ThreadConversationPage(
+                        onBack = { navController.popBackStack() },
+                        // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
+                        onOpenConversation = { conversationId, runId, focus ->
+                            menuOpen = false
+                            chat.openConversation(conversationId, runId, focus)
+                            chat.open()
+                            navController.popBackStack()
+                        },
                     )
                 }
                 composable<AgentRunRoute> {
@@ -491,9 +535,9 @@ fun AppNavHost(
                 }
             }
             if (session is SessionState.SignedIn) ReminderPrompts(Modifier.align(Alignment.TopCenter))
-            val barTab = currentTab ?: (lastTab ?: MainTab.entries.first()).takeIf { barAlpha.value > 0f }
+            val barTab = markedTab ?: (lastTab ?: MainTab.entries.first()).takeIf { barAlpha.value > 0f }
             if (barTab != null) {
-                if (menuOpen && currentTab != null) {
+                if (menuOpen && markedTab != null) {
                     // Tocar fora do menu o fecha; o scrim não pinta nada.
                     Box(
                         Modifier
@@ -503,7 +547,7 @@ fun AppNavHost(
                             },
                     )
                 }
-                val model = menus[barTab]
+                val model = if (onThreads) menus.threads else menus[barTab]
                 BraidBottomBar(
                     current = barTab,
                     menuOpen = menuOpen,
@@ -536,6 +580,7 @@ fun AppNavHost(
                     menu = {
                         SectionMenuBody(
                             tab = barTab,
+                            title = if (onThreads) "Execuções" else barTab.label,
                             model = model,
                             mode = mode,
                             open = menuOpen,
@@ -550,7 +595,8 @@ fun AppNavHost(
             // A gaveta de execução, acima da barra e por cima do degradê dela; nas três abas, com a mesma altura.
             ExecutionDrawer(
                 state = executionState,
-                shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
+                // Na lista de Execuções a gaveta fica fora (o web também não a mostra ali): a barra está lá só pelo filtro.
+                shown = executionDrawerShown(barTab.takeIf { !onThreads }, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
                 // Toda linha da gaveta é uma conversa em andamento: tocar nela abre o chat com ela carregada, como o web.

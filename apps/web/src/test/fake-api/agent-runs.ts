@@ -1,4 +1,4 @@
-import { isFinishedAgentRun } from "@repo/contracts";
+import { isOpenAgentRun } from "@repo/contracts";
 import type { ThreadKind, ThreadSituation } from "@repo/contracts";
 import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
@@ -62,7 +62,7 @@ export function runUpdate(runId: string, seq: number, type: string, data: unknow
 export const runs = (store: FakeStore) => store.table<AgentRunDto>(RUNS);
 const updatesOf = (store: FakeStore, runId: string) =>
   [...store.table<StoredUpdate>(UPDATES).values()].filter((row) => row.runId === runId).sort((a, b) => a.seq - b.seq);
-const isFinal = (run: AgentRunDto) => isFinishedAgentRun(run.status);
+const isFinal = (run: AgentRunDto) => !isOpenAgentRun(run.status);
 
 /** Uma conversa semeada: o que a API de verdade confere para aceitar um turno. */
 interface StoredConversation {
@@ -137,6 +137,8 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
 function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const run = runs(store).get(request.params.runId ?? "");
   if (!run) return { status: 404 };
+  // Aguardando resposta nao e fila nem rodando: nenhum worker a conduz, entao a API recusa (409), como a de verdade.
+  if (run.status === "awaiting_user") return { status: 409 };
   if (isFinal(run)) return { status: 200, body: { outcome: "finished", maxLatencyMs: 0 } };
   if (run.status === "running") return { status: 200, body: { outcome: "requested", maxLatencyMs: FAKE_CANCEL_LATENCY_MS } };
   runs(store).set(run.id, { ...run, status: "cancelled", finishedAt: new Date().toISOString() });

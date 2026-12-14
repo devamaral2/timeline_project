@@ -24,6 +24,9 @@ const ROWS: Array<[AgentRunStatus, string | null, RequestStatus]> = [
   ["succeeded", "routing", "completed"],
   // A pergunta que espera a resposta da pessoa: a execucao acabou, o pedido segue aberto.
   ["succeeded", "waiting", "waiting"],
+  // Aguardando resposta (ADR 0046): o mesmo pedido aberto, qualquer que seja a fase. `RequestDto` nao tem o status novo.
+  ["awaiting_user", null, "waiting"],
+  ["awaiting_user", "asked", "waiting"],
   ["failed", null, "failed"],
   ["failed", "failed", "failed"],
   ["failed", "rolled_back", "failed"],

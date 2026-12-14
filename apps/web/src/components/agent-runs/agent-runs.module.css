@@ -46,6 +46,8 @@
 .status[data-status="succeeded"]::before { background: var(--brand); }
 .status[data-status="failed"] { color: var(--destructive); }
 .status[data-status="failed"]::before { background: var(--destructive); }
+.status[data-status="awaiting_user"] { color: var(--warning); }
+.status[data-status="awaiting_user"]::before { background: var(--warning); }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .status[data-status="running"]::before { animation: none; } }
 
@@ -94,8 +96,6 @@
 .liveText { margin-left: 10px; color: var(--muted); font-family: inherit; }
 .live[data-live="true"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .live[data-live="true"]::before { animation: none; } }
-.situationPill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
-.situationPill:hover { background: var(--soft); }
 .kindFact { display: inline-flex; align-items: center; gap: 6px; }
 .modelHint { color: var(--muted); font-weight: 400; }
 .failureBox { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

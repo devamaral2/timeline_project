@@ -4,6 +4,12 @@ import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
+import app.braid.mobile.domain.thread.ConversationTarget
+import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
+import app.braid.mobile.domain.thread.SituationChoice
+import app.braid.mobile.domain.thread.ThreadGroup
+import app.braid.mobile.domain.thread.groupThreads
+import app.braid.mobile.domain.thread.rowConversation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -22,6 +28,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -180,4 +190,244 @@ class ThreadsViewModelTest {
             assertEquals(THREADS_PULL_FAILED_TEXT, (failed as ThreadsUiState.Content).notice)
             assertEquals(7, failed.threads.size)
         }
+
+    private val put = "/api/threads/thread-conversa/situation"
+
+    /** O corpo do PUT: a linha muda na hora, e a gravação sai logo depois, por outra thread; espera ela chegar ao servidor. */
+    private suspend fun sentBodies(): List<Any> {
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                while (backend.requestsTo("PUT", put).isEmpty()) delay(5)
+            }
+        }
+        return backend.requestsTo("PUT", put).map { Json.parseToJsonElement(it.body.readUtf8()) }
+    }
+
+    private fun ThreadsUiState.Content.group(group: ThreadGroup) = groupThreads(threads)[group].orEmpty().map { it.id }
+
+    @Test
+    fun `switching the situation by the icon moves the row to another group and writes it on the thread`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            assertEquals(listOf("thread-conversa"), viewModel.content().group(ThreadGroup.AwaitingReview))
+
+            viewModel.choose("thread-conversa", SituationChoice.Reserved)
+            val moved =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved)
+                } as ThreadsUiState.Content
+
+            assertEquals(emptyList<String>(), moved.group(ThreadGroup.AwaitingReview))
+            assertEquals(listOf("thread-conversa", "thread-guardada"), moved.group(ThreadGroup.Reserved))
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("reserved")))), sentBodies())
+        }
+
+    @Test
+    fun `Sem marcacao clears the situation with a null and the thread goes back to Recentes`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, fixture("thread-detail-cleared"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.choose("thread-conversa", SituationChoice.None)
+            val cleared =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Recent)
+                } as ThreadsUiState.Content
+
+            assertEquals(listOf("thread-conversa", "run-deploy", "thread-recente").toSet(), cleared.group(ThreadGroup.Recent).toSet())
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonNull))), sentBodies())
+        }
+
+    @Test
+    fun `choosing the situation the row already has writes nothing`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.choose("thread-conversa", SituationChoice.AwaitingReview)
+            viewModel.choose("routine-1", SituationChoice.None)
+            viewModel.choose("run-deploy", SituationChoice.None)
+
+            assertEquals(0, backend.requestsTo("PUT", put).size)
+            assertEquals(0, backend.requestsTo("PUT", "/api/threads/routine-1/situation").size)
+            assertEquals(0, backend.requestsTo("PUT", "/api/threads/run-deploy/situation").size)
+        }
+
+    @Test
+    fun `a situation the server refuses goes back to what it was, with a warning, and a routine goes back to Rotinas`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, status(500))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.choose("thread-conversa", SituationChoice.Finished)
+            val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
+
+            assertEquals(SITUATION_FAILED_TEXT, failed.notice)
+            assertEquals(listOf("thread-conversa"), failed.group(ThreadGroup.AwaitingReview))
+            assertEquals(listOf("thread-pronta"), failed.group(ThreadGroup.Finished))
+        }
+
+    @Test
+    fun `a refused situation on a routine leaves it in Rotinas`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", "/api/threads/routine-1/situation", status(500))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.choose("routine-1", SituationChoice.Reserved)
+            val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
+
+            assertEquals(listOf("routine-1", "routine-vazia"), failed.group(ThreadGroup.Routines))
+            assertEquals(emptyList<String>(), failed.group(ThreadGroup.Reserved).filter { it == "routine-1" })
+        }
+
+    @Test
+    fun `Em andamento is only there with an active thread, of any kind, by the status of the last run`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-status-list"))
+            val active = newViewModel().content().inProgress
+
+            // Na fila, trabalhando e aguardando resposta; concluída, falha e cancelada não contam.
+            assertEquals(listOf("thread-queued", "thread-running", "thread-awaiting_user"), active.map { it.id })
+        }
+
+    @Test
+    fun `without an active thread there is no Em andamento`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-page-2"))
+
+            assertEquals(emptyList<String>(), newViewModel().content().inProgress.map { it.id })
+        }
+
+    @Test
+    fun `the balloon of a row leads to the conversation at the last run, the chat for a chat thread and the reading for the others`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            val threads = newViewModel().content().threads.associateBy { it.id }
+
+            assertEquals(
+                ConversationTarget.Chat("thread-conversa", "run-chat-2", focus = false),
+                rowConversation(threads.getValue("thread-conversa"), forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Reading("run-deploy", "run-deploy"),
+                rowConversation(threads.getValue("run-deploy"), forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Reading("routine-1", "run-routine-1"),
+                rowConversation(threads.getValue("routine-1"), forReply = true),
+            )
+            // A rotina que ainda não disparou não tem conversa.
+            assertNull(rowConversation(threads.getValue("routine-vazia"), forReply = true))
+        }
+
+    @Test
+    fun `a chat thread waiting for the answer replies with the focus on the field, but the arrow of the strip only opens it`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-status-list"))
+            val waiting = newViewModel().content().threads.single { it.id == "thread-awaiting_user" }
+
+            assertEquals(
+                ConversationTarget.Chat("thread-awaiting_user", "run-awaiting_user", focus = true),
+                rowConversation(waiting, forReply = true),
+            )
+            assertEquals(
+                ConversationTarget.Chat("thread-awaiting_user", "run-awaiting_user", focus = false),
+                rowConversation(waiting, forReply = false),
+            )
+        }
+
+    private val everyThread = listOf("f-treino", "f-deploy", "f-noite", "f-fornecedores", "f-timeline", "f-sem-titulo")
+
+    private fun ThreadsUiState.Content.shownIds() = shown.map { it.id }
+
+    private suspend fun ThreadsViewModel.after(condition: (ThreadsUiState.Content) -> Boolean) =
+        state.first { it is ThreadsUiState.Content && condition(it) } as ThreadsUiState.Content
+
+    @Test
+    fun `the drawer offers one chip of project for each project in the threads, most used first`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val content = newViewModel().content()
+
+            assertEquals(everyThread, content.shownIds())
+            assertEquals(false, content.filtering)
+            val projectRow = content.facetRows.single()
+            assertEquals("project", projectRow.id)
+            assertEquals("Projeto", projectRow.label)
+            // Duas de cada: o desempate é o nome.
+            assertEquals(listOf("Açaí", "diario", "timeline_project"), projectRow.options.map { it.label })
+        }
+
+    @Test
+    fun `chips of project add up and the search by title narrows every group, while Em andamento keeps what runs`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.toggleFacet("project", "project-personal")
+            val personal = viewModel.after { it.filtering }
+            assertEquals(listOf("f-treino", "f-noite"), personal.shownIds())
+            // A faixa lê todas as threads: a que roda é de outro projeto e continua nela.
+            assertEquals(listOf("f-deploy"), personal.inProgress.map { it.id })
+
+            viewModel.toggleFacet("project", "project-acai")
+            assertEquals(listOf("f-treino", "f-deploy", "f-noite", "f-fornecedores"), viewModel.after { it.shown.size == 4 }.shownIds())
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.search("FORNEC")
+            val searched = viewModel.after { it.filter.query == "FORNEC" }
+            assertEquals(listOf("f-fornecedores"), searched.shownIds())
+            assertEquals(listOf("f-deploy"), searched.inProgress.map { it.id })
+        }
+
+    @Test
+    fun `a search that matches nothing leaves the list empty and Em andamento in place, and clearing brings the whole list back`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.search("nada disso existe")
+            val none = viewModel.after { it.filter.query.isNotEmpty() }
+            assertEquals(emptyList<String>(), none.shownIds())
+            assertEquals(true, none.filtering)
+            assertEquals(listOf("f-deploy"), none.inProgress.map { it.id })
+
+            viewModel.clearFilters()
+            val all = viewModel.after { !it.filtering }
+            assertEquals(everyThread, all.shownIds())
+            assertEquals("", all.filter.query)
+            assertEquals(emptyMap<String, List<String>>(), all.filter.selection)
+        }
+
+    @Test
+    fun `a blank search is not a filter, and a thread changing group under a filter still follows it`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-filter-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.search("   ")
+            assertEquals(false, viewModel.after { it.filter.query == "   " }.filtering)
+
+            viewModel.toggleFacet("project", "project-personal")
+            viewModel.choose("f-treino", SituationChoice.Reserved)
+            val moved = viewModel.after { content -> content.groupOfShown("f-treino") == ThreadGroup.Reserved }
+            assertEquals(listOf("f-treino", "f-noite"), moved.shownIds())
+        }
+
+    private fun ThreadsUiState.Content.groupOfShown(id: String): ThreadGroup? =
+        ThreadGroup.entries.firstOrNull { group -> groupThreads(shown)[group].orEmpty().any { it.id == id } }
 }

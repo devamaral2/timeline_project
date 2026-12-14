@@ -142,6 +142,18 @@ describe("o stream das atualizacoes", () => {
     expect(await updates.open("run-1", 0, actor, new AbortController().signal)).toBeDefined();
   });
 
+  test("a execucao aguardando resposta nao tem mais o que dizer: o stream fecha e a pagina acaba (o worker nao a conduz)", async () => {
+    const runtime = new FakeRuntime();
+    runtime.append("text");
+    runtime.append("text");
+    runtime.status = "awaiting_user";
+    const updates = new AgentRunUpdatesUseCase(runtime, fast);
+
+    expect(seqs(await collect(await updates.open("run-1", 0, actor, new AbortController().signal)))).toEqual([1, 2]);
+    expect(await updates.open("run-1", 2, actor, new AbortController().signal)).toBeUndefined();
+    expect((await updates.page("run-1", 0, undefined, actor)).finished).toBe(true);
+  });
+
   test("as linhas escondidas avancam o cursor sem virar atualizacao, inclusive no fim do log", async () => {
     const runtime = new FakeRuntime();
     runtime.append("message");
