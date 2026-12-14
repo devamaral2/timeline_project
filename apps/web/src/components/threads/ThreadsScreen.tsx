@@ -1,7 +1,8 @@
 "use client";
 
 import type { ProjectDto, SetThreadSituationInput, ThreadDto } from "@repo/contracts";
-import { Bot, CalendarClock, ChevronDown, MessageSquarePlus } from "lucide-react";
+import { motion } from "@repo/theme";
+import { Bot, CalendarPlus, ChevronDown, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import agentRuns from "@/components/agent-runs/agent-runs.module.css";
@@ -15,7 +16,7 @@ import { listThreads, setThreadSituation } from "@/lib/api/threads";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, shownSituation, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs } from "@/lib/threads/thread-groups";
+import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
 import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
@@ -34,10 +35,10 @@ function mergeFirstPage(previous: readonly ThreadDto[] | null, first: readonly T
 
 /**
  * A tela de Execuções: a lista de threads (ADR 0045). Cada thread é um fio com as execuções dela e mostra o status da última.
- * Os grupos seguem a decisão da pessoa: Aguardando revisão (destacado, no topo), Rotinas, Reservados, Finalizadas e, por
- * último, as Recentes, que ainda não foram decididas. No topo, só a barra de navegação e, havendo thread ativa, a faixa Em
- * andamento. Cada linha troca a situação pelo ícone da esquerda (gravada na hora, desfeita se o servidor recusa) e abre a
- * conversa pelo balão da direita. Enquanto alguma thread anda, a lista se relê sozinha.
+ * Os grupos são só quatro e seguem a situação da thread: Aguardando revisão (no topo), Reservadas, Rotinas e Finalizadas. No
+ * topo, só a barra de navegação e, havendo thread ativa, a faixa Em andamento. A pessoa troca a situação deslizando a linha
+ * (gravada na hora, desfeita com um aviso se o servidor recusa); o caminho sem gesto é o menu da situação no detalhe.
+ * Enquanto alguma thread anda, a lista se relê sozinha.
  */
 export function ThreadsScreen({ userId }: { userId: string }) {
   const now = useNow();
@@ -49,6 +50,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<ThreadFilter>(NO_THREAD_FILTER);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ finished: true });
   const [notice, setNotice] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const found = await listThreads({ limit: PAGE_SIZE });
@@ -98,7 +100,8 @@ export function ThreadsScreen({ userId }: { userId: string }) {
     const before = thread.situation;
     const setSituation = (situation: ThreadDto["situation"]) => setThreads((current) => current?.map((item) => (item.id === thread.id ? { ...item, situation } : item)) ?? current);
     setNotice(null);
-    setSituation(shownSituation(thread.kind, next));
+    setArrived(thread.id);
+    setSituation(next);
     try {
       const saved = await setThreadSituation(thread.id, next);
       setSituation(saved.situation);
@@ -107,6 +110,13 @@ export function ThreadsScreen({ userId }: { userId: string }) {
       setNotice(SITUATION_FAILURE);
     }
   }
+
+  // A linha que acabou de chegar a um grupo entra abrindo a altura; depois do tempo da animacao ela volta a ser uma linha comum.
+  useEffect(() => {
+    if (arrived === null) return;
+    const timer = setTimeout(() => setArrived(null), motion.swipeCollapse * 2);
+    return () => clearTimeout(timer);
+  }, [arrived]);
 
   const filtering = isFilteringThreads(filter);
   const shown = useMemo(() => (threads ? filterThreads(threads, filter, projects) : null), [threads, filter, projects]);
@@ -131,8 +141,8 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const lead = (
     <DetailNav label="Navegação das execuções" back={<BackLink href={`/${userId}`} label="Voltar à agenda" />} title="Execuções">
       <div className={styles.navActions}>
-        <Link href={`/${userId}/execucoes/agendadas`} className={styles.navAction} aria-label="Tarefas agendadas" title="Tarefas agendadas">
-          <CalendarClock aria-hidden />
+        <Link href={`/${userId}/execucoes/agendadas/nova`} className={styles.navAction} aria-label="Nova tarefa agendada" title="Nova tarefa agendada">
+          <CalendarPlus aria-hidden />
         </Link>
         <Link href={`/${userId}/assistente`} className={styles.navAction} aria-label="Nova conversa" title="Nova conversa">
           <MessageSquarePlus aria-hidden />
@@ -173,7 +183,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
               if (list.length === 0) return null;
               const closed = Boolean(collapsed[group]);
               return (
-                <section key={group} className={`${parts.drawer} ${styles.group}`} data-highlight={group === "awaiting_review" ? "true" : "false"} aria-label={THREAD_GROUP_TITLES[group]}>
+                <section key={group} className={`${parts.drawer} ${styles.group}`} aria-label={THREAD_GROUP_TITLES[group]}>
                   <button type="button" className={parts.drawerToggle} aria-expanded={!closed} onClick={() => setCollapsed((current) => ({ ...current, [group]: !current[group] }))}>
                     <ChevronDown aria-hidden />
                     <span>{THREAD_GROUP_TITLES[group]}</span>
@@ -181,7 +191,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
                   </button>
                   {closed ? null : (
                     <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[group]}`}>
-                      {list.map((thread) => <ThreadRow key={thread.id} thread={thread} userId={userId} project={projectOf(thread)} now={now} onChoose={(row, next) => void chooseSituation(row, next)} />)}
+                      {list.map((thread) => <ThreadRow key={thread.id} thread={thread} userId={userId} project={projectOf(thread)} now={now} arrived={arrived === thread.id} onSwipe={(row, action: SwipeAction) => void chooseSituation(row, action.situation)} />)}
                     </ul>
                   )}
                 </section>

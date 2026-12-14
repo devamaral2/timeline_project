@@ -1,10 +1,9 @@
 /*
- * A tela de Execucoes como lista de threads (ADR 0045). As linhas, o icone de status e a gaveta sao as de
- * `agent-runs/run-parts.module.css`; aqui ficam so o que e da thread: a faixa Em andamento, o grupo destacado, a linha com a
- * situacao a esquerda e o balao da conversa a direita, a faixa de controles e a contagem de execucoes.
+ * A tela de Execucoes como lista de threads (ADR 0045). O icone de status e a gaveta sao os de `agent-runs/run-parts.module.css`;
+ * aqui ficam so o que e da thread: a faixa Em andamento, a linha que desliza, o detalhe e a leitura da conversa.
  */
 
-/* A barra de navegacao: Tarefas agendadas e Nova conversa, so com o icone, na ponta direita. */
+/* A barra de navegacao: Nova tarefa agendada e Nova conversa, so com o icone, na ponta direita. */
 .navActions { display: flex; align-items: center; gap: 2px; }
 .navAction { composes: iconButton from "../ui/controls.module.css"; }
 
@@ -21,44 +20,80 @@
 .stripLink:hover .stripTitle { text-decoration: underline; text-underline-offset: 4px; }
 .stripLink > svg { color: var(--muted); }
 
-/* O atalho da conversa: o balao da linha (que vira Responder em ambar) e a seta da faixa. */
-.conversation { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+/* A seta da faixa: abre a conversa no momento atual. */
+.conversation { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .conversation:hover { background: var(--soft); color: var(--ink); }
 .conversation:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.conversation svg { width: 18px; height: 18px; }
-.conversation[data-variant="arrow"] svg { width: 16px; height: 16px; }
-.conversation[data-reply="true"] { color: var(--warning); background: color-mix(in oklab, var(--warning) 12%, transparent); }
-.conversation[data-reply="true"]:hover { background: color-mix(in oklab, var(--warning) 20%, transparent); }
+.conversation svg { width: 16px; height: 16px; }
 
-/* O grupo que espera a pessoa fica na frente e com a cor da marca no titulo e na borda. */
-.group[data-highlight="true"] { padding: 4px 14px 6px; border: 1px solid color-mix(in oklab, var(--brand-accent) 38%, var(--line)); border-radius: 16px; background: color-mix(in oklab, var(--brand-accent) 7%, var(--card)); }
-.group[data-highlight="true"] > button { color: var(--brand-accent); }
+/* Os grupos nao tem fundo: so o titulo (com a contagem e o fio) e as linhas. */
+.group { gap: 0; }
 
-/* A linha: a situacao a esquerda, o meio (titulo, quando/status/projeto, nota) e o balao a direita. */
-.threadRow { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; column-gap: 6px; min-height: 70px; padding: 10px 0; box-sizing: border-box; }
-.threadRow + .threadRow::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
-.situation { align-self: start; }
-.situationButton { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.situationButton:hover, .situationButton[aria-expanded="true"] { background: var(--soft); color: var(--ink); }
-.situationButton:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.situationButton svg { width: 20px; height: 20px; }
-.situationButton[data-situation="awaiting_review"] { color: var(--brand-accent); }
-.situationButton[data-situation="finished"] { color: var(--brand); }
-.threadRow > .conversation { align-self: center; }
-.threadLink { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 44px; padding-top: 2px; color: inherit; }
+/*
+ * A linha que desliza (`SwipeRow`): o `li` fecha a altura no fim do gesto, o corpo recorta, o simbolo da acao fica atras e a
+ * linha anda sobre ele. `--swipe-offset` e `--swipe-progress` (0 a 1, ate o limite) vem do gesto; os tempos sao os tokens
+ * `swipe*` de `packages/theme/src/motion.ts`.
+ */
+.swipe { display: grid; grid-template-rows: 1fr; list-style: none; }
+.swipe[data-phase="collapse"] { grid-template-rows: 0fr; transition: grid-template-rows var(--motion-swipe-collapse) var(--ease-out); }
+.swipe[data-arrived="true"] { animation: swipeArrive var(--motion-swipe-collapse) var(--ease-out); }
+@keyframes swipeArrive { from { grid-template-rows: 0fr; opacity: 0; } }
+.swipeBody { position: relative; min-height: 0; overflow: hidden; }
+.swipeBody::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); z-index: 1; }
+.swipeRow { position: relative; display: flex; align-items: center; min-height: 60px; padding: 8px 0; box-sizing: border-box; background: var(--background); touch-action: pan-y; transform: translateX(var(--swipe-offset, 0px)); }
+.swipe[data-phase="drag"] .swipeRow { cursor: grabbing; user-select: none; }
+.swipe[data-phase="release"] .swipeRow { transition: transform var(--motion-swipe-release) var(--ease-out); }
+.swipe[data-phase="fly"] .swipeRow, .swipe[data-phase="collapse"] .swipeRow { transition: transform var(--motion-swipe-fly) var(--ease-in); user-select: none; }
+.swipe[data-phase="fly"][data-side="right"] .swipeRow, .swipe[data-phase="collapse"][data-side="right"] .swipeRow { transform: translateX(110%); }
+.swipe[data-phase="fly"][data-side="left"] .swipeRow, .swipe[data-phase="collapse"][data-side="left"] .swipeRow { transform: translateX(-110%); }
+
+/* O simbolo da acao, atras da linha, do lado de onde ela sai: cresce com o arraste, pula ao passar do limite e sai junto com a linha. */
+.swipeAction { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 6px; opacity: var(--swipe-progress, 0); pointer-events: none; }
+.swipe[data-side="right"] .swipeAction { justify-content: flex-start; }
+.swipe[data-side="left"] .swipeAction { justify-content: flex-end; }
+.swipeAction svg { width: 22px; height: 22px; transform: scale(calc(.4 + .6 * var(--swipe-progress, 0))); }
+.swipeAction[data-armed="true"] svg { animation: swipePop var(--motion-swipe-pop) var(--ease-out); }
+@keyframes swipePop { 40% { transform: scale(1.35); } }
+.swipeAction[data-kind="finish"] { color: var(--success); }
+.swipeAction[data-kind="reserve"] { color: var(--brand-accent); }
+.swipeAction[data-kind="review"] { color: var(--muted); }
+.swipe[data-phase="fly"][data-side="right"] .swipeAction, .swipe[data-phase="collapse"][data-side="right"] .swipeAction { transform: translateX(110%); transition: transform var(--motion-swipe-fly) var(--ease-in); }
+.swipe[data-phase="fly"][data-side="left"] .swipeAction, .swipe[data-phase="collapse"][data-side="left"] .swipeAction { transform: translateX(-110%); transition: transform var(--motion-swipe-fly) var(--ease-in); }
+@media (prefers-reduced-motion: reduce) {
+  .swipe, .swipeRow, .swipeAction, .swipeAction svg { transition: none !important; animation: none !important; }
+}
+
+/* A linha: duas linhas, o titulo com o status na ponta direita, e embaixo o projeto e a data. */
+.threadLink { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; color: inherit; -webkit-user-drag: none; }
 .threadLink:hover [data-part="title"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
-.threadTitle { overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
-/* Quebra em vez de cortar: "Aguardando resposta" e o projeto nao cabem juntos numa tela de 375 px. */
-.threadMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 18px; }
+.threadHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.threadTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 16px; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.threadMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 18px; }
 .threadMeta > * { flex: none; }
-.count { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); font-size: 12px; line-height: 18px; }
+/* "Agendada": a de uma vez que ainda nao disparou, com o relogio apagado. */
+.scheduledStatus { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.scheduledIcon { flex: none; fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
 
-/* A thread aberta: o cabecalho com a decisao e a lista das execucoes. */
-.situationRow { margin-top: 12px; }
-.opens { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
-.openConversation, .factLink, .askReply { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+/* A thread aberta: sob o titulo, a situacao (ou a marca fixa da rotina) e a seta para a conversa. */
+.situationRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: -12px; }
+.situationAnchor { position: relative; }
+.situationTrigger { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; }
+.situationTrigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+.situationTrigger:disabled { opacity: .55; cursor: default; }
+.situationTrigger > svg:last-child { width: 16px; height: 16px; color: var(--muted); }
+.staticMark { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 0; color: var(--routine); font-size: 14px; font-weight: 500; line-height: 20px; }
+.staticMark svg { width: 18px; height: 18px; }
+/* A seta para a conversa: so o icone, encostada na margem direita da tela. */
+.openIcon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; border-radius: 999px; color: var(--muted); }
+.openIcon:hover { background: var(--soft); color: var(--ink); }
+.openIcon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.openIcon svg { width: 20px; height: 20px; }
+.openIcon[data-reply="true"] { color: var(--warning); }
+.factLink { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.askReply { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .factStatus { display: inline-flex; align-items: center; gap: 6px; }
+.factStatus[data-status="awaiting_user"] { color: var(--warning); }
 
 /* O aviso ambar: o agente parou numa pergunta e espera a resposta da pessoa (ADR 0046). */
 .askNotice { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--warning) 45%, var(--line)); border-radius: 14px; background: color-mix(in oklab, var(--warning) 9%, var(--card)); }
@@ -66,20 +101,39 @@
 .askQuestion { margin: 0; color: var(--ink); font-size: 14px; line-height: 20px; }
 .askReply { align-self: flex-start; font-size: 13.5px; }
 
-/* As execucoes: uma linha do tempo enxuta, sem cartao. */
+/* As execucoes: duas linhas (status, #n e pedido; hora, duracao e tipo) e a seta para a conversa, centrada nas duas. */
 .timeline { list-style: none; margin: 0; padding: 0; }
-.timelineItem { position: relative; display: flex; gap: 12px; padding: 12px 0; }
-.timelineItem + .timelineItem::before { content: ""; position: absolute; top: 0; left: 28px; right: 0; height: 1px; background: var(--hairline); }
-.timelineMark { display: inline-flex; flex: none; padding-top: 2px; }
-.timelineBody { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-.timelineHead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.runNumber { flex: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
-.timelineTitle { min-width: 0; overflow: hidden; color: var(--ink); font-size: 14.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.timelineItem { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; column-gap: 10px; padding: 10px 0; }
+.timelineItem + .timelineItem::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
+.timelineMark { display: inline-flex; padding-top: 1px; }
+.timelineBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.timelineHead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.runNumber { flex: none; color: var(--faint); font-size: 15px; line-height: 20px; }
+.timelineTitle { min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .timelineTitle:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
-.timelineExcerpt { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.timelineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
-.timelineLink { color: var(--brand); font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.timelineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.runKind { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-sans); }
+.timelineGo { align-self: center; }
+.timelineGo svg { width: 18px; height: 18px; }
 .loadMore { align-self: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+
+/* Cancelar a rotina: o botao de contorno, centrado e afastado das execucoes, e a folha de confirmacao. */
+.cancelRoutine { align-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 24px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--destructive); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cancelRoutine:hover { background: color-mix(in oklab, var(--destructive) 8%, transparent); }
+.cancelRoutine:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.cancelRoutine svg { width: 16px; height: 16px; }
+.sheetScrim { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: var(--scrim); }
+.sheet { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 480px; box-sizing: border-box; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-float); }
+.sheetTitle { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 30px; letter-spacing: -.01em; color: var(--ink); }
+.sheetText { margin: 0; color: var(--muted); font-size: 15px; line-height: 22px; }
+.sheetError { margin: 0; color: var(--destructive); font-size: 13px; }
+.sheetActions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.sheetConfirm, .sheetKeep { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sheetConfirm { background: var(--destructive); color: var(--destructive-foreground); }
+.sheetConfirm:disabled { opacity: .6; cursor: default; }
+.sheetKeep { background: transparent; color: var(--ink); }
+.sheetKeep:hover { background: var(--soft); }
+.sheetKeep:disabled { opacity: .6; cursor: default; }
 
 /* A conversa de leitura: um bloco por execucao, com a ancora `#exec-<runId>`; o bloco pedido pela ancora ganha o destaque da marca. */
 .blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
