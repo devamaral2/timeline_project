@@ -103,3 +103,14 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
   threads de mesmo id, cada tarefa agendada vira uma rotina com as execuções dela, e cada execução restante vira a própria
   thread.
 - `docs/runbook/agent-runs.md` tem as rotas, a tradução e como conferir.
+
+## Emenda (2026-12-14): as situações em abas e o gesto com paradas
+
+Decisão do dono (spec `.scratch/swipe-paradas/README.md`, a mesma revisão da [ADR 0047](./0047-cinco-status-de-tarefa-de-pessoa.md)).
+A lista de threads deixa os grupos empilhados e passa a quatro abas, na ordem Aguardando revisão, Reservadas, Rotinas,
+Finalizadas: só uma aberta (entra em Aguardando revisão), a aberta escreve o nome, as outras mostram o glifo e a contagem,
+e a vazia continua na faixa com zero. A faixa "Em andamento" segue acima delas. O glifo de Aguardando revisão passa a ser o
+círculo com um ponto no centro (o mesmo de Em aberto nas tarefas), no lugar do olho. O gesto da linha é o das tarefas: a
+linha anda até a parada (84 px), soltar nela escolhe (Finalizar à direita, Reservar à esquerda; Reservadas e Finalizadas
+voltam a Aguardando revisão), e a confirmação tem os quatro tempos, com a gravação partindo ao soltar. A thread só tem uma
+parada por lado. Situações, rotas e regras desta ADR não mudam; rotina e agendada de uma vez seguem sem deslizar.
