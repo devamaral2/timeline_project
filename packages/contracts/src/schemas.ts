@@ -8,7 +8,7 @@ import { z } from "zod";
 const taskActorSchema = z.literal("human");
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
 const taskKindSchema = humanTaskKindSchema;
-const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
+const humanTaskStatusSchema = z.enum(["todo", "reserved", "done", "cancel"]);
 const taskSituationSchema = z.enum(["to_review", "reviewed", "bookmarked"]);
 const taskStatusSchema = humanTaskStatusSchema;
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);

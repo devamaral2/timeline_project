@@ -2,12 +2,12 @@ import { describe, expect, test } from "vitest";
 import { countsAsDone, endsReminders, isClosedStatus } from "./task-status-groups";
 import type { TaskStatus } from "./task-types";
 
-const STATUSES: readonly (TaskStatus | undefined)[] = [undefined, "todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"];
+const STATUSES: readonly (TaskStatus | undefined)[] = [undefined, "todo", "reserved", "done", "cancel"];
 
 describe("perguntas sobre o status da tarefa de pessoa", () => {
   test.each(STATUSES.map((status) => [status] as const))("%s", (status) => {
-    expect(endsReminders(status)).toBe(status === "done" || status === "cancel");
-    expect(isClosedStatus(status)).toBe(["done", "cancel", "missed"].includes(status ?? ""));
+    expect(endsReminders(status)).toBe(["done", "cancel", "reserved"].includes(status ?? ""));
+    expect(isClosedStatus(status)).toBe(["done", "cancel"].includes(status ?? ""));
     expect(countsAsDone(status)).toBe(status === "done");
   });
 
