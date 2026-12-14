@@ -81,7 +81,13 @@ class ThreadDetailViewModel
         val state: StateFlow<ThreadDetailUiState> = mutableState.asStateFlow()
 
         private var visible = false
+        private var left = false
         private val polling = PollingLoop(viewModelScope)
+
+        // Cada leitura leva um número ao começar; uma escrita aceita (cancelar a rotina, decidir a situação) leva o seguinte e vira o
+        // piso: a leitura que começou antes dele nunca substitui o que a escrita deixou, mesmo chegando depois.
+        private var issued = 0L
+        private var accepted = 0L
 
         init {
             load()
@@ -91,10 +97,12 @@ class ThreadDetailViewModel
 
         private fun load() {
             mutableState.value = ThreadDetailUiState.Loading
+            val generation = ++issued
             viewModelScope.launch {
                 mutableState.value =
                     try {
                         val detail = threads.get(threadId)
+                        accepted = maxOf(accepted, generation)
                         ThreadDetailUiState.Content(detail, projectOf(detail), clock.now())
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -113,18 +121,10 @@ class ThreadDetailViewModel
             updateContent { it.copy(refreshing = true) }
             viewModelScope.launch {
                 try {
-                    val read = attempt()
-                    if (read.exceptionOrNull() is ThreadNotFoundException) {
-                        mutableState.value = ThreadDetailUiState.Missing
-                        return@launch
-                    }
-                    val loaded = read.getOrNull()
-                    updateContent {
-                        it.copy(
-                            detail = loaded ?: it.detail,
-                            now = if (loaded != null) clock.now() else it.now,
-                            notice = if (loaded != null) null else THREAD_PULL_FAILED_TEXT,
-                        )
+                    when (reread()) {
+                        Reread.Failed -> updateContent { it.copy(notice = THREAD_PULL_FAILED_TEXT) }
+                        Reread.Applied -> updateContent { it.copy(notice = null) }
+                        Reread.Dropped -> Unit
                     }
                     syncPolling()
                 } finally {
@@ -160,19 +160,13 @@ class ThreadDetailViewModel
             viewModelScope.launch {
                 try {
                     scheduledTasks.delete(threadId)
-                    val read = attempt()
-                    if (read.exceptionOrNull() is ThreadNotFoundException) {
-                        mutableState.value = ThreadDetailUiState.Missing
-                        return@launch
-                    }
+                    // O servidor aceitou: a thread já está em Finalizadas, sem agendamento, e é assim que a tela fica mesmo que a
+                    // releitura falhe ou que uma leitura mais velha ainda esteja a caminho. A releitura só completa os dados.
+                    accepted = ++issued
                     updateContent {
-                        val loaded = read.getOrNull()
-                        it.copy(
-                            detail = loaded ?: it.detail.finishedByCancel(),
-                            now = clock.now(),
-                            confirmingCancel = false,
-                        )
+                        it.copy(detail = it.detail.finishedByCancel(), now = clock.now(), confirmingCancel = false)
                     }
+                    reread()
                     syncPolling()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -197,6 +191,7 @@ class ThreadDetailViewModel
             if (content.saving) return
             if (!canChangeSituation(content.detail.thread) || content.detail.thread.situation == situation) return
             val before = content.detail
+            accepted = ++issued
             updateContent {
                 it.copy(
                     detail = it.detail.copy(thread = it.detail.thread.copy(situation = situation)),
@@ -208,10 +203,12 @@ class ThreadDetailViewModel
             viewModelScope.launch {
                 try {
                     val saved = threads.setSituation(threadId, situation)
+                    accepted = ++issued
                     updateContent { it.copy(detail = saved, now = clock.now()) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    accepted = ++issued
                     updateContent { it.copy(detail = before, notice = SITUATION_FAILED_TEXT) }
                 } finally {
                     updateContent { it.copy(saving = false) }
@@ -219,9 +216,20 @@ class ThreadDetailViewModel
             }
         }
 
-        /** A tela está à vista ou não: a releitura só anda com ela à vista. */
+        /**
+         * A tela está à vista ou não: a releitura só anda com ela à vista. Voltar a ela relê a thread (a edição da rotina, aberta por
+         * cima, pode ter mudado o título, a agenda e o projeto), sem trocar a tela por "Carregando".
+         */
         fun setVisible(value: Boolean) {
             visible = value
+            if (!value) left = true
+            if (value && left && mutableState.value is ThreadDetailUiState.Content) {
+                left = false
+                viewModelScope.launch {
+                    reread()
+                    syncPolling()
+                }
+            }
             syncPolling()
         }
 
@@ -234,10 +242,40 @@ class ThreadDetailViewModel
                         ) == true
                 },
             ) {
-                attempt().getOrNull()?.let { detail ->
-                    updateContent { if (it.saving) it else it.copy(detail = detail, now = clock.now()) }
-                }
+                reread()
             }
+        }
+
+        private enum class Reread { Applied, Dropped, Failed }
+
+        /**
+         * Relê a thread e a mostra, com o projeto do `projectId` que veio (a rotina pode ter mudado de projeto). Uma leitura mais
+         * velha que uma escrita aceita, ou que outra leitura já mostrada, é descartada: nunca desfaz o que veio depois dela.
+         */
+        private suspend fun reread(): Reread {
+            val generation = ++issued
+            val read = attempt()
+            if (read.exceptionOrNull() is ThreadNotFoundException) {
+                if (generation <= accepted) return Reread.Dropped
+                accepted = generation
+                mutableState.value = ThreadDetailUiState.Missing
+                return Reread.Applied
+            }
+            val loaded = read.getOrNull() ?: return Reread.Failed
+            if (generation <= accepted) return Reread.Dropped
+            val project = projectFor(loaded)
+            // A decisão em curso tem a tela dela: a leitura não a atropela.
+            val content = mutableState.value as? ThreadDetailUiState.Content ?: return Reread.Dropped
+            if (generation <= accepted || content.saving) return Reread.Dropped
+            accepted = generation
+            updateContent { it.copy(detail = loaded, project = project, now = clock.now()) }
+            return Reread.Applied
+        }
+
+        // O projeto já resolvido serve enquanto o `projectId` é o mesmo; só mudando (ou nunca resolvido) a lista é lida de novo.
+        private suspend fun projectFor(detail: ThreadDetail): Project? {
+            val current = (mutableState.value as? ThreadDetailUiState.Content)?.project
+            return current?.takeIf { it.id == detail.thread.projectId } ?: projectOf(detail)
         }
 
         private suspend fun attempt(): Result<ThreadDetail> =
