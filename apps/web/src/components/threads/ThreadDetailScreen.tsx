@@ -31,6 +31,7 @@ import styles from "./threads.module.css";
 
 const REFRESH_MS = 3000;
 const CANCEL_FAILURE = "Não foi possível cancelar a rotina. Tente de novo.";
+const REFRESH_FAILURE = "A rotina foi cancelada, mas não foi possível atualizar a thread. Puxe para atualizar.";
 
 /**
  * Uma thread aberta (ADR 0045): o titulo e, sob ele, a situacao num seletor sem borda (vale para a thread inteira) e a seta para a
@@ -100,8 +101,14 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
     try {
       await deleteScheduledTask(threadId);
       window.dispatchEvent(new Event(agendaRefreshEvent));
+      // A rotina ja nao dispara: a tela passa a mostrar a thread cancelada na hora, sem esperar a releitura (que pode falhar).
+      setThread((current) => (current ? { ...current, schedule: null, situation: "finished" } : current));
       setConfirming(false);
-      await load();
+      try {
+        setThread(await getThread(threadId));
+      } catch {
+        setNotice({ text: REFRESH_FAILURE, alert: true });
+      }
     } catch {
       setCancelError(CANCEL_FAILURE);
     } finally {

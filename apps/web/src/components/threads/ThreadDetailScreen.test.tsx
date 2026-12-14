@@ -340,6 +340,27 @@ test("confirmar cancela a rotina (DELETE na tarefa agendada), a thread vai para 
   expect(termsOf()).toEqual(["Status", "Projeto", "Atividade"]);
 });
 
+test("se a releitura depois do cancelamento falha, a thread ja aparece cancelada e avisa, sem mostrar o agendamento apagado", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  let deleted = false;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "DELETE") deleted = true;
+    else if (deleted && path === "/api/threads/routine-1") throw new Error("offline");
+    return api.authedFetch(path, init);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+
+  expect(await screen.findByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  expect(deleted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(termsOf()).toEqual(["Projeto", "Atividade"]);
+  expect(await screen.findByText(/A rotina foi cancelada, mas não foi possível atualizar a thread/)).toBeInTheDocument();
+});
+
 test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
   await screen.findByRole("heading", { name: "Backup semanal" });
