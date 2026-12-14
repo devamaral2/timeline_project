@@ -1,126 +1,16 @@
 {
   "choices": [
     {
-      "kind": "chat",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
-    },
-    {
-      "kind": "local",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
-    },
-    {
-      "kind": "run",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
-    },
-    {
-      "kind": "routine",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Padrão (Rotinas)",
-          "current": "Padrão (Rotinas)"
-        }
-      ]
-    }
-  ],
-  "of": [
-    {
-      "situation": null,
-      "choice": "none"
-    },
-    {
-      "situation": "routines",
-      "choice": "none"
-    },
-    {
       "situation": "awaiting_review",
-      "choice": "awaiting_review"
+      "label": "Aguardando revisão"
     },
     {
       "situation": "reserved",
-      "choice": "reserved"
+      "label": "Reservadas"
     },
     {
       "situation": "finished",
-      "choice": "finished"
+      "label": "Finalizadas"
     }
   ],
   "excerpts": [

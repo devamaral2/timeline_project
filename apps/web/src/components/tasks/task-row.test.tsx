@@ -29,39 +29,64 @@ function cardOf(overrides: Partial<TaskCardDto>): TaskCardDto {
 }
 
 describe("TaskRow", () => {
-  it("desenha a Linha Pura: glifo, ícone do tipo colado no título, quando, duração e projeto", () => {
+  it("desenha o cartão: título e tipo na primeira linha; projeto, quando e tags na segunda; glifo e prioridade na ponta", () => {
     const card = cardOf({
       status: "todo",
-      kind: "common",
-      startedAt: "2026-09-14T09:00:00-03:00",
-      estimatedFinishAt: "2026-09-14T10:30:00-03:00",
-      tags: ["trabalho"],
+      kind: "training",
+      startedAt: "2026-09-14T18:30:00-03:00",
+      estimatedFinishAt: "2026-09-14T19:30:00-03:00",
+      tags: ["saude"],
+      priority: "high",
     });
 
-    render(<TaskRow card={card} userId="user-1" now={NOW} />);
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
 
-    expect(screen.getByRole("button", { name: "A fazer. Mudar status de “Revisar proposta”" })).toBeInTheDocument();
-    expect(screen.getByText("Revisar proposta")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Padrão" })).toBeInTheDocument();
+    const head = container.querySelector("[data-row-head]") as HTMLElement;
+    expect(within(head).getByText("Revisar proposta")).toBeInTheDocument();
+    expect(within(head).getByText("Treino")).toBeInTheDocument();
+    expect(within(head).getByRole("img", { name: "Treino" })).toBeInTheDocument();
     // O código técnico do tipo não aparece na linha.
-    expect(screen.queryByText("common")).not.toBeInTheDocument();
-    expect(screen.getByText("Hoje, 09:00")).toBeInTheDocument();
-    expect(screen.getByText("· 1h30")).toBeInTheDocument();
-    expect(screen.getByText("#trabalho")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", "wave");
+    expect(screen.queryByText("training")).not.toBeInTheDocument();
+    const meta = container.querySelector("[data-row-meta]") as HTMLElement;
+    expect(within(meta).getByText("diario")).toBeInTheDocument();
+    expect(meta.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", "wave");
+    expect(meta).toHaveTextContent("hoje 18:30");
+    expect(within(meta).getByText("#saude")).toBeInTheDocument();
+    expect(within(meta).getByRole("img", { name: "Em aberto" })).toBeInTheDocument();
+    expect(within(meta).getByRole("img", { name: "Prioridade: Alta" })).toBeInTheDocument();
   });
 
-  it("não mostra prioridade nem o nome do projeto: a linha fica silenciosa", () => {
+  it("não há botão de status à esquerda: o status muda pelos gestos e pelo detalhe", () => {
+    render(<TaskRow card={cardOf({ status: "todo" })} userId="user-1" now={NOW} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("todas as tags aparecem, sem +N: elas quebram de linha quando não cabem", () => {
     const { container } = render(
-      <TaskRow card={cardOf({ status: "todo", priority: "urgent", project: projectFixture("p-tp", "timeline_project") })} userId="user-1" now={NOW} />,
+      <TaskRow card={cardOf({ status: "todo", tags: ["trabalho", "cliente", "foco", "semana", "extra"] })} userId="user-1" now={NOW} />,
     );
 
-    expect(screen.queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("timeline_project")).not.toBeInTheDocument();
-    expect(within(container.querySelector("[data-row-aside]") as HTMLElement).getByRole("img", { name: "timeline_project" })).toHaveAttribute(
-      "data-project-glyph",
-      "sun",
-    );
+    const meta = container.querySelector("[data-row-meta]") as HTMLElement;
+    expect(within(meta).getAllByText(/^#/)).toHaveLength(5);
+    expect(meta).not.toHaveTextContent("+");
+  });
+
+  it("sem data, a linha não escreve o quando", () => {
+    const { container } = render(<TaskRow card={cardOf({ status: "reserved" })} userId="user-1" now={NOW} />);
+
+    expect(container.querySelector("[data-row-meta]")).toHaveTextContent(/^diario/);
+    expect(container.querySelector("[data-row-meta]")).not.toHaveTextContent("·");
+  });
+
+  it("mostra a tarefa Sem status com o ponto azul", () => {
+    const card = cardOf({ id: "ev-2", kind: "meal", name: "Almoço no escritório", startedAt: "2026-09-14T12:30:00-03:00", estimatedFinishAt: "2026-09-14T13:30:00-03:00" });
+
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    expect(screen.getByRole("img", { name: "Sem status" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+    expect(container.querySelector("[data-row-meta]")).toHaveTextContent("hoje 12:30");
   });
 
   it("a linha de agente leva o tipo sem cor nem moldura e o status só como ícone, sem texto por extenso", () => {
@@ -74,58 +99,20 @@ describe("TaskRow", () => {
     expect(screen.queryByText("Concluído")).not.toBeInTheDocument();
   });
 
-  it("as tags ficam numa única fileira neutra, com +N para o excedente", () => {
-    const { container } = render(
-      <TaskRow card={cardOf({ status: "todo", tags: ["trabalho", "cliente", "foco", "semana", "extra"] })} userId="user-1" now={NOW} />,
-    );
-
-    const tags = container.querySelector("[data-row-tags]") as HTMLElement;
-    expect(within(tags).getAllByText(/^#/)).toHaveLength(3);
-    expect(within(tags).getByText("+2")).toBeInTheDocument();
-    expect(tags).not.toHaveTextContent("#semana");
-  });
-
-  it("sem tags não há segunda linha", () => {
-    const { container } = render(<TaskRow card={cardOf({ status: "todo", tags: [] })} userId="user-1" now={NOW} />);
-
-    expect(container.querySelector("[data-row-tags]")).not.toBeInTheDocument();
-  });
-
-  it("mostra a tarefa de referência como ponto 'Só agenda', com glifo que é botão", () => {
-    const card = cardOf({ id: "ev-2", kind: "meal", name: "Almoço no escritório", startedAt: "2026-09-14T12:30:00-03:00", estimatedFinishAt: "2026-09-14T13:30:00-03:00" });
-
-    render(<TaskRow card={card} userId="user-1" now={NOW} />);
-
-    expect(screen.getByRole("button", { name: "Só agenda. Mudar status de “Almoço no escritório”" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Refeição" })).toBeInTheDocument();
-    expect(screen.getByText("Hoje, 12:30")).toBeInTheDocument();
-    expect(screen.getByText("· 1h")).toBeInTheDocument();
-  });
-
-  it("a conversa em andamento tem ponto inerte à esquerda e tempo decorrido", () => {
+  it("a conversa em andamento não tem botão à esquerda e diz o tempo decorrido", () => {
     const card = agentCardFixture({ id: "ev-3", kind: "chat", status: "running", name: "Pesquisar voos para novembro", startedAt: "2026-09-14T09:48:00-03:00" });
     const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByText("há 12 min")).toBeInTheDocument();
     expect(container.querySelector("[data-actor='agent']")).toBeInTheDocument();
-    expect(container.querySelector("[data-row-lead] svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("marca o quando de um a fazer já passado como atrasado", () => {
-    render(<TaskRow card={cardOf({ status: "todo", startedAt: "2026-09-13T09:00:00-03:00" })} userId="user-1" now={NOW} />);
+  it("marca de vermelho o relativo de uma tarefa em aberto já passada", () => {
+    const { container } = render(<TaskRow card={cardOf({ status: "todo", startedAt: "2026-09-13T09:00:00-03:00" })} userId="user-1" now={NOW} />);
 
-    expect(screen.getByText("Era ontem")).toHaveAttribute("data-overdue", "true");
-  });
-
-  it("chama onStatusClick com o cartão ao tocar no glifo de tarefa de pessoa", () => {
-    const onStatusClick = vi.fn();
-    const card = cardOf({ status: "todo" });
-
-    render(<TaskRow card={card} userId="user-1" now={NOW} onStatusClick={onStatusClick} />);
-    fireEvent.click(screen.getByRole("button", { name: /Mudar status de “Revisar proposta”/ }));
-
-    expect(onStatusClick).toHaveBeenCalledWith(card, expect.any(HTMLElement));
+    expect(screen.getByText("atrasada 1 dia")).toHaveAttribute("data-overdue", "true");
+    expect(container.querySelector("[data-row-meta]")).toHaveTextContent("atrasada 1 dia 13/09, 09:00");
   });
 
   it("leva ao detalhe da tarefa ao tocar no resto da linha", () => {
@@ -209,18 +196,16 @@ describe("TaskRow", () => {
       expect(screen.getByRole("button", { name: `${name}. Mudar situação de “Pesquisar voos”` })).toBeInTheDocument();
     });
 
-    it("o status do agente fica na ponta direita, e o glifo da esquerda é só a situação", () => {
+    it("o status do agente fica na ponta direita da segunda linha, e o glifo da esquerda é só a situação", () => {
       const { container } = render(<TaskRow card={finished()} userId="user-1" now={NOW} onSituationClick={vi.fn()} />);
 
       expect(screen.getAllByRole("img", { name: "Agente, concluído" })).toHaveLength(1);
-      expect(container.querySelector("[data-row-aside]")).toContainElement(screen.getByRole("img", { name: "Agente, concluído" }));
-      expect(container.querySelector("[data-row-lead]")).toBeNull();
+      expect(container.querySelector("[data-row-meta]")).toContainElement(screen.getByRole("img", { name: "Agente, concluído" }));
     });
 
-    it("sem quem trate a situação (a agenda), o lugar fica com o ponto inerte e sem botão", () => {
-      const { container } = render(<TaskRow card={finished()} userId="user-1" now={NOW} />);
+    it("sem quem trate a situação, não há botão nenhum à esquerda", () => {
+      render(<TaskRow card={finished()} userId="user-1" now={NOW} />);
 
-      expect(container.querySelector("[data-row-lead]")).toBeInTheDocument();
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
   });

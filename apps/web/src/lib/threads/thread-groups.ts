@@ -1,68 +1,69 @@
-import type { ProjectDto, SetThreadSituationInput, ThreadDto, ThreadKind, ThreadSituation } from "@repo/contracts";
+import type { ProjectDto, SetThreadSituationInput, ThreadDto, ThreadSituation } from "@repo/contracts";
 import { isActiveAgentRun, isOpenAgentRun } from "@repo/contracts";
 import { type FacetDef, type FacetSelection, facetSelectionCount, filterByFacets } from "@/lib/filters/facets";
 
 /**
- * Como a tela de Execucoes reparte as threads (ADR 0045). Cada thread tem no maximo uma situacao, que a pessoa decide (ou o
- * servidor, para a rotina); a que nao tem cai em "Recentes". A ordem dos grupos e a da tela: o que espera a pessoa primeiro.
+ * Como a tela de Execucoes reparte as threads (ADR 0045, emenda das quatro situacoes). Toda thread tem uma situacao, que a
+ * pessoa decide (ou o servidor, para a tarefa agendada em pe). A ordem dos grupos e a da tela: o que espera a pessoa primeiro.
  */
-export type ThreadGroupId = "awaiting_review" | "routines" | "reserved" | "finished" | "recent";
+export type ThreadGroupId = ThreadSituation;
 
-export const THREAD_GROUPS: readonly ThreadGroupId[] = ["awaiting_review", "routines", "reserved", "finished", "recent"];
+export const THREAD_GROUPS: readonly ThreadGroupId[] = ["awaiting_review", "reserved", "routines", "finished"];
 
 export const THREAD_GROUP_TITLES: Record<ThreadGroupId, string> = {
   awaiting_review: "Aguardando revisão",
+  reserved: "Reservadas",
   routines: "Rotinas",
-  reserved: "Reservados",
   finished: "Finalizadas",
-  recent: "Recentes",
 };
 
-/** As tres situacoes que a pessoa escolhe: o nome na lista de escolha (`label`) e o nome no botao com a situacao que a thread tem (`done`). */
-export const THREAD_CHOICES: readonly { situation: Exclude<ThreadSituation, "routines">; label: string; done: string }[] = [
-  { situation: "awaiting_review", label: "Aguardar revisão", done: "Aguardando revisão" },
-  { situation: "reserved", label: "Reservar", done: "Reservada" },
-  { situation: "finished", label: "Finalizar", done: "Finalizada" },
+/** A situacao que a pessoa escolhe (a de Rotinas e do servidor). */
+export type ThreadChoice = SetThreadSituationInput["situation"];
+
+/** As tres situacoes que a pessoa escolhe, na ordem do menu do detalhe; o nome e o do grupo da lista. */
+export const THREAD_CHOICES: readonly { situation: ThreadChoice; label: string }[] = [
+  { situation: "awaiting_review", label: THREAD_GROUP_TITLES.awaiting_review },
+  { situation: "reserved", label: THREAD_GROUP_TITLES.reserved },
+  { situation: "finished", label: THREAD_GROUP_TITLES.finished },
 ];
 
 /** O aviso quando o servidor recusa a escolha da situacao (a thread, ou a execucao pelo detalhe dela): as telas a desfazem e mostram este texto. */
 export const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente de novo.";
 
-/** O valor do seletor da situacao (o mesmo do status da tarefa): as tres de `THREAD_CHOICES` e "none", a thread sem marcacao. */
-export type SituationChoice = Exclude<ThreadSituation, "routines"> | "none";
+/** A thread de uma tarefa agendada em pe (a rotina, ou a de uma vez que ainda nao disparou): nao troca de situacao nem desliza. */
+export const isScheduledThread = (thread: Pick<ThreadDto, "schedule">): boolean => thread.schedule !== null;
 
-/** A situacao que o seletor mostra: a rotina em Rotinas (o padrao dela) e a thread sem situacao valem "none". */
-export const situationChoiceOf = (situation: ThreadSituation | null): SituationChoice =>
-  situation === null || situation === "routines" ? "none" : situation;
+/** O que o gesto faz: Finalizar, Reservar ou voltar a Aguardando revisao. */
+export type SwipeKind = "finish" | "reserve" | "review";
 
-/** O que se grava na escolha: "none" limpa (`null`; o servidor devolve a rotina a Rotinas). */
-export const situationFromChoice = (choice: SituationChoice): SetThreadSituationInput["situation"] => (choice === "none" ? null : choice);
-
-export interface SituationChoiceOption {
-  value: SituationChoice;
-  /** O nome na lista de escolha. */
+export interface SwipeAction {
+  kind: SwipeKind;
+  /** Para onde a thread vai. */
+  situation: ThreadChoice;
   label: string;
-  /** O nome no botao, com a situacao que a thread tem. */
-  current: string;
 }
+
+const SWIPE_ACTIONS: Record<SwipeKind, SwipeAction> = {
+  finish: { kind: "finish", situation: "finished", label: "Finalizar" },
+  reserve: { kind: "reserve", situation: "reserved", label: "Reservar" },
+  review: { kind: "review", situation: "awaiting_review", label: "Voltar para Aguardando revisão" },
+};
 
 /**
- * As escolhas da situacao, na ordem da lista: o seletor do detalhe e o da lista de threads usam esta. A que limpa se chama
- * "Sem marcação", e "Padrão (Rotinas)" na rotina, que volta ao padrao.
+ * O que o gesto faz na linha (spec das threads minimalistas): para a direita, Finalizar (em Finalizadas, volta a Aguardando
+ * revisao); para a esquerda, Reservar (em Reservadas, volta a Aguardando revisao). A rotina e a agendada de uma vez nao deslizam.
  */
-export function situationChoices(kind: ThreadKind): SituationChoiceOption[] {
-  const none = kind === "routine" ? "Padrão (Rotinas)" : "Sem marcação";
-  return [...THREAD_CHOICES.map(({ situation, label, done }) => ({ value: situation, label, current: done })), { value: "none", label: none, current: none }];
+export function swipeTarget(thread: Pick<ThreadDto, "situation" | "schedule">, side: "left" | "right"): SwipeAction | null {
+  if (isScheduledThread(thread)) return null;
+  if (side === "right") return SWIPE_ACTIONS[thread.situation === "finished" ? "review" : "finish"];
+  return SWIPE_ACTIONS[thread.situation === "reserved" ? "review" : "reserve"];
 }
 
-/** A situacao que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas. */
-export const shownSituation = (kind: ThreadKind, situation: SetThreadSituationInput["situation"]): ThreadSituation | null =>
-  situation ?? (kind === "routine" ? "routines" : null);
-
-export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation ?? "recent";
+/** O grupo da thread: a situacao dela. */
+export const groupOf = (thread: Pick<ThreadDto, "situation">): ThreadGroupId => thread.situation;
 
 export function groupThreads(threads: readonly ThreadDto[]): Record<ThreadGroupId, ThreadDto[]> {
-  const groups: Record<ThreadGroupId, ThreadDto[]> = { awaiting_review: [], routines: [], reserved: [], finished: [], recent: [] };
+  const groups: Record<ThreadGroupId, ThreadDto[]> = { awaiting_review: [], reserved: [], routines: [], finished: [] };
   for (const thread of threads) groups[groupOf(thread)].push(thread);
   return groups;
 }

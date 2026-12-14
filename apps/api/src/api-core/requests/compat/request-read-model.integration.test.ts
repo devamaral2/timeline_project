@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase, type AgentRun } from "@repo/agents/store";
 import type { ProjectDto, RequestDto, ThreadSituation } from "@repo/contracts";
 import { requestSchema } from "@repo/contracts/schemas";
+import { sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { AgentsStoreRequestSource } from "./agents-store-request-source";
 import { entityKey, type EntityDescription, type RequestAppData } from "./ports";
@@ -184,8 +185,8 @@ describe("conversa pela rota por passos", () => {
           "personal": false,
         },
         "route": "steps",
-        "situation": "reviewed",
-        "skipReview": true,
+        "situation": "to_review",
+        "skipReview": false,
         "status": "completed",
         "steps": [
           {
@@ -626,7 +627,7 @@ describe("conversa pela rota por passos", () => {
           "personal": false,
         },
         "route": "steps",
-        "skipReview": true,
+        "skipReview": false,
         "status": "running",
         "steps": [
           {
@@ -866,7 +867,7 @@ describe("pedidos avulsos", () => {
           "personal": false,
         },
         "route": "voice",
-        "situation": "reviewed",
+        "situation": "to_review",
         "status": "completed",
         "steps": [],
         "text": "marcar dentista amanhã às nove",
@@ -998,7 +999,7 @@ describe("pedidos avulsos", () => {
         "updatedAt": "2026-09-14T14:48:01.000Z",
       }
     `);
-    expect(done.request).toMatchObject({ kind: "request", route: "food", status: "completed", situation: "reviewed", title: "Pão de queijo" });
+    expect(done.request).toMatchObject({ kind: "request", route: "food", status: "completed", situation: "to_review", title: "Pão de queijo" });
     expect(done.request.progress).toBeUndefined();
   });
 
@@ -1092,7 +1093,7 @@ describe("conversa local", () => {
           "personal": false,
         },
         "route": "local",
-        "skipReview": true,
+        "skipReview": false,
         "status": "queued",
         "steps": [],
         "text": "E o outro PR?",
@@ -1322,18 +1323,20 @@ describe("a situacao da conversa", () => {
     const { conversation } = await store.conversations.create({ userId: USER });
     const run = await startTurn(conversation.id, turnId, { text: "oi", route: "model" }, `RUN-${turnId}`);
     await work(run.id, "chat-turn", [text("olá")], outcome);
-    // A decisao vem depois do turno: uma mensagem nova tira a thread da situacao.
-    await store.threads.setSituation(conversation.id, thread, USER);
+    // A decisao vem depois do turno: uma mensagem nova a devolve a Aguardando revisao. Nulo e a linha antiga, sem situacao gravada.
+    if (thread === null) await store.database.execute(sql`UPDATE agent_threads SET situation = NULL WHERE id = ${conversation.id}`);
+    else await store.threads.setSituation(conversation.id, thread, USER);
     const lookup = await model.get(USER, conversation.id);
     if (!lookup.found) throw new Error("a conversa devia existir");
     return lookup.request;
   }
 
   test.each([
-    ["thread comum: o turno que termina bem esta reviewed", null, { status: "succeeded" }, "reviewed", true, false],
+    ["a linha antiga sem situacao le-se como Aguardando revisao: to_review, e Pular revisao fica desligada", null, { status: "succeeded" }, "to_review", false, false],
     ["Aguardando revisao: to_review, e Pular revisao fica desligada", "awaiting_review", { status: "succeeded" }, "to_review", false, false],
-    ["Reservados: bookmarked, e Pular revisao fica desligada", "reserved", { status: "succeeded" }, "bookmarked", false, true],
-    ["a thread comum cujo turno falhou fica to_review", null, { status: "failed", error: "boom", retryable: false }, "to_review", true, false],
+    ["Reservadas: bookmarked, e Pular revisao fica desligada", "reserved", { status: "succeeded" }, "bookmarked", false, true],
+    ["Finalizadas: reviewed e Pular revisao ligada, o turno que termina bem", "finished", { status: "succeeded" }, "reviewed", true, false],
+    ["o turno que falhou numa conversa nova tambem espera revisao", null, { status: "failed", error: "boom", retryable: false }, "to_review", false, false],
     ["Finalizadas: reviewed, mesmo com o turno que falhou", "finished", { status: "failed", error: "boom", retryable: false }, "reviewed", true, false],
   ] as const)("%s", async (_label, thread, outcome, situation, skipReview, bookmarked) => {
     const request = await closedConversation(thread, outcome, `m-${situation}-${skipReview}-${thread}`);
@@ -1347,7 +1350,7 @@ describe("a situacao da conversa", () => {
 
     const lookup = await model.get(USER, conversation.id);
 
-    expect(lookup).toMatchObject({ found: true, request: { status: "queued", skipReview: true, bookmarked: false } });
+    expect(lookup).toMatchObject({ found: true, request: { status: "queued", skipReview: false, bookmarked: false } });
     expect(lookup.found && lookup.request.situation).toBeUndefined();
   });
 

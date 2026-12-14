@@ -37,6 +37,12 @@ interface BackgroundRefresh {
 /** A notificação do sistema e a tela cheia de um lembrete que venceu. */
 interface ReminderNotifier {
     suspend fun show(reminder: Reminder)
+
+    /**
+     * Tira do aparelho o que já foi mostrado das tarefas [taskIds] (a notificação na gaveta, o alarme em primeiro plano e a
+     * tela cheia aberta): a tarefa virou reservada, feita ou cancelada, e o lembrete dela deixou de valer.
+     */
+    suspend fun dismissTasks(taskIds: Set<String>)
 }
 
 /** Os ajustes do aparelho de que a tela cheia depende, lidos na hora. */

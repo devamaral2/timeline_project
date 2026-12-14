@@ -50,8 +50,8 @@ test("PUT /api/agent-runs/:runId/situation grava a situacao na thread da execuca
   const second = await put(app, "r1", { situation: "bookmarked" });
   expect(second.body).toMatchObject({ id: "r1", meta: { title: "Tinta", situation: "bookmarked" } });
   await put(app, "r1", { situation: "to_review" });
-  // Revisada limpa a situacao, Guardada reserva e Para revisar espera revisao: o que a execucao em si nao guarda mais.
-  expect(app.writes.map((write) => [write.threadId, write.situation])).toEqual([["thread-1", null], ["thread-1", "reserved"], ["thread-1", "awaiting_review"]]);
+  // Revisada finaliza, Guardada reserva e Para revisar espera revisao: o que a execucao em si nao guarda mais.
+  expect(app.writes.map((write) => [write.threadId, write.situation])).toEqual([["thread-1", "finished"], ["thread-1", "reserved"], ["thread-1", "awaiting_review"]]);
   await app.close();
 });
 

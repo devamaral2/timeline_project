@@ -35,7 +35,7 @@ export function ThreadsInProgress({ threads, userId }: { threads: readonly Threa
                 </span>
               ) : null}
             </Link>
-            <ThreadRowConversation thread={thread} userId={userId} variant="arrow" />
+            <ThreadRowConversation thread={thread} userId={userId} />
           </li>
         ))}
       </ul>

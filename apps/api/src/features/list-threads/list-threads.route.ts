@@ -14,15 +14,16 @@ export const listThreadsOperation = {
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 100;
 
-function situationOf(raw: unknown): ThreadSituation | "none" | undefined {
+function situationOf(raw: unknown): ThreadSituation | undefined {
   if (raw === undefined || raw === "") return undefined;
-  if (raw === "none" || (typeof raw === "string" && (THREAD_SITUATIONS as readonly string[]).includes(raw))) return raw as ThreadSituation | "none";
+  if (typeof raw === "string" && (THREAD_SITUATIONS as readonly string[]).includes(raw)) return raw as ThreadSituation;
   throw new BadRequestError("Invalid situation");
 }
 
 /**
- * `GET /api/threads`: as threads do usuario, da atividade mais recente para a mais antiga. `situation` filtra (uma das quatro,
- * ou `none` para as threads comuns), `projectId` filtra por projeto, `limit` (1 a 100, 30 por padrao) e `cursor` paginam.
+ * `GET /api/threads`: as threads do usuario, da atividade mais recente para a mais antiga. `situation` filtra (uma das quatro;
+ * `none` nao existe mais, toda thread tem situacao), `projectId` filtra por projeto, `limit` (1 a 100, 30 por padrao) e `cursor`
+ * paginam.
  */
 export function listThreadsRoute(threads: ThreadsService): ApiRoute {
   return {

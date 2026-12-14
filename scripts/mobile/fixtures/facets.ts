@@ -7,16 +7,16 @@ import "../css-stub";
  * lista de Artefatos usam (`toggleFacet`, `facetSelectionCount`, `filterByFacets`, `facetViews`, `taskFacetDefs`,
  * `taskStatusFacetValue`, `artifactFacetDefs`). O Kotlin lê os mesmos itens e confere cada ficha, cada vazio e cada
  * lista que passa. Os casos cobrem a ordem das fichas (fixa, por uso, no empate pelo nome), a ficha vazia, a escolha que
- * já não aparece na lista, "uma ou outra" dentro da faceta e "uma e outra" entre facetas, o status que pessoa e agente
- * dividem ("Cancelado"), os valores de "Quando" em volta da meia-noite e do domingo no fuso da timeline, e os de
+ * já não aparece na lista, "uma ou outra" dentro da faceta e "uma e outra" entre facetas, o status de pessoa e o de agente, que
+ * já não dividem nome ("Cancelada" e "Cancelado"), os valores de "Quando" em volta da meia-noite e do domingo no fuso da timeline, e os de
  * "Atualizado" em volta do mês.
  */
 import { artifactSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { artifactFacetDefs } from "../../../apps/web/src/lib/artifacts/artifact-facets";
 import { type FacetDef, type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "../../../apps/web/src/lib/filters/facets";
-import { taskFacetDefs, taskStatusFacetValue } from "../../../apps/web/src/lib/tasks/task-facets";
 import { agentStatusNames } from "../../../apps/web/src/components/tasks/agent-status-names";
-import { humanStatusNames, REFERENCE_STATUS_NAME } from "../../../apps/web/src/components/tasks/human-status-names";
+import { taskFacetDefs } from "../../../apps/web/src/lib/tasks/task-facets";
+import { humanStatusNames, REFERENCE_STATUS_NAME, taskStatusFacetValue } from "./status-names";
 import { agentCard } from "./agent-card";
 import { ACAI_PROJECT, AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
@@ -145,9 +145,9 @@ const occurrence = (id: string, occurrenceOn: string) => ({
  */
 const taskCards = [
   card({ id: "t-todo-high", name: "Reunião", status: "todo", priority: "high", project: TIMELINE_PROJECT, tags: ["trabalho", "casa"], startedAt: "2026-09-14T15:00:00.000Z" }),
-  card({ id: "t-doing", name: "Revisar", status: "doing", priority: "urgent", project: TIMELINE_PROJECT, tags: ["trabalho"], startedAt: "2026-09-12T15:00:00.000Z" }),
+  card({ id: "t-doing", name: "Revisar", status: "todo", priority: "urgent", project: TIMELINE_PROJECT, tags: ["trabalho"], startedAt: "2026-09-12T15:00:00.000Z" }),
   card({ id: "t-cancel", name: "Cancelada por mim", status: "cancel", priority: "low", tags: ["Casa"], startedAt: "2026-09-10T15:00:00.000Z" }),
-  card({ id: "t-missed", name: "Perdida", status: "missed", tags: ["áurea"], startedAt: "2026-09-08T15:00:00.000Z" }),
+  card({ id: "t-missed", name: "Perdida", status: "cancel", tags: ["áurea"], startedAt: "2026-09-08T15:00:00.000Z" }),
   card({ id: "t-reference", name: "Só um horário", startedAt: "2026-09-12T20:00:00.000Z", kind: "meal", tags: ["zeta"] }),
   agentCard({ id: "t-agent-cancelled", name: "Pedido cancelado", kind: "chat", status: "cancelled", project: AGENT_SKILLS_PROJECT, tags: ["ágata"], startedAt: "2026-09-12T10:00:00.000Z" }),
   agentCard({ id: "t-agent-running", name: "Buscar", kind: "chat", status: "running", project: AGENT_SKILLS_PROJECT, startedAt: "2026-09-13T14:00:00.000Z", tags: ["abc"] }),
@@ -163,11 +163,11 @@ const taskCards = [
   card({ id: "t-edge-sat-19", name: "Sábado 19, 23:59", status: "todo", startedAt: "2026-09-20T02:59:59.999Z" }),
   card({ id: "t-edge-sun-20", name: "Domingo 20, 00:00", status: "todo", startedAt: "2026-09-20T03:00:00.000Z" }),
   // A tarefa longa se situa pelo prazo, não pelo início.
-  card({ id: "t-long-deadline-sat", name: "Longa, prazo sábado 12", status: "doing", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-12T20:00:00.000Z" }),
-  card({ id: "t-long-deadline-past", name: "Longa, prazo vencido", status: "inHold", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-01T12:00:00.000Z" }),
-  card({ id: "t-long-no-deadline", name: "Longa sem prazo", status: "doing", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z" }),
-  card({ id: "t-no-date", name: "Sem dia", status: "toDefine", priority: "low" }),
-  card({ id: "t-hold-no-date", name: "Em espera sem dia", status: "inHold", tags: ["casa"] }),
+  card({ id: "t-long-deadline-sat", name: "Longa, prazo sábado 12", status: "todo", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-12T20:00:00.000Z" }),
+  card({ id: "t-long-deadline-past", name: "Longa, prazo vencido", status: "todo", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-01T12:00:00.000Z" }),
+  card({ id: "t-long-no-deadline", name: "Longa sem prazo", status: "todo", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z" }),
+  card({ id: "t-no-date", name: "Sem dia", status: "reserved", priority: "low" }),
+  card({ id: "t-hold-no-date", name: "Reservada sem dia", status: "reserved", tags: ["casa"] }),
 ];
 
 const taskNows = [
@@ -183,13 +183,15 @@ const taskNows = [
 
 const taskSelections: FacetSelection[] = [
   {},
-  { status: ["A fazer"] },
+  { status: ["Em aberto"] },
+  { status: ["Cancelada"] },
   { status: ["Cancelado"] },
-  { status: ["A fazer", "Feito"], priority: ["high", "low"] },
-  { status: ["Cancelado"], project: [AGENT_SKILLS_PROJECT.id] },
+  { status: ["Reservada", "Sem status"] },
+  { status: ["Em aberto", "Feito"], priority: ["high", "low"] },
+  { status: ["Cancelada"], project: [AGENT_SKILLS_PROJECT.id] },
   { kind: ["meal", "sleep"] },
   { tag: ["casa"] },
-  { tag: ["casa", "Casa"], status: ["A fazer"] },
+  { tag: ["casa", "Casa"], status: ["Em aberto"] },
   { tag: ["inexistente"] },
   { when: ["today"] },
   { when: ["overdue", "none"] },

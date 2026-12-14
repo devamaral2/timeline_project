@@ -16,7 +16,7 @@ import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-lis
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
 import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
-import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, shownSituation, situationChoiceOf, situationChoices, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
+import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, swipeTarget, THREAD_CHOICES, THREAD_GROUP_TITLES, THREAD_GROUPS, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { facetViews } from "../../../apps/web/src/lib/filters/facets";
 import { ACAI_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
@@ -76,7 +76,8 @@ function threadOf(input: Record<string, unknown> & { id: string }, last: ReturnT
     kind: "run",
     title: null,
     projectId: THREAD_PROJECT,
-    situation: null,
+    situation: "awaiting_review",
+    schedule: null,
     status: last?.status ?? null,
     phase: last?.phase ?? null,
     lastRun: last ? { id: last.id, kind: last.kind, status: last.status, phase: last.phase, createdAt: last.createdAt, finishedAt: last.finishedAt } : null,
@@ -204,8 +205,7 @@ const excerptRuns = [
   run({ id: "excerpt-running", kind: "chat-turn", status: "running", finishedAt: null, result: { text: "ainda não" } }),
 ];
 const threadDetailModel = {
-  choices: (["chat", "local", "run", "routine"] as const).map((kind) => ({ kind, options: situationChoices(kind) })),
-  of: ([null, "routines", "awaiting_review", "reserved", "finished"] as const).map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+  choices: THREAD_CHOICES,
   excerpts: excerptRuns.map((item) => ({ run: item, excerpt: runExcerpt(item) })),
 };
 
@@ -260,10 +260,16 @@ const derivedStatus = (item: ReturnType<typeof run>) => {
   };
 };
 
-const THREAD_KINDS = ["chat", "local", "run", "routine"] as const;
-const THREAD_SITUATIONS = [null, "awaiting_review", "reserved", "finished", "routines"] as const;
-/** O que se grava na escolha de situacao: as tres que a pessoa decide e `null`, que limpa. */
-const THREAD_CLEAR_INPUTS = [null, "reserved"] as const;
+/** O gesto de deslizar (web `swipeTarget`): para cada situacao, o que a direita e a esquerda fazem na thread comum, e na que tem agendamento. */
+const SWIPE_SITUATIONS = ["awaiting_review", "reserved", "finished", "routines"] as const;
+const swipeCases = SWIPE_SITUATIONS.flatMap((situation) =>
+  [null, { mode: "repeat" as const, nextRunAt: null }].map((schedule) => ({
+    situation,
+    scheduled: schedule !== null,
+    right: swipeTarget({ situation, schedule }, "right")?.situation ?? null,
+    left: swipeTarget({ situation, schedule }, "left")?.situation ?? null,
+  })),
+);
 
 export function agentRunFixtures(): Record<string, unknown> {
   return {
@@ -276,9 +282,9 @@ export function agentRunFixtures(): Record<string, unknown> {
      * escolha que cada situacao mostra, a situacao que a linha mostra na hora ao limpar e as threads da faixa Em andamento.
      */
     "thread-situation-model": {
-      choices: THREAD_KINDS.map((kind) => ({ kind, options: situationChoices(kind) })),
-      choiceOf: THREAD_SITUATIONS.map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
-      shown: THREAD_KINDS.flatMap((kind) => THREAD_CLEAR_INPUTS.map((situation) => ({ kind, situation, shown: shownSituation(kind, situation) }))),
+      groups: THREAD_GROUPS.map((group) => ({ group, title: THREAD_GROUP_TITLES[group] })),
+      choices: THREAD_CHOICES,
+      swipe: swipeCases,
       inProgress: activeThreads(statusThreads).map((thread) => thread.id),
     },
     /** A thread de chat que parou numa pergunta: duas execucoes, a ultima aguardando resposta, na situacao Aguardando revisao. */
@@ -306,7 +312,10 @@ export function agentRunFixtures(): Record<string, unknown> {
     "threads-filter-model": filterModel,
     "thread-detail": threadDetail,
     "thread-detail-reserved": { ...threadDetail, situation: "reserved" },
-    "thread-detail-cleared": { ...threadDetail, situation: null },
+    "thread-detail-finished": { ...threadDetail, situation: "finished" },
+    /** A resposta do servidor ao gesto sobre cada thread da lista: a mesma thread, na situação a que o gesto a leva. */
+    "thread-detail-pronta-review": threadDetailSchema.parse({ ...threads.find((thread) => thread.id === "thread-pronta"), situation: "awaiting_review", runs: [] }),
+    "thread-detail-guardada-review": threadDetailSchema.parse({ ...threads.find((thread) => thread.id === "thread-guardada"), situation: "awaiting_review", runs: [] }),
     "thread-detail-routine": routineDetail,
     "threads-model": threads.map(derivedThread),
     "thread-detail-routine-runs": routineRuns,

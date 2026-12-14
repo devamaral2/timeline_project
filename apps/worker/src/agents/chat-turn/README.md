@@ -111,8 +111,8 @@ na `ConversationActionsFromUseCases` da API:
 - `set_conversation_project({ project })`: o nome (ou o id) entre os projetos **do usuario da execucao**; grava
   `agent_conversations.project_id`, como `PUT /api/requests/:id/project`. Nome que nao existe e erro da ferramenta (com os que
   existem), nao muda nada e nunca cria projeto.
-- `send_conversation_to_review()`: grava na `meta` da conversa `skipReview: false`, `bookmarked: false` e `situation: null` (o que o
-  `PUT :id/skip-review` faz com o turno aberto); o fim do turno deixa a leitura compativel em `to_review`.
+- `send_conversation_to_review()`: poe a thread da conversa em Aguardando revisao (`store.threads.setSituation(..., "awaiting_review")`,
+  ADR 0045; a thread ja nasce ai, entao a ferramenta serve a conversa que a pessoa reservou ou finalizou e agora quer rever).
 - Nenhuma recebe id de conversa: a conversa e a da execucao (`run.conversationId`). Execucao sem conversa nao recebe a capability.
 - Idempotencia: o resultado de cada chamada fica em `run.meta` (`conversationAction:<toolCallId>`); repetir a mesma chamada
   (retomada do runtime) devolve o resultado guardado e nao regrava, entao nao desfaz o que a pessoa mudou no app antes da retomada.

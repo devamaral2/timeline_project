@@ -47,8 +47,11 @@ describe("assertTaskFields", () => {
 
   test("only accepts the kinds and statuses of a human task", () => {
     for (const kind of ["common", "meal", "sleep", "training"]) expect(creating({ kind })).not.toThrow();
-    for (const status of ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]) {
+    for (const status of ["todo", "reserved", "done", "cancel"]) {
       expect(creating({ status })).not.toThrow();
+    }
+    for (const status of ["toDefine", "doing", "inHold", "missed"]) {
+      expect(creating({ status })).toThrow("Invalid status");
     }
     expect(creating({ kind: "request" })).toThrow("Invalid kind");
     expect(creating({ kind: "step" })).toThrow(BadRequestError);

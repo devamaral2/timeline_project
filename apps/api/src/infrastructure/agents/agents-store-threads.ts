@@ -3,7 +3,7 @@ import type { AgentRunRecord } from "../../api-core/agent-runs/agent-runtime-cli
 import type { ThreadListQuery, ThreadRecord, ThreadStore } from "../../api-core/threads/thread-store";
 import { toAgentRunRecord } from "./agents-store.runtime-client";
 
-function toRecord({ thread, lastRun, runCount, lastActivityAt }: ThreadSummary): ThreadRecord {
+function toRecord({ thread, schedule, lastRun, runCount, lastActivityAt }: ThreadSummary): ThreadRecord {
   return {
     id: thread.id,
     userId: thread.userId,
@@ -11,6 +11,7 @@ function toRecord({ thread, lastRun, runCount, lastActivityAt }: ThreadSummary):
     title: thread.title,
     projectId: thread.projectId,
     situation: thread.situation,
+    schedule: schedule ? { agentName: schedule.agentName, instruction: schedule.instruction, rule: schedule.schedule, nextRunAt: schedule.nextRunAt } : null,
     lastRun: lastRun
       ? { id: lastRun.id, kind: lastRun.kind, status: lastRun.status, phase: lastRun.phase, createdAt: lastRun.createdAt, finishedAt: lastRun.finishedAt }
       : null,
@@ -39,8 +40,10 @@ export class AgentsStoreThreads implements ThreadStore {
     return recent.reverse().map(toAgentRunRecord);
   }
 
-  async setSituation(userId: string, id: string, situation: AgentThread["situation"]): Promise<ThreadRecord | undefined> {
-    if (!(await this.store.threads.setSituation(id, situation, userId))) return undefined;
+  async setSituation(userId: string, id: string, situation: AgentThread["situation"]): Promise<ThreadRecord | "scheduled" | undefined> {
+    const changed = await this.store.threads.setSituationUnlessScheduled(id, situation, userId);
+    if (changed === "scheduled") return changed;
+    if (!changed) return undefined;
     return this.get(userId, id);
   }
 

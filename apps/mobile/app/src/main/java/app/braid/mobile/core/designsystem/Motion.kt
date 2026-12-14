@@ -140,6 +140,18 @@ object Motion {
     /** 150 ms no desenho. */
     const val BOT_POINT_DELAY_MS = 38
 
+    /** 240 ms no desenho. */
+    const val SWIPE_RELEASE_MS = 60
+
+    /** 300 ms no desenho. */
+    const val SWIPE_POP_MS = 75
+
+    /** 360 ms no desenho. */
+    const val SWIPE_FLY_MS = 90
+
+    /** 320 ms no desenho. */
+    const val SWIPE_COLLAPSE_MS = 80
+
     /** 1600 ms no desenho. */
     const val CHANGE_FLASH_MS = 400
 

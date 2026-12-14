@@ -62,7 +62,6 @@ import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.reminders.ReminderPrompts
 import app.braid.mobile.ui.scheduled.ScheduledTaskPage
-import app.braid.mobile.ui.scheduled.ScheduledTasksPage
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
 import app.braid.mobile.ui.search.SearchViewModel
@@ -344,9 +343,9 @@ fun AppNavHost(
                 composable<TaskEditRoute> {
                     TaskEditPage(
                         onLeave = { navController.popBackStack() },
-                        // A tarefa agendada criada pelo formulário de tarefa abre o detalhe dela no lugar do formulário.
+                        // A tarefa agendada criada pelo formulário de tarefa abre a thread dela (o id é o mesmo) no lugar do formulário.
                         onScheduledCreated = { id ->
-                            navController.navigate(ScheduledTaskRoute(id)) {
+                            navController.navigate(ThreadRoute(id)) {
                                 popUpTo<TaskEditRoute> {
                                     inclusive =
                                         true
@@ -359,22 +358,15 @@ fun AppNavHost(
                 composable<ScheduledTaskNewRoute> {
                     ScheduledTaskFormPage(
                         onLeave = { navController.popBackStack() },
-                        // Criada, a tela abre o detalhe dela no lugar do formulário.
+                        // Criada, a tela abre a thread dela (o id da tarefa é o da thread) no lugar do formulário.
                         onCreated = { id ->
-                            navController.navigate(ScheduledTaskRoute(id)) {
+                            navController.navigate(ThreadRoute(id)) {
                                 popUpTo<ScheduledTaskNewRoute> {
                                     inclusive =
                                         true
                                 }
                             }
                         },
-                    )
-                }
-                composable<ScheduledTasksRoute> {
-                    ScheduledTasksPage(
-                        onBack = { navController.popBackStack() },
-                        onOpen = { navController.navigate(ScheduledTaskRoute(it)) },
-                        onNew = { navController.navigate(ScheduledTaskNewRoute) },
                     )
                 }
                 composable<ScheduledTaskRoute> {
@@ -385,8 +377,8 @@ fun AppNavHost(
                         onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
                         // Excluída, as execuções vão junto: voltar poderia cair numa delas.
                         onDeleted = {
-                            if (!navController.popBackStack<ScheduledTasksRoute>(inclusive = false)) {
-                                navController.navigate(ScheduledTasksRoute) { popUpTo<ScheduledTaskRoute> { inclusive = true } }
+                            if (!navController.popBackStack<ThreadsRoute>(inclusive = false)) {
+                                navController.navigate(ThreadsRoute) { popUpTo<ScheduledTaskRoute> { inclusive = true } }
                             }
                         },
                     )
@@ -395,7 +387,7 @@ fun AppNavHost(
                     ThreadsPage(
                         onBack = { navController.popBackStack() },
                         onOpen = { navController.navigate(ThreadRoute(it)) },
-                        onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                        onNewScheduled = { navController.navigate(ScheduledTaskNewRoute) },
                         // O balão da linha e a seta da faixa: o chat no turno da execução, ou a leitura da thread.
                         onOpenConversation = { target ->
                             when (target) {
@@ -435,7 +427,8 @@ fun AppNavHost(
                                     navController.navigate(ThreadConversationRoute(target.threadId, target.runId))
                             }
                         },
-                        onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                        // "Editar rotina" do menu da barra: o formulário da tarefa agendada (o id da tarefa é o da thread).
+                        onEditScheduled = { navController.navigate(ScheduledTaskEditRoute(it)) },
                     )
                 }
                 composable<ThreadConversationRoute> {

@@ -116,6 +116,36 @@ object BraidIcons {
     /** O `Check` do lucide: marca a opção atual numa lista de escolha. */
     val check = listOf(SvgPart("M20 6 9 17l-5-5"))
 
+    /** O `Archive` do lucide: Finalizar / Finalizadas. */
+    val archive =
+        listOf(
+            SvgPart(svgRect(2f, 3f, 20f, 5f, 1f)),
+            SvgPart("M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"),
+            SvgPart("M10 12h4"),
+        )
+
+    /** O `Bookmark` do lucide: Reservar / Reservadas. */
+    val bookmark = listOf(SvgPart("m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"))
+
+    /** O `Eye` do lucide: Aguardando revisão (e o gesto de voltar à revisão). */
+    val eye =
+        listOf(
+            SvgPart("M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"),
+            SvgPart(svgCircle(12f, 12f, 3f)),
+        )
+
+    /** O `Repeat` do lucide: a marca fixa "Rotina". */
+    val repeat =
+        listOf(
+            SvgPart("m17 2 4 4-4 4"),
+            SvgPart("M3 11v-1a4 4 0 0 1 4-4h14"),
+            SvgPart("m7 22-4-4 4-4"),
+            SvgPart("M21 13v1a4 4 0 0 1-4 4H3"),
+        )
+
+    /** O `CircleX` do lucide: "Cancelar rotina". */
+    val circleX = listOf(SvgPart(svgCircle(12f, 12f, 9f)), SvgPart("m15 9-6 6"), SvgPart("m9 9 6 6"))
+
     /** O `Hash` do lucide: marca a lista de uma tag no menu da seção. */
     val hash =
         listOf(

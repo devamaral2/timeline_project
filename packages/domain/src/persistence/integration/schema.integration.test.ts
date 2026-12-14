@@ -174,7 +174,11 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     });
 
     test("so os status de pessoa", async () => {
-      for (const status of ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]) await task({ status });
+      for (const status of ["todo", "reserved", "done", "cancel"]) await task({ status });
+
+      for (const status of ["toDefine", "doing", "inHold", "missed"]) {
+        await expect(task({ status }), status).rejects.toThrow(/tasks_status_valid/);
+      }
 
       for (const status of ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back", "scheduled"]) {
         await expect(task({ status }), status).rejects.toThrow(/tasks_status_valid/);
@@ -232,7 +236,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
   });
 
   describe("tasks: tarefa longa", () => {
-    const long = (overrides: Row = {}) => task({ long_running: true, status: "doing", ...overrides });
+    const long = (overrides: Row = {}) => task({ long_running: true, status: "todo", ...overrides });
 
     test("aceita meses de duracao e inicio real depois do prazo", async () => {
       await long({ started_at: "2026-11-01T10:00:00Z", estimated_finish_at: "2027-03-01T10:00:00Z" });
@@ -240,11 +244,11 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       await long();
     });
 
-    test("e sempre com status, sem serie e nunca perdido", async () => {
+    test("e sempre com status e sem serie; pode ser reservada", async () => {
       const series = await recurrence();
 
       await expect(long({ status: null })).rejects.toThrow(/tasks_long_running_shape/);
-      await expect(long({ status: "missed" })).rejects.toThrow(/tasks_long_running_shape/);
+      await long({ status: "reserved" });
       await expect(long({ recurrence_id: series, occurrence_on: "2026-11-14" })).rejects.toThrow(
         /tasks_long_running_shape/,
       );
@@ -509,7 +513,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
         `SELECT e.id FROM tasks e
          WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.deleted_at IS NULL AND e.status IN ($2, $3)
          ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id LIMIT 50`,
-        ["user-1", "todo", "doing"],
+        ["user-1", "todo", "reserved"],
       );
 
       expect(plan).toContain("USING INDEX tasks_tracked_idx");

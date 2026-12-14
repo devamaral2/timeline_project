@@ -661,7 +661,7 @@
       "id": "task-1",
       "actor": "human",
       "kind": "common",
-      "status": "doing",
+      "status": "reserved",
       "priority": "high",
       "name": "Reunião de planejamento",
       "description": "Pauta do trimestre.",

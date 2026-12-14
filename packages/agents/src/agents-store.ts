@@ -116,10 +116,10 @@ export class AgentsStore {
             WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}`,
         );
         await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
-        // Uma mensagem nova tira a thread da revisao, da reserva e da fila de finalizadas: a pessoa voltou a ela. A rotina fica.
+        // Uma mensagem nova tira a thread da reserva e da fila de finalizadas: a pessoa voltou a ela, e ela volta a esperar revisao.
         await tx.execute(
-          sql`UPDATE agent_threads SET situation = NULL, updated_at = ${now()}
-            WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('awaiting_review', 'reserved', 'finished')`,
+          sql`UPDATE agent_threads SET situation = 'awaiting_review', updated_at = ${now()}
+            WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('reserved', 'finished')`,
         );
       }
       return enqueued;

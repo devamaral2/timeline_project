@@ -62,7 +62,7 @@ function training(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: "Treino de força",
     kind: "training",
-    status: "doing",
+    status: "todo",
     priority: "medium",
     startedAt: "2026-11-14T18:30:00-03:00",
     estimatedFinishAt: "2026-11-14T19:20:00-03:00",
@@ -78,7 +78,7 @@ describe("draftFromTask", () => {
     expect(draft).toMatchObject({
       kind: "training",
       name: "Treino de força",
-      status: "doing",
+      status: "todo",
       priority: "medium",
       startDate: "2026-11-14",
       startTime: "18:30",
@@ -170,9 +170,9 @@ describe("buildTaskPatch", () => {
   it("tirar de feito envia finishedAt nulo", () => {
     const task = training({ status: "done", finishedAt: "2026-11-14T12:00:00.000Z" });
 
-    expect(buildTaskPatch(task, { ...draftFromTask(task), status: "inHold" }, NOW)).toEqual({
+    expect(buildTaskPatch(task, { ...draftFromTask(task), status: "reserved" }, NOW)).toEqual({
       expectedRevision: 3,
-      status: "inHold",
+      status: "reserved",
       finishedAt: null,
     });
   });
@@ -279,11 +279,11 @@ describe("validateTaskDraft", () => {
     expect(validateTaskDraft({ ...draftFromTask(task), endDate: "2026-11-10", endTime: "" })).toEqual({});
   });
 
-  it("tarefa longa sem status, ou como não realizado, é recusado no status", () => {
+  it("tarefa longa sem status é recusada no status; Cancelada vale, porque o status é do domínio", () => {
     const task = training({ longRunning: true });
 
     expect(validateTaskDraft({ ...draftFromTask(task), status: null })).toHaveProperty("status");
-    expect(validateTaskDraft({ ...draftFromTask(task), status: "missed" })).toHaveProperty("status");
+    expect(validateTaskDraft({ ...draftFromTask(task), status: "cancel" })).toEqual({});
     expect(validateTaskDraft({ ...draftFromTask(task), status: "todo" })).toEqual({});
   });
 

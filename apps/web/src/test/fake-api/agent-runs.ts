@@ -1,5 +1,5 @@
 import { isOpenAgentRun } from "@repo/contracts";
-import type { ThreadKind, ThreadSituation } from "@repo/contracts";
+import type { ThreadKind, ThreadScheduleDetailDto, ThreadSituation } from "@repo/contracts";
 import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
   agentRunDetailSchema,
@@ -80,9 +80,28 @@ export interface StoredThreadSituation {
   kind?: ThreadKind;
   title?: string | null;
   projectId?: string;
-  situation?: ThreadSituation | null;
+  /** Sem ele, Aguardando revisao (toda thread nasce nela). */
+  situation?: ThreadSituation;
+  /**
+   * O agendamento que ainda vale. Sem ele, a rotina (`kind: "routine"`) tem o recorrente de sempre; `null` e a rotina cancelada ou a
+   * de uma vez que ja acabou (thread comum), e um objeto e o que o teste semeou (uma agendada de uma vez, `mode: "once"`).
+   */
+  schedule?: ThreadScheduleDetailDto | null;
 }
-const threadSituationOf = (store: FakeStore, threadId: string): ThreadSituation | null => store.table<StoredThreadSituation>(THREADS).get(threadId)?.situation ?? null;
+const threadSituationOf = (store: FakeStore, threadId: string): ThreadSituation =>
+  store.table<StoredThreadSituation>(THREADS).get(threadId)?.situation ?? "awaiting_review";
+
+/** O agendamento recorrente que a rotina semeada sem `schedule` tem. */
+export const FAKE_ROUTINE_RULE: ThreadScheduleDetailDto["rule"] = {
+  mode: "repeat", date: "2026-12-01", time: "09:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "", timeZone: "America/Sao_Paulo",
+};
+
+/** O agendamento que vale na thread: o semeado, o da rotina sem ele, ou nenhum (a thread comum e a rotina cancelada). */
+export function threadScheduleOf(stored: StoredThreadSituation | undefined): ThreadScheduleDetailDto | null {
+  if (stored?.schedule !== undefined) return stored.schedule;
+  if (stored?.kind !== "routine") return null;
+  return { mode: "repeat", nextRunAt: null, rule: FAKE_ROUTINE_RULE, description: "", agentName: stored.title ?? "Rotina" };
+}
 
 /** A execucao que terminou leva `meta.situation`, derivada da thread na escolha antiga, como a API faz para os clientes que a leem. */
 export function withSituation(store: FakeStore, run: AgentRunDto): AgentRunDto {
@@ -152,9 +171,12 @@ function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
   if (!run) return { status: 404 };
   if (!isFinal(run)) return { status: 409 };
   const { situation } = request.body as { situation: TaskSituation };
-  // A escolha antiga vira a situacao da thread (Revisada limpa, Guardada reserva, Para revisar aguarda revisao), como na API.
-  const thread: ThreadSituation | null = situation === "to_review" ? "awaiting_review" : situation === "bookmarked" ? "reserved" : null;
-  store.table<StoredThreadSituation>(THREADS).set(run.threadId, { ...store.table<StoredThreadSituation>(THREADS).get(run.threadId), id: run.threadId, situation: thread });
+  const stored = store.table<StoredThreadSituation>(THREADS).get(run.threadId);
+  // A thread de uma tarefa agendada em pe nao muda de situacao, como na API.
+  if (threadScheduleOf(stored)) return { status: 409 };
+  // A escolha antiga vira a situacao da thread (Revisada finaliza, Guardada reserva, Para revisar aguarda revisao), como na API.
+  const thread: ThreadSituation = situation === "to_review" ? "awaiting_review" : situation === "bookmarked" ? "reserved" : "finished";
+  store.table<StoredThreadSituation>(THREADS).set(run.threadId, { ...stored, id: run.threadId, situation: thread });
   return { status: 200, body: withSituation(store, run) };
 }
 

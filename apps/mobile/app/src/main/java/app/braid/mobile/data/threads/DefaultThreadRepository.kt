@@ -7,7 +7,6 @@ import app.braid.mobile.domain.thread.ThreadNotFoundException
 import app.braid.mobile.domain.thread.ThreadPage
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import retrofit2.HttpException
@@ -28,19 +27,10 @@ class DefaultThreadRepository
 
         override suspend fun setSituation(
             threadId: String,
-            situation: ThreadSituation?,
+            situation: ThreadSituation,
         ): ThreadDetail =
             notFoundAsMissing {
-                api
-                    .setSituation(
-                        threadId,
-                        buildJsonObject {
-                            put(
-                                "situation",
-                                situation?.code?.let(::JsonPrimitive) ?: JsonNull,
-                            )
-                        },
-                    ).toDomain()
+                api.setSituation(threadId, buildJsonObject { put("situation", JsonPrimitive(situation.code)) }).toDomain()
             }
 
         private inline fun <T> notFoundAsMissing(read: () -> T): T =

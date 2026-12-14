@@ -3,6 +3,7 @@ import { LeaseLostError } from "./errors";
 import { type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
 import { appendInTransaction } from "./events-repository";
 import type { AgentJob, JobFence, NewRunEvent } from "./records";
+import { promoteFinishedOnceOfRunIn } from "./schedule-state";
 import type { StoreContext } from "./store-context";
 import { jobsTable } from "./tables";
 
@@ -186,6 +187,8 @@ export class JobsRepository {
           WHERE id = ${current.id}`,
       );
       await settleRun(tx, current, jobStatus, outcome, error, at, retry);
+      // A execucao agendada de uma vez que acabou deixa de esperar: a thread dela vira comum (ADR 0045).
+      if (jobStatus !== "queued") await promoteFinishedOnceOfRunIn(tx, current.runId, at);
       if (jobStatus !== "queued") {
         if (options.phase !== undefined) await tx.execute(sql`UPDATE agent_runs SET phase = ${options.phase} WHERE id = ${current.runId}`);
         if (options.meta !== undefined) {
@@ -235,6 +238,7 @@ export class JobsRepository {
             WHERE id = ${job.runId}`,
         );
         await appendInTransaction(tx, job.runId, events, at);
+        if (status !== "queued") await promoteFinishedOnceOfRunIn(tx, job.runId, at);
         touched.push({ ...job, status, error, leaseUntil: null, updatedAt: at, finishedAt: finished });
       }
       return touched;
@@ -268,6 +272,7 @@ export async function requestCancelIn(tx: Tx, runId: string, userId: string, at:
       sql`UPDATE agent_runs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${runId}`,
     );
     await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: "cancelled" } }], at);
+    await promoteFinishedOnceOfRunIn(tx, runId, at);
     return "cancelled";
   }
   if (job.status === "running") {

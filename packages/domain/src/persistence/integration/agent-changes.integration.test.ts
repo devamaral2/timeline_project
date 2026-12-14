@@ -42,16 +42,16 @@ describe("as mudancas do agente em app.db", () => {
     test("muda so os campos pedidos, sobe a revisao e guarda quem criou", async () => {
       const original = await tasks.save(trackedTask(USER, "Pagar a conta", { description: "luz", tags: ["casa"] }));
 
-      const { task, changed } = await workspace.updateTask({ userId: USER, id: original.id, status: "doing", priority: "high" });
+      const { task, changed } = await workspace.updateTask({ userId: USER, id: original.id, status: "reserved", priority: "high" });
 
       expect(changed).toBe(true);
-      expect(task.status).toBe("doing");
+      expect(task.status).toBe("reserved");
       expect(task.priority).toBe("high");
       expect(task.name).toBe("Pagar a conta");
       expect(task.description).toBe("luz");
       expect(task.tags).toEqual(["casa"]);
       expect(task.revision).toBe(original.revision + 1);
-      expect((await tasks.findById(original.id))?.status).toBe("doing");
+      expect((await tasks.findById(original.id))?.status).toBe("reserved");
     });
 
     test("repetir a mesma edicao nao muda nada nem levanta conflito de revisao", async () => {

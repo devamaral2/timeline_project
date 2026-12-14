@@ -202,8 +202,8 @@ describe("editar", () => {
   });
 });
 
-describe("excluir", () => {
-  it("cancela a execucao aberta, apaga o agente com o agendamento e as execucoes que ja acabaram", async () => {
+describe("cancelar (excluir)", () => {
+  it("cancela a execucao aberta e apaga o agente com o agendamento, mas guarda a thread e as execucoes", async () => {
     const created = await store.schedules.createLimited(input({ nextRunAt: at(-HOUR) }));
     if (created.outcome !== "created") throw new Error("deveria criar");
     const id = created.schedule.agentId;
@@ -217,9 +217,10 @@ describe("excluir", () => {
 
     expect(await store.agents.get(id, "u1")).toBeUndefined();
     expect(await store.schedules.get(id, "u1")).toBeUndefined();
-    expect(await store.runs.get(first?.run.id ?? "")).toBeUndefined();
-    // A que estava so na fila termina cancelada na hora, e some com as outras.
-    expect(await store.runs.get(second?.run.id ?? "")).toBeUndefined();
+    // As execucoes ficam na thread da rotina (que vai para Finalizadas), so sem o agente; a que estava na fila termina cancelada.
+    expect(await store.runs.get(first?.run.id ?? "")).toMatchObject({ status: "succeeded", agentId: null, threadId: id });
+    expect(await store.runs.get(second?.run.id ?? "")).toMatchObject({ status: "cancelled", agentId: null, threadId: id });
+    expect(await store.threads.get(id, "u1")).toMatchObject({ kind: "routine", situation: "finished" });
     expect(await store.jobs.claim([SCHEDULED_RUN_KIND], 5)).toEqual([]);
     expect(await store.schedules.remove(id, "u1")).toBe(false);
   });

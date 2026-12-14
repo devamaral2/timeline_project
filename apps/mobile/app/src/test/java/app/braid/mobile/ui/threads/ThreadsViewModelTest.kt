@@ -6,8 +6,9 @@ import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
-import app.braid.mobile.domain.thread.SituationChoice
+import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.ThreadGroup
+import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.groupThreads
 import app.braid.mobile.domain.thread.rowConversation
 import app.braid.mobile.domain.time.AppClock
@@ -29,7 +30,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -194,52 +194,147 @@ class ThreadsViewModelTest {
     private val put = "/api/threads/thread-conversa/situation"
 
     /** O corpo do PUT: a linha muda na hora, e a gravação sai logo depois, por outra thread; espera ela chegar ao servidor. */
-    private suspend fun sentBodies(): List<Any> {
+    private suspend fun sentBodies(id: String = "thread-conversa"): List<Any> {
         withContext(Dispatchers.Default) {
             withTimeout(5_000) {
-                while (backend.requestsTo("PUT", put).isEmpty()) delay(5)
+                while (putsTo(id).isEmpty()) delay(5)
             }
         }
-        return backend.requestsTo("PUT", put).map { Json.parseToJsonElement(it.body.readUtf8()) }
+        return putsTo(id).map { Json.parseToJsonElement(it.body.readUtf8()) }
+    }
+
+    /**
+     * A resposta do servidor já foi aplicada: o PUT chegou e deu tempo de a resposta voltar e de o ViewModel a usar. A resposta
+     * que não bate com o pedido troca a situação da linha depois da escolha na hora, e é isso que a conferência final pega.
+     */
+    private suspend fun ThreadsViewModel.responseApplied(id: String = "thread-conversa"): ThreadsUiState.Content {
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                while (putsTo(id).isEmpty()) delay(5)
+            }
+            delay(300)
+        }
+        return state.value as ThreadsUiState.Content
     }
 
     private fun ThreadsUiState.Content.group(group: ThreadGroup) = groupThreads(threads)[group].orEmpty().map { it.id }
 
+    private fun putsTo(id: String) = backend.requestsTo("PUT", "/api/threads/$id/situation")
+
     @Test
-    fun `switching the situation by the icon moves the row to another group and writes it on the thread`() =
+    fun `choosing another situation moves the row to its group and writes it on the thread`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
             backend.route("PUT", put, fixture("thread-detail-reserved"))
             val viewModel = newViewModel()
-            assertEquals(listOf("thread-conversa"), viewModel.content().group(ThreadGroup.AwaitingReview))
+            assertEquals(
+                listOf("thread-conversa", "run-deploy", "thread-recente"),
+                viewModel.content().group(ThreadGroup.AwaitingReview),
+            )
 
-            viewModel.choose("thread-conversa", SituationChoice.Reserved)
+            viewModel.choose("thread-conversa", ThreadSituation.Reserved)
             val moved =
                 viewModel.state.first {
                     it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved)
                 } as ThreadsUiState.Content
 
-            assertEquals(emptyList<String>(), moved.group(ThreadGroup.AwaitingReview))
+            assertEquals(listOf("run-deploy", "thread-recente"), moved.group(ThreadGroup.AwaitingReview))
             assertEquals(listOf("thread-conversa", "thread-guardada"), moved.group(ThreadGroup.Reserved))
             assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("reserved")))), sentBodies())
+            assertEquals(listOf("thread-conversa", "thread-guardada"), viewModel.responseApplied().group(ThreadGroup.Reserved))
         }
 
     @Test
-    fun `Sem marcacao clears the situation with a null and the thread goes back to Recentes`() =
+    fun `swiping right finishes the thread, and in Finalizadas takes it back to Aguardando revisao`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
-            backend.route("PUT", put, fixture("thread-detail-cleared"))
+            backend.route("PUT", put, fixture("thread-detail-finished"))
+            backend.route("PUT", "/api/threads/thread-pronta/situation", fixture("thread-detail-pronta-review"))
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.choose("thread-conversa", SituationChoice.None)
-            val cleared =
+            viewModel.swipe("thread-conversa", SwipeDirection.Right)
+            val finished =
                 viewModel.state.first {
-                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Recent)
+                    it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Finished)
+                } as ThreadsUiState.Content
+            assertEquals(setOf("thread-conversa", "thread-pronta"), finished.group(ThreadGroup.Finished).toSet())
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("finished")))), sentBodies())
+            // Com a resposta do servidor aplicada a linha continua em Finalizadas.
+            assertEquals(setOf("thread-conversa", "thread-pronta"), viewModel.responseApplied().group(ThreadGroup.Finished).toSet())
+
+            viewModel.swipe("thread-pronta", SwipeDirection.Right)
+            val back =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-pronta" in it.group(ThreadGroup.AwaitingReview)
+                } as ThreadsUiState.Content
+            assertEquals(false, "thread-pronta" in back.group(ThreadGroup.Finished))
+            assertEquals(
+                listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("awaiting_review")))),
+                sentBodies("thread-pronta"),
+            )
+            val applied = viewModel.responseApplied("thread-pronta")
+            assertEquals(true, "thread-pronta" in applied.group(ThreadGroup.AwaitingReview))
+            assertEquals(false, "thread-pronta" in applied.group(ThreadGroup.Finished))
+        }
+
+    @Test
+    fun `swiping left reserves the thread, and in Reservadas takes it back to Aguardando revisao`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            backend.route("PUT", "/api/threads/thread-guardada/situation", fixture("thread-detail-guardada-review"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.swipe("thread-conversa", SwipeDirection.Left)
+            viewModel.state.first { it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved) }
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("reserved")))), sentBodies())
+
+            viewModel.swipe("thread-guardada", SwipeDirection.Left)
+            val back =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "thread-guardada" in it.group(ThreadGroup.AwaitingReview)
+                } as ThreadsUiState.Content
+            assertEquals(false, "thread-guardada" in back.group(ThreadGroup.Reserved))
+            val applied = viewModel.responseApplied("thread-guardada")
+            assertEquals(true, "thread-guardada" in applied.group(ThreadGroup.AwaitingReview))
+            assertEquals(true, "thread-conversa" in applied.group(ThreadGroup.Reserved))
+        }
+
+    @Test
+    fun `a routine and a task scheduled for once do not move by the gesto, and nothing is written`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-schedule-list"))
+            val viewModel = newViewModel()
+            val before = viewModel.content().threads
+
+            listOf("routine-diaria", "routine-cron", "agendada-voos").forEach { id ->
+                viewModel.swipe(id, SwipeDirection.Right)
+                viewModel.swipe(id, SwipeDirection.Left)
+                viewModel.choose(id, ThreadSituation.Finished)
+            }
+
+            assertEquals(before, (viewModel.state.value as ThreadsUiState.Content).threads)
+            assertEquals(emptyList<String>(), backend.requests.filter { it.method == "PUT" }.map { it.path })
+        }
+
+    @Test
+    fun `a cancelled routine is an ordinary thread again and swipes`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-schedule-list"))
+            backend.route("PUT", "/api/threads/routine-cancelada/situation", fixture("thread-detail-cancelada-review"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.swipe("routine-cancelada", SwipeDirection.Right)
+            val back =
+                viewModel.state.first {
+                    it is ThreadsUiState.Content && "routine-cancelada" in it.group(ThreadGroup.AwaitingReview)
                 } as ThreadsUiState.Content
 
-            assertEquals(listOf("thread-conversa", "run-deploy", "thread-recente").toSet(), cleared.group(ThreadGroup.Recent).toSet())
-            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonNull))), sentBodies())
+            assertEquals(false, "routine-cancelada" in back.group(ThreadGroup.Finished))
+            assertEquals(true, "routine-cancelada" in viewModel.responseApplied("routine-cancelada").group(ThreadGroup.AwaitingReview))
         }
 
     @Test
@@ -249,44 +344,44 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.choose("thread-conversa", SituationChoice.AwaitingReview)
-            viewModel.choose("routine-1", SituationChoice.None)
-            viewModel.choose("run-deploy", SituationChoice.None)
+            viewModel.choose("thread-conversa", ThreadSituation.AwaitingReview)
+            viewModel.choose("routine-1", ThreadSituation.Reserved)
+            viewModel.choose("run-deploy", ThreadSituation.AwaitingReview)
 
-            assertEquals(0, backend.requestsTo("PUT", put).size)
-            assertEquals(0, backend.requestsTo("PUT", "/api/threads/routine-1/situation").size)
-            assertEquals(0, backend.requestsTo("PUT", "/api/threads/run-deploy/situation").size)
+            assertEquals(0, putsTo("thread-conversa").size)
+            assertEquals(0, putsTo("routine-1").size)
+            assertEquals(0, putsTo("run-deploy").size)
         }
 
     @Test
-    fun `a situation the server refuses goes back to what it was, with a warning, and a routine goes back to Rotinas`() =
+    fun `a situation the server refuses goes back to what it was, with a warning`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
             backend.route("PUT", put, status(500))
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.choose("thread-conversa", SituationChoice.Finished)
+            viewModel.swipe("thread-conversa", SwipeDirection.Right)
             val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
 
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)
-            assertEquals(listOf("thread-conversa"), failed.group(ThreadGroup.AwaitingReview))
+            assertEquals(listOf("thread-conversa", "run-deploy", "thread-recente"), failed.group(ThreadGroup.AwaitingReview))
             assertEquals(listOf("thread-pronta"), failed.group(ThreadGroup.Finished))
         }
 
     @Test
-    fun `a refused situation on a routine leaves it in Rotinas`() =
+    fun `a server that answers 409 to a thread it thought free puts it back, with the warning`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
-            backend.route("PUT", "/api/threads/routine-1/situation", status(500))
+            backend.route("PUT", put, status(409))
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.choose("routine-1", SituationChoice.Reserved)
+            viewModel.swipe("thread-conversa", SwipeDirection.Left)
             val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
 
-            assertEquals(listOf("routine-1", "routine-vazia"), failed.group(ThreadGroup.Routines))
-            assertEquals(emptyList<String>(), failed.group(ThreadGroup.Reserved).filter { it == "routine-1" })
+            assertEquals(SITUATION_FAILED_TEXT, failed.notice)
+            assertEquals(listOf("thread-guardada"), failed.group(ThreadGroup.Reserved))
         }
 
     @Test
@@ -423,7 +518,7 @@ class ThreadsViewModelTest {
             assertEquals(false, viewModel.after { it.filter.query == "   " }.filtering)
 
             viewModel.toggleFacet("project", "project-personal")
-            viewModel.choose("f-treino", SituationChoice.Reserved)
+            viewModel.choose("f-treino", ThreadSituation.Reserved)
             val moved = viewModel.after { content -> content.groupOfShown("f-treino") == ThreadGroup.Reserved }
             assertEquals(listOf("f-treino", "f-noite"), moved.shownIds())
         }

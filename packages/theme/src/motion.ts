@@ -86,6 +86,12 @@ export const motionDesign = {
   botPoint: 380,
   botPointDelay: 150,
 
+  /** Deslizar a linha da lista de threads: a volta ao lugar abaixo do limite, o pulo do símbolo, o voo da linha e o fechar da altura. */
+  swipeRelease: 240,
+  swipePop: 300,
+  swipeFly: 360,
+  swipeCollapse: 320,
+
   /** O fio que passa sob um valor que o Hermes acabou de mudar. */
   changeFlash: 1600,
 } as const;

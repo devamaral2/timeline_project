@@ -16,35 +16,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * As escolhas da situação, o valor de cada situação no seletor e o trecho de uma linha de cada execução conferidos contra as
- * funções do web (`lib/threads/thread-detail.ts`, fixture `thread-detail-model`), e o caminho de cada link para a conversa.
+ * O trecho de uma linha de cada execução conferido contra a função do web (`lib/threads/thread-detail.ts`, fixture
+ * `thread-detail-model`), e o caminho de cada link para a conversa. As escolhas da situação são três fixas, em `ThreadModelTest`.
  */
 class ThreadDetailModelTest {
     private val model = Fixtures.json("thread-detail-model").jsonObject
 
     private fun JsonObject.text(key: String): String? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.content
-
-    @Test
-    fun `the situation choices are the web's for each kind, the last one clears`() {
-        model.getValue("choices").jsonArray.map { it.jsonObject }.forEach { case ->
-            val kind = case.text("kind")!!
-            val web = case.getValue("options").jsonArray.map { it.jsonObject }
-            val options = situationChoices(kind)
-            assertEquals(kind, web.map { it.text("value") }, options.map { it.choice.code })
-            assertEquals(kind, web.map { it.text("label") }, options.map { it.label })
-            assertEquals(kind, web.map { it.text("current") }, options.map { it.current })
-        }
-    }
-
-    @Test
-    fun `no situation, and a routine in Rotinas, are the same choice, as the web says`() {
-        model.getValue("of").jsonArray.map { it.jsonObject }.forEach { case ->
-            val situation = ThreadSituation.fromCode(case.text("situation"))
-            assertEquals("$case", case.text("choice"), situationChoiceOf(situation).code)
-        }
-        assertNull(SituationChoice.None.situation)
-        assertEquals(ThreadSituation.Reserved, SituationChoice.Reserved.situation)
-    }
 
     @Test
     fun `the excerpt of a run is one line, the same the web writes`() {

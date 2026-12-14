@@ -90,10 +90,10 @@ describe("Task.create", () => {
 
   describe("tracked task (with status)", () => {
     test("is not a reference task and may have no dates at all", () => {
-      const task = Task.create(props({ status: "toDefine", startedAt: undefined }));
+      const task = Task.create(props({ status: "todo", startedAt: undefined }));
 
       expect(task.isReference).toBe(false);
-      expect(task.status).toBe("toDefine");
+      expect(task.status).toBe("todo");
       expect(task.startedAt).toBeUndefined();
       expect(task.estimatedFinishAt).toBeUndefined();
       expect(task.finishedAt).toBeUndefined();
@@ -126,7 +126,7 @@ describe("Task.create", () => {
       for (const kind of ["common", "meal", "sleep", "training"] as const) {
         expect(Task.create(props({ kind })).kind).toBe(kind);
       }
-      for (const status of ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const) {
+      for (const status of ["todo", "reserved", "done", "cancel"] as const) {
         expect(Task.create(props({ status })).status).toBe(status);
       }
     });
@@ -137,6 +137,10 @@ describe("Task.create", () => {
       expect(() => task({ kind: "step", status: "todo" })).toThrow(TaskValidationError);
       expect(() => task({ status: "queued" })).toThrow("Invalid task status: queued");
       expect(() => task({ status: "failed" })).toThrow(TaskValidationError);
+      // Os status que saíram (ADR 0047).
+      for (const status of ["toDefine", "doing", "inHold", "missed"]) {
+        expect(() => task({ status })).toThrow(`Invalid task status: ${status}`);
+      }
       expect(() => task({ kind: "save_content" })).toThrow(TaskValidationError);
       expect(() => task({ status: "awaiting_transcription" })).toThrow(TaskValidationError);
     });
@@ -154,13 +158,18 @@ describe("Task.create", () => {
     });
 
     test("keeps the status that was given", () => {
-      expect(Task.create(props({ longRunning: true, status: "doing" })).status).toBe("doing");
+      expect(Task.create(props({ longRunning: true, status: "done" })).status).toBe("done");
+      expect(Task.create(props({ longRunning: true, status: "cancel" })).status).toBe("cancel");
     });
 
-    test("is never missed", () => {
-      expect(() => Task.create(props({ longRunning: true, status: "missed" }))).toThrow(
-        "A long-running task is never missed",
+    test("can be reserved, and then has no deadline and no notification", () => {
+      const task = Task.create(
+        props({ longRunning: true, status: "reserved", startedAt: undefined, estimatedFinishAt: startedAt }),
       );
+
+      expect(task.status).toBe("reserved");
+      expect(task.estimatedFinishAt).toBeUndefined();
+      expect(task.notifyOffsetsMinutes).toEqual([]);
     });
 
     test("does not repeat", () => {
@@ -356,7 +365,7 @@ describe("Task.revise", () => {
   });
 
   test("null clears the status and the task goes back to being a reference one", () => {
-    const tracked = Task.create(props({ status: "doing" }));
+    const tracked = Task.create(props({ status: "todo" }));
 
     const revised = tracked.revise({ status: null });
 
@@ -395,11 +404,11 @@ describe("Task.revise", () => {
   });
 
   test("undefined keeps the status and the dates", () => {
-    const tracked = Task.create(props({ status: "doing", finishedAt: startedAt }));
+    const tracked = Task.create(props({ status: "todo", finishedAt: startedAt }));
 
     const revised = tracked.revise({ status: undefined, startedAt: undefined, finishedAt: undefined });
 
-    expect(revised.status).toBe("doing");
+    expect(revised.status).toBe("todo");
     expect(revised.startedAt).toEqual(startedAt);
     expect(revised.finishedAt).toEqual(startedAt);
   });
@@ -473,7 +482,6 @@ describe("Task.revise", () => {
       "A long-running task without a deadline has no notifications",
     );
     expect(tracked.revise({ longRunning: true }).longRunning).toBe(true);
-    expect(() => tracked.revise({ longRunning: true, status: "missed" })).toThrow("A long-running task is never missed");
   });
 
   test("an occurrence cannot become long-running", () => {
@@ -534,5 +542,69 @@ describe("Task timestamps", () => {
 
   test("refuses a stored task updated before it was created", () => {
     expect(() => Task.rehydrate(stored({ updatedAt: new Date("2026-08-29T00:00:00.000Z") }))).toThrow(TaskValidationError);
+  });
+});
+
+describe("Reserved task (ADR 0047): never has a date", () => {
+  const finish = new Date(startedAt.getTime() + 60 * MINUTE);
+  const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-31", detached: false };
+
+  test("is born without the dates, the notifications and the link to the series that came with it", () => {
+    const task = Task.create(
+      props({ status: "reserved", estimatedFinishAt: finish, notifyOffsetsMinutes: [15], occurrence }),
+    );
+
+    expect(task.status).toBe("reserved");
+    expect(task.startedAt).toBeUndefined();
+    expect(task.estimatedFinishAt).toBeUndefined();
+    expect(task.notifyOffsetsMinutes).toEqual([]);
+    expect(task.occurrence).toEqual({ ...occurrence, detached: true });
+  });
+
+  test("reserving a dated task erases the dates and the notifications and detaches it from the series", () => {
+    const dated = Task.create(props({ status: "todo", estimatedFinishAt: finish, notifyOffsetsMinutes: [15], occurrence }));
+
+    const reserved = dated.revise({ status: "reserved" });
+
+    expect(reserved.status).toBe("reserved");
+    expect(reserved.startedAt).toBeUndefined();
+    expect(reserved.estimatedFinishAt).toBeUndefined();
+    expect(reserved.notifyOffsetsMinutes).toEqual([]);
+    expect(reserved.occurrence).toEqual({ ...occurrence, detached: true });
+  });
+
+  test("reserving wins over a date given in the same revision", () => {
+    const reserved = Task.create(props({ status: "todo" })).revise({ status: "reserved", startedAt: finish });
+
+    expect(reserved.status).toBe("reserved");
+    expect(reserved.startedAt).toBeUndefined();
+  });
+
+  test("a long-running task loses its deadline when reserved", () => {
+    const long = Task.create(props({ longRunning: true, status: "todo", startedAt: undefined, estimatedFinishAt: finish }));
+
+    const reserved = long.revise({ status: "reserved" });
+
+    expect(reserved.longRunning).toBe(true);
+    expect(reserved.estimatedFinishAt).toBeUndefined();
+  });
+
+  test("giving a date to a reserved task puts it back to todo", () => {
+    const reserved = Task.create(props({ status: "reserved" }));
+
+    expect(reserved.revise({ startedAt }).status).toBe("todo");
+    expect(reserved.revise({ estimatedFinishAt: finish }).status).toBe("todo");
+    expect(reserved.revise({ startedAt }).startedAt).toEqual(startedAt);
+  });
+
+  test("other edits, and a null date, keep it reserved", () => {
+    const reserved = Task.create(props({ status: "reserved" }));
+
+    expect(reserved.revise({ name: "Outro" }).status).toBe("reserved");
+    expect(reserved.revise({ startedAt: null, estimatedFinishAt: null }).status).toBe("reserved");
+  });
+
+  test("a stored reserved task with a date is refused", () => {
+    expect(() => Task.rehydrate(stored({ status: "reserved" }))).toThrow("A reserved task never has a date");
   });
 });

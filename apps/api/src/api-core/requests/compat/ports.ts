@@ -19,8 +19,8 @@ export interface CompatConversation {
   externalKey: string | null;
   /** Modo e o que mais a conversa guarda (ver `ConversationMeta`). A escolha de revisao e a da thread (`threadSituation`). */
   meta: Record<string, unknown>;
-  /** A situacao da thread da conversa (ADR 0045): a decisao da pessoa; nulo, a conversa comum. */
-  threadSituation: ThreadSituation | null;
+  /** A situacao da thread da conversa (ADR 0045): a decisao da pessoa (Aguardando revisao ate ela decidir). */
+  threadSituation: ThreadSituation;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,7 +35,7 @@ export interface CompatRun {
   conversationId: string | null;
   /** A thread da execucao e a situacao dela. */
   threadId: string;
-  threadSituation: ThreadSituation | null;
+  threadSituation: ThreadSituation;
   projectId: string | null;
   agentId: string | null;
   payload: unknown;

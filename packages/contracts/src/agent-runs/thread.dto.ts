@@ -1,13 +1,14 @@
+import type { Schedule, ScheduleMode } from "../tasks/schedule";
 import type { AgentRunDto, AgentRunStatus } from "./agent-run.dto";
 
 /** De onde a thread vem: a conversa de chat, a sessao local do desktop, a execucao avulsa ou a rotina (tarefa agendada). */
 export type ThreadKind = "chat" | "local" | "run" | "routine";
 
 /**
- * A decisao da pessoa sobre a thread (ADR 0045). `awaiting_review`: Aguardando revisao (a thread destacada no app).
- * `reserved`: Reservados (revisar depois, nao agora). `routines`: Rotinas (as que disparam execucoes em horarios marcados; o
- * servidor a poe nas tarefas agendadas e a pessoa nao a escolhe). `finished`: Finalizadas (nao vai rodar de novo e a pessoa
- * nao vai rever). A thread comum nao tem situacao (`null`).
+ * A situacao da thread (ADR 0045): so estas quatro, e toda thread tem uma. `awaiting_review`: Aguardando revisao (onde toda
+ * thread nasce). `reserved`: Reservadas (guardadas para ver depois; tambem a tarefa agendada de uma vez que ainda nao
+ * disparou). `routines`: Rotinas (as tarefas agendadas recorrentes; o servidor a poe e a pessoa nao a escolhe).
+ * `finished`: Finalizadas (nao vai rodar de novo e a pessoa nao vai rever; tambem a rotina cancelada).
  */
 export type ThreadSituation = "awaiting_review" | "reserved" | "routines" | "finished";
 
@@ -22,6 +23,27 @@ export interface ThreadLastRunDto {
   finishedAt: string | null;
 }
 
+/**
+ * O agendamento que ainda vale numa thread de tarefa agendada (ADR 0045). `mode` diz o que ela e: `once` e a agendada de uma
+ * vez que ainda nao terminou (a tela mostra "Agendada"); `repeat` e `cron` sao a rotina. Nao ha agendamento (`null` na thread)
+ * na thread comum, na agendada de uma vez que ja disparou e acabou (virou thread comum) nem na rotina cancelada.
+ */
+export interface ThreadScheduleDto {
+  mode: ScheduleMode;
+  /** O proximo disparo (ISO 8601); `null` quando nao ha (a de uma vez ja disparada e ainda rodando). */
+  nextRunAt: string | null;
+}
+
+/** O agendamento no detalhe: o que a tela da rotina mostra (Agenda, Proximo disparo, Agente) e o que ela edita. */
+export interface ThreadScheduleDetailDto extends ThreadScheduleDto {
+  /** A regra, no desenho que o `@repo/timeline` le para escrever o texto dela e calcular os horarios. */
+  rule: Schedule;
+  /** A instrucao para a IA; vazia quando nao ha. */
+  description: string;
+  /** O nome do agente da tarefa. */
+  agentName: string;
+}
+
 /** Uma thread: o fio a que toda execucao pertence. `GET /api/threads` devolve uma pagina delas. */
 export interface ThreadDto {
   /** Igual ao `requestId` da conversa de chat e ao `sessionId` da sessao local; o da execucao avulsa e o da primeira execucao. */
@@ -31,7 +53,13 @@ export interface ThreadDto {
   title: string | null;
   /** Obrigatorio: toda acao de IA tem um projeto (o padrao da pessoa quando o pedido nao nomeou um). */
   projectId: string;
-  situation: ThreadSituation | null;
+  /** Sempre uma: a thread nasce em `awaiting_review` e a linha antiga sem situacao sai assim. */
+  situation: ThreadSituation;
+  /**
+   * O agendamento que ainda vale; so a tarefa agendada em pe o tem, e enquanto o tem a thread nao muda de situacao (409). Com
+   * `mode: "once"` a thread e a agendada de uma vez ("Agendada" na lista); com `repeat` ou `cron`, a rotina.
+   */
+  schedule: ThreadScheduleDto | null;
   /** O status da ultima execucao; `null` so na rotina que ainda nao disparou. */
   status: AgentRunStatus | null;
   /** A fase da ultima execucao. */
@@ -46,6 +74,7 @@ export interface ThreadDto {
 
 /** `GET /api/threads/:threadId`: a thread com as execucoes dela, da mais antiga para a mais nova (as 200 mais recentes). */
 export interface ThreadDetailDto extends ThreadDto {
+  schedule: ThreadScheduleDetailDto | null;
   runs: AgentRunDto[];
 }
 
@@ -56,7 +85,10 @@ export interface ThreadPageDto {
   nextCursor: string | null;
 }
 
-/** `PUT /api/threads/:threadId/situation`: a thread passa a ter esta situacao; `null` a limpa. `routines` nao se escolhe. */
+/**
+ * `PUT /api/threads/:threadId/situation`: a thread passa a ter esta situacao (nunca `null`: toda thread tem uma). `routines`
+ * nao se escolhe, e a thread de uma tarefa agendada em pe nao muda de situacao (409): a saida e cancelar a rotina.
+ */
 export interface SetThreadSituationInput {
-  situation: Exclude<ThreadSituation, "routines"> | null;
+  situation: Exclude<ThreadSituation, "routines">;
 }

@@ -81,6 +81,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0001_conversas_logs_agendamentos.sql",
         "0002_threads.sql",
         "0003_aguardando_resposta.sql",
+        "0004_threads_de_uma_vez.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -102,6 +103,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0001_conversas_logs_agendamentos.sql",
           "0002_threads.sql",
           "0003_aguardando_resposta.sql",
+          "0004_threads_de_uma_vez.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -258,6 +260,72 @@ describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a
         expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_jobs`)).toEqual({ n: 0 });
       } finally {
         upgraded.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que ja tem a 0003", () => {
+  it("poe a de uma vez em Reservadas (espera) ou Aguardando revisao (terminou) e deixa a recorrente e o decidido como estao", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    const path = join(dir, "agents.sqlite");
+    try {
+      const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 4) as Migration[] });
+      const once = '{"mode":"once"}';
+      const repeat = '{"mode":"repeat","frequency":"daily"}';
+      for (const id of ["pending", "done", "open", "failed", "settled", "repeat", "decided"]) {
+        await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES (${id}, 'u1', ${id})`);
+        await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind, situation, routine_agent_id) VALUES (${id}, 'u1', 'routine', 'routines', ${id})`);
+      }
+      const run = (id: string, agent: string, status: string) =>
+        old.execute(sql`INSERT INTO agent_runs (id, user_id, agent_id, kind, status, thread_id) VALUES (${id}, 'u1', ${agent}, 'scheduled-run', ${status}, ${agent})`);
+      await run("r-done", "done", "succeeded");
+      await run("r-open", "open", "running");
+      await run("r-failed", "failed", "failed");
+      await run("r-settled", "settled", "failed");
+      await run("r-decided", "decided", "succeeded");
+      const schedule = (agent: string, mode: string, lastRunId: string | null, meta = "{}", nextRunAt: string | null = null) =>
+        old.execute(
+          sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id, next_run_at, meta) VALUES (${agent}, 'u1', ${mode}, ${lastRunId}, ${nextRunAt}, ${meta})`,
+        );
+      await schedule("pending", once, null, "{}", "2026-12-20T10:00:00.000Z");
+      await schedule("done", once, "r-done");
+      await schedule("open", once, "r-open");
+      await schedule("failed", once, "r-failed");
+      await schedule("settled", once, "r-settled", '{"settledRunId":"r-settled"}');
+      await schedule("repeat", repeat, null, "{}", "2026-12-20T10:00:00.000Z");
+      await schedule("decided", once, "r-decided");
+      // A pessoa ja tinha decidido esta: nao esta em Rotinas, fica.
+      await old.execute(sql`UPDATE agent_threads SET situation = 'finished' WHERE id = 'decided'`);
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        const rows = await upgraded.all<{ id: string; situation: string }>(sql`SELECT id, situation FROM agent_threads ORDER BY id`);
+        expect(Object.fromEntries(rows.map((row) => [row.id, row.situation]))).toEqual({
+          pending: "reserved",
+          done: "awaiting_review",
+          open: "reserved",
+          failed: "reserved",
+          settled: "awaiting_review",
+          repeat: "routines",
+          decided: "finished",
+        });
+        // A que terminou guarda a marca: uma execucao que fechar depois nao a promove de novo.
+        const marked = await upgraded.all<{ agent_id: string }>(sql`SELECT agent_id FROM agent_schedules WHERE json_extract(meta, '$.threadPromoted') = 1 ORDER BY agent_id`);
+        expect(marked.map((row) => row.agent_id)).toEqual(["decided", "done", "settled"]);
+      } finally {
+        upgraded.close();
+      }
+
+      // Idempotente: uma segunda passada nao muda nada.
+      const again = openAgentsDatabase(path);
+      try {
+        expect(await again.get(sql`SELECT situation FROM agent_threads WHERE id = 'done'`)).toEqual({ situation: "awaiting_review" });
+      } finally {
+        again.close();
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });

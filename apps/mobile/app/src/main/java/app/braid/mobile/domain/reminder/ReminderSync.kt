@@ -3,6 +3,7 @@ package app.braid.mobile.domain.reminder
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.task.TaskRepository
+import app.braid.mobile.domain.task.endsReminders
 import app.braid.mobile.domain.time.AppClock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -87,9 +88,20 @@ class ReminderSync(
         if (settledRecord != record) fired.write(settledRecord)
 
         val upcoming = upcomingRemindersOf(cards, now, settledRecord.keys).take(maxScheduled)
+        // A tarefa que virou reservada, feita ou cancelada se cala mesmo com uma das listas fora do ar: o que ela tinha
+        // agendado, guardado ou mostrado sai, e o aparelho não a reagenda ao reiniciar.
+        val silenced = cards.filter { endsReminders(it.actor, it.status) }.mapTo(hashSetOf()) { it.id }
+        silence(silenced)
         replaceAlarms(upcoming, cancelMissing = sources.complete)
-        saveSchedule(upcoming, keepSaved = !sources.complete, now)
+        saveSchedule(upcoming, keepSaved = !sources.complete, now, silenced)
         return result.due
+    }
+
+    /** Cancela os alarmes agendados das [taskIds] (a chave de um lembrete começa pelo id da tarefa) e tira o que já foi mostrado. */
+    private suspend fun silence(taskIds: Set<String>) {
+        if (taskIds.isEmpty()) return
+        for (key in alarms.scheduledKeys()) if (taskIds.any { key.startsWith("$it:") }) alarms.cancel(key)
+        attempt { notifier.dismissTasks(taskIds) }
     }
 
     /**
@@ -218,11 +230,12 @@ class ReminderSync(
         upcoming: List<Reminder>,
         keepSaved: Boolean,
         now: Instant,
+        silenced: Set<String>,
     ) {
         val kept =
             if (keepSaved) {
                 val current = upcoming.map { it.key }.toSet()
-                schedule.read().filter { it.key !in current && it.triggerAt.isAfter(now) }
+                schedule.read().filter { it.key !in current && it.taskId !in silenced && it.triggerAt.isAfter(now) }
             } else {
                 emptyList()
             }

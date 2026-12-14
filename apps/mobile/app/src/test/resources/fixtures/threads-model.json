@@ -9,7 +9,7 @@
   {
     "id": "run-deploy",
     "title": "Deploy 09a2a33",
-    "group": "recent",
+    "group": "awaiting_review",
     "runCountLabel": "1 execução",
     "statusName": "Em andamento"
   },
@@ -44,7 +44,7 @@
   {
     "id": "thread-recente",
     "title": "Execução sem pedido",
-    "group": "recent",
+    "group": "awaiting_review",
     "runCountLabel": "1 execução",
     "statusName": "Concluída"
   }

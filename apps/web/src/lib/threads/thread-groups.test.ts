@@ -1,22 +1,22 @@
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { facetViews } from "@/lib/filters/facets";
-import { activeThreads, awaitsReply, filterThreads, groupThreads, isFilteringThreads, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, shownSituation, situationChoiceOf, situationChoices, situationFromChoice, type ThreadFilter, threadFacetDefs, threadTitle } from "./thread-groups";
+import { activeThreads, awaitsReply, filterThreads, groupThreads, isFilteringThreads, isScheduledThread, isThreadActive, isThreadRunning, NO_THREAD_FILTER, runCountLabel, swipeTarget, THREAD_CHOICES, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, threadFacetDefs, threadTitle } from "./thread-groups";
 
 const thread = (id: string, overrides: Partial<ThreadDto> = {}): ThreadDto => ({
-  id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
+  id, kind: "run", title: `pedido ${id}`, projectId: "p1", situation: "awaiting_review", schedule: null, status: "succeeded", phase: null, lastRun: null, runCount: 1,
   createdAt: "2026-12-11T12:00:00.000Z", updatedAt: "2026-12-11T12:00:00.000Z", ...overrides,
 });
 const project = (id: string, name: string) => ({ id, name }) as ProjectDto;
 
-test("os grupos seguem a situacao da thread e a que nao tem vai para Recentes", () => {
+test("os grupos sao so quatro e seguem a situacao da thread (toda thread tem uma)", () => {
   const groups = groupThreads([
     thread("a", { situation: "awaiting_review" }), thread("b", { situation: "reserved" }), thread("c", { situation: "routines", kind: "routine" }),
     thread("d", { situation: "finished" }), thread("e"),
   ]);
 
   expect(Object.fromEntries(Object.entries(groups).map(([group, list]) => [group, list.map((item) => item.id)]))).toEqual({
-    awaiting_review: ["a"], routines: ["c"], reserved: ["b"], finished: ["d"], recent: ["e"],
+    awaiting_review: ["a", "e"], reserved: ["b"], routines: ["c"], finished: ["d"],
   });
 });
 
@@ -60,26 +60,31 @@ test("a faixa Em andamento pega as threads ativas de qualquer tipo, na ordem da 
   expect(activeThreads(threads).map((item) => item.id)).toEqual(["b", "c", "e"]);
 });
 
-test("as escolhas de situacao tem o Sem marcacao no fim, que na rotina se chama Padrao (Rotinas)", () => {
-  expect(situationChoices("chat").map((option) => [option.value, option.label, option.current])).toEqual([
-    ["awaiting_review", "Aguardar revisão", "Aguardando revisão"],
-    ["reserved", "Reservar", "Reservada"],
-    ["finished", "Finalizar", "Finalizada"],
-    ["none", "Sem marcação", "Sem marcação"],
+test("as tres escolhas do menu tem o nome dos grupos da lista", () => {
+  expect(THREAD_CHOICES.map((choice) => [choice.situation, choice.label])).toEqual([
+    ["awaiting_review", "Aguardando revisão"],
+    ["reserved", "Reservadas"],
+    ["finished", "Finalizadas"],
   ]);
-  expect(situationChoices("routine").at(-1)).toEqual({ value: "none", label: "Padrão (Rotinas)", current: "Padrão (Rotinas)" });
+  expect(THREAD_GROUPS.map((group) => THREAD_GROUP_TITLES[group])).toEqual(["Aguardando revisão", "Reservadas", "Rotinas", "Finalizadas"]);
 });
 
-test("a situacao da linha e a escolha: a thread sem marcacao e a rotina em Rotinas valem none, e limpar grava null", () => {
-  const situations: ThreadDto["situation"][] = [null, "routines", "awaiting_review", "reserved", "finished"];
-  expect(situations.map(situationChoiceOf)).toEqual(["none", "none", "awaiting_review", "reserved", "finished"]);
-  expect([situationFromChoice("none"), situationFromChoice("reserved")]).toEqual([null, "reserved"]);
+test("o gesto: direita finaliza (em Finalizadas volta a revisao), esquerda reserva (em Reservadas volta a revisao)", () => {
+  const target = (situation: ThreadDto["situation"], side: "left" | "right") => swipeTarget({ situation, schedule: null }, side)?.situation;
+  expect([target("awaiting_review", "right"), target("awaiting_review", "left")]).toEqual(["finished", "reserved"]);
+  expect([target("reserved", "right"), target("reserved", "left")]).toEqual(["finished", "awaiting_review"]);
+  expect([target("finished", "right"), target("finished", "left")]).toEqual(["awaiting_review", "reserved"]);
+  expect(swipeTarget({ situation: "awaiting_review", schedule: null }, "right")).toMatchObject({ kind: "finish", label: "Finalizar" });
+  expect(swipeTarget({ situation: "awaiting_review", schedule: null }, "left")).toMatchObject({ kind: "reserve", label: "Reservar" });
+  expect(swipeTarget({ situation: "finished", schedule: null }, "right")).toMatchObject({ kind: "review" });
 });
 
-test("a escolha vale na hora: limpar uma rotina a devolve a Rotinas, e a thread comum a Recentes", () => {
-  expect(shownSituation("routine", null)).toBe("routines");
-  expect(shownSituation("chat", null)).toBeNull();
-  expect(shownSituation("chat", "finished")).toBe("finished");
+test("a rotina e a agendada de uma vez nao deslizam, e a rotina cancelada (sem agendamento) desliza como as outras", () => {
+  const routine = { situation: "routines", schedule: { mode: "repeat", nextRunAt: null } } as const;
+  const once = { situation: "reserved", schedule: { mode: "once", nextRunAt: null } } as const;
+  expect([swipeTarget(routine, "right"), swipeTarget(routine, "left"), swipeTarget(once, "right"), swipeTarget(once, "left")]).toEqual([null, null, null, null]);
+  expect([isScheduledThread(routine), isScheduledThread(once), isScheduledThread({ schedule: null })]).toEqual([true, true, false]);
+  expect(swipeTarget({ situation: "finished", schedule: null }, "left")?.situation).toBe("reserved");
 });
 
 test("so a thread que parou numa pergunta pede resposta", () => {

@@ -90,7 +90,7 @@ describe("toTaskCardDto", () => {
       id: "task-1",
       userId,
       kind: "common",
-      status: "inHold",
+      status: "reserved",
       priority: "urgent",
       name: "Projeto",
       longRunning: true,
@@ -104,7 +104,7 @@ describe("toTaskCardDto", () => {
     const card = toTaskCardDto({ task, project, artifactTypes: [] });
 
     expect(card).toMatchObject({
-      status: "inHold",
+      status: "reserved",
       priority: "urgent",
       longRunning: true,
       finishedAt: "2026-08-17T15:00:00.000Z",

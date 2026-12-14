@@ -328,11 +328,11 @@ describe("a situacao da execucao", () => {
     const reviewed = await call<RunDto>(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "reviewed" });
     expect(reviewed.json).toMatchObject({ meta: { situation: "reviewed" } });
 
-    // O detalhe e a lista derivam `meta.situation` da thread (a execucao em si nao guarda nada); Revisada limpa a decisao dela.
+    // O detalhe e a lista derivam `meta.situation` da thread (a execucao em si nao guarda nada); Revisada finaliza a thread (ADR 0045: nao ha thread sem situacao).
     expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json).toMatchObject({ meta: { situation: "reviewed" } });
     expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json[0]).toMatchObject({ id: run.id, meta: { situation: "reviewed" } });
     const threadId = (await call<{ threadId: string }>(user, "GET", `/api/agent-runs/${run.id}`)).json.threadId;
-    expect((await call<{ situation: string | null }>(user, "GET", `/api/threads/${threadId}`)).json.situation).toBeNull();
+    expect((await call<{ situation: string | null }>(user, "GET", `/api/threads/${threadId}`)).json.situation).toBe("finished");
     await call(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "bookmarked" });
     expect((await call<{ situation: string | null }>(user, "GET", `/api/threads/${threadId}`)).json.situation).toBe("reserved");
     expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json).toMatchObject({ meta: { situation: "bookmarked" } });

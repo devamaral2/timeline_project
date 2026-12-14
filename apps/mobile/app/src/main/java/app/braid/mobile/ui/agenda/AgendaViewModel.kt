@@ -26,6 +26,7 @@ import app.braid.mobile.domain.timeline.shiftDayKey
 import app.braid.mobile.domain.timeline.weekOf
 import app.braid.mobile.domain.timeline.zonedDayEnd
 import app.braid.mobile.domain.timeline.zonedDayStart
+import app.braid.mobile.ui.tasks.movedTo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -79,8 +80,8 @@ data class AgendaUiState(
     val load: AgendaLoad = AgendaLoad.Loading,
     /** O instante da última leitura: os textos calculados da linha ("Hoje", "há 12 min") saem dele. */
     val now: Instant,
-    /** A tarefa de pessoa cujo glifo foi tocado: a folha de status está aberta para ela. */
-    val statusPicker: TaskCard? = null,
+    /** As linhas que voltam à agenda depois de o servidor recusar o gesto: abrem a altura em vez de aparecer de uma vez. */
+    val arriving: Set<String> = emptySet(),
     /** O aviso da última troca de status que não gravou; some quando a próxima começa. */
     val notice: String? = null,
     /** O texto da busca do menu: filtra pelo nome as tarefas já lidas, sem nova leitura; as fichas ([selection]) também. */
@@ -245,26 +246,24 @@ class AgendaViewModel
             if (dayKey !in current.tasksByDay && loadingWeek != weekOf(dayKey).first()) load(silent = false)
         }
 
-        /** O glifo de qualquer tarefa de pessoa abre a folha de status, com ou sem status; a de agente não muda status. */
-        fun openStatusPicker(card: TaskCard) {
-            if (card.actor != TaskActor.Human) return
-            mutableState.update { it.copy(statusPicker = card) }
-        }
-
-        fun dismissStatusPicker() = mutableState.update { it.copy(statusPicker = null) }
-
         /**
-         * Grava o status com a revisão lida. A folha fecha na hora; não há atualização otimista: a linha muda quando a
-         * releitura volta. Revisão velha relê o dia e avisa; outra falha só avisa.
+         * O gesto da linha (ADR 0047): a tarefa muda na hora, sem esperar o servidor. Feito (e o "voltar a Em aberto") deixa a
+         * linha no dia com o glifo novo; Reservar e Cancelar a tiram da agenda, porque a reservada não tem data e a
+         * cancelada sai do dia. Revisão velha relê o dia e avisa; outra falha devolve a linha, que volta abrindo a altura.
          */
-        fun chooseStatus(status: TaskStatus) {
-            val card = mutableState.value.statusPicker ?: return
-            mutableState.update { it.copy(statusPicker = null, notice = null) }
-            // Escolher o status que a tarefa já tem só fecha a folha.
-            if (card.status == status) return
+        fun swipe(
+            card: TaskCard,
+            target: TaskStatus?,
+        ) {
+            if (card.actor != TaskActor.Human || card.status == target) return
+            val now = clock.now()
+            val moved = movedTo(card, target, now)
+            val leaves = target == TaskStatus.Reserved || target == TaskStatus.Cancel
+            val before = mutableState.value.tasksByDay
+            mutableState.update { it.replacingCard(card.id, if (leaves) null else moved).copy(notice = null) }
             viewModelScope.launch {
                 try {
-                    tasks.changeStatus(card.id, statusPatch(card, status, clock.now()))
+                    tasks.changeStatus(card.id, statusPatch(card, target, now))
                     load(silent = true)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -272,7 +271,9 @@ class AgendaViewModel
                     load(silent = true)
                     mutableState.update { it.copy(notice = STALE_STATUS_NOTICE) }
                 } catch (failure: Exception) {
-                    mutableState.update { it.copy(notice = FAILED_STATUS_NOTICE) }
+                    mutableState.update {
+                        it.restoringCard(card, before).copy(arriving = it.arriving + card.id, notice = FAILED_STATUS_NOTICE)
+                    }
                 }
             }
         }
@@ -336,6 +337,7 @@ class AgendaViewModel
                                 load = AgendaLoad.Idle,
                                 now = readAt,
                                 refreshing = false,
+                                arriving = emptySet(),
                             )
                         }
                     } catch (cancelled: CancellationException) {
@@ -356,3 +358,32 @@ class AgendaViewModel
                 }
         }
     }
+
+/** Troca o cartão [id] em todos os dias onde ele está; com [replacement] nulo, tira-o. A ordem do dia não muda. */
+private fun AgendaUiState.replacingCard(
+    id: String,
+    replacement: TaskCard?,
+): AgendaUiState =
+    copy(
+        tasksByDay =
+            tasksByDay.mapValues { (_, cards) ->
+                if (cards.none { it.id == id }) cards else cards.mapNotNull { if (it.id == id) replacement else it }
+            },
+    )
+
+/** Devolve o cartão [card] aos dias onde estava em [before], no mesmo lugar da ordem, com o status de antes do gesto. */
+private fun AgendaUiState.restoringCard(
+    card: TaskCard,
+    before: Map<String, List<TaskCard>>,
+): AgendaUiState =
+    copy(
+        tasksByDay =
+            tasksByDay.mapValues { (day, cards) ->
+                val index = before[day]?.indexOfFirst { it.id == card.id } ?: -1
+                when {
+                    index < 0 -> cards
+                    cards.any { it.id == card.id } -> cards.map { if (it.id == card.id) card else it }
+                    else -> cards.toMutableList().also { it.add(index.coerceAtMost(it.size), card) }
+                }
+            },
+    )

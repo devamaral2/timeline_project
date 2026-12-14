@@ -27,7 +27,7 @@ describe("hasOpenAgentTask", () => {
   });
 
   it("tarefa de pessoa nunca conta, mesmo com status que o agente também usa", () => {
-    const person = taskFixture({ id: "luz", actor: "human", status: "doing" }) as TaskCardDto;
+    const person = taskFixture({ id: "luz", actor: "human", status: "todo" }) as TaskCardDto;
     expect(hasOpenAgentTask([person])).toBe(false);
   });
 

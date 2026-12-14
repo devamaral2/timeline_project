@@ -294,7 +294,7 @@ describe("o status do turno segue a tabela de transições", () => {
 
     await report(user, sessionId, { turns: [{ ...first, status: "completed", answer: "Feito." }] });
 
-    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed", message: "Feito." });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "to_review", message: "Feito." });
   });
 
   test("o fim do turno grava resposta, rastro, modelo e uso, e a conversa concluída fica revisada (Pular revisão ligada)", async () => {
@@ -312,7 +312,7 @@ describe("o status do turno segue a tabela de transições", () => {
 
     expect((done.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
     const request = await requestOf(user, taskId);
-    expect(request).toMatchObject({ status: "completed", situation: "reviewed", message: "Corrigi o teste e ele passa.", skipReview: true });
+    expect(request).toMatchObject({ status: "completed", situation: "to_review", message: "Corrigi o teste e ele passa.", skipReview: false });
     const [view] = request.turns as TurnView[];
     expect(view).toMatchObject({
       id: first.id, route: "local", status: "completed", message: "Corrigi o teste e ele passa.", finishedAt: "2026-12-07T10:00:42.000Z",
@@ -351,7 +351,7 @@ describe("o status do turno segue a tabela de transições", () => {
     expect(failedLate.status).toBe(200);
     expect((failedLate.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
     const request = await requestOf(user, taskId);
-    expect(request).toMatchObject({ status: "completed", situation: "reviewed", message: "Pronto." });
+    expect(request).toMatchObject({ status: "completed", situation: "to_review", message: "Pronto." });
     expect(request.turns).toHaveLength(1);
   });
 
@@ -383,7 +383,7 @@ describe("o status do turno segue a tabela de transições", () => {
     const user = newUser();
     const direct = turn({ status: "completed", answer: "Resposta direta." });
     const { sessionId, taskId } = await openChat(user, direct);
-    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "to_review" });
 
     await report(user, sessionId, { turns: [turn({ message: "Mais uma", status: "waiting" })] });
 
@@ -616,7 +616,7 @@ describe("o turno aberto sem sinal de vida vira interrompido", () => {
     const late = await report(user, sessionId, { turns: [{ ...first, status: "interrupted" }] });
 
     expect((late.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
-    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "to_review" });
   });
 });
 

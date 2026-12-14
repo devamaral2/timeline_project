@@ -103,10 +103,10 @@ test("send_conversation_to_review: a conversa termina para revisao, e o PUT skip
   const reviewed = await seam.call<{ choice: string; situation?: string }>(user, "PUT", `/api/requests/${conversation.id}/skip-review`, { choice: "reviewed" });
   expect(reviewed.json).toMatchObject({ choice: "reviewed", situation: "reviewed" });
   expect((await get(user, conversation.id)).json).toMatchObject({ skipReview: true, situation: "reviewed" });
-  expect((await seam.call<{ situation: string | null }>(user, "GET", `/api/threads/${conversation.id}`)).json.situation).toBeNull();
+  expect((await seam.call<{ situation: string | null }>(user, "GET", `/api/threads/${conversation.id}`)).json.situation).toBe("finished");
 });
 
-test("uma conversa que nao pediu revisao termina revisada (o padrao nao muda)", async () => {
+test("uma conversa que nao pediu revisao termina para revisao: toda thread nasce em Aguardando revisao (ADR 0045)", async () => {
   const user = newUser();
   const { conversation, run } = await turn(user, "oi");
   const resolved = await createFauxModel();
@@ -115,5 +115,5 @@ test("uma conversa que nao pediu revisao termina revisada (o padrao nao muda)", 
   await seam.startWorker({ resolved, chatTurn: AGENT_TURNS });
   await seam.finished(user, run.id);
 
-  expect((await get(user, conversation.id)).json).toMatchObject({ status: "completed", skipReview: true, situation: "reviewed" });
+  expect((await get(user, conversation.id)).json).toMatchObject({ status: "completed", skipReview: false, situation: "to_review" });
 });

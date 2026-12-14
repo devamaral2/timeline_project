@@ -61,12 +61,11 @@ enum class TaskStatus(
     val code: String,
 ) {
     Todo("todo"),
-    ToDefine("toDefine"),
-    Doing("doing"),
-    InHold("inHold"),
+
+    /** Reservada: deixada para depois. Nunca tem data (o servidor a apaga ao reservar). */
+    Reserved("reserved"),
     Done("done"),
     Cancel("cancel"),
-    Missed("missed"),
     Queued("queued"),
     Running("running"),
     Waiting("waiting"),
@@ -140,7 +139,7 @@ data class TaskRecurrence(
 
 /**
  * O cartão de tarefa do contrato, do jeito que as listas o leem. Tarefa de pessoa
- * sem [status] é a tarefa de referência ("Só agenda"). Passos, tarefas longas e
+ * sem [status] é a tarefa de referência ("Sem status"). Passos, tarefas longas e
  * tarefas sem início não entram na agenda.
  */
 data class TaskCard(
@@ -172,4 +171,6 @@ data class TaskCard(
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036): a regra que a linha escreve e que diz se ela roda uma vez só. */
     val schedule: Schedule? = null,
+    /** A última alteração: as abas Reservadas, Feitas e Canceladas ordenam por ela, a mais recente em cima. */
+    val updatedAt: Instant? = null,
 )

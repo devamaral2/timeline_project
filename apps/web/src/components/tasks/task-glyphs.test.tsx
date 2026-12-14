@@ -9,23 +9,20 @@ import { TaskStatusGlyph } from "./task-status-glyph";
 
 describe("TaskStatusGlyph", () => {
   it.each([
-    ["todo", "A fazer"],
-    ["toDefine", "Sem data"],
-    ["doing", "Em curso"],
-    ["inHold", "Em espera"],
+    ["todo", "Em aberto"],
+    ["reserved", "Reservada"],
     ["done", "Feito"],
-    ["cancel", "Cancelado"],
-    ["missed", "Não realizado"],
+    ["cancel", "Cancelada"],
   ] as const)("nomeia o status de pessoa %s como %s", (status, name) => {
     render(<TaskStatusGlyph actor="human" status={status} />);
 
     expect(screen.getByRole("img", { name })).toBeInTheDocument();
   });
 
-  it("usa o ponto azul com nome 'Só agenda' quando a tarefa de pessoa não tem status", () => {
+  it("usa o ponto azul com nome 'Sem status' quando a tarefa de pessoa não tem status", () => {
     render(<TaskStatusGlyph actor="human" status={null} />);
 
-    expect(screen.getByRole("img", { name: "Só agenda" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Sem status" })).toBeInTheDocument();
   });
 
   it.each([
@@ -46,7 +43,7 @@ describe("TaskStatusGlyph", () => {
   it("é só o desenho: o elemento com o nome é o próprio svg, sem moldura em volta", () => {
     render(<TaskStatusGlyph actor="human" status="todo" />);
 
-    expect(screen.getByRole("img", { name: "A fazer" }).tagName.toLowerCase()).toBe("svg");
+    expect(screen.getByRole("img", { name: "Em aberto" }).tagName.toLowerCase()).toBe("svg");
   });
 });
 
@@ -62,7 +59,7 @@ describe("TaskSituationGlyph", () => {
     expect(situationNames[situation]).toBe(name);
   });
 
-  it("Revisada leva dois vistos e Guardada um marcador; Para revisar é o círculo vazio do 'A fazer'", () => {
+  it("Revisada leva dois vistos e Guardada um marcador; Para revisar é o círculo vazio do 'Em aberto'", () => {
     const { container: review } = render(<TaskSituationGlyph situation="to_review" />);
     const { container: todo } = render(<TaskStatusGlyph actor="human" status="todo" />);
     const { container: done } = render(<TaskSituationGlyph situation="reviewed" />);

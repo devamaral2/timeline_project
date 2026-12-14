@@ -48,7 +48,7 @@ fun nestSubtasks(cards: List<TaskCard>): SubtaskTree {
 }
 
 /** Status de pessoa em aberto: a série só mostra a ocorrência que ainda pede ação. */
-private val OPEN_STATUSES = setOf(TaskStatus.Todo, TaskStatus.ToDefine, TaskStatus.Doing, TaskStatus.InHold)
+private val OPEN_STATUSES = setOf(TaskStatus.Todo)
 
 /** A ocorrência que segue a série, isto é, que não foi editada. Só ela é contada e mostra a regra. */
 private fun TaskCard.followsSeries(): Boolean = recurrence?.detached == false

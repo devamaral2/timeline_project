@@ -66,14 +66,14 @@ test("o deploy que o backend ainda nao serve avisa, sem derrubar o resto da exec
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Deploy");
 });
 
-test("a execucao de uma tarefa agendada leva a tarefa e a lista das agendadas", async () => {
+test("a execucao de uma tarefa agendada leva a thread da tarefa (a lista das agendadas saiu)", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "cron-1", kind: "scheduled-run", status: "succeeded", prompt: "Resumo semanal", meta: { scheduledTaskId: "agendada-9", attempt: 2 } })],
     "agent-run-updates": [runUpdate("cron-1", 1, "run.finished", { status: "succeeded", error: null })],
   });
   render(<AgentRunDetailScreen userId="user-1" runId="cron-1" />);
-  expect(await screen.findByRole("link", { name: "Ver a tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/agendada-9");
-  expect(screen.getByRole("link", { name: "Agendadas" })).toHaveAttribute("href", "/user-1/execucoes/agendadas");
+  expect(await screen.findByRole("link", { name: "Ver a tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/threads/agendada-9");
+  expect(screen.queryByRole("link", { name: "Agendadas" })).toBeNull();
   expect(screen.getByText("Agendada")).toBeInTheDocument();
 });
 

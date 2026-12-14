@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { scheduledDetailHref } from "@/components/agent-runs/scheduled/scheduled-routes";
+import { scheduledThreadHref } from "@/components/agent-runs/scheduled/scheduled-routes";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { ScheduledTaskCreateView } from "./ScheduledTaskCreateView";
 import { TaskEditView } from "./TaskEditView";
@@ -14,7 +14,7 @@ import type { TaskDraft } from "./task-draft";
  * agendada, e título, texto e projeto passam de um para o outro. Salvar e
  * Descartar voltam para a tela de onde a pessoa veio; sem histórico (a rota
  * aberta direto), vão para a agenda. A tarefa agendada criada abre o detalhe dela
- * na área das execuções (`/execucoes/agendadas/<id>`).
+ * na área das execuções (`/execucoes/threads/<id>`: a tarefa agendada é uma thread).
  */
 export function TaskCreateRoute({ userId }: { userId: string }) {
   const router = useMotionRouter();
@@ -34,7 +34,7 @@ export function TaskCreateRoute({ userId }: { userId: string }) {
           setDraft((current) => ({ ...current, ...carry, kind }));
           setScheduled(false);
         }}
-        onCreated={(taskId) => router.replace(scheduledDetailHref(userId, taskId))}
+        onCreated={(taskId) => router.replace(scheduledThreadHref(userId, taskId))}
         onLeave={leave}
       />
     );

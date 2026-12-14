@@ -22,9 +22,10 @@ export const REVIEW_CHOICE_MESSAGES: Record<ReviewChoice, string> = {
 
 /**
  * `PUT /api/requests/:id/skip-review`, compatibilidade (ADR 0045): a escolha de revisao da conversa de chat (ou do pedido
- * avulso), uma de tres, passa a ser a situacao da THREAD dela: Revisada limpa a situacao (a thread comum), Guardada e
- * Reservados, as duas desligadas (`to_review`) e Aguardando revisao. Ligar uma desliga a outra. Vale na hora, com a conversa
- * dentro de um turno ou fora dele; uma mensagem nova da conversa tira a thread da situacao.
+ * avulso), uma de tres, passa a ser a situacao da THREAD dela: Revisada e Finalizadas (a thread nao tem mais "sem situacao"),
+ * Guardada e Reservadas, as duas desligadas (`to_review`) e Aguardando revisao. Ligar uma desliga a outra. Vale na hora, com a
+ * conversa dentro de um turno ou fora dele; uma mensagem nova da conversa em Reservadas ou Finalizadas a devolve a Aguardando
+ * revisao. A thread de uma tarefa agendada em pe recusa (409).
  */
 export class SetConversationSkipReviewUseCase {
   constructor(

@@ -2,6 +2,7 @@ package app.braid.mobile.data.threads
 
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.thread.ThreadNotFoundException
+import app.braid.mobile.domain.thread.ThreadScheduleMode
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -9,7 +10,6 @@ import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -18,6 +18,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
+import retrofit2.HttpException
+import java.time.Instant
 
 /** As threads lidas e decididas por `GET /api/threads*` e `PUT /api/threads/{id}/situation` (ADR 0045). */
 class ThreadRepositoryTest {
@@ -72,9 +74,65 @@ class ThreadRepositoryTest {
             assertEquals("chat-turn", chat.lastRunKind)
             assertEquals(2, chat.runCount)
             assertEquals(ThreadSituation.Routines, threads.getValue("routine-1").situation)
-            assertNull("an ordinary thread has no decision", threads.getValue("run-deploy").situation)
+            assertEquals(
+                "every thread has a situation, a new one waits for review",
+                ThreadSituation.AwaitingReview,
+                threads.getValue("run-deploy").situation,
+            )
             assertNull("a routine that never fired has no status", threads.getValue("routine-vazia").status)
         }
+
+    @Test
+    fun `a thread of a scheduled task carries its schedule, and the others carry none`() =
+        runBlocking {
+            backend.route("GET", "/api/threads", fixture("threads-schedule-list"))
+
+            val threads = repository.page(limit = 50).items.associateBy { it.id }
+
+            assertEquals(ThreadScheduleMode.Repeat, threads.getValue("routine-diaria").schedule?.mode)
+            assertEquals(Instant.parse("2026-12-05T11:00:00Z"), threads.getValue("routine-diaria").schedule?.nextRunAt)
+            assertEquals(ThreadScheduleMode.Cron, threads.getValue("routine-cron").schedule?.mode)
+            assertEquals(ThreadScheduleMode.Once, threads.getValue("agendada-voos").schedule?.mode)
+            assertEquals(ThreadSituation.Reserved, threads.getValue("agendada-voos").situation)
+            assertNull("a task that has not fired has no status", threads.getValue("agendada-voos").status)
+            assertNull(threads.getValue("thread-comum").schedule)
+            assertNull("a cancelled routine has no schedule left", threads.getValue("routine-cancelada").schedule)
+            assertEquals(ThreadSituation.Finished, threads.getValue("routine-cancelada").situation)
+        }
+
+    @Test
+    fun `the detail of a routine carries the rule, the instruction and the agent, and a cancelled one carries none`() =
+        runBlocking {
+            backend.route(
+                "GET",
+                "/api/threads/routine-diaria",
+                fixture("thread-detail-schedule-repeat"),
+                fixture("thread-detail-schedule-cancelled"),
+            )
+
+            val routine = repository.get("routine-diaria")
+            val schedule = checkNotNull(routine.schedule)
+
+            assertEquals(ThreadScheduleMode.Repeat, schedule.mode)
+            assertEquals("Todo dia · 08:00", schedule.agenda)
+            assertEquals("Resumir as notícias do dia", schedule.instruction)
+            assertEquals("Notícias", schedule.agentName)
+            assertEquals(Instant.parse("2026-12-05T11:00:00Z"), schedule.nextRunAt)
+            assertEquals(2, routine.runs.size)
+
+            val cancelled = repository.get("routine-diaria")
+            assertNull(cancelled.schedule)
+            assertNull(cancelled.thread.schedule)
+            assertEquals(ThreadSituation.Finished, cancelled.thread.situation)
+            assertEquals("the runs stay with the thread", 2, cancelled.runs.size)
+        }
+
+    @Test
+    fun `a thread that comes without situation, or with one the app does not know, waits for review`() {
+        assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode(null))
+        assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode("novo"))
+        assertEquals(ThreadSituation.Reserved, ThreadSituation.fromCode("reserved"))
+    }
 
     @Test
     fun `an empty page is empty`() =
@@ -120,15 +178,11 @@ class ThreadRepositoryTest {
         }
 
     @Test
-    fun `clearing a thread sends an explicit null, which is how the server clears it`() =
-        runBlocking {
-            backend.route("PUT", "/api/threads/thread-conversa/situation", fixture("thread-detail-cleared"))
+    fun `a thread with a schedule in force refuses the situation, and the refusal is an error of the call`() {
+        backend.route("PUT", "/api/threads/routine-diaria/situation", status(409))
 
-            val detail = repository.setSituation("thread-conversa", null)
-
-            assertNull(detail.thread.situation)
-            assertEquals(JsonObject(mapOf("situation" to JsonNull)), sentBody())
-        }
+        assertThrows(HttpException::class.java) { runBlocking { repository.setSituation("routine-diaria", ThreadSituation.Finished) } }
+    }
 
     private fun body(situation: String) = JsonObject(mapOf("situation" to JsonPrimitive(situation)))
 

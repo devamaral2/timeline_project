@@ -1,0 +1,31 @@
+{
+  "id": "agendada-voos",
+  "kind": "routine",
+  "title": "Pesquisar voos para março",
+  "projectId": "project-personal",
+  "situation": "reserved",
+  "schedule": {
+    "mode": "once",
+    "nextRunAt": "2026-12-05T11:00:00.000Z",
+    "rule": {
+      "mode": "once",
+      "date": "2026-12-06",
+      "time": "20:00",
+      "frequency": "daily",
+      "interval": 1,
+      "weekdays": 0,
+      "monthDay": 1,
+      "expression": "",
+      "timeZone": "America/Sao_Paulo"
+    },
+    "description": "Pesquisar voos para março",
+    "agentName": "Viagens"
+  },
+  "status": null,
+  "phase": null,
+  "lastRun": null,
+  "runCount": 0,
+  "createdAt": "2026-12-04T07:00:00.000Z",
+  "updatedAt": "2026-12-04T08:01:05.000Z",
+  "runs": []
+}

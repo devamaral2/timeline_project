@@ -16,12 +16,14 @@ const card = {
   artifactTypes: [], revision: 1, createdAt: "2026-11-29T10:00:00.000Z", updatedAt: "2026-11-29T10:00:00.000Z",
 } as TaskCardDto;
 
-test("o visitante vê o status da tarefa, sem botão para trocá-lo", () => {
-  render(<ul><TaskRow card={card} userId="owner" now={new Date("2026-11-29T12:00:00.000Z")} /></ul>);
-  expect(screen.getByRole("button", { name: /Mudar status/ })).toBeTruthy();
+test("o visitante vê o status da tarefa e a linha não desliza", () => {
+  const { container } = render(<ul><TaskRow card={card} userId="owner" now={new Date("2026-11-29T12:00:00.000Z")} /></ul>);
+  expect(screen.getByRole("img", { name: "Em aberto" })).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
 
   act(() => setReadOnly(true));
 
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.getByRole("link", { name: /Comprar pão/ })).toBeTruthy();
+  expect(container.querySelector("[data-variant='task']")).toBeTruthy();
 });

@@ -55,7 +55,7 @@ export type TaskDraftField = keyof TaskDraft;
 /** O limite de um bloco de tempo, em milissegundos (`tasks_block` no TDD: 31 dias). */
 const MAX_BLOCK_MS = 31 * 24 * 60 * 60 * 1000;
 const LONG_BLOCK_MESSAGE = "Um bloco não dura mais de 31 dias. Para algo que segue por mais tempo, marque como tarefa persistente.";
-const LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado.";
+const LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status.";
 const LONG_NO_DEADLINE_REMINDER = "Tarefa persistente sem previsão de entrega não tem lembrete.";
 
 /** Um `true` para cada campo: se o tipo ganhar um campo, este objeto não compila até ele ser listado. */
@@ -205,8 +205,8 @@ export function buildTaskPatch(task: TaskDto, draft: TaskDraft, now: Date): Edit
 
 /**
  * As recusas da própria tela, antes de enviar. A API continua valendo: o que ela recusar volta como mensagem.
- * Na tarefa longa (tarefa persistente) o prazo não se compara com o início, o status é obrigatório e não pode
- * ser "não realizado", e sem prazo não há lembrete. Fora dele, o bloco não dura mais de 31 dias.
+ * Na tarefa longa (tarefa persistente) o prazo não se compara com o início, o status é obrigatório,
+ * e sem prazo não há lembrete. Fora dele, o bloco não dura mais de 31 dias.
  */
 export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
   const errors: TaskDraftErrors = {};
@@ -217,7 +217,7 @@ export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
   const start = instantFromDraft(draft.startDate, draft.startTime);
   const end = instantFromDraft(draft.endDate, draft.endTime);
   if (draft.longRunning) {
-    if (draft.status === null || draft.status === "missed") errors.status = LONG_STATUS_MESSAGE;
+    if (draft.status === null) errors.status = LONG_STATUS_MESSAGE;
     if (!end && draft.reminders.length > 0) errors.reminders = LONG_NO_DEADLINE_REMINDER;
   } else if (start && end) {
     if (Date.parse(end) < Date.parse(start)) errors.endDate = "O término não pode ser antes do início.";

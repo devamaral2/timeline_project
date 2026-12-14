@@ -61,8 +61,8 @@ test("PUT /api/requests/:requestId/skip-review aceita a escolha das trÃªs situaÃ
   expect(await put(app, "c1", { choice: "reviewed" })).toMatchObject({ status: 200, body: { skipReview: true, bookmarked: false, situation: "reviewed" } });
   expect(await put(app, "c1", { skipReview: true })).toMatchObject({ status: 200, body: { choice: "reviewed" } });
   expect(await put(app, "c1", { choice: "to_review" })).toMatchObject({ status: 200, body: { skipReview: false, bookmarked: false, situation: "to_review" } });
-  // A escolha vira a situacao da thread: Guardada reserva, Revisada limpa (a thread comum) e Para revisar espera revisao.
-  expect(writes.map((write) => write.situation)).toEqual(["reserved", null, null, "awaiting_review"]);
+  // A escolha vira a situacao da thread: Guardada reserva, Revisada finaliza (a thread nao tem mais "sem situacao") e Para revisar espera revisao.
+  expect(writes.map((write) => write.situation)).toEqual(["reserved", "finished", "finished", "awaiting_review"]);
   await app.close();
 });
 

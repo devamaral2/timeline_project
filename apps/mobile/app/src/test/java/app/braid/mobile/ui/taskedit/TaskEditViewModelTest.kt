@@ -409,11 +409,11 @@ class TaskEditViewModelTest {
             assertTrue(viewModel.current.errors.containsKey(TaskDraftField.Status))
             assertEquals(0, backend.requestsTo("PATCH", taskPath).size)
 
-            viewModel.update { it.copy(status = TaskStatus.Doing, endDate = "", endTime = "", reminders = emptyList()) }
+            viewModel.update { it.copy(status = TaskStatus.Reserved, endDate = "", endTime = "", reminders = emptyList()) }
             viewModel.save()
             viewModel.state.first { (it as TaskEditUiState.Form).done }
             val patch = body(backend.requestsTo("PATCH", taskPath).single())
             assertEquals("true", patch.getValue("longRunning").jsonPrimitive.content)
-            assertEquals("doing", patch.getValue("status").jsonPrimitive.content)
+            assertEquals("reserved", patch.getValue("status").jsonPrimitive.content)
         }
 }

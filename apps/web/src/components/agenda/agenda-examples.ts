@@ -5,7 +5,7 @@ export const EXAMPLE_TODAY = "2026-09-14";
 export const EXAMPLE_NOW = Date.parse(`${EXAMPLE_TODAY}T09:35:00-03:00`);
 
 // Os estados e as prioridades da prévia são os do cartão do contrato; a prévia só usa um subconjunto deles.
-export type ExampleStatus = Extract<NonNullable<TaskCardDto["status"]>, "todo" | "inHold" | "doing" | "done" | "cancel">;
+export type ExampleStatus = Extract<NonNullable<TaskCardDto["status"]>, "todo" | "reserved" | "done" | "cancel">;
 export type ExamplePriority = Extract<TaskCardDto["priority"], "urgent" | "medium" | "low">;
 export interface ExampleTrackedTask {
   id: string;
@@ -37,13 +37,13 @@ export interface ExampleTask {
 const todayTasks: ExampleTask[] = [
   { name: "Treino de força", type: "training", time: "07:00 — 08:00", minutes: 60, duration: "1 h", tag: "saúde", tracking: { id: "BRD-24", status: "done", priority: "medium" } },
   { name: "Café da manhã", type: "meal", time: "08:15 — 08:45", minutes: 30, duration: "30 min", missed: true },
-  { name: "Revisar proposta", type: "common", time: "09:00 — 10:30", minutes: 90, duration: "1 h 30", tag: "trabalho", tracking: { id: "BRD-25", status: "doing", priority: "urgent" } },
+  { name: "Revisar proposta", type: "common", time: "09:00 — 10:30", minutes: 90, duration: "1 h 30", tag: "trabalho", tracking: { id: "BRD-25", status: "todo", priority: "urgent" } },
   { name: "Almoço", type: "meal", time: "12:30 — 13:00", minutes: 30, duration: "30 min" },
   { name: "Descanso da tarde", type: "sleep", time: "14:00 — 14:20", minutes: 20, duration: "20 min" },
 ];
 
 const weekdayTasks: ExampleTask[] = [
-  { name: "Treino de mobilidade", type: "training", time: "07:00 — 07:45", minutes: 45, duration: "45 min", tag: "saúde", tracking: { id: "BRD-26", status: "inHold", priority: "medium" } },
+  { name: "Treino de mobilidade", type: "training", time: "07:00 — 07:45", minutes: 45, duration: "45 min", tag: "saúde", tracking: { id: "BRD-26", status: "reserved", priority: "medium" } },
   { name: "Planejar o dia", type: "common", time: "08:00 — 08:15", minutes: 15, duration: "15 min", tag: "pessoal", tracking: { id: "BRD-27", status: "todo", priority: "low" } },
 ];
 

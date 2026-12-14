@@ -3,7 +3,8 @@
   "kind": "chat",
   "title": "Treinos da semana",
   "projectId": "project-personal",
-  "situation": null,
+  "situation": "finished",
+  "schedule": null,
   "status": "failed",
   "phase": null,
   "lastRun": {

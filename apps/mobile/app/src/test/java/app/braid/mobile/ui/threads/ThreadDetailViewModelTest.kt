@@ -3,6 +3,8 @@ package app.braid.mobile.ui.threads
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
 import app.braid.mobile.domain.agentrun.AgentRunStatus
@@ -11,6 +13,7 @@ import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.awaitingQuestion
 import app.braid.mobile.domain.thread.conversationTarget
+import app.braid.mobile.domain.thread.isAwaitingFirstFire
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -19,15 +22,18 @@ import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -35,6 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /** A thread aberta (`GET /api/threads/{id}`) e a decisão sobre ela (`PUT .../situation`): valer na hora e voltar se o servidor recusa. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +49,8 @@ class ThreadDetailViewModelTest {
     private val now = Instant.parse("2026-12-04T13:03:05.000Z")
     private val read = "/api/threads/thread-conversa"
     private val put = "/api/threads/thread-conversa/situation"
+    private val routine = "/api/threads/routine-diaria"
+    private val cancelPath = "/api/requests/scheduled/routine-diaria"
 
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
@@ -66,6 +75,7 @@ class ThreadDetailViewModelTest {
         ThreadDetailViewModel(
             SavedStateHandle(mapOf("threadId" to id)),
             DefaultThreadRepository(graph.apis.create(ThreadsApi::class.java)),
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
             AppClock { now },
         ).also(created::add)
@@ -127,37 +137,227 @@ class ThreadDetailViewModelTest {
         }
 
     @Test
-    fun `clearing the thread sends a null and the thread goes back to ordinary`() =
+    fun `finishing the thread and taking it back to review are written as the decisions they are`() =
         runTest {
             backend.route("GET", read, fixture("thread-detail"))
-            backend.route("PUT", put, fixture("thread-detail-cleared"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.choose(null)
-            val saved = viewModel.state.first { it is ThreadDetailUiState.Content && !it.saving } as ThreadDetailUiState.Content
+            viewModel.choose(ThreadSituation.Finished)
+            viewModel.state.first { it is ThreadDetailUiState.Content && !it.saving }
 
-            assertNull(saved.detail.thread.situation)
-            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonNull))), sentBodies())
+            assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("finished")))), sentBodies())
         }
 
     @Test
-    fun `choosing the situation the thread already has writes nothing, and the routine in Rotinas is already without a mark`() =
+    fun `choosing the situation the thread already has, or any on a routine, writes nothing`() =
         runTest {
             backend.route("GET", read, fixture("thread-detail-reserved"))
-            backend.route("GET", "/api/threads/routine-vazia", fixture("thread-detail-routine"))
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"))
             val viewModel = newViewModel()
             val reserved = viewModel.content()
-            val routine = newViewModel("routine-vazia")
-            routine.content()
+            val scheduled = newViewModel("routine-diaria")
+            scheduled.content()
 
             viewModel.choose(ThreadSituation.Reserved)
-            routine.choose(null)
+            scheduled.choose(ThreadSituation.Finished)
+            scheduled.choose(ThreadSituation.Reserved)
 
-            assertEquals(ThreadSituation.Reserved, (viewModel.state.value as ThreadDetailUiState.Content).detail.thread.situation)
             assertEquals(reserved.detail, (viewModel.state.value as ThreadDetailUiState.Content).detail)
             assertTrue(backend.requestsTo("PUT", put).isEmpty())
-            assertTrue(backend.requestsTo("PUT", "/api/threads/routine-vazia/situation").isEmpty())
+            assertTrue(backend.requestsTo("PUT", "$routine/situation").isEmpty())
+        }
+
+    @Test
+    fun `a routine, and a task scheduled for once, can be cancelled, and an ordinary thread cannot`() =
+        runTest {
+            backend.route("GET", read, fixture("thread-detail"))
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"))
+            backend.route("GET", "/api/threads/agendada-voos", fixture("thread-detail-schedule-once"))
+
+            assertEquals(false, newViewModel().content().cancellable)
+            assertEquals(true, newViewModel("routine-diaria").content().cancellable)
+            assertEquals(true, newViewModel("agendada-voos").content().cancellable)
+        }
+
+    @Test
+    fun `asking to cancel opens the confirmation, keeping the routine closes it and writes nothing`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.askCancel()
+            assertEquals(true, (viewModel.state.value as ThreadDetailUiState.Content).confirmingCancel)
+
+            viewModel.dismissCancel()
+            assertEquals(false, (viewModel.state.value as ThreadDetailUiState.Content).confirmingCancel)
+            assertTrue(backend.requestsTo("DELETE", cancelPath).isEmpty())
+        }
+
+    @Test
+    fun `an ordinary thread has no confirmation to open and nothing to cancel`() =
+        runTest {
+            backend.route("GET", read, fixture("thread-detail"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.askCancel()
+            viewModel.confirmCancel()
+
+            assertEquals(false, (viewModel.state.value as ThreadDetailUiState.Content).confirmingCancel)
+            assertTrue(backend.requests.none { it.method == "DELETE" })
+        }
+
+    @Test
+    fun `confirming deletes the schedule by the id of the thread, and the thread goes to Finalizadas without schedule, with its runs`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"), fixture("thread-detail-schedule-cancelled"))
+            backend.route("DELETE", cancelPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.askCancel()
+            viewModel.confirmCancel()
+            val done =
+                viewModel.state.first {
+                    it is ThreadDetailUiState.Content && !it.cancelling && it.detail.thread.situation == ThreadSituation.Finished
+                } as ThreadDetailUiState.Content
+
+            assertEquals(1, backend.requestsTo("DELETE", cancelPath).size)
+            assertEquals(false, done.confirmingCancel)
+            assertEquals(false, done.cancellable)
+            assertNull(done.detail.schedule)
+            assertEquals(2, done.detail.runs.size)
+            assertNull(done.notice)
+        }
+
+    @Test
+    fun `when the read after the cancel fails, the thread still shows as finished`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"), status(500))
+            backend.route("DELETE", cancelPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.confirmCancel()
+            val done =
+                viewModel.state.first {
+                    it is ThreadDetailUiState.Content && !it.cancelling && it.detail.thread.situation == ThreadSituation.Finished
+                } as ThreadDetailUiState.Content
+
+            assertEquals(false, done.cancellable)
+            assertEquals(2, done.detail.runs.size)
+        }
+
+    @Test
+    fun `a cancel the server refuses leaves the routine as it was, closes the confirmation and warns`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"))
+            backend.route("DELETE", cancelPath, status(500))
+            val viewModel = newViewModel("routine-diaria")
+            val before = viewModel.content()
+
+            viewModel.askCancel()
+            viewModel.confirmCancel()
+            val failed =
+                viewModel.state.first {
+                    it is ThreadDetailUiState.Content && !it.cancelling && it.notice != null
+                } as ThreadDetailUiState.Content
+
+            assertEquals(ROUTINE_CANCEL_FAILED_TEXT, failed.notice)
+            assertEquals(false, failed.confirmingCancel)
+            assertEquals(true, failed.cancellable)
+            assertEquals(before.detail, failed.detail)
+        }
+
+    private suspend fun awaitReads(
+        path: String,
+        count: Int,
+    ) = withContext(Dispatchers.Default) {
+        withTimeout(5_000) {
+            while (backend.requestsTo("GET", path).size < count) delay(5)
+        }
+    }
+
+    @Test
+    fun `coming back from the routine editor reads the thread again, with the new title and the new project`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"), fixture("thread-detail-schedule-repeat-edited"))
+            val viewModel = newViewModel("routine-diaria")
+            val before = viewModel.content()
+            assertEquals("diario", before.project?.name)
+
+            // A primeira vez à vista não relê: a thread acabou de ser lida.
+            viewModel.setVisible(true)
+            assertEquals(1, backend.requestsTo("GET", routine).size)
+
+            // A edição abre por cima (a tela é pausada) e, ao voltar, relê.
+            viewModel.setVisible(false)
+            viewModel.setVisible(true)
+            val edited =
+                viewModel.state.first {
+                    it is ThreadDetailUiState.Content && it.detail.thread.title == "Leitura das notícias da manhã"
+                } as ThreadDetailUiState.Content
+
+            assertEquals("Açaí", edited.project?.name)
+            assertEquals(2, backend.requestsTo("GET", routine).size)
+        }
+
+    @Test
+    fun `pulling after the routine moved to another project shows and opens the new one`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"), fixture("thread-detail-schedule-repeat-edited"))
+            val viewModel = newViewModel("routine-diaria")
+            assertEquals("project-personal", viewModel.content().project?.id)
+
+            viewModel.pull()
+            val pulled =
+                viewModel.state.first {
+                    it is ThreadDetailUiState.Content && !it.refreshing && it.detail.thread.projectId == "project-acai"
+                } as ThreadDetailUiState.Content
+
+            assertEquals("project-acai", pulled.project?.id)
+        }
+
+    @Test
+    fun `a pull still on its way when the cancel is accepted cannot bring the routine back`() =
+        runTest {
+            // A leitura do puxar (a segunda) demora e traz a rotina em pé; a do cancelamento (a terceira) traz a cancelada.
+            backend.route(
+                "GET",
+                routine,
+                fixture("thread-detail-schedule-repeat"),
+                fixture("thread-detail-schedule-repeat").setHeadersDelay(500, TimeUnit.MILLISECONDS),
+                fixture("thread-detail-schedule-cancelled"),
+            )
+            backend.route("DELETE", cancelPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.pull()
+            awaitReads(routine, 2)
+            viewModel.askCancel()
+            viewModel.confirmCancel()
+            viewModel.state.first { it is ThreadDetailUiState.Content && !it.cancelling }
+            // Só depois da resposta atrasada do puxar.
+            val settled = viewModel.state.first { it is ThreadDetailUiState.Content && !it.refreshing } as ThreadDetailUiState.Content
+
+            assertEquals(ThreadSituation.Finished, settled.detail.thread.situation)
+            assertEquals(false, settled.cancellable)
+            assertNull(settled.detail.schedule)
+        }
+
+    @Test
+    fun `a task scheduled for once whose run is running shows the run status, not only Agendada`() =
+        runTest {
+            backend.route("GET", "/api/threads/agendada-rodando", fixture("thread-detail-schedule-once-running"))
+
+            val content = newViewModel("agendada-rodando").content()
+
+            assertEquals(AgentRunStatus.Running, content.detail.thread.status)
+            assertEquals(false, isAwaitingFirstFire(content.detail.thread))
         }
 
     @Test
@@ -209,23 +409,5 @@ class ThreadDetailViewModelTest {
 
             assertEquals(ThreadSituation.AwaitingReview, failed.detail.thread.situation)
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)
-        }
-
-    @Test
-    fun `a refused decision on a routine leaves it in Rotinas`() =
-        runTest {
-            backend.route("GET", "/api/threads/routine-vazia", fixture("thread-detail-routine"))
-            backend.route("PUT", "/api/threads/routine-vazia/situation") { status(500) }
-            val viewModel = newViewModel("routine-vazia")
-            val before = viewModel.content()
-            assertEquals(ThreadSituation.Routines, before.detail.thread.situation)
-
-            viewModel.choose(ThreadSituation.Finished)
-            val failed =
-                viewModel.state.first {
-                    it is ThreadDetailUiState.Content && !it.saving && it.notice != null
-                } as ThreadDetailUiState.Content
-
-            assertEquals("the refused decision is undone", ThreadSituation.Routines, failed.detail.thread.situation)
         }
 }

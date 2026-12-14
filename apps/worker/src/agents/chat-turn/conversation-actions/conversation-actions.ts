@@ -49,8 +49,8 @@ function projectArgument(params: unknown): string {
  *
  * - projeto: `agent_conversations.project_id`, achado pelo nome entre os projetos DO USUARIO (o id tambem vale); nome que nao
  *   existe nao muda nada, nao cria projeto e responde com os que existem (erro da ferramenta, para o modelo contar);
- * - revisao: `meta` `skipReview` e `bookmarked` desligadas e `situation` apagada (`null`), de modo que o fim do turno deixa
- *   a conversa `to_review` (a leitura compativel deriva a situacao das flags).
+ * - revisao: a situacao da thread da conversa vira Aguardando revisao (ADR 0045); a thread ja nasce ai, entao a ferramenta serve a
+ *   que a pessoa reservou ou finalizou e agora quer rever.
  *
  * A conversa e a da execucao: nenhuma ferramenta recebe id de conversa. Execucao sem conversa nao tem capability
  * (`undefined`). Cada chamada guarda o resultado em `run.meta` sob o `toolCallId`; repetir a MESMA chamada (nova tentativa, retomada

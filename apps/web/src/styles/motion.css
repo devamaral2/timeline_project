@@ -45,5 +45,9 @@
   --motion-bot-ex-delay: 15ms;
   --motion-bot-point: 95ms;
   --motion-bot-point-delay: 38ms;
+  --motion-swipe-release: 60ms;
+  --motion-swipe-pop: 75ms;
+  --motion-swipe-fly: 90ms;
+  --motion-swipe-collapse: 80ms;
   --motion-change-flash: 400ms;
 }

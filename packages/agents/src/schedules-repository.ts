@@ -4,6 +4,7 @@ import { type EnqueuedRun, enqueueInTransaction } from "./enqueue";
 import { RunCancelledError } from "./errors";
 import { assertFence } from "./events-repository";
 import type { Agent, AgentRun, AgentSchedule, JobFence } from "./records";
+import { FINISHED, hasOpenExecution, isScheduleFinished, openExecutionIn, promoteFinishedOnceIn, SCHEDULED_RUN_KIND, THREAD_PROMOTED } from "./schedule-state";
 import type { StoreContext } from "./store-context";
 import { agentsTable, runsTable, schedulesTable } from "./tables";
 
@@ -13,8 +14,7 @@ const agentDecoder = rowDecoder(agentsTable.columns);
 const projection = schedulesTable.select();
 const decoder = rowDecoder(schedulesTable.columns);
 
-/** O tipo da execucao de uma tarefa agendada (e do job): uma por vez que o agendamento roda. */
-export const SCHEDULED_RUN_KIND = "scheduled-run";
+export { isScheduleFinished, SCHEDULED_RUN_KIND };
 
 /** Uma execucao encerrada com falha que o agendamento ainda nao viu (ver `SchedulesRepository.unsettled`). */
 export interface UnsettledExecution {
@@ -128,26 +128,10 @@ export interface ScheduledState {
   finished: boolean;
 }
 
-/**
- * A de uma unica vez que acabou: modo `once` (a unica coisa do agendamento que este pacote le), sem proximo instante nem nova
- * tentativa, ja com uma execucao, nenhuma aberta e a ultima nao e uma falha que o varredor ainda nao assentou (ela pode
- * ganhar nova tentativa). E a mesma regra do SQL de `activeCount`.
- */
-export function isScheduleFinished(schedule: AgentSchedule, open: AgentRun | null, last: AgentRun | null): boolean {
-  const mode = (schedule.schedule as { mode?: unknown } | null)?.mode;
-  if (mode !== "once" || schedule.nextRunAt !== null || schedule.retryAt !== null || schedule.lastRunId === null || open) return false;
-  return !(last?.status === "failed" && schedule.meta.settledRunId !== last.id);
+/** A situacao da thread de um agendamento: a de uma vez (`mode: "once"`) espera em Reservadas, a recorrente e Rotina. */
+export function scheduleThreadSituation(schedule: unknown): "reserved" | "routines" {
+  return (schedule as { mode?: unknown } | null)?.mode === "once" ? "reserved" : "routines";
 }
-
-/** A condicao "esta tarefa tem uma execucao aberta", do lado de uma linha `s` de `agent_schedules`. */
-const hasOpenExecution = sql`EXISTS (SELECT 1 FROM agent_runs r WHERE r.agent_id = s.agent_id AND r.kind = ${SCHEDULED_RUN_KIND}
-  AND r.status IN ('queued', 'running'))`;
-
-/** `isScheduleFinished` em SQL, do lado de uma linha `s` de `agent_schedules`. */
-const FINISHED = sql`(json_extract(s.schedule, '$.mode') = 'once' AND s.next_run_at IS NULL AND s.retry_at IS NULL
-  AND s.last_run_id IS NOT NULL AND NOT ${hasOpenExecution}
-  AND NOT EXISTS (SELECT 1 FROM agent_runs l WHERE l.id = s.last_run_id AND l.status = 'failed'
-    AND coalesce(json_extract(s.meta, '$.settledRunId'), '') <> l.id))`;
 
 async function activeCountIn(executor: SqlExecutor, userId: string, except?: string): Promise<number> {
   const row = await executor.get(
@@ -156,15 +140,6 @@ async function activeCountIn(executor: SqlExecutor, userId: string, except?: str
     rowDecoder({ total: c.integer }),
   );
   return row?.total ?? 0;
-}
-
-async function openExecutionIn(executor: SqlExecutor, agentId: string): Promise<AgentRun | undefined> {
-  return executor.get(
-    sql`SELECT ${runsTable.select()} FROM agent_runs
-      WHERE agent_id = ${agentId} AND kind = ${SCHEDULED_RUN_KIND} AND status IN ('queued', 'running')
-      ORDER BY created_at DESC, id DESC LIMIT 1`,
-    runDecoder,
-  );
 }
 
 /**
@@ -266,9 +241,18 @@ export class SchedulesRepository {
           sql`retry_at = NULL`,
           sql`attempt = 0`,
         );
-        if (state.open) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { noRetryRunId: state.open.id })}`);
+        // O agendamento novo vale de novo: quando acabar, a thread volta a ser promovida uma vez (`promoteFinishedOnceIn`).
+        assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { [THREAD_PROMOTED]: false, ...(state.open ? { noRetryRunId: state.open.id } : {}) })}`);
       }
       await tx.execute(sql`UPDATE agent_schedules SET ${sql.join(assignments)} WHERE agent_id = ${agentId}`);
+      // Um agendamento novo ressitua a thread pelo modo dele (a de uma vez espera em Reservadas, a recorrente e Rotina), tambem a de
+      // uma vez que ja tinha acabado e voltou a esperar.
+      if (edit.reschedule) {
+        await tx.execute(
+          sql`UPDATE agent_threads SET situation = ${scheduleThreadSituation(edit.reschedule.schedule)}, updated_at = ${at}
+            WHERE routine_agent_id = ${agentId} AND user_id = ${userId}`,
+        );
+      }
       // A rotina espelha o nome e o projeto da tarefa (a thread de mesmo id).
       if (edit.name !== undefined) await tx.execute(sql`UPDATE agent_threads SET title = ${edit.name}, updated_at = ${at} WHERE id = ${agentId} AND user_id = ${userId}`);
       if (typeof edit.projectId === "string") {
@@ -279,15 +263,23 @@ export class SchedulesRepository {
   }
 
   /**
-   * Exclui a tarefa: cancela a execucao aberta, apaga o agente (o agendamento vai por cascata) e as execucoes que ja
-   * acabaram. A que um worker ainda roda fica, sem agente, ate ele ver o cancelamento. `false`: nao existe, ou e de outro.
+   * Cancela a tarefa agendada (ADR 0045, "Cancelar rotina"): cancela a execucao aberta e apaga o agente (o agendamento vai
+   * por cascata, entao ela deixa de disparar e libera a vaga das ativas). A thread e as execucoes ficam, sem o agente, e a
+   * thread vai para Finalizadas, se o agendamento ainda valia (a de uma vez que ja acabou era thread comum: a decisao da pessoa
+   * sobre ela fica). A execucao que um worker ainda roda para quando ele ve o cancelamento. `false`: nao existe, ou e de outro.
    */
   async remove(agentId: string, userId: string): Promise<boolean> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
-      const scheduled = await tx.get(sql`SELECT 1 AS scheduled FROM agent_schedules WHERE agent_id = ${agentId} AND user_id = ${userId}`);
-      if (!scheduled) return false;
-      return deleteAgentIn(tx, agentId, userId, now(), { runs: "remove" });
+      const [state] = await this.statesIn(tx, userId, agentId);
+      if (!state) return false;
+      const at = now();
+      if (!state.finished) {
+        await tx.execute(
+          sql`UPDATE agent_threads SET situation = 'finished', updated_at = ${at} WHERE routine_agent_id = ${agentId} AND user_id = ${userId}`,
+        );
+      }
+      return deleteAgentIn(tx, agentId, userId, at, { runs: "keep" });
     });
   }
 
@@ -428,13 +420,16 @@ export class SchedulesRepository {
   async settle(agentId: string, runId: string, retry: { at: Date; attempt: number } | null): Promise<boolean> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
+      const at = now();
       const settled = await tx.execute(
         sql`UPDATE agent_schedules SET retry_at = ${retry?.at ?? null}, attempt = ${retry?.attempt ?? 0},
-            meta = ${jsonMerge(sql.raw("meta"), { settledRunId: runId })}, updated_at = ${now()}
+            meta = ${jsonMerge(sql.raw("meta"), { settledRunId: runId })}, updated_at = ${at}
           WHERE agent_id = ${agentId} AND last_run_id = ${runId} AND retry_at IS NULL
             AND coalesce(json_extract(meta, '$.settledRunId'), '') <> ${runId}
           RETURNING agent_id`,
       );
+      // A de uma vez que falhou sem nova tentativa acabou agora: a thread dela vira comum.
+      if (settled.rows.length > 0) await promoteFinishedOnceIn(tx, agentId, at);
       return settled.rows.length > 0;
     });
   }
@@ -492,11 +487,12 @@ export class SchedulesRepository {
         updatedAt: at,
       }),
     );
-    // A tarefa agendada e a rotina: uma thread com o id do agente, onde cada disparo entra como uma execucao.
+    // A tarefa agendada e a rotina: uma thread com o id do agente, onde cada disparo entra como uma execucao. A recorrente nasce em
+    // Rotinas; a de uma vez, em Reservadas, ate disparar e acabar (ADR 0045).
     const agent = await tx.get(sql`SELECT name FROM agents WHERE id = ${agentId ?? ""}`, rowDecoder({ name: agentsTable.columns.name }));
     await tx.execute(
       sql`INSERT OR IGNORE INTO agent_threads (id, user_id, kind, title, project_id, situation, routine_agent_id, created_at, updated_at)
-        VALUES (${agentId ?? ""}, ${input.userId}, 'routine', ${agent?.name ?? null}, ${input.projectId ?? null}, 'routines', ${agentId ?? ""}, ${at}, ${at})`,
+        VALUES (${agentId ?? ""}, ${input.userId}, 'routine', ${agent?.name ?? null}, ${input.projectId ?? null}, ${scheduleThreadSituation(input.schedule)}, ${agentId ?? ""}, ${at}, ${at})`,
     );
     return this.require(tx, agentId ?? "");
   }

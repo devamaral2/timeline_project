@@ -184,7 +184,7 @@
     "draft": {
       "kind": "common",
       "name": "Dia inteiro",
-      "status": "toDefine",
+      "status": "todo",
       "priority": "medium",
       "startDate": "2026-09-21",
       "startTime": "",
@@ -206,7 +206,7 @@
       "name": "Dia inteiro",
       "description": "",
       "priority": "medium",
-      "status": "toDefine",
+      "status": "todo",
       "startedAt": "2026-09-21T03:00:00.000Z",
       "estimatedFinishAt": "2026-09-22T03:00:00.000Z"
     }

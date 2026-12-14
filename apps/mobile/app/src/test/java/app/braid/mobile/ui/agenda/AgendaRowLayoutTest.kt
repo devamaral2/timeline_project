@@ -71,11 +71,10 @@ class AgendaRowLayoutTest {
     }
 
     @Test
-    fun `two tags fit beside the kind, and the rest becomes the plus count`() {
+    fun `every tag goes to the second line, which wraps`() {
         val layout = agendaRowLayout(card(tags = listOf("casa", "foco", "rotina", "saude")), now)
 
-        assertEquals(listOf("casa", "foco"), layout.tags)
-        assertEquals(2, layout.hiddenTags)
+        assertEquals(listOf("casa", "foco", "rotina", "saude"), layout.tags)
     }
 
     @Test

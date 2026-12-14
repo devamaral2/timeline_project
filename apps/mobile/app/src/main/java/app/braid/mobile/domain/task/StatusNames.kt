@@ -5,16 +5,13 @@ package app.braid.mobile.domain.task
  * dos Records do web: a faceta de status da gaveta de filtros ordena as fichas por ela (`TaskFacets.kt`).
  */
 
-/** Os sete nomes de status de pessoa (no glifo, na escolha de status e nas fichas de filtro). */
+/** Os quatro nomes de status de pessoa (no glifo, na escolha de status e nas fichas de filtro); ADR 0047. */
 val HUMAN_STATUS_NAMES: List<Pair<TaskStatus, String>> =
     listOf(
-        TaskStatus.Todo to "A fazer",
-        TaskStatus.ToDefine to "Sem data",
-        TaskStatus.Doing to "Em curso",
-        TaskStatus.InHold to "Em espera",
+        TaskStatus.Todo to "Em aberto",
+        TaskStatus.Reserved to "Reservada",
         TaskStatus.Done to "Feito",
-        TaskStatus.Cancel to "Cancelado",
-        TaskStatus.Missed to "Não realizado",
+        TaskStatus.Cancel to "Cancelada",
     )
 
 /** Os oito nomes de status de agente (na lista e no detalhe). */
@@ -39,5 +36,5 @@ fun humanStatusName(status: TaskStatus?): String? = humanNames[status]
 /** O nome curto de um status de agente ("Na fila"); `null` para o que não é de agente (inclusive o desconhecido). */
 fun agentStatusName(status: TaskStatus?): String? = agentNames[status]
 
-/** O nome da tarefa de pessoa sem status: ela só marca um horário na agenda. */
-const val REFERENCE_STATUS_NAME = "Só agenda"
+/** O nome da tarefa de pessoa sem status (a de referência): ela só marca um horário na agenda. */
+const val REFERENCE_STATUS_NAME = "Sem status"

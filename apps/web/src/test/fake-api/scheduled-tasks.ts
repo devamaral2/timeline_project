@@ -6,6 +6,7 @@ import { createScheduledTaskInputSchema, scheduledTaskSchema, updateScheduledTas
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
+import { THREADS, type StoredThreadSituation } from "./agent-runs";
 import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 
 /**
@@ -78,6 +79,10 @@ function remove(request: FakeRequest, store: FakeStore): FakeResult {
   const tasks = table(store);
   if (!tasks.has(request.params.taskId ?? "")) return { status: 404 };
   tasks.delete(request.params.taskId ?? "");
+  // Cancelar a rotina (ADR 0045): a thread (o id da tarefa) e as execucoes ficam, a thread vai para Finalizadas e perde o agendamento.
+  const id = request.params.taskId ?? "";
+  const threads = store.table<StoredThreadSituation>(THREADS);
+  threads.set(id, { ...threads.get(id), id, kind: "routine", situation: "finished", schedule: null });
   return { status: 204 };
 }
 

@@ -5,10 +5,9 @@ import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskDrawerKey
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.toNowLabel
+import app.braid.mobile.domain.task.TaskTab
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
@@ -102,8 +101,17 @@ class TasksViewModelTest {
         id: String,
     ): TaskCard = state.cards.orEmpty().first { it.id == id }
 
-    private fun drawerIds(state: TasksUiState): Map<TaskDrawerKey, List<String>> =
-        state.drawers.associate { drawer -> drawer.key to drawer.cards.map { it.id } }
+    private fun tabIds(state: TasksUiState): Map<TaskTab, List<String>> =
+        state.tabs.associate { rows ->
+            rows.tab to
+                rows.cards.map { it.id }
+        }
+
+    /** Espera o servidor de teste receber o PATCH de [path], em tempo real: a rede não anda no relógio virtual. */
+    private suspend fun awaitPatch(path: String) =
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (backend.requestsTo("PATCH", path).isEmpty()) delay(5) }
+        }
 
     private fun patchBody(path: String): JsonObject =
         Json
@@ -117,7 +125,7 @@ class TasksViewModelTest {
             ).jsonObject
 
     @Test
-    fun `it reads the tracked list with no filter and puts it in the web's four drawers`() =
+    fun `it reads the tracked list with no filter and splits it into the five tabs`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
@@ -130,56 +138,82 @@ class TasksViewModelTest {
             assertEquals(
                 // Só as tarefas de pessoa: a lista pede `actor=human` e as de agente não chegam (S29a).
                 mapOf(
-                    TaskDrawerKey.Now to listOf("task-1", "task-2", "series-a-2", "series-a-4"),
-                    TaskDrawerKey.Continuous to listOf("task-13"),
-                    TaskDrawerKey.Later to listOf("task-6", "task-7", "series-c-2"),
-                    TaskDrawerKey.Ended to listOf("task-8", "task-12", "series-b-2"),
+                    TaskTab.Open to listOf("task-1", "task-2", "series-a-2", "series-a-4", "series-c-2", "task-13"),
+                    TaskTab.Reserved to listOf("task-6", "task-7"),
+                    TaskTab.Done to listOf("task-8", "series-b-2"),
+                    TaskTab.Cancelled to listOf("task-12"),
+                    TaskTab.NoStatus to emptyList(),
                 ),
-                drawerIds(state),
+                tabIds(state),
             )
-            assertEquals(listOf("Para agora", "Contínuas", "Para depois", "Finalizadas"), state.drawers.map { it.title })
+            assertEquals(listOf("Em aberto", "Reservadas", "Feitas", "Canceladas", "Sem status"), state.tabs.map { it.tab.title })
+            assertEquals(listOf(true, true, false, false, false), TaskTab.entries.map { state.isExpanded(it) })
             assertEquals(false, state.failed)
             assertEquals(now, state.now)
         }
 
     @Test
-    fun `a recurring series is one row, and the count is the tasks for now`() =
+    fun `a recurring series is one row, and each tab counts its rows`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val state = newViewModel().settled()
 
-            assertEquals(1, state.drawers.flatMap { it.cards }.count { it.name == "Meditar" })
-            assertEquals(1, state.drawers.flatMap { it.cards }.count { it.name == "Academia" })
-            // Para agora: duas tarefas da pessoa e as duas ocorrências de "Meditar" que ficam.
-            assertEquals(4, state.toNowCount)
-            assertEquals("4 tarefas para agora", toNowLabel(state.toNowCount))
+            assertEquals(1, state.tabs.flatMap { it.cards }.count { it.name == "Meditar" })
+            assertEquals(1, state.tabs.flatMap { it.cards }.count { it.name == "Academia" })
+            assertEquals(listOf(6, 2, 2, 1, 0), state.tabs.map { it.count })
         }
 
     @Test
-    fun `Para agora and Contínuas start open, the others closed, and every drawer opens and closes on a tap`() =
+    fun `the empty drawer is hidden, and a tap on a drawer head opens or closes it`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
             val state = viewModel.settled()
-            val byKey = state.drawers.associateBy { it.key }
-
+            // Sem a rota de referência, Sem status fica vazia e não aparece.
             assertEquals(
-                mapOf(
-                    TaskDrawerKey.Now to true,
-                    TaskDrawerKey.Continuous to true,
-                    TaskDrawerKey.Later to false,
-                    TaskDrawerKey.Ended to false,
-                ),
-                byKey.mapValues { (_, drawer) -> state.isExpanded(drawer) },
+                listOf(TaskTab.Open, TaskTab.Reserved, TaskTab.Done, TaskTab.Cancelled),
+                state.shownTabs.map { it.tab },
             )
-            viewModel.toggleDrawer(TaskDrawerKey.Ended)
-            assertTrue(viewModel.state.value.isExpanded(byKey.getValue(TaskDrawerKey.Ended)))
-            viewModel.toggleDrawer(TaskDrawerKey.Ended)
-            assertFalse(viewModel.state.value.isExpanded(byKey.getValue(TaskDrawerKey.Ended)))
-            viewModel.toggleDrawer(TaskDrawerKey.Now)
-            assertFalse(viewModel.state.value.isExpanded(byKey.getValue(TaskDrawerKey.Now)))
-            viewModel.toggleDrawer(TaskDrawerKey.Now)
-            assertTrue(viewModel.state.value.isExpanded(byKey.getValue(TaskDrawerKey.Now)))
+            assertEquals(6, state.openCount)
+
+            viewModel.toggleTab(TaskTab.Done)
+            assertTrue(viewModel.state.value.isExpanded(TaskTab.Done))
+            viewModel.toggleTab(TaskTab.Open)
+            assertFalse(viewModel.state.value.isExpanded(TaskTab.Open))
+            viewModel.toggleTab(TaskTab.Open)
+            assertTrue(viewModel.state.value.isExpanded(TaskTab.Open))
+        }
+
+    @Test
+    fun `the Sem status tab comes from the reference route, and a server without it only empties that tab`() =
+        runTest {
+            backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("GET", "/api/tasks/reference", fixture("task-list-reference"))
+            val withRoute = newViewModel().settled()
+            assertTrue(
+                withRoute.tabs
+                    .first { it.tab == TaskTab.NoStatus }
+                    .cards
+                    .isNotEmpty(),
+            )
+            assertTrue(
+                backend
+                    .requestsTo("GET", "/api/tasks/reference")
+                    .single()
+                    .requestUrl!!
+                    .queryParameter("from") != null,
+            )
+
+            backend.route("GET", "/api/tasks/reference", status(404))
+            val without = newViewModel().settled()
+            assertFalse(without.failed)
+            assertTrue(
+                without.tabs
+                    .first { it.tab == TaskTab.NoStatus }
+                    .cards
+                    .isEmpty(),
+            )
+            assertEquals(6, without.tabs.first { it.tab == TaskTab.Open }.count)
         }
 
     @Test
@@ -335,12 +369,12 @@ class TasksViewModelTest {
             val viewModel = newViewModel()
             val empty = viewModel.settled()
 
-            assertTrue(empty.drawers.isEmpty())
+            assertTrue(empty.rows.isEmpty())
             assertEquals(0, empty.activeFilters)
 
             viewModel.toggleFacet("tag", "casa")
             val filtered = viewModel.state.value
-            assertTrue(filtered.drawers.isEmpty())
+            assertTrue(filtered.rows.isEmpty())
             assertEquals(1, filtered.activeFilters)
             // A ficha escolhida que a lista já não traz continua à vista, para a pessoa poder desmarcá-la.
             val chip =
@@ -370,92 +404,63 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `the glyph of a person task opens the picker, whatever its status`() =
-        runTest {
-            backend.route("GET", listPath, fixture("task-list-all"))
-            val viewModel = newViewModel()
-            val state = viewModel.settled()
-
-            viewModel.openStatusPicker(card(state, "task-8"))
-            assertEquals(
-                "task-8",
-                viewModel.state.value.statusPicker
-                    ?.id,
-            )
-            viewModel.dismissStatusPicker()
-            assertNull(viewModel.state.value.statusPicker)
-            viewModel.openStatusPicker(card(state, "task-1"))
-            assertEquals(
-                "task-1",
-                viewModel.state.value.statusPicker
-                    ?.id,
-            )
-            viewModel.dismissStatusPicker()
-
-            assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-1").isEmpty())
-        }
-
-    @Test
-    fun `choosing a status sends the revision that was read and the row changes drawer with the re-read`() =
+    fun `swiping moves the row to its new tab at once, sends the revision that was read and keeps the tab count right`() =
         runTest {
             var saved = false
-            backend.route("GET", listPath) { if (saved) fixture("task-list-after-doing") else fixture("task-list-all") }
+            backend.route("GET", listPath) { if (saved) fixture("task-list-after-reserved") else fixture("task-list-all") }
             backend.route("PATCH", "/api/tasks/task-1") {
                 saved = true
                 MockResponse().setResponseCode(204)
             }
             val viewModel = newViewModel()
-            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+            val loaded = viewModel.settled()
 
-            viewModel.chooseStatus(TaskStatus.Doing)
-            assertNull(viewModel.state.value.statusPicker)
-            val after = viewModel.state.first { card(it, "task-1").status == TaskStatus.Doing && !it.saving }
+            viewModel.swipe(card(loaded, "task-1"), TaskStatus.Reserved)
+            val after = viewModel.state.first { card(it, "task-1").revision == 4 }
 
-            assertEquals(patches.getValue("doing").jsonObject, patchBody("/api/tasks/task-1"))
-            assertEquals(4, card(after, "task-1").revision)
-            assertEquals(listOf("task-1", "task-2", "series-a-2", "series-a-4"), drawerIds(after).getValue(TaskDrawerKey.Now))
+            awaitPatch("/api/tasks/task-1")
+            assertEquals(patches.getValue("reserved").jsonObject, patchBody("/api/tasks/task-1"))
+            assertEquals(TaskStatus.Reserved, card(after, "task-1").status)
+            assertTrue("task-1" in tabIds(after).getValue(TaskTab.Reserved))
+            assertFalse("task-1" in tabIds(after).getValue(TaskTab.Open))
             assertNull(after.notice)
         }
 
     @Test
-    fun `finishing sends finishedAt with the current instant, and leaving done sends null`() =
+    fun `reserving drops the dates on the device, finishing sends finishedAt, and reopening sends null`() =
         runTest {
-            var saved = false
-            backend.route("GET", listPath) { if (saved) fixture("task-list-after-done") else fixture("task-list-all") }
-            backend.route("PATCH", "/api/tasks/task-1") {
-                saved = true
-                MockResponse().setResponseCode(204)
-            }
+            backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("PATCH", "/api/tasks/task-1", MockResponse().setResponseCode(204))
+            backend.route("PATCH", "/api/tasks/task-2", MockResponse().setResponseCode(204))
             backend.route("PATCH", "/api/tasks/task-8", MockResponse().setResponseCode(204))
             val viewModel = newViewModel(at = Instant.parse(patches.getValue("now").jsonPrimitive.content))
             val loaded = viewModel.settled()
 
-            viewModel.openStatusPicker(card(loaded, "task-1"))
-            viewModel.chooseStatus(TaskStatus.Done)
-            val finished = viewModel.state.first { card(it, "task-1").status == TaskStatus.Done && !it.saving }
-            assertTrue("task-1" in drawerIds(finished).getValue(TaskDrawerKey.Ended))
-            assertFalse("task-1" in drawerIds(finished).getValue(TaskDrawerKey.Now))
-            val finish = patchBody("/api/tasks/task-1")
+            viewModel.swipe(card(loaded, "task-1"), TaskStatus.Reserved)
+            val reserved = card(viewModel.state.value, "task-1")
+            assertNull(reserved.startedAt)
+            assertNull(reserved.estimatedFinishAt)
+
+            viewModel.swipe(card(loaded, "task-2"), TaskStatus.Done)
+            awaitPatch("/api/tasks/task-2")
+            val finish = patchBody("/api/tasks/task-2")
             assertEquals("done", finish["status"]?.jsonPrimitive?.content)
             assertEquals("2026-09-14T15:30:45.123Z", finish["finishedAt"]?.jsonPrimitive?.content)
 
-            viewModel.openStatusPicker(card(loaded, "task-8"))
-            viewModel.chooseStatus(TaskStatus.Todo)
-            viewModel.state.first { !it.saving && backend.requestsTo("PATCH", "/api/tasks/task-8").isNotEmpty() }
+            viewModel.swipe(card(loaded, "task-8"), TaskStatus.Todo)
+            awaitPatch("/api/tasks/task-8")
             assertEquals(patches.getValue("reopen").jsonObject, patchBody("/api/tasks/task-8"))
             assertTrue(patchBody("/api/tasks/task-8").containsKey("finishedAt"))
         }
 
     @Test
-    fun `picking the status the task already has only closes the picker`() =
+    fun `swiping to the status the task already has sends nothing`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
-            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
 
-            viewModel.chooseStatus(TaskStatus.Todo)
+            viewModel.swipe(card(viewModel.settled(), "task-1"), TaskStatus.Todo)
 
-            assertNull(viewModel.state.value.statusPicker)
             assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-1").isEmpty())
             assertEquals(1, reads())
         }
@@ -470,32 +475,31 @@ class TasksViewModelTest {
                 MockResponse().setResponseCode(409).setBody("{}")
             }
             val viewModel = newViewModel()
-            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
 
-            viewModel.chooseStatus(TaskStatus.Doing)
-            val after = viewModel.state.first { card(it, "task-1").status == TaskStatus.Cancel && it.notice != null && !it.saving }
+            viewModel.swipe(card(viewModel.settled(), "task-1"), TaskStatus.Reserved)
+            val after = viewModel.state.first { card(it, "task-1").status == TaskStatus.Cancel && it.notice != null }
 
             assertEquals("Esta tarefa mudou em outro lugar. Carregamos a lista atual; confira e tente de novo.", after.notice)
             assertEquals(9, card(after, "task-1").revision)
         }
 
     @Test
-    fun `a refused change warns without re-reading, and the next pick clears the warning`() =
+    fun `a refused change brings the row back opening and warns, and the next swipe clears the warning`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             backend.route("PATCH", "/api/tasks/task-1", status(500), MockResponse().setResponseCode(204))
             val viewModel = newViewModel()
-            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+            val original = card(viewModel.settled(), "task-1")
 
-            viewModel.chooseStatus(TaskStatus.Cancel)
-            val failed = viewModel.state.first { it.notice != null && !it.saving }
+            viewModel.swipe(original, TaskStatus.Cancel)
+            val failed = viewModel.state.first { it.notice != null }
 
             assertEquals("Não foi possível trocar o status. Tente novamente.", failed.notice)
             assertEquals(1, reads())
             assertEquals(TaskStatus.Todo, card(failed, "task-1").status)
+            assertTrue("task-1" in failed.arriving)
 
-            viewModel.openStatusPicker(card(failed, "task-1"))
-            viewModel.chooseStatus(TaskStatus.Cancel)
+            viewModel.swipe(original, TaskStatus.Cancel)
             assertNull(viewModel.state.value.notice)
         }
 

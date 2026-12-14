@@ -169,7 +169,7 @@ fun TaskDetailScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onOpenTask: (String) -> Unit,
-    onChangeStatus: (TaskStatus) -> Unit,
+    onChangeStatus: (TaskStatus?) -> Unit,
     onChangePriority: (TaskPriority) -> Unit,
     onAskDelete: () -> Unit,
     onDismissDelete: () -> Unit,
@@ -389,7 +389,7 @@ private fun Body(
     onAddArtifact: () -> Unit,
     addVideo: AddVideoState,
     addVideoActions: AddVideoActions,
-    onChangeStatus: (TaskStatus) -> Unit,
+    onChangeStatus: (TaskStatus?) -> Unit,
     onChangePriority: (TaskPriority) -> Unit,
 ) {
     val task = content.task
@@ -418,7 +418,7 @@ private fun Body(
 @Composable
 private fun Header(
     content: TaskDetailUiState.Content,
-    onChangeStatus: (TaskStatus) -> Unit,
+    onChangeStatus: (TaskStatus?) -> Unit,
     onChangePriority: (TaskPriority) -> Unit,
 ) {
     val task = content.task

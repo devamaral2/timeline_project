@@ -78,6 +78,8 @@ import { NO_AGENTS_SOURCE, RequestTargets } from "../api-core/requests/request-t
 import { listRequestsRoute } from "../features/list-requests/list-requests.route";
 import { listTrackedTasksRoute } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { ListTrackedTasksUseCase } from "../features/list-tracked-tasks/list-tracked-tasks.usecase";
+import { listReferenceTasksRoute } from "../features/list-reference-tasks/list-reference-tasks.route";
+import { ListReferenceTasksUseCase } from "../features/list-reference-tasks/list-reference-tasks.usecase";
 import { CancelTranscriptionUseCase } from "../features/request-transcription/cancel-transcription.usecase";
 import { requestTranscriptionRoute } from "../features/request-transcription/request-transcription.route";
 import { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
@@ -265,6 +267,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
+    const listReferenceTasks = new ListReferenceTasksUseCase(taskCardQuery, materializeRecurrences);
     const listProjects = new ListProjectsUseCase(projectQuery);
     const getProjectMarkCatalog = new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database));
     const suggestTags = new SuggestTagsUseCase(tagRepository);
@@ -361,6 +364,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
+      listReferenceTasksRoute(listReferenceTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
       // Estaticas antes de `/api/tasks/:taskId`.

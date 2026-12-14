@@ -446,7 +446,7 @@
     }
   },
   {
-    "name": "status doing",
+    "name": "status reserved",
     "task": {
       "id": "task-1",
       "actor": "human",
@@ -485,7 +485,7 @@
     "draft": {
       "kind": "common",
       "name": "Reunião de planejamento",
-      "status": "doing",
+      "status": "reserved",
       "priority": "high",
       "startDate": "2026-09-14",
       "startTime": "18:30",
@@ -517,7 +517,7 @@
     "now": "2026-09-14T15:30:45.123Z",
     "patch": {
       "expectedRevision": 4,
-      "status": "doing"
+      "status": "reserved"
     }
   },
   {
@@ -553,7 +553,7 @@
     "draft": {
       "kind": "common",
       "name": "Enviar o relatório",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "startDate": "2026-09-13",
       "startTime": "12:00",
@@ -579,7 +579,7 @@
     "now": "2026-09-14T15:30:45.123Z",
     "patch": {
       "expectedRevision": 3,
-      "status": "doing",
+      "status": "todo",
       "finishedAt": null
     }
   },
@@ -875,7 +875,7 @@
       "id": "task-5",
       "actor": "human",
       "kind": "common",
-      "status": "toDefine",
+      "status": "reserved",
       "priority": "medium",
       "name": "Ideia sem data",
       "description": "",
@@ -900,7 +900,7 @@
     "draft": {
       "kind": "common",
       "name": "Ideia sem data",
-      "status": "toDefine",
+      "status": "reserved",
       "priority": "medium",
       "startDate": "",
       "startTime": "",
@@ -1160,7 +1160,7 @@
       "id": "task-5",
       "actor": "human",
       "kind": "common",
-      "status": "toDefine",
+      "status": "reserved",
       "priority": "medium",
       "name": "Ideia sem data",
       "description": "",
@@ -1185,7 +1185,7 @@
     "draft": {
       "kind": "common",
       "name": "Ideia sem data",
-      "status": "toDefine",
+      "status": "reserved",
       "priority": "medium",
       "startDate": "2026-09-20",
       "startTime": "10:00",
@@ -2004,7 +2004,7 @@
       "id": "task-7",
       "actor": "human",
       "kind": "common",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "name": "Projeto longo",
       "description": "",
@@ -2033,7 +2033,7 @@
     "draft": {
       "kind": "common",
       "name": "Projeto longo",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "startDate": "2026-09-01",
       "startTime": "09:00",

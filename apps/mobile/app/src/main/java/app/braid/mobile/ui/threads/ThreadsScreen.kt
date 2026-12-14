@@ -6,10 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,20 +28,23 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,20 +57,23 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
-import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.core.designsystem.svgRect
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.thread.ConversationTarget
-import app.braid.mobile.domain.thread.SituationChoice
+import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadGroup
+import app.braid.mobile.domain.thread.groupOf
 import app.braid.mobile.domain.thread.groupThreads
+import app.braid.mobile.domain.thread.isAwaitingFirstFire
 import app.braid.mobile.domain.thread.rowConversation
-import app.braid.mobile.domain.thread.runCountLabel
-import app.braid.mobile.domain.thread.situationChoiceOf
-import app.braid.mobile.domain.thread.situationChoices
+import app.braid.mobile.domain.thread.swipeTarget
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.RunKindMark
 import app.braid.mobile.ui.agentruns.taskStatus
@@ -85,20 +91,20 @@ import app.braid.mobile.ui.tasks.agentToneColor
 import java.time.Instant
 
 /**
- * As threads (ADR 0045, spec 346 e 364): a lista de Execuções do web em grupos pela decisão da pessoa, sem o cabeçalho grande:
- * só a barra com o voltar, o título, e o menu com "Tarefas agendadas" e "Nova conversa". No topo, a faixa "Em andamento" (as
- * threads ativas de qualquer tipo). "Aguardando revisão" abre a lista, destacada; depois Rotinas, Reservados, Finalizadas
- * (recolhida) e Recentes. Cada linha tem à esquerda o ícone da situação, que abre a escolha; no meio o título (abre o detalhe),
- * o quando, o status, o projeto e a contagem de execuções; à direita o balão da conversa, que vira "Responder" quando a thread
- * espera a resposta. A busca por título e as fichas de projeto moram na gaveta de filtros da barra inferior (#371): a lista mantém
- * a barra com a Agenda marcada e tocar nela abre a mesma gaveta de Tarefas, Agenda e Artefatos. O filtro estreita os grupos, não
- * a faixa Em andamento.
+ * As threads (ADR 0045, spec 346 e 364, e a das threads minimalistas): a lista de Execuções do web em quatro grupos, na ordem
+ * Aguardando revisão, Reservadas, Rotinas e Finalizadas (esta recolhida), cada um só com o título, a contagem e o fio. No topo, a
+ * faixa "Em andamento" (as threads ativas de qualquer tipo). A barra tem o voltar, o título e o menu com "Nova tarefa agendada" e
+ * "Nova conversa". Cada linha tem duas linhas de texto, sem ícone na frente: o título e, na ponta direita, o status da última
+ * execução (nome e ícone); embaixo o projeto e a data. Tocar abre o detalhe. Arrastar para a direita finaliza e para a esquerda
+ * reserva (veja [SwipeableRow]); a rotina e a agendada de uma vez não deslizam. A busca por título e as fichas de projeto moram
+ * na gaveta de filtros da barra inferior (#371): a lista mantém a barra com a Agenda marcada e tocar nela abre a mesma gaveta de
+ * Tarefas, Agenda e Artefatos. O filtro estreita os grupos, não a faixa Em andamento.
  */
 @Composable
 fun ThreadsPage(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onOpenScheduled: () -> Unit,
+    onNewScheduled: () -> Unit,
     onOpenConversation: (ConversationTarget) -> Unit,
     onNewConversation: () -> Unit,
     viewModel: ThreadsViewModel = hiltViewModel(),
@@ -112,10 +118,10 @@ fun ThreadsPage(
         state = state,
         onBack = onBack,
         onOpen = onOpen,
-        onOpenScheduled = onOpenScheduled,
+        onNewScheduled = onNewScheduled,
         onOpenConversation = onOpenConversation,
         onNewConversation = onNewConversation,
-        onChoose = viewModel::choose,
+        onSwipe = viewModel::swipe,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onLoadMore = viewModel::loadMore,
@@ -145,10 +151,10 @@ internal fun ThreadsScreen(
     state: ThreadsUiState,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onOpenScheduled: () -> Unit,
+    onNewScheduled: () -> Unit,
     onOpenConversation: (ConversationTarget) -> Unit,
     onNewConversation: () -> Unit,
-    onChoose: (String, SituationChoice) -> Unit,
+    onSwipe: (String, SwipeDirection) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -168,11 +174,11 @@ internal fun ThreadsScreen(
             backDescription = "Voltar à agenda",
             menu = { close ->
                 DropdownMenuItem(
-                    text = { Text("Tarefas agendadas", fontSize = 14.sp) },
+                    text = { Text("Nova tarefa agendada", fontSize = 14.sp) },
                     leadingIcon = { SvgIcon(BraidIcons.calendarDays, size = 18.dp) },
                     onClick = {
                         close()
-                        onOpenScheduled()
+                        onNewScheduled()
                     },
                 )
                 DropdownMenuItem(
@@ -197,7 +203,7 @@ internal fun ThreadsScreen(
                     .verticalScroll(rememberScrollState())
                     // A barra inferior fica por cima do fim da lista (é por ela que se abre a gaveta de filtros).
                     .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = ExecutionDrawerLayout.NavigationReserve + bottomInset),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when (state) {
                     ThreadsUiState.Loading -> Message(THREADS_LOADING_TEXT)
@@ -216,7 +222,7 @@ internal fun ThreadsScreen(
                                 Message("Nenhuma thread encontrada. Nada combina com a busca ou o projeto escolhido.")
                                 BraidPill(text = "Limpar filtros", onClick = onClearFilters)
                             } else {
-                                Groups(state, onOpen, onOpenConversation, onChoose)
+                                Groups(state, onOpen, onSwipe)
                             }
                             if (state.nextCursor != null) {
                                 BraidPill(
@@ -358,186 +364,203 @@ private fun InProgressRow(
 private fun Groups(
     state: ThreadsUiState.Content,
     onOpen: (String) -> Unit,
-    onOpenConversation: (ConversationTarget) -> Unit,
-    onChoose: (String, SituationChoice) -> Unit,
+    onSwipe: (String, SwipeDirection) -> Unit,
 ) {
-    // A linha cuja situação está sendo escolhida: uma folha só para a lista inteira.
-    var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = groupThreads(state.shown)
+    // O grupo em que cada thread estava na composição anterior: a que mudou de grupo (pelo gesto, ou voltando de uma recusa do
+    // servidor) chega abrindo a altura, em vez de aparecer de uma vez.
+    val lastGroups = remember { mutableMapOf<String, ThreadGroup>() }
+    val arrived =
+        state.shown
+            .filter { thread -> lastGroups[thread.id]?.let { it != groupOf(thread) } == true }
+            .map(Thread::id)
+            .toSet()
+    SideEffect { state.threads.forEach { lastGroups[it.id] = groupOf(it) } }
     ThreadGroup.entries.forEach { group ->
-        val threads = groups[group].orEmpty()
-        if (threads.isEmpty()) return@forEach
-        // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
-        var open by rememberSaveable(group) { mutableStateOf(group != ThreadGroup.Finished) }
-        GroupHeader(group, threads.size, open, collapsible = group == ThreadGroup.Finished) { open = !open }
-        if (open) {
-            Column {
-                HorizontalDivider(color = hairlineColor())
-                threads.forEach { thread ->
-                    ThreadRow(
-                        thread = thread,
-                        projectName = state.projectNames[thread.projectId],
-                        now = state.now,
-                        highlighted = group == ThreadGroup.AwaitingReview,
-                        onOpen = { onOpen(thread.id) },
-                        onChooseSituation = { choosing = thread.id },
-                        onOpenConversation = onOpenConversation,
-                    )
-                    HorizontalDivider(color = hairlineColor())
+        // Cada grupo tem a composição dele: quando um esvazia (a última thread foi para outro grupo) os de baixo não herdam a
+        // posição, nem as linhas recolhidas, dele.
+        key(group) {
+            val threads = groups[group].orEmpty()
+            if (threads.isEmpty()) return@key
+            // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
+            var closed by rememberSaveable(group) { mutableStateOf(group == ThreadGroup.Finished) }
+            GroupHeader(group, threads.size, !closed) { closed = !closed }
+            if (!closed) {
+                Column {
+                    threads.forEach { thread ->
+                        key(thread.id) {
+                            ThreadListRow(
+                                thread = thread,
+                                project = state.projects[thread.projectId],
+                                now = state.now,
+                                arriving = thread.id in arrived,
+                                onOpen = { onOpen(thread.id) },
+                                onSwipe = { direction -> onSwipe(thread.id, direction) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
-    state.threads.firstOrNull { it.id == choosing }?.let { thread ->
-        ThreadSituationSheet(
-            kind = thread.kind,
-            current = situationChoiceOf(thread.situation),
-            onPick = { choice ->
-                choosing = null
-                onChoose(thread.id, choice)
-            },
-            onDismiss = { choosing = null },
-        )
-    }
 }
 
+/** O título do grupo (a caixa alta do rótulo), a contagem e o fio até a margem, sem fundo; o chevron recolhe e abre. */
 @Composable
 private fun GroupHeader(
     group: ThreadGroup,
     count: Int,
     open: Boolean,
-    collapsible: Boolean,
     onToggle: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
-            .let { if (collapsible) it.clickable(role = Role.Button, onClick = onToggle) else it }
-            .semantics(mergeDescendants = true) { heading() }
-            .padding(top = 8.dp),
+            .height(44.dp)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) {
+                heading()
+                stateDescription = if (open) "Aberto" else "Recolhido"
+            },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            group.title,
-            color = if (group == ThreadGroup.AwaitingReview) scheme.primary else scheme.onSurfaceVariant,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            if (collapsible) "$count · ${if (open) "recolher" else "mostrar"}" else "$count",
+        SvgIcon(
+            if (open) BraidIcons.chevronDown else BraidIcons.chevronRight,
+            size = 16.dp,
             color = scheme.onSurfaceVariant,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            strokeWidth = 1.75f,
         )
+        Text(
+            group.title.uppercase(),
+            color = scheme.onSurfaceVariant,
+            fontFamily = BraidMonoFont,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.08.em,
+        )
+        Text(count.toString(), color = braidTokens().faint, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
+        HorizontalDivider(Modifier.weight(1f), color = hairlineColor())
     }
 }
 
 /**
- * Uma thread da lista, em três colunas: o ícone da situação (abre a escolha), o meio (o título, o quando, o status e o projeto, e
- * a nota com a contagem de execuções), que leva ao detalhe, e o balão da conversa. Os dois destinos não se sobrepõem.
+ * Uma thread da lista, a thread comum desliza e a rotina (e a agendada de uma vez) fica parada. As duas ações saem de
+ * [swipeTarget], a mesma regra do ViewModel.
+ */
+@Composable
+private fun ThreadListRow(
+    thread: Thread,
+    project: Project?,
+    now: Instant,
+    arriving: Boolean,
+    onOpen: () -> Unit,
+    onSwipe: (SwipeDirection) -> Unit,
+) {
+    val rightTarget = swipeTarget(thread, SwipeDirection.Right)
+    val leftTarget = swipeTarget(thread, SwipeDirection.Left)
+    if (rightTarget == null && leftTarget == null) {
+        ThreadRow(thread, project, now, onOpen)
+    } else {
+        SwipeableRow(
+            right = rightTarget?.let { swipeVisual(it) },
+            left = leftTarget?.let { swipeVisual(it) },
+            arriving = arriving,
+            onCommit = onSwipe,
+        ) {
+            ThreadRow(thread, project, now, onOpen)
+        }
+    }
+}
+
+/**
+ * Uma thread, em duas linhas e sem ícone na frente (o grupo já diz a situação): o título com reticências e, na ponta direita, o
+ * status (nome e ícone); embaixo o projeto e a data. A linha toda abre o detalhe.
  */
 @Composable
 private fun ThreadRow(
     thread: Thread,
-    projectName: String?,
+    project: Project?,
     now: Instant,
-    highlighted: Boolean,
     onOpen: () -> Unit,
-    onChooseSituation: () -> Unit,
-    onOpenConversation: (ConversationTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val status = thread.status
-    val choice = situationChoiceOf(thread.situation)
-    val current = situationChoices(thread.kind).first { it.choice == choice }.current
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = hairlineColor())
+        Row(
             Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onChooseSituation)
-                .semantics { contentDescription = "Situação de “${threadTitle(thread)}”: $current" },
-            contentAlignment = Alignment.Center,
-        ) {
-            SituationGlyph(choice)
-        }
-        Column(
-            Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .clickable(role = Role.Button, onClickLabel = "Abrir a thread", onClick = onOpen)
-                .padding(vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                threadTitle(thread),
-                color = if (highlighted) scheme.primary else scheme.onBackground,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(whenLabel(thread.updatedAt, now), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
-                // O estado sai por extenso ao lado: o ícone só enfeita. A rotina sem disparo não tem estado.
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (status != null) AgentStatusIcon(status = status.taskStatus(), size = 16.dp, decorative = true)
-                    Text(statusText(status), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    threadTitle(thread),
+                    color = scheme.onBackground,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    project?.let { ProjectLine(it, Modifier.weight(1f, fill = false), markFirst = true) }
+                    Text(
+                        whenLabel(thread.updatedAt, now),
+                        color = scheme.onSurfaceVariant,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 1,
+                    )
                 }
-                projectName?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp) }
             }
-            Text(runCountLabel(thread.runCount), color = braidTokens().faint, fontSize = 12.sp, lineHeight = 18.sp)
-        }
-        rowConversation(thread, forReply = true)?.let { conversation ->
-            ConversationBalloon(thread, conversation, onClick = { onOpenConversation(conversation) })
+            RowStatus(thread)
         }
     }
 }
 
-/** O balão da conversa da linha; vira "Responder" em âmbar quando a thread de chat parou numa pergunta. */
+/**
+ * O status da última execução na ponta direita da linha: o nome e, colado na borda, o ícone. "Aguardando resposta" vai todo na
+ * cor de atenção; os outros levam o nome cinza e o ícone na cor do tom ("Concluída": sucesso). A agendada de uma vez que ainda
+ * não disparou diz "Agendada", com o relógio apagado.
+ */
 @Composable
-private fun ConversationBalloon(
-    thread: Thread,
-    conversation: ConversationTarget,
-    onClick: () -> Unit,
-) {
-    val reply = conversation is ConversationTarget.Chat && conversation.focus
+private fun RowStatus(thread: Thread) {
+    val status = thread.status
     val tokens = braidTokens()
-    val tint = if (reply) tokens.warning else MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (status == null && !isAwaitingFirstFire(thread)) return
     Row(
-        Modifier
-            .heightIn(min = 44.dp)
-            .clip(CircleShape)
-            .background(if (reply) tokens.warning.copy(alpha = REPLY_BACKGROUND_ALPHA) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (reply) "Responder em “${threadTitle(thread)}”" else "Conversa de “${threadTitle(thread)}”"
-            }.padding(horizontal = 10.dp),
+        Modifier.defaultMinSize(minHeight = 22.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SvgIcon(BraidIcons.messageSquare, size = 18.dp, color = tint, strokeWidth = 1.75f)
-        if (reply) {
+        if (status != null) {
             Text(
-                "Responder",
-                modifier =
-                    Modifier.clearAndSetSemantics {
-                    },
-                color = tint,
-                fontSize = 12.5.sp,
+                status.label,
+                color = if (status.awaitsReply) tokens.warning else muted,
+                fontSize = 12.sp,
                 lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+            AgentStatusIcon(status = status.taskStatus(), size = 18.dp, decorative = true)
+        } else {
+            Text("Agendada", color = muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+            SvgIcon(
+                ScheduledMark,
+                size = 18.dp,
+                color = tokens.faint,
+                strokeWidth = 1.5f,
+                grid = 20f,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }
 }
 
-private const val REPLY_BACKGROUND_ALPHA = 0.12f
-
-/** O status da última execução por extenso; a rotina que ainda não disparou espera o primeiro disparo. */
-internal fun statusText(status: AgentRunStatus?): String = status?.label ?: "Aguardando o primeiro disparo"
+/** O quadrado de canto redondo do ícone de status com o relógio dentro, na grade de 20: o "Agendada" apagado. */
+private val ScheduledMark = listOf(SvgPart(svgRect(1.5f, 1.5f, 17f, 17f, 5f)), SvgPart("M10 6v4l2.6 1.6"))

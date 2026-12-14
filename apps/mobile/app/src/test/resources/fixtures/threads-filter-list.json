@@ -6,6 +6,7 @@
       "title": "Treinos da semana",
       "projectId": "project-personal",
       "situation": "awaiting_review",
+      "schedule": null,
       "status": "failed",
       "phase": null,
       "lastRun": {
@@ -25,7 +26,8 @@
       "kind": "run",
       "title": "Deploy do Açaí",
       "projectId": "project-acai",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "running",
       "phase": null,
       "lastRun": {
@@ -46,6 +48,7 @@
       "title": "Resumo da noite",
       "projectId": "project-personal",
       "situation": "routines",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -66,6 +69,7 @@
       "title": "Pesquisar fornecedores",
       "projectId": "project-acai",
       "situation": "reserved",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -85,7 +89,8 @@
       "kind": "run",
       "title": "Revisar o pipeline",
       "projectId": "project-timeline",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -105,7 +110,8 @@
       "kind": "run",
       "title": null,
       "projectId": "project-timeline",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {

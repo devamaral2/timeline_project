@@ -94,11 +94,7 @@ data class AgentRunRoute(
     val runId: String,
 )
 
-/** A lista das tarefas agendadas, aberta pelo atalho "Tarefas agendadas" da lista de Tarefas e da de Execuções. */
-@Serializable
-data object ScheduledTasksRoute
-
-/** O formulário de uma tarefa agendada nova; criar abre o detalhe dela. */
+/** O formulário de uma tarefa agendada nova, aberto pelo menu da lista de threads; criar abre a thread dela. */
 @Serializable
 data object ScheduledTaskNewRoute
 

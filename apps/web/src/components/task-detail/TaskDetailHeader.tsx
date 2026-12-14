@@ -4,7 +4,7 @@ import type { TaskDto, TaskPriority, HumanTaskStatus } from "@repo/contracts";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark, taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
-import { humanStatusOptions } from "@/lib/tasks/task-read-model";
+import { choiceOfStatus, type StatusChoice, statusChoiceOptions, statusOfChoice } from "@/lib/tasks/task-read-model";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { TaskChoice } from "./TaskChoice";
 import styles from "./task-detail.module.css";
@@ -15,7 +15,7 @@ const PRIORITY_ORDER: TaskPriority[] = ["urgent", "high", "medium", "low"];
 interface TaskDetailHeaderProps {
   task: TaskDto;
   busy: boolean;
-  onStatusChange: (status: HumanTaskStatus) => void;
+  onStatusChange: (status: HumanTaskStatus | null) => void;
   onPriorityChange: (priority: TaskPriority) => void;
 }
 
@@ -25,8 +25,8 @@ interface TaskDetailHeaderProps {
  * só mostra o status, solto na ponta direita; não mostra prioridade: quem
  * executa é o agente, e a API recusa a edição dele. Na tarefa de pessoa o status
  * fica no começo da linha e a prioridade na ponta direita, sem a moldura da
- * pílula. Tarefa "Só agenda" (sem status) não mostra nenhum dos dois: é só um
- * compromisso; para virar tarefa, o status entra pela edição.
+ * pílula. Tarefa "Sem status" (de referência) mostra só o status, para a escolha dos cinco
+ * levá-la a Em aberto e às outras; a prioridade não faz sentido num compromisso.
  */
 export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange }: TaskDetailHeaderProps) {
   const readOnly = useReadOnly();
@@ -34,7 +34,6 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
     <header className={styles.header}>
       <TaskKindMark kind={task.kind} tone="brand" />
       <h1 className={styles.title}>{task.name}</h1>
-      {task.status == null ? null : (
       <div className={styles.chips}>
         {readOnly ? (
           <span className={`${styles.agentStatus} ${styles.staticStatus}`}>
@@ -44,6 +43,7 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
         ) : (
           <HumanStatus task={task} busy={busy} onChange={onStatusChange} />
         )}
+        {task.status == null ? null : (
         <div className={styles.priority}>
           {readOnly ? (
             <span className={styles.agentStatus}>
@@ -54,25 +54,25 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
             <PriorityChoice task={task} busy={busy} onChange={onPriorityChange} />
           )}
         </div>
+        )}
       </div>
-      )}
     </header>
   );
 }
 
-function HumanStatus({ task, busy, onChange }: { task: TaskDto; busy: boolean; onChange: (status: HumanTaskStatus) => void }) {
+function HumanStatus({ task, busy, onChange }: { task: TaskDto; busy: boolean; onChange: (status: HumanTaskStatus | null) => void }) {
   const status = (task.status ?? null) as HumanTaskStatus | null;
   const label = taskStatusName("human", status);
   return (
-    <TaskChoice<HumanTaskStatus>
-      value={status}
+    <TaskChoice<StatusChoice>
+      value={choiceOfStatus(status)}
       ariaLabel={`Status: ${label}. Trocar status de ${task.name}`}
       listLabel="Status da tarefa"
       disabled={busy}
-      options={humanStatusOptions(task).map((value) => ({
+      options={statusChoiceOptions(task).map((value) => ({
         value,
-        label: taskStatusName("human", value),
-        icon: <TaskStatusGlyph actor="human" status={value} size={18} />,
+        label: taskStatusName("human", statusOfChoice(value)),
+        icon: <TaskStatusGlyph actor="human" status={statusOfChoice(value)} size={18} />,
       }))}
       trigger={
         <>
@@ -80,7 +80,7 @@ function HumanStatus({ task, busy, onChange }: { task: TaskDto; busy: boolean; o
           {label}
         </>
       }
-      onChange={onChange}
+      onChange={(value) => onChange(statusOfChoice(value))}
     />
   );
 }

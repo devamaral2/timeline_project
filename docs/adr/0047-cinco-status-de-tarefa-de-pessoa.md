@@ -1,0 +1,82 @@
+---
+status: accepted
+date: 2026-12-14
+---
+
+# Cinco status de tarefa de pessoa, e a Reservada nunca tem data
+
+Substitui os sete status de tarefa de pessoa do [TDD do banco novo](../tdd/novo-banco-de-dados.md) (`todo`, `toDefine`, `doing`,
+`inHold`, `done`, `cancel`, `missed`) e a regra "a tarefa longa nunca é `missed`". Os status das **Execuções de agente** e as
+situações das **Threads** ([ADR 0045](./0045-execucoes-como-threads-com-projeto-obrigatorio.md),
+[ADR 0046](./0046-status-aguardando-resposta-na-execucao.md)) não mudam. Spec em `.scratch/tarefas-status/README.md`.
+
+## Contexto
+
+A lista de Tarefas agrupava por sete status e por gavetas (Para agora, Contínuas, Para depois, Finalizadas) que misturavam
+duas perguntas: "em que pé está" e "quando". Três dos sete nunca tiveram uso próprio: `toDefine` ("Sem data") era só uma
+`todo` sem data, `doing` ("Em curso") e `inHold` ("Em espera") dependiam de a pessoa lembrar de mudá-los, e `missed` ("Não
+realizado") era uma marca manual de uma coisa que a tela já calcula ("atrasada"). O dono pediu uma lista com uma gaveta por
+status e gestos de deslizar para mudar de status, no lugar do botão de status na ponta da linha.
+
+## Decisão
+
+1. **Os status de uma tarefa de pessoa são quatro, mais a ausência de status.** `todo` (Em aberto), `reserved` (Reservada),
+   `done` (Feito) e `cancel` (Cancelada); sem `status` a tarefa é a **Tarefa de referência** ("Sem status", o ponto azul).
+   Saem `toDefine`, `doing`, `inHold` e `missed`, de tudo: contratos (`HumanTaskStatus`, o schema zod), domínio
+   (`HUMAN_STATUSES`, a entidade, o CHECK do SQLite), API, MCP, prompts do worker, web e Android.
+2. **A Reservada nunca tem data, e quem garante é o domínio.** Pôr uma tarefa em `reserved` (na criação ou na edição, por
+   qualquer caminho: gesto, detalhe, API, MCP, agente ou o molde de uma série) apaga `startedAt`, `estimatedFinishAt`,
+   `notifyOffsetsMinutes` e, na tarefa longa, o prazo, e solta a ocorrência da série (`detachOccurrence`). Pedir `reserved`
+   e uma data na mesma edição vale `reserved`: a data se perde. Dar uma data a uma reservada, sem pedir outro status, a
+   devolve a `todo`. A entidade ainda recusa (`A reserved task never has a date`) uma tarefa reservada com data que chegue
+   por outro caminho, como uma linha gravada. A ocorrência solta conserva `recurrence_id` e `occurrence_on`: o índice único
+   por dia e a marca d'água da materialização impedem a série de recriá-la, e editar a série não passa por cima dela.
+3. **A tarefa longa** pode ser `todo`, `reserved`, `done` ou `cancel`. Sai a regra "nunca `missed`"; continua sem série e
+   sempre com status. Reservada, perde o prazo como qualquer reservada.
+4. **Quem encerra o quê.** `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita
+   (`countsAsDone`); `done`, `cancel` e `reserved` encerram os lembretes (`endsReminders`), então o cliente cancela os
+   alarmes de uma tarefa que vira reservada ou cancelada.
+5. **A agenda** lista Em aberto, Feito e Sem status com horário. **A Cancelada sai da agenda** (a consulta a exclui); a
+   Reservada sai sozinha, por não ter data.
+6. **Migration `0021_status_de_tarefa.sql`.** Decisão do dono: toda tarefa com um status antigo (`todo`, `toDefine`, `doing`,
+   `inHold`, `missed`), as `todo` inclusive, vira `reserved`, sem as datas e sem os lembretes, e a ocorrência de série
+   fica solta (`recurrence_detached = 1`, ainda ocupando o dia). `done`, `cancel` e as sem status ficam como estão. O molde
+   de uma série (`recurrences.template`) com um status que saiu vira `todo`: uma série existe para gerar tarefas com data.
+   `tasks` é reconstruída (o SQLite não altera CHECK) com `tasks_status_valid` aceitando só NULL, `todo`, `reserved`, `done` e
+   `cancel`, e `tasks_long_running_shape` sem o `status <> 'missed'`; os seis índices voltam, o `tasks_tracked_idx` inclusive.
+   O dono aceita zerar o banco: a migration existe para a produção rodar sem erro, não para preservar o que o `todo` quis
+   dizer. O banco de produção não é zerado por esta decisão.
+7. **Leitura.** `GET /api/tasks/tracked` segue como está, com o filtro `status` aceitando só os quatro códigos. **Novo**,
+   `GET /api/tasks/reference?from=<ISO>`: as tarefas de referência do usuário com início em `from` ou depois, pelo início
+   crescente, no máximo 200, no mesmo `TaskCardDto`. É a gaveta Sem status; o cliente passa o começo do dia de hoje no fuso
+   da timeline (`from` é obrigatório: sem ele, 400).
+8. **Os agentes.** No prompt de consulta, "em aberto" é `status = 'todo'`, "reservadas" é `status = 'reserved'`, "não
+   finalizadas" ou "pendentes" é `status IN ('todo','reserved')` e "finalizadas" é `status IN ('done','cancel')`; a tarefa sem
+   status não entra em nenhuma. O contexto de escrita traz as tarefas `todo` e `reserved`. As ferramentas do MCP e os
+   prompts de escrita e de edição citam só os quatro códigos e dizem que a reservada não tem data.
+
+## Consequências
+
+- Nenhum cliente precisa saber a regra da Reservada para ficar certo: a resposta da API já vem sem as datas. O cliente só a
+  repete para mostrar o resultado antes da resposta (atualização otimista).
+- A Leitura diária é achada pelo dia do `startedAt` e pelo nome: uma reservada perde o dia e deixa de ser achada, então guardar uma
+  página no mesmo dia cria outra Leitura diária em vez de reabrir a reservada. Efeito aceito.
+- O contrato mudou de forma que quebra clientes antigos: um app Android sem atualização recebe `reserved` num campo que o
+  `enum` dele não conhece. A paridade web e mobile (`docs/mobile-parity.md`) cobre isso no mesmo conjunto de mudanças.
+- Rollback da migration só pela cópia automática do runner (`<arquivo>.antes-de-0021...sqlite`): o que virou `reserved` não
+  tem como voltar a `doing` ou `inHold`.
+
+## Alternativas descartadas
+
+- **Manter `todo` como estava e criar `reserved` só para o que o dono marcasse.** Deixaria meses de tarefas antigas em Em
+  aberto sem data, que é a bagunça que a mudança quer limpar.
+- **A Reservada guardar a data e só escondê-la.** Dois estados para a mesma tarefa (reservada com data, reservada sem), e o
+  gesto "devolve a Em aberto (sem data)" não teria o que dizer. A regra "sem data" é mais simples de explicar e de testar.
+- **Fazer a regra no cliente.** Web, Android, MCP e agente teriam de repeti-la; um deles esqueceria.
+
+## Revisão (2026-12-14)
+
+A primeira versão abria a lista em abas horizontais, uma por status. O dono preferiu a lista em cascata, como antes: as
+cinco gavetas (Em aberto, Reservadas, Feitas, Canceladas, Sem status) empilhadas, com a contagem no título; Em aberto e
+Reservadas vêm abertas, as demais fechadas, e a gaveta vazia não aparece. O status, a ordem de cada gaveta e os gestos
+não mudam.

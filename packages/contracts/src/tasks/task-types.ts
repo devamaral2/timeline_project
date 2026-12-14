@@ -9,11 +9,11 @@ export type HumanTaskKind = "common" | "meal" | "sleep" | "training";
 export type TaskKind = HumanTaskKind;
 
 /**
- * Os estados de uma tarefa de pessoa. `toDefine` ainda nao tem data; `inHold`
- * espera por algo de fora; `missed` e marca manual de nao realizado. "Agendado"
- * e "atrasado" nao sao estados: a tela calcula pelas datas.
+ * Os estados de uma tarefa de pessoa (ADR 0047): `todo` e Em aberto, `reserved` e Reservada (deixada para depois, nunca
+ * tem data), `done` e Feito e `cancel` e Cancelada. Sem status, a tarefa e de referencia ("Sem status"): so marca um
+ * horario na agenda. "Atrasado" nao e estado: a tela calcula pelas datas.
  */
-export type HumanTaskStatus = "todo" | "toDefine" | "doing" | "inHold" | "done" | "cancel" | "missed";
+export type HumanTaskStatus = "todo" | "reserved" | "done" | "cancel";
 
 export type TaskStatus = HumanTaskStatus;
 

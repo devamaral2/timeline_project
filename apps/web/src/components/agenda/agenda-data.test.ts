@@ -57,7 +57,7 @@ test("shows only the start time for cards without a planned end, and sorts each 
 
 test("long-running tasks and tasks without a start stay out of the agenda even when the response carries them", () => {
   const grouped = agendaTasksByDay([
-    card({ id: "long", longRunning: true, status: "doing" }),
+    card({ id: "long", longRunning: true, status: "todo" }),
     card({ id: "no-time", startedAt: undefined }),
   ]);
 

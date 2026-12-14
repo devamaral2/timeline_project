@@ -1,9 +1,12 @@
+import { scheduleLabel } from "@repo/timeline";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
+import { momentLabel } from "@/lib/tasks/task-read-model";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
-import { agentRunFixture, agentRunsArea } from "@/test/fake-api/agent-runs";
+import { agentRunFixture, agentRunsArea, FAKE_ROUTINE_RULE } from "@/test/fake-api/agent-runs";
 import { projectsArea } from "@/test/fake-api/projects";
+import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { threadFixture } from "@/test/fake-api/threads";
 import { threadsArea } from "@/test/fake-api/threads";
 import { projectFixture } from "@/test/project-fixture";
@@ -17,10 +20,11 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 const { ThreadDetailScreen } = await import("./ThreadDetailScreen");
 
 let api: FakeApi;
+const NEXT_RUN = "2026-12-14T12:00:00.000Z";
 
 function install(seed: Record<string, unknown[]> = {}) {
   api = createFakeApi({
-    areas: [agentRunsArea, threadsArea, projectsArea],
+    areas: [agentRunsArea, threadsArea, projectsArea, scheduledTasksArea],
     seed: {
       projects: [projectFixture("p-casa", "Casa")],
       "agent-runs": [
@@ -35,13 +39,19 @@ function install(seed: Record<string, unknown[]> = {}) {
         threadFixture({ id: "t1", kind: "chat" }),
         threadFixture({ id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa" }),
         threadFixture({ id: "loose-1", kind: "run", title: "Pesquisa solta", projectId: "p-casa" }),
+        threadFixture({
+          id: "once-1", kind: "routine", title: "Voos de março", projectId: "p-casa",
+          schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+        }),
       ],
+      scheduled: [scheduledFixture({ id: "routine-1", name: "Backup semanal", schedule: FAKE_ROUTINE_RULE })],
       ...seed,
     },
   });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 const putCalls = () => api.calls.filter((call) => call.method === "PUT");
+const deleteCalls = () => api.calls.filter((call) => call.method === "DELETE");
 
 const AWAITING = {
   "agent-runs": [
@@ -66,45 +76,47 @@ function hubOpens(act: () => void): HubOpenDetail[] {
 
 const openSituation = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Situação: ${name}\\.`) }));
 const pick = (name: string) => fireEvent.click(within(screen.getByRole("listbox", { name: "Situação da thread" })).getByRole("option", { name }));
+const termsOf = () => within(screen.getByLabelText("Informações da thread")).getAllByRole("term").map((term) => term.textContent);
 
 beforeEach(() => {
   net.authedFetch.mockReset();
   install();
 });
 
-test("a thread nao tem a linha acima do titulo nem os botoes de decisao: a situacao e um seletor sob o titulo", async () => {
+test("a situacao e um seletor sem borda sob o titulo (icone, nome e chevron), com o menu das tres situacoes", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
-  expect(screen.queryByText(/Falhou · 2 execuções/)).toBeNull();
-  expect(screen.queryByRole("button", { name: "Limpar" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Reservar" })).toBeNull();
-  expect(screen.getByRole("button", { name: /^Situação: Sem marcação\./ })).toHaveAttribute("aria-haspopup", "listbox");
+  const trigger = screen.getByRole("button", { name: /^Situação: Aguardando revisão\./ });
+  expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
+  expect(trigger).toHaveTextContent("Aguardando revisão");
+  expect(screen.queryByRole("button", { name: /Sem marcação/ })).toBeNull();
+  expect(screen.queryByText("Tipo")).toBeNull();
+
+  fireEvent.click(trigger);
+  const options = within(screen.getByRole("listbox", { name: "Situação da thread" })).getAllByRole("option");
+  expect(options.map((option) => option.textContent)).toEqual(["Aguardando revisão", "Reservadas", "Finalizadas"]);
+  expect(options[0]).toHaveAttribute("aria-selected", "true");
 });
 
 test("a situacao se troca pelo seletor (PUT na thread), e escolher a que ja esta nao grava nada", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
-  openSituation("Sem marcação");
-  expect(within(screen.getByRole("listbox", { name: "Situação da thread" })).getAllByRole("option").map((option) => option.textContent)).toEqual([
-    "Aguardar revisão", "Reservar", "Finalizar", "Sem marcação",
-  ]);
-  pick("Sem marcação");
+  openSituation("Aguardando revisão");
+  pick("Aguardando revisão");
   expect(putCalls()).toEqual([]);
 
-  openSituation("Sem marcação");
-  pick("Reservar");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Reservada\./ })).toBeInTheDocument());
-  openSituation("Reservada");
-  pick("Reservar");
-  openSituation("Reservada");
-  pick("Sem marcação");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Sem marcação\./ })).toBeInTheDocument());
+  openSituation("Aguardando revisão");
+  pick("Reservadas");
+  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeInTheDocument());
+  openSituation("Reservadas");
+  pick("Finalizadas");
+  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument());
 
   expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([
     ["/api/threads/t1/situation", { situation: "reserved" }],
-    ["/api/threads/t1/situation", { situation: null }],
+    ["/api/threads/t1/situation", { situation: "finished" }],
   ]);
 });
 
@@ -114,42 +126,30 @@ test("a decisao que o servidor recusa volta ao que era e avisa", async () => {
   await screen.findByRole("heading", { name: "organize a semana" });
 
   net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
-  openSituation("Reservada");
-  pick("Finalizar");
+  openSituation("Reservadas");
+  pick("Finalizadas");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação. Tente de novo.");
-  expect(screen.getByRole("button", { name: /^Situação: Reservada\./ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeInTheDocument();
 });
 
-test("na rotina a escolha que limpa se chama Padrao (Rotinas), e a rotina em Rotinas ja esta nela", async () => {
-  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
-  await screen.findByRole("heading", { name: "Backup semanal" });
-
-  openSituation("Padrão \\(Rotinas\\)");
-  const options = within(screen.getByRole("listbox", { name: "Situação da thread" })).getAllByRole("option");
-  expect(options.at(-1)).toHaveTextContent("Padrão (Rotinas)");
-  expect(options.at(-1)).toHaveAttribute("aria-selected", "true");
-  pick("Padrão (Rotinas)");
-  expect(putCalls()).toEqual([]);
-});
-
-test("Responder na conversa abre o chat com a conversa da thread de chat, com o foco no campo", async () => {
+test("a seta ao lado do seletor abre a conversa: o chat no turno da ultima execucao, e a leitura nas outras threads", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
-  expect(screen.queryByRole("link", { name: "Abrir conversa" })).toBeNull();
-  const opened = hubOpens(() => fireEvent.click(screen.getByRole("link", { name: "Responder na conversa" })));
-
-  expect(opened).toEqual([{ conversation: { id: "t1", runId: "r2", focus: true } }]);
+  const arrow = screen.getByRole("link", { name: "Abrir a conversa" });
+  expect(arrow.textContent).toBe("");
+  expect(screen.queryByRole("link", { name: "Responder na conversa" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Abrir conversa completa/ })).toBeNull();
+  expect(hubOpens(() => fireEvent.click(arrow))).toEqual([{ conversation: { id: "t1", runId: "r2" } }]);
 });
 
-test("nas outras threads o atalho e Abrir conversa e leva a conversa de leitura", async () => {
+test("nas outras threads a seta leva a conversa de leitura", async () => {
   install({ "agent-runs": [agentRunFixture({ id: "x1", threadId: "loose-1", prompt: "Pesquisa solta", status: "succeeded" })] });
   render(<ThreadDetailScreen userId="user-1" threadId="loose-1" />);
   await screen.findByRole("heading", { name: "Pesquisa solta" });
 
-  expect(screen.queryByRole("link", { name: "Responder na conversa" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Abrir conversa" })).toHaveAttribute("href", "/user-1/execucoes/threads/loose-1/conversa");
+  expect(screen.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/user-1/execucoes/threads/loose-1/conversa");
 });
 
 test("o aviso ambar com a pergunta e o botao Responder so aparecem com a thread aguardando resposta", async () => {
@@ -170,41 +170,18 @@ test("sem aguardar resposta nao ha aviso", async () => {
   expect(screen.queryByRole("region", { name: "Aguardando resposta do usuário" })).toBeNull();
 });
 
-test("Informacoes tem Status, Tipo, Projeto, Conversa e Atividade, e a situacao nao e uma delas", async () => {
+test("Informacoes tem so Status, Projeto e Atividade (sem Tipo, Conversa nem Tarefa agendada)", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
+  expect(termsOf()).toEqual(["Status", "Projeto", "Atividade"]);
   const facts = screen.getByLabelText("Informações da thread");
-  expect(within(facts).getAllByRole("term").map((term) => term.textContent)).toEqual(["Status", "Tipo", "Projeto", "Conversa", "Atividade"]);
   expect(within(facts).getByText("Falhou")).toBeInTheDocument();
-  expect(within(facts).getByText("Chat")).toBeInTheDocument();
   expect(await within(facts).findByText("Casa")).toBeInTheDocument();
-  expect(within(facts).getByRole("link", { name: "Abrir conversa completa (2 execuções)" })).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa");
   await waitFor(() => expect(within(facts).getByText(/ · 10 s/)).toBeInTheDocument());
 });
 
-test("a rotina tem a tarefa agendada nas Informacoes, e a linha Conversa abre a leitura", async () => {
-  install({ "agent-runs": [agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded" })] });
-  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
-  await screen.findByRole("heading", { name: "Backup semanal" });
-
-  const facts = screen.getByLabelText("Informações da thread");
-  expect(within(facts).getAllByRole("term").map((term) => term.textContent)).toEqual(["Status", "Tipo", "Projeto", "Conversa", "Atividade", "Tarefa agendada"]);
-  expect(within(facts).getByText("Rotina")).toBeInTheDocument();
-  expect(within(facts).getByRole("link", { name: "Abrir a tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/routine-1");
-  expect(within(facts).getByRole("link", { name: "Abrir conversa completa (1 execução)" })).toHaveAttribute("href", "/user-1/execucoes/threads/routine-1/conversa");
-});
-
-test("a rotina que ainda nao disparou diz isso e nao tem conversa a abrir", async () => {
-  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
-  await screen.findByRole("heading", { name: "Backup semanal" });
-
-  expect(screen.getByText("Esta rotina ainda não disparou.")).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Abrir conversa" })).toBeNull();
-  expect(within(screen.getByLabelText("Informações da thread")).getAllByRole("term").map((term) => term.textContent)).toEqual(["Tipo", "Projeto", "Atividade", "Tarefa agendada"]);
-});
-
-test("as execucoes vem da mais nova para a mais antiga, em linhas enxutas com o #n, o trecho e a hora", async () => {
+test("as execucoes vem da mais nova para a mais antiga em duas linhas: status, #n e pedido; hora, duracao e o tipo com icone e nome", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
@@ -215,25 +192,17 @@ test("as execucoes vem da mais nova para a mais antiga, em linhas enxutas com o 
   ]);
   expect(rows[0]).toHaveTextContent("#2");
   expect(within(rows[0]).getByRole("img", { name: "Falhou" })).toBeInTheDocument();
-  expect(within(rows[0]).getByText("boom")).toBeInTheDocument();
   expect(rows[1]).toHaveTextContent("#1");
   expect(within(rows[1]).getByRole("img", { name: "Concluída" })).toBeInTheDocument();
-  expect(within(rows[1]).getByText("Planejei três blocos.")).toBeInTheDocument();
   await waitFor(() => expect(within(rows[1]).getByText(/ · 42 s/)).toBeInTheDocument());
+  // O tipo da execucao, com o nome (o icone e decorativo), e sem o trecho nem os links em texto.
+  expect(within(rows[1]).getByText("Conversa")).toBeInTheDocument();
+  expect(within(rows[1]).queryByText("Planejei três blocos.")).toBeNull();
+  expect(within(rows[0]).queryByText("boom")).toBeNull();
+  expect(screen.queryByText(/Na conversa ↗|Responder ↗/)).toBeNull();
 });
 
-test("Na conversa leva ao turno daquela execucao: o chat abre nele (e o endereco e o da conversa na ancora)", async () => {
-  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
-  await screen.findByRole("heading", { name: "organize a semana" });
-
-  const rows = within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem");
-  const first = within(rows[1]).getByRole("link", { name: /Na conversa/ });
-  expect(first).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa#exec-r1");
-  const opened = hubOpens(() => fireEvent.click(first));
-  expect(opened).toEqual([{ conversation: { id: "t1", runId: "r1" } }]);
-});
-
-test("nas threads que nao sao chat, Na conversa leva a conversa de leitura no bloco da execucao", async () => {
+test("o tipo da execucao muda com ela: a agendada diz Agendada", async () => {
   install({
     "agent-runs": [
       agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" }),
@@ -244,14 +213,14 @@ test("nas threads que nao sao chat, Na conversa leva a conversa de leitura no bl
   await screen.findByRole("heading", { name: "Backup semanal" });
 
   const rows = within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem");
-  expect(rows.map((row) => within(row).getByRole("link", { name: /Na conversa/ }).getAttribute("href"))).toEqual([
+  expect(rows.map((row) => within(row).getByText("Agendada").textContent)).toEqual(["Agendada", "Agendada"]);
+  expect(rows.map((row) => within(row).getByRole("link", { name: "Abrir na conversa" }).getAttribute("href"))).toEqual([
     "/user-1/execucoes/threads/routine-1/conversa#exec-s2",
     "/user-1/execucoes/threads/routine-1/conversa#exec-s1",
   ]);
-  expect(screen.getByRole("link", { name: "Abrir conversa" })).toHaveAttribute("href", "/user-1/execucoes/threads/routine-1/conversa");
 });
 
-test("a execucao que aguarda resposta tem Responder no lugar de Na conversa, e a thread nao relê sozinha", async () => {
+test("a seta de cada execucao abre o turno dela no chat; na que aguarda resposta e Responder na conversa, em ambar, com o foco no campo", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     install(AWAITING);
@@ -259,16 +228,18 @@ test("a execucao que aguarda resposta tem Responder no lugar de Na conversa, e a
     await screen.findByRole("heading", { name: "organize a semana" });
 
     const rows = within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem");
-    const reply = within(rows[0]).getByRole("link", { name: /Responder/ });
+    const reply = within(rows[0]).getByRole("link", { name: "Responder na conversa" });
     expect(reply).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa?responder=1#exec-r2");
-    expect(within(rows[0]).getByText("Em qual projeto: Casa ou Trabalho?")).toBeInTheDocument();
-    expect(within(rows[1]).getByRole("link", { name: /Na conversa/ })).toBeInTheDocument();
-    const opened = hubOpens(() => fireEvent.click(reply));
-    expect(opened).toEqual([{ conversation: { id: "t1", runId: "r2", focus: true } }]);
+    expect(reply).toHaveAttribute("data-reply", "true");
+    expect(hubOpens(() => fireEvent.click(reply))).toEqual([{ conversation: { id: "t1", runId: "r2", focus: true } }]);
 
-    // Aguardando resposta mostra o nome curto e o longo, sem trocar a situacao.
-    const facts = screen.getByLabelText("Informações da thread");
-    expect(within(facts).getByText("Aguardando resposta do usuário")).toBeInTheDocument();
+    const open = within(rows[1]).getByRole("link", { name: "Abrir na conversa" });
+    expect(open).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa#exec-r1");
+    expect(open).toHaveAttribute("data-reply", "false");
+    expect(hubOpens(() => fireEvent.click(open))).toEqual([{ conversation: { id: "t1", runId: "r1" } }]);
+
+    // Aguardando resposta mostra o nome longo, sem trocar a situacao, e a thread nao relê sozinha.
+    expect(within(screen.getByLabelText("Informações da thread")).getByText("Aguardando resposta do usuário")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Situação: Aguardando revisão\./ })).toBeInTheDocument();
     const reads = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/threads/t1").length;
     const before = reads();
@@ -279,6 +250,152 @@ test("a execucao que aguarda resposta tem Responder no lugar de Na conversa, e a
   }
 });
 
+test("a rotina tem a marca fixa Rotina no lugar do seletor, a seta da conversa e as Informacoes da agenda", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" })],
+    "agent-threads": [
+      threadFixture({
+        id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa",
+        schedule: { mode: "repeat", nextRunAt: NEXT_RUN, rule: FAKE_ROUTINE_RULE, description: "Faça o backup", agentName: "Arquivista" },
+      }),
+    ],
+  });
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  expect(screen.queryByRole("button", { name: /^Situação:/ })).toBeNull();
+  const lead = screen.getByLabelText("Resumo da thread");
+  expect(within(lead).getAllByText("Rotina").length).toBeGreaterThan(0);
+  expect(within(lead).queryByRole("button", { name: /Rotina/ })).toBeNull();
+  expect(within(lead).getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/user-1/execucoes/threads/routine-1/conversa");
+
+  expect(termsOf()).toEqual(["Status", "Agenda", "Próximo disparo", "Agente", "Projeto"]);
+  const facts = screen.getByLabelText("Informações da thread");
+  expect(within(facts).getByText("Concluída")).toBeInTheDocument();
+  expect(within(facts).getByText(scheduleLabel(FAKE_ROUTINE_RULE))).toBeInTheDocument();
+  expect(within(facts).getByText(momentLabel(NEXT_RUN))).toBeInTheDocument();
+  expect(within(facts).getByText("Arquivista")).toBeInTheDocument();
+  expect(await within(facts).findByText("Casa")).toBeInTheDocument();
+});
+
+test("Editar rotina esta no menu da barra e leva a edicao da tarefa agendada; a thread comum nao a tem", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  expect(screen.getByRole("menuitem", { name: "Editar rotina" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/routine-1/editar");
+  expect(screen.getByRole("menuitem", { name: "Copiar ID da thread" })).toBeInTheDocument();
+});
+
+test("a agendada de uma vez que ainda nao disparou diz Agendada (relogio) no lugar do seletor e nao tem conversa a abrir", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="once-1" />);
+  await screen.findByRole("heading", { name: "Voos de março" });
+
+  expect(screen.queryByRole("button", { name: /^Situação:/ })).toBeNull();
+  expect(within(screen.getByLabelText("Resumo da thread")).getAllByText("Agendada").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "Abrir a conversa" })).toBeNull();
+  expect(screen.getByText("Esta rotina ainda não disparou.")).toBeInTheDocument();
+  expect(termsOf()).toEqual(["Status", "Agenda", "Próximo disparo", "Agente", "Projeto"]);
+  expect(within(screen.getByLabelText("Informações da thread")).getByText("Agendada")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cancelar rotina" })).toBeInTheDocument();
+});
+
+test("a thread comum nao tem Cancelar rotina", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+  await screen.findByRole("heading", { name: "organize a semana" });
+
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+});
+
+test("Cancelar rotina pede confirmacao; Manter rotina fecha sem fazer nada", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  const sheet = screen.getByRole("alertdialog", { name: "Cancelar a rotina?" });
+  expect(sheet).toHaveTextContent("Ela não dispara mais e vai para Finalizadas. As execuções feitas continuam na thread.");
+  fireEvent.click(within(sheet).getByRole("button", { name: "Manter rotina" }));
+
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(deleteCalls()).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Cancelar rotina" })).toBeInTheDocument();
+});
+
+test("a folha de Cancelar rotina toma o foco, segura o Tab dentro dela e devolve o foco ao botao que a abriu", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  const opener = screen.getByRole("button", { name: "Cancelar rotina" });
+  opener.focus();
+  fireEvent.click(opener);
+  const sheet = screen.getByRole("alertdialog", { name: "Cancelar a rotina?" });
+  const confirm = within(sheet).getByRole("button", { name: "Cancelar rotina" });
+  const keep = within(sheet).getByRole("button", { name: "Manter rotina" });
+  expect(keep).toHaveFocus();
+
+  // Do ultimo botao para o primeiro e do primeiro para o ultimo, sem sair da folha.
+  fireEvent.keyDown(keep, { key: "Tab" });
+  expect(confirm).toHaveFocus();
+  fireEvent.keyDown(confirm, { key: "Tab", shiftKey: true });
+  expect(keep).toHaveFocus();
+
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancelar rotina" })).toHaveFocus();
+});
+
+test("confirmar cancela a rotina (DELETE na tarefa agendada), a thread vai para Finalizadas e ganha o seletor", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" })],
+  });
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+
+  expect(await screen.findByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  expect(deleteCalls().map((call) => call.pathname)).toEqual(["/api/requests/scheduled/routine-1"]);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  // As execucoes feitas continuam na thread.
+  expect(within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem")).toHaveLength(1);
+  expect(termsOf()).toEqual(["Status", "Projeto", "Atividade"]);
+});
+
+test("se a releitura depois do cancelamento falha, a thread ja aparece cancelada e avisa, sem mostrar o agendamento apagado", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  let deleted = false;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "DELETE") deleted = true;
+    else if (deleted && path === "/api/threads/routine-1") throw new Error("offline");
+    return api.authedFetch(path, init);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+
+  expect(await screen.findByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  expect(deleted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(termsOf()).toEqual(["Projeto", "Atividade"]);
+  expect(await screen.findByText(/A rotina foi cancelada, mas não foi possível atualizar a thread/)).toBeInTheDocument();
+});
+
+test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+
+  expect(await within(screen.getByRole("alertdialog")).findByRole("alert")).toHaveTextContent("Não foi possível cancelar a rotina. Tente de novo.");
+  expect(screen.queryByRole("button", { name: /^Situação:/ })).toBeNull();
+});
+
 test("Copiar ID da thread, no menu da barra, copia o id e avisa", async () => {
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -286,6 +403,7 @@ test("Copiar ID da thread, no menu da barra, copia o id e avisa", async () => {
   await screen.findByRole("heading", { name: "organize a semana" });
 
   fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  expect(screen.queryByRole("menuitem", { name: "Editar rotina" })).toBeNull();
   fireEvent.click(screen.getByRole("menuitem", { name: "Copiar ID da thread" }));
 
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("t1"));

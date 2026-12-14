@@ -2,91 +2,91 @@ package app.braid.mobile.domain.thread
 
 import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.task.Schedule
+import app.braid.mobile.domain.timeline.scheduleLabel
 import java.time.Instant
 
 /*
- * A thread (ADR 0045): o fio a que toda execução de agente pertence. A thread guarda a decisão da pessoa e mostra o status da
- * última execução. Port de `apps/web/src/lib/threads/thread-groups.ts`; as saídas das funções do web são conferidas pela
- * fixture `threads-model`.
+ * A thread (ADR 0045): o fio a que toda execução de agente pertence. A thread guarda a situação (uma das quatro, nunca nula) e
+ * mostra o status da última execução. Port de `apps/web/src/lib/threads/thread-groups.ts`; as saídas das funções do web são
+ * conferidas pela fixture `threads-model`.
  */
 
 /**
- * A decisão sobre a thread. [Routines] é do servidor (a tarefa agendada), a pessoa não a escolhe; as outras três são os botões
- * "Aguardar revisão", "Reservar" e "Finalizar".
+ * A situação da thread: o que a pessoa decidiu (as três primeiras escolhas do seletor) e [Routines], que é do servidor (a tarefa
+ * agendada que ainda vale) e a pessoa não escolhe. Toda thread tem uma; a linha antiga sem situação se lê como [AwaitingReview].
  */
 enum class ThreadSituation(
     val code: String,
+    /** O nome no seletor do detalhe e o título do grupo da lista. */
+    val label: String,
 ) {
-    AwaitingReview("awaiting_review"),
-    Reserved("reserved"),
-    Routines("routines"),
-    Finished("finished"),
+    AwaitingReview("awaiting_review", "Aguardando revisão"),
+    Reserved("reserved", "Reservadas"),
+    Routines("routines", "Rotinas"),
+    Finished("finished", "Finalizadas"),
     ;
 
     companion object {
-        fun fromCode(code: String?): ThreadSituation? = entries.firstOrNull { it.code == code }
+        /** Um código ausente ou que o app não conhece vale [AwaitingReview], como o servidor lê a linha antiga. */
+        fun fromCode(code: String?): ThreadSituation = entries.firstOrNull { it.code == code } ?: AwaitingReview
     }
 }
 
-/**
- * O valor do seletor da situação, o mesmo do status da tarefa: as três situações que a pessoa escolhe e [None], a thread sem
- * marcação. [code] é o valor do web (`SituationChoice`). O seletor do detalhe e o da lista de threads usam este.
- */
-enum class SituationChoice(
-    val code: String,
-    val situation: ThreadSituation?,
-) {
-    AwaitingReview("awaiting_review", ThreadSituation.AwaitingReview),
-    Reserved("reserved", ThreadSituation.Reserved),
-    Finished("finished", ThreadSituation.Finished),
-    None("none", null),
-}
+/** As situações que a pessoa escolhe no seletor do detalhe, na ordem do menu; [ThreadSituation.Routines] não está nele. */
+val CHOOSABLE_SITUATIONS: List<ThreadSituation> =
+    listOf(ThreadSituation.AwaitingReview, ThreadSituation.Reserved, ThreadSituation.Finished)
 
 /** O aviso quando o servidor recusa a escolha da situação (da thread, ou da execução pelo detalhe dela): `SITUATION_FAILURE` do web. */
 const val SITUATION_FAILED_TEXT = "Não foi possível guardar a situação. Tente de novo."
 
-/** Uma escolha: [label] é o nome na lista; [current] é o nome no botão, quando é a situação da thread. */
-data class SituationChoiceOption(
-    val choice: SituationChoice,
-    val label: String,
-    val current: String,
-)
+/** De que jeito o agendamento da thread dispara: uma vez só, ou repetindo (por regra ou por cron). */
+enum class ThreadScheduleMode(
+    val code: String,
+) {
+    Once("once"),
+    Repeat("repeat"),
+    Cron("cron"),
+    ;
 
-/** As escolhas, na ordem da lista (`situationChoices` do web). A que limpa se chama "Sem marcação", e "Padrão (Rotinas)" na rotina. */
-fun situationChoices(kind: String): List<SituationChoiceOption> {
-    val none = if (kind == "routine") "Padrão (Rotinas)" else "Sem marcação"
-    return listOf(
-        SituationChoiceOption(SituationChoice.AwaitingReview, "Aguardar revisão", "Aguardando revisão"),
-        SituationChoiceOption(SituationChoice.Reserved, "Reservar", "Reservada"),
-        SituationChoiceOption(SituationChoice.Finished, "Finalizar", "Finalizada"),
-        SituationChoiceOption(SituationChoice.None, none, none),
-    )
+    companion object {
+        /** Um modo que o app não conhece vale como repetição: só "de uma vez" tem o tratamento à parte. */
+        fun fromCode(code: String): ThreadScheduleMode = entries.firstOrNull { it.code == code } ?: Repeat
+    }
 }
 
-/** A situação que o seletor mostra: a rotina em Rotinas (o padrão dela) e a thread sem situação valem [SituationChoice.None]. */
-fun situationChoiceOf(situation: ThreadSituation?): SituationChoice =
-    when (situation) {
-        ThreadSituation.AwaitingReview -> SituationChoice.AwaitingReview
-        ThreadSituation.Reserved -> SituationChoice.Reserved
-        ThreadSituation.Finished -> SituationChoice.Finished
-        ThreadSituation.Routines, null -> SituationChoice.None
-    }
+/** O agendamento que ainda vale numa thread de tarefa agendada (`ThreadDto.schedule`). */
+data class ThreadSchedule(
+    val mode: ThreadScheduleMode,
+    val nextRunAt: Instant?,
+)
 
-/** A situação que a linha mostra na hora, antes de o servidor responder: limpar a rotina a devolve a Rotinas (`shownSituation` do web). */
-fun shownSituation(
-    kind: String,
-    situation: ThreadSituation?,
-): ThreadSituation? = situation ?: ThreadSituation.Routines.takeIf { kind == "routine" }
+/**
+ * O agendamento no detalhe (`ThreadDetailDto.schedule`): a regra, a instrução e o agente que a executa. A linha Agenda das
+ * Informações é a regra em uma linha ([scheduleLabel]); o campo `description` do contrato é a instrução, não a agenda.
+ */
+data class ThreadScheduleDetail(
+    val mode: ThreadScheduleMode,
+    val nextRunAt: Instant?,
+    /** A regra de quando dispara; nula se o app não a entende (modo ou frequência novos). */
+    val rule: Schedule?,
+    /** A instrução que a rotina dá ao agente (`description` do contrato). */
+    val instruction: String,
+    val agentName: String,
+) {
+    /** A agenda em uma linha, "Todo dia · 08:00"; vazia sem a regra. */
+    val agenda: String get() = rule?.let(::scheduleLabel).orEmpty()
+}
 
 /** Os grupos da lista, na ordem da tela: o que espera a pessoa primeiro. */
 enum class ThreadGroup(
     val title: String,
+    val situation: ThreadSituation,
 ) {
-    AwaitingReview("Aguardando revisão"),
-    Routines("Rotinas"),
-    Reserved("Reservados"),
-    Finished("Finalizadas"),
-    Recent("Recentes"),
+    AwaitingReview("Aguardando revisão", ThreadSituation.AwaitingReview),
+    Reserved("Reservadas", ThreadSituation.Reserved),
+    Routines("Rotinas", ThreadSituation.Routines),
+    Finished("Finalizadas", ThreadSituation.Finished),
 }
 
 data class Thread(
@@ -95,12 +95,14 @@ data class Thread(
     val kind: String,
     val title: String?,
     val projectId: String,
-    val situation: ThreadSituation?,
-    /** O status da última execução; nulo só na rotina que ainda não disparou. */
+    val situation: ThreadSituation,
+    /** O agendamento que ainda vale; nulo na thread comum e na rotina cancelada. */
+    val schedule: ThreadSchedule? = null,
+    /** O status da última execução; nulo só na thread agendada que ainda não disparou. */
     val status: AgentRunStatus?,
     val phase: String?,
     val lastRunKind: String?,
-    /** A última execução: o balão da lista abre a conversa no momento dela; nula na rotina que ainda não disparou. */
+    /** A última execução: a seta da faixa Em andamento abre a conversa no momento dela; nula na thread agendada que ainda não disparou. */
     val lastRunId: String? = null,
     val runCount: Int,
     val createdAt: Instant,
@@ -111,6 +113,8 @@ data class Thread(
 data class ThreadDetail(
     val thread: Thread,
     val runs: List<AgentRun>,
+    /** O agendamento por extenso; nulo onde [Thread.schedule] é nulo. */
+    val schedule: ThreadScheduleDetail? = null,
 )
 
 data class ThreadPage(
@@ -122,16 +126,42 @@ class ThreadNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Thread não encontrada.", cause)
 
-fun groupOf(thread: Thread): ThreadGroup =
-    when (thread.situation) {
-        ThreadSituation.AwaitingReview -> ThreadGroup.AwaitingReview
-        ThreadSituation.Routines -> ThreadGroup.Routines
-        ThreadSituation.Reserved -> ThreadGroup.Reserved
-        ThreadSituation.Finished -> ThreadGroup.Finished
-        null -> ThreadGroup.Recent
-    }
+fun groupOf(thread: Thread): ThreadGroup = ThreadGroup.entries.first { it.situation == thread.situation }
 
 fun groupThreads(threads: List<Thread>): Map<ThreadGroup, List<Thread>> = threads.groupBy(::groupOf)
+
+/**
+ * A thread tem agendamento em pé (a rotina, ou a agendada de uma vez que ainda não disparou até o fim): o servidor recusa trocar
+ * a situação dela (409) e a única saída é cancelar a rotina. A situação Rotinas vale o mesmo, para o dado que chega sem o
+ * agendamento. A rotina cancelada tem [Thread.schedule] nulo e fica em Finalizadas: volta a ser uma thread comum.
+ */
+fun isScheduled(thread: Thread): Boolean = thread.schedule != null || thread.situation == ThreadSituation.Routines
+
+/** A situação da thread se muda pelo seletor do detalhe e pelo gesto da lista. */
+fun canChangeSituation(thread: Thread): Boolean = !isScheduled(thread)
+
+/** A thread de agenda de uma vez que ainda não disparou: a linha diz "Agendada", com o relógio. */
+fun isAwaitingFirstFire(thread: Thread): Boolean = thread.schedule?.mode == ThreadScheduleMode.Once && thread.status == null
+
+/** Para onde a linha foi arrastada. */
+enum class SwipeDirection { Right, Left }
+
+/**
+ * A situação a que o gesto leva a thread, ou nulo se ela não desliza (a rotina e a agendada de uma vez). Para a direita:
+ * Finalizar, e em Finalizadas, voltar a Aguardando revisão. Para a esquerda: Reservar, e em Reservadas, voltar a Aguardando revisão.
+ */
+fun swipeTarget(
+    thread: Thread,
+    direction: SwipeDirection,
+): ThreadSituation? {
+    if (!canChangeSituation(thread)) return null
+    return when (direction) {
+        SwipeDirection.Right ->
+            if (thread.situation == ThreadSituation.Finished) ThreadSituation.AwaitingReview else ThreadSituation.Finished
+        SwipeDirection.Left ->
+            if (thread.situation == ThreadSituation.Reserved) ThreadSituation.AwaitingReview else ThreadSituation.Reserved
+    }
+}
 
 /** O título da lista: o da thread, ou um nome pelo tipo quando ninguém o deu. */
 fun threadTitle(thread: Thread): String {
@@ -162,7 +192,7 @@ fun isThreadActive(thread: Thread): Boolean = thread.status?.ongoing == true
 /** As threads da faixa Em andamento, na ordem da lista: as de qualquer tipo ativas (`activeThreads` do web). */
 fun activeThreads(threads: List<Thread>): List<Thread> = threads.filter(::isThreadActive)
 
-/** A thread parou numa pergunta do agente: o balão da linha vira "Responder" (`awaitsReply` do web). */
+/** A thread parou numa pergunta do agente: a seta da execução fica na cor de atenção (`awaitsReply` do web). */
 fun awaitsReply(thread: Thread): Boolean = thread.status?.awaitsReply == true
 
 interface ThreadRepository {
@@ -175,9 +205,9 @@ interface ThreadRepository {
     /** A thread com as execuções; 404 e 403 sobem como [ThreadNotFoundException]. */
     suspend fun get(threadId: String): ThreadDetail
 
-    /** Decide a thread, ou a limpa com `null`; vale a última gravação. Devolve a thread como ficou. */
+    /** Decide a thread (uma das três que a pessoa escolhe); vale a última gravação. Devolve a thread como ficou. */
     suspend fun setSituation(
         threadId: String,
-        situation: ThreadSituation?,
+        situation: ThreadSituation,
     ): ThreadDetail
 }

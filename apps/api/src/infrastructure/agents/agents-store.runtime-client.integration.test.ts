@@ -263,8 +263,8 @@ describe("AgentsStoreRuntimeClient", () => {
       const updated = await client.setRunMeta("u1", run.id, { url: "https://example.com/a" });
 
       expect(updated).toMatchObject({ id: run.id, status: "cancelled", meta: { title: "Tinta", url: "https://example.com/a" } });
-      // A execucao terminada traz a situacao da thread na linguagem antiga: sem decisao, e Revisada (ADR 0045).
-      expect((await client.getRun("u1", run.id))?.meta).toEqual({ title: "Tinta", url: "https://example.com/a", situation: "reviewed" });
+      // A execucao terminada traz a situacao da thread na linguagem antiga: a thread nasce em Aguardando revisao (ADR 0045).
+      expect((await client.getRun("u1", run.id))?.meta).toEqual({ title: "Tinta", url: "https://example.com/a", situation: "to_review" });
       expect(await client.setRunMeta("u2", run.id, { url: "https://example.com/b" })).toBeUndefined();
       expect(await client.setRunMeta("u1", "nao-existe", { url: "https://example.com/b" })).toBeUndefined();
       await store.threads.setSituation(run.threadId, "reserved", "u1");

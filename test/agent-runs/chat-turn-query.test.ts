@@ -28,7 +28,7 @@ beforeAll(async () => {
     INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
       ('BT00000000000000000000001', '${OTHER_PROJECT}', 'query-other', 'common', 'todo', 'Segredo do outro', NULL),
       ('AT00000000000000000000001', '${PROJECT}', 'query-user', 'common', 'todo', 'Dentista', NULL),
-      ('AT00000000000000000000002', '${PROJECT}', 'query-user', 'common', 'doing', 'Reuniao', NULL);
+      ('AT00000000000000000000002', '${PROJECT}', 'query-user', 'common', 'reserved', 'Reuniao', NULL);
   `);
 }, 120_000);
 afterEach(() => seam.stopWorkers());
@@ -52,7 +52,7 @@ test("o turno de consulta devolve as linhas no passo e a resposta como texto, pe
   const { ai, faux } = resolved;
   faux.setResponses([
     ai.fauxAssistantMessage(
-      [ai.fauxToolCall("query_sql", { sql: "SELECT name, status FROM tasks WHERE status IN ('todo','doing') ORDER BY name" }, { id: "call-1" })],
+      [ai.fauxToolCall("query_sql", { sql: "SELECT name, status FROM tasks WHERE status IN ('todo','reserved') ORDER BY name" }, { id: "call-1" })],
       { stopReason: "toolUse" },
     ),
     ai.fauxAssistantMessage("Voce tem 2 tarefas em aberto: Dentista e Reuniao."),
@@ -64,7 +64,7 @@ test("o turno de consulta devolve as linhas no passo e a resposta como texto, pe
   const done = await seam.finished(user, run.id);
 
   expect(done.status).toBe("succeeded");
-  const rows = { columns: ["name", "status"], rows: [["Dentista", "todo"], ["Reuniao", "doing"]], truncated: false };
+  const rows = { columns: ["name", "status"], rows: [["Dentista", "todo"], ["Reuniao", "reserved"]], truncated: false };
 
   // O log que a API entrega: o passo fecha com o resultado da consulta.
   const page = await seam.call<{ items: { type: string; data: unknown }[] }>(user, "GET", `/api/agent-runs/${run.id}/updates?after=0&limit=500`);

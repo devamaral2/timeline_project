@@ -1,168 +1,84 @@
 {
-  "choices": [
+  "groups": [
     {
-      "kind": "chat",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
+      "group": "awaiting_review",
+      "title": "Aguardando revisão"
     },
     {
-      "kind": "local",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
+      "group": "reserved",
+      "title": "Reservadas"
     },
     {
-      "kind": "run",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Sem marcação",
-          "current": "Sem marcação"
-        }
-      ]
+      "group": "routines",
+      "title": "Rotinas"
     },
     {
-      "kind": "routine",
-      "options": [
-        {
-          "value": "awaiting_review",
-          "label": "Aguardar revisão",
-          "current": "Aguardando revisão"
-        },
-        {
-          "value": "reserved",
-          "label": "Reservar",
-          "current": "Reservada"
-        },
-        {
-          "value": "finished",
-          "label": "Finalizar",
-          "current": "Finalizada"
-        },
-        {
-          "value": "none",
-          "label": "Padrão (Rotinas)",
-          "current": "Padrão (Rotinas)"
-        }
-      ]
+      "group": "finished",
+      "title": "Finalizadas"
     }
   ],
-  "choiceOf": [
-    {
-      "situation": null,
-      "choice": "none"
-    },
+  "choices": [
     {
       "situation": "awaiting_review",
-      "choice": "awaiting_review"
+      "label": "Aguardando revisão"
     },
     {
       "situation": "reserved",
-      "choice": "reserved"
+      "label": "Reservadas"
     },
     {
       "situation": "finished",
-      "choice": "finished"
+      "label": "Finalizadas"
+    }
+  ],
+  "swipe": [
+    {
+      "situation": "awaiting_review",
+      "scheduled": false,
+      "right": "finished",
+      "left": "reserved"
+    },
+    {
+      "situation": "awaiting_review",
+      "scheduled": true,
+      "right": null,
+      "left": null
+    },
+    {
+      "situation": "reserved",
+      "scheduled": false,
+      "right": "finished",
+      "left": "awaiting_review"
+    },
+    {
+      "situation": "reserved",
+      "scheduled": true,
+      "right": null,
+      "left": null
+    },
+    {
+      "situation": "finished",
+      "scheduled": false,
+      "right": "awaiting_review",
+      "left": "reserved"
+    },
+    {
+      "situation": "finished",
+      "scheduled": true,
+      "right": null,
+      "left": null
     },
     {
       "situation": "routines",
-      "choice": "none"
-    }
-  ],
-  "shown": [
-    {
-      "kind": "chat",
-      "situation": null,
-      "shown": null
+      "scheduled": false,
+      "right": "finished",
+      "left": "reserved"
     },
     {
-      "kind": "chat",
-      "situation": "reserved",
-      "shown": "reserved"
-    },
-    {
-      "kind": "local",
-      "situation": null,
-      "shown": null
-    },
-    {
-      "kind": "local",
-      "situation": "reserved",
-      "shown": "reserved"
-    },
-    {
-      "kind": "run",
-      "situation": null,
-      "shown": null
-    },
-    {
-      "kind": "run",
-      "situation": "reserved",
-      "shown": "reserved"
-    },
-    {
-      "kind": "routine",
-      "situation": null,
-      "shown": "routines"
-    },
-    {
-      "kind": "routine",
-      "situation": "reserved",
-      "shown": "reserved"
+      "situation": "routines",
+      "scheduled": true,
+      "right": null,
+      "left": null
     }
   ],
   "inProgress": [

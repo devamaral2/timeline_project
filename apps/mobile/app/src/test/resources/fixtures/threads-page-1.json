@@ -6,6 +6,7 @@
       "title": "Treinos da semana",
       "projectId": "project-personal",
       "situation": "awaiting_review",
+      "schedule": null,
       "status": "failed",
       "phase": null,
       "lastRun": {
@@ -25,7 +26,8 @@
       "kind": "run",
       "title": "Deploy 09a2a33",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "running",
       "phase": null,
       "lastRun": {
@@ -46,6 +48,7 @@
       "title": "Resumo da noite",
       "projectId": "project-personal",
       "situation": "routines",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {

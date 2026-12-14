@@ -45,17 +45,17 @@ fun isCancelledAgentStatus(status: TaskStatus?): Boolean = status in CANCELLED_A
  * dos status de pessoa daqui.
  */
 
-private val HUMAN_SILENCING_STATUSES = setOf(TaskStatus.Done, TaskStatus.Cancel)
-private val HUMAN_CLOSED_STATUSES = setOf(TaskStatus.Done, TaskStatus.Cancel, TaskStatus.Missed)
+private val HUMAN_SILENCING_STATUSES = setOf(TaskStatus.Done, TaskStatus.Cancel, TaskStatus.Reserved)
+private val HUMAN_CLOSED_STATUSES = setOf(TaskStatus.Done, TaskStatus.Cancel)
 private val HUMAN_DONE_STATUSES = setOf(TaskStatus.Done)
 
-/** Um cartão de pessoa feito ou cancelado, ou um de agente em qualquer status final, já não lembra ninguém. */
+/** Um cartão de pessoa feito, cancelado ou reservado (a reservada não tem data), ou um de agente em qualquer status final, já não lembra ninguém. */
 fun endsReminders(
     actor: TaskActor,
     status: TaskStatus?,
 ): Boolean = status in (if (actor == TaskActor.Agent) FINAL_AGENT_STATUSES else HUMAN_SILENCING_STATUSES)
 
-/** O executor terminou com a tarefa, bem ou mal: pessoa feita, cancelada ou perdida; agente em qualquer status final. */
+/** O executor terminou com a tarefa, bem ou mal: pessoa feita ou cancelada; agente em qualquer status final. */
 fun isClosedStatus(
     actor: TaskActor,
     status: TaskStatus?,
