@@ -3,16 +3,12 @@
    svg: `.shell svg` força 20px em todo ícone e empata com uma classe só.
    Cores só por token. */
 
-/* A gaveta: começa no centro do glifo da principal (12px) e ocupa a largura
-   que sobra da linha. O fio sobe até o glifo e desce até o último cotovelo. */
+/* A gaveta: embaixo do cartão da principal, com o fio descendo até o último cotovelo. */
 .tree {
   position: relative;
-  flex: 0 0 calc(100% - 12px);
   min-width: 0;
-  margin: 2px 0 -10px 12px;
+  margin: -4px 0 4px 6px;
 }
-/* O fio entre o glifo da principal e a linha das feitas. */
-.tree::before { content: ""; position: absolute; top: -22px; left: 0; width: 1px; height: 22px; background: var(--border); }
 /* Gaveta dentro de uma subtarefa: o fio sai do glifo de 18px dela. */
 .item > .tree { margin: 0 0 0 33px; }
 .item > .tree::before { top: -11px; height: 11px; }

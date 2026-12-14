@@ -21,7 +21,7 @@ export function taskStatusName(actor: "human" | "agent", status: HumanStatusOrNo
 /**
  * O glifo do status. O de pessoa e um circulo, e o que fica dentro diz qual: nao
  * tem moldura nem fundo, e a cor sai do `data-status` no CSS. Tarefa de pessoa sem
- * status (`null`) e o ponto azul "Só agenda". O de agente e o icone quadrado
+ * status (`null`) e o ponto azul "Sem status". O de agente e o icone quadrado
  * (`AgentStatusIcon`), nos mesmos lugares em que o de pessoa seria desenhado.
  */
 export function TaskStatusGlyph(props: TaskStatusGlyphProps) {
@@ -49,15 +49,9 @@ export function TaskStatusGlyph(props: TaskStatusGlyphProps) {
       {dataStatus === "reference" ? (
         <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
       ) : (
-        <circle cx="12" cy="12" r="9" strokeDasharray={dataStatus === "toDefine" ? "2.4 2.31" : undefined} />
+        <circle cx="12" cy="12" r="9" />
       )}
-      {dataStatus === "doing" ? <path d="M12 6a6 6 0 0 1 0 12Z" fill="currentColor" stroke="none" /> : null}
-      {dataStatus === "inHold" ? (
-        <>
-          <path d="M10 9v6" />
-          <path d="M14 9v6" />
-        </>
-      ) : null}
+      {dataStatus === "reserved" ? <path d="M9.5 7.5h5v9l-2.5-2-2.5 2z" /> : null}
       {dataStatus === "done" ? <path d="m8.5 12.2 2.4 2.4 4.6-4.9" /> : null}
       {dataStatus === "cancel" ? (
         <>
@@ -65,8 +59,6 @@ export function TaskStatusGlyph(props: TaskStatusGlyphProps) {
           <path d="m14.5 9.5-5 5" />
         </>
       ) : null}
-      {dataStatus === "missed" ? <path d="m9 15 6-6" /> : null}
-      {dataStatus === "doing" ? <circle cx="19" cy="5" r="3" className={styles.activeDot} stroke="none" /> : null}
     </svg>
   );
 }

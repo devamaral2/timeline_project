@@ -63,7 +63,7 @@ test("rescheduling an task creates a new key", () => {
 test("a long-running task counts from its deadline, not from its start", () => {
   const longRunning = source(-600, {
     longRunning: true,
-    status: "doing",
+    status: "todo",
     startedAt: new Date(NOW - minutes(600)).toISOString(),
     estimatedFinishAt: new Date(NOW + minutes(3)).toISOString(), // prazo daqui a 3 minutos
   });
@@ -73,7 +73,7 @@ test("a long-running task counts from its deadline, not from its start", () => {
 });
 
 test("a long-running task without a deadline never warns", () => {
-  const noDeadline = source(3, { longRunning: true, status: "doing", estimatedFinishAt: undefined });
+  const noDeadline = source(3, { longRunning: true, status: "todo", estimatedFinishAt: undefined });
   expect(dueNotificationsOf([noDeadline], NOW, new Set())).toEqual({ due: [], settled: [] });
 });
 

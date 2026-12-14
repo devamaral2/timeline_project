@@ -26,7 +26,7 @@ function training(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: NAME,
     kind: "training",
-    status: "doing",
+    status: "todo",
     priority: "medium",
     startedAt: "2026-11-14T18:30:00-03:00",
     estimatedFinishAt: "2026-11-14T19:20:00-03:00",
@@ -82,20 +82,19 @@ test("o topo mostra o código do tipo, o título, o status e a prioridade", asyn
 
   expect(await screen.findByRole("heading", { level: 1, name: NAME })).toBeInTheDocument();
   expect(screen.getByText("training")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: `Status: Em curso. Trocar status de ${NAME}` })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: `Status: Em aberto. Trocar status de ${NAME}` })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: `Prioridade: Média. Trocar prioridade de ${NAME}` })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Voltar para a Agenda" })).toHaveAttribute("href", "/user-1");
   expect(screen.queryByRole("link", { name: "Editar tarefa" })).not.toBeInTheDocument();
 });
 
-test("tarefa Só agenda (sem status) não mostra status nem prioridade no topo", async () => {
+test("tarefa Sem status mostra o chip Sem status no topo, para poder dar um status, e esconde a prioridade", async () => {
   install([training({ status: undefined })]);
   renderPage();
 
   expect(await screen.findByRole("heading", { level: 1, name: NAME })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Trocar status/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: `Status: Sem status. Trocar status de ${NAME}` })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Trocar prioridade/ })).not.toBeInTheDocument();
-  expect(screen.queryByText("Só agenda")).not.toBeInTheDocument();
 });
 
 test("a seção Informações mostra início, término com a duração, tags, lembretes e descrição em texto", async () => {
@@ -159,7 +158,7 @@ test("a ocorrência de uma série mostra a regra e que ela segue a série", asyn
 test("concluir envia o status com finishedAt do instante atual e mostra o status novo", async () => {
   install([training()]);
   renderPage();
-  fireEvent.click(await screen.findByRole("button", { name: `Status: Em curso. Trocar status de ${NAME}` }));
+  fireEvent.click(await screen.findByRole("button", { name: `Status: Em aberto. Trocar status de ${NAME}` }));
   fireEvent.click(within(screen.getByRole("listbox", { name: "Status da tarefa" })).getByRole("option", { name: "Feito" }));
 
   await waitFor(() => expect(patches()).toHaveLength(1));
@@ -172,11 +171,11 @@ test("reabrir uma tarefa feita manda finishedAt nulo", async () => {
   install([training({ status: "done", finishedAt: "2026-11-14T12:00:00.000Z" })]);
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: `Status: Feito. Trocar status de ${NAME}` }));
-  fireEvent.click(within(screen.getByRole("listbox", { name: "Status da tarefa" })).getByRole("option", { name: "Em espera" }));
+  fireEvent.click(within(screen.getByRole("listbox", { name: "Status da tarefa" })).getByRole("option", { name: "Reservada" }));
 
   await waitFor(() => expect(patches()).toHaveLength(1));
-  expect(patches()[0]?.body).toEqual({ expectedRevision: 1, status: "inHold", finishedAt: null });
-  expect(await screen.findByRole("button", { name: `Status: Em espera. Trocar status de ${NAME}` })).toBeInTheDocument();
+  expect(patches()[0]?.body).toEqual({ expectedRevision: 1, status: "reserved", finishedAt: null });
+  expect(await screen.findByRole("button", { name: `Status: Reservada. Trocar status de ${NAME}` })).toBeInTheDocument();
 });
 
 test("trocar a prioridade manda a revisão lida e mostra a prioridade nova", async () => {
@@ -194,11 +193,11 @@ test("a falha na troca devolve o status e avisa", async () => {
   install([training()]);
   api.failNext("PATCH", "/api/tasks/ev-1", 500);
   renderPage();
-  fireEvent.click(await screen.findByRole("button", { name: `Status: Em curso. Trocar status de ${NAME}` }));
+  fireEvent.click(await screen.findByRole("button", { name: `Status: Em aberto. Trocar status de ${NAME}` }));
   fireEvent.click(within(screen.getByRole("listbox", { name: "Status da tarefa" })).getByRole("option", { name: "Feito" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível trocar o status. Tente novamente.");
-  expect(screen.getByRole("button", { name: `Status: Em curso. Trocar status de ${NAME}` })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: `Status: Em aberto. Trocar status de ${NAME}` })).toBeInTheDocument();
 });
 
 test("revisão velha: relê a tarefa e avisa, sem gravar a troca", async () => {

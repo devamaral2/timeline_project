@@ -41,7 +41,7 @@ async function loaded() {
   await waitFor(() => expect(screen.queryByText(/Carregando/)).not.toBeInTheDocument());
 }
 
-const TREINO = taskFixture({ id: "ev-1", name: "Treino de força", kind: "training", status: "doing", startedAt: "2026-11-14T18:30:00-03:00" });
+const TREINO = taskFixture({ id: "ev-1", name: "Treino de força", kind: "training", status: "todo", startedAt: "2026-11-14T18:30:00-03:00" });
 
 test("a seção Artefatos mostra a contagem e, em cada cartão, a posição, o tipo e a relação; “catálogo global” só no do catálogo", async () => {
   install(
@@ -95,7 +95,7 @@ test("tocar num artefato abre o detalhe dele", async () => {
 
 test("o conteúdo do artefato aparece inteiro dentro da tarefa, embaixo da linha dele", async () => {
   install(
-    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "doing", startedAt: "2026-11-14T12:00:00-03:00" })],
+    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "todo", startedAt: "2026-11-14T12:00:00-03:00" })],
     [
       artifactFixture({ id: "art-nota", name: "Observação", data: { body: "Comer devagar e beber água." }, links: [{ taskId: "ev-1", relation: "uses" }] }),
       foodFixture("food-arroz", "Arroz com feijão", 420, { links: [{ taskId: "ev-1", relation: "uses" }] }),
@@ -164,7 +164,7 @@ test("tarefa sem artefatos mostra a seção só com a ação de adicionar", asyn
   expect(within(section).getByRole("button", { name: "Adicionar exercício ao treino" })).toBeInTheDocument();
 });
 
-const COMUM = taskFixture({ id: "ev-1", name: "Preparar a viagem", kind: "common", status: "doing", startedAt: "2026-11-14T09:00:00-03:00" });
+const COMUM = taskFixture({ id: "ev-1", name: "Preparar a viagem", kind: "common", status: "todo", startedAt: "2026-11-14T09:00:00-03:00" });
 
 test("“Adicionar artefato” liga um artefato seu no fim da lista, com a relação uses, e grava na hora", async () => {
   install(
@@ -197,7 +197,7 @@ test("“Adicionar artefato” liga um artefato seu no fim da lista, com a rela�
 
 test("na refeição, o alimento escolhido no detalhe entra como cópia nova", async () => {
   install(
-    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "doing", startedAt: "2026-11-14T12:00:00-03:00" })],
+    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "todo", startedAt: "2026-11-14T12:00:00-03:00" })],
     [foodFixture("food-arroz", "Arroz", 200, { global: true })],
   );
   renderPage();
@@ -228,7 +228,7 @@ function foodFixture(id: string, name: string, kcal: number, overrides: Partial<
 
 test("no cartão do alimento, as calorias, os macros, os alimentos que recolhem e o aviso da IA", async () => {
   install(
-    [taskFixture({ id: "ev-1", name: "Refeição", kind: "meal", status: "doing", startedAt: "2026-11-14T12:00:00-03:00" })],
+    [taskFixture({ id: "ev-1", name: "Refeição", kind: "meal", status: "todo", startedAt: "2026-11-14T12:00:00-03:00" })],
     [
       foodFixture("food-hotdog", "Refeição", 270, {
         links: [{ taskId: "ev-1", relation: "creates" }],
@@ -268,7 +268,7 @@ test("no cartão do alimento, as calorias, os macros, os alimentos que recolhem 
 
 test("refeição mostra o total de calorias: a soma dos alimentos ligados, cópias incluídas", async () => {
   install(
-    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "doing", startedAt: "2026-11-14T12:00:00-03:00" })],
+    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "todo", startedAt: "2026-11-14T12:00:00-03:00" })],
     [
       foodFixture("food-arroz", "Arroz", 200, { links: [{ taskId: "ev-1", relation: "uses" }] }),
       foodFixture("copy-frango", "Frango", 350.4, { derived: true, links: [{ taskId: "ev-1", relation: "uses" }] }),
@@ -285,7 +285,7 @@ test("refeição mostra o total de calorias: a soma dos alimentos ligados, cópi
 
 test("refeição sem alimento ligado mostra zero kcal", async () => {
   install(
-    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "doing", startedAt: "2026-11-14T12:00:00-03:00" })],
+    [taskFixture({ id: "ev-1", name: "Almoço", kind: "meal", status: "todo", startedAt: "2026-11-14T12:00:00-03:00" })],
     [artifactFixture({ id: "art-nota", name: "Observação", links: [{ taskId: "ev-1", relation: "uses" }] })],
   );
   renderPage();

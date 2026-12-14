@@ -9,16 +9,32 @@ import { recurrenceRuleLabel } from "@/lib/tasks/card-text";
  * fixam o relógio.
  */
 
-/** A ordem dos status no seletor, como no quadro Status do canvas. */
-const HUMAN_STATUS_ORDER: readonly HumanTaskStatus[] = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"];
+/** A ordem dos status no seletor: Em aberto, Reservada, Feito, Cancelada (e, por último, Sem status). */
+const HUMAN_STATUS_ORDER: readonly HumanTaskStatus[] = ["todo", "reserved", "done", "cancel"];
 
-/** Os status que o seletor oferece. "Não realizado" é marca da tarefa comum: a tarefa longa nunca a recebe. */
-export function humanStatusOptions(task: Pick<TaskDto, "longRunning">): HumanTaskStatus[] {
-  return HUMAN_STATUS_ORDER.filter((status) => !(task.longRunning && status === "missed"));
+/** Os quatro status de pessoa que o seletor oferece. */
+export function humanStatusOptions(_task?: Pick<TaskDto, "longRunning">): HumanTaskStatus[] {
+  return [...HUMAN_STATUS_ORDER];
 }
 
+/** O "Sem status" como opção de uma lista de escolha (o valor da opção é texto, e o status é `null`). */
+export const NO_STATUS_CHOICE = "none";
+export type StatusChoice = HumanTaskStatus | typeof NO_STATUS_CHOICE;
+
 /**
- * O `PATCH` que troca o status. Concluir envia `finishedAt` com o instante
+ * As cinco escolhas da lista de status (Em aberto, Reservada, Feito, Cancelada, Sem status). A tarefa longa nunca fica
+ * sem status: para ela a última sai.
+ */
+export function statusChoiceOptions(task: Pick<TaskDto, "longRunning">): StatusChoice[] {
+  return task.longRunning ? humanStatusOptions(task) : [...HUMAN_STATUS_ORDER, NO_STATUS_CHOICE];
+}
+
+export const statusOfChoice = (choice: StatusChoice): HumanTaskStatus | null => (choice === NO_STATUS_CHOICE ? null : choice);
+export const choiceOfStatus = (status: HumanTaskStatus | null | undefined): StatusChoice => status ?? NO_STATUS_CHOICE;
+
+/**
+ * O `PATCH` que troca o status. Reservar não manda data nenhuma: quem apaga as datas e os lembretes é o domínio
+ * (ADR 0047). Concluir envia `finishedAt` com o instante
  * atual, e tirar de `done` envia `finishedAt` nulo: a API não grava a conclusão
  * sozinha (ver api-rotas). A revisão é a que a tela leu.
  */

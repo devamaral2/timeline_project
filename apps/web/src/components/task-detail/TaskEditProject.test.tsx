@@ -42,7 +42,7 @@ function install(tasks: TaskDto[] = []) {
 
 /** Uma tarefa do braid, em curso, que a edição abre. */
 function inBraid(overrides: Partial<TaskDto> = {}): TaskDto {
-  return taskFixture({ id: "ev-1", name: "Revisar o PR", status: "doing", project: BRAID, revision: 3, ...overrides });
+  return taskFixture({ id: "ev-1", name: "Revisar o PR", status: "todo", project: BRAID, revision: 3, ...overrides });
 }
 
 const FIELD_NAME = (project: string) => `Projeto: ${project}. Trocar`;
@@ -147,8 +147,9 @@ describe("criação", () => {
     const card = JSON.parse(JSON.stringify([...api.store.table<TaskDto>("tasks").values()][0])) as TaskCardDto;
     render(<ul><TaskRow card={card} userId="user-1" now={new Date()} /></ul>);
 
-    const mark = [...document.querySelectorAll("[data-project-mark]")].find((candidate) => candidate.getAttribute("aria-label") === "Alfa");
-    expect(mark).toHaveAccessibleName("Alfa");
+    // A marca é só o desenho: o nome do projeto vem escrito ao lado dela.
+    const mark = document.querySelector("[data-project-mark]");
+    expect(mark?.parentElement).toHaveTextContent("Alfa");
     expect(mark).toHaveAttribute("data-project-glyph", "rocket");
   });
 

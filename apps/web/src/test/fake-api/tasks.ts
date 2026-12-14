@@ -110,6 +110,8 @@ function agenda(request: FakeRequest, store: FakeStore): FakeResult {
   // A agenda mostra o que tem horário e não é tarefa longa; passos e conteúdo guardado nunca aparecem.
   const tasks = [...table(store).values()]
     .filter((task) => isAgendaCard(toCard(task)))
+    // A consulta da agenda exclui a cancelada (ADR 0047); a reservada sai sozinha, por não ter data.
+    .filter((task) => task.status !== "cancel")
     .filter((task) => inWindow(task, from, to))
     .filter((task) => !tag || task.tags.includes(tag))
     .sort(byStart);
@@ -141,6 +143,17 @@ function tracked(request: FakeRequest, store: FakeStore): FakeResult {
     .sort(byStart)
     .slice(0, Math.min(Number(request.query.get("limit") ?? 100), 100));
 
+  return { status: 200, body: tasks.map(toCard) };
+}
+
+/** `GET /api/tasks/reference?from=`: as tarefas Sem status com início em `from` ou depois, por início, no máximo 200. */
+function reference(request: FakeRequest, store: FakeStore): FakeResult {
+  const from = instant(request.query.get("from"));
+  if (from === undefined || Number.isNaN(from)) return { status: 400 };
+  const tasks = [...table(store).values()]
+    .filter((task) => task.status === undefined && task.startedAt !== undefined && Date.parse(task.startedAt) >= from)
+    .sort(byStart)
+    .slice(0, 200);
   return { status: 200, body: tasks.map(toCard) };
 }
 
@@ -225,6 +238,12 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
     // `null` apaga o campo; no local, texto vazio tambem.
     if (value === null || (key === "location" && typeof value === "string" && !value.trim())) delete next[key];
     else next[key] = value;
+  }
+  // Reservada nunca tem data (regra do domínio, ADR 0047): reservar apaga as datas e os lembretes.
+  if (next.status === "reserved") {
+    delete next.startedAt;
+    delete next.estimatedFinishAt;
+    next.notifyOffsetsMinutes = [];
   }
   next.revision = task.revision + 1;
   next.updatedAt = new Date().toISOString();
@@ -351,6 +370,7 @@ export const tasksArea: FakeArea = {
   routes: [
     { method: "GET", path: "/api/tasks", output: agendaPageSchema, handle: agenda },
     { method: "GET", path: "/api/tasks/tracked", output: z.array(taskCardSchema), handle: tracked },
+    { method: "GET", path: "/api/tasks/reference", output: z.array(taskCardSchema), handle: reference },
     { method: "POST", path: "/api/tasks", input: createTaskInputSchema, output: createdTaskSchema, idempotent: true, handle: create },
     { method: "GET", path: "/api/tasks/:taskId", output: taskSchema, handle: read },
     { method: "PATCH", path: "/api/tasks/:taskId", input: updateTaskInputSchema.omit({ taskId: true }), handle: update },

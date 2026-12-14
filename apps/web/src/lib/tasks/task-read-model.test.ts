@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { TaskArtifactDto } from "@repo/contracts";
-import { humanStatusOptions, mealCaloriesKcal, momentLabel, priorityPatch, recurrenceLines, reminderLabel, statusPatch } from "./task-read-model";
+import { choiceOfStatus, humanStatusOptions, mealCaloriesKcal, momentLabel, priorityPatch, recurrenceLines, reminderLabel, statusChoiceOptions, statusOfChoice, statusPatch } from "./task-read-model";
 
 const now = new Date("2026-11-14T10:00:00-03:00");
 
@@ -25,7 +25,7 @@ describe("momentos", () => {
 
 describe("troca de status", () => {
   test("concluir envia finishedAt com o instante atual", () => {
-    expect(statusPatch({ revision: 3, status: "doing" }, "done", now)).toEqual({
+    expect(statusPatch({ revision: 3, status: "todo" }, "done", now)).toEqual({
       expectedRevision: 3,
       status: "done",
       finishedAt: "2026-11-14T13:00:00.000Z",
@@ -41,14 +41,22 @@ describe("troca de status", () => {
   });
 
   test("outra troca não mexe em finishedAt", () => {
-    const patch = statusPatch({ revision: 1, status: "todo" }, "inHold", now);
-    expect(patch).toEqual({ expectedRevision: 1, status: "inHold" });
+    const patch = statusPatch({ revision: 1, status: "todo" }, "reserved", now);
+    expect(patch).toEqual({ expectedRevision: 1, status: "reserved" });
     expect(patch).not.toHaveProperty("finishedAt");
   });
 
-  test("a tarefa longa não oferece não realizado", () => {
-    expect(humanStatusOptions({ longRunning: false })).toContain("missed");
-    expect(humanStatusOptions({ longRunning: true })).not.toContain("missed");
+  test("o seletor oferece os quatro status e, fora da tarefa longa, Sem status", () => {
+    expect(humanStatusOptions({ longRunning: false })).toEqual(["todo", "reserved", "done", "cancel"]);
+    expect(statusChoiceOptions({ longRunning: false })).toEqual(["todo", "reserved", "done", "cancel", "none"]);
+    expect(statusChoiceOptions({ longRunning: true })).toEqual(["todo", "reserved", "done", "cancel"]);
+  });
+
+  test("a escolha Sem status vira status nulo, e o contrário", () => {
+    expect(statusOfChoice("none")).toBeNull();
+    expect(statusOfChoice("reserved")).toBe("reserved");
+    expect(choiceOfStatus(null)).toBe("none");
+    expect(choiceOfStatus("done")).toBe("done");
   });
 });
 

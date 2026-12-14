@@ -27,7 +27,7 @@ function card(overrides: { id: string } & Record<string, unknown>): TaskCardDto 
 
 test("a subtarefa cuja principal está na lista vai para dentro dela, na ordem recebida, e não vira linha", () => {
   const tree = nestSubtasks([
-    card({ id: "proposta", status: "doing" }),
+    card({ id: "proposta", status: "todo" }),
     card({ id: "ler", status: "done", parentTaskId: "proposta" }),
     card({ id: "luz", status: "todo" }),
     card({ id: "responder", status: "todo", parentTaskId: "proposta" }),
@@ -48,7 +48,7 @@ test("a subtarefa de uma subtarefa fica dentro da sua principal direta", () => {
   const tree = nestSubtasks([
     card({ id: "viagem", status: "todo" }),
     card({ id: "documentos", status: "todo", parentTaskId: "viagem" }),
-    card({ id: "passaporte", status: "inHold", parentTaskId: "documentos" }),
+    card({ id: "passaporte", status: "reserved", parentTaskId: "documentos" }),
   ]);
 
   expect(tree.roots.map((c) => c.id)).toEqual(["viagem"]);

@@ -1,37 +1,24 @@
-/* A Linha Pura das listas: o glifo à esquerda, o ícone do tipo colado no título
-   e, na ponta direita, quando/duração, status de agente e projeto. As tags, se
-   houver, descem para uma segunda linha neutra. Cores só por token. */
+/* O cartao das listas (prancha Cards): duas linhas, 6px entre elas e 11px em cima e embaixo. Titulo e tipo na primeira;
+   projeto, quando e tags na segunda, com o glifo de status e a prioridade na ponta direita. Cores so por token. */
 
 .row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0 14px;
-  min-height: 44px;
-  padding: 5px 0 3px;
+  align-items: stretch;
+  gap: 12px;
+  padding: 11px 0;
+  background: var(--background);
+  box-sizing: border-box;
   list-style: none;
 }
 
-/* O glifo fica sempre na altura da linha de cima (a do título), com ou sem
-   tags: a caixa dele tem os 34px da `.head` e o centro dos dois coincide. O de
-   agente não é botão: ocupa a mesma caixa de 24×34 que sobra do botão de
-   pessoa (alvo de 44×44 com margens negativas), para o título cair na mesma
-   coluna. */
-.glyphSlot {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 34px;
-}
-
+/* O botao de situacao do pedido de agente, a unica coisa que fica a esquerda. */
 .glyphButton {
   flex: none;
   display: grid;
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  margin: -5px -10px;
+  margin: -11px -10px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -45,13 +32,14 @@
 }
 
 .body {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 1px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   color: inherit;
   text-decoration: none;
+  -webkit-user-drag: none;
 }
 .body:focus-visible {
   outline: 2px solid var(--color-ring);
@@ -59,13 +47,13 @@
   border-radius: 8px;
 }
 
-/* A linha do título: o tipo na frente e, na ponta, o quando, o status e o projeto. */
+/* A primeira linha: o titulo e, na ponta, o nome do tipo e o icone dele. */
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 22px;
   min-width: 0;
-  min-height: 34px;
 }
 
 .title {
@@ -73,93 +61,61 @@
   min-width: 0;
   overflow: hidden;
   color: var(--foreground);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 21px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (hover: hover) {
+  .body:hover .title { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
 }
 
 .aside {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 20px;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font: var(--text-text-meta);
 }
+/* O icone do tipo a 18px; duas classes para vencer o `.shell svg`, que fixa todo svg em 20px. */
+.row .aside svg { width: 18px; height: 18px; }
 
-.time {
+/* A segunda linha: o que se sabe da tarefa (quebra linha) e, na ponta direita, status e prioridade. */
+.meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}
+.project { display: inline-flex; align-items: center; gap: 6px; }
+.project svg { flex: none; }
+.dot { color: var(--faint); }
+.when { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.late { color: var(--destructive); }
+.tag { color: var(--faint); white-space: nowrap; }
+
+/* A rota do chat local ("Claude (local)") e o status da agendada: mais legiveis que as tags. */
+.route { flex: none; color: var(--muted-foreground); white-space: nowrap; }
+
+.marks {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.when[data-overdue="true"] {
-  color: var(--destructive);
-}
-
-.duration {
-  flex: none;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-/* As tags: uma fileira neutra, sem cor, alinhada ao título (a coluna do body começa
-   depois dos 24px do glifo e dos 14px do respiro). */
-.tags {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
-.tag {
-  color: inherit;
-  white-space: nowrap;
-}
-
-/* A rota do chat local ("Claude (local)"): a mesma fileira das tags, só mais legível, para dizer de onde veio a conversa. */
-.route {
-  flex: none;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.tagMore {
-  flex: none;
-  color: var(--faint);
-}
-
-
-/* Os glifos da esquerda a 18px; duas classes para vencer o `.shell svg`, que
-   fixa todo svg em 20px. */
-.row .glyphButton svg,
-.row .glyphSlot svg {
-  width: 18px;
+  gap: 12px;
   height: 18px;
 }
-
-/* O status de agente no tamanho da marca do projeto ao lado (16px). */
-.row .aside > svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* O ponto inerte que ocupa o lugar do glifo na tarefa de agente. */
-.idleDot {
-  display: block;
-  color: var(--muted-foreground);
-  opacity: 0.4;
-}
+.row .marks svg { width: 18px; height: 14px; }
+.row .marks svg[data-status] { width: 18px; height: 18px; }

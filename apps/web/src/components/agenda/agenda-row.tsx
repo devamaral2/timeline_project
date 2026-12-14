@@ -4,10 +4,8 @@ import type { CSSProperties } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
-import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
-import { visibleRowTags } from "@/lib/tasks/card-text";
+import { TaskStatusGlyph } from "@/components/tasks/task-status-glyph";
 import { taskKindName } from "@/lib/tasks/task-facets";
-import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./agenda.module.css";
 import type { AgendaRowPosition } from "./agenda-data";
 
@@ -27,47 +25,33 @@ export interface AgendaRowProps {
   href?: string;
   /** Quando a linha abre uma prévia em vez de navegar (as tarefas de exemplo). */
   onOpen?: () => void;
-  /** Toque no glifo de status de uma tarefa de pessoa, com ou sem status: a tela abre a escolha. */
-  onStatusClick?: (anchor: HTMLElement) => void;
-  /** "Não realizado" ao lado do tipo, quando a pessoa anotou a falta. */
+  /** "Não realizado" ao lado da duração, quando a pessoa anotou a falta. */
   missed?: boolean;
-  /**
-   * As tags ao lado do tipo. Só as duas primeiras cabem e o resto vira `+N`;
-   * a fileira encolhe antes do nome do tipo e some no fio da direita quando o
-   * espaço aperta, para não encostar na prioridade, no status e no projeto.
-   */
+  /** As tags da linha; quebram de linha quando não cabem. */
   tags?: readonly string[];
   /** Nome da animação de view transition, para a linha deslizar quando a lista muda. */
   viewTransitionName?: string;
 }
 
 /**
- * A linha da Agenda no desenho do livro-razão: o horário numa coluna à esquerda,
- * um fio vertical, e o conteúdo em dois andares. O primeiro leva o título e a
- * duração; o segundo, o tipo (ícone e nome) e, na ponta direita, prioridade,
- * status e projeto. O resto da linha abre o destino; o glifo de status é um
- * botão próprio, para o toque não abrir o compromisso por engano.
+ * A linha da Agenda no desenho do livro-razão (ADR 0047, prancha Cards): o horário numa coluna à esquerda (início em
+ * negrito, fim embaixo), um fio vertical e o mesmo cartão da lista de tarefas. A primeira linha leva o título e, na ponta,
+ * o nome do tipo e o ícone dele; a segunda, o projeto, a duração no lugar do quando e as tags e, na ponta direita, o glifo de
+ * status e a prioridade. O glifo de status é só um desenho: o status muda pelos gestos (`SwipeRow`) e pelo detalhe.
  */
 export function AgendaRow({
   title, start, end, duration, kind, status, priority, project, position,
-  href, onOpen, onStatusClick, missed, tags, viewTransitionName,
+  href, onOpen, missed, tags, viewTransitionName,
 }: AgendaRowProps) {
   const humanStatus = status ?? null;
-  const readOnly = useReadOnly();
-  // O glifo de qualquer tarefa abre a escolha de status; a sessão somente leitura não muda status.
-  const editable = !readOnly && onStatusClick !== undefined;
-  const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags ?? [], 2);
 
   const heading = href ? (
-    <Link href={href} className={styles.entryLink}>{title}</Link>
+    <Link href={href} className={styles.entryLink} draggable={false}>{title}</Link>
   ) : onOpen ? (
     <button type="button" className={styles.entryTitleButton} onClick={onOpen}>{title}</button>
   ) : (
     title
   );
-
-  const statusGlyph = <TaskStatusGlyph actor="human" status={humanStatus} size={17} />;
-  const statusName = taskStatusName("human", humanStatus);
 
   return (
     <article
@@ -86,38 +70,33 @@ export function AgendaRow({
       <span className={styles.entryBody}>
         <span className={styles.entryTop}>
           <h3 className={styles.entryTitle}>{heading}</h3>
-          {duration ? <span className={styles.entryDuration}>{duration}</span> : null}
+          <span className={styles.entryKind}>
+            {taskKindName(kind)}
+            <TaskKindMark kind={kind} showCode={false} />
+          </span>
         </span>
         <span className={styles.entryBottom}>
-          <span className={styles.entryKind}>
-            <TaskKindMark kind={kind} showCode={false} size={13} />
-            <span className={styles.entryKindLabel} aria-hidden>{taskKindName(kind)}</span>
-            {missed ? <span className={styles.missed}>Não realizado</span> : null}
-            {visibleTags.length > 0 ? (
-              <span className={styles.entryTags} data-agenda-tags>
-                {visibleTags.map((tag) => (
-                  <span key={tag} className={styles.entryTag}>#{tag}</span>
-                ))}
-                {hiddenTags > 0 ? <span className={styles.entryTagMore}>+{hiddenTags}</span> : null}
+          <span className={styles.entryFacts}>
+            {project ? (
+              <span className={styles.entryProject}>
+                <ProjectMark project={project} size={14} />
+                {project.name}
               </span>
             ) : null}
+            {duration ? (
+              <>
+                {project ? <span className={styles.entryDot} aria-hidden>·</span> : null}
+                <span className={styles.entryDuration}>{duration}</span>
+              </>
+            ) : null}
+            {missed ? <span className={styles.missed}>Não realizado</span> : null}
+            {(tags ?? []).map((tag) => (
+              <span key={tag} className={styles.entryTag}>#{tag}</span>
+            ))}
           </span>
           <span className={styles.entryMarks}>
-            {priority && priority !== "low" ? <TaskPriorityMark priority={priority} /> : null}
-            {editable ? (
-              <button
-                type="button"
-                className={styles.entryStatusButton}
-                aria-label={`${statusName}. Mudar status de “${title}”`}
-                aria-haspopup="dialog"
-                onClick={(event) => onStatusClick?.(event.currentTarget)}
-              >
-                {statusGlyph}
-              </button>
-            ) : (
-              <span className={styles.entryStatus}>{statusGlyph}</span>
-            )}
-            {project ? <ProjectMark project={project} labelled /> : null}
+            <TaskStatusGlyph actor="human" status={humanStatus} size={18} />
+            {priority ? <TaskPriorityMark priority={priority} /> : null}
           </span>
         </span>
       </span>

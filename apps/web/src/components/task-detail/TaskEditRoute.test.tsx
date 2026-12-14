@@ -26,7 +26,7 @@ function training(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: NAME,
     kind: "training",
-    status: "doing",
+    status: "todo",
     priority: "medium",
     startedAt: "2026-11-14T18:30:00-03:00",
     estimatedFinishAt: "2026-11-14T19:20:00-03:00",
@@ -83,7 +83,7 @@ describe("modo de edição", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Editar tarefa" })).toBeInTheDocument();
     expect(fieldValue("Tipo")).toBe("training");
     expect(field("Título")).toHaveValue(NAME);
-    expect(fieldValue("Status")).toBe("doing");
+    expect(fieldValue("Status")).toBe("todo");
     expect(fieldValue("Prioridade")).toBe("medium");
     expect(fieldValue("Data de início")).toBe("2026-11-14");
     expect(fieldValue("Hora de início")).toBe("18:30");
@@ -109,7 +109,7 @@ describe("modo de edição", () => {
     fireEvent.click(field("Status"));
     const statuses = within(screen.getByRole("listbox", { name: "Status" }));
     expect(statuses.getByRole("option", { name: "Sem status" })).toBeInTheDocument();
-    expect(statuses.getByRole("option", { name: "Não realizado" })).toBeInTheDocument();
+    expect(statuses.getByRole("option", { name: "Reservada" })).toBeInTheDocument();
   });
 });
 
@@ -157,11 +157,11 @@ describe("Salvar", () => {
     renderRoute();
     await screen.findByRole("heading", { level: 1, name: "Editar tarefa" });
 
-    type("Status", "inHold");
+    type("Status", "reserved");
     save();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(DETAIL_PATH));
-    expect(patches()[0]?.body).toEqual({ expectedRevision: 3, status: "inHold", finishedAt: null });
+    expect(patches()[0]?.body).toEqual({ expectedRevision: 3, status: "reserved", finishedAt: null });
   });
 
   it("Sem status manda status nulo", async () => {
@@ -370,15 +370,15 @@ describe("tarefa persistente", () => {
     expect(patches()[0]?.body).toEqual({ expectedRevision: 3, longRunning: false });
   });
 
-  it("tarefa longa com status Não realizado é recusado no status, sem enviar", async () => {
-    install([training({ status: "missed" })]);
+  it("tarefa longa sem status é recusada no status, sem enviar", async () => {
+    install([training({ status: undefined })]);
     renderRoute();
     await screen.findByRole("heading", { level: 1, name: "Editar tarefa" });
 
     fireEvent.click(persistentChoice(SIM));
     save();
 
-    expect(await screen.findByText("Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado.")).toBeInTheDocument();
+    expect(await screen.findByText("Tarefa persistente precisa de um status: não pode ficar sem status.")).toBeInTheDocument();
     expect(patches()).toHaveLength(0);
     expect(replace).not.toHaveBeenCalled();
   });
