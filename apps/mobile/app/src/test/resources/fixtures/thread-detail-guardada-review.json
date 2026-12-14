@@ -1,0 +1,22 @@
+{
+  "id": "thread-guardada",
+  "kind": "run",
+  "title": "Planejar a viagem",
+  "projectId": "project-personal",
+  "situation": "awaiting_review",
+  "schedule": null,
+  "status": "succeeded",
+  "phase": null,
+  "lastRun": {
+    "id": "run-guardada",
+    "kind": "general-agent",
+    "status": "succeeded",
+    "phase": null,
+    "createdAt": "2026-12-04T13:00:00.000Z",
+    "finishedAt": "2026-12-04T13:01:05.000Z"
+  },
+  "runCount": 1,
+  "createdAt": "2026-12-04T12:00:00.000Z",
+  "updatedAt": "2026-12-04T11:00:00.000Z",
+  "runs": []
+}

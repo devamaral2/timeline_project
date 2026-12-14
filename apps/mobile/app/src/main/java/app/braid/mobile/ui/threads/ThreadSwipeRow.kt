@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -256,6 +257,15 @@ internal fun SwipeableRow(
             }
             if (reveal.openKey == key) reveal.close()
             then()
+            if (exit == SwipeExit.Fly) {
+                // O item agora muda de lugar e esta linha sai da composição, o que cancela este escopo. Se duas composições depois
+                // ela ainda está aqui, o item não saiu (a recusa do servidor chegou antes de a lista compor o grupo novo, ou a
+                // lista o manteve): a linha volta com a altura e os gestos, sem depender de `arriving`.
+                withFrameNanos { }
+                withFrameNanos { }
+                offset.snapTo(0f)
+                open.animateTo(1f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
+            }
             leaving = false
         }
     }

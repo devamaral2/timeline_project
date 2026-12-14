@@ -1,0 +1,77 @@
+{
+  "id": "routine-diaria",
+  "kind": "routine",
+  "title": "Leitura das notícias da manhã",
+  "projectId": "project-acai",
+  "situation": "routines",
+  "schedule": {
+    "mode": "repeat",
+    "nextRunAt": "2026-12-05T11:00:00.000Z",
+    "rule": {
+      "mode": "repeat",
+      "date": "",
+      "time": "08:00",
+      "frequency": "daily",
+      "interval": 1,
+      "weekdays": 0,
+      "monthDay": 1,
+      "expression": "",
+      "timeZone": "America/Sao_Paulo"
+    },
+    "description": "Resumir as notícias do dia",
+    "agentName": "Notícias"
+  },
+  "status": "succeeded",
+  "phase": null,
+  "lastRun": {
+    "id": "run-diaria-2",
+    "kind": "scheduled-run",
+    "status": "succeeded",
+    "phase": null,
+    "createdAt": "2026-12-04T08:00:00.000Z",
+    "finishedAt": "2026-12-04T08:01:05.000Z"
+  },
+  "runCount": 2,
+  "createdAt": "2026-12-04T07:00:00.000Z",
+  "updatedAt": "2026-12-04T08:01:05.000Z",
+  "runs": [
+    {
+      "id": "run-diaria-1",
+      "kind": "scheduled-run",
+      "status": "succeeded",
+      "prompt": "Resumir as notícias do dia",
+      "projectId": null,
+      "result": null,
+      "error": null,
+      "createdAt": "2026-12-03T08:00:00.000Z",
+      "startedAt": "2026-12-03T08:00:05.000Z",
+      "finishedAt": "2026-12-03T08:01:05.000Z",
+      "phase": null,
+      "conversationId": null,
+      "threadId": "routine-diaria",
+      "meta": {
+        "scheduledTaskId": "routine-diaria",
+        "attempt": 1
+      }
+    },
+    {
+      "id": "run-diaria-2",
+      "kind": "scheduled-run",
+      "status": "succeeded",
+      "prompt": "Resumir as notícias do dia",
+      "projectId": null,
+      "result": null,
+      "error": null,
+      "createdAt": "2026-12-04T08:00:00.000Z",
+      "startedAt": "2026-12-04T08:00:05.000Z",
+      "finishedAt": "2026-12-04T08:01:05.000Z",
+      "phase": null,
+      "conversationId": null,
+      "threadId": "routine-diaria",
+      "meta": {
+        "scheduledTaskId": "routine-diaria",
+        "attempt": 1
+      }
+    }
+  ]
+}

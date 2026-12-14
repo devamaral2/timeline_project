@@ -377,23 +377,27 @@ private fun Groups(
             .toSet()
     SideEffect { state.threads.forEach { lastGroups[it.id] = groupOf(it) } }
     ThreadGroup.entries.forEach { group ->
-        val threads = groups[group].orEmpty()
-        if (threads.isEmpty()) return@forEach
-        // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
-        var closed by rememberSaveable(group) { mutableStateOf(group == ThreadGroup.Finished) }
-        GroupHeader(group, threads.size, !closed) { closed = !closed }
-        if (!closed) {
-            Column {
-                threads.forEach { thread ->
-                    key(thread.id) {
-                        ThreadListRow(
-                            thread = thread,
-                            project = state.projects[thread.projectId],
-                            now = state.now,
-                            arriving = thread.id in arrived,
-                            onOpen = { onOpen(thread.id) },
-                            onSwipe = { direction -> onSwipe(thread.id, direction) },
-                        )
+        // Cada grupo tem a composição dele: quando um esvazia (a última thread foi para outro grupo) os de baixo não herdam a
+        // posição, nem as linhas recolhidas, dele.
+        key(group) {
+            val threads = groups[group].orEmpty()
+            if (threads.isEmpty()) return@key
+            // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
+            var closed by rememberSaveable(group) { mutableStateOf(group == ThreadGroup.Finished) }
+            GroupHeader(group, threads.size, !closed) { closed = !closed }
+            if (!closed) {
+                Column {
+                    threads.forEach { thread ->
+                        key(thread.id) {
+                            ThreadListRow(
+                                thread = thread,
+                                project = state.projects[thread.projectId],
+                                now = state.now,
+                                arriving = thread.id in arrived,
+                                onOpen = { onOpen(thread.id) },
+                                onSwipe = { direction -> onSwipe(thread.id, direction) },
+                            )
+                        }
                     }
                 }
             }

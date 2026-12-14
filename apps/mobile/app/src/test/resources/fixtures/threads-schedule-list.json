@@ -99,6 +99,30 @@
       "runCount": 1,
       "createdAt": "2026-12-04T07:00:00.000Z",
       "updatedAt": "2026-12-04T08:01:05.000Z"
+    },
+    {
+      "id": "agendada-rodando",
+      "kind": "routine",
+      "title": "Pesquisar hotéis",
+      "projectId": "project-personal",
+      "situation": "reserved",
+      "schedule": {
+        "mode": "once",
+        "nextRunAt": "2026-12-05T11:00:00.000Z"
+      },
+      "status": "running",
+      "phase": null,
+      "lastRun": {
+        "id": "run-voos",
+        "kind": "scheduled-run",
+        "status": "running",
+        "phase": null,
+        "createdAt": "2026-12-04T08:00:00.000Z",
+        "finishedAt": null
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T07:00:00.000Z",
+      "updatedAt": "2026-12-04T08:01:05.000Z"
     }
   ],
   "nextCursor": null
