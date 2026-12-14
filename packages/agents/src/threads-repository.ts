@@ -1,6 +1,6 @@
 import { c, rowDecoder, type RowDecoder, sql, type SqlExecutor, type SqlFragment } from "@repo/sqlite";
 import type { AgentRun, AgentThread, ThreadSchedule, ThreadSummary } from "./records";
-import { scheduleStateIn } from "./schedule-state";
+import { FINISHED, scheduleStateIn } from "./schedule-state";
 import { runsTable, type ThreadKind, type ThreadSituation, threadsTable } from "./tables";
 import type { StoreContext } from "./store-context";
 
@@ -132,6 +132,27 @@ export class ThreadsRepository {
     const items = await this.summaries(page);
     const last = items.at(-1);
     return { items, nextCursor: rows.length > limit && last ? encodeCursor(iso(last.lastActivityAt), last.thread.id) : null };
+  }
+
+  /**
+   * A troca que a pessoa faz (a API): a mesma, mas so se a thread nao e a de uma tarefa agendada em pe (a de `scheduleOf`).
+   * A guarda esta no proprio `UPDATE`, entao um reagendamento que entra entre a leitura e a escrita nao deixa uma agendada
+   * fora de Rotinas ou de Reservadas. `"scheduled"`: a thread e a de uma tarefa em pe e nada mudou; `undefined`: a thread nao
+   * existe ou e de outro usuario.
+   */
+  async setSituationUnlessScheduled(id: string, situation: ThreadSituation, userId: string): Promise<AgentThread | "scheduled" | undefined> {
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const changed = await tx.execute(
+        sql`UPDATE agent_threads SET situation = ${situation}, updated_at = ${now()}
+          WHERE id = ${id} AND user_id = ${userId}
+            AND NOT EXISTS (SELECT 1 FROM agent_schedules s WHERE s.agent_id = agent_threads.routine_agent_id AND NOT ${FINISHED})
+          RETURNING id`,
+      );
+      const thread = await tx.get(sql`SELECT ${projection} FROM agent_threads WHERE id = ${id} AND user_id = ${userId}`, decoder);
+      if (!thread) return undefined;
+      return changed.rows.length > 0 ? thread : "scheduled";
+    });
   }
 
   /** Muda a situacao. `undefined`: a thread nao existe ou e de outro usuario. */

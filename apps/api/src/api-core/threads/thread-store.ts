@@ -52,7 +52,11 @@ export interface ThreadStore {
   get(userId: string, id: string): Promise<ThreadRecord | undefined>;
   /** As `limit` execucoes mais recentes da thread, da mais antiga para a mais nova. */
   runs(userId: string, id: string, limit: number): Promise<AgentRunRecord[]>;
-  setSituation(userId: string, id: string, situation: ThreadSituation): Promise<ThreadRecord | undefined>;
+  /**
+   * A decisao da pessoa. `"scheduled"`: a thread e a de uma tarefa agendada em pe, que nao muda de situacao (a guarda e do
+   * store, na mesma escrita); `undefined`: nao existe.
+   */
+  setSituation(userId: string, id: string, situation: ThreadSituation): Promise<ThreadRecord | "scheduled" | undefined>;
   /** Da o projeto a thread (e as execucoes) que ainda nao tinha um. */
   assignProject(userId: string, id: string, projectId: string): Promise<void>;
 }

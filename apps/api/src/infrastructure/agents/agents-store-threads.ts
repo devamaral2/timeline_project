@@ -40,8 +40,10 @@ export class AgentsStoreThreads implements ThreadStore {
     return recent.reverse().map(toAgentRunRecord);
   }
 
-  async setSituation(userId: string, id: string, situation: AgentThread["situation"]): Promise<ThreadRecord | undefined> {
-    if (!(await this.store.threads.setSituation(id, situation, userId))) return undefined;
+  async setSituation(userId: string, id: string, situation: AgentThread["situation"]): Promise<ThreadRecord | "scheduled" | undefined> {
+    const changed = await this.store.threads.setSituationUnlessScheduled(id, situation, userId);
+    if (changed === "scheduled") return changed;
+    if (!changed) return undefined;
     return this.get(userId, id);
   }
 

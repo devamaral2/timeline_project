@@ -4,7 +4,7 @@ import { type EnqueuedRun, enqueueInTransaction } from "./enqueue";
 import { RunCancelledError } from "./errors";
 import { assertFence } from "./events-repository";
 import type { Agent, AgentRun, AgentSchedule, JobFence } from "./records";
-import { FINISHED, hasOpenExecution, isScheduleFinished, openExecutionIn, promoteFinishedOnceIn, SCHEDULED_RUN_KIND } from "./schedule-state";
+import { FINISHED, hasOpenExecution, isScheduleFinished, openExecutionIn, promoteFinishedOnceIn, SCHEDULED_RUN_KIND, THREAD_PROMOTED } from "./schedule-state";
 import type { StoreContext } from "./store-context";
 import { agentsTable, runsTable, schedulesTable } from "./tables";
 
@@ -241,7 +241,8 @@ export class SchedulesRepository {
           sql`retry_at = NULL`,
           sql`attempt = 0`,
         );
-        if (state.open) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { noRetryRunId: state.open.id })}`);
+        // O agendamento novo vale de novo: quando acabar, a thread volta a ser promovida uma vez (`promoteFinishedOnceIn`).
+        assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { [THREAD_PROMOTED]: false, ...(state.open ? { noRetryRunId: state.open.id } : {}) })}`);
       }
       await tx.execute(sql`UPDATE agent_schedules SET ${sql.join(assignments)} WHERE agent_id = ${agentId}`);
       // Um agendamento novo ressitua a thread pelo modo dele (a de uma vez espera em Reservadas, a recorrente e Rotina), tambem a de

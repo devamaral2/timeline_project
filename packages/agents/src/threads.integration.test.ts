@@ -322,6 +322,73 @@ describe("a thread da tarefa agendada (ADR 0045)", () => {
     expect(await situationOf(single)).toBe("reserved");
     expect((await store.threads.summary(single, "u1"))?.schedule).not.toBeNull();
   });
+
+  it("a promocao acontece uma vez so: a thread que a pessoa reservou depois fica reservada quando um Executar agora fecha", async () => {
+    const single = await create({ mode: "once" });
+    await fire({ status: "succeeded" });
+    expect(await situationOf(single)).toBe("awaiting_review");
+    await store.threads.setSituation(single, "reserved", "u1");
+
+    const started = await store.schedules.startExecution(single, "u1");
+    expect(started.outcome).toBe("started");
+    const [job] = await store.jobs.claim([SCHEDULED_RUN_KIND], 1);
+    await store.jobs.complete({ jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 }, { status: "succeeded" });
+
+    expect(await situationOf(single)).toBe("reserved");
+    expect((await store.threads.summary(single, "u1"))?.schedule).toBeNull();
+    // Cancelar a execucao do Executar agora tambem nao a devolve.
+    await store.schedules.startExecution(single, "u1");
+    const [open] = await store.runs.list("u1", { threadId: single, order: "desc", limit: 1 });
+    expect(await store.jobs.requestCancel(open?.id ?? "", "u1")).toBe("cancelled");
+    expect(await situationOf(single)).toBe("reserved");
+  });
+
+  it("editar o agendamento rearma a promocao: ao acabar de novo a thread volta a Aguardando revisao", async () => {
+    const single = await create({ mode: "once" });
+    await fire({ status: "succeeded" });
+    expect(await store.schedules.edit(single, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock - 1) } }, { maxActive: 5 })).toBe("updated");
+    expect(await situationOf(single)).toBe("reserved");
+
+    await fire({ status: "succeeded" });
+
+    expect(await situationOf(single)).toBe("awaiting_review");
+  });
+
+  it("cancelar uma de uma vez com a execucao aberta (na fila ou rodando) sempre a deixa em Finalizadas", async () => {
+    const queued = await create({ mode: "once" });
+    await store.schedules.claimDue({ advance: () => null });
+    expect(await store.schedules.remove(queued, "u1")).toBe(true);
+    expect(await situationOf(queued)).toBe("finished");
+
+    const running = await create({ mode: "once" });
+    await store.schedules.claimDue({ advance: () => null });
+    const [job] = await store.jobs.claim([SCHEDULED_RUN_KIND], 1);
+    expect(await store.schedules.remove(running, "u1")).toBe(true);
+    expect(await situationOf(running)).toBe("finished");
+    // O worker ve o cancelamento depois e fecha a execucao: nada a devolve a Aguardando revisao.
+    await store.jobs.complete({ jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 }, { status: "cancelled" });
+    expect(await situationOf(running)).toBe("finished");
+  });
+
+  it("a troca da pessoa leva a guarda na propria escrita: a agendada em pe devolve scheduled sem mudar, a comum muda", async () => {
+    const single = await create({ mode: "once" });
+    const routine = await create({ mode: "repeat", frequency: "daily" });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "voice", payload: {} });
+
+    expect(await store.threads.setSituationUnlessScheduled(single, "finished", "u1")).toBe("scheduled");
+    expect(await store.threads.setSituationUnlessScheduled(routine, "reserved", "u1")).toBe("scheduled");
+    expect(await situationOf(single)).toBe("reserved");
+    expect(await situationOf(routine)).toBe("routines");
+    expect(await store.threads.setSituationUnlessScheduled(run.threadId, "finished", "u1")).toMatchObject({ situation: "finished" });
+    expect(await store.threads.setSituationUnlessScheduled(run.threadId, "finished", "u2")).toBeUndefined();
+    expect(await store.threads.setSituationUnlessScheduled("nada", "finished", "u1")).toBeUndefined();
+
+    // A de uma vez que acabou e a rotina cancelada sao threads comuns.
+    await fire({ status: "succeeded" });
+    expect(await store.threads.setSituationUnlessScheduled(single, "reserved", "u1")).toMatchObject({ situation: "reserved" });
+    expect(await store.schedules.remove(routine, "u1")).toBe(true);
+    expect(await store.threads.setSituationUnlessScheduled(routine, "awaiting_review", "u1")).toMatchObject({ situation: "awaiting_review" });
+  });
 });
 
 describe("o projeto padrao", () => {

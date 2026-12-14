@@ -1,4 +1,4 @@
-import { rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
+import { jsonMerge, rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import type { AgentRun, AgentSchedule } from "./records";
 import { agentsTable, runsTable, schedulesTable } from "./tables";
 
@@ -14,6 +14,9 @@ const agentDecoder = rowDecoder(agentsTable.columns);
 
 /** O tipo da execucao de uma tarefa agendada (e do job): uma por vez que o agendamento roda. */
 export const SCHEDULED_RUN_KIND = "scheduled-run";
+
+/** A marca do agendamento de que a thread dele ja virou comum (`promoteFinishedOnceIn`); a edicao do agendamento a apaga. */
+export const THREAD_PROMOTED = "threadPromoted";
 
 /**
  * A de uma unica vez que acabou: modo `once` (a unica coisa do agendamento que este pacote le), sem proximo instante nem nova
@@ -69,23 +72,33 @@ export async function scheduleStateIn(
 /**
  * A de uma vez que acabou deixa de ser tarefa agendada em pe e vira thread comum em Aguardando revisao (ADR 0045). Chamado,
  * na transacao de quem a faz, por tudo o que pode acabar uma execucao agendada (o job que fecha, o que expira, o cancelamento) e
- * por quem assenta a falha sem nova tentativa. So mexe na thread que ainda esta onde o agendamento a pos (`reserved` ou
- * `routines`): a que a pessoa ja decidiu outra coisa fica. `runId` e a execucao que acabou; sem agente (nao e agendada), nada.
+ * por quem assenta a falha sem nova tentativa. Acontece **uma vez so por agendamento**: a transicao grava `meta.threadPromoted`
+ * no agendamento, e um "Executar agora" que fecha depois nao a repete, entao a thread que a pessoa reservou ou finalizou
+ * depois disso fica onde ela a pos. Editar o agendamento (a de uma vez volta a esperar em Reservadas) apaga a marca. So mexe na
+ * thread que ainda esta onde o agendamento a pos (`reserved` ou `routines`). `runId` e a execucao que acabou; sem agente (nao e
+ * agendada), nada.
  */
 export async function promoteFinishedOnceOfRunIn(tx: SqlExecutor, runId: string, at: Date): Promise<void> {
-  await tx.execute(
-    sql`UPDATE agent_threads SET situation = 'awaiting_review', updated_at = ${at}
-      WHERE situation IN ('reserved', 'routines')
-        AND routine_agent_id = (SELECT agent_id FROM agent_runs WHERE id = ${runId} AND kind = ${SCHEDULED_RUN_KIND})
-        AND EXISTS (SELECT 1 FROM agent_schedules s WHERE s.agent_id = agent_threads.routine_agent_id AND ${FINISHED})`,
+  const run = await tx.get(
+    sql`SELECT agent_id AS "agentId" FROM agent_runs WHERE id = ${runId} AND kind = ${SCHEDULED_RUN_KIND}`,
+    rowDecoder({ agentId: runsTable.columns.agentId }),
   );
+  if (run?.agentId) await promoteFinishedOnceIn(tx, run.agentId, at);
 }
 
 /** O mesmo, pelo id do agente (o varredor que assenta a falha sem nova tentativa o tem, nao a execucao). */
 export async function promoteFinishedOnceIn(tx: SqlExecutor, agentId: string, at: Date): Promise<void> {
+  const due = await tx.get(
+    sql`SELECT s.agent_id AS "agentId" FROM agent_schedules s
+      WHERE s.agent_id = ${agentId} AND ${FINISHED} AND coalesce(json_extract(s.meta, ${`$.${THREAD_PROMOTED}`}), 0) = 0`,
+    rowDecoder({ agentId: schedulesTable.columns.agentId }),
+  );
+  if (!due) return;
+  await tx.execute(
+    sql`UPDATE agent_schedules SET meta = ${jsonMerge(sql.raw("meta"), { [THREAD_PROMOTED]: true })} WHERE agent_id = ${agentId}`,
+  );
   await tx.execute(
     sql`UPDATE agent_threads SET situation = 'awaiting_review', updated_at = ${at}
-      WHERE situation IN ('reserved', 'routines') AND routine_agent_id = ${agentId}
-        AND EXISTS (SELECT 1 FROM agent_schedules s WHERE s.agent_id = ${agentId} AND ${FINISHED})`,
+      WHERE situation IN ('reserved', 'routines') AND routine_agent_id = ${agentId}`,
   );
 }
