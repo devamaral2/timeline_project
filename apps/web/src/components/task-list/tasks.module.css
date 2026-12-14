@@ -127,11 +127,3 @@ textarea.line { height: auto; min-height: 64px; padding: 10px 0; line-height: 1.
 .sideLink:hover { color: var(--ink); }
 .sideLink svg { width: 16px; height: 16px; }
 
-/* As abas por status (prancha Tarefas por status): uma fileira que rola de lado, a ativa com o traco embaixo. */
-.tabs { display: flex; gap: 18px; margin: 0 -20px 0 0; padding-right: 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--hairline); }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; }
-.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 8px; }
-.tab[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
-.tabCount { color: var(--faint); font: var(--text-mono-count); font-variant-numeric: tabular-nums; }
-.panel { min-width: 0; }

@@ -1,7 +1,7 @@
 "use client";
 
-import { ListChecks } from "lucide-react";
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ListChecks } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 import { dayKeyOf, zonedDayStart } from "@repo/timeline";
 import { isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
@@ -36,14 +36,6 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar as tarefas. Tente 
 /** Espera depois da última tecla antes de consultar a API pelo texto. Igual à aba Notas. */
 const SEARCH_DEBOUNCE_MS = 250;
 
-const EMPTY_TAB: Record<TaskTabKey, string> = {
-  open: "Nenhuma tarefa em aberto",
-  reserved: "Nenhuma tarefa reservada",
-  done: "Nenhuma tarefa feita",
-  cancel: "Nenhuma tarefa cancelada",
-  reference: "Nenhuma tarefa sem status",
-};
-
 /** A tarefa de referência passa na busca quando o texto aparece no nome, na descrição ou numa tag (a rota delas não busca). */
 function matchesQuery(card: TaskCardDto, query: string): boolean {
   const needle = query.toLocaleLowerCase("pt-BR");
@@ -51,21 +43,23 @@ function matchesQuery(card: TaskCardDto, query: string): boolean {
 }
 
 /**
- * A lista de tarefas (ADR 0047): só as tarefas de pessoa, uma aba por status (Em aberto, Reservadas, Feitas, Canceladas e Sem
- * status, com a contagem ao lado; abre em Em aberto), cada uma uma lista simples na ordem de `task-tabs.ts`. As com status vêm
+ * A lista de tarefas (ADR 0047): só as tarefas de pessoa, uma gaveta por status empilhada em cascata (Em aberto, Reservadas,
+ * Feitas, Canceladas e Sem status, com a contagem ao lado; Em aberto e Reservadas vêm abertas, as outras fechadas, e a gaveta
+ * vazia não aparece), cada uma uma lista simples na ordem de `task-tabs.ts`. As com status vêm
  * de `GET /api/tasks/tracked`; as Sem status, de `GET /api/tasks/reference` (de hoje em diante). As conversas e as tarefas
  * agendadas dos agentes não são tarefa e não estão aqui: moram em Execuções, e o que o agente ainda faz está na gaveta de
  * execução do shell. Cada linha é a `TaskRow`, que desliza (`taskSwipe`): a linha que muda de status sai voando e fecha, e a
- * contagem das abas acompanha. A subtarefa com a principal na lista não vira linha: fica na gaveta embaixo da principal, e o
+ * contagem das gavetas acompanha. A subtarefa com a principal na lista não vira linha: fica na gaveta embaixo da principal, e o
  * glifo dela abre a escolha dos cinco status. O texto buscado é parâmetro da consulta; as fichas (tipo, projeto, tag,
- * prioridade, quando e outros; o status são as abas) estreitam na tela a lista que a consulta devolveu
+ * prioridade, quando e outros; o status são as gavetas) estreitam na tela a lista que a consulta devolveu
  * (`lib/tasks/task-facets.ts`). Os filtros moram no menu de opções da barra inferior (tocar na aba Tarefas já selecionada).
  */
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
   const [cards, setCards] = useState<TaskCardDto[] | null>(null);
   const [error, setError] = useState(false);
-  const [tab, setTab] = useState<TaskTabKey>("open");
+  /** As gavetas abertas ou fechadas ao contrário do padrão delas. */
+  const [flipped, setFlipped] = useState<TaskTabKey[]>([]);
   /** As tarefas com a gaveta das subtarefas fechada. Começam todas abertas. */
   const [closedSubtasks, setClosedSubtasks] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -147,7 +141,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
   /**
    * Grava o status escolhido com a revisão lida; revisão velha relê a lista e avisa. Escolher o status que a tarefa já tem só
    * fecha a escolha. O gesto (`swiped`) já tirou a linha da vista: a tela antecipa o cartão no status novo, para a linha chegar
-   * à aba certa e a contagem acompanhar, e, se a gravação falhar, relê a lista e refaz as linhas.
+   * à gaveta certa e a contagem acompanhar, e, se a gravação falhar, relê a lista e refaz as linhas.
    */
   async function changeStatus(card: TaskCardDto, status: HumanTaskStatus | null, swiped = false) {
     setStatusCard(null);
@@ -187,7 +181,6 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const toggleSubtasks = (taskId: string) => setClosedSubtasks((current) => toggleIn(current, taskId));
   const openCount = tabs.open.length;
   const empty = TASK_TABS.every((entry) => tabs[entry.key].length === 0);
-  const currentTab = TASK_TABS.find((entry) => entry.key === tab) ?? TASK_TABS[0];
 
   // O menu da barra inferior: as fichas e a busca. Com ficha escolhida, o título diz quantas tarefas passaram.
   usePublishSectionMenu("tasks", {
@@ -198,17 +191,6 @@ export function TaskListScreen({ userId }: { userId: string }) {
     filtered: activeFilters > 0,
     onClear: clearFilters,
   });
-
-  /** Setas e Home/End andam entre as abas, como numa lista de abas. */
-  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (step === 0 && event.key !== "Home" && event.key !== "End") return;
-    event.preventDefault();
-    const index = TASK_TABS.findIndex((entry) => entry.key === tab);
-    const target = event.key === "Home" ? 0 : event.key === "End" ? TASK_TABS.length - 1 : (index + step + TASK_TABS.length) % TASK_TABS.length;
-    setTab(TASK_TABS[target].key);
-    event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[target]?.focus();
-  }
 
   return (
     <main id="conteudo" className={page.frame}>
@@ -243,60 +225,51 @@ export function TaskListScreen({ userId }: { userId: string }) {
             )}
           </div>
         ) : (
-          <>
-            <div className={styles.tabs} role="tablist" aria-label="Status das tarefas" onKeyDown={onTabKeyDown}>
-              {TASK_TABS.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  role="tab"
-                  id={`tarefas-aba-${entry.key}`}
-                  aria-selected={entry.key === tab}
-                  aria-controls="tarefas-painel"
-                  tabIndex={entry.key === tab ? 0 : -1}
-                  className={styles.tab}
-                  onClick={() => setTab(entry.key)}
-                >
-                  {entry.name}
-                  <span className={styles.tabCount}>{tabs[entry.key].length}</span>
-                </button>
-              ))}
-            </div>
-            <div id="tarefas-painel" role="tabpanel" aria-labelledby={`tarefas-aba-${tab}`} className={styles.panel}>
-              {tabs[tab].length === 0 ? (
-                <p className={styles.quiet}>{EMPTY_TAB[currentTab.key]}</p>
-              ) : (
-                <ul className={styles.list}>
-                  {tabs[tab].map((card) => {
-                    const subtasks = tree.subtasksOf(card.id);
-                    return (
-                      <TaskRow
-                        key={`${card.id}:${epoch}`}
-                        card={card}
-                        userId={userId}
-                        now={now}
-                        ruleInPlaceOfTime={showsSeriesRule(card)}
-                        swipe={readOnly ? undefined : taskSwipe(card, "list")}
-                        onSwipe={swipe}
-                      >
-                        {subtasks.length > 0 ? (
-                          <SubtaskDrawer
-                            parent={card}
-                            tree={tree}
+          <div className={styles.groups}>
+            {TASK_TABS.filter((drawer) => tabs[drawer.key].length > 0).map((drawer) => {
+              const labelId = `tarefas-${drawer.key}`;
+              const isOpen = drawer.collapsedByDefault === flipped.includes(drawer.key);
+              return (
+                <section key={drawer.key} id={labelId} aria-labelledby={`${labelId}-titulo`} className={styles.group}>
+                  <h2 id={`${labelId}-titulo`} className={styles.groupHead} data-collapsible="true">
+                    <button type="button" className={styles.groupToggle} aria-expanded={isOpen} onClick={() => setFlipped((current) => toggleIn(current, drawer.key))}>
+                      <ChevronDown aria-hidden />{drawer.name}<span>{tabs[drawer.key].length}</span>
+                    </button>
+                  </h2>
+                  {isOpen ? (
+                    <ul className={styles.list}>
+                      {tabs[drawer.key].map((card) => {
+                        const subtasks = tree.subtasksOf(card.id);
+                        return (
+                          <TaskRow
+                            key={`${card.id}:${epoch}`}
+                            card={card}
                             userId={userId}
                             now={now}
-                            closedIds={closedSubtasks}
-                            onToggle={toggleSubtasks}
-                            onStatusClick={openStatusPicker}
-                          />
-                        ) : null}
-                      </TaskRow>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </>
+                            ruleInPlaceOfTime={showsSeriesRule(card)}
+                            swipe={readOnly ? undefined : taskSwipe(card, "list")}
+                            onSwipe={swipe}
+                          >
+                            {subtasks.length > 0 ? (
+                              <SubtaskDrawer
+                                parent={card}
+                                tree={tree}
+                                userId={userId}
+                                now={now}
+                                closedIds={closedSubtasks}
+                                onToggle={toggleSubtasks}
+                                onStatusClick={openStatusPicker}
+                              />
+                            ) : null}
+                          </TaskRow>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
         )}
       </section>
       {statusCard ? (
