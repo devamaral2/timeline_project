@@ -2,7 +2,7 @@
 
 import { motion } from "@repo/theme";
 import { Archive, Bookmark, Check, Circle, Eye, type LucideIcon, X } from "lucide-react";
-import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import styles from "./SwipeRow.module.css";
 
 /** Quantos pixels o dedo anda antes de a linha decidir o eixo: na vertical a lista rola, na horizontal a linha desliza. */
@@ -68,6 +68,14 @@ export function swipeOffset(delta: number): number {
  * Segurar e escolher (`hold`, so para a direita): com o dedo parado alem do limite por `SWIPE_HOLD_MS`, a linha abre ate
  * `SWIPE_OPEN_PX` e mostra as duas escolhas; o toque numa delas vale como a acao, e tocar fora, na linha ou deslizar de volta
  * fecha sem mudar nada. Uma acao com `returns` faz a linha voltar ao lugar em vez de sair (o Feito na agenda).
+ *
+ * O gesto sempre termina: o ponteiro solto fora da linha (o mouse sai dela antes de o eixo se decidir) e o cancelamento tambem
+ * chegam por ouvintes no documento enquanto o dedo esta embaixo. A acao aceita nao depende da vida da linha: se ela sai da tela
+ * durante o voo ou o fechamento (o grupo foi recolhido, a tela mudou), `onCommit` roda na hora em vez de se perder.
+ *
+ * Sem ponteiro: o teclado e a leitura de tela tem o mesmo caminho do gesto. Com o foco na linha, Alt+Shift+seta para a direita
+ * ou para a esquerda faz a acao daquele lado; Alt+Shift+seta para baixo abre as duas escolhas de segurar (Esc as fecha). O
+ * primeiro foco da linha traz as teclas em `aria-keyshortcuts` e a descricao de cada uma em `aria-describedby`.
  */
 export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onCommit, labelled = false, variant = "thread", style, children, ...rest }: {
   toRight: A | null;
@@ -97,12 +105,29 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdAnchor = useRef<number | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** A acao aceita que ainda espera o fim da animacao para ser entregue; sai daqui exatamente uma vez. */
+  const pending = useRef<A | null>(null);
+  const commitNow = useRef(onCommit);
+  commitNow.current = onCommit;
+  /** Os tratadores da renderizacao mais recente, para os ouvintes do documento nao ficarem com valores velhos. */
+  const latest = useRef({ up: (_up: { clientX: number }) => {}, cancel: () => {} });
+  const stopListening = useRef<(() => void) | null>(null);
+  const focusChoice = useRef(false);
+  const hintId = useId();
   const later = (ms: number, run: () => void) => {
     timers.current.push(setTimeout(run, ms));
   };
+  function deliver() {
+    const action = pending.current;
+    pending.current = null;
+    if (action) commitNow.current(action);
+  }
   useEffect(() => () => {
+    // So a animacao morre com a linha: a acao ja aceita e entregue agora, nao some junto com os timers.
     timers.current.forEach(clearTimeout);
     if (holdTimer.current) clearTimeout(holdTimer.current);
+    stopListening.current?.();
+    deliver();
   }, []);
 
   const actionOf = (which: Side): A | null => (which === "right" ? toRight : toLeft);
@@ -141,15 +166,16 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     }
     setSide(which);
     setFlying(action);
+    pending.current = action;
     if (reducedMotion()) {
-      onCommit(action);
+      deliver();
       return;
     }
     // O simbolo pula e sai com a linha; depois a linha fecha a altura; so entao a linha muda de lugar.
     setPhase("fly");
     later(motion.swipeFly, () => {
       setPhase("collapse");
-      later(motion.swipeCollapse, () => onCommit(action));
+      later(motion.swipeCollapse, deliver);
     });
   }
 
@@ -188,6 +214,28 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     swallowClick.current = false;
     setFlying(null);
     start.current = { x: touch.clientX, y: touch.clientY, axis: null };
+    listenForTheEnd();
+  }
+
+  /** Enquanto o dedo esta embaixo, soltar ou cancelar em qualquer lugar da pagina encerra o gesto desta linha. */
+  function listenForTheEnd() {
+    stopListening.current?.();
+    const up = (event: PointerEvent) => {
+      stop();
+      latest.current.up(event);
+    };
+    const cancel = () => {
+      stop();
+      latest.current.cancel();
+    };
+    const stop = () => {
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", cancel);
+      stopListening.current = null;
+    };
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", cancel);
+    stopListening.current = stop;
   }
 
   function onPointerMove(touch: PointerArg) {
@@ -224,7 +272,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     } else clearHold();
   }
 
-  function onPointerUp(touch: PointerArg) {
+  function onPointerUp(touch: { clientX: number }) {
     const origin = start.current;
     if (origin?.axis !== "x") {
       start.current = null;
@@ -255,6 +303,63 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     else start.current = null;
   }
 
+  latest.current = { up: onPointerUp, cancel: onPointerCancel };
+
+  const rightAction = actionOf("right");
+  const leftAction = actionOf("left");
+  const hint = [
+    rightAction ? `Alt+Shift+seta para a direita: ${rightAction.label}.` : null,
+    leftAction ? `Alt+Shift+seta para a esquerda: ${leftAction.label}.` : null,
+    canHold ? `Alt+Shift+seta para baixo: escolher entre ${hold?.map((choice) => choice.label).join(" e ")}.` : null,
+  ].filter(Boolean).join(" ");
+  const shortcuts = [rightAction ? "Alt+Shift+ArrowRight" : null, leftAction ? "Alt+Shift+ArrowLeft" : null, canHold ? "Alt+Shift+ArrowDown" : null].filter(Boolean).join(" ");
+
+  // A linha em si nao recebe o foco: o primeiro item focavel dela (o link do detalhe) carrega as teclas e a descricao.
+  useEffect(() => {
+    const target = root.current?.querySelector<HTMLElement>("a[href]") ?? root.current?.querySelector<HTMLElement>("button:not([data-slot])");
+    if (!target || !hint) return;
+    const describedBy = target.getAttribute("aria-describedby");
+    target.setAttribute("aria-describedby", describedBy ? `${describedBy} ${hintId}` : hintId);
+    target.setAttribute("aria-keyshortcuts", shortcuts);
+    return () => {
+      target.removeAttribute("aria-keyshortcuts");
+      if (describedBy) target.setAttribute("aria-describedby", describedBy);
+      else target.removeAttribute("aria-describedby");
+    };
+  }, [hint, hintId, shortcuts]);
+
+  // Aberta pelo teclado, a primeira escolha recebe o foco.
+  useEffect(() => {
+    if (phase !== "open" || !focusChoice.current) return;
+    focusChoice.current = false;
+    root.current?.querySelector<HTMLElement>("button[data-slot='0']")?.focus();
+  }, [phase]);
+
+  function onKeyDown(key: KeyboardEvent<HTMLDivElement>) {
+    if (phase === "open" && key.key === "Escape") {
+      key.preventDefault();
+      release();
+      root.current?.querySelector<HTMLElement>("a[href]")?.focus();
+      return;
+    }
+    if (!key.altKey || !key.shiftKey || phase !== "idle") return;
+    if (key.key === "ArrowDown" && canHold) {
+      key.preventDefault();
+      start.current = null;
+      opened.current = true;
+      focusChoice.current = true;
+      setSide("right");
+      setOffset(SWIPE_OPEN_PX);
+      setPhase("open");
+      return;
+    }
+    const which: Side | null = key.key === "ArrowRight" ? "right" : key.key === "ArrowLeft" ? "left" : null;
+    const action = which ? actionOf(which) : null;
+    if (!which || !action) return;
+    key.preventDefault();
+    commit(which, action);
+  }
+
   const shown = flying ?? actionOf(side);
   const Mark = shown ? SYMBOLS[shown.kind] : null;
   const progress = Math.min(1, Math.abs(offset) / SWIPE_THRESHOLD_PX);
@@ -271,7 +376,9 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
       style={{ ...style, ...vars }}
       {...attributes}
     >
-      <div className={styles.swipeBody}>
+      <div className={styles.swipeBody} onKeyDown={onKeyDown}>
+        {/* Antes do resto: o ultimo filho do corpo continua sendo a linha que desliza. */}
+        {hint ? <span id={hintId} className={styles.swipeHint}>{hint}</span> : null}
         {phase === "open" && hold ? (
             hold.map((choice, slot) => {
               const Glyph = SYMBOLS[choice.kind];

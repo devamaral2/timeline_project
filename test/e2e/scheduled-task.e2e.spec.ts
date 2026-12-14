@@ -98,6 +98,8 @@ test("a scheduled task is created on the form, listed as a thread, run now, edit
   await page.goto(taskUrl);
   await expect(page.getByText("Tarefa agendada não encontrada.")).toBeVisible();
   await page.goto(runUrl);
+  // Espera a execucao carregar de verdade: sem a resposta na conversa, "Carregando execução…" tambem passaria pelo toHaveCount(0).
+  await expect(page.getByRole("list", { name: "Conversa da execução" })).toContainText("Resposta simulada do agente.");
   await expect(page.getByText("Execução não encontrada.")).toHaveCount(0);
   await page.goto(threadUrl);
   await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();

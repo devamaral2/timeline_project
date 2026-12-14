@@ -321,6 +321,29 @@ test("Cancelar rotina pede confirmacao; Manter rotina fecha sem fazer nada", asy
   expect(screen.getByRole("button", { name: "Cancelar rotina" })).toBeInTheDocument();
 });
 
+test("a folha de Cancelar rotina toma o foco, segura o Tab dentro dela e devolve o foco ao botao que a abriu", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  const opener = screen.getByRole("button", { name: "Cancelar rotina" });
+  opener.focus();
+  fireEvent.click(opener);
+  const sheet = screen.getByRole("alertdialog", { name: "Cancelar a rotina?" });
+  const confirm = within(sheet).getByRole("button", { name: "Cancelar rotina" });
+  const keep = within(sheet).getByRole("button", { name: "Manter rotina" });
+  expect(keep).toHaveFocus();
+
+  // Do ultimo botao para o primeiro e do primeiro para o ultimo, sem sair da folha.
+  fireEvent.keyDown(keep, { key: "Tab" });
+  expect(confirm).toHaveFocus();
+  fireEvent.keyDown(confirm, { key: "Tab", shiftKey: true });
+  expect(keep).toHaveFocus();
+
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancelar rotina" })).toHaveFocus();
+});
+
 test("confirmar cancela a rotina (DELETE na tarefa agendada), a thread vai para Finalizadas e ganha o seletor", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" })],
@@ -338,6 +361,27 @@ test("confirmar cancela a rotina (DELETE na tarefa agendada), a thread vai para 
   // As execucoes feitas continuam na thread.
   expect(within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem")).toHaveLength(1);
   expect(termsOf()).toEqual(["Status", "Projeto", "Atividade"]);
+});
+
+test("se a releitura depois do cancelamento falha, a thread ja aparece cancelada e avisa, sem mostrar o agendamento apagado", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  let deleted = false;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "DELETE") deleted = true;
+    else if (deleted && path === "/api/threads/routine-1") throw new Error("offline");
+    return api.authedFetch(path, init);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+
+  expect(await screen.findByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  expect(deleted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(termsOf()).toEqual(["Projeto", "Atividade"]);
+  expect(await screen.findByText(/A rotina foi cancelada, mas não foi possível atualizar a thread/)).toBeInTheDocument();
 });
 
 test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async () => {
