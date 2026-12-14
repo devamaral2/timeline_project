@@ -33,12 +33,22 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
    `sessionId` dos clientes não mudam); a thread da execução que a causou (`originRunId`, do mesmo usuário: o cálculo do
    alimento que um turno de chat criou entra na thread do chat); a thread da rotina (uma por tarefa agendada, o id é o do
    agente, um disparo é uma execução dela); senão uma thread nova, que tem o id da primeira execução (o pedido solto abre a sua).
-3. **A situação é da thread**: `awaiting_review` (Aguardando revisão, o grupo destacado no topo da lista), `reserved`
-   (Reservados, deixar para depois), `routines` (Rotinas, só o servidor a põe: a rotina nasce nela e limpar a devolve a ela;
-   a pessoa não a escolhe, 400) e `finished` (Finalizadas); `null` é a thread comum, que cai em Recentes. A pessoa muda em
-   `PUT /api/threads/:id/situation` (`null` limpa; o último vence), e uma mensagem nova numa conversa limpa Aguardando
-   revisão, Reservados e Finalizadas (a conversa voltou a andar). A situação não depende do status: uma thread pode
-   esperar revisão com a última execução ainda rodando.
+3. **A situação é da thread, sempre tem uma, e são quatro** (emenda de 2026-12-13, decisão do dono, spec das threads
+   minimalistas; valia antes: `null` era a thread comum, em Recentes): `awaiting_review` (Aguardando revisão, o grupo
+   destacado no topo da lista, **onde toda thread nasce**), `reserved` (Reservadas, deixar para depois), `routines` (Rotinas,
+   só o servidor a põe, a pessoa não a escolhe) e `finished` (Finalizadas). Não existe thread sem situação: `null` e o filtro
+   `none` saíram do contrato (a linha antiga com situação nula é lida como `awaiting_review`, sem migration de dados). A
+   pessoa muda em `PUT /api/threads/:id/situation` com uma das três que escolhe (`awaiting_review`, `reserved`, `finished`; o
+   último vence; `null` e `routines` são 400), e uma mensagem nova numa conversa devolve Reservadas e Finalizadas a Aguardando
+   revisão (a conversa voltou a andar). A situação não depende do status: uma thread pode esperar revisão com a última
+   execução ainda rodando.
+   **A tarefa agendada em pé tem a situação fixa e não a troca** (`409` no `PUT` e nas rotas antigas): a recorrente vive em
+   Rotinas, e a de uma vez (`mode: "once"`) em Reservadas até disparar e terminar, quando vira uma thread comum em Aguardando
+   revisão (`promoteFinishedOnce`, a mesma regra de "terminada" do `FINISHED`). A rotina só se **cancela**
+   (`DELETE /api/requests/scheduled/:id`): para de disparar, a thread vai para Finalizadas e as execuções ficam. O DTO diz o
+   que a thread é: `ThreadDto.schedule` (`{ mode, nextRunAt }`) é `null` na thread comum, `mode: "repeat" | "cron"` na rotina
+   e `mode: "once"` na agendada que ainda não disparou ("Agendada"); o detalhe traz `rule`, `description` e `agentName`
+   (Agenda, Próximo disparo, Agente).
 4. **Toda ação de IA tem projeto.** A execução e a thread nascem com o `projectId` que o pedido nomeou ou, sem ele, o
    **projeto padrão da pessoa**, criado na primeira necessidade: o **`Geral`**, um projeto comum (não o pessoal `diario`)
    que a pessoa pode renomear e apagar (apagado, nasce de novo na próxima necessidade; um projeto dela que já se chame
@@ -48,15 +58,18 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
 5. **A API tem as rotas da thread** (`GET /api/threads?situation&projectId&limit&cursor`, `GET /api/threads/:id` com as
    execuções, as 200 mais recentes, e o `PUT` da situação), e **as rotas antigas ficaram, apontadas para a thread**:
    `PUT /api/agent-runs/:id/situation` (corpo `to_review|bookmarked|reviewed`) e `PUT /api/requests/:id/skip-review` gravam na
-   thread da execução e da conversa (Para revisar → Aguardando revisão, Guardada → Reservados, Revisada → sem situação; a
-   rotina volta a Rotinas). A leitura traduz de volta: o `RequestDto` (`skipReview`, `bookmarked`, `situation`) e o `meta.situation`
-   da execução terminada vêm da situação da thread (Aguardando revisão → `to_review`, Reservados → `bookmarked`, o resto →
-   `reviewed`, que era o padrão). **O Android e o desktop que já existem seguem funcionando sem mudar o contrato.** Uma
+   thread da execução e da conversa (Para revisar → Aguardando revisão, Guardada → Reservadas, Revisada → Finalizadas; antes
+   Revisada limpava a situação, que não existe mais). A leitura traduz de volta: o `RequestDto` (`skipReview`, `bookmarked`,
+   `situation`) e o `meta.situation` da execução terminada vêm da situação da thread (Aguardando revisão → `to_review`,
+   Reservadas → `bookmarked`, Finalizadas e Rotinas → `reviewed`). **Mudança para o cliente antigo:** como toda thread nasce em
+   Aguardando revisão, a leitura antiga de uma execução recém-terminada passa de `reviewed` para `to_review`, e `skipReview` de
+   `true` para `false`; o Android e o desktop que já existem seguem funcionando, mas a execução aparece como "Para revisar"
+   até a pessoa a decidir. Uma
    execução ainda aberta continua recusando a decisão pela rota antiga (409), como antes; a rota da thread não tem essa regra,
    porque a decisão é da thread.
 6. **O web e o Android** (paridade): o link "Execuções" (o robô) toma o lugar do check no topo do chat e leva a
-   `/{userId}/execucoes`, que passa a ser a lista de threads em grupos (Aguardando revisão, Rotinas, Reservados, Finalizadas,
-   Recentes), com a thread aberta em `/execucoes/threads/{id}` (os controles Aguardar revisão, Reservar, Finalizar e Limpar, e as
+   `/{userId}/execucoes`, que passa a ser a lista de threads em grupos (Aguardando revisão, Rotinas, Reservadas, Finalizadas;
+   o grupo Recentes saiu com a emenda de 2026-12-13), com a thread aberta em `/execucoes/threads/{id}` (os controles Aguardar revisão, Reservar, Finalizar e Limpar, e as
    execuções, cada uma com o seu status). A barra inferior volta a ter três abas e o botão do assistente. `/execucoes/{runId}`,
    `/execucoes/agendadas*` seguem; a tela de resumo da conversa (`/conversas/{id}`) saiu (2026-12-13, decisão do dono): "Abrir a conversa" da thread e a gaveta "Em andamento" abrem a conversa no chat; o deploy continua sendo uma execução (de uma thread só dele).
 
@@ -75,13 +88,12 @@ programado e o finalizado; cada execução tem o seu status e a thread mostra o 
 
 - A decisão de revisão deixou de ser dado da execução e da conversa: o `meta.situation` e `skipReview` antigos só são lidos
   pela migration. Quem gravava neles, grava na thread.
-- `Revisada` (o padrão da ADR 0042) não é uma situação: a thread comum já é "revisada". O botão **Finalizar** é a decisão
-  explícita de que não vai rodar de novo nem ser revista; é novo.
-- **Nada entra sozinho em Aguardando revisão** (decisão do dono: não vale para as threads rápidas que só criam tarefas simples;
-  é para o trabalho longo que a pessoa quer rever depois). A execução terminada e o turno que falha deixam a thread em
-  Recentes, e as rotas antigas a leem como Revisada. A migration 0002 só leva adiante a escolha explícita (Para revisar e
-  Guardada); a execução antiga terminada sem escolha vai para Recentes, em vez de Para revisar como a regra da ADR 0042 a
-  tratava por omissão.
+- `Revisada` (o padrão da ADR 0042) deixou de ser "sem situação": é **Finalizadas** (2026-12-13). O botão **Finalizar** é a
+  decisão de que não vai rodar de novo nem ser revista; é novo.
+- **Toda thread nasce em Aguardando revisão** (emenda de 2026-12-13, decisão do dono: a primeira decisão, "Nada entra
+  sozinho em Aguardando revisão", foi revertida; a lista tem quatro situações e nenhuma thread fica de fora). Quem escolhe
+  outra é a pessoa, ou a thread da tarefa agendada, que nasce em Rotinas ou Reservadas. A migration 0002 não muda e não há
+  migration de dados: a linha com situação nula é lida como Aguardando revisão.
 - O projeto padrão é o `Geral` (decisão do dono), e vale para a **thread e a execução**; a tarefa ou o artefato que o agente
   cria sem projeto continua caindo no `diario` (regra de domínio, ADR 0042, item 6). As threads já criadas em
   desenvolvimento com o `diario` ficam como estão. Trocar é mudar a função `defaultProject` que a API e o worker injetam.

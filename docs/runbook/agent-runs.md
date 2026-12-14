@@ -36,16 +36,22 @@ caller's default (`defaultProject(userId)`, injected into the store: the `Geral`
 
 | Operation | Notes |
 | --- | --- |
-| `GET /api/threads?situation=&projectId=&limit=&cursor=` | The caller's threads, latest activity first (`situation` accepts `none` for the ordinary ones). `ThreadDto` carries `situation`, the `status`/`phase`/`lastRun` of the last run and `runCount`. |
-| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. |
-| `PUT /api/threads/:threadId/situation` | Body `{ situation: "awaiting_review" \| "reserved" \| "finished" \| null }`. `null` clears (a routine goes back to `routines`); `routines` is 400. Last write wins; answers the thread detail. |
+| `GET /api/threads?situation=&projectId=&limit=&cursor=` | The caller's threads, latest activity first (`situation` is one of the four; `none` is gone and answers 400). `ThreadDto` carries `situation` (never null), `schedule` (`null` for an ordinary thread, else `{ mode: "once" \| "repeat" \| "cron", nextRunAt }`: `repeat`/`cron` is a routine, `once` a scheduled thread that has not fired yet), the `status`/`phase`/`lastRun` of the last run and `runCount`. |
+| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. For a scheduled thread `schedule` is the detail `{ mode, nextRunAt, rule, description, agentName }` (Agenda, Próximo disparo, Agente). |
+| `PUT /api/threads/:threadId/situation` | Body `{ situation: "awaiting_review" \| "reserved" \| "finished" }`. `null` and `routines` are 400. A thread whose schedule is still standing (`schedule !== null`) answers 409: the way out is cancelling the routine. Last write wins; answers the thread detail. |
+| `DELETE /api/requests/scheduled/:taskId` | Cancels the scheduled task (ADR 0045): it stops firing, the thread goes to `finished` and its runs stay (the agent is removed with `runs: "keep"`). |
+
+Every thread is born in `awaiting_review` (a NULL row reads as such; there is no data migration). A recurring scheduled task's
+thread lives in `routines`, a `mode: "once"` one in `reserved` until it fires and finishes (`promoteFinishedOnce`, the same
+"finished" rule as the schedule's own state), then it is an ordinary `awaiting_review` thread.
 
 The old routes are compat and point at the thread: `PUT /api/agent-runs/:id/situation` and `PUT /api/requests/:id/skip-review`
-write `to_review` → `awaiting_review`, `bookmarked` → `reserved`, `reviewed` → clear. Reads translate back (`RequestDto.skipReview`
-/ `bookmarked` / `situation` and the `meta.situation` of a finished run: `awaiting_review` → `to_review`, `reserved` →
-`bookmarked`, anything else → `reviewed`), so Android and desktop keep working without a contract change. A new message in a
-conversation clears `awaiting_review`, `reserved` and `finished`. The `send_conversation_to_review` tool of the worker sets
-`awaiting_review`.
+write `to_review` → `awaiting_review`, `bookmarked` → `reserved`, `reviewed` → `finished`, and answer 409 for a scheduled
+thread. Reads translate back (`RequestDto.skipReview` / `bookmarked` / `situation` and the `meta.situation` of a finished run:
+`awaiting_review` → `to_review`, `reserved` → `bookmarked`, `finished`/`routines` → `reviewed`), so Android and desktop keep
+working without a contract change; what changes for them is that a freshly finished run now reads `to_review` (and `skipReview`
+false) because every thread is born in `awaiting_review`. A new message in a conversation moves `reserved` and `finished` back
+to `awaiting_review`. The `send_conversation_to_review` tool of the worker sets `awaiting_review`.
 
 To check by hand: `sqlite3 .data/agents.sqlite "select count(*) from agent_runs where thread_id is null"` must be 0, and
 `select kind, situation, count(*) from agent_threads group by 1, 2` shows what migration 0002 made of the old data.
@@ -503,7 +509,7 @@ the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation selector of the run detail (`setAgentRunSituation` in
    `lib/api/agent-runs.ts`, optimistic with a revert on failure; spec 364, #372). The selector is the `TaskChoice` of the task
    status, with **Para revisar** (`to_review`: the thread goes to Aguardando revisão), **Reservadas** (`bookmarked`: Reservados)
-   and **Revisadas** (`reviewed`: no situation; a routine goes back to Rotinas), names and order in
+   and **Revisadas** (`reviewed`: the thread goes to Finalizadas; a scheduled thread answers 409), names and order in
    `lib/agent-runs/run-situation-options.ts`. It reads `meta.situation`, so a `finished` (or `routines`) thread shows as
    Revisadas, and picking Revisadas on it writes nothing (the client sends nothing when the value is the one already shown).
    Which run takes the decision: any run that is not `queued`/`running` (the ones the worker still drives answer 409 and show no
