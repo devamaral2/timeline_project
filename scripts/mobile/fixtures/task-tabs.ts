@@ -2,13 +2,15 @@
  * Fixture das abas da lista de Tarefas (ADR 0047, spec em `.scratch/tarefas-status/README.md`): uma aba por status de
  * pessoa mais "Sem status", cada uma numa ordem própria, e o "quando" do card ("atrasada 1 dia 13/12, 18:00").
  *
- * O web escreve a mesma regra ao mesmo tempo, na branch dele: aqui ela é uma implementação de referência em TS, escrita
- * da spec e independente do Kotlin, e o `TaskTabsTest` confere os dois. Quando o web tiver o `taskTabsOf`, troque a
- * implementação abaixo pela dele. As entradas passam pelo schema do contrato, então o DTO novo também é conferido.
+ * Aqui a regra é uma implementação de referência em TS, escrita da spec e independente do Kotlin: o `TaskTabsTest`
+ * confere o Kotlin contra ela, e o gerador a confere contra o web (`tabsOf`, `cardWhenParts`) e falha se divergirem.
+ * As entradas passam pelo schema do contrato, então o DTO novo também é conferido.
  */
 import { taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { dayKeyOf, formatTime, shiftDayKey, zonedDayStart } from "../../../packages/timeline/src/index";
 import { nestSubtasks, oneRowPerSeries } from "../../../apps/web/src/lib/tasks/task-groups";
+import { tabsOf as webTabsOf } from "../../../apps/web/src/lib/tasks/task-tabs";
+import { cardWhenParts } from "../../../apps/web/src/lib/tasks/card-text";
 import { NOW } from "./tasks";
 import { PERSONAL_PROJECT } from "./project";
 
@@ -150,9 +152,42 @@ const reference = [
   card({ id: "ref-tomorrow", name: "Almoço com a Ana", kind: "meal", startedAt: "2026-09-15T15:30:00.000Z" }),
 ];
 
+const WEB_TAB: Record<Tab, keyof ReturnType<typeof webTabsOf>> = {
+  open: "open",
+  reserved: "reserved",
+  done: "done",
+  cancelled: "cancel",
+  "no-status": "reference",
+};
+
+/** A regra daqui e a do web têm de dar as mesmas abas, na mesma ordem. */
+function assertSameAsWeb(roots: Card[]): void {
+  const web = webTabsOf(roots as never);
+  for (const { tab, ids } of tabsOf(roots)) {
+    const webIds = web[WEB_TAB[tab]].map((item) => item.id);
+    if (JSON.stringify(webIds) !== JSON.stringify(ids)) {
+      throw new Error(`task-tabs: a aba ${tab} diverge do web: ${JSON.stringify(ids)} contra ${JSON.stringify(webIds)}`);
+    }
+  }
+}
+
+/** O "quando" daqui e o do web têm de escrever o mesmo texto. */
+function assertWhenSameAsWeb(items: Card[], now: Date): void {
+  for (const item of items) {
+    const ours = rowWhen(item, now);
+    const web = cardWhenParts(item as never, now);
+    const oursText = ours ? [ours.relative, ours.detail].filter(Boolean).join(" ") : "";
+    const webText = web ? [web.relative, web.absolute].filter(Boolean).join(" ") : "";
+    if (oursText !== webText || (ours?.overdue ?? false) !== (web?.overdue ?? false)) {
+      throw new Error(`task-tabs: o quando de ${item.id} diverge do web: "${oursText}" contra "${webText}"`);
+    }
+  }
+}
+
 function pipelineOf(trackedCards: Card[], referenceCards: Card[]) {
   const all = [...trackedCards, ...referenceCards];
   const roots = nestSubtasks(oneRowPerSeries(all as never) as never).roots as unknown as Card[];
+  assertSameAsWeb(roots);
   return {
     roots: roots.map((item) => item.id),
     tabs: tabsOf(roots),
@@ -161,6 +196,7 @@ function pipelineOf(trackedCards: Card[], referenceCards: Card[]) {
 
 export function taskTabsFixtures(): Record<string, unknown> {
   const now = new Date(NOW);
+  assertWhenSameAsWeb([...tracked, ...reference], now);
   return {
     "task-tabs": {
       now: NOW,

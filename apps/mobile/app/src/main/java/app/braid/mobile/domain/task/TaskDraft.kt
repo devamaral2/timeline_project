@@ -82,7 +82,7 @@ const val LOCATION_TOO_LONG_MESSAGE = "O local tem no máximo 300 caracteres."
 const val DATE_FOR_TIME_MESSAGE = "Informe a data para marcar a hora."
 const val END_BEFORE_START_MESSAGE = "O término não pode ser antes do início."
 const val LONG_BLOCK_MESSAGE = "Um bloco não dura mais de 31 dias. Para algo que segue por mais tempo, marque como tarefa persistente."
-const val LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado."
+const val LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status."
 const val LONG_NO_DEADLINE_REMINDER_MESSAGE = "Tarefa persistente sem previsão de entrega não tem lembrete."
 
 /** O rascunho da criação: tudo vazio e sem status, a tarefa de referência. [name] vem de `/tarefa comprar pão`. */

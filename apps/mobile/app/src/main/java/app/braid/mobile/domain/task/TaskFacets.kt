@@ -38,10 +38,6 @@ fun taskStatusFacetValue(card: TaskCard): String {
     return name ?: status.code
 }
 
-/** A ordem das fichas de status: as de pessoa, as de agente e, por último, a tarefa só de agenda. */
-val TASK_STATUS_FACET_ORDER: List<String> =
-    (HUMAN_STATUS_NAMES.map { it.second } + AGENT_STATUS_NAMES.map { it.second } + REFERENCE_STATUS_NAME).distinct()
-
 /** O dia que situa a tarefa: o início ou, na tarefa longa, o prazo. `null` quando ela não tem data. */
 private fun taskDayKey(card: TaskCard): String? {
     val instant = if (card.longRunning) card.estimatedFinishAt else card.startedAt
@@ -78,8 +74,6 @@ fun taskFacetDefs(
     cards: List<TaskCard>,
     now: Instant? = null,
     hiddenKinds: List<String> = emptyList(),
-    /** A lista de Tarefas troca a faceta Status pelas abas (ADR 0047) e pede `false`; a Agenda a mantém. */
-    includeStatus: Boolean = true,
 ): List<FacetDef<TaskCard>> {
     val projectNames = HashMap<String, String>()
     for (card in cards) projectNames[card.project.id] = card.project.name
@@ -88,17 +82,8 @@ fun taskFacetDefs(
     val whenNames = WHEN_NAMES.toMap()
     val otherNames = OTHER_NAMES.toMap()
 
+    // Sem a faceta Status, na lista de Tarefas e na Agenda, como no web: as abas da lista separam por status (ADR 0047).
     val defs = mutableListOf<FacetDef<TaskCard>>()
-    if (includeStatus) {
-        defs +=
-            FacetDef(
-                id = "status",
-                label = "Status",
-                valuesOf = { listOf(taskStatusFacetValue(it)) },
-                labelOf = { it },
-                order = TASK_STATUS_FACET_ORDER,
-            )
-    }
     defs +=
         FacetDef(
             id = "kind",

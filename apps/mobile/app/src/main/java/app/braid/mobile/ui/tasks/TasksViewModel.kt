@@ -85,7 +85,7 @@ data class TasksUiState(
         oneRowPerSeries((cards.orEmpty() + reference).filter { it.actor == TaskActor.Human })
     }
 
-    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(listed, now, includeStatus = false) }
+    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(listed, now) }
 
     /** As fichas estreitam o que a leitura devolveu. A subtarefa que passa sem a principal vira linha. */
     val rows: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) { filterByFacets(listed, facetDefs, selection) }

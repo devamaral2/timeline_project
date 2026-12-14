@@ -15,7 +15,8 @@ import { artifactSchema, taskCardSchema } from "../../../packages/contracts/src/
 import { artifactFacetDefs } from "../../../apps/web/src/lib/artifacts/artifact-facets";
 import { type FacetDef, type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "../../../apps/web/src/lib/filters/facets";
 import { agentStatusNames } from "../../../apps/web/src/components/tasks/agent-status-names";
-import { humanStatusNames, REFERENCE_STATUS_NAME, taskFacetDefs, taskStatusFacetValue } from "./status-names";
+import { taskFacetDefs } from "../../../apps/web/src/lib/tasks/task-facets";
+import { humanStatusNames, REFERENCE_STATUS_NAME, taskStatusFacetValue } from "./status-names";
 import { agentCard } from "./agent-card";
 import { ACAI_PROJECT, AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 

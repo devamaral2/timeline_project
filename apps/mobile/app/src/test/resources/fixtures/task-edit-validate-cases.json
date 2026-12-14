@@ -239,7 +239,7 @@
       "project": null
     },
     "errors": {
-      "status": "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado."
+      "status": "Tarefa persistente precisa de um status: não pode ficar sem status."
     }
   },
   {
@@ -365,7 +365,7 @@
       "name": "Dê um título à tarefa.",
       "location": "O local tem no máximo 300 caracteres.",
       "endTime": "Informe a data para marcar a hora.",
-      "status": "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado."
+      "status": "Tarefa persistente precisa de um status: não pode ficar sem status."
     }
   }
 ]
