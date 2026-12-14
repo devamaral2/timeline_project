@@ -2,9 +2,12 @@ import type { TaskCardDto } from "@repo/contracts";
 import { formatTime, mediumDate, relativeDayLabel, shortDate } from "@repo/timeline";
 import type { CSSProperties } from "react";
 import type { FreeWindow } from "@/components/hub/hub-open";
+import { SwipeRow } from "@/components/threads/SwipeRow";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { vtName } from "@/lib/motion/view-transition";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
+import { type TaskSwipeAction, taskSwipe } from "@/lib/tasks/task-swipe";
 import styles from "./agenda.module.css";
 import { type AgendaRowPosition, agendaCardPosition } from "./agenda-data";
 import { EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
@@ -68,15 +71,17 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
   );
 }
 
-export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onStatusClick, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
+export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onSwipe, swipeEpoch = 0, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
   dayKey: string;
   now: number;
   trackings: Record<string, ExampleTrackedTask>;
   missedTasks: Record<string, boolean>;
   onSelectTask: (selected: { task: ExampleTask; dayKey: string }) => void;
   onPlanFreeWindow?: (window: FreeWindow) => void;
-  /** Toque no glifo de uma tarefa de pessoa (a tela decide o que ele abre). */
-  onStatusClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
+  /** O gesto escolhido numa tarefa de pessoa (Feito, Reservar, Cancelar, Em aberto); a tela grava o status. */
+  onSwipe?: (card: TaskCardDto, action: TaskSwipeAction) => void;
+  /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
+  swipeEpoch?: number;
   tasks?: ExampleTask[];
   userId?: string;
   todayKey?: string;
@@ -90,6 +95,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
   /** Tarefas que acabaram de aparecer numa recarga; a linha deles chega com o banho. */
   freshIds?: ReadonlySet<string>;
 }) {
+  const readOnly = useReadOnly();
   const tasks = suppliedTasks ?? exampleTasksOn(dayKey);
   if (hideWhenEmpty && tasks.length === 0) return null;
   const rows = agendaRowsOf(tasks, dayKey, showFreeTime);
@@ -111,8 +117,20 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
 
             if (userId && task.card) {
               const card = task.card;
+              // Os gestos são os da tarefa Em aberto; a sessão somente leitura não desliza.
+              const swipe = readOnly || !onSwipe ? null : taskSwipe(card, "agenda");
               return (
-                <li key={card.id} data-fresh={(task.id && freshIds?.has(task.id)) || undefined} style={{ "--vt": vtName("agenda", `${dayKey}-${card.id}`) } as CSSProperties}>
+                <SwipeRow
+                  key={`${card.id}:${swipeEpoch}`}
+                  variant="task"
+                  labelled
+                  toRight={swipe?.toRight ?? null}
+                  toLeft={swipe?.toLeft ?? null}
+                  hold={swipe?.hold}
+                  onCommit={(action) => onSwipe?.(card, action)}
+                  data-fresh={(task.id && freshIds?.has(task.id)) || undefined}
+                  style={{ "--vt": vtName("agenda", `${dayKey}-${card.id}`) } as CSSProperties}
+                >
                   <AgendaRow
                     title={card.name}
                     start={start ?? formatTime(card.startedAt ?? new Date(now).toISOString())}
@@ -124,11 +142,10 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                     project={card.project}
                     position={agendaCardPosition(card, now)}
                     href={`/${userId}/tarefas/${card.id}`}
-                    onStatusClick={(anchor) => onStatusClick?.(card, anchor)}
                     missed={missed}
                     tags={card.tags}
                   />
-                </li>
+                </SwipeRow>
               );
             }
 

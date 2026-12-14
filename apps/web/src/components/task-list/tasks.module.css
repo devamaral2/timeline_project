@@ -22,7 +22,7 @@
 .list { list-style: none; margin: 0; padding: 0; }
 /* O fio entre uma tarefa e a seguinte, o mesmo da agenda: começa onde começa o texto (glifo de 24px e 14px de respiro). */
 .list > li { position: relative; }
-.list > li + li::before { content: ""; position: absolute; top: 0; left: 38px; right: 0; height: 1px; background: var(--hairline); }
+/* O fio entre as linhas vem do `SwipeRow`; aqui nao ha fio proprio. */
 .row { position: relative; display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; transition: opacity var(--duration-fast); animation: rowIn calc(300ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(5 * var(--stagger)); }
 .row:nth-child(1) { animation-delay: 0ms; }
 .row:nth-child(2) { animation-delay: var(--stagger); }
@@ -94,9 +94,8 @@
 .priority[data-priority="urgent"] .priorityBars { color: var(--priority-urgent); }
 
 /* Cores de status: o próprio ícone leva o `data-status`. */
-.statusIcon[data-status="todo"], .statusIcon[data-status="toDefine"] { color: var(--status-todo); }
-.statusIcon[data-status="scheduled"] { color: var(--status-scheduled); }
-.statusIcon[data-status="inHold"] { color: var(--status-hold); }
+.statusIcon[data-status="todo"] { color: var(--status-todo); }
+.statusIcon[data-status="reserved"] { color: var(--status-hold); }
 .statusIcon[data-status="done"] { color: var(--status-done); }
 .statusIcon[data-status="cancel"] { color: var(--status-cancel); }
 
@@ -127,3 +126,12 @@ textarea.line { height: auto; min-height: 64px; padding: 10px 0; line-height: 1.
 .sideLink { margin-top: 4px; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
 .sideLink:hover { color: var(--ink); }
 .sideLink svg { width: 16px; height: 16px; }
+
+/* As abas por status (prancha Tarefas por status): uma fileira que rola de lado, a ativa com o traco embaixo. */
+.tabs { display: flex; gap: 18px; margin: 0 -20px 0 0; padding-right: 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--hairline); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 8px; }
+.tab[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
+.tabCount { color: var(--faint); font: var(--text-mono-count); font-variant-numeric: tabular-nums; }
+.panel { min-width: 0; }

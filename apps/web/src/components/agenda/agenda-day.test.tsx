@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { taskFixture } from "@/test/fake-api/tasks";
+import { SWIPE_THRESHOLD_PX } from "@/components/threads/SwipeRow";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY } from "./agenda-examples";
 
@@ -9,18 +10,54 @@ const props = { dayKey: EXAMPLE_TODAY, now: EXAMPLE_NOW, trackings: {}, missedTa
 
 afterEach(() => setReadOnly(false));
 
-test("the status glyph of a person's task is a button, except for a read-only visitor (ADR 0027)", () => {
-  const onStatusClick = vi.fn();
-  const card = taskFixture({ id: "ev-status", name: "Estudar", kind: "common", actor: "human", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00" });
-  const tasks = [{ name: "Estudar", type: "common" as const, time: "09:00 — 10:00", minutes: 60, duration: "1 h", card }];
-  const { unmount } = render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
-  fireEvent.click(screen.getByRole("button", { name: /Mudar status de “Estudar”/ }));
-  expect(onStatusClick).toHaveBeenCalledWith(card, expect.any(HTMLElement));
+const pointer = (target: Element, type: "pointerdown" | "pointermove" | "pointerup", x: number) =>
+  fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 }));
+const dragRight = (target: Element, dx: number) => {
+  pointer(target, "pointerdown", 100);
+  pointer(target, "pointermove", 100 + dx / 2);
+  pointer(target, "pointermove", 100 + dx);
+  pointer(target, "pointerup", 100 + dx);
+};
+
+const cardTask = (status: "todo" | "done" | undefined = "todo") => {
+  const card = taskFixture({ id: "ev-status", name: "Estudar", kind: "common", actor: "human", status, startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00" });
+  return { card, tasks: [{ name: "Estudar", type: "common" as const, time: "09:00 — 10:00", minutes: 60, duration: "1 h", card }] };
+};
+
+test("o glifo de status de uma tarefa de pessoa não é botão: é só o desenho (ADR 0047)", () => {
+  const { tasks } = cardTask();
+  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={vi.fn()} />);
+
+  expect(screen.queryByRole("button", { name: /Mudar status/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Em aberto" }).tagName.toLowerCase()).toBe("svg");
+});
+
+test("arrastar para a direita e soltar dá Feito e a linha volta ao lugar; o visitante somente leitura não desliza", () => {
+  const onSwipe = vi.fn();
+  const { card, tasks } = cardTask();
+  const { unmount } = render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={onSwipe} />);
+
+  const slider = screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement;
+  dragRight(slider, SWIPE_THRESHOLD_PX + 40);
+  expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ kind: "done", status: "done", returns: true }));
   unmount();
 
+  onSwipe.mockClear();
   setReadOnly(true);
-  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
-  expect(screen.queryByRole("button", { name: /Mudar status/ })).not.toBeInTheDocument();
+  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={onSwipe} />);
+  dragRight(screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement, SWIPE_THRESHOLD_PX + 40);
+  expect(onSwipe).not.toHaveBeenCalled();
+});
+
+test("a linha da agenda é o cartão da tarefa: horário à esquerda, tipo na ponta, projeto e duração embaixo", () => {
+  const { tasks } = cardTask("done");
+  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onSwipe={vi.fn()} />);
+
+  const row = screen.getByRole("link", { name: "Estudar" }).closest("article") as HTMLElement;
+  expect(within(row).getByText("09:00")).toBeInTheDocument();
+  expect(within(row).getByText("Padrão")).toBeInTheDocument();
+  expect(within(row).getByText("1h")).toBeInTheDocument();
+  expect(within(row).getByRole("img", { name: "Feito" })).toBeInTheDocument();
 });
 
 test("an task in its window shows start and end times, not a running timer", () => {
@@ -46,8 +83,7 @@ test("task status and the task annotation do not change the card timing", () => 
   expect(within(card).getByText("Não realizado")).toBeInTheDocument();
   expect(card).toHaveAttribute("data-missed", "true");
   expect(within(card).getByRole("img", { name: "Feito" })).toBeInTheDocument();
-  // Prioridade baixa não ocupa espaço na linha.
-  expect(within(card).queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
+  expect(within(card).getByRole("img", { name: "Prioridade: Baixa" })).toBeInTheDocument();
 });
 
 test("future and past days neither start timers nor add missed annotations", () => {
@@ -146,20 +182,18 @@ test("an empty day and the task count do not get free windows", () => {
   expect(slotsOf()).toHaveLength(0);
 });
 
-test("as tags ficam ao lado do tipo, na mesma linha dos símbolos da direita", () => {
+test("as tags ficam na segunda linha, depois do projeto e da duração, na mesma linha dos símbolos da direita", () => {
   render(<AgendaDay {...props} />);
 
   const row = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
   if (!row) throw new Error("Linha da tarefa não encontrada");
-  const tags = row.querySelector("[data-agenda-tags]");
-  if (!tags) throw new Error("Fileira de tags não encontrada");
 
-  expect(tags).toHaveTextContent("#trabalho");
-  expect(tags.parentElement).toHaveTextContent("Padrão");
-  expect(row).toHaveTextContent("1 h 30"); // a ponta direita segue na linha
+  expect(within(row).getByText("#trabalho")).toBeInTheDocument();
+  expect(within(row).getByText("Padrão")).toBeInTheDocument();
+  expect(row).toHaveTextContent("1 h 30"); // a duração fica na segunda linha, com o projeto
 });
 
-test("só duas tags cabem ao lado do tipo; o resto vira +N", () => {
+test("todas as tags aparecem na segunda linha e quebram de linha quando não cabem", () => {
   const card = taskFixture({
     id: "ev-tags",
     name: "Estudar",
@@ -175,10 +209,7 @@ test("só duas tags cabem ao lado do tipo; o resto vira +N", () => {
 
   const row = screen.getByRole("link", { name: "Estudar" }).closest("article");
   if (!row) throw new Error("Linha da tarefa não encontrada");
-  const tags = row.querySelector("[data-agenda-tags]");
-  if (!tags) throw new Error("Fileira de tags não encontrada");
 
-  expect(within(tags as HTMLElement).getAllByText(/^#/).map((tag) => tag.textContent)).toEqual(["#estudo", "#foco"]);
-  expect(within(tags as HTMLElement).getByText("+2")).toBeInTheDocument();
-  expect(row).not.toHaveTextContent("#casa");
+  expect(within(row).getAllByText(/^#/).map((tag) => tag.textContent)).toEqual(["#estudo", "#foco", "#casa", "#extra"]);
+  expect(row).not.toHaveTextContent("+");
 });
