@@ -6,6 +6,7 @@
       "title": "Backup semanal",
       "projectId": "project-personal",
       "situation": "routines",
+      "schedule": null,
       "status": null,
       "phase": null,
       "lastRun": null,
@@ -19,6 +20,7 @@
       "title": "Planejar a viagem",
       "projectId": "project-personal",
       "situation": "reserved",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -39,6 +41,7 @@
       "title": "Pesquisar passagens",
       "projectId": "project-personal",
       "situation": "finished",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -58,7 +61,8 @@
       "kind": "run",
       "title": null,
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {

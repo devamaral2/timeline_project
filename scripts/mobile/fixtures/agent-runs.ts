@@ -76,7 +76,8 @@ function threadOf(input: Record<string, unknown> & { id: string }, last: ReturnT
     kind: "run",
     title: null,
     projectId: THREAD_PROJECT,
-    situation: null,
+    situation: "awaiting_review",
+    schedule: null,
     status: last?.status ?? null,
     phase: last?.phase ?? null,
     lastRun: last ? { id: last.id, kind: last.kind, status: last.status, phase: last.phase, createdAt: last.createdAt, finishedAt: last.finishedAt } : null,
@@ -205,7 +206,7 @@ const excerptRuns = [
 ];
 const threadDetailModel = {
   choices: (["chat", "local", "run", "routine"] as const).map((kind) => ({ kind, options: situationChoices(kind) })),
-  of: ([null, "routines", "awaiting_review", "reserved", "finished"] as const).map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
+  of: (["routines", "awaiting_review", "reserved", "finished"] as const).map((situation) => ({ situation, choice: situationChoiceOf(situation) })),
   excerpts: excerptRuns.map((item) => ({ run: item, excerpt: runExcerpt(item) })),
 };
 

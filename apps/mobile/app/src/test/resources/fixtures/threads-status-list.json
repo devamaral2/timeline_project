@@ -5,7 +5,8 @@
       "kind": "chat",
       "title": "execucao queued",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "queued",
       "phase": null,
       "lastRun": {
@@ -25,7 +26,8 @@
       "kind": "chat",
       "title": "execucao running",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "running",
       "phase": null,
       "lastRun": {
@@ -45,7 +47,8 @@
       "kind": "chat",
       "title": "execucao awaiting_user",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "awaiting_user",
       "phase": null,
       "lastRun": {
@@ -65,7 +68,8 @@
       "kind": "chat",
       "title": "execucao succeeded",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "succeeded",
       "phase": null,
       "lastRun": {
@@ -85,7 +89,8 @@
       "kind": "chat",
       "title": "execucao failed",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "failed",
       "phase": null,
       "lastRun": {
@@ -105,7 +110,8 @@
       "kind": "chat",
       "title": "execucao cancelled",
       "projectId": "project-personal",
-      "situation": null,
+      "situation": "awaiting_review",
+      "schedule": null,
       "status": "cancelled",
       "phase": null,
       "lastRun": {

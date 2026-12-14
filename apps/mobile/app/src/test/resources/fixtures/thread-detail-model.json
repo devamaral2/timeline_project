@@ -103,10 +103,6 @@
   ],
   "of": [
     {
-      "situation": null,
-      "choice": "none"
-    },
-    {
       "situation": "routines",
       "choice": "none"
     },
