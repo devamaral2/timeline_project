@@ -143,7 +143,8 @@ describe("a subida", () => {
       const { code } = await alone.exit();
 
       expect(code, `${app}: ${alone.output()}`).not.toBe(0);
-      expect(alone.output()).toContain("has pending migrations (0020_contracao_do_trabalho_de_agente.sql); run them first");
+      const last = loadAppMigrations().at(-1)?.name;
+      expect(alone.output()).toContain(`has pending migrations (${last}); run them first`);
     }
   });
 
