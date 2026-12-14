@@ -122,7 +122,8 @@
 .cancelRoutine:hover { background: color-mix(in oklab, var(--destructive) 8%, transparent); }
 .cancelRoutine:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .cancelRoutine svg { width: 16px; height: 16px; }
-.sheetScrim { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: var(--scrim); }
+/* A folha vai para o body (portal): fora da tela, `--muted` e o fundo global; os apelidos da tela vem aqui de novo, como no popover. */
+.sheetScrim { --ink: var(--foreground); --muted: var(--muted-foreground); --line: var(--border); --soft: var(--secondary); position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: var(--scrim); }
 .sheet { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 480px; box-sizing: border-box; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-float); }
 .sheetTitle { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 30px; letter-spacing: -.01em; color: var(--ink); }
 .sheetText { margin: 0; color: var(--muted); font-size: 15px; line-height: 22px; }
