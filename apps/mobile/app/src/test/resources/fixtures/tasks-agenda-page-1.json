@@ -61,7 +61,7 @@
       "id": "task-6",
       "actor": "human",
       "kind": "sleep",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "name": "Dormir",
       "description": "",

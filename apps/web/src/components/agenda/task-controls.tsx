@@ -1,27 +1,21 @@
-import { Check, Circle, CircleCheck, CircleDashed, CircleSlash, Clock3, Link2, X } from "lucide-react";
+import { Check, Link2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { mediumDate } from "@repo/timeline";
 import type { ExampleTask, ExamplePriority, ExampleStatus, ExampleTrackedTask } from "./agenda-examples";
+import { TaskStatusGlyph } from "@/components/tasks/task-status-glyph";
 import styles from "@/components/shell/shell.module.css";
 
 export const statusView = {
-  todo: { label: "A fazer", Icon: Circle },
-  inHold: { label: "Agendada", Icon: CircleDashed },
-  doing: { label: "Em andamento", Icon: Clock3 },
-  done: { label: "Concluída", Icon: CircleCheck },
-  cancel: { label: "Cancelada", Icon: CircleSlash },
-} satisfies Record<ExampleStatus, { label: string; Icon: typeof Circle }>;
+  todo: { label: "Em aberto" },
+  reserved: { label: "Reservada" },
+  done: { label: "Feito" },
+  cancel: { label: "Cancelada" },
+} satisfies Record<ExampleStatus, { label: string }>;
 
 export const priorityView: Record<ExamplePriority, string> = { urgent: "Urgente", medium: "Normal", low: "Flexível" };
 
 export function TaskStatusIcon({ status }: { status: ExampleStatus }) {
-  if (status === "doing") return (
-    <svg viewBox="0 0 24 24" className={styles.taskStatusIcon} data-status={status} fill="none" stroke="currentColor" aria-hidden>
-      <circle cx="12" cy="12" r="9" /><path d="M12 6a6 6 0 0 1 0 12Z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-  const { Icon } = statusView[status];
-  return <Icon aria-hidden className={styles.taskStatusIcon} data-status={status} />;
+  return <TaskStatusGlyph actor="human" status={status} size={18} />;
 }
 
 export function TaskPriorityIcon({ priority, decorative = false }: { priority: ExamplePriority; decorative?: boolean }) {

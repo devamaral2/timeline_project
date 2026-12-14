@@ -240,13 +240,16 @@ export class Task {
       throw new TaskValidationError(`Invalid task status: ${props.status}`);
     }
 
+    if (props.status === "reserved" && (props.startedAt || props.estimatedFinishAt)) {
+      throw new TaskValidationError("A reserved task never has a date");
+    }
+
     if (props.location !== undefined && props.location.length > MAX_TASK_LOCATION_LENGTH) {
       throw new TaskValidationError(`Task location is longer than ${MAX_TASK_LOCATION_LENGTH} characters`);
     }
 
     if (props.longRunning) {
       if (props.status === undefined) throw new TaskValidationError("A long-running task always has a status");
-      if (props.status === "missed") throw new TaskValidationError("A long-running task is never missed");
       if (props.occurrence) throw new TaskValidationError("A long-running task does not repeat");
       if (!props.estimatedFinishAt && props.notifyOffsetsMinutes.length > 0) {
         throw new TaskValidationError("A long-running task without a deadline has no notifications");
@@ -298,8 +301,11 @@ export class Task {
     const now = props.now ?? new Date();
     const status = props.status ?? (longRunning ? "todo" : undefined);
     const reference = status === undefined;
-    const estimatedFinishAt =
-      props.estimatedFinishAt ??
+    // Reservada nunca tem data (ADR 0047): a data que vier junto e descartada, e a serie nao a recria.
+    const reserved = status === "reserved";
+    const estimatedFinishAt = reserved
+      ? undefined
+      : props.estimatedFinishAt ??
       (reference && props.startedAt
         ? new Date(props.startedAt.getTime() + defaultTaskDurationMinutesFor(kind) * 60_000)
         : undefined);
@@ -313,17 +319,19 @@ export class Task {
       name: props.name,
       description: props.description ?? "",
       location: locationOf(props.location),
-      startedAt: props.startedAt,
+      startedAt: reserved ? undefined : props.startedAt,
       estimatedFinishAt,
       finishedAt: props.finishedAt,
-      notifyOffsetsMinutes: props.notifyOffsetsMinutes ?? (reference ? DEFAULT_TASK_NOTIFICATION_OFFSETS_MINUTES : []),
+      notifyOffsetsMinutes: reserved
+        ? []
+        : (props.notifyOffsetsMinutes ?? (reference ? DEFAULT_TASK_NOTIFICATION_OFFSETS_MINUTES : [])),
       tags: props.tags ?? [],
       longRunning,
       data: props.data ?? {},
       artifactLinks: props.artifactLinks ?? [],
       parentId: undefined,
       subtaskIds: [],
-      occurrence: props.occurrence,
+      occurrence: reserved ? detachOccurrence(props.occurrence) : props.occurrence,
       projectId: props.projectId,
       createdByRunId: props.createdByRunId,
       idempotencyKey: props.idempotencyKey,
@@ -372,19 +380,28 @@ export class Task {
     const pick = <T>(change: T | null | undefined, current: T | undefined): T | undefined =>
       change === undefined ? current : (change ?? undefined);
 
+    // Reservada nunca tem data (ADR 0047). Reservar apaga as datas e os lembretes; dar uma data a uma reservada, sem
+    // pedir outro status, a devolve a Em aberto.
+    const givesDate = Boolean(changes.startedAt || changes.estimatedFinishAt);
+    const status =
+      changes.status === undefined && this.status === "reserved" && givesDate
+        ? "todo"
+        : pick(changes.status, this.status);
+    const reserved = status === "reserved";
+
     return Task.build({
       id: this.id,
       userId: this.userId,
       kind: changes.kind ?? this.kind,
-      status: pick(changes.status, this.status),
+      status,
       priority: changes.priority ?? this.priority,
       name: changes.name ?? this.name,
       description: changes.description ?? this.description,
       location: changes.location === undefined ? this.location : locationOf(changes.location),
-      startedAt: pick(changes.startedAt, this.startedAt),
-      estimatedFinishAt: pick(changes.estimatedFinishAt, this.estimatedFinishAt),
+      startedAt: reserved ? undefined : pick(changes.startedAt, this.startedAt),
+      estimatedFinishAt: reserved ? undefined : pick(changes.estimatedFinishAt, this.estimatedFinishAt),
       finishedAt: pick(changes.finishedAt, this.finishedAt),
-      notifyOffsetsMinutes: changes.notifyOffsetsMinutes ?? [...this.notifyOffsetsMinutes],
+      notifyOffsetsMinutes: reserved ? [] : (changes.notifyOffsetsMinutes ?? [...this.notifyOffsetsMinutes]),
       tags: changes.tags ?? this.tags,
       longRunning: changes.longRunning ?? this.longRunning,
       data: { ...this.data },

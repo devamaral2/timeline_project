@@ -108,7 +108,7 @@ describe("SqliteTaskRepository", () => {
 
     test("tarefa acompanhada volta com status e prazo, sem inicio", async () => {
       const task = trackedTask(USER, "Declarar imposto", {
-        status: "doing",
+        status: "todo",
         priority: "urgent",
         estimatedFinishAt: at("2026-11-30T03:00:00Z"),
         notifyOffsetsMinutes: [60, 1440],
@@ -118,7 +118,7 @@ describe("SqliteTaskRepository", () => {
       const read = await found(task.id);
 
       expect(read.isReference).toBe(false);
-      expect(read.status).toBe("doing");
+      expect(read.status).toBe("todo");
       expect(read.priority).toBe("urgent");
       expect(read.startedAt).toBeUndefined();
       expect(read.estimatedFinishAt).toEqual(at("2026-11-30T03:00:00Z"));

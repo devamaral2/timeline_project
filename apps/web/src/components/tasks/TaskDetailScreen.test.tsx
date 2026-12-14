@@ -99,8 +99,8 @@ test("as tarefas vinculadas aparecem com o status; sem elas, a seção diz que n
 
   rerender(<TaskDetailScreen task={taskAt()} linkedTasks={[linkedTask, { ...linkedTask, id: "tarefa-2", name: "Revisar", status: "done" }]} backHref="/alguem" />);
   expect(screen.getByText("Escrever a ata")).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "A fazer" })).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "Concluída" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Em aberto" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Feito" })).toBeInTheDocument();
 });
 
 test("sem ações, o menu da tarefa fica desligado — o estudo visual não promete o que não faz", () => {

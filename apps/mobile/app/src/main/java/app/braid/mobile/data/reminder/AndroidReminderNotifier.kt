@@ -1,6 +1,7 @@
 package app.braid.mobile.data.reminder
 
 import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.braid.mobile.domain.reminder.Reminder
 import app.braid.mobile.domain.reminder.ReminderDelivery
@@ -40,6 +41,19 @@ class AndroidReminderNotifier
             if (!started) {
                 presentDirectly(reminder)
             }
+        }
+
+        override suspend fun dismissTasks(taskIds: Set<String>) {
+            // A notificação de um lembrete leva a chave `<id da tarefa>:<âncora>:<deslocamento>` como etiqueta.
+            val manager = NotificationManagerCompat.from(context)
+            val tags =
+                runCatching { manager.activeNotifications }
+                    .getOrDefault(emptyList())
+                    .mapNotNull { it.tag }
+                    .filter { tag -> taskIds.any { tag.startsWith("$it:") } }
+            for (tag in tags) manager.cancel(tag, 0)
+            ReminderAlertService.stopTasks(context, taskIds)
+            presence.silence(taskIds)
         }
 
         private suspend fun presentDirectly(reminder: Reminder) {

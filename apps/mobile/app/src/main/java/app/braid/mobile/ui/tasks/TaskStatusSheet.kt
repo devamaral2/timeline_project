@@ -34,23 +34,23 @@ import app.braid.mobile.domain.task.TASK_SITUATIONS
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.humanStatusOptions
+import app.braid.mobile.domain.task.statusPickerOptions
 
 /**
- * A escolha dos sete status de pessoa, numa folha inferior (no web, o cartão que o glifo abre): o rótulo e o glifo de
- * cada status, o atual marcado. Quem abre decide o que gravar com a escolha, inclusive quando é a opção que já está.
- * É a folha que as outras telas reaproveitam: a lista de tarefas e o detalhe.
+ * A escolha dos cinco status de pessoa (Em aberto, Reservada, Feito, Cancelada e Sem status, este fora da tarefa longa), numa
+ * folha inferior: o rótulo e o glifo de cada status, o atual marcado. Quem abre decide o que gravar com a escolha, inclusive quando é a opção que já está.
+ * É a folha do detalhe da tarefa; a lista e a Agenda trocam o status pelos gestos.
  */
 @Composable
 fun TaskStatusSheet(
     taskName: String,
     longRunning: Boolean,
     current: TaskStatus?,
-    onPick: (TaskStatus) -> Unit,
+    onPick: (TaskStatus?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ChoiceSheet(description = "Status de “$taskName”", onDismiss = onDismiss) {
-        humanStatusOptions(longRunning).forEach { status ->
+        statusPickerOptions(longRunning).forEach { status ->
             ChoiceOption(name = taskStatusName(TaskActor.Human, status), selected = status == current, onClick = { onPick(status) }) {
                 TaskStatusGlyph(actor = TaskActor.Human, status = status, size = 18.dp)
             }

@@ -43,6 +43,11 @@ class AppVocabularyTest {
                 "cancelAndConsumeRemainingEvents",
                 "expectNoEvents",
                 "awaitEvent",
+                // Compose: a leitura de toques do gesto de segurar (`ThreadSwipeRow`)
+                "awaitPointerEventScope",
+                "awaitPointerEvent",
+                "PointerEventPass",
+                "PointerEventType",
             )
     }
 }

@@ -10,6 +10,7 @@ import app.braid.mobile.domain.task.TaskChanges
 import app.braid.mobile.support.FakeBackgroundRefresh
 import app.braid.mobile.support.FakeReminderAlarms
 import app.braid.mobile.support.FakeReminderNotifier
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.InMemorySessionStorage
 import app.braid.mobile.support.MutableClock
 import app.braid.mobile.support.TestBackend
@@ -28,6 +29,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -305,6 +310,51 @@ class ReminderSyncTest {
             assertTrue(keyOf("meeting", meeting, 60) in alarms.cancelled)
         }
 
+    /** A fixture [name] com o status da tarefa [taskId] trocado, onde quer que ela apareça. */
+    private fun withStatus(
+        name: String,
+        taskId: String,
+        status: String,
+    ): MockResponse {
+        fun swap(element: JsonElement): JsonElement =
+            when (element) {
+                is JsonArray -> JsonArray(element.map(::swap))
+                is JsonObject ->
+                    JsonObject(
+                        element.mapValues { (key, value) ->
+                            if (key == "status" && element["id"] == JsonPrimitive(taskId)) JsonPrimitive(status) else swap(value)
+                        },
+                    )
+                else -> element
+            }
+        return MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(swap(Fixtures.json(name)).toString())
+    }
+
+    @Test
+    fun `a task that became reserved or cancelled loses its alarms and its reminder on the screen`() =
+        runBlocking {
+            sync.refresh()
+            assertTrue(keyOf("meeting", meeting, 60) in alarms.scheduled)
+            // A reunião foi reservada em outro aparelho: a próxima leitura a traz sem lembretes por vir.
+            backend.route("GET", "/api/tasks", withStatus("notifications-agenda-page", "meeting", "reserved"))
+            backend.route("GET", "/api/tasks/tracked", withStatus("notifications-tracked", "meeting", "reserved"))
+
+            sync.refresh()
+
+            assertTrue(alarms.scheduled.keys.none { it.startsWith("meeting:") })
+            assertTrue(keyOf("meeting", meeting, 60) in alarms.cancelled)
+            assertTrue(keyOf("bill", "2026-09-15T13:00:00.000Z", 15) in alarms.scheduled)
+            assertEquals(listOf(setOf("meeting")), notifier.dismissed)
+
+            backend.route("GET", "/api/tasks", withStatus("notifications-agenda-page", "meeting", "cancel"))
+            backend.route("GET", "/api/tasks/tracked", withStatus("notifications-tracked", "meeting", "cancel"))
+            sync.refresh()
+            assertTrue(alarms.scheduled.keys.none { it.startsWith("meeting:") })
+        }
+
     @Test
     fun `when the sources cannot be read the alarms already scheduled stay`() =
         runBlocking {
@@ -388,7 +438,7 @@ class ReminderSyncTest {
                 "meeting",
                 app.braid.mobile.domain.task.StatusPatch(
                     1,
-                    app.braid.mobile.domain.task.TaskStatus.Doing,
+                    app.braid.mobile.domain.task.TaskStatus.Done,
                     app.braid.mobile.domain.task.FinishedAtChange.Unchanged,
                 ),
             )

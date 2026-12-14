@@ -489,11 +489,11 @@ private fun ThreadRow(
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClickLabel = "Abrir a thread", onClick = onOpen)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 11.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     threadTitle(thread),
                     color = scheme.onBackground,

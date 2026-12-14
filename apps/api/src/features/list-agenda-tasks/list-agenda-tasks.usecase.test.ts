@@ -62,11 +62,22 @@ describe("what the agenda shows", () => {
     const useCase = useCaseOf([
       task("reference", "2026-08-17T12:00:00.000Z"),
       task("tracked", "2026-08-17T13:00:00.000Z", { status: "todo" }),
-      task("undated", undefined, { status: "toDefine" }),
+      task("undated", undefined, { status: "todo" }),
       task("project", "2026-08-17T14:00:00.000Z", { longRunning: true }),
     ]);
 
     expect(idsOf(await useCase.execute({}, actor))).toEqual(["tracked", "reference"]);
+  });
+
+  test("a cancelled task leaves the agenda; open, done and reference ones stay", async () => {
+    const useCase = useCaseOf([
+      task("open", "2026-08-17T12:00:00.000Z", { status: "todo" }),
+      task("done", "2026-08-17T13:00:00.000Z", { status: "done" }),
+      task("cancelled", "2026-08-17T14:00:00.000Z", { status: "cancel" }),
+      task("reference", "2026-08-17T15:00:00.000Z"),
+    ]);
+
+    expect(idsOf(await useCase.execute({}, actor))).toEqual(["reference", "done", "open"]);
   });
 
   test("never shows another user's tasks", async () => {
@@ -116,7 +127,7 @@ describe("window", () => {
     const page = await window([
       task("finished-inside", "2026-08-16T20:00:00.000Z", { status: "done", finishedAt: at("2026-08-17T04:00:00.000Z") }),
       task("finished-before", "2026-08-16T20:00:00.000Z", { status: "done", finishedAt: at("2026-08-16T21:00:00.000Z") }),
-      task("open", "2026-08-16T20:00:00.000Z", { status: "doing" }),
+      task("open", "2026-08-16T20:00:00.000Z", { status: "todo" }),
       // O fim planejado vem antes do fim real: quem conta e o planejado.
       task("planned-first", "2026-08-16T20:00:00.000Z", {
         status: "done",

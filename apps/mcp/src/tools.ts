@@ -11,7 +11,7 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
+const HUMAN_STATUSES = ["todo", "reserved", "done", "cancel"] as const;
 const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
 /**
  * Os tipos de texto livre (`FREE_TEXT_ARTIFACT_TYPES` do contrato): o mesmo dado da nota, um texto em markdown.
@@ -94,7 +94,7 @@ const taskShape = {
   status: humanStatus
     .optional()
     .describe(
-      "Omit for a plain agenda task that only marks a time. Set it (usually 'todo') for something to be done: the task is then tracked and shows up in list_tracked_tasks.",
+      "Omit for a plain agenda task that only marks a time. Set it (usually 'todo') for something to be done: the task is then tracked and shows up in list_tracked_tasks. Statuses: 'todo' (open), 'reserved' (kept for later: a reserved task never has a date, so startedAt, estimatedFinishAt and reminders are dropped), 'done' and 'cancel'. Giving a date to a reserved task puts it back to 'todo'.",
     ),
   priority,
   startedAt: instant.optional().describe("Planned start. Omit on a plain agenda task for now."),
@@ -138,7 +138,7 @@ const templateShape = {
   kind: humanKind,
   status: humanStatus
     .optional()
-    .describe("Omit for plain agenda occurrences. Set it (usually 'todo') so every occurrence is a tracked task."),
+    .describe("Omit for plain agenda occurrences. Set it (usually 'todo') so every occurrence is a tracked task. A series is not 'reserved': a reserved task has no date."),
   tags,
   priority,
   projectId: z
@@ -464,7 +464,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_agenda_tasks",
     {
       description:
-        "List the owner's agenda: tasks with a start in a time window, newest first, without the long-running ones. Use it to check what already exists before creating. When the result has 'nextCursor', pass it as 'cursor' to get the following page.",
+        "List the owner's agenda: tasks with a start in a time window, newest first, without the long-running ones and the cancelled ones. Use it to check what already exists before creating. When the result has 'nextCursor', pass it as 'cursor' to get the following page.",
       inputSchema: {
         from: instant.optional(),
         to: instant.optional(),
@@ -497,7 +497,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_tracked_tasks",
     {
       description:
-        "List the owner's tracked tasks: the ones with a status (to-dos), long-running ones included; a recurring series appears once, by its next open occurrence. The work of the assistant is not one of them: the deploy of the app (each run of the local pipeline), the pages saved to the daily reading and the YouTube transcription requests are agent runs of kinds 'deploy', 'save-content' and 'transcription', outside the task lists. All tasks unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold']. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
+        "List the owner's tracked tasks: the ones with a status (to-dos), long-running ones included; a recurring series appears once, by its next open occurrence. The work of the assistant is not one of them: the deploy of the app (each run of the local pipeline), the pages saved to the daily reading and the YouTube transcription requests are agent runs of kinds 'deploy', 'save-content' and 'transcription', outside the task lists. All tasks unless filtered; filters combine with AND. Each task comes with its 'project'. For the open tasks of a project, take its id from list_projects and pass 'projectId' with status ['todo']; the ones kept for later are 'reserved', the finished ones 'done' and 'cancel'. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
       inputSchema: {
         status: z.array(z.enum(HUMAN_STATUSES)).min(1).optional().describe("Match any of these statuses."),
         priority: z.array(z.enum(PRIORITIES)).min(1).optional().describe("Match any of these priorities."),

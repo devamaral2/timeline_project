@@ -1,10 +1,8 @@
-import type { HumanTaskStatus, TaskKind, TaskPriority } from "@repo/contracts";
+import type { TaskKind, TaskPriority } from "@repo/contracts";
 import { dayKeyOf, weekOf } from "@repo/timeline";
-import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { humanStatusNames, REFERENCE_STATUS_NAME } from "@/components/tasks/human-status-names";
 import { taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import type { FacetDef } from "@/lib/filters/facets";
-import type { AgentKind, AgentStatus, ListCard } from "./agent-card";
+import type { AgentKind, ListCard } from "./agent-card";
 import { cardIsOverdue } from "./card-text";
 import { PRIORITY_ORDER } from "./task-filters";
 
@@ -34,21 +32,6 @@ export function taskKindCode(kind: TaskKind | AgentKind): string {
   return kind;
 }
 
-/**
- * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por
- * isso o valor da faceta é o nome, e não o código.
- */
-export function taskStatusFacetValue(card: Pick<ListCard, "actor" | "status">): string {
-  if (card.status === undefined) return REFERENCE_STATUS_NAME;
-  if (card.actor === "agent") return agentStatusNames[card.status as AgentStatus] ?? card.status;
-  return humanStatusNames[card.status as HumanTaskStatus] ?? card.status;
-}
-
-/** A ordem das fichas de status: as de pessoa, as de agente e, por último, a tarefa só de agenda. */
-const STATUS_ORDER: readonly string[] = [
-  ...new Set([...Object.values(humanStatusNames), ...Object.values(agentStatusNames), REFERENCE_STATUS_NAME]),
-];
-
 /** O dia que situa a tarefa: o início ou, na tarefa longa, o prazo. `null` quando ela não tem data. */
 function taskDayKey(card: ListCard): string | null {
   const instant = card.longRunning ? card.estimatedFinishAt : card.startedAt;
@@ -67,7 +50,7 @@ function whenValues(card: ListCard, now: Date): string[] {
   return values;
 }
 
-/** "Sem dia", e não "Sem data": esse é o nome de um status, que já tem ficha na fileira de cima. */
+/** "Sem dia": a tarefa sem data. */
 const WHEN_NAMES: Record<string, string> = { today: "Hoje", overdue: "Atrasadas", week: "Esta semana", none: "Sem dia" };
 const OTHER_NAMES: Record<string, string> = { artifact: "Com artefato", recurring: "Recorrente" };
 
@@ -80,7 +63,6 @@ export function taskFacetDefs(cards: readonly ListCard[], now?: Date): FacetDef<
   for (const card of cards) projectNames.set(card.project.id, card.project.name);
 
   const defs: FacetDef<ListCard>[] = [
-    { id: "status", label: "Status", valuesOf: (card) => [taskStatusFacetValue(card)], labelOf: (value) => value, order: STATUS_ORDER },
     {
       id: "kind",
       label: "Tipo",

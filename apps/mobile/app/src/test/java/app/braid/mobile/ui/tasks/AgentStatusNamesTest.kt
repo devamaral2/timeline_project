@@ -27,6 +27,8 @@ class AgentStatusNamesTest {
     @Test
     fun `the person names do not change`() {
         assertEquals("Feito", taskStatusName(TaskActor.Human, TaskStatus.Done))
-        assertEquals("Cancelado", taskStatusName(TaskActor.Human, TaskStatus.Cancel))
+        assertEquals("Cancelada", taskStatusName(TaskActor.Human, TaskStatus.Cancel))
+        assertEquals("Reservada", taskStatusName(TaskActor.Human, TaskStatus.Reserved))
+        assertEquals("Em aberto", taskStatusName(TaskActor.Human, TaskStatus.Todo))
     }
 }

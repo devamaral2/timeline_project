@@ -3,7 +3,7 @@
     "id": "task-parent-2",
     "actor": "human",
     "kind": "common",
-    "status": "toDefine",
+    "status": "reserved",
     "priority": "medium",
     "name": "Projeto do trimestre",
     "description": "",

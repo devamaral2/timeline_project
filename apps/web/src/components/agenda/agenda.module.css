@@ -92,43 +92,40 @@
 .dateRoll { animation: dateRoll var(--duration-slow) var(--ease-out) backwards; }
 @keyframes dateRoll { from { opacity: 0; transform: translateY(10px); } }
 .list > li + li::before { content: ""; position: absolute; top: 0; left: 60px; right: 0; height: 1px; background: var(--hairline); }
+/* A linha que desliza traz o proprio fio, de ponta a ponta (`SwipeRow`). */
+.list > li[data-variant="task"]::before { content: none; }
 
 /* O livro-razão do dia: o horário numa coluna à esquerda, um fio vertical curto
    e o conteúdo em dois andares. O fio horizontal entre as linhas corre de ponta
    a ponta. */
-.entry { position: relative; display: grid; grid-template-columns: 44px 1.5px minmax(0, 1fr); gap: 11px; padding: 11px 6px; border-radius: 8px; color: var(--ink); }
+.entry { position: relative; display: flex; align-items: stretch; gap: 12px; padding: 11px 0; color: var(--ink); background: var(--background); }
 .entryLink { color: inherit; }
-/* O título abre o compromisso e o fio invisível dele cobre a linha inteira. */
+/* O titulo abre o compromisso e o fio invisivel dele cobre a linha inteira. */
 .entryLink::after { content: ""; position: absolute; inset: 0; }
 .entryTitleButton { max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.entryTitleButton:hover, .entryLink:hover { text-decoration: underline; text-underline-offset: 4px; }
-@media (hover: hover) {
-  .entry:hover { background: var(--soft); }
-}
-.entryTime { height: 46px; display: flex; flex-direction: column; justify-content: space-between; padding: 1px 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.entryTime strong { font-size: 12.5px; font-weight: 600; line-height: 19px; color: var(--ink); }
-.entryTime span { font-size: 11px; line-height: 16px; color: var(--muted); }
-.entryDivider { width: 1.5px; height: 46px; border-radius: 2px; background: var(--hairline); }
-.entryBody { height: 46px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
-.entryTop { height: 21px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.entryTitle { margin: 0; flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
-.entryDuration { flex: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.entryBottom { height: 20px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.entryKind { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
-.entryKind > [role="img"] { flex: none; }
-.entryKindLabel { min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
-/* As tags encolhem antes do nome do tipo e somem no fio da direita: o
-   `padding` guarda o último pedaço até o degradê, para uma tag inteira nunca
-   aparecer cortada ao meio. */
-.entryTags { flex: 0 1000 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent); }
-.entryTag, .entryTagMore { flex: none; color: var(--faint); font-family: var(--font-mono); font-size: 11px; line-height: 16px; }
-.entryMarks { flex: none; display: inline-flex; align-items: center; gap: 7px; }
-.entryStatus { display: grid; place-items: center; width: 20px; height: 20px; }
-.entryStatusButton { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; transition: background-color var(--duration-fast), transform var(--duration-fast); }
-.entryStatusButton:hover { background: var(--soft); }
-.entryStatusButton:active { transform: scale(0.92); }
+.entryTitleButton:hover, .entryLink:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+/* O horario: inicio em negrito, fim embaixo, mono 12, numa coluna de 40px, e um fio vertical (prancha Cards). */
+.entryTime { flex: none; width: 40px; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; font-family: var(--font-mono); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.entryTime strong { font-weight: 600; color: var(--foreground); }
+.entryDivider { flex: none; width: 1px; margin: 2px 0; background: var(--hairline); }
+.entryBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* A primeira linha: o titulo e, na ponta, o nome do tipo e o icone dele, como no cartao da lista de tarefas. */
+.entryTop { min-width: 0; min-height: 22px; display: flex; align-items: center; gap: 10px; }
+.entryTitle { margin: 0; flex: 1; min-width: 0; overflow: hidden; color: var(--foreground); font-size: 16px; font-weight: 400; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.entryKind { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font: var(--text-text-meta); }
+.entryKind svg { width: 18px; height: 18px; }
+/* A segunda linha: projeto, duracao e tags (quebram) e, na ponta direita, o glifo de status (so um desenho) e a prioridade. */
+.entryBottom { min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
+.entryFacts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
+.entryProject { display: inline-flex; align-items: center; gap: 6px; }
+.entryDot { color: var(--faint); }
+.entryDuration { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entryTag { color: var(--faint); white-space: nowrap; }
+.entryMarks { flex: none; display: inline-flex; align-items: center; gap: 12px; height: 18px; }
+.entryMarks svg { width: 18px; height: 14px; }
+.entryMarks svg[data-status] { width: 18px; height: 18px; }
 .entry[data-time-position="past"] .entryTime strong, .entry[data-time-position="past"] .entryTitle { color: var(--muted); }
-.missed { margin-left: 4px; padding: 0 7px; border: 1px solid var(--input); border-radius: 6px; font-size: var(--font-size-xs); font-weight: 500; line-height: 18px; color: var(--muted); }
+.missed { padding: 0 7px; border: 1px solid var(--input); border-radius: 6px; font-size: var(--font-size-xs); font-weight: 500; line-height: 18px; color: var(--muted); }
 
 /* Tempo livre: a mesma grade, com o fio tracejado e a cor que cresce com a
    janela — do cinza apagado (15 min) ao verde-água (2 h) e ao claro (4 h). */

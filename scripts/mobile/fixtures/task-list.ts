@@ -46,12 +46,12 @@ const WEEKLY = { frequency: "weekly", timeOfDay: "18:30", byWeekday: 2 + 8 + 32 
 /** A lista que o servidor devolve sem filtro, na ordem dele: uma tarefa de cada grupo, três séries e uma ocorrência destacada. */
 const cards = [
   card({ id: "task-1", name: "Reunião de planejamento", status: "todo", priority: "high", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"], revision: 3 }),
-  card({ id: "task-2", name: "Revisar contrato", status: "doing", priority: "urgent", startedAt: "2026-09-14T13:00:00.000Z", tags: ["trabalho"] }),
-  card({ id: "task-6", name: "Ideia sem data", status: "toDefine", priority: "low", tags: ["casa"] }),
-  card({ id: "task-7", name: "Esperando retorno do banco", status: "inHold", startedAt: "2026-09-16T12:00:00.000Z", tags: ["casa"] }),
+  card({ id: "task-2", name: "Revisar contrato", status: "todo", priority: "urgent", startedAt: "2026-09-14T13:00:00.000Z", tags: ["trabalho"] }),
+  card({ id: "task-6", name: "Ideia sem data", status: "reserved", priority: "low", tags: ["casa"] }),
+  card({ id: "task-7", name: "Esperando retorno do banco", status: "reserved", tags: ["casa"] }),
   card({ id: "task-8", name: "Almoço", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z", tags: ["áurea"] }),
-  card({ id: "task-12", name: "Consulta perdida", status: "missed", startedAt: "2026-09-10T12:00:00.000Z" }),
-  card({ id: "task-13", name: "Projeto longo", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
+  card({ id: "task-12", name: "Consulta cancelada", status: "cancel", startedAt: "2026-09-10T12:00:00.000Z" }),
+  card({ id: "task-13", name: "Projeto longo", status: "todo", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
   // Série diária "Meditar": fica a aberta de menor `occurrenceOn`, na posição dela.
   card({ id: "series-a-1", name: "Meditar", status: "done", startedAt: "2026-09-13T21:00:00.000Z", recurrence: occurrence("series-a", "2026-09-13") }),
   card({ id: "series-a-2", name: "Meditar", status: "todo", startedAt: "2026-09-14T21:00:00.000Z", recurrence: occurrence("series-a", "2026-09-14") }),
@@ -63,7 +63,7 @@ const cards = [
   card({ id: "series-b-2", name: "Academia", kind: "training", status: "done", startedAt: "2026-09-10T21:30:00.000Z", recurrence: occurrence("series-b", "2026-09-10", WEEKLY) }),
   // Uma série encerrada na fila de cancelamento também vira uma linha só.
   card({ id: "series-c-1", name: "Pagar a luz", status: "cancel", startedAt: "2026-09-05T12:00:00.000Z", recurrence: occurrence("series-c", "2026-09-05", { frequency: "monthly", byMonthDay: 5, timeOfDay: "09:00" }) }),
-  card({ id: "series-c-2", name: "Pagar a luz", status: "inHold", startedAt: "2026-10-05T12:00:00.000Z", recurrence: occurrence("series-c", "2026-10-05", { frequency: "monthly", byMonthDay: 5, timeOfDay: "09:00" }) }),
+  card({ id: "series-c-2", name: "Pagar a luz", status: "todo", startedAt: "2026-10-05T12:00:00.000Z", recurrence: occurrence("series-c", "2026-10-05", { frequency: "monthly", byMonthDay: 5, timeOfDay: "09:00" }) }),
 ];
 
 /**
@@ -106,10 +106,10 @@ const rules = [
 const subtaskCards = [
   card({ id: "sub-4", name: "Escolher quarto", status: "todo", parentTaskId: "sub-2", startedAt: "2026-09-15T12:00:00.000Z", revision: 2 }),
   card({ id: "sub-1", name: "Reservar hotel", status: "done", parentTaskId: "trip", startedAt: "2026-09-12T12:00:00.000Z" }),
-  card({ id: "trip", name: "Planejar viagem", status: "doing", startedAt: "2026-09-14T12:00:00.000Z", revision: 5 }),
+  card({ id: "trip", name: "Planejar viagem", status: "todo", startedAt: "2026-09-14T12:00:00.000Z", revision: 5, priority: "high" }),
   card({ id: "sub-2", name: "Comprar passagens", status: "todo", parentTaskId: "trip", startedAt: "2026-09-13T12:00:00.000Z", revision: 3 }),
   card({ id: "sub-5", name: "Pagar o quarto", status: "done", parentTaskId: "sub-4" }),
-  card({ id: "sub-7", name: "Sem dia ainda", status: "toDefine", parentTaskId: "trip", revision: 7 }),
+  card({ id: "sub-7", name: "Sem dia ainda", status: "reserved", parentTaskId: "trip", revision: 7 }),
   card({ id: "sub-8", name: "Conferir seguro", status: "cancel", parentTaskId: "sub-4", startedAt: "2026-09-16T12:00:00.000Z" }),
   card({ id: "closed-parent", name: "Mudança concluída", status: "done", startedAt: "2026-09-10T12:00:00.000Z" }),
   card({ id: "sub-6", name: "Devolver a chave", status: "todo", parentTaskId: "closed-parent", startedAt: "2026-09-11T12:00:00.000Z" }),
@@ -117,7 +117,7 @@ const subtaskCards = [
   card({ id: "cyc-a", name: "Ciclo A", status: "todo", parentTaskId: "cyc-b" }),
   card({ id: "cyc-b", name: "Ciclo B", status: "todo", parentTaskId: "cyc-a" }),
   card({ id: "cyc-tail", name: "Fim do ciclo", status: "todo", parentTaskId: "cyc-b" }),
-  card({ id: "self", name: "Principal de si", status: "inHold", parentTaskId: "self" }),
+  card({ id: "self", name: "Principal de si", status: "reserved", parentTaskId: "self" }),
 ];
 
 /** Uma ordem embaralhada, sempre a mesma, para a regra não depender da ordem em que a rede entrega. */
@@ -187,8 +187,8 @@ export function taskListFixtures(): Record<string, unknown> {
       item.id === "conv-running" ? conversation({ ...item, status: "completed", situation: "to_review" }) : item,
     ),
     "task-list-tracked-with-chats": trackedWithChats,
-    /** Depois de "Reunião de planejamento" passar a "doing" (revisão 4) e a "done" (revisão 4), pelo próprio servidor. */
-    "task-list-after-doing": reread({ "task-1": { status: "doing", revision: 4 } }),
+    /** Depois de "Reunião de planejamento" passar a "reserved" (revisão 4) e a "done" (revisão 4), pelo próprio servidor. */
+    "task-list-after-reserved": reread({ "task-1": { status: "reserved", revision: 4 } }),
     "task-list-after-done": reread({ "task-1": { status: "done", revision: 4 } }),
     /** A releitura de um conflito: outra pessoa já tinha cancelado a tarefa (revisão 9). */
     "task-list-after-conflict": reread({ "task-1": { status: "cancel", revision: 9 } }),
@@ -234,7 +234,7 @@ export function taskListFixtures(): Record<string, unknown> {
       /** O corpo do `PATCH` que a lista manda ao reabrir a "Almoço" (`done`), e o de concluir, pelo `statusPatch` do web. */
       patches: {
         now: "2026-09-14T15:30:45.123Z",
-        doing: statusPatch({ revision: 3, status: "todo" }, "doing", new Date("2026-09-14T15:30:45.123Z")),
+        reserved: statusPatch({ revision: 3, status: "todo" }, "reserved", new Date("2026-09-14T15:30:45.123Z")),
         reopen: statusPatch({ revision: 1, status: "done" }, "todo", new Date("2026-09-14T15:30:45.123Z")),
       },
     },

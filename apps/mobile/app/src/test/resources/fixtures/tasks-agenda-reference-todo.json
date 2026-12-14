@@ -4,7 +4,7 @@
       "id": "task-9",
       "actor": "human",
       "kind": "common",
-      "status": "doing",
+      "status": "todo",
       "priority": "medium",
       "name": "Pagar o condomínio",
       "description": "",

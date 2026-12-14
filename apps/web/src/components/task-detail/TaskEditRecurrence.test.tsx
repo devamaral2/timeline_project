@@ -65,7 +65,7 @@ function occurrence(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: "Treino de força",
     kind: "training",
-    status: "doing",
+    status: "todo",
     startedAt: "2026-11-14T18:30:00-03:00",
     estimatedFinishAt: "2026-11-14T19:20:00-03:00",
     recurrence: { id: "rec-1", occurrenceOn: "2026-11-14", detached: false, rule: RULE },

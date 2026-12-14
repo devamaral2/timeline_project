@@ -2,7 +2,7 @@
   "id": "task-parent",
   "actor": "human",
   "kind": "common",
-  "status": "doing",
+  "status": "todo",
   "priority": "medium",
   "name": "Planejar o trimestre",
   "description": "",

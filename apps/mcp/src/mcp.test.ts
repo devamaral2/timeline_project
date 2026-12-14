@@ -157,7 +157,7 @@ describe("MCP over HTTP", () => {
     const client = await connect();
 
     await client.callTool({ name: "list_projects", arguments: {} });
-    await client.callTool({ name: "list_tracked_tasks", arguments: { projectId: "p-casa", status: ["todo", "doing"] } });
+    await client.callTool({ name: "list_tracked_tasks", arguments: { projectId: "p-casa", status: ["todo", "reserved"] } });
     await client.callTool({ name: "list_artifacts", arguments: { projectId: "p-casa" } });
     await client.callTool({ name: "list_agenda_tasks", arguments: { projectId: "p-casa" } });
     await client.callTool({ name: "create_task", arguments: { name: "Pintar", projectId: "p-casa", idempotencyKey: "k-1" } });
@@ -166,7 +166,7 @@ describe("MCP over HTTP", () => {
 
     expect(requested()).toEqual([
       "GET /api/projects",
-      "GET /api/tasks/tracked?projectId=p-casa&status=todo%2Cdoing",
+      "GET /api/tasks/tracked?projectId=p-casa&status=todo%2Creserved",
       "GET /api/artifacts?projectId=p-casa",
       "GET /api/tasks?projectId=p-casa&limit=20",
       "POST /api/tasks",
@@ -835,7 +835,7 @@ describe("MCP over HTTP", () => {
     await client.callTool({
       name: "list_tracked_tasks",
       arguments: {
-        status: ["todo", "doing"],
+        status: ["todo", "reserved"],
         priority: ["urgent"],
         tag: "casa",
         q: "conta",
@@ -848,7 +848,7 @@ describe("MCP over HTTP", () => {
     const url = new URL(fetchApi.mock.calls[0]?.[0] as string);
     expect(url.pathname).toBe("/api/tasks/tracked");
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      status: "todo,doing",
+      status: "todo,reserved",
       priority: "urgent",
       tag: "casa",
       q: "conta",
@@ -884,7 +884,7 @@ describe("MCP over HTTP", () => {
     fetchApi.mockImplementation(async () => new Response("[]", { status: 200 }));
     const client = await connect();
     const statuses = [
-      "todo", "toDefine", "doing", "inHold", "done", "cancel", "missed",
+      "todo", "reserved", "done", "cancel",
     ];
 
     const result = await client.callTool({ name: "list_tracked_tasks", arguments: { status: statuses } });

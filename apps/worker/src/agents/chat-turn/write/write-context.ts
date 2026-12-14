@@ -108,7 +108,7 @@ async function taskCandidates(database: Db, userId: string, now: Date): Promise<
     database.all(
       sql`
         SELECT ${columns} FROM tasks
-        WHERE ${live} AND status IS NOT NULL AND status NOT IN ('done', 'cancel', 'missed')
+        WHERE ${live} AND status IN ('todo', 'reserved')
         ORDER BY updated_at DESC LIMIT ${WRITE_CONTEXT_LIMITS.tracked}`,
       taskRow,
     ),

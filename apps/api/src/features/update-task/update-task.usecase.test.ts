@@ -26,11 +26,11 @@ function meeting(overrides: Partial<Parameters<typeof Task.create>[0]> = {}): Ta
 test("updates the task and bumps its revision", async () => {
   const { useCase, taskRepository } = setup({ tasks: [meeting()] });
 
-  await useCase.execute({ taskId: "task-1", expectedRevision: 1, name: "Retrospectiva", status: "doing", tags: ["Time"] }, actor);
+  await useCase.execute({ taskId: "task-1", expectedRevision: 1, name: "Retrospectiva", status: "done", tags: ["Time"] }, actor);
 
   expect(await taskRepository.findById("task-1")).toMatchObject({
     name: "Retrospectiva",
-    status: "doing",
+    status: "done",
     tags: ["time"],
     revision: 2,
   });
@@ -158,9 +158,29 @@ test("editing an occurrence detaches it from its series", async () => {
   const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-17", detached: false };
   const { useCase, taskRepository } = setup({ tasks: [meeting({ occurrence })] });
 
-  await useCase.execute({ taskId: "task-1", expectedRevision: 1, status: "missed" }, actor);
+  await useCase.execute({ taskId: "task-1", expectedRevision: 1, status: "cancel" }, actor);
 
-  expect(await taskRepository.findById("task-1")).toMatchObject({ status: "missed", occurrence: { detached: true } });
+  expect(await taskRepository.findById("task-1")).toMatchObject({ status: "cancel", occurrence: { detached: true } });
+});
+
+test("reserving a dated task erases its dates and reminders and detaches it from the series", async () => {
+  const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-17", detached: false };
+  const { useCase, taskRepository } = setup({ tasks: [meeting({ status: "todo", occurrence, notifyOffsetsMinutes: [15] })] });
+
+  await useCase.execute({ taskId: "task-1", expectedRevision: 1, status: "reserved" }, actor);
+
+  const saved = await taskRepository.findById("task-1");
+  expect(saved).toMatchObject({ status: "reserved", notifyOffsetsMinutes: [], occurrence: { recurrenceId: "rec-1", detached: true } });
+  expect(saved?.startedAt).toBeUndefined();
+  expect(saved?.estimatedFinishAt).toBeUndefined();
+});
+
+test("giving a date to a reserved task puts it back to todo", async () => {
+  const { useCase, taskRepository } = setup({ tasks: [meeting({ status: "reserved", startedAt: undefined })] });
+
+  await useCase.execute({ taskId: "task-1", expectedRevision: 1, startedAt: "2026-08-20T13:00:00.000Z" }, actor);
+
+  expect(await taskRepository.findById("task-1")).toMatchObject({ status: "todo", startedAt: new Date("2026-08-20T13:00:00.000Z") });
 });
 
 test("rejects a task that does not exist", async () => {

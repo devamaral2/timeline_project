@@ -46,6 +46,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.timeline.daysBetween
 import app.braid.mobile.domain.timeline.formatTime
 import app.braid.mobile.domain.timeline.shiftDayKey
@@ -58,7 +59,9 @@ import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.SectionSetting
 import app.braid.mobile.ui.shell.sectionFacets
-import app.braid.mobile.ui.tasks.TaskStatusSheet
+import app.braid.mobile.ui.threads.SwipeReveal
+import app.braid.mobile.ui.threads.dismissRevealOnOutsideTap
+import app.braid.mobile.ui.threads.rememberSwipeReveal
 import kotlinx.coroutines.delay
 import java.time.Instant
 import kotlin.math.abs
@@ -89,21 +92,12 @@ fun AgendaScreen(
         onSelectDay = viewModel::selectDay,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
-        onStatusClick = viewModel::openStatusPicker,
+        onChangeStatus = viewModel::swipe,
         onOpenTask = onOpenTask,
         onVisibleDay = viewModel::showVisibleDay,
         onExtend = viewModel::extend,
         onPlanFreeWindow = onPlanFreeWindow,
     )
-    state.statusPicker?.let { card ->
-        TaskStatusSheet(
-            taskName = card.name,
-            longRunning = card.longRunning,
-            current = card.status,
-            onPick = viewModel::chooseStatus,
-            onDismiss = viewModel::dismissStatusPicker,
-        )
-    }
     // O menu da seção (tocar de novo na aba Agenda): as fichas e a busca estreitam as tarefas já lidas.
     PublishSectionMenu(
         tab = MainTab.Agenda,
@@ -142,7 +136,7 @@ fun AgendaContent(
     onSelectDay: (String) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    onStatusClick: (TaskCard) -> Unit,
+    onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
     onOpenTask: (String) -> Unit,
     onVisibleDay: (String) -> Unit,
     onExtend: (AgendaEdge) -> Unit,
@@ -151,6 +145,8 @@ fun AgendaContent(
     // O dia da página central é o de quando a tela abriu: de lá cada página é um dia a mais ou a menos.
     val anchorDay = rememberSaveable { state.todayKey }
     var monthOpen by rememberSaveable { mutableStateOf(false) }
+    // Uma linha aberta pelo "segurar" por vez; tocar fora dela a fecha.
+    val reveal = rememberSwipeReveal()
 
     fun choose(dayKey: String) {
         monthOpen = false
@@ -161,7 +157,8 @@ fun AgendaContent(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.statusBars),
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .dismissRevealOnOutsideTap(reveal),
     ) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
@@ -225,7 +222,8 @@ fun AgendaContent(
                         anchorDay = anchorDay,
                         onSelectDay = onSelectDay,
                         onRetry = onRetry,
-                        onStatusClick = onStatusClick,
+                        reveal = reveal,
+                        onChangeStatus = onChangeStatus,
                         onOpenTask = onOpenTask,
                         onPlanFreeWindow = onPlanFreeWindow,
                         modifier = Modifier.fillMaxSize(),
@@ -237,7 +235,8 @@ fun AgendaContent(
                     onVisibleDay = onVisibleDay,
                     onExtend = onExtend,
                     onRetry = onRetry,
-                    onStatusClick = onStatusClick,
+                    reveal = reveal,
+                    onChangeStatus = onChangeStatus,
                     onOpenTask = onOpenTask,
                     onPlanFreeWindow = onPlanFreeWindow,
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -279,7 +278,8 @@ private fun DayPager(
     anchorDay: String,
     onSelectDay: (String) -> Unit,
     onRetry: () -> Unit,
-    onStatusClick: (TaskCard) -> Unit,
+    reveal: SwipeReveal,
+    onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
     modifier: Modifier = Modifier,
@@ -302,7 +302,9 @@ private fun DayPager(
                 load = state.load,
                 now = state.now,
                 onRetry = onRetry,
-                onStatusClick = onStatusClick,
+                reveal = reveal,
+                arriving = state.arriving,
+                onChangeStatus = onChangeStatus,
                 onOpenTask = onOpenTask,
                 onPlanFreeWindow = onPlanFreeWindow,
             )

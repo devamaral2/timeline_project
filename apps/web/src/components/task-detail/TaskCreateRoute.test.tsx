@@ -121,14 +121,14 @@ describe("Salvar", () => {
 
     type("Título", "Treino de força");
     type("Tipo", "training");
-    type("Status", "doing");
+    type("Status", "todo");
     type("Data de início", "2026-11-14");
     type("Hora de início", "18:30");
     save();
 
     await waitFor(() => expect(back).toHaveBeenCalled());
     expect(posts()[0]?.body).toEqual({
-      kind: "training", name: "Treino de força", description: "", priority: "medium", status: "doing", startedAt: "2026-11-14T21:30:00.000Z",
+      kind: "training", name: "Treino de força", description: "", priority: "medium", status: "todo", startedAt: "2026-11-14T21:30:00.000Z",
     });
   });
 

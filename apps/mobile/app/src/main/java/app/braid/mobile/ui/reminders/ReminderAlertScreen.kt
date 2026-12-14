@@ -301,7 +301,7 @@ private fun AlertSheet(
     }
 }
 
-/** A cor do campo: a do tipo da tarefa, e o azul de "Só agenda" para o que não é refeição, sono nem treino. */
+/** A cor do campo: a do tipo da tarefa, e o azul do que não tem outro tipo para o que não é refeição, sono nem treino. */
 @Composable
 private fun alertFieldColor(kind: TaskKind): Color =
     when (kind) {

@@ -16,8 +16,8 @@ type RecurrenceRule = TaskRecurrenceDto["rule"];
 
 const MINUTE_MS = 60_000;
 
-/** Status de pessoa que ainda pede acao: a fazer, em curso, em espera e sem data. */
-const OPEN_HUMAN_STATUSES = ["todo", "doing", "inHold", "toDefine"] as const;
+/** Status de pessoa que ainda pede acao: so Em aberto (a reservada ficou para depois e nao atrasa). */
+const OPEN_HUMAN_STATUSES = ["todo"] as const;
 
 const WEEKDAY_NAMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -40,6 +40,51 @@ export function cardWhenLabel(card: ListCard, now: Date, options: WhenOptions = 
   }
   if (!card.startedAt) return "Sem data";
   return dayWhenLabel(card.startedAt, card.status, now);
+}
+
+/** O quando da linha de tarefa em duas partes: o relativo ("atrasada 1 dia", "hoje", "em 12 dias") e a data com hora. */
+export interface CardWhen {
+  relative?: string;
+  /** O relativo é o de atrasada: a tela o pinta de `--destructive`. */
+  overdue: boolean;
+  /** "13/12, 18:00" (ou só "13/12" no dia sem hora; só "18:30" quando é hoje). */
+  absolute?: string;
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function dayDistance(dayKey: string, todayKey: string): number {
+  return Math.round((Date.parse(`${dayKey}T00:00:00Z`) - Date.parse(`${todayKey}T00:00:00Z`)) / MS_PER_DAY);
+}
+
+/** "13/12": a data curta numérica da linha. */
+function numericDay(dayKey: string): string {
+  const [, month, day] = dayKey.split("-");
+  return `${day}/${month}`;
+}
+
+const plural = (count: number) => `${count} ${count === 1 ? "dia" : "dias"}`;
+
+/**
+ * O quando da linha de tarefa (ADR 0047, prancha Cards): "atrasada 1 dia 13/12, 18:00", "hoje 18:30", "em 1 dia 15/12, 09:00",
+ * "em 12 dias 26/12, 10:00". Sem data, `null` (a linha não escreve nada). A tarefa longa conta pelo prazo. Só a Em aberto
+ * atrasa; as demais de um dia passado dizem só a data. A regra da série, quando a lista a pede, vem no lugar.
+ */
+export function cardWhenParts(card: TaskCardDto, now: Date, options: WhenOptions = {}): CardWhen | null {
+  if (options.ruleInPlaceOfTime && card.recurrence && !card.recurrence.detached) {
+    return { relative: recurrenceRuleLabel(card.recurrence.rule), overdue: false };
+  }
+  const instant = card.longRunning ? card.estimatedFinishAt : card.startedAt;
+  if (!instant) return null;
+  const dayKey = dayKeyOf(instant);
+  const distance = dayDistance(dayKey, dayKeyOf(now));
+  const time = isDayStart(instant) ? null : formatTime(instant);
+  const prefix = card.longRunning ? "prazo " : "";
+  if (distance === 0) return { relative: `${prefix}hoje`.trim(), overdue: false, absolute: time ?? undefined };
+  const absolute = time ? `${numericDay(dayKey)}, ${time}` : numericDay(dayKey);
+  if (distance > 0) return { relative: `${prefix}em ${plural(distance)}`, overdue: false, absolute };
+  if (card.status !== "todo") return { overdue: false, absolute };
+  return { relative: `atrasada ${plural(-distance)}`, overdue: true, absolute };
 }
 
 /**

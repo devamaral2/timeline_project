@@ -82,7 +82,7 @@ const val LOCATION_TOO_LONG_MESSAGE = "O local tem no máximo 300 caracteres."
 const val DATE_FOR_TIME_MESSAGE = "Informe a data para marcar a hora."
 const val END_BEFORE_START_MESSAGE = "O término não pode ser antes do início."
 const val LONG_BLOCK_MESSAGE = "Um bloco não dura mais de 31 dias. Para algo que segue por mais tempo, marque como tarefa persistente."
-const val LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status nem como não realizado."
+const val LONG_STATUS_MESSAGE = "Tarefa persistente precisa de um status: não pode ficar sem status."
 const val LONG_NO_DEADLINE_REMINDER_MESSAGE = "Tarefa persistente sem previsão de entrega não tem lembrete."
 
 /** O rascunho da criação: tudo vazio e sem status, a tarefa de referência. [name] vem de `/tarefa comprar pão`. */
@@ -289,7 +289,7 @@ fun buildTaskPatch(
 
 /**
  * As recusas da própria tela, antes de enviar; a API continua valendo. Na tarefa persistente o prazo não se compara
- * com o início, o status é obrigatório e não pode ser "não realizado", e sem prazo não há lembrete. Fora dela, o bloco
+ * com o início, o status é obrigatório, e sem prazo não há lembrete. Fora dela, o bloco
  * não termina antes de começar nem dura mais de 31 dias.
  */
 fun validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
@@ -301,7 +301,7 @@ fun validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
     val start = instantFromDraft(draft.startDate, draft.startTime)
     val end = instantFromDraft(draft.endDate, draft.endTime)
     if (draft.longRunning) {
-        if (draft.status == null || draft.status == TaskStatus.Missed) errors[TaskDraftField.Status] = LONG_STATUS_MESSAGE
+        if (draft.status == null) errors[TaskDraftField.Status] = LONG_STATUS_MESSAGE
         if (end == null && draft.reminders.isNotEmpty()) errors[TaskDraftField.Reminders] = LONG_NO_DEADLINE_REMINDER_MESSAGE
     } else if (start != null && end != null) {
         if (end < start) {

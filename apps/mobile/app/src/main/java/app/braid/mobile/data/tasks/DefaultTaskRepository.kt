@@ -46,6 +46,8 @@ class DefaultTaskRepository
                     statuses.takeIf { it.isNotEmpty() }?.joinToString(",") { it.code },
                 ).map(TaskCardDto::toDomain)
 
+        override suspend fun reference(from: Instant): List<TaskCard> = api.reference(toIsoMillis(from)).map(TaskCardDto::toDomain)
+
         override suspend fun changeStatus(
             taskId: String,
             patch: StatusPatch,

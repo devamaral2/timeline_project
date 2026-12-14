@@ -6,11 +6,11 @@ import type { ListCard } from "./agent-card";
  * sem rede. As gavetas da lista moram em `task-drawers.ts`.
  */
 
-export interface SubtaskTree {
+export interface SubtaskTree<T extends ListCard = ListCard> {
   /** Os cartões que viram linha da lista, na ordem recebida. */
-  roots: ListCard[];
+  roots: T[];
   /** As subtarefas diretas de uma tarefa da lista, na ordem recebida (vazio quando não tem). */
-  subtasksOf(taskId: string): ListCard[];
+  subtasksOf(taskId: string): T[];
 }
 
 /**
@@ -20,21 +20,21 @@ export interface SubtaskTree {
  * status), a subtarefa continua linha, para não sumir. Um ciclo vindo da rede
  * também não esconde ninguém.
  */
-export function nestSubtasks(cards: readonly ListCard[]): SubtaskTree {
+export function nestSubtasks<T extends ListCard>(cards: readonly T[]): SubtaskTree<T> {
   const byId = new Map(cards.map((card) => [card.id, card]));
   /** Sobe pelas principais: só se aninha quem chega a uma raiz sem repetir ninguém. */
-  function reachesRoot(card: ListCard): boolean {
+  function reachesRoot(card: T): boolean {
     const seen = new Set<string>([card.id]);
     let current = card;
     while (current.parentTaskId && byId.has(current.parentTaskId)) {
       if (seen.has(current.parentTaskId)) return false;
       seen.add(current.parentTaskId);
-      current = byId.get(current.parentTaskId) as ListCard;
+      current = byId.get(current.parentTaskId) as T;
     }
     return true;
   }
-  const children = new Map<string, ListCard[]>();
-  const roots: ListCard[] = [];
+  const children = new Map<string, T[]>();
+  const roots: T[] = [];
   for (const card of cards) {
     const parentId = card.parentTaskId;
     if (parentId && byId.has(parentId) && reachesRoot(card)) {
@@ -46,8 +46,8 @@ export function nestSubtasks(cards: readonly ListCard[]): SubtaskTree {
   return { roots, subtasksOf: (taskId) => children.get(taskId) ?? [] };
 }
 
-/** Status de pessoa em aberto: a série só mostra a ocorrência que ainda pede ação. */
-const OPEN_STATUSES: ReadonlySet<string> = new Set<TaskStatus>(["todo", "toDefine", "doing", "inHold"]);
+/** Status de pessoa em aberto (Em aberto e Reservada): a série só mostra a ocorrência que ainda pede ação. */
+const OPEN_STATUSES: ReadonlySet<string> = new Set<TaskStatus>(["todo", "reserved"]);
 
 /** Ocorrência que segue a série (não foi editada). Só ela é contada e aparece pela regra. */
 function followsSeries(card: ListCard): boolean {
@@ -65,8 +65,8 @@ export function showsSeriesRule(card: ListCard): boolean {
  * posição, a linha fica onde a ocorrência escolhida estava na lista. Cartão
  * sem série e ocorrência destacada passam sem mudança.
  */
-export function oneRowPerSeries(cards: readonly ListCard[]): ListCard[] {
-  const chosen = new Map<string, ListCard>();
+export function oneRowPerSeries<T extends ListCard>(cards: readonly T[]): T[] {
+  const chosen = new Map<string, T>();
   for (const card of cards) {
     if (!followsSeries(card) || !card.recurrence) continue;
     const seriesId = card.recurrence.id;

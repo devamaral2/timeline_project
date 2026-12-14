@@ -23,7 +23,7 @@ function opened(overrides: Partial<TaskDto> = {}): TaskDto {
     id: "ev-1",
     name: OPEN,
     kind: "common",
-    status: "doing",
+    status: "todo",
     startedAt: "2026-11-14T09:00:00-03:00",
     parentTaskId: "parent-1",
     subtaskIds: ["sub-1", "sub-2"],
@@ -43,7 +43,7 @@ const PARENT = taskFixture({
 
 const SUBTASKS = [
   taskFixture({ id: "sub-1", name: "Arrumar a mala", kind: "common", status: "todo", startedAt: "2026-11-15T07:00:00-03:00", parentTaskId: "ev-1" }),
-  taskFixture({ id: "sub-2", kind: "training", status: "inHold", name: "Aplicar o conserto", startedAt: "2026-11-14T09:50:00-03:00", parentTaskId: "ev-1" }),
+  taskFixture({ id: "sub-2", kind: "training", status: "reserved", name: "Aplicar o conserto", startedAt: "2026-11-14T09:50:00-03:00", parentTaskId: "ev-1" }),
 ];
 
 let api: FakeApi;
@@ -101,11 +101,11 @@ test("o glifo das duas pontas mostra o status delas", async () => {
 
   const subtasks = screen.getByRole("region", { name: "Subtarefas" });
   expect(within(subtasks).getByRole("link", { name: /Aplicar o conserto/ })).toHaveAttribute("href", "/user-1/tarefas/sub-2");
-  expect(within(subtasks).getByRole("img", { name: "Em espera" })).toBeInTheDocument();
+  expect(within(subtasks).getByRole("img", { name: "Reservada" })).toBeInTheDocument();
 });
 
 test("a hierarquia é informativa: não há “Espera por”, nem fração de progresso, nem botão, nem escrita", async () => {
-  install([opened({ status: "inHold" }), PARENT, ...SUBTASKS]);
+  install([opened({ status: "reserved" }), PARENT, ...SUBTASKS]);
   renderPage();
   await loaded();
 

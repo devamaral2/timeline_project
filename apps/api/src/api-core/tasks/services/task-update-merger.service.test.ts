@@ -54,7 +54,7 @@ describe("fields", () => {
       priority: "high",
       tags: ["Time"],
       notifyOffsetsMinutes: [30],
-      status: "doing",
+      status: "done",
       startedAt: "2026-08-18T15:00:00.000Z",
       estimatedFinishAt: "2026-08-18T16:30:00.000Z",
       finishedAt: "2026-08-18T16:10:00.000Z",
@@ -68,7 +68,7 @@ describe("fields", () => {
       priority: "high",
       tags: ["time"],
       notifyOffsetsMinutes: [30],
-      status: "doing",
+      status: "done",
       revision: 2,
     });
     expect(task.startedAt?.toISOString()).toBe("2026-08-18T15:00:00.000Z");

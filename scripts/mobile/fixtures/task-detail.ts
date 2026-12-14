@@ -92,7 +92,7 @@ const reference = task({ id: "task-9", name: "Pagar o condomínio", startedAt: "
 const long = task({
   id: "task-7",
   name: "Projeto longo",
-  status: "doing",
+  status: "todo",
   longRunning: true,
   startedAt: "2026-09-01T12:00:00.000Z",
   estimatedFinishAt: "2026-11-30T12:00:00.000Z",
@@ -101,7 +101,7 @@ const long = task({
 });
 
 /** Tarefa longa sem data nenhuma e dia sem hora: os textos de reserva. */
-const longUndated = task({ id: "task-14", name: "Ideia grande", status: "toDefine", longRunning: true, revision: 2 });
+const longUndated = task({ id: "task-14", name: "Ideia grande", status: "reserved", longRunning: true, revision: 2 });
 const dayOnly = task({
   id: "task-15",
   name: "Entregar o documento",
@@ -110,7 +110,7 @@ const dayOnly = task({
   estimatedFinishAt: "2026-09-14T03:00:00.000Z",
 });
 const minimal = task({ id: "task-2", name: "Ligar para o banco", status: "todo", startedAt: "2026-09-14T15:00:00.000Z" });
-const noDate = task({ id: "task-3", name: "Sem data", status: "toDefine" });
+const noDate = task({ id: "task-3", name: "Sem data", status: "reserved" });
 const detachedYearly = task({
   id: "task-16",
   name: "Aniversário",
@@ -163,7 +163,7 @@ const chatLocal = legacyAgentTask({
   updatedAt: "2026-09-14T14:49:00.000Z",
 });
 
-const parent = task({ id: "task-parent", name: "Planejar o trimestre", status: "doing", startedAt: "2026-09-13T15:00:00.000Z", subtaskIds: ["task-1"] });
+const parent = task({ id: "task-parent", name: "Planejar o trimestre", status: "todo", startedAt: "2026-09-13T15:00:00.000Z", subtaskIds: ["task-1"] });
 const subOne = task({ id: "task-sub-1", name: "Preparar a pauta", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", parentTaskId: "task-1" });
 const subTwo = legacyAgentTask({
   id: "task-sub-2",
@@ -231,7 +231,7 @@ export function taskDetailFixtures(): Record<string, unknown> {
     "task-detail-sub-1": subOne,
     "task-detail-sub-2": subTwo,
     /** A tarefa depois que outro lugar mudou o status ou a prioridade: a releitura que o sucesso e o conflito trazem. */
-    "task-detail-reloaded-doing": { ...full, status: "doing", revision: 5 },
+    "task-detail-reloaded-reserved": { ...full, status: "reserved", revision: 5 },
     "task-detail-reloaded-done": { ...full, status: "done", revision: 5, finishedAt: "2026-09-14T15:30:45.123Z" },
     "task-detail-reloaded-urgent": { ...full, priority: "urgent", revision: 5 },
     "task-detail-done": { ...full, status: "done", revision: 6, finishedAt: "2026-09-14T15:30:45.123Z" },

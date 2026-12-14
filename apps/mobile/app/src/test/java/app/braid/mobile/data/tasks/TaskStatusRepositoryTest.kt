@@ -63,12 +63,12 @@ class TaskStatusRepositoryTest {
             val expected =
                 (change.getValue("patches") as JsonArray)
                     .map { it.jsonObject }
-                    .first { it.getValue("from").jsonPrimitive.content == "done" && it.getValue("to").jsonPrimitive.content == "doing" }
+                    .first { it.getValue("from").jsonPrimitive.content == "done" && it.getValue("to").jsonPrimitive.content == "reserved" }
                     .getValue("patch")
                     .jsonObject
             assertEquals(JsonNull, expected["finishedAt"])
 
-            repository.changeStatus("task-2", statusPatch(card(TaskStatus.Done), TaskStatus.Doing, now))
+            repository.changeStatus("task-2", statusPatch(card(TaskStatus.Done), TaskStatus.Reserved, now))
 
             val request = backend.requestsTo("PATCH", "/api/tasks/task-2").single()
             assertEquals(expected, Json.parseToJsonElement(request.body.readUtf8()))
@@ -79,7 +79,7 @@ class TaskStatusRepositoryTest {
         runTest {
             backend.route("PATCH", "/api/tasks/task-2", MockResponse().setResponseCode(204))
 
-            repository.changeStatus("task-2", statusPatch(card(TaskStatus.Todo), TaskStatus.Doing, now))
+            repository.changeStatus("task-2", statusPatch(card(TaskStatus.Todo), TaskStatus.Reserved, now))
 
             val body =
                 backend
@@ -87,7 +87,7 @@ class TaskStatusRepositoryTest {
                     .single()
                     .body
                     .readUtf8()
-            assertEquals("""{"expectedRevision":4,"status":"doing"}""", body)
+            assertEquals("""{"expectedRevision":4,"status":"reserved"}""", body)
         }
 
     @Test
@@ -96,7 +96,7 @@ class TaskStatusRepositoryTest {
             backend.route("PATCH", "/api/tasks/task-2", MockResponse().setResponseCode(409).setBody("{}"))
 
             try {
-                repository.changeStatus("task-2", statusPatch(card(TaskStatus.Todo), TaskStatus.Doing, now))
+                repository.changeStatus("task-2", statusPatch(card(TaskStatus.Todo), TaskStatus.Reserved, now))
                 fail("expected a StaleRevisionException")
             } catch (expected: StaleRevisionException) {
                 // é o que se espera

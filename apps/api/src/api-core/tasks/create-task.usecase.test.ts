@@ -85,10 +85,31 @@ describe("reference and tracked defaults", () => {
   test("a tracked task may have no dates and gets no default notification", async () => {
     const kit = setup();
 
-    const { taskId } = await kit.createTask.execute({ name: "Declarar imposto", status: "toDefine" }, actor);
+    const { taskId } = await kit.createTask.execute({ name: "Declarar imposto", status: "todo" }, actor);
 
     const saved = await kit.taskRepository.findById(taskId);
-    expect(saved?.status).toBe("toDefine");
+    expect(saved?.status).toBe("todo");
+    expect(saved?.startedAt).toBeUndefined();
+    expect(saved?.estimatedFinishAt).toBeUndefined();
+    expect(saved?.notifyOffsetsMinutes).toEqual([]);
+  });
+
+  test("a reserved task never has a date: the ones that came with the request are dropped", async () => {
+    const kit = setup();
+
+    const { taskId } = await kit.createTask.execute(
+      {
+        name: "Declarar imposto",
+        status: "reserved",
+        startedAt: "2026-08-20T13:00:00.000Z",
+        estimatedFinishAt: "2026-08-20T14:00:00.000Z",
+        notifyOffsetsMinutes: [15],
+      },
+      actor,
+    );
+
+    const saved = await kit.taskRepository.findById(taskId);
+    expect(saved?.status).toBe("reserved");
     expect(saved?.startedAt).toBeUndefined();
     expect(saved?.estimatedFinishAt).toBeUndefined();
     expect(saved?.notifyOffsetsMinutes).toEqual([]);
@@ -477,7 +498,7 @@ describe("hierarchy with other tasks", () => {
 
   test("the hierarchy travels in the batch and no other task is revised", async () => {
     const kit = setup({
-      tasks: [humanTask("parent-1"), humanTask("child-1", { status: "doing" }), humanTask("child-2")],
+      tasks: [humanTask("parent-1"), humanTask("child-1", { status: "done" }), humanTask("child-2")],
     });
 
     const { taskId } = await kit.createTask.execute(

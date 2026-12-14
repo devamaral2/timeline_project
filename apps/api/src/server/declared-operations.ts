@@ -38,6 +38,7 @@ import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-sc
 import { runScheduledTaskOperation } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { updateScheduledTaskOperation } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { listTrackedTasksOperation } from "../features/list-tracked-tasks/list-tracked-tasks.route";
+import { listReferenceTasksOperation } from "../features/list-reference-tasks/list-reference-tasks.route";
 import { readAgentFileOperation } from "../features/read-agent-file/read-agent-file.route";
 import { renewTranscriptionLeaseOperation } from "../features/renew-transcription-lease/renew-transcription-lease.route";
 import { requestAgentFileEditOperation } from "../features/request-agent-file-edit/request-agent-file-edit.route";
@@ -76,6 +77,7 @@ import type { ApiRouteOperation } from "../http/api-route";
  */
 export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listTrackedTasksOperation,
+  listReferenceTasksOperation,
   listAgendaTasksOperation,
   createTaskOperation,
   // A Leitura diaria e o pedido de transcricao sao estaticas: vem antes de `/api/tasks/:taskId`.

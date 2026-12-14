@@ -3,7 +3,7 @@
     "id": "task-2",
     "actor": "human",
     "kind": "common",
-    "status": "doing",
+    "status": "todo",
     "priority": "urgent",
     "name": "Revisar contrato",
     "description": "",

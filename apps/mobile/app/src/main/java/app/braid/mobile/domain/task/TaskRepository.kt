@@ -30,6 +30,13 @@ interface TaskRepository {
     ): List<TaskCard>
 
     /**
+     * As tarefas Sem status (de referência) com início em [from] ou depois (`GET /api/tasks/reference`), por início
+     * crescente, no máximo 200: é a aba Sem status da lista. A tela passa o começo do dia de hoje. Um servidor sem a
+     * rota (404) ou fora do ar sobe como exceção; quem lê decide se a aba fica vazia.
+     */
+    suspend fun reference(from: Instant): List<TaskCard>
+
+    /**
      * Grava a troca de status com a revisão que a tela leu. Uma revisão velha (409) sobe como
      * [StaleRevisionException]; qualquer outra falha sobe como exceção.
      */
