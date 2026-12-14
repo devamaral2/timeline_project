@@ -113,7 +113,7 @@ describe("task-edit: a tarefa aberta", () => {
     faux.faux.setResponses([
       reply({ edits: [{ ...noTask, id: task.id, subtasks: [
         { name: "Comprar a tinta", status: null, priority: null, startedAt: null, estimatedFinishAt: null, description: null },
-        { name: "Lixar a parede", status: "doing", priority: null, startedAt: null, estimatedFinishAt: null, description: null },
+        { name: "Lixar a parede", status: "reserved", priority: null, startedAt: null, estimatedFinishAt: null, description: null },
       ] }] }),
     ]);
     const accepted = await accept("task", task.id, "quebra em duas partes");
@@ -124,7 +124,7 @@ describe("task-edit: a tarefa aberta", () => {
       "SELECT name, status, created_by_run_id, idempotency_key FROM tasks WHERE created_by_run_id = $1 ORDER BY name",
       [accepted.run.id],
     )).rows;
-    expect(rows.map((row) => [row.name, row.status])).toEqual([["Comprar a tinta", "todo"], ["Lixar a parede", "doing"]]);
+    expect(rows.map((row) => [row.name, row.status])).toEqual([["Comprar a tinta", "todo"], ["Lixar a parede", "reserved"]]);
     expect(new Set(rows.map((row) => row.idempotency_key)).size).toBe(2);
     for (const row of rows) expect(row.idempotency_key).toMatch(/^[0-9a-f]{64}$/);
     const touched = (await updatesOf(accepted.run.id, "entity.touched")).map((entry) => entry.payload as { kind: string; id: string; operation: string });
