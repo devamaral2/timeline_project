@@ -147,7 +147,7 @@ class TasksViewModelTest {
                 tabIds(state),
             )
             assertEquals(listOf("Em aberto", "Reservadas", "Feitas", "Canceladas", "Sem status"), state.tabs.map { it.tab.title })
-            assertEquals(TaskTab.Open, state.tab)
+            assertEquals(listOf(true, true, false, false, false), TaskTab.entries.map { state.isExpanded(it) })
             assertEquals(false, state.failed)
             assertEquals(now, state.now)
         }
@@ -164,20 +164,24 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `the tab opens on Em aberto and a tap on another tab shows its rows`() =
+    fun `the empty drawer is hidden, and a tap on a drawer head opens or closes it`() =
         runTest {
             backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
             val state = viewModel.settled()
-            assertEquals(state.tabs.first { it.tab == TaskTab.Open }.cards, state.tabRows)
-
-            viewModel.selectTab(TaskTab.Done)
-
+            // Sem a rota de referência, Sem status fica vazia e não aparece.
             assertEquals(
-                listOf("task-8", "series-b-2"),
-                viewModel.state.value.tabRows
-                    .map { it.id },
+                listOf(TaskTab.Open, TaskTab.Reserved, TaskTab.Done, TaskTab.Cancelled),
+                state.shownTabs.map { it.tab },
             )
+            assertEquals(6, state.openCount)
+
+            viewModel.toggleTab(TaskTab.Done)
+            assertTrue(viewModel.state.value.isExpanded(TaskTab.Done))
+            viewModel.toggleTab(TaskTab.Open)
+            assertFalse(viewModel.state.value.isExpanded(TaskTab.Open))
+            viewModel.toggleTab(TaskTab.Open)
+            assertTrue(viewModel.state.value.isExpanded(TaskTab.Open))
         }
 
     @Test

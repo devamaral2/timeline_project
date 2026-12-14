@@ -65,11 +65,11 @@ Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um a
 _Avoid_: evento, item, atividade, tarefa de agente
 
 **Tarefa de referência**:
-Tarefa sem status (**Sem status**: a aba e o glifo do ponto azul), que só marca um horário na agenda. Continua editável e pode passar a ter um status a qualquer momento.
+Tarefa sem status (**Sem status**: a gaveta e o glifo do ponto azul), que só marca um horário na agenda. Continua editável e pode passar a ter um status a qualquer momento.
 _Avoid_: tarefa stateless, agendado, tarefa azul
 
 **Status de tarefa**:
-O estado de uma **Tarefa** de pessoa (ADR 0047), cinco ao todo: **Em aberto** (`todo`), **Reservada** (`reserved`), **Feito** (`done`), **Cancelada** (`cancel`) e **Sem status** (a tarefa não tem `status`: é a **Tarefa de referência**). A lista de Tarefas tem uma aba por status, nesta ordem, e o status muda por gestos (deslizar a linha) e pelo detalhe. Substitui os sete de antes (`toDefine` "Sem data", `doing` "Em curso", `inHold` "Em espera" e `missed` "Não realizado" saíram; todo `todo` antigo virou Reservada na migration 0021). `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita; `done`, `cancel` e `reserved` encerram os lembretes. Não é o status de uma **Execução de agente** (`queued`, `running`...), nem a **Situação da thread**.
+O estado de uma **Tarefa** de pessoa (ADR 0047), cinco ao todo: **Em aberto** (`todo`), **Reservada** (`reserved`), **Feito** (`done`), **Cancelada** (`cancel`) e **Sem status** (a tarefa não tem `status`: é a **Tarefa de referência**). A lista de Tarefas tem uma gaveta por status, empilhadas nesta ordem, e o status muda por gestos (deslizar a linha) e pelo detalhe. Substitui os sete de antes (`toDefine` "Sem data", `doing` "Em curso", `inHold` "Em espera" e `missed` "Não realizado" saíram; todo `todo` antigo virou Reservada na migration 0021). `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita; `done`, `cancel` e `reserved` encerram os lembretes. Não é o status de uma **Execução de agente** (`queued`, `running`...), nem a **Situação da thread**.
 _Avoid_: A fazer, Sem data, Em curso, Em espera, Não realizado, Só agenda (nomes de tela que saíram), `toDefine`, `doing`, `inHold`, `missed`
 
 **Reservada**:

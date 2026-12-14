@@ -1,4 +1,4 @@
-# Status de tarefa de pessoa: cinco status, uma aba por status, gestos na lista e na agenda
+# Status de tarefa de pessoa: cinco status, uma gaveta por status, gestos na lista e na agenda
 
 Canvas: https://claude.ai/artifact/3rYTpyFfzo3ti8Ph7Bd1aX, fileira "Tarefas · status, cards e gestos"
 (pranchas Cards, Tarefas por status, Gestos na lista de tarefas, Gestos na agenda). Branch `feat/tarefas-status`,
@@ -38,17 +38,18 @@ empilhada sobre `feat/threads-minimalistas`.
 
 - `GET /api/tasks/tracked` segue como está (tarefas com status), com o filtro `status` aceitando só os quatro códigos.
 - **Novo**: `GET /api/tasks/reference?from=<ISO>` lista as tarefas Sem status (de referência) com início em `from` ou
-  depois, por início crescente, no máximo 200, no mesmo `TaskCardDto` da lista. É a aba Sem status; o cliente passa o
+  depois, por início crescente, no máximo 200, no mesmo `TaskCardDto` da lista. É a gaveta Sem status; o cliente passa o
   começo do dia de hoje no fuso da timeline.
 
 ## Lista de Tarefas (web `components/task-list`, Android equivalente)
 
-- Uma aba por status, nesta ordem e com a contagem ao lado: **Em aberto, Reservadas, Feitas, Canceladas, Sem status**.
-  A fileira de abas rola de lado; a aba ativa tem o traço embaixo (prancha Tarefas por status). Abre em Em aberto.
-- Cada aba é uma lista simples, sem as gavetas antigas (Para agora, Contínuas, Para depois, Finalizadas):
+- Uma gaveta por status, empilhadas em cascata nesta ordem e com a contagem no título: **Em aberto, Reservadas, Feitas,
+  Canceladas, Sem status** (revisto em 2026-12-14: a primeira versão eram abas horizontais). Em aberto e Reservadas vêm
+  abertas, as demais fechadas; a gaveta vazia não aparece.
+- Cada gaveta é uma lista simples, no lugar das gavetas antigas (Para agora, Contínuas, Para depois, Finalizadas):
   Em aberto por data (atrasadas primeiro, as sem data no fim); Reservadas pela última alteração, a mais recente em cima;
   Feitas e Canceladas pela última alteração; Sem status por início.
-- A faceta Status sai da gaveta de filtros (as abas a substituem); as outras facetas ficam.
+- A faceta Status sai da gaveta de filtros (as gavetas por status a substituem); as outras facetas ficam.
 - Sem o botão de status na ponta esquerda da linha: o status muda pelos gestos e pelo detalhe.
 - A gaveta de subtarefas embaixo da linha continua como está.
 
@@ -80,7 +81,7 @@ tokens `swipeRelease`, `swipePop`, `swipeFly`, `swipeCollapse`, generalizando o 
   o toque escolhe, tocar fora ou deslizar de volta fecha sem mudar nada.
 - **Reservadas**: para a esquerda devolve a Em aberto (sem data); para a direita, Feito ou (segurando) Cancelar.
 - **Feitas e Canceladas**: para a direita devolve a Em aberto; para a esquerda, nada.
-- Na lista, a linha que muda de status sai voando e fecha, e a contagem das abas acompanha.
+- Na lista, a linha que muda de status sai voando e fecha, e a contagem das gavetas acompanha.
 - **Agenda**: os mesmos gestos das tarefas Em aberto. Feito: a linha volta ao lugar e o glifo vira Feito (a tarefa
   continua no dia). Reservar e Cancelar: a linha sai voando e fecha (some da agenda).
 - Sessão somente leitura: não desliza. Acessibilidade: as mesmas saídas que o `SwipeRow` das threads já dá ao leitor
@@ -97,7 +98,7 @@ qualquer outro caminho (o servidor garante).
 - `CONTEXT.md`: o termo do status de tarefa de pessoa com os cinco; "Sem status" = tarefa de referência.
 - ADR nova `docs/adr/0047-cinco-status-de-tarefa-de-pessoa.md` (o que saiu, Reservada sem data, a migration que
   reserva tudo).
-- `docs/mobile-parity.md`: uma linha "Status de tarefa, abas e gestos".
+- `docs/mobile-parity.md`: uma linha "Status de tarefa, gavetas e gestos".
 
 ## Fora do escopo
 

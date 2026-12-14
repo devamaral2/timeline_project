@@ -45,8 +45,8 @@ const val FAILED_TASK_PULL_NOTICE = "Não foi possível atualizar as tarefas. Te
 
 /**
  * [cards] é a última lista de tarefas com status lida com o texto buscado (só tarefas de pessoa), e `null` até a primeira
- * chegar; [reference] são as Sem status (a aba de mesmo nome). As fichas da gaveta de filtros ([selection]) estreitam as
- * duas no aparelho, sem nova leitura, e as abas repartem o que sobra por status (ADR 0047).
+ * chegar; [reference] são as Sem status (a gaveta de mesmo nome). As fichas da gaveta de filtros ([selection]) estreitam as
+ * duas no aparelho, sem nova leitura, e as gavetas repartem o que sobra por status (ADR 0047).
  */
 data class TasksUiState(
     val cards: List<TaskCard>? = null,
@@ -54,8 +54,8 @@ data class TasksUiState(
     val reference: List<TaskCard> = emptyList(),
     /** A leitura falhou: a tela mostra o erro com "Tentar de novo". */
     val failed: Boolean = false,
-    /** A aba aberta; a tela abre em Em aberto. */
-    val tab: TaskTab = TaskTab.Open,
+    /** As gavetas abertas ou fechadas ao contrário do padrão delas ([TaskTab.collapsedByDefault]). */
+    val flipped: Set<TaskTab> = emptySet(),
     /** As fichas escolhidas na gaveta de filtros, por faceta. */
     val selection: FacetSelection = emptyMap(),
     /** O que está escrito na busca; [query] é o texto já aplicado, depois da espera. */
@@ -90,17 +90,22 @@ data class TasksUiState(
     /** As fichas estreitam o que a leitura devolveu. A subtarefa que passa sem a principal vira linha. */
     val rows: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) { filterByFacets(listed, facetDefs, selection) }
 
-    /** As fileiras da gaveta: as fichas de cada faceta (sem a de status, que as abas substituem), calculadas sobre [listed]. */
+    /** As fileiras da gaveta: as fichas de cada faceta (sem a de status, que as gavetas substituem), calculadas sobre [listed]. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(listed, facetDefs, selection) }
 
     /** A subtarefa cuja principal está nas linhas vai para a gaveta dela, e a cuja principal saiu continua linha. */
     val tree: SubtaskTree by lazy(LazyThreadSafetyMode.NONE) { nestSubtasks(rows) }
 
-    /** As cinco abas, com as linhas de cada uma na ordem da tela; a subtarefa na gaveta da principal não entra nelas nem na contagem. */
+    /** As cinco gavetas, com as linhas de cada uma na ordem da tela; a subtarefa na gaveta da principal não entra nelas nem na contagem. */
     val tabs: List<TaskTabRows> by lazy(LazyThreadSafetyMode.NONE) { tabsOf(tree.roots) }
 
-    /** As linhas da aba aberta. */
-    val tabRows: List<TaskCard> get() = tabs.first { it.tab == tab }.cards
+    /** As gavetas que aparecem: a vazia some, como as gavetas de antes. */
+    val shownTabs: List<TaskTabRows> get() = tabs.filter { it.count > 0 }
+
+    /** Quantas tarefas estão em Em aberto: o número do título do menu sem ficha escolhida. */
+    val openCount: Int get() = tabs.first { it.tab == TaskTab.Open }.count
+
+    fun isExpanded(tab: TaskTab): Boolean = tab.collapsedByDefault == (tab in flipped)
 
     fun isDrawerOpen(taskId: String): Boolean = taskId !in closedSubtasks
 }
@@ -154,7 +159,9 @@ class TasksViewModel
             viewModelScope.launch { refresh(quiet = false) }
         }
 
-        fun selectTab(tab: TaskTab) = mutableState.update { it.copy(tab = tab) }
+        /** Abre ou fecha a gaveta de um status. */
+        fun toggleTab(tab: TaskTab) =
+            mutableState.update { it.copy(flipped = if (tab in it.flipped) it.flipped - tab else it.flipped + tab) }
 
         /** Abre ou fecha a gaveta de uma tarefa; fechar a principal guarda o que as filhas tinham escolhido. */
         fun toggleSubtasks(taskId: String) =
@@ -214,7 +221,7 @@ class TasksViewModel
         }
 
         /**
-         * O gesto da linha (ADR 0047): a tarefa muda de aba na hora, sem esperar o servidor, e a contagem das abas acompanha. A
+         * O gesto da linha (ADR 0047): a tarefa muda de gaveta na hora, sem esperar o servidor, e a contagem das gavetas acompanha. A
          * releitura que vem depois traz a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa;
          * qualquer outra falha devolve a linha, que volta abrindo a altura, e avisa.
          */
@@ -263,7 +270,7 @@ class TasksViewModel
             try {
                 // `tracked` só traz as tarefas de pessoa: as conversas e as agendadas dos agentes moram em Execuções.
                 val list = tasks.tracked(current.query, TaskActor.Human).filter { it.actor == TaskActor.Human }
-                // A aba Sem status vem de outra rota; um servidor sem ela (ou ela fora do ar) esvazia só a aba, nunca a lista.
+                // A gaveta Sem status vem de outra rota; um servidor sem ela (ou ela fora do ar) esvazia só a gaveta, nunca a lista.
                 val today = zonedDayStart(dayKeyOf(clock.now()))
                 val reference =
                     try {
@@ -302,14 +309,14 @@ class TasksViewModel
         }
     }
 
-/** A busca por texto da aba Sem status, que a rota não faz: o nome contém o texto, sem diferenciar maiúsculas. */
+/** A busca por texto da gaveta Sem status, que a rota não faz: o nome contém o texto, sem diferenciar maiúsculas. */
 private fun matches(
     card: TaskCard,
     query: String,
 ): Boolean = query.isEmpty() || card.name.contains(query, ignoreCase = true)
 
 /**
- * O cartão como o servidor o deixa depois do gesto, para a lista mudar de aba antes da resposta: a reservada perde as datas e os
+ * O cartão como o servidor o deixa depois do gesto, para a lista mudar de gaveta antes da resposta: a reservada perde as datas e os
  * lembretes e solta a série; a revisão sobe e a última alteração é agora.
  */
 internal fun movedTo(

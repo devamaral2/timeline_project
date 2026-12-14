@@ -2,15 +2,13 @@ package app.braid.mobile.ui.tasks
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -31,18 +29,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,11 +53,11 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.TaskTab
+import app.braid.mobile.domain.task.TaskTabRows
 import app.braid.mobile.domain.task.showsSeriesRule
 import app.braid.mobile.ui.agenda.ListSkeleton
 import app.braid.mobile.ui.chat.OnEntitiesChanged
@@ -111,7 +108,7 @@ fun TasksScreen(
         TasksContent(
             state = state,
             onStatusClick = viewModel::openStatusPicker,
-            onSelectTab = viewModel::selectTab,
+            onToggleTab = viewModel::toggleTab,
             onChangeStatus = viewModel::swipe,
             onToggleSubtasks = viewModel::toggleSubtasks,
             onRetry = viewModel::retry,
@@ -142,7 +139,7 @@ fun TasksScreen(
                     } else if (state.facetsOn) {
                         state.rows.size
                     } else {
-                        state.tabRows.size
+                        state.openCount
                     },
                 total = if (state.cards != null && state.facetsOn) state.listed.size else null,
                 facets = sectionFacets(state.facetRows, viewModel::toggleFacet),
@@ -157,7 +154,7 @@ fun TasksScreen(
 fun TasksContent(
     state: TasksUiState,
     onStatusClick: (TaskCard) -> Unit,
-    onSelectTab: (TaskTab) -> Unit,
+    onToggleTab: (TaskTab) -> Unit,
     onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
     onToggleSubtasks: (String) -> Unit,
     onRetry: () -> Unit,
@@ -189,7 +186,6 @@ fun TasksContent(
         Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             UnderlinedAction("Execuções", onClick = onOpenRuns)
         }
-        if (state.cards != null) TabBar(state, onSelectTab)
         state.notice?.let { notice ->
             Text(
                 text = notice,
@@ -206,7 +202,6 @@ fun TasksContent(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset),
         ) {
-            val rows = state.tabRows
             when {
                 state.failed -> LoadFailed(onRetry)
                 state.cards == null -> LoadingList()
@@ -226,25 +221,30 @@ fun TasksContent(
                             onAction = onNewTask,
                         )
                     }
-                rows.isEmpty() -> EmptyTab(state.tab, filtered = state.activeFilters > 0)
                 else ->
-                    rows.forEachIndexed { index, card ->
-                        // A chave é o id: a linha que sai voando e fecha não passa o estado dela para a vizinha.
-                        key(card.id) {
-                            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                            TaskListRow(
-                                card = card,
-                                tree = state.tree,
-                                closedSubtasks = state.closedSubtasks,
-                                now = state.now,
-                                arriving = card.id in state.arriving,
-                                reveal = reveal,
-                                onChangeStatus = onChangeStatus,
-                                onToggleSubtasks = onToggleSubtasks,
-                                onStatusClick = onStatusClick,
-                                onOpenTask = onOpenTask,
-                                onOpenCard = onOpenCard,
-                            )
+                    state.shownTabs.forEach { drawer ->
+                        val expanded = state.isExpanded(drawer.tab)
+                        key(drawer.tab) { DrawerHead(drawer, expanded) { onToggleTab(drawer.tab) } }
+                        if (expanded) {
+                            drawer.cards.forEachIndexed { index, card ->
+                                // A chave é o id: a linha que sai voando e fecha não passa o estado dela para a vizinha.
+                                key(card.id) {
+                                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                                    TaskListRow(
+                                        card = card,
+                                        tree = state.tree,
+                                        closedSubtasks = state.closedSubtasks,
+                                        now = state.now,
+                                        arriving = card.id in state.arriving,
+                                        reveal = reveal,
+                                        onChangeStatus = onChangeStatus,
+                                        onToggleSubtasks = onToggleSubtasks,
+                                        onStatusClick = onStatusClick,
+                                        onOpenTask = onOpenTask,
+                                        onOpenCard = onOpenCard,
+                                    )
+                                }
+                            }
                         }
                     }
             }
@@ -254,62 +254,60 @@ fun TasksContent(
     }
 }
 
-/**
- * A fileira de abas (prancha "Tarefas por status"): uma por status com a contagem ao lado, rola de lado e a aba aberta tem o
- * traço embaixo. O fio fica sob a fileira inteira.
- */
+/** O cabeçalho de cada gaveta de status (como as gavetas de antes): a seta, a legenda em mono, a contagem e um fio até a margem. */
 @Composable
-private fun TabBar(
-    state: TasksUiState,
-    onSelect: (TaskTab) -> Unit,
+private fun DrawerHead(
+    drawer: TaskTabRows,
+    expanded: Boolean,
+    onToggle: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            state.tabs.forEach { rows ->
-                val selected = rows.tab == state.tab
-                Column(
-                    Modifier
-                        .height(44.dp)
-                        .semantics(mergeDescendants = true) {
-                            this.selected = selected
-                            contentDescription = "${rows.tab.title}, ${rows.count}"
-                        }.clickable(role = Role.Tab) { onSelect(rows.tab) },
-                ) {
-                    Row(
-                        Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = rows.tab.title,
-                            color = if (selected) scheme.onBackground else scheme.onSurfaceVariant,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 18.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        Text(
-                            text = rows.count.toString(),
-                            color = braidTokens().faint,
-                            fontFamily = BraidMonoFont,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                        )
-                    }
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (selected) scheme.onBackground else Color.Transparent))
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val title = drawer.tab.title
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 44.dp)
+            .semantics(mergeDescendants = true) {
+                heading()
+                stateDescription = if (expanded) "Aberto" else "Recolhido"
+                onClick(label = if (expanded) "Recolher $title" else "Abrir $title") {
+                    onToggle()
+                    true
                 }
-            }
+            }.clickable(role = Role.Button, onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SvgIcon(
+            if (expanded) BraidIcons.chevronDown else BraidIcons.chevronRight,
+            size = 14.dp,
+            color = muted,
+            strokeWidth = 2f,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = title.uppercase(),
+                color = muted,
+                fontFamily = BraidMonoFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.08.em,
+            )
+            Text(
+                text = drawer.count.toString(),
+                color = muted.copy(alpha = 0.7f),
+                fontFamily = BraidMonoFont,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
         }
-        HorizontalDivider(color = scheme.outline)
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
     }
 }
 
-/** Uma linha da aba: o card que desliza (a regra de cada status está em `taskSwipeTargets`) e, logo abaixo, a gaveta de subtarefas. */
+/** Uma linha da gaveta: o card que desliza (a regra de cada status está em `taskSwipeTargets`) e, logo abaixo, a gaveta de subtarefas. */
 @Composable
 private fun TaskListRow(
     card: TaskCard,
@@ -349,21 +347,6 @@ private fun TaskListRow(
             }
         }
     }
-}
-
-/** A aba sem tarefa: uma linha curta, sem a caixa tracejada (esta é de quando não há tarefa nenhuma). */
-@Composable
-private fun EmptyTab(
-    tab: TaskTab,
-    filtered: Boolean,
-) {
-    Text(
-        text = if (filtered) "Nada em ${tab.title} passou no filtro." else "Nenhuma tarefa em ${tab.title}.",
-        modifier = Modifier.padding(vertical = 28.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    )
 }
 
 @Composable

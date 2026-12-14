@@ -15,7 +15,7 @@ situações das **Threads** ([ADR 0045](./0045-execucoes-como-threads-com-projet
 A lista de Tarefas agrupava por sete status e por gavetas (Para agora, Contínuas, Para depois, Finalizadas) que misturavam
 duas perguntas: "em que pé está" e "quando". Três dos sete nunca tiveram uso próprio: `toDefine` ("Sem data") era só uma
 `todo` sem data, `doing` ("Em curso") e `inHold` ("Em espera") dependiam de a pessoa lembrar de mudá-los, e `missed` ("Não
-realizado") era uma marca manual de uma coisa que a tela já calcula ("atrasada"). O dono pediu uma lista com uma aba por
+realizado") era uma marca manual de uma coisa que a tela já calcula ("atrasada"). O dono pediu uma lista com uma gaveta por
 status e gestos de deslizar para mudar de status, no lugar do botão de status na ponta da linha.
 
 ## Decisão
@@ -48,7 +48,7 @@ status e gestos de deslizar para mudar de status, no lugar do botão de status n
    dizer. O banco de produção não é zerado por esta decisão.
 7. **Leitura.** `GET /api/tasks/tracked` segue como está, com o filtro `status` aceitando só os quatro códigos. **Novo**,
    `GET /api/tasks/reference?from=<ISO>`: as tarefas de referência do usuário com início em `from` ou depois, pelo início
-   crescente, no máximo 200, no mesmo `TaskCardDto`. É a aba Sem status; o cliente passa o começo do dia de hoje no fuso
+   crescente, no máximo 200, no mesmo `TaskCardDto`. É a gaveta Sem status; o cliente passa o começo do dia de hoje no fuso
    da timeline (`from` é obrigatório: sem ele, 400).
 8. **Os agentes.** No prompt de consulta, "em aberto" é `status = 'todo'`, "reservadas" é `status = 'reserved'`, "não
    finalizadas" ou "pendentes" é `status IN ('todo','reserved')` e "finalizadas" é `status IN ('done','cancel')`; a tarefa sem
@@ -73,3 +73,10 @@ status e gestos de deslizar para mudar de status, no lugar do botão de status n
 - **A Reservada guardar a data e só escondê-la.** Dois estados para a mesma tarefa (reservada com data, reservada sem), e o
   gesto "devolve a Em aberto (sem data)" não teria o que dizer. A regra "sem data" é mais simples de explicar e de testar.
 - **Fazer a regra no cliente.** Web, Android, MCP e agente teriam de repeti-la; um deles esqueceria.
+
+## Revisão (2026-12-14)
+
+A primeira versão abria a lista em abas horizontais, uma por status. O dono preferiu a lista em cascata, como antes: as
+cinco gavetas (Em aberto, Reservadas, Feitas, Canceladas, Sem status) empilhadas, com a contagem no título; Em aberto e
+Reservadas vêm abertas, as demais fechadas, e a gaveta vazia não aparece. O status, a ordem de cada gaveta e os gestos
+não mudam.

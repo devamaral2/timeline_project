@@ -1,28 +1,30 @@
 package app.braid.mobile.domain.task
 
 /*
- * As abas da lista de Tarefas (ADR 0047): uma por status de pessoa, mais "Sem status" (a tarefa de referência). Cada aba é
- * uma lista simples, sem gavetas. Funções puras, conferidas em `TaskTabsTest`. Não há função do web para conferir (o web
- * as escreve ao mesmo tempo, pela mesma spec): a regra de aba e a ordem são as de `.scratch/tarefas-status/README.md`.
+ * As gavetas da lista de Tarefas (ADR 0047): uma por status de pessoa, mais "Sem status" (a tarefa de referência),
+ * empilhadas em cascata. Cada gaveta é uma lista simples. Funções puras, conferidas em `TaskTabsTest` contra a fixture,
+ * que o gerador confere contra o web (`lib/tasks/task-tabs.ts`).
  */
 
-/** As abas, na ordem da tela. [status] é o status que a aba reúne; `null` é a aba Sem status. */
+/** As gavetas, na ordem da tela. [status] é o status que a gaveta reúne; `null` é a Sem status. */
 enum class TaskTab(
-    /** O nome estável da aba: o teste e o `semantics` se entendem por ele. */
+    /** O nome estável da gaveta: o teste e o `semantics` se entendem por ele. */
     val code: String,
     val title: String,
     val status: TaskStatus?,
+    /** Em aberto e Reservadas abrem abertas; as demais, fechadas (`TASK_TABS` do web). */
+    val collapsedByDefault: Boolean,
 ) {
-    Open("open", "Em aberto", TaskStatus.Todo),
-    Reserved("reserved", "Reservadas", TaskStatus.Reserved),
-    Done("done", "Feitas", TaskStatus.Done),
-    Cancelled("cancelled", "Canceladas", TaskStatus.Cancel),
-    NoStatus("no-status", "Sem status", null),
+    Open("open", "Em aberto", TaskStatus.Todo, collapsedByDefault = false),
+    Reserved("reserved", "Reservadas", TaskStatus.Reserved, collapsedByDefault = false),
+    Done("done", "Feitas", TaskStatus.Done, collapsedByDefault = true),
+    Cancelled("cancelled", "Canceladas", TaskStatus.Cancel, collapsedByDefault = true),
+    NoStatus("no-status", "Sem status", null, collapsedByDefault = true),
 }
 
 /**
- * A aba de uma tarefa de pessoa. O status que o app não conhece fica à vista, em Em aberto (como o desconhecido ficava
- * em Em aberto). Tarefa de agente não tem aba: a lista só mostra tarefas de pessoa.
+ * A gaveta de uma tarefa de pessoa. O status que o app não conhece fica à vista, em Em aberto (como o desconhecido ficava
+ * em Em aberto). Tarefa de agente não tem gaveta: a lista só mostra tarefas de pessoa.
  */
 fun tabOf(card: TaskCard): TaskTab? {
     if (card.actor != TaskActor.Human) return null
@@ -39,7 +41,7 @@ fun tabOf(card: TaskCard): TaskTab? {
 private fun taskDate(card: TaskCard) = if (card.longRunning) card.estimatedFinishAt else card.startedAt
 
 /**
- * A ordem de cada aba. Em aberto, por data (as atrasadas vêm primeiro por serem as mais antigas; as sem data, no fim);
+ * A ordem de cada gaveta. Em aberto, por data (as atrasadas vêm primeiro por serem as mais antigas; as sem data, no fim);
  * Reservadas, Feitas e Canceladas, pela última alteração, a mais recente em cima; Sem status, por início. O empate fica
  * com a ordem recebida (a ordenação é estável).
  */
@@ -53,7 +55,7 @@ fun sortTab(
         TaskTab.NoStatus -> cards.sortedWith(compareBy(nullsLast()) { it.startedAt })
     }
 
-/** Uma aba com as linhas que ela mostra, já na ordem da tela. */
+/** Uma gaveta com as linhas que ela mostra, já na ordem da tela. */
 class TaskTabRows(
     val tab: TaskTab,
     val cards: List<TaskCard>,
@@ -61,7 +63,7 @@ class TaskTabRows(
     val count: Int get() = cards.size
 }
 
-/** Reparte as linhas nas cinco abas, todas presentes (vazias também: a contagem diz zero), cada uma ordenada. */
+/** Reparte as linhas nas cinco gavetas, todas presentes (a tela esconde a vazia), cada uma ordenada. */
 fun tabsOf(rows: List<TaskCard>): List<TaskTabRows> {
     val byTab = rows.groupBy { tabOf(it) }
     return TaskTab.entries.map { tab -> TaskTabRows(tab, sortTab(tab, byTab[tab].orEmpty())) }
