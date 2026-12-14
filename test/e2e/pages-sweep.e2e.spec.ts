@@ -134,7 +134,8 @@ const CASES: PageCase[] = [
     route: "/[userId]/execucoes/agendadas",
     as: "owner",
     open: ({ userId }) => `/${userId}/execucoes/agendadas`,
-    ready: (page, { seed }) => expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByText(seed.scheduledName)).toBeVisible(),
+    // A lista das agendadas saiu (ADR 0045): a rota redireciona para as execucoes, onde a tarefa agendada e uma thread.
+    ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.scheduledName })).toBeVisible(),
   },
   {
     route: "/[userId]/execucoes/agendadas/nova",

@@ -267,58 +267,68 @@ test("the threads list groups by the decision made on the thread and the decisio
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
   await waitForRun(runId);
 
-  // A thread comum nasce em Recentes; a execucao esta dentro dela, com o proprio status.
-  await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await expect(page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt })).toBeVisible();
-  await page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt }).click();
-  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
-  await expect(page.getByRole("list", { name: "Execuções da thread" }).getByRole("link", { name: prompt })).toContainText("Concluída");
-
-  // Aguardar revisao: a thread vai para o grupo destacado, no topo da lista.
-  await page.getByRole("button", { name: "Aguardar revisão" }).click();
-  await expect(page.getByRole("button", { name: "Aguardar revisão" })).toHaveAttribute("aria-pressed", "true");
+  // Toda thread nasce em Aguardando revisao; a execucao esta dentro dela, com o proprio status.
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   const awaiting = page.getByRole("region", { name: "Aguardando revisão" });
   await expect(awaiting.getByRole("link", { name: prompt })).toBeVisible();
+  await awaiting.getByRole("link", { name: prompt }).click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+  await expect(page.getByRole("list", { name: "Execuções da thread" }).getByRole("link", { name: prompt })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Situação: Aguardando revisão\./ })).toBeVisible();
+
+  // Reservar pelo menu da situacao: a thread vai para Reservadas.
+  await page.getByRole("button", { name: /^Situação: Aguardando revisão\./ }).click();
+  await page.getByRole("option", { name: "Reservadas" }).click();
+  await expect(page.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeVisible();
+  await page.goto(webUrl(`/${owner.id}/execucoes`));
+  await expect(page.getByRole("region", { name: "Reservadas" }).getByRole("link", { name: prompt })).toBeVisible();
 
   // Finalizar: sai de la e vai para Finalizadas (recolhida); a decisao ficou no servidor e sobrevive a recarregar.
-  await awaiting.getByRole("link", { name: prompt }).click();
-  await page.getByRole("button", { name: "Finalizar" }).click();
-  await expect(page.getByRole("button", { name: "Finalizar" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("region", { name: "Reservadas" }).getByRole("link", { name: prompt }).click();
+  await page.getByRole("button", { name: /^Situação: Reservadas\./ }).click();
+  await page.getByRole("option", { name: "Finalizadas" }).click();
+  await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Finalizar" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await expect(page.getByRole("region", { name: "Aguardando revisão" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Reservadas" })).toHaveCount(0);
   await page.getByRole("region", { name: "Finalizadas" }).getByRole("button", { name: /Finalizadas/ }).click();
   await expect(page.getByRole("region", { name: "Finalizadas" }).getByRole("link", { name: prompt })).toBeVisible();
 });
 
-test("the scheduled tasks live inside the runs area: create, open the detail and edit it without leaving /execucoes/agendadas", async ({ page, owner }) => {
+test("a scheduled task is a thread: create it, see it in the thread detail with the Rotina mark, edit it from the menu and cancel it", async ({ page, owner }) => {
   const name = `Resumo agendado ${Date.now()}`;
   await page.goto(webUrl(`/${owner.id}/execucoes/agendadas/nova`));
   await page.getByRole("textbox", { name: "Título" }).fill(name);
   await page.getByRole("textbox", { name: "Instrução" }).fill("Diga uma frase curta para começar o dia.");
   await page.getByRole("button", { name: "Salvar" }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/agendadas/[^/]+$`));
+  // O id da thread e o da tarefa agendada: criar leva ao detalhe da thread, com a marca fixa Rotina no lugar do seletor.
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Executar agora" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Voltar para Agendadas" })).toHaveAttribute("href", `/${owner.id}/execucoes/agendadas`);
+  await expect(page.getByRole("button", { name: /^Situação:/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancelar rotina" })).toBeVisible();
 
   await page.getByRole("button", { name: "Mais ações" }).click();
-  await page.getByRole("menuitem", { name: "Editar" }).click();
+  await page.getByRole("menuitem", { name: "Editar rotina" }).click();
   await expect(page).toHaveURL(/\/execucoes\/agendadas\/[^/]+\/editar$/);
-  const renamed = `${name} editado`;
-  await page.getByRole("textbox", { name: "Título" }).fill(renamed);
+  await page.getByRole("textbox", { name: "Título" }).fill(`${name} editado`);
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+
+  // Cancelar rotina: a confirmacao, e a thread vai para Finalizadas (agora com o seletor).
+  await page.getByRole("button", { name: "Cancelar rotina" }).click();
+  await page.getByRole("alertdialog", { name: "Cancelar a rotina?" }).getByRole("button", { name: "Cancelar rotina" }).click();
+  await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancelar rotina" })).toHaveCount(0);
 });
 
-test("the Execuções screen links to the scheduled tasks, and the list is served by the API (no warning)", async ({ page, owner }) => {
+test("the Execuções screen creates scheduled tasks from the header, and the old list of scheduled tasks redirects to it", async ({ page, owner }) => {
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await page.getByRole("link", { name: "Tarefas agendadas" }).click();
-  await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/agendadas`));
-  // GET /api/requests/scheduled existe desde o S26: a tela lista sem avisar que nao carregou.
-  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Nova agendada" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Nova tarefa agendada" }).click();
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/agendadas/nova`));
+
+  await page.goto(webUrl(`/${owner.id}/execucoes/agendadas`));
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
 });

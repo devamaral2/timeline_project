@@ -25,17 +25,18 @@ test("the example text of the name fits a 375px screen", { tag: "@mobile-only" }
 });
 
 /**
- * S29b: a tarefa agendada mora no `agents.db` (S26) e a tela dela fica na area das execucoes (`/execucoes/agendadas`): o
- * formulario de nova tarefa cria e abre o detalhe la, a lista das agendadas a mostra, "Executar agora" abre uma execucao de
+ * S29b: a tarefa agendada mora no `agents.db` (S26) e a tela dela fica na area das execucoes (a thread dela, com o mesmo id): o
+ * formulario de nova tarefa cria e abre a thread, a lista de execucoes a mostra, "Executar agora" abre uma execucao de
  * agente (que o worker de verdade conclui) e o detalhe dela e o da execucao (`/execucoes/<id>`). Nada disso passa pela lista
  * de tarefas.
  */
-test("a scheduled task is created on the form, listed, run now, edited and deleted with its run, inside the runs area", async ({ page, owner }) => {
+test("a scheduled task is created on the form, listed as a thread, run now, edited and deleted (its thread and run stay), inside the runs area", async ({ page, owner }) => {
   // Cinco telas diferentes do `next dev` e uma execucao ate o fim.
   test.slow();
   const name = `Resumo da manhã ${Date.now()}`;
   const renamed = `${name} editado`;
-  const listUrl = webUrl(`/${owner.id}/execucoes/agendadas`);
+  // A lista das agendadas saiu: a tarefa e uma thread, e o que ela deixa ao ser excluida volta para a lista de execucoes.
+  const listUrl = webUrl(`/${owner.id}/execucoes`);
   const status = (text: string) => page.getByRole("status").filter({ hasText: text });
 
   await page.goto(webUrl(`/${owner.id}/tarefas/nova`));
@@ -45,21 +46,20 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await page.getByRole("textbox", { name: "Instrução" }).fill("Diga uma frase curta para começar o dia.");
   await page.getByRole("button", { name: "Salvar" }).click();
 
-  // Criar abre o detalhe da agendada na area das execucoes.
-  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/agendadas/[^/]+$`));
+  // Criar abre a thread da agendada (o id da thread e o da tarefa), na area das execucoes.
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  const taskUrl = page.url();
+  const threadUrl = page.url();
+  // O detalhe antigo da tarefa agendada (Executar agora, Editar, Excluir) segue em /execucoes/agendadas/<id>.
+  const taskUrl = threadUrl.replace("/execucoes/threads/", "/execucoes/agendadas/");
 
-  // A lista das agendadas a traz; a lista de tarefas nao.
+  // A thread esta na lista de execucoes (Rotinas ou Reservadas); a lista de tarefas nao a traz.
   await page.goto(listUrl);
-  await expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByRole("link", { name })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.getByRole("link", { name })).toHaveCount(0);
-  // A lista de tarefas nao leva as agendadas: o atalho esta em Execucoes, que abre a lista delas.
-  await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);
-  await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await page.getByRole("link", { name: "Tarefas agendadas" }).click();
-  await expect(page).toHaveURL(listUrl);
+  // A lista de tarefas nao leva as agendadas: criar uma tarefa agendada esta no cabecalho de Execucoes.
+  await expect(page.getByRole("link", { name: "Nova tarefa agendada" })).toHaveCount(0);
 
   await page.goto(taskUrl);
   await page.getByRole("button", { name: "Executar agora" }).click();
@@ -73,7 +73,7 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/(?!agendadas)[^/]+$`));
   await expect(page.getByRole("list", { name: "Conversa da execução" })).toContainText("Resposta simulada do agente.");
   await expect(page.getByText("Tentativa")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ver a tarefa agendada" })).toHaveAttribute("href", new URL(taskUrl).pathname);
+  await expect(page.getByRole("link", { name: "Ver a tarefa agendada" })).toHaveAttribute("href", new URL(threadUrl).pathname);
   const runUrl = page.url();
 
   await page.goto(taskUrl);
@@ -82,6 +82,9 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await expect(page).toHaveURL(/\/execucoes\/agendadas\/[^/]+\/editar$/);
   await page.getByRole("textbox", { name: "Título" }).fill(renamed);
   await page.getByRole("button", { name: "Salvar" }).click();
+  // Salvar volta a thread da tarefa.
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+  await page.goto(taskUrl);
   await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
@@ -91,11 +94,13 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await page.getByRole("alertdialog", { name: "Excluir tarefa agendada" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page).toHaveURL(listUrl);
 
-  // A tarefa e a execucao saem juntas.
-  await page.goto(runUrl);
-  await expect(page.getByText("Execução não encontrada.")).toBeVisible();
+  // A tarefa sai e deixa de disparar; a thread e a execucao ficam, e a thread vai para Finalizadas (ADR 0045).
   await page.goto(taskUrl);
   await expect(page.getByText("Tarefa agendada não encontrada.")).toBeVisible();
+  await page.goto(runUrl);
+  await expect(page.getByText("Execução não encontrada.")).toHaveCount(0);
+  await page.goto(threadUrl);
+  await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
 });
 
 test("a scheduled task is created, listed, run now, edited and deleted through the API, and never shows up in the task list", async ({ page, owner }) => {
