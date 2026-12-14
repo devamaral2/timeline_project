@@ -312,6 +312,10 @@ export function agentRunFixtures(): Record<string, unknown> {
     "threads-filter-model": filterModel,
     "thread-detail": threadDetail,
     "thread-detail-reserved": { ...threadDetail, situation: "reserved" },
+    "thread-detail-finished": { ...threadDetail, situation: "finished" },
+    /** A resposta do servidor ao gesto sobre cada thread da lista: a mesma thread, na situação a que o gesto a leva. */
+    "thread-detail-pronta-review": threadDetailSchema.parse({ ...threads.find((thread) => thread.id === "thread-pronta"), situation: "awaiting_review", runs: [] }),
+    "thread-detail-guardada-review": threadDetailSchema.parse({ ...threads.find((thread) => thread.id === "thread-guardada"), situation: "awaiting_review", runs: [] }),
     "thread-detail-routine": routineDetail,
     "threads-model": threads.map(derivedThread),
     "thread-detail-routine-runs": routineRuns,

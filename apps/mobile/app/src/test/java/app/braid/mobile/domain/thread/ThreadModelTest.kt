@@ -88,6 +88,33 @@ class ThreadModelTest {
             .associateBy { it.id }
 
     @Test
+    fun `the swipe of every situation, with and without schedule, is the one the web computes`() {
+        val cases =
+            Fixtures
+                .json("thread-situation-model")
+                .jsonObject
+                .getValue("swipe")
+                .jsonArray
+                .map { it.jsonObject }
+        // As quatro situações, cada uma com e sem agendamento: nenhuma combinação fica de fora da conferência.
+        assertEquals(ThreadSituation.entries.size * 2, cases.size)
+        cases.forEach { web ->
+            val situation = ThreadSituation.fromCode(web.text("situation"))
+            val thread =
+                threads.first().copy(
+                    situation = situation,
+                    schedule = if (web.flag("scheduled")) ThreadSchedule(ThreadScheduleMode.Repeat, null) else null,
+                )
+            val label = "${web.text("situation")} scheduled=${web.flag("scheduled")}"
+            // Rotinas sem agendamento não existe no servidor: o web só olha o agendamento e deixaria deslizar, o app (que também
+            // trata Rotinas como agendada, para o dado que chega sem ele) não, e o servidor recusaria a troca (409).
+            val unscheduledRoutine = situation == ThreadSituation.Routines && !web.flag("scheduled")
+            assertEquals(label, if (unscheduledRoutine) null else web.text("right"), swipeTarget(thread, SwipeDirection.Right)?.code)
+            assertEquals(label, if (unscheduledRoutine) null else web.text("left"), swipeTarget(thread, SwipeDirection.Left)?.code)
+        }
+    }
+
+    @Test
     fun `swiping right finishes the thread, and in Finalizadas takes it back to review`() {
         assertEquals(ThreadSituation.Finished, swipeTarget(threads.single { it.id == "thread-conversa" }, SwipeDirection.Right))
         assertEquals(ThreadSituation.Finished, swipeTarget(threads.single { it.id == "thread-guardada" }, SwipeDirection.Right))

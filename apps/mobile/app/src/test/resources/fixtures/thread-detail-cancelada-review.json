@@ -1,0 +1,39 @@
+{
+  "id": "routine-cancelada",
+  "kind": "routine",
+  "title": "Rotina antiga",
+  "projectId": "project-personal",
+  "situation": "awaiting_review",
+  "schedule": null,
+  "status": "succeeded",
+  "phase": null,
+  "lastRun": {
+    "id": "run-cancelada",
+    "kind": "scheduled-run",
+    "status": "succeeded",
+    "phase": null,
+    "createdAt": "2026-12-04T08:00:00.000Z",
+    "finishedAt": "2026-12-04T08:01:05.000Z"
+  },
+  "runCount": 1,
+  "createdAt": "2026-12-04T07:00:00.000Z",
+  "updatedAt": "2026-12-04T08:01:05.000Z",
+  "runs": [
+    {
+      "id": "run-cancelada",
+      "kind": "scheduled-run",
+      "status": "succeeded",
+      "prompt": "Resumir as notícias do dia",
+      "projectId": null,
+      "result": null,
+      "error": null,
+      "createdAt": "2026-12-04T08:00:00.000Z",
+      "startedAt": "2026-12-04T08:00:05.000Z",
+      "finishedAt": "2026-12-04T08:01:05.000Z",
+      "phase": null,
+      "conversationId": null,
+      "threadId": "routine-cancelada",
+      "meta": {}
+    }
+  ]
+}

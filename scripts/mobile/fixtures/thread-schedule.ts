@@ -6,7 +6,7 @@
  * Fica à parte de `agent-runs.ts` de propósito: aquele gerador importa funções do web que a tela nova troca.
  */
 import { agentRunSchema, threadDetailSchema, threadSchema } from "../../../packages/contracts/src/schemas";
-import { PERSONAL_PROJECT } from "./project";
+import { ACAI_PROJECT, PERSONAL_PROJECT } from "./project";
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
 const NEXT_RUN = "2026-12-05T11:00:00.000Z";
@@ -74,12 +74,28 @@ const cancelledDetail = {
   runs: dailyRuns,
 };
 
+/** A thread da agenda de uma vez que já disparou: a execução anda, então a linha diz o status dela, não "Agendada". */
+const runningOnce = run({ id: "run-voos", threadId: "agendada-rodando", status: "running", finishedAt: null, meta: { scheduledTaskId: "agendada-rodando", attempt: 1 } });
+const onceRunningDetail = {
+  ...threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, runningOnce, 1),
+  schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: onceRule, description: "Pesquisar hotéis", agentName: "Viagens" },
+  runs: [runningOnce],
+};
+
+/** A rotina diária depois de editada: outro título e outro projeto (o detalhe relê ao voltar da edição). */
+const editedDetail = {
+  ...dailyDetail,
+  title: "Leitura das notícias da manhã",
+  projectId: ACAI_PROJECT.id,
+};
+
 const threads = [
   threadOf({ id: "routine-diaria", title: "Leitura diária das notícias", schedule: { mode: "repeat", nextRunAt: NEXT_RUN } }, dailyRuns[1], 2),
   threadOf({ id: "routine-cron", title: "Backup semanal", schedule: { mode: "cron", nextRunAt: NEXT_RUN } }, null, 0),
   threadOf({ id: "agendada-voos", title: "Pesquisar voos para março", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, null, 0),
   threadOf({ id: "thread-comum", kind: "run", title: "Planejar a viagem", situation: "awaiting_review" }, run({ id: "run-comum", threadId: "thread-comum", kind: "general-agent" }), 1),
   threadOf({ id: "routine-cancelada", title: "Rotina antiga", situation: "finished" }, run({ id: "run-cancelada", threadId: "routine-cancelada" }), 1),
+  threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, runningOnce, 1),
 ].map((thread) => threadSchema.parse(thread));
 
 export function threadScheduleFixtures(): Record<string, unknown> {
@@ -88,5 +104,13 @@ export function threadScheduleFixtures(): Record<string, unknown> {
     "thread-detail-schedule-repeat": threadDetailSchema.parse(dailyDetail),
     "thread-detail-schedule-once": threadDetailSchema.parse(onceDetail),
     "thread-detail-schedule-cancelled": threadDetailSchema.parse(cancelledDetail),
+    "thread-detail-schedule-repeat-edited": threadDetailSchema.parse(editedDetail),
+    "thread-detail-schedule-once-running": threadDetailSchema.parse(onceRunningDetail),
+    /** A resposta do servidor ao gesto sobre a rotina cancelada: a mesma thread, em Aguardando revisão. */
+    "thread-detail-cancelada-review": threadDetailSchema.parse({
+      ...threads.find((thread) => thread.id === "routine-cancelada"),
+      situation: "awaiting_review",
+      runs: [run({ id: "run-cancelada", threadId: "routine-cancelada" })],
+    }),
   };
 }
