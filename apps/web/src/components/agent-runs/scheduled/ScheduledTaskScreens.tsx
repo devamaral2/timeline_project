@@ -15,7 +15,7 @@ import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { createScheduledTask, getScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
-import { scheduledDetailHref, scheduledListHref, scheduledRoutes } from "./scheduled-routes";
+import { executionsHref, scheduledRoutes, scheduledThreadHref } from "./scheduled-routes";
 
 /** A criação da tarefa agendada: o formulário de sempre, sem a troca de tipo (aqui só existe a agendada). */
 export function ScheduledTaskCreateScreen({ userId }: { userId: string }) {
@@ -32,10 +32,10 @@ export function ScheduledTaskCreateScreen({ userId }: { userId: string }) {
       onSubmit={async (input) => {
         const id = await createScheduledTask(input, { idempotencyKey });
         window.dispatchEvent(new Event(agendaRefreshEvent));
-        router.replace(scheduledDetailHref(userId, id));
+        router.replace(scheduledThreadHref(userId, id));
       }}
       failureMessage={(cause) => scheduledTaskFailure(cause, "create")}
-      onLeave={() => router.replace(scheduledListHref(userId))}
+      onLeave={() => router.replace(executionsHref(userId))}
     />
   );
 }
@@ -64,7 +64,7 @@ function useScheduledTaskLoad(scheduleId: string): { load: Load; reload: () => P
 
 function LoadMessage({ userId, load }: { userId: string; load: Exclude<Load, { state: "ready" }> }) {
   return (
-    <DetailFrame leadLabel="Tarefa agendada" bodyLabel="Conteúdo da tarefa agendada" lead={<BackLink href={scheduledListHref(userId)} label="Voltar para Agendadas" />}>
+    <DetailFrame leadLabel="Tarefa agendada" bodyLabel="Conteúdo da tarefa agendada" lead={<BackLink href={executionsHref(userId)} label="Voltar às execuções" />}>
       {load.state === "missing" ? <DetailMessage alert>Tarefa agendada não encontrada.</DetailMessage>
         : load.state === "error" ? <DetailMessage alert>Não foi possível carregar a tarefa agendada. Tente novamente.</DetailMessage>
         : <DetailMessage>Carregando tarefa agendada…</DetailMessage>}
@@ -104,5 +104,5 @@ export function ScheduledTaskEditScreen({ userId, scheduleId }: { userId: string
   const router = useMotionRouter();
   const { load } = useScheduledTaskLoad(scheduleId);
   if (load.state !== "ready") return <LoadMessage userId={userId} load={load} />;
-  return <ScheduledTaskEditView task={load.task} schedule={load.task.schedule} onLeave={() => router.replace(scheduledDetailHref(userId, scheduleId))} />;
+  return <ScheduledTaskEditView task={load.task} schedule={load.task.schedule} onLeave={() => router.replace(scheduledThreadHref(userId, scheduleId))} />;
 }

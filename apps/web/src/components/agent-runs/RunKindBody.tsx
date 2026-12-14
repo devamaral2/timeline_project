@@ -45,11 +45,10 @@ function ScheduledRunNote({ userId, run }: { userId: string; run: AgentRunDetail
     <DetailSection title="Agendamento" labelId="run-schedule">
       <DetailFacts label="Agendamento da execução">
         <DetailFact label="Tarefa agendada">
-          {scheduleId ? <Link className={styles.inlineLink} href={`/${userId}/execucoes/agendadas/${scheduleId}`}>Ver a tarefa agendada</Link> : "Execução agendada"}
+          {scheduleId ? <Link className={styles.inlineLink} href={`/${userId}/execucoes/threads/${encodeURIComponent(scheduleId)}`}>Ver a tarefa agendada</Link> : "Execução agendada"}
         </DetailFact>
         {attempt ? <DetailFact label="Tentativa">{attempt}</DetailFact> : null}
       </DetailFacts>
-      <p className={styles.aside}>Todas as tarefas agendadas ficam em <Link className={styles.inlineLink} href={`/${userId}/execucoes/agendadas`}>Agendadas</Link>.</p>
     </DetailSection>
   );
 }

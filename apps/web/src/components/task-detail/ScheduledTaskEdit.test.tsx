@@ -69,7 +69,7 @@ describe("a edição da tarefa agendada", () => {
     setField("Instrução", "Resuma o que ficou para amanhã.");
     save();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/threads/agendada-1"));
     expect(puts()).toEqual([expect.objectContaining({
       pathname: PATH,
       body: {
