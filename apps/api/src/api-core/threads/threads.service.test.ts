@@ -59,6 +59,7 @@ function serviceOf(record: ThreadRecord) {
     get: async () => record,
     runs: async () => [],
     setSituation: async (_userId: string, _id: string, situation: string) => {
+      if (record.schedule !== null) return "scheduled";
       writes.push(situation);
       return { ...record, situation };
     },

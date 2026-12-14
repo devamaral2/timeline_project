@@ -119,11 +119,9 @@ export class ThreadsService {
    * muda de situacao: a saida e cancelar a rotina. A de uma vez que ja acabou e thread comum e muda.
    */
   async writeSituation(userId: string, id: string, situation: SetThreadSituationInput["situation"]): Promise<ThreadRecord> {
-    const current = await this.threads.get(userId, id);
-    if (!current) throw new NotFoundError("Thread not found");
-    if (current.schedule !== null) throw new ConflictError("A scheduled thread takes no situation change: cancel the routine");
     const updated = await this.threads.setSituation(userId, id, situation);
     if (!updated) throw new NotFoundError("Thread not found");
+    if (updated === "scheduled") throw new ConflictError("A scheduled thread takes no situation change: cancel the routine");
     return updated;
   }
 
