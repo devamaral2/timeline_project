@@ -321,6 +321,29 @@ test("Cancelar rotina pede confirmacao; Manter rotina fecha sem fazer nada", asy
   expect(screen.getByRole("button", { name: "Cancelar rotina" })).toBeInTheDocument();
 });
 
+test("a folha de Cancelar rotina toma o foco, segura o Tab dentro dela e devolve o foco ao botao que a abriu", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  const opener = screen.getByRole("button", { name: "Cancelar rotina" });
+  opener.focus();
+  fireEvent.click(opener);
+  const sheet = screen.getByRole("alertdialog", { name: "Cancelar a rotina?" });
+  const confirm = within(sheet).getByRole("button", { name: "Cancelar rotina" });
+  const keep = within(sheet).getByRole("button", { name: "Manter rotina" });
+  expect(keep).toHaveFocus();
+
+  // Do ultimo botao para o primeiro e do primeiro para o ultimo, sem sair da folha.
+  fireEvent.keyDown(keep, { key: "Tab" });
+  expect(confirm).toHaveFocus();
+  fireEvent.keyDown(confirm, { key: "Tab", shiftKey: true });
+  expect(keep).toHaveFocus();
+
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancelar rotina" })).toHaveFocus();
+});
+
 test("confirmar cancela a rotina (DELETE na tarefa agendada), a thread vai para Finalizadas e ganha o seletor", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "s1", threadId: "routine-1", kind: "scheduled-run", prompt: "Backup semanal", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" })],
