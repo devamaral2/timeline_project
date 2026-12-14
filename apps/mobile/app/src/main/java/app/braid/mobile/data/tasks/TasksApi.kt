@@ -27,12 +27,6 @@ interface TasksApi {
         @Query("status") status: String?,
     ): List<TaskCardDto>
 
-    /** A aba Sem status: as tarefas de referência com início em `from` ou depois; o mesmo cartão da lista, no máximo 200. */
-    @GET("api/tasks/reference")
-    suspend fun reference(
-        @Query("from") from: String,
-    ): List<TaskCardDto>
-
     /** `PATCH /api/tasks/{id}` responde 204; o corpo é o `UpdateTaskInput` sem o id. */
     @PATCH("api/tasks/{id}")
     suspend fun update(

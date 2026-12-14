@@ -29,7 +29,9 @@ import app.braid.mobile.domain.timeline.zonedDayStart
 import app.braid.mobile.ui.tasks.movedTo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,8 +82,8 @@ data class AgendaUiState(
     val load: AgendaLoad = AgendaLoad.Loading,
     /** O instante da última leitura: os textos calculados da linha ("Hoje", "há 12 min") saem dele. */
     val now: Instant,
-    /** As linhas que voltam à agenda depois de o servidor recusar o gesto: abrem a altura em vez de aparecer de uma vez. */
-    val arriving: Set<String> = emptySet(),
+    /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta ao lugar. */
+    val epoch: Int = 0,
     /** O aviso da última troca de status que não gravou; some quando a próxima começa. */
     val notice: String? = null,
     /** O texto da busca do menu: filtra pelo nome as tarefas já lidas, sem nova leitura; as fichas ([selection]) também. */
@@ -160,6 +162,9 @@ class AgendaViewModel
         private var loadingWeek: String? = null
         private var freeTimeChosen = false
         private var generation = 0
+
+        /** As gravações que partiram de um gesto e esperam a linha terminar: por tarefa, a falha ou `null`. */
+        private val swipeSaves = HashMap<String, Deferred<Exception?>>()
 
         init {
             // A agenda só tem tarefa de pessoa: o modo de visualização (Você, Agentes) é dos artefatos e não a muda.
@@ -247,33 +252,56 @@ class AgendaViewModel
         }
 
         /**
-         * O gesto da linha (ADR 0047): a tarefa muda na hora, sem esperar o servidor. Feito (e o "voltar a Em aberto") deixa a
-         * linha no dia com o glifo novo; Reservar e Cancelar a tiram da agenda, porque a reservada não tem data e a
-         * cancelada sai do dia. Revisão velha relê o dia e avisa; outra falha devolve a linha, que volta abrindo a altura.
+         * O gesto da linha (ADR 0047, spec "Deslizar com paradas"), nos três momentos do `SwipeableRow`. Ao soltar a gravação
+         * parte e fica guardada por tarefa. Quando a linha passa a mostrar o status novo, a tela antecipa o cartão (o glifo
+         * troca; a que vai sair ainda fica). Quando a linha termina, a que sai do dia (Reservada, Cancelada) some, e só então a
+         * agenda relê: uma releitura antes cortaria a animação pela metade.
          */
-        fun swipe(
+        fun swipeCommit(
             card: TaskCard,
-            target: TaskStatus?,
+            target: TaskStatus,
         ) {
             if (card.actor != TaskActor.Human || card.status == target) return
             val now = clock.now()
-            val moved = movedTo(card, target, now)
-            val leaves = target == TaskStatus.Reserved || target == TaskStatus.Cancel
-            val before = mutableState.value.tasksByDay
-            mutableState.update { it.replacingCard(card.id, if (leaves) null else moved).copy(notice = null) }
-            viewModelScope.launch {
-                try {
-                    tasks.changeStatus(card.id, statusPatch(card, target, now))
-                    load(silent = true)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (stale: StaleRevisionException) {
-                    load(silent = true)
-                    mutableState.update { it.copy(notice = STALE_STATUS_NOTICE) }
-                } catch (failure: Exception) {
-                    mutableState.update {
-                        it.restoringCard(card, before).copy(arriving = it.arriving + card.id, notice = FAILED_STATUS_NOTICE)
+            mutableState.update { it.copy(notice = null) }
+            swipeSaves[card.id] =
+                viewModelScope.async {
+                    try {
+                        tasks.changeStatus(card.id, statusPatch(card, target, now))
+                        null
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        failure
                     }
+                }
+        }
+
+        fun swipeChange(
+            card: TaskCard,
+            target: TaskStatus,
+        ) {
+            if (card.id !in swipeSaves) return
+            val moved = movedTo(card, target, clock.now())
+            mutableState.update { it.replacingCard(card.id, moved) }
+        }
+
+        /** A linha terminou: a que sai do dia some; a releitura espera a gravação e traz a revisão nova, ou o aviso da falha. */
+        fun swipeLeave(
+            card: TaskCard,
+            target: TaskStatus,
+        ) {
+            val saved = swipeSaves.remove(card.id) ?: return
+            if (target == TaskStatus.Reserved || target == TaskStatus.Cancel) mutableState.update { it.replacingCard(card.id, null) }
+            viewModelScope.launch {
+                val failure = saved.await()
+                load(silent = true)
+                if (failure == null) return@launch
+                mutableState.update {
+                    it.copy(
+                        epoch = it.epoch + 1,
+                        notice = if (failure is StaleRevisionException) STALE_STATUS_NOTICE else FAILED_STATUS_NOTICE,
+                    )
                 }
             }
         }
@@ -337,7 +365,6 @@ class AgendaViewModel
                                 load = AgendaLoad.Idle,
                                 now = readAt,
                                 refreshing = false,
-                                arriving = emptySet(),
                             )
                         }
                     } catch (cancelled: CancellationException) {
@@ -368,22 +395,5 @@ private fun AgendaUiState.replacingCard(
         tasksByDay =
             tasksByDay.mapValues { (_, cards) ->
                 if (cards.none { it.id == id }) cards else cards.mapNotNull { if (it.id == id) replacement else it }
-            },
-    )
-
-/** Devolve o cartão [card] aos dias onde estava em [before], no mesmo lugar da ordem, com o status de antes do gesto. */
-private fun AgendaUiState.restoringCard(
-    card: TaskCard,
-    before: Map<String, List<TaskCard>>,
-): AgendaUiState =
-    copy(
-        tasksByDay =
-            tasksByDay.mapValues { (day, cards) ->
-                val index = before[day]?.indexOfFirst { it.id == card.id } ?: -1
-                when {
-                    index < 0 -> cards
-                    cards.any { it.id == card.id } -> cards.map { if (it.id == card.id) card else it }
-                    else -> cards.toMutableList().also { it.add(index.coerceAtMost(it.size), card) }
-                }
             },
     )

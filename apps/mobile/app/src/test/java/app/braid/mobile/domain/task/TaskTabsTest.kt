@@ -16,7 +16,7 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * As abas da lista de Tarefas e o "quando" do card, conferidos contra a implementação de referência em TypeScript
+ * As quatro abas da lista de Tarefas e o "quando" do card, conferidos contra a implementação de referência em TypeScript
  * (`scripts/mobile/fixtures/task-tabs.ts`): quais linhas cada aba mostra, em que ordem, quantas contam, e o texto do quando.
  */
 class TaskTabsTest {
@@ -60,11 +60,12 @@ class TaskTabsTest {
     }
 
     @Test
-    fun `without the reference route the Sem status tab is empty and the others do not change`() {
-        val without = fixture.getValue("withoutReference").jsonObject
-
-        assertEquals(without.getValue("roots").jsonArray.map { it.jsonPrimitive.content }, roots(tracked).map { it.id })
-        checkTabs(roots(tracked), without.getValue("tabs").jsonArray)
+    fun `a task without status is a row but lives in no tab`() {
+        assertEquals(listOf("open", "reserved", "done", "cancelled"), tabsOf(roots(tracked + reference)).map { it.tab.code })
+        for (card in reference) {
+            assertNull(card.id, tabOf(card))
+            assertEquals(card.id, false, tabsOf(roots(tracked + reference)).any { tab -> tab.cards.any { it.id == card.id } })
+        }
     }
 
     @Test
@@ -73,7 +74,16 @@ class TaskTabsTest {
 
         assertNull(tabOf(person.copy(actor = TaskActor.Agent)))
         assertEquals(TaskTab.Open, tabOf(person.copy(status = TaskStatus.Unknown)))
-        assertEquals(TaskTab.NoStatus, tabOf(person.copy(status = null)))
+        assertNull(tabOf(person.copy(status = null)))
+    }
+
+    @Test
+    fun `the tab a card lands in when it gets a status is the tab of that status`() {
+        assertEquals(TaskTab.Done, tabOfStatus(TaskStatus.Done))
+        assertEquals(TaskTab.Cancelled, tabOfStatus(TaskStatus.Cancel))
+        assertEquals(TaskTab.Reserved, tabOfStatus(TaskStatus.Reserved))
+        assertEquals(TaskTab.Open, tabOfStatus(TaskStatus.Todo))
+        assertNull(tabOfStatus(null))
     }
 
     @Test

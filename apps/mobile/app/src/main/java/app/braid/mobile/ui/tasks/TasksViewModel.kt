@@ -7,6 +7,11 @@ import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
+import app.braid.mobile.domain.swipe.Leaving
+import app.braid.mobile.domain.swipe.SwipeLanding
+import app.braid.mobile.domain.swipe.SwipeTone
+import app.braid.mobile.domain.swipe.placeLeaving
+import app.braid.mobile.domain.swipe.showLeaving
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
@@ -18,11 +23,10 @@ import app.braid.mobile.domain.task.TaskTabRows
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
 import app.braid.mobile.domain.task.statusPatch
+import app.braid.mobile.domain.task.tabOfStatus
 import app.braid.mobile.domain.task.tabsOf
 import app.braid.mobile.domain.task.taskFacetDefs
 import app.braid.mobile.domain.time.AppClock
-import app.braid.mobile.domain.timeline.dayKeyOf
-import app.braid.mobile.domain.timeline.zonedDayStart
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -44,18 +48,14 @@ const val FAILED_TASK_LIST_NOTICE = "Não foi possível trocar o status. Tente n
 const val FAILED_TASK_PULL_NOTICE = "Não foi possível atualizar as tarefas. Tente novamente."
 
 /**
- * [cards] é a última lista de tarefas com status lida com o texto buscado (só tarefas de pessoa), e `null` até a primeira
- * chegar; [reference] são as Sem status (a gaveta de mesmo nome). As fichas da gaveta de filtros ([selection]) estreitam as
- * duas no aparelho, sem nova leitura, e as gavetas repartem o que sobra por status (ADR 0047).
+ * [cards] é a última lista de tarefas com status lida com o texto buscado (só tarefas de pessoa), e `null` até a primeira chegar:
+ * a Sem status não está aqui, mora na Agenda. As fichas da gaveta de filtros ([selection]) a estreitam no aparelho, sem nova
+ * leitura, e as quatro abas repartem o que sobra por status (ADR 0047, spec "Deslizar com paradas").
  */
 data class TasksUiState(
     val cards: List<TaskCard>? = null,
-    /** As tarefas Sem status (de referência), de hoje em diante; vazia enquanto a rota não responde (ou no servidor sem ela). */
-    val reference: List<TaskCard> = emptyList(),
     /** A leitura falhou: a tela mostra o erro com "Tentar de novo". */
     val failed: Boolean = false,
-    /** As gavetas abertas ou fechadas ao contrário do padrão delas ([TaskTab.collapsedByDefault]). */
-    val flipped: Set<TaskTab> = emptySet(),
     /** As fichas escolhidas na gaveta de filtros, por faceta. */
     val selection: FacetSelection = emptyMap(),
     /** O que está escrito na busca; [query] é o texto já aplicado, depois da espera. */
@@ -65,8 +65,16 @@ data class TasksUiState(
     val closedSubtasks: Set<String> = emptySet(),
     /** A tarefa de pessoa cujo glifo de subtarefa foi tocado: a folha de status está aberta para ela. */
     val statusPicker: TaskCard? = null,
-    /** As linhas que voltam à lista depois de o servidor recusar o gesto: abrem a altura em vez de aparecer de uma vez. */
-    val arriving: Set<String> = emptySet(),
+    /**
+     * As linhas de saída depois de um gesto, como eram ao soltar: ficam na aba e na posição de antes até a animação terminar
+     * (`placeLeaving`). A tela segue a animação, não a rede: contagens e cartão só mudam quando a linha passa a mostrar o estado
+     * novo (`showLeaving`).
+     */
+    val leaving: Map<String, Leaving<TaskCard>> = emptyMap(),
+    /** A aba para onde uma linha está indo, e a cor da ação: a aba toma essa cor enquanto a linha fecha. */
+    val landing: SwipeLanding<TaskTab>? = null,
+    /** Sobe quando um gesto não gravou: as linhas se refazem e a que saía volta ao lugar. */
+    val epoch: Int = 0,
     val notice: String? = null,
     val saving: Boolean = false,
     /** O instante da última leitura: os textos calculados da linha ("hoje 18:30", "atrasada 1 dia") saem dele. */
@@ -82,7 +90,7 @@ data class TasksUiState(
 
     /** Uma série vale uma linha só. É a lista antes das fichas: delas saem as fichas da gaveta e o "de 18" do título. */
     val listed: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) {
-        oneRowPerSeries((cards.orEmpty() + reference).filter { it.actor == TaskActor.Human })
+        oneRowPerSeries(cards.orEmpty().filter { it.actor == TaskActor.Human })
     }
 
     private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(listed, now) }
@@ -90,22 +98,39 @@ data class TasksUiState(
     /** As fichas estreitam o que a leitura devolveu. A subtarefa que passa sem a principal vira linha. */
     val rows: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) { filterByFacets(listed, facetDefs, selection) }
 
-    /** As fileiras da gaveta: as fichas de cada faceta (sem a de status, que as gavetas substituem), calculadas sobre [listed]. */
+    /** As fileiras da gaveta: as fichas de cada faceta, calculadas sobre [listed]. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(listed, facetDefs, selection) }
 
+    /** A lista como a faixa a conta: a linha de saída vale o que era até passar a mostrar o estado novo. */
+    private val shownList: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) { showLeaving(listed, leaving) { it.id } }
+
+    /**
+     * As quatro abas com as contagens que a faixa mostra; a subtarefa na gaveta da principal não entra nelas nem na contagem.
+     * A linha de saída só conta na aba de destino depois de passar a mostrar o estado novo.
+     */
+    val tabs: List<TaskTabRows> by lazy(LazyThreadSafetyMode.NONE) {
+        tabsOf(nestSubtasks(filterByFacets(shownList, facetDefs, selection)).roots)
+    }
+
+    /** As linhas como a lista as põe: a que está de saída ainda aparece na aba e na posição de antes do gesto. */
+    private val placedRows: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) {
+        filterByFacets(placeLeaving(listed, leaving) { it.id }, facetDefs, selection)
+    }
+
     /** A subtarefa cuja principal está nas linhas vai para a gaveta dela, e a cuja principal saiu continua linha. */
-    val tree: SubtaskTree by lazy(LazyThreadSafetyMode.NONE) { nestSubtasks(rows) }
+    val tree: SubtaskTree by lazy(LazyThreadSafetyMode.NONE) { nestSubtasks(placedRows) }
 
-    /** As cinco gavetas, com as linhas de cada uma na ordem da tela; a subtarefa na gaveta da principal não entra nelas nem na contagem. */
-    val tabs: List<TaskTabRows> by lazy(LazyThreadSafetyMode.NONE) { tabsOf(tree.roots) }
+    /** As quatro abas com as linhas onde a lista as põe, na ordem de cada uma. */
+    val placedTabs: List<TaskTabRows> by lazy(LazyThreadSafetyMode.NONE) { tabsOf(tree.roots) }
 
-    /** As gavetas que aparecem: a vazia some, como as gavetas de antes. */
-    val shownTabs: List<TaskTabRows> get() = tabs.filter { it.count > 0 }
+    /** A tarefa que a linha desenha, por id: a de antes até a linha passar a mostrar o estado novo, depois a de agora. */
+    val latest: Map<String, TaskCard> by lazy(LazyThreadSafetyMode.NONE) { shownList.associateBy { it.id } }
+
+    /** Nenhuma aba tem linha: a tela mostra o vazio inteiro em vez da faixa. */
+    val isEmpty: Boolean get() = placedTabs.all { it.count == 0 }
 
     /** Quantas tarefas estão em Em aberto: o número do título do menu sem ficha escolhida. */
     val openCount: Int get() = tabs.first { it.tab == TaskTab.Open }.count
-
-    fun isExpanded(tab: TaskTab): Boolean = tab.collapsedByDefault == (tab in flipped)
 
     fun isDrawerOpen(taskId: String): Boolean = taskId !in closedSubtasks
 }
@@ -158,10 +183,6 @@ class TasksViewModel
             mutableState.update { it.copy(query = query) }
             viewModelScope.launch { refresh(quiet = false) }
         }
-
-        /** Abre ou fecha a gaveta de um status. */
-        fun toggleTab(tab: TaskTab) =
-            mutableState.update { it.copy(flipped = if (tab in it.flipped) it.flipped - tab else it.flipped + tab) }
 
         /** Abre ou fecha a gaveta de uma tarefa; fechar a principal guarda o que as filhas tinham escolhido. */
         fun toggleSubtasks(taskId: String) =
@@ -221,18 +242,18 @@ class TasksViewModel
         }
 
         /**
-         * O gesto da linha (ADR 0047): a tarefa muda de gaveta na hora, sem esperar o servidor, e a contagem das gavetas acompanha. A
-         * releitura que vem depois traz a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa;
-         * qualquer outra falha devolve a linha, que volta abrindo a altura, e avisa.
+         * Ao soltar numa parada (ADR 0047, spec "Deslizar com paradas"): a gravação parte já, com a revisão lida, e a linha fica
+         * guardada como era, na aba e na posição de antes, até a animação terminar ([swipeLeave]). A releitura que vem depois traz
+         * a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa; qualquer outra falha devolve a
+         * linha e avisa.
          */
-        fun swipe(
+        fun swipeCommit(
             card: TaskCard,
-            target: TaskStatus?,
+            target: TaskStatus,
         ) {
             if (card.actor != TaskActor.Human || card.status == target) return
             val now = clock.now()
-            val moved = movedTo(card, target, now)
-            mutableState.update { it.withMoved(card, moved).copy(notice = null) }
+            mutableState.update { it.copy(leaving = it.leaving + (card.id to (it.leaving[card.id] ?: Leaving(card))), notice = null) }
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, target, now))
@@ -241,18 +262,47 @@ class TasksViewModel
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
                     refresh(quiet = true)
-                    mutableState.update { it.copy(notice = STALE_TASK_LIST_NOTICE) }
+                    swipeFailed(card, STALE_TASK_LIST_NOTICE)
                 } catch (failure: Exception) {
-                    mutableState.update {
-                        it
-                            .withMoved(
-                                moved,
-                                card,
-                            ).copy(arriving = it.arriving + card.id, notice = FAILED_TASK_LIST_NOTICE)
-                    }
+                    swipeFailed(card, FAILED_TASK_LIST_NOTICE)
                 }
             }
         }
+
+        /** O gesto não gravou: a tarefa volta ao que era, a linha deixa de estar de saída e as linhas se refazem. */
+        private fun swipeFailed(
+            card: TaskCard,
+            notice: String,
+        ) = mutableState.update {
+            it.copy(
+                cards = it.cards?.map { item -> if (item.id == card.id && item.revision <= card.revision + 1) card else item },
+                leaving = it.leaving - card.id,
+                landing = null,
+                epoch = it.epoch + 1,
+                notice = notice,
+            )
+        }
+
+        /**
+         * A linha passou a mostrar o estado novo: as abas passam a contar o cartão novo (a tela antecipa o cartão, ou usa o que a
+         * releitura já trouxe) e a aba de destino toma a cor da ação.
+         */
+        fun swipeChange(
+            card: TaskCard,
+            target: TaskStatus,
+        ) {
+            val now = clock.now()
+            mutableState.update {
+                it.copy(
+                    cards = it.cards?.map { item -> if (item.id == card.id && item.status != target) movedTo(item, target, now) else item },
+                    leaving = it.leaving[card.id]?.let { entry -> it.leaving + (card.id to entry.copy(shown = true)) } ?: it.leaving,
+                    landing = tabOfStatus(target)?.let { tab -> SwipeLanding(tab, swipeToneOf(target)) },
+                )
+            }
+        }
+
+        /** A linha terminou de sair: daqui em diante ela mora na aba do status novo. */
+        fun swipeLeave(card: TaskCard) = mutableState.update { it.copy(leaving = it.leaving - card.id, landing = null) }
 
         /** Ao voltar à lista ela pode ter mudado (o agente, outro aparelho, a Agenda): relê sem trocar a tela pelo esqueleto. */
         fun onResume() {
@@ -270,22 +320,10 @@ class TasksViewModel
             try {
                 // `tracked` só traz as tarefas de pessoa: as conversas e as agendadas dos agentes moram em Execuções.
                 val list = tasks.tracked(current.query, TaskActor.Human).filter { it.actor == TaskActor.Human }
-                // A gaveta Sem status vem de outra rota; um servidor sem ela (ou ela fora do ar) esvazia só a gaveta, nunca a lista.
-                val today = zonedDayStart(dayKeyOf(clock.now()))
-                val reference =
-                    try {
-                        tasks.reference(today).filter { it.actor == TaskActor.Human && matches(it, current.query) }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        emptyList()
-                    }
                 if (request != latestRequest) return
                 mutableState.update {
                     it.copy(
                         cards = list,
-                        reference = reference,
-                        arriving = emptySet(),
                         failed = false,
                         refreshing = false,
                         notice = it.notice.takeUnless { notice -> notice == FAILED_TASK_PULL_NOTICE },
@@ -309,12 +347,6 @@ class TasksViewModel
         }
     }
 
-/** A busca por texto da gaveta Sem status, que a rota não faz: o nome contém o texto, sem diferenciar maiúsculas. */
-private fun matches(
-    card: TaskCard,
-    query: String,
-): Boolean = query.isEmpty() || card.name.contains(query, ignoreCase = true)
-
 /**
  * O cartão como o servidor o deixa depois do gesto, para a lista mudar de gaveta antes da resposta: a reservada perde as datas e os
  * lembretes e solta a série; a revisão sobe e a última alteração é agora.
@@ -334,22 +366,11 @@ internal fun movedTo(
     )
 }
 
-/** Troca [from] por [to] na lista a que cada um pertence: com status, a de acompanhadas; sem status, a de referência. */
-private fun TasksUiState.withMoved(
-    from: TaskCard,
-    to: TaskCard,
-): TasksUiState {
-    val tracked = cards.orEmpty().filter { it.id != from.id }
-    val untracked = reference.filter { it.id != from.id }
-    return copy(
-        cards =
-            if (cards == null) {
-                null
-            } else if (to.status == null) {
-                tracked
-            } else {
-                tracked + to
-            },
-        reference = if (to.status == null) untracked + to else untracked,
-    )
-}
+/** A cor que a aba de destino toma: a da ação que levou a tarefa a [status]. */
+internal fun swipeToneOf(status: TaskStatus?): SwipeTone =
+    when (status) {
+        TaskStatus.Done -> SwipeTone.Success
+        TaskStatus.Reserved -> SwipeTone.Warning
+        TaskStatus.Cancel -> SwipeTone.Destructive
+        else -> SwipeTone.Muted
+    }

@@ -163,7 +163,7 @@ class AgendaStatusViewModelTest {
             .any { it.id == id }
 
     @Test
-    fun `swiping to done changes the card at once, sends the revision that was read and keeps the row in the day`() =
+    fun `letting go on Feito saves at once, the card changes when the row shows it, and the row stays in the day`() =
         runTest {
             var saved = false
             serveWeek { if (saved) fixture("tasks-agenda-reference-done") else null }
@@ -174,35 +174,48 @@ class AgendaStatusViewModelTest {
             val viewModel = newViewModel(now = changeNow)
             val reference = card(viewModel.settled(), "task-9")
 
-            viewModel.swipe(reference, TaskStatus.Done)
-            val after = viewModel.state.first { card(it, "task-9").revision == 5 }
-
-            assertEquals(TaskStatus.Done, card(after, "task-9").status)
+            viewModel.swipeCommit(reference, TaskStatus.Done)
+            // A gravação parte ao soltar, antes de a linha mostrar o status novo.
             awaitPatch(referencePath)
             val body = patchBody()
             assertEquals(expectedPatch("done"), body)
             assertEquals(4, body["expectedRevision"]?.jsonPrimitive?.content?.toInt())
             assertEquals("2026-09-14T15:30:45.123Z", body["finishedAt"]?.jsonPrimitive?.content)
+
+            viewModel.swipeChange(reference, TaskStatus.Done)
+            assertEquals(TaskStatus.Done, card(viewModel.state.value, "task-9").status)
+
+            viewModel.swipeLeave(reference, TaskStatus.Done)
+            val after = viewModel.state.first { card(it, "task-9").revision == 5 }
+            assertEquals(TaskStatus.Done, card(after, "task-9").status)
             assertNull(after.notice)
+            assertEquals(0, after.epoch)
         }
 
     @Test
-    fun `reserving takes the card out of the agenda at once`() =
+    fun `reserving keeps the card in the day until the row has left, and then takes it out`() =
         runTest {
             serveWeek()
             backend.route("PATCH", referencePath, MockResponse().setResponseCode(204), MockResponse().setResponseCode(204))
             val viewModel = newViewModel()
             val loaded = viewModel.settled()
+            val reference = card(loaded, "task-9")
 
-            viewModel.swipe(card(loaded, "task-9"), TaskStatus.Reserved)
+            viewModel.swipeCommit(reference, TaskStatus.Reserved)
+            viewModel.swipeChange(reference, TaskStatus.Reserved)
 
-            assertFalse(hasCard(viewModel.state.value, "task-9"))
+            // A linha ainda está na agenda, mostrando o status novo, enquanto fecha.
+            assertTrue(hasCard(viewModel.state.value, "task-9"))
+            assertEquals(TaskStatus.Reserved, card(viewModel.state.value, "task-9").status)
             awaitPatch(referencePath)
             assertEquals(expectedPatch("reserved"), patchBody())
+
+            viewModel.swipeLeave(reference, TaskStatus.Reserved)
+            assertFalse(hasCard(viewModel.state.value, "task-9"))
         }
 
     @Test
-    fun `cancelling takes the card out at once, sends the cancel patch, and it stays out after the re-read`() =
+    fun `cancelling sends the cancel patch, takes the card out when the row leaves, and it stays out after the re-read`() =
         runTest {
             var saved = false
             // O servidor exclui a cancelada da consulta; mesmo que uma resposta a traga, o app a deixa fora da agenda.
@@ -213,14 +226,19 @@ class AgendaStatusViewModelTest {
             }
             val viewModel = newViewModel()
             val loaded = viewModel.settled()
+            val reference = card(loaded, "task-9")
             val readsBefore = backend.requestsTo("GET", tasksPath).size
 
-            viewModel.swipe(card(loaded, "task-9"), TaskStatus.Cancel)
-            assertFalse(hasCard(viewModel.state.value, "task-9"))
-
+            viewModel.swipeCommit(reference, TaskStatus.Cancel)
+            viewModel.swipeChange(reference, TaskStatus.Cancel)
+            assertTrue(hasCard(viewModel.state.value, "task-9"))
+            // A releitura espera a linha terminar: antes disso o dia não é lido de novo.
             awaitPatch(referencePath)
             assertEquals(expectedPatch("cancel"), patchBody())
-            // A releitura que vem depois do PATCH não a devolve à agenda.
+            assertEquals(readsBefore, backend.requestsTo("GET", tasksPath).size)
+
+            viewModel.swipeLeave(reference, TaskStatus.Cancel)
+            assertFalse(hasCard(viewModel.state.value, "task-9"))
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { while (backend.requestsTo("GET", tasksPath).size <= readsBefore) delay(5) }
                 delay(300)
@@ -235,15 +253,15 @@ class AgendaStatusViewModelTest {
             val viewModel = newViewModel()
             val loaded = viewModel.settled()
 
-            viewModel.swipe(card(loaded, "task-1"), TaskStatus.Todo)
-            viewModel.swipe(card(loaded, "task-9").copy(actor = app.braid.mobile.domain.task.TaskActor.Agent), TaskStatus.Done)
+            viewModel.swipeCommit(card(loaded, "task-1"), TaskStatus.Todo)
+            viewModel.swipeCommit(card(loaded, "task-9").copy(actor = app.braid.mobile.domain.task.TaskActor.Agent), TaskStatus.Done)
 
             assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-1").isEmpty())
             assertTrue(backend.requestsTo("PATCH", referencePath).isEmpty())
         }
 
     @Test
-    fun `a stale revision re-reads the day and warns`() =
+    fun `a stale revision re-reads the day, warns and remakes the rows`() =
         runTest {
             var conflicted = false
             serveWeek { if (conflicted) fixture("tasks-agenda-reference-todo") else null }
@@ -252,16 +270,20 @@ class AgendaStatusViewModelTest {
                 MockResponse().setResponseCode(409).setBody("{}")
             }
             val viewModel = newViewModel()
+            val reference = card(viewModel.settled(), "task-9")
 
-            viewModel.swipe(card(viewModel.settled(), "task-9"), TaskStatus.Cancel)
+            viewModel.swipeCommit(reference, TaskStatus.Cancel)
+            viewModel.swipeChange(reference, TaskStatus.Cancel)
+            viewModel.swipeLeave(reference, TaskStatus.Cancel)
             val after = viewModel.state.first { it.notice != null && hasCard(it, "task-9") && card(it, "task-9").status == TaskStatus.Todo }
 
             assertEquals("Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo.", after.notice)
             assertEquals(5, card(after, "task-9").revision)
+            assertEquals(1, after.epoch)
         }
 
     @Test
-    fun `a refused change brings the row back opening, warns, and the next swipe clears the warning`() =
+    fun `a refused change warns, remakes the rows and the re-read brings the task back, and the next swipe clears the warning`() =
         runTest {
             serveWeek()
             backend.route("PATCH", referencePath, status(500), MockResponse().setResponseCode(204))
@@ -269,14 +291,17 @@ class AgendaStatusViewModelTest {
             val loaded = viewModel.settled()
             val original = card(loaded, "task-9")
 
-            viewModel.swipe(original, TaskStatus.Cancel)
+            viewModel.swipeCommit(original, TaskStatus.Cancel)
+            viewModel.swipeChange(original, TaskStatus.Cancel)
+            viewModel.swipeLeave(original, TaskStatus.Cancel)
             val failed = viewModel.state.first { it.notice != null }
 
             assertEquals("Não foi possível trocar o status. Tente novamente.", failed.notice)
-            assertEquals(null, card(failed, "task-9").status)
-            assertTrue("task-9" in failed.arriving)
+            assertEquals(1, failed.epoch)
+            val restored = viewModel.state.first { hasCard(it, "task-9") }
+            assertEquals(null, card(restored, "task-9").status)
 
-            viewModel.swipe(original, TaskStatus.Cancel)
+            viewModel.swipeCommit(original, TaskStatus.Cancel)
             assertNull(viewModel.state.value.notice)
         }
 }

@@ -267,7 +267,9 @@ const swipeCases = SWIPE_SITUATIONS.flatMap((situation) =>
     situation,
     scheduled: schedule !== null,
     right: swipeTarget({ situation, schedule }, "right")?.situation ?? null,
+    rightLabel: swipeTarget({ situation, schedule }, "right")?.label ?? null,
     left: swipeTarget({ situation, schedule }, "left")?.situation ?? null,
+    leftLabel: swipeTarget({ situation, schedule }, "left")?.label ?? null,
   })),
 );
 

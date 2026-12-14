@@ -1,59 +1,51 @@
 package app.braid.mobile.ui.threads
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,386 +54,352 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.domain.thread.SwipeDirection
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.ui.chat.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
- * O gesto sobre a linha das listas (threads, tarefas e Agenda): arrastar para a direita faz uma ação, para a esquerda outra
- * (um lado ausente trava). Enquanto a linha corre, o símbolo da ação cresce atrás dela, do lado de onde ela sai; ao passar do
- * limite ele dá um pulo, sai junto com a linha, a linha fecha a altura e só então o item muda de grupo. Abaixo do limite a
- * linha volta ao lugar. Os tempos são os de `Motion`.
+ * O gesto sobre a linha das listas (threads, tarefas e Agenda), um componente só (spec "Deslizar com paradas"): a linha corre
+ * num trilho com paradas (`swipeTrack`, em `SwipeTrack.kt`), a primeira a 84 dp e, onde há uma segunda ação à direita, a segunda a
+ * 176 dp. Atrás da linha, do lado de onde ela sai, cada parada é uma coluna com o glifo e o nome da ação; a que a linha alcança
+ * fica armada, na cor da ação. Soltar vale a parada em que a linha está; antes da primeira ela volta ao lugar.
  *
- * A tarefa acrescenta o "segurar e escolher" (ADR 0047): arrastar para a direita além do limite e parar com o dedo por
- * [HOLD_MS] abre a linha até [REVEAL_WIDTH], mostrando duas escolhas atrás dela; o toque numa escolhe, e tocar fora, tocar na
- * linha ou deslizar de volta fecha sem mudar nada. Uma escolha (ou a ação da direita) pode sair voando ([SwipeExit.Fly]) ou
- * deixar a linha voltar ao lugar ([SwipeExit.Return], o "Feito" da Agenda, onde a tarefa continua no dia).
+ * A confirmação tem quatro tempos: o glifo da parada pula; a linha fecha de volta ao lugar, como gaveta, já no estado novo;
+ * descansa um instante; fecha a altura e sai. A ação que "fica" (o Feito da Agenda) para no segundo tempo. Quem usa ouve três
+ * momentos: [onCommit] ao soltar (a tela grava), [onChange] quando a linha passa a mostrar o estado novo e [onLeave] quando ela
+ * terminou. Os tempos são os de `Motion`; com movimento reduzido (e nas ações do leitor de tela) os três acontecem ao soltar.
  */
 
-/** O que o gesto faz: o nome (para o leitor de tela), o desenho e a cor do símbolo que cresce atrás da linha. */
+/** O que o gesto faz: o nome (para o leitor de tela e a coluna), o desenho, o traço e a cor do glifo atrás da linha. */
 internal class SwipeVisual(
     val label: String,
     val parts: List<SvgPart>,
     val color: Color,
+    val strokeWidth: Float = 1.75f,
 )
 
-/** O símbolo da ação que leva a thread a [target]: Finalizar (caixa de arquivo), Reservar (marcador) ou voltar à revisão (olho). */
+/**
+ * Uma parada do trilho: a [action] que a tela grava, o desenho dela e se a linha fica onde está depois ([stays], o Feito da
+ * Agenda, onde a tarefa continua no dia com o glifo novo).
+ */
+internal class SwipeStop<A>(
+    val action: A,
+    val visual: SwipeVisual,
+    val stays: Boolean = false,
+)
+
+/** O símbolo da ação que leva a thread a [target]: Finalizar (caixa de arquivo), Reservar (marcador) ou voltar à revisão (círculo com ponto). */
 @Composable
 internal fun swipeVisual(target: ThreadSituation): SwipeVisual {
     val tokens = braidTokens()
     return when (target) {
         ThreadSituation.Finished -> SwipeVisual("Finalizar", BraidIcons.archive, tokens.success)
-        ThreadSituation.Reserved -> SwipeVisual("Reservar", BraidIcons.bookmark, tokens.brandAccent)
-        else -> SwipeVisual("Voltar para Aguardando revisão", BraidIcons.eye, MaterialTheme.colorScheme.onSurfaceVariant)
+        ThreadSituation.Reserved -> SwipeVisual("Reservar", BraidIcons.bookmark, tokens.warning)
+        else -> SwipeVisual("Aguardando revisão", BraidIcons.openMark, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** Como a linha sai depois de uma ação: voando e fechando a altura (a thread, ou a tarefa que muda de aba), ou voltando ao lugar. */
-internal enum class SwipeExit { Fly, Return }
+/** As fases do gesto, como as do `SwipeRow` do web. */
+private enum class Phase { Idle, Drag, Release, Confirm, Close, Rest, Collapse }
 
-/** Uma das escolhas que o "segurar" abre atrás da linha. */
-internal class HoldChoice(
-    val visual: SwipeVisual,
-    val exit: SwipeExit = SwipeExit.Fly,
-)
+/** O fechar de gaveta passa um pouco do ponto antes de assentar (`cubic-bezier(.3, 1.2, .4, 1)`). */
+private val ReleaseEasing = CubicBezierEasing(0.3f, 1.2f, 0.4f, 1f)
 
-/**
- * Qual linha está aberta pelo "segurar", para as linhas de uma tela dividirem: só uma abre por vez, e um toque fora dela a
- * fecha (veja [dismissRevealOnOutsideTap]). Não guarda estado entre telas.
- */
-@Stable
-class SwipeReveal {
-    /** A chave da linha aberta; `null` com todas fechadas. */
-    var openKey by mutableStateOf<Any?>(null)
-        private set
-
-    /** Onde a linha aberta está na janela: o toque dentro dela não a fecha por fora, a linha decide. */
-    var openBounds: Rect = Rect.Zero
-        private set
-
-    fun open(
-        key: Any,
-        bounds: Rect,
-    ) {
-        openKey = key
-        openBounds = bounds
-    }
-
-    fun close() {
-        openKey = null
-    }
-}
-
-/** O estado de uma tela com linhas que abrem; lembrado enquanto a tela vive. */
-@Composable
-internal fun rememberSwipeReveal(): SwipeReveal = remember { SwipeReveal() }
-
-/** Fecha a linha aberta quando o toque começa fora dela. O toque segue para quem o recebe: nada é consumido. */
-internal fun Modifier.dismissRevealOnOutsideTap(reveal: SwipeReveal): Modifier =
-    composed {
-        var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-        onGloballyPositioned { origin = it.positionInWindow() }.pointerInput(reveal) {
-            awaitPointerEventScope {
-                while (true) {
-                    val touch = awaitPointerEvent(PointerEventPass.Initial)
-                    if (touch.type != PointerEventType.Press || reveal.openKey == null) continue
-                    val inWindow = touch.changes.first().position + origin
-                    if (!reveal.openBounds.contains(inWindow)) reveal.close()
-                }
-            }
-        }
-    }
-
-/** A faixa onde o símbolo mora, atrás do começo da linha; com o nome escrito ao lado ela é mais larga. */
-private val SymbolSlot = 64.dp
-private val LabelledSlot = 112.dp
-
-/** O símbolo mede isto (o da tela "Gestos": 22). */
-private val SymbolSize = 24.dp
-
-/** Passou desta fração da largura, soltar confirma; antes disso a linha volta. */
-private const val COMMIT_FRACTION = 0.35f
-
-/** Um arremesso mais rápido que isto (px/s) confirma, desde que a linha já tenha andado um pouco. */
+/** Um arremesso mais rápido que isto (px/s) vale a primeira parada, desde que a linha já tenha andado um pouco. */
 private const val FLING_VELOCITY = 1800f
 private val FlingMinimum = 24.dp
 
-private const val SYMBOL_REST_SCALE = 0.4f
-private const val SYMBOL_POP_SCALE = 1.25f
+private val StopWidth = 84.dp
+private val SecondStopWidth = 92.dp
+private val GlyphSize = 22.dp
+private val HandleWidth = 3.dp
+private val HandleHeight = 22.dp
 
-/** Quanto tempo o dedo para além do limite até a linha abrir: um limiar do gesto, não uma transição, então fica fora da escala. */
-internal const val HOLD_MS = 400L
-
-/** A linha aberta mostra as escolhas até aqui (~184 dp, a medida da prancha). */
-internal val REVEAL_WIDTH = 184.dp
-
-/** O dedo que anda menos que isto desde que parou ainda está parado: o toque treme. */
-private val HoldSlop = 6.dp
+/** O fio que separa a parada da seguinte: 16 dp e, armado, 26. */
+private val RuleRest = 16.dp
+private val RuleArmed = 26.dp
+private const val POP_SCALE = 1.3f
 
 /**
- * A linha que desliza. [right] é a ação de arrastar para a direita (o símbolo fica na ponta de começo) e [left] a de arrastar
- * para a esquerda; uma ausente trava aquele lado. [arriving] diz que a linha acaba de chegar de outro grupo (ou voltou de uma
- * recusa do servidor): ela abre a altura em vez de aparecer de uma vez. [onCommit] só é chamado com a linha já fora da tela e
- * fechada (ou de volta ao lugar, com [rightExit] em [SwipeExit.Return]), e é aí que o item muda de grupo.
- *
- * [hold] são as escolhas do "segurar" (vazio desliga): [onChoose] recebe o índice da escolhida depois que a linha sai ou volta.
- * [key] identifica a linha em [reveal]. [labelled] escreve o nome da ação ao lado do símbolo.
+ * A linha que desliza. [right] são as paradas da direita (a primeira e, se houver, a segunda) e [left] as da esquerda; um lado
+ * vazio só cede um pouco. As paradas são as da linha antes do gesto: a tela as calcula do cartão como ele estava (a linha de
+ * saída fica guardada assim) e o componente as congela ao soltar. [content] recebe a ação confirmada enquanto a linha mostra o
+ * estado novo e ainda não saiu (do fechar de gaveta ao fim), e `null` fora disso: é com ela que o título da tarefa feita ou
+ * cancelada ganha o risco.
  */
 @Composable
-internal fun SwipeableRow(
-    right: SwipeVisual?,
-    left: SwipeVisual?,
-    arriving: Boolean,
-    onCommit: (SwipeDirection) -> Unit,
+internal fun <A> SwipeableRow(
+    right: List<SwipeStop<A>>,
+    left: List<SwipeStop<A>>,
+    onCommit: (A) -> Unit,
     modifier: Modifier = Modifier,
-    rightExit: SwipeExit = SwipeExit.Fly,
-    hold: List<HoldChoice> = emptyList(),
-    onChoose: (Int) -> Unit = {},
-    key: Any = Unit,
-    reveal: SwipeReveal = rememberSwipeReveal(),
-    labelled: Boolean = false,
-    content: @Composable () -> Unit,
+    onChange: (A) -> Unit = {},
+    onLeave: (A) -> Unit = {},
+    content: @Composable (leaving: A?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val slot = with(density) { (if (labelled) LabelledSlot else SymbolSlot).toPx() }
+    val haptics = LocalHapticFeedback.current
+    val reduced = rememberReducedMotion()
+    val unit = density.density
     val flingMinimum = with(density) { FlingMinimum.toPx() }
-    val revealWidth = with(density) { REVEAL_WIDTH.toPx() }
-    val holdSlop = with(density) { HoldSlop.toPx() }
-    var width by remember { mutableFloatStateOf(0f) }
-    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val currentRight by rememberUpdatedState(right)
+    val currentLeft by rememberUpdatedState(left)
+    val currentCommit by rememberUpdatedState(onCommit)
+    val currentChange by rememberUpdatedState(onChange)
+    val currentLeave by rememberUpdatedState(onLeave)
+
+    var phase by remember { mutableStateOf(Phase.Idle) }
     val offset = remember { Animatable(0f) }
-    val open = remember { Animatable(if (arriving) 0f else 1f) }
-    var leaving by remember { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf(false) }
-    var holdTick by remember { mutableIntStateOf(0) }
-    var holdAnchor by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        if (arriving) open.animateTo(1f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
-    }
-    val threshold = width * COMMIT_FRACTION
-    val revealed = hold.isNotEmpty() && reveal.openKey == key
-    val spring = spring<Float>(dampingRatio = 0.8f, stiffness = Motion.stiffness(Spring.StiffnessMedium))
+    val collapse = remember { Animatable(1f) }
+    val pop = remember { Animatable(1f) }
+    var sideRight by remember { mutableStateOf(true) }
+    var stage by remember { mutableIntStateOf(0) }
 
-    // Fechada de fora (toque fora, outra linha aberta): a linha volta ao lugar, a menos que esteja saindo ou sob o dedo.
-    LaunchedEffect(revealed) {
-        if (!revealed && !leaving && !dragging && offset.value > 0f) offset.animateTo(0f, spring)
+    /** O dedo, em pixels, desde que o gesto começou: o valor cru do qual o trilho tira a linha desenhada. */
+    var raw by remember { mutableFloatStateOf(0f) }
+    var chosen by remember { mutableStateOf<SwipeStop<A>?>(null) }
+    var frozen by remember { mutableStateOf<List<SwipeStop<A>>?>(null) }
+
+    val enabled = right.isNotEmpty() || left.isNotEmpty()
+    val busy = phase == Phase.Confirm || phase == Phase.Close || phase == Phase.Rest || phase == Phase.Collapse
+
+    fun stopsOf(toRight: Boolean): List<SwipeStop<A>> = if (toRight) currentRight else currentLeft
+
+    suspend fun settle() {
+        phase = Phase.Idle
+        stage = 0
+        chosen = null
+        frozen = null
+        collapse.snapTo(1f)
     }
 
-    // O dedo parado além do limite por HOLD_MS abre a linha; qualquer passo maior que a folga reinicia a espera.
-    val pastThreshold = hold.isNotEmpty() && threshold > 0f && offset.value >= threshold
-    LaunchedEffect(dragging, pastThreshold, holdTick) {
-        if (dragging && pastThreshold && !revealed && !leaving) {
-            delay(HOLD_MS)
-            reveal.open(key, bounds)
-            offset.animateTo(revealWidth, spring)
+    /** Ao soltar numa parada: a tela grava, e a linha segue os quatro tempos (ou tudo de uma vez, com movimento reduzido). */
+    fun commit(
+        toRight: Boolean,
+        at: Int,
+        stop: SwipeStop<A>,
+    ) {
+        sideRight = toRight
+        stage = at
+        chosen = stop
+        frozen = stopsOf(toRight)
+        currentCommit(stop.action)
+        scope.launch {
+            if (reduced) {
+                offset.snapTo(0f)
+                currentChange(stop.action)
+                currentLeave(stop.action)
+                settle()
+                return@launch
+            }
+            // A linha assenta na parada e o glifo dela pula; depois fecha de volta, já no estado novo.
+            phase = Phase.Confirm
+            launch {
+                pop.snapTo(1f)
+                pop.animateTo(POP_SCALE, tween(Motion.SWIPE_POP_MS / 2, easing = FastOutSlowInEasing))
+                pop.animateTo(1f, tween(Motion.SWIPE_POP_MS / 2, easing = FastOutSlowInEasing))
+            }
+            offset.animateTo(
+                (if (toRight) 1f else -1f) * swipeStopOffset(at, unit),
+                tween(Motion.SWIPE_SNAP_MS, easing = FastOutSlowInEasing),
+            )
+            delay(Motion.SWIPE_CONFIRM_MS.toLong())
+            phase = Phase.Close
+            currentChange(stop.action)
+            offset.animateTo(0f, tween(Motion.SWIPE_RELEASE_MS, easing = ReleaseEasing))
+            if (stop.stays) {
+                currentLeave(stop.action)
+                settle()
+                return@launch
+            }
+            phase = Phase.Rest
+            delay(Motion.SWIPE_REST_MS.toLong())
+            phase = Phase.Collapse
+            collapse.animateTo(0f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
+            // A tela tira a linha daqui; se ela ficar (a gravação falhou e a lista a devolveu), volta a ser uma linha comum.
+            currentLeave(stop.action)
+            settle()
         }
     }
 
-    fun leave(
-        direction: SwipeDirection,
-        exit: SwipeExit,
-        then: () -> Unit,
-    ) {
-        leaving = true
-        scope.launch {
-            if (exit == SwipeExit.Fly) {
-                val sign = if (direction == SwipeDirection.Right) 1f else -1f
-                offset.animateTo(sign * (width + slot), tween(Motion.SWIPE_FLY_MS, easing = FastOutLinearInEasing))
-                open.animateTo(0f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
-            } else {
-                offset.animateTo(0f, spring)
-            }
-            if (reveal.openKey == key) reveal.close()
-            then()
-            if (exit == SwipeExit.Fly) {
-                // O item agora muda de lugar e esta linha sai da composição, o que cancela este escopo. Se duas composições depois
-                // ela ainda está aqui, o item não saiu (a recusa do servidor chegou antes de a lista compor o grupo novo, ou a
-                // lista o manteve): a linha volta com a altura e os gestos, sem depender de `arriving`.
-                withFrameNanos { }
-                withFrameNanos { }
+    /** O leitor de tela escolhe a ação sem gesto: os três momentos acontecem de uma vez. */
+    fun commitNow(stop: SwipeStop<A>) {
+        currentCommit(stop.action)
+        currentChange(stop.action)
+        currentLeave(stop.action)
+    }
+
+    fun release() {
+        stage = 0
+        if (reduced) {
+            scope.launch {
                 offset.snapTo(0f)
-                open.animateTo(1f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
+                phase = Phase.Idle
             }
-            leaving = false
+            return
+        }
+        phase = Phase.Release
+        scope.launch {
+            offset.animateTo(0f, tween(Motion.SWIPE_RELEASE_MS, easing = ReleaseEasing))
+            if (phase == Phase.Release) phase = Phase.Idle
         }
     }
 
     val dragState =
         rememberDraggableState { delta ->
-            val lower = if (left != null) -width else 0f
-            val upper = if (right != null || hold.isNotEmpty()) width else 0f
-            scope.launch {
-                val next = (offset.value + delta).coerceIn(lower, upper)
-                offset.snapTo(next)
-                if (abs(next - holdAnchor) > holdSlop) {
-                    holdAnchor = next
-                    holdTick++
-                }
-            }
+            raw += delta
+            val toRight = raw >= 0f
+            val track = swipeTrack(raw, stopsOf(toRight).size, unit)
+            sideRight = toRight
+            if (track.stage != stage && track.stage > 0) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            stage = track.stage
+            scope.launch { offset.animateTo(track.offset, tween(Motion.SWIPE_SNAP_MS, easing = FastOutSlowInEasing)) }
         }
-    val shown = if (offset.value >= 0f) right else left
-    val progress = if (threshold > 0f) (abs(offset.value) / threshold).coerceIn(0f, 1f) else 0f
-    val armed = progress >= 1f
-    val pop by animateFloatAsState(
-        targetValue = if (armed) SYMBOL_POP_SCALE else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Motion.stiffness(Spring.StiffnessMedium)),
-        label = "swipe-pop",
-    )
+
+    val distance = abs(offset.value) / unit
+    val firstProgress = (distance / (SWIPE_STOP_DP)).coerceIn(0f, 1f)
+    val secondProgress = ((distance - SWIPE_STOP_DP) / (SWIPE_SECOND_STOP_DP - SWIPE_STOP_DP)).coerceIn(0f, 1f)
+    val shownStops = frozen ?: stopsOf(sideRight)
+    val leavingAction = chosen?.takeIf { !it.stays && (phase == Phase.Close || phase == Phase.Rest || phase == Phase.Collapse) }?.action
 
     Box(
         modifier
-            .onSizeChanged { width = it.width.toFloat() }
-            .onGloballyPositioned { bounds = it.boundsInWindow() }
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * open.value).roundToInt()
+                val height = (placeable.height * collapse.value).roundToInt()
                 layout(placeable.width, height) { placeable.placeRelative(0, 0) }
             }.clipToBounds()
-            .graphicsLayer { alpha = open.value }
             .semantics {
                 customActions =
-                    listOfNotNull(
-                        right?.let {
-                            CustomAccessibilityAction(it.label) {
-                                onCommit(SwipeDirection.Right)
-                                true
-                            }
-                        },
-                        left?.let {
-                            CustomAccessibilityAction(it.label) {
-                                onCommit(SwipeDirection.Left)
-                                true
-                            }
-                        },
-                    ) +
-                    hold.mapIndexed { index, choice ->
-                        CustomAccessibilityAction(choice.visual.label) {
-                            onChoose(index)
+                    (right + left).map { stop ->
+                        CustomAccessibilityAction(stop.visual.label) {
+                            if (!busy) commitNow(stop)
                             true
                         }
                     }
             },
     ) {
-        if (revealed && offset.value > 0f) {
-            // As escolhas moram atrás da linha, no começo; só recebem toque com a linha aberta.
-            Row(
-                Modifier
-                    .fillMaxHeight()
-                    .width(REVEAL_WIDTH)
-                    .graphicsLayer { alpha = (offset.value / revealWidth).coerceIn(0f, 1f) },
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                hold.forEachIndexed { index, choice ->
-                    HoldChoiceButton(
-                        choice = choice,
-                        enabled = revealed && !leaving,
-                        modifier = Modifier.weight(1f),
-                        onClick = { leave(SwipeDirection.Right, choice.exit) { onChoose(index) } },
-                    )
-                }
-            }
-        } else if (shown != null && offset.value != 0f) {
-            val toRight = offset.value > 0f
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .width(with(density) { slot.toDp() })
-                    .align(if (toRight) Alignment.CenterStart else Alignment.CenterEnd)
-                    .graphicsLayer {
-                        // Parado na ponta enquanto a linha o descobre; passada a faixa, vai junto com a borda da linha.
-                        val ride = (abs(offset.value) - slot).coerceAtLeast(0f)
-                        translationX = if (toRight) ride else -ride
-                    }.clearAndSetSemantics {},
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    Modifier.graphicsLayer {
-                        val scale = (SYMBOL_REST_SCALE + (1f - SYMBOL_REST_SCALE) * progress) * pop
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = progress.coerceAtLeast(0.15f)
-                    },
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SvgIcon(parts = shown.parts, size = SymbolSize, color = shown.color, strokeWidth = 1.75f)
-                    if (labelled) Text(shown.label, color = shown.color, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1)
-                }
-            }
+        if (offset.value != 0f) {
+            Stops(
+                stops = shownStops,
+                toRight = sideRight,
+                stage = stage,
+                firstProgress = firstProgress,
+                secondProgress = secondProgress,
+                popping = phase == Phase.Confirm,
+                pop = pop.value,
+                modifier = Modifier.align(if (sideRight) Alignment.CenterStart else Alignment.CenterEnd),
+            )
         }
         Box(
             Modifier
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
                 .background(MaterialTheme.colorScheme.background)
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    state = dragState,
-                    enabled = !leaving,
-                    onDragStarted = {
-                        dragging = true
-                        holdAnchor = offset.value
-                    },
-                    onDragStopped = { velocity ->
-                        dragging = false
-                        if (reveal.openKey == key && hold.isNotEmpty()) {
-                            // A linha aberta: passou da metade fica aberta, deslizar de volta fecha sem mudar nada.
-                            if (offset.value >= revealWidth / 2f) {
-                                offset.animateTo(revealWidth, spring)
-                            } else {
-                                reveal.close()
-                                offset.animateTo(0f, spring)
-                            }
-                            return@draggable
-                        }
-                        val travelled = offset.value
-                        val direction = if (travelled > 0f) SwipeDirection.Right else SwipeDirection.Left
-                        val allowed = if (direction == SwipeDirection.Right) right != null else left != null
-                        val flung = abs(velocity) > FLING_VELOCITY && (velocity > 0f) == (travelled > 0f) && abs(travelled) > flingMinimum
-                        if (allowed && travelled != 0f && (abs(travelled) >= threshold || flung)) {
-                            leave(direction, if (direction == SwipeDirection.Right) rightExit else SwipeExit.Fly) { onCommit(direction) }
-                        } else {
-                            offset.animateTo(0f, spring)
-                        }
+                .then(
+                    if (enabled) {
+                        Modifier.draggable(
+                            orientation = Orientation.Horizontal,
+                            state = dragState,
+                            enabled = !busy,
+                            onDragStarted = {
+                                raw = 0f
+                                stage = 0
+                                phase = Phase.Drag
+                            },
+                            onDragStopped = { velocity ->
+                                val toRight = raw >= 0f
+                                val stops = stopsOf(toRight)
+                                val flung = abs(velocity) > FLING_VELOCITY && (velocity > 0f) == toRight
+                                val at = swipeRelease(swipeTrack(raw, stops.size, unit).stage, stops.size, flung, abs(raw) > flingMinimum)
+                                val stop = if (at == 0) null else stops.getOrNull(at - 1)
+                                if (stop != null) commit(toRight, at, stop) else release()
+                            },
+                        )
+                    } else {
+                        Modifier
                     },
                 ),
         ) {
-            content()
-            if (revealed) {
-                // Com a linha aberta, tocar nela só a fecha: o toque não chega ao detalhe.
+            content(leavingAction)
+            if (phase == Phase.Drag || phase == Phase.Confirm) {
+                // O puxador: uma barra na borda da linha que avança.
                 Box(
                     Modifier
-                        .fillMaxSize()
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
-                            reveal.close()
-                        },
+                        .align(if (sideRight) Alignment.CenterStart else Alignment.CenterEnd)
+                        .offset(x = if (sideRight) (-2).dp else 2.dp)
+                        .size(HandleWidth, HandleHeight)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
                 )
             }
         }
     }
 }
 
-/** Uma escolha do "segurar": o símbolo e o nome, sem borda, na cor da ação. */
+/**
+ * As paradas atrás da linha, do lado de onde ela sai: uma coluna por ação (84 dp a primeira, 92 a segunda) com o glifo e o nome
+ * embaixo. A coluna começa apagada e ganha opacidade com o avanço; armada, toma a cor da ação e o fio que a separa cresce.
+ */
 @Composable
-private fun HoldChoiceButton(
-    choice: HoldChoice,
-    enabled: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
+private fun <A> Stops(
+    stops: List<SwipeStop<A>>,
+    toRight: Boolean,
+    stage: Int,
+    firstProgress: Float,
+    secondProgress: Float,
+    popping: Boolean,
+    pop: Float,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .fillMaxHeight()
-            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SvgIcon(parts = choice.visual.parts, size = 20.dp, color = choice.visual.color, strokeWidth = 1.75f)
-        Text(choice.visual.label, color = choice.visual.color, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1)
+    val ordered = if (toRight) stops else stops.asReversed()
+    Row(modifier.fillMaxHeight().clearAndSetSemantics {}, horizontalArrangement = Arrangement.Start) {
+        ordered.forEachIndexed { shownIndex, stop ->
+            val index = if (toRight) shownIndex else stops.size - 1 - shownIndex
+            val armed = stage == index + 1
+            val color = if (armed) stop.visual.color else braidTokens().faint
+            val alpha = if (index == 0) 0.25f + 0.75f * firstProgress else 0.3f + 0.7f * secondProgress
+            val ruleHeight by animateDpAsState(if (armed) RuleArmed else RuleRest, tween(Motion.SWIPE_SNAP_MS), label = "swipe-rule")
+            Box(Modifier.width(if (index == 0) StopWidth else SecondStopWidth).fillMaxHeight().graphicsLayer { this.alpha = alpha }) {
+                Column(
+                    Modifier.align(Alignment.Center).padding(horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    SvgIcon(
+                        parts = stop.visual.parts,
+                        size = GlyphSize,
+                        color = color,
+                        strokeWidth = stop.visual.strokeWidth,
+                        modifier =
+                            Modifier.graphicsLayer {
+                                val scale = if (armed && popping) pop else 1f
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                    )
+                    Text(
+                        stop.visual.label,
+                        color = color,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
+                // O fio que separa a parada da seguinte, do lado de dentro; cresce e toma a cor da ação quando a linha encaixa nela.
+                Box(
+                    Modifier
+                        .align(if (toRight) Alignment.CenterEnd else Alignment.CenterStart)
+                        .width(1.dp)
+                        .height(ruleHeight)
+                        .background(if (armed) color else hairlineColor()),
+                )
+            }
+        }
     }
 }

@@ -4,9 +4,9 @@ import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
+import app.braid.mobile.domain.swipe.SwipeTone
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
-import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.groupThreads
@@ -245,7 +245,7 @@ class ThreadsViewModelTest {
         }
 
     @Test
-    fun `swiping right finishes the thread, and in Finalizadas takes it back to Aguardando revisao`() =
+    fun `letting go on the right stop finishes the thread, and in Finalizadas takes it back to Aguardando revisao`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
             backend.route("PUT", put, fixture("thread-detail-finished"))
@@ -253,7 +253,8 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.swipe("thread-conversa", SwipeDirection.Right)
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Finished)
+            viewModel.swipeChange("thread-conversa", ThreadSituation.Finished)
             val finished =
                 viewModel.state.first {
                     it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Finished)
@@ -263,7 +264,8 @@ class ThreadsViewModelTest {
             // Com a resposta do servidor aplicada a linha continua em Finalizadas.
             assertEquals(setOf("thread-conversa", "thread-pronta"), viewModel.responseApplied().group(ThreadGroup.Finished).toSet())
 
-            viewModel.swipe("thread-pronta", SwipeDirection.Right)
+            viewModel.swipeCommit("thread-pronta", ThreadSituation.AwaitingReview)
+            viewModel.swipeChange("thread-pronta", ThreadSituation.AwaitingReview)
             val back =
                 viewModel.state.first {
                     it is ThreadsUiState.Content && "thread-pronta" in it.group(ThreadGroup.AwaitingReview)
@@ -279,7 +281,7 @@ class ThreadsViewModelTest {
         }
 
     @Test
-    fun `swiping left reserves the thread, and in Reservadas takes it back to Aguardando revisao`() =
+    fun `letting go on the left stop reserves the thread, and in Reservadas takes it back to Aguardando revisao`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
             backend.route("PUT", put, fixture("thread-detail-reserved"))
@@ -287,11 +289,13 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.swipe("thread-conversa", SwipeDirection.Left)
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
+            viewModel.swipeChange("thread-conversa", ThreadSituation.Reserved)
             viewModel.state.first { it is ThreadsUiState.Content && "thread-conversa" in it.group(ThreadGroup.Reserved) }
             assertEquals(listOf<Any>(JsonObject(mapOf("situation" to JsonPrimitive("reserved")))), sentBodies())
 
-            viewModel.swipe("thread-guardada", SwipeDirection.Left)
+            viewModel.swipeCommit("thread-guardada", ThreadSituation.AwaitingReview)
+            viewModel.swipeChange("thread-guardada", ThreadSituation.AwaitingReview)
             val back =
                 viewModel.state.first {
                     it is ThreadsUiState.Content && "thread-guardada" in it.group(ThreadGroup.AwaitingReview)
@@ -303,6 +307,50 @@ class ThreadsViewModelTest {
         }
 
     @Test
+    fun `the thread stays in its old tab until the row has left, the counts follow when it shows the new state`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
+            val saving = viewModel.state.first { it is ThreadsUiState.Content && it.leaving.isNotEmpty() } as ThreadsUiState.Content
+            assertEquals(
+                listOf(
+                    "thread-conversa",
+                    "run-deploy",
+                    "thread-recente",
+                ),
+                saving.placedGroups[ThreadGroup.AwaitingReview].orEmpty().map {
+                    it.id
+                },
+            )
+
+            viewModel.swipeChange("thread-conversa", ThreadSituation.Reserved)
+            val changed = viewModel.state.value as ThreadsUiState.Content
+            assertEquals(ThreadGroup.Reserved, changed.landing?.key)
+            assertEquals(SwipeTone.Warning, changed.landing?.tone)
+            assertEquals(false, "thread-conversa" in changed.groups[ThreadGroup.AwaitingReview].orEmpty().map { it.id })
+            assertEquals(true, "thread-conversa" in changed.groups[ThreadGroup.Reserved].orEmpty().map { it.id })
+            assertEquals(ThreadSituation.Reserved, changed.latest.getValue("thread-conversa").situation)
+            // A linha ainda aparece onde estava, enquanto fecha.
+            assertEquals(
+                "thread-conversa",
+                changed.placedGroups[ThreadGroup.AwaitingReview]
+                    .orEmpty()
+                    .first()
+                    .id,
+            )
+
+            viewModel.swipeLeave("thread-conversa")
+            val left = viewModel.state.value as ThreadsUiState.Content
+            assertEquals(true, left.leaving.isEmpty())
+            assertEquals(null, left.landing)
+            assertEquals(true, "thread-conversa" in left.placedGroups[ThreadGroup.Reserved].orEmpty().map { it.id })
+        }
+
+    @Test
     fun `a routine and a task scheduled for once do not move by the gesto, and nothing is written`() =
         runTest {
             backend.route("GET", path, fixture("threads-schedule-list"))
@@ -310,8 +358,8 @@ class ThreadsViewModelTest {
             val before = viewModel.content().threads
 
             listOf("routine-diaria", "routine-cron", "agendada-voos").forEach { id ->
-                viewModel.swipe(id, SwipeDirection.Right)
-                viewModel.swipe(id, SwipeDirection.Left)
+                viewModel.swipeCommit(id, ThreadSituation.Finished)
+                viewModel.swipeCommit(id, ThreadSituation.Reserved)
                 viewModel.choose(id, ThreadSituation.Finished)
             }
 
@@ -327,7 +375,8 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.swipe("routine-cancelada", SwipeDirection.Right)
+            viewModel.swipeCommit("routine-cancelada", ThreadSituation.AwaitingReview)
+            viewModel.swipeChange("routine-cancelada", ThreadSituation.AwaitingReview)
             val back =
                 viewModel.state.first {
                     it is ThreadsUiState.Content && "routine-cancelada" in it.group(ThreadGroup.AwaitingReview)
@@ -361,7 +410,7 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.swipe("thread-conversa", SwipeDirection.Right)
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Finished)
             val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
 
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)
@@ -377,7 +426,7 @@ class ThreadsViewModelTest {
             val viewModel = newViewModel()
             viewModel.content()
 
-            viewModel.swipe("thread-conversa", SwipeDirection.Left)
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
             val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
 
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)

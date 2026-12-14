@@ -28,24 +28,21 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -69,8 +66,7 @@ import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadGroup
-import app.braid.mobile.domain.thread.groupOf
-import app.braid.mobile.domain.thread.groupThreads
+import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.isAwaitingFirstFire
 import app.braid.mobile.domain.thread.rowConversation
 import app.braid.mobile.domain.thread.swipeTarget
@@ -86,19 +82,23 @@ import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
 import app.braid.mobile.ui.tasks.AgentStatusIcon
+import app.braid.mobile.ui.tasks.StatusTab
+import app.braid.mobile.ui.tasks.StatusTabEmpty
+import app.braid.mobile.ui.tasks.StatusTabs
 import app.braid.mobile.ui.tasks.agentStatusIcon
 import app.braid.mobile.ui.tasks.agentToneColor
+import app.braid.mobile.ui.tasks.swipeToneColor
 import java.time.Instant
 
 /**
- * As threads (ADR 0045, spec 346 e 364, e a das threads minimalistas): a lista de Execuções do web em quatro grupos, na ordem
- * Aguardando revisão, Reservadas, Rotinas e Finalizadas (esta recolhida), cada um só com o título, a contagem e o fio. No topo, a
+ * As threads (ADR 0045, spec 346 e 364, e a das threads minimalistas): a lista de Execuções do web em quatro abas, na ordem
+ * Aguardando revisão (a que abre), Reservadas, Rotinas e Finalizadas, cada uma com o glifo e a contagem, uma aberta por vez. No topo, a
  * faixa "Em andamento" (as threads ativas de qualquer tipo). A barra tem o voltar, o título e o menu com "Nova tarefa agendada" e
  * "Nova conversa". Cada linha tem duas linhas de texto, sem ícone na frente: o título e, na ponta direita, o status da última
- * execução (nome e ícone); embaixo o projeto e a data. Tocar abre o detalhe. Arrastar para a direita finaliza e para a esquerda
+ * execução (nome e ícone); embaixo o projeto e a data. Tocar abre o detalhe. Arrastar para a direita até a parada finaliza e para a esquerda
  * reserva (veja [SwipeableRow]); a rotina e a agendada de uma vez não deslizam. A busca por título e as fichas de projeto moram
  * na gaveta de filtros da barra inferior (#371): a lista mantém a barra com a Agenda marcada e tocar nela abre a mesma gaveta de
- * Tarefas, Agenda e Artefatos. O filtro estreita os grupos, não a faixa Em andamento.
+ * Tarefas, Agenda e Artefatos. O filtro estreita as abas, não a faixa Em andamento.
  */
 @Composable
 fun ThreadsPage(
@@ -121,7 +121,9 @@ fun ThreadsPage(
         onNewScheduled = onNewScheduled,
         onOpenConversation = onOpenConversation,
         onNewConversation = onNewConversation,
-        onSwipe = viewModel::swipe,
+        onSwipeCommit = viewModel::swipeCommit,
+        onSwipeChange = viewModel::swipeChange,
+        onSwipeLeave = viewModel::swipeLeave,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onLoadMore = viewModel::loadMore,
@@ -154,7 +156,9 @@ internal fun ThreadsScreen(
     onNewScheduled: () -> Unit,
     onOpenConversation: (ConversationTarget) -> Unit,
     onNewConversation: () -> Unit,
-    onSwipe: (String, SwipeDirection) -> Unit,
+    onSwipeCommit: (String, ThreadSituation) -> Unit,
+    onSwipeChange: (String, ThreadSituation) -> Unit,
+    onSwipeLeave: (String) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -222,7 +226,7 @@ internal fun ThreadsScreen(
                                 Message("Nenhuma thread encontrada. Nada combina com a busca ou o projeto escolhido.")
                                 BraidPill(text = "Limpar filtros", onClick = onClearFilters)
                             } else {
-                                Groups(state, onOpen, onSwipe)
+                                Groups(state, onOpen, onSwipeCommit, onSwipeChange, onSwipeLeave)
                             }
                             if (state.nextCursor != null) {
                                 BraidPill(
@@ -360,117 +364,97 @@ private fun InProgressRow(
     }
 }
 
+/** O glifo de cada aba e o traço dele, na cor do texto (a cor da ação só aparece quando uma linha chega). */
+private fun ThreadGroup.tabIcon(): Pair<List<SvgPart>, Float> =
+    when (this) {
+        ThreadGroup.AwaitingReview -> BraidIcons.openMark to 1.75f
+        ThreadGroup.Reserved -> BraidIcons.bookmark to 1.75f
+        ThreadGroup.Routines -> BraidIcons.repeat to 1.75f
+        ThreadGroup.Finished -> BraidIcons.archive to 1.75f
+    }
+
+/**
+ * As quatro situações numa faixa de abas (spec "Deslizar com paradas"), cada uma com o glifo e a contagem, uma aberta por vez;
+ * a tela entra em Aguardando revisão e não lembra a escolha. O painel é a lista da aba aberta, com a linha de vazio quando não
+ * há thread nela. A thread de saída fica na aba e na posição de antes até a animação terminar.
+ */
 @Composable
 private fun Groups(
     state: ThreadsUiState.Content,
     onOpen: (String) -> Unit,
-    onSwipe: (String, SwipeDirection) -> Unit,
+    onSwipeCommit: (String, ThreadSituation) -> Unit,
+    onSwipeChange: (String, ThreadSituation) -> Unit,
+    onSwipeLeave: (String) -> Unit,
 ) {
-    val groups = groupThreads(state.shown)
-    // O grupo em que cada thread estava na composição anterior: a que mudou de grupo (pelo gesto, ou voltando de uma recusa do
-    // servidor) chega abrindo a altura, em vez de aparecer de uma vez.
-    val lastGroups = remember { mutableMapOf<String, ThreadGroup>() }
-    val arrived =
-        state.shown
-            .filter { thread -> lastGroups[thread.id]?.let { it != groupOf(thread) } == true }
-            .map(Thread::id)
-            .toSet()
-    SideEffect { state.threads.forEach { lastGroups[it.id] = groupOf(it) } }
-    ThreadGroup.entries.forEach { group ->
-        // Cada grupo tem a composição dele: quando um esvazia (a última thread foi para outro grupo) os de baixo não herdam a
-        // posição, nem as linhas recolhidas, dele.
-        key(group) {
-            val threads = groups[group].orEmpty()
-            if (threads.isEmpty()) return@key
-            // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
-            var closed by rememberSaveable(group) { mutableStateOf(group == ThreadGroup.Finished) }
-            GroupHeader(group, threads.size, !closed) { closed = !closed }
-            if (!closed) {
-                Column {
-                    threads.forEach { thread ->
-                        key(thread.id) {
-                            ThreadListRow(
-                                thread = thread,
-                                project = state.projects[thread.projectId],
-                                now = state.now,
-                                arriving = thread.id in arrived,
-                                onOpen = { onOpen(thread.id) },
-                                onSwipe = { direction -> onSwipe(thread.id, direction) },
-                            )
-                        }
-                    }
-                }
+    var open by remember { mutableStateOf(ThreadGroup.AwaitingReview) }
+    val counts = state.groups
+    StatusTabs(
+        tabs =
+            ThreadGroup.entries.map { group ->
+                val (icon, stroke) = group.tabIcon()
+                StatusTab(group, group.title, icon, stroke, counts[group].orEmpty().size)
+            },
+        value = open,
+        onChange = { open = it },
+        landingKey = state.landing?.key,
+        landingColor = state.landing?.let { swipeToneColor(it.tone) } ?: Color.Unspecified,
+    )
+    val panel = state.placedGroups[open].orEmpty()
+    if (panel.isEmpty()) {
+        StatusTabEmpty("Nenhuma thread aqui.")
+        return
+    }
+    Column {
+        panel.forEachIndexed { index, placed ->
+            // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
+            key(placed.id, state.epoch) {
+                ThreadListRow(
+                    placed = placed,
+                    thread = state.latest[placed.id] ?: placed,
+                    project = state.projects[placed.projectId],
+                    now = state.now,
+                    // A primeira linha não tem fio em cima: o da faixa já faz esse papel.
+                    topDivider = index > 0,
+                    onOpen = { onOpen(placed.id) },
+                    onSwipeCommit = onSwipeCommit,
+                    onSwipeChange = onSwipeChange,
+                    onSwipeLeave = onSwipeLeave,
+                )
             }
         }
     }
 }
 
-/** O título do grupo (a caixa alta do rótulo), a contagem e o fio até a margem, sem fundo; o chevron recolhe e abre. */
-@Composable
-private fun GroupHeader(
-    group: ThreadGroup,
-    count: Int,
-    open: Boolean,
-    onToggle: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics(mergeDescendants = true) {
-                heading()
-                stateDescription = if (open) "Aberto" else "Recolhido"
-            },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SvgIcon(
-            if (open) BraidIcons.chevronDown else BraidIcons.chevronRight,
-            size = 16.dp,
-            color = scheme.onSurfaceVariant,
-            strokeWidth = 1.75f,
-        )
-        Text(
-            group.title.uppercase(),
-            color = scheme.onSurfaceVariant,
-            fontFamily = BraidMonoFont,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 0.08.em,
-        )
-        Text(count.toString(), color = braidTokens().faint, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
-        HorizontalDivider(Modifier.weight(1f), color = hairlineColor())
-    }
-}
-
 /**
- * Uma thread da lista, a thread comum desliza e a rotina (e a agendada de uma vez) fica parada. As duas ações saem de
- * [swipeTarget], a mesma regra do ViewModel.
+ * Uma thread da lista: a thread comum desliza e a rotina (e a agendada de uma vez) fica parada. As paradas saem de
+ * [swipeTarget] aplicado à thread de antes do gesto ([placed]), a mesma regra do ViewModel; a linha mostra a thread como ela é
+ * agora ([thread]).
  */
 @Composable
 private fun ThreadListRow(
+    placed: Thread,
     thread: Thread,
     project: Project?,
     now: Instant,
-    arriving: Boolean,
+    topDivider: Boolean,
     onOpen: () -> Unit,
-    onSwipe: (SwipeDirection) -> Unit,
+    onSwipeCommit: (String, ThreadSituation) -> Unit,
+    onSwipeChange: (String, ThreadSituation) -> Unit,
+    onSwipeLeave: (String) -> Unit,
 ) {
-    val rightTarget = swipeTarget(thread, SwipeDirection.Right)
-    val leftTarget = swipeTarget(thread, SwipeDirection.Left)
+    val rightTarget = swipeTarget(placed, SwipeDirection.Right)
+    val leftTarget = swipeTarget(placed, SwipeDirection.Left)
     if (rightTarget == null && leftTarget == null) {
-        ThreadRow(thread, project, now, onOpen)
+        ThreadRow(thread, project, now, topDivider, onOpen)
     } else {
         SwipeableRow(
-            right = rightTarget?.let { swipeVisual(it) },
-            left = leftTarget?.let { swipeVisual(it) },
-            arriving = arriving,
-            onCommit = onSwipe,
+            right = listOfNotNull(rightTarget).map { SwipeStop(it, swipeVisual(it)) },
+            left = listOfNotNull(leftTarget).map { SwipeStop(it, swipeVisual(it)) },
+            onCommit = { onSwipeCommit(placed.id, it) },
+            onChange = { onSwipeChange(placed.id, it) },
+            onLeave = { onSwipeLeave(placed.id) },
         ) {
-            ThreadRow(thread, project, now, onOpen)
+            ThreadRow(thread, project, now, topDivider, onOpen)
         }
     }
 }
@@ -484,11 +468,12 @@ private fun ThreadRow(
     thread: Thread,
     project: Project?,
     now: Instant,
+    topDivider: Boolean,
     onOpen: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = hairlineColor())
+        if (topDivider) HorizontalDivider(color = hairlineColor())
         Row(
             Modifier
                 .fillMaxWidth()
