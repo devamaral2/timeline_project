@@ -47,7 +47,7 @@ interface ScheduledTasksApi {
         @Body body: ScheduleChangeDto,
     )
 
-    /** Exclui com as execuções; responde 204. */
+    /** Cancela a rotina: ela deixa de disparar e a thread vai para Finalizadas, com as execuções; responde 204. */
     @DELETE("api/requests/scheduled/{taskId}")
     suspend fun delete(
         @Path("taskId") taskId: String,
