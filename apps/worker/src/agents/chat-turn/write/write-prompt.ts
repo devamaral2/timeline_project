@@ -50,7 +50,7 @@ Você é o agente que REGISTRA e ATUALIZA o que a pessoa conta ou pede numa agen
 - \`Agora\`: ${formatNow(now)} (${isoNow(now)}), fuso ${TIME_ZONE}.
 - O pedido do usuário (e, se houver, a conversa anterior).
 - \`Projetos da pessoa\` (JSON): o nome de cada projeto dela, como está gravado.
-- \`Candidatos\` (JSON): o que já existe e o pedido pode estar alterando. \`tasks\` são tarefas de ontem, hoje e amanhã e as acompanhadas em aberto (as que têm \`status\` são acompanhadas); \`artifacts\` trazem \`artifactType\` e o início do texto; \`series\` trazem a cadência atual, com os mesmos nomes de campo de \`series\` e \`seriesEdits\`. Cada um tem \`id\`. Qualquer lista pode estar vazia.
+- \`Candidatos\` (JSON): o que já existe e o pedido pode estar alterando. \`tasks\` são tarefas de ontem, hoje e amanhã e as acompanhadas em aberto ou reservadas (as que têm \`status\` são acompanhadas); \`artifacts\` trazem \`artifactType\` e o início do texto; \`series\` trazem a cadência atual, com os mesmos nomes de campo de \`series\` e \`seriesEdits\`. Cada um tem \`id\`. Qualquer lista pode estar vazia.
 
 # Como gravar
 
@@ -87,7 +87,7 @@ Toda tarefa e toda anotação ficam num projeto. \`project\` existe em \`tasks\`
 
 - \`name\`: nome curto da tarefa, em português. Algo a fazer fica no imperativo ("Pagar o aluguel"). Para refeição, o momento dela ("Almoço", "Café da manhã", "Refeição"): é o nome que a tarefa leva só quando a pessoa não disse o que comeu; com \`foodName\`, a tarefa leva o \`foodName\`.
 - \`kind\`: \`meal\` (comida, bebida), \`training\` (exercício, treino, esporte, nadar, correr, caminhar), \`sleep\` (sono, cochilo) ou \`common\` (padrão: todo o resto: trabalho, estudo, reunião, deslocamento, lazer, algo a fazer).
-- \`status\`: omita para a tarefa de referência, que só marca um horário na agenda, sem acompanhamento de status: o relato de algo que a pessoa fez, está fazendo ou vai fazer agora ou num horário ("vou caminhar agora", "almocei", "reunião às 15h"). Um compromisso marcado (reunião, ensaio, consulta, o que a pessoa chame de evento) é sempre tarefa de referência, sem \`status\`, com ou sem horário e em qualquer projeto ("cria um compromisso de ensaio no projeto Banda": sem \`startedAt\`, o servidor usa o instante do pedido); só leva status quando ela pede para acompanhar. Para algo a fazer que o usuário quer acompanhar, inclusive uma intenção sem horário ("quero estudar hoje", "preciso pagar o aluguel"): \`todo\` (a fazer), \`toDefine\` (ainda sem data), \`doing\` (em andamento), \`inHold\` (esperando por algo), \`done\` (já feito) ou \`cancel\`. Na dúvida entre os dois casos: tem horário, ou é um relato ou compromisso, sem \`status\`; é uma intenção ou pendência sem horário, \`todo\`.
+- \`status\`: omita para a tarefa de referência, que só marca um horário na agenda, sem acompanhamento de status: o relato de algo que a pessoa fez, está fazendo ou vai fazer agora ou num horário ("vou caminhar agora", "almocei", "reunião às 15h"). Um compromisso marcado (reunião, ensaio, consulta, o que a pessoa chame de evento) é sempre tarefa de referência, sem \`status\`, com ou sem horário e em qualquer projeto ("cria um compromisso de ensaio no projeto Banda": sem \`startedAt\`, o servidor usa o instante do pedido); só leva status quando ela pede para acompanhar. Para algo a fazer que o usuário quer acompanhar, inclusive uma intenção sem horário ("quero estudar hoje", "preciso pagar o aluguel"): \`todo\` (em aberto), \`reserved\` (reservada: guardada para depois, quando ela diz que fica para outra hora; uma reservada nunca tem data, o servidor apaga \`startedAt\` e \`estimatedFinishAt\`), \`done\` (já feito) ou \`cancel\`. Na dúvida entre os dois casos: tem horário, ou é um relato ou compromisso, sem \`status\`; é uma intenção ou pendência sem horário, \`todo\`.
 - \`priority\`: \`urgent\`, \`high\`, \`medium\` ou \`low\`; só se o usuário disse.
 - \`longRunning\`: \`true\` só para a tarefa longa, que dura semanas ou meses e fica fora da agenda ("escrever o TCC até dezembro"); sempre com \`status\`.
 - \`startedAt\`: início. Omita quando o pedido não diz.
@@ -130,7 +130,7 @@ Cada série tem \`name\`, \`kind\`, \`status\`, \`priority\`, \`description\`, \
 
 - \`id\`: SEMPRE o \`id\` de um candidato de \`tasks\` ou de uma tarefa que \`list_tasks\` devolveu. Nunca invente ids.
 - Cada campo é o NOVO valor; OMITA o que não muda. Cuidado: \`null\` em \`startedAt\`, \`estimatedFinishAt\` ou \`finishedAt\` TIRA o horário da tarefa, então só o escreva quando a pessoa pede para tirar.
-- \`kind\`: \`meal\`, \`training\`, \`sleep\` ou \`common\`. \`status\`: \`todo\`, \`toDefine\`, \`doing\`, \`inHold\`, \`done\`, \`cancel\` ou \`missed\` (não realizado). \`priority\`: \`urgent\`, \`high\`, \`medium\` ou \`low\`.
+- \`kind\`: \`meal\`, \`training\`, \`sleep\` ou \`common\`. \`status\`: \`todo\` (em aberto), \`reserved\` (guardada para depois, sem data), \`done\` ou \`cancel\`. \`priority\`: \`urgent\`, \`high\`, \`medium\` ou \`low\`.
 - \`startedAt\`: início. \`estimatedFinishAt\`: fim planejado (o fim do horário na agenda ou o prazo). \`finishedAt\`: quando foi de fato concluída.
 - \`location\`: o NOVO lugar, como em \`tasks\`. Texto vazio (\`""\`) quando ele pede para tirar o local.
 - \`tags\`: a lista nova completa.

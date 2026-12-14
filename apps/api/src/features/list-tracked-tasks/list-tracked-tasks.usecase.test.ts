@@ -44,7 +44,7 @@ describe("what the tracked list shows", () => {
   test("returns cards with the status, the dates as stored and the main task", async () => {
     const database = new InMemoryTaskDatabase([
       task("project", { longRunning: true }),
-      task("review", { status: "inHold", priority: "urgent", estimatedFinishAt: at("2026-08-18T12:00:00.000Z"), tags: ["casa"] }),
+      task("review", { status: "todo", priority: "urgent", estimatedFinishAt: at("2026-08-18T12:00:00.000Z"), tags: ["casa"] }),
     ]);
     database.edges.push({ parentId: "project", subtaskId: "review" });
     const useCase = new ListTrackedTasksUseCase(new InMemoryTaskCardQuery(database));
@@ -52,7 +52,7 @@ describe("what the tracked list shows", () => {
     const cards = await useCase.execute(undefined, actor);
 
     expect(cards.find((card) => card.id === "review")).toMatchObject({
-      status: "inHold",
+      status: "todo",
       priority: "urgent",
       estimatedFinishAt: "2026-08-18T12:00:00.000Z",
       tags: ["casa"],
@@ -69,15 +69,16 @@ describe("what the tracked list shows", () => {
 describe("filters", () => {
   const tasks = [
     task("pay-rent", { name: "Pagar Aluguel", priority: "urgent", tags: ["casa"], startedAt: at("2026-08-17T12:00:00.000Z") }),
-    task("report", { name: "Relatório 100%", status: "doing", priority: "high", estimatedFinishAt: at("2026-08-20T12:00:00.000Z") }),
-    task("missed", { name: "Dentista", status: "missed", priority: "low", startedAt: at("2026-08-10T12:00:00.000Z") }),
+    task("report", { name: "Relatório 100%", status: "done", priority: "high", estimatedFinishAt: at("2026-08-20T12:00:00.000Z") }),
+    task("canceled", { name: "Dentista", status: "cancel", priority: "low", startedAt: at("2026-08-10T12:00:00.000Z") }),
     task("project", { name: "Reforma", longRunning: true, tags: ["casa"] }),
   ];
 
-  test("by status; `missed` is a status like any other", async () => {
-    expect(await list(tasks, { status: ["missed"] })).toEqual(["missed"]);
-    expect(await list(tasks, { status: ["doing", "missed"] })).toEqual(["missed", "report"]);
+  test("by status", async () => {
+    expect(await list(tasks, { status: ["cancel"] })).toEqual(["canceled"]);
+    expect(await list(tasks, { status: ["done", "cancel"] })).toEqual(["canceled", "report"]);
     expect(await list(tasks, { status: [] })).toHaveLength(4);
+    expect(await list([...tasks, task("kept", { status: "reserved" })], { status: ["reserved"] })).toEqual(["kept"]);
   });
 
   test("by priority", async () => {
@@ -96,7 +97,7 @@ describe("filters", () => {
 
   test("by long-running or not", async () => {
     expect(await list(tasks, { longRunning: true })).toEqual(["project"]);
-    expect(await list(tasks, { longRunning: false })).toEqual(["missed", "pay-rent", "report"]);
+    expect(await list(tasks, { longRunning: false })).toEqual(["canceled", "pay-rent", "report"]);
   });
 
   test("by a window over the start, or the deadline when there is no start; undated tasks stay out", async () => {
@@ -104,14 +105,14 @@ describe("filters", () => {
     const to = at("2026-08-18T00:00:00.000Z");
 
     expect(await list(tasks, { from })).toEqual(["pay-rent", "report"]);
-    expect(await list(tasks, { to })).toEqual(["missed", "pay-rent"]);
+    expect(await list(tasks, { to })).toEqual(["canceled", "pay-rent"]);
     expect(await list(tasks, { from, to })).toEqual(["pay-rent"]);
     expect(await list(tasks, { from: at("2026-08-17T12:00:00.000Z"), to: at("2026-08-17T12:00:00.000Z") })).toEqual(["pay-rent"]);
   });
 
   test("combined, and limited after ordering", async () => {
     expect(await list(tasks, { tag: "casa", longRunning: false })).toEqual(["pay-rent"]);
-    expect(await list(tasks, { limit: 2 })).toEqual(["missed", "pay-rent"]);
+    expect(await list(tasks, { limit: 2 })).toEqual(["canceled", "pay-rent"]);
   });
 });
 
@@ -130,7 +131,7 @@ describe("series", () => {
   test("an occurrence someone edited no longer follows the series and shows by itself", async () => {
     const ids = await list([
       occurrence("09-05", { status: "done" }, true),
-      occurrence("10-05", { status: "missed" }, true),
+      occurrence("10-05", { status: "cancel" }, true),
       occurrence("11-05"),
       occurrence("12-05"),
     ]);
@@ -172,7 +173,7 @@ describe("wiring", () => {
       },
     });
     const filter: ListTrackedTasksFilter = {
-      status: ["todo", "doing"],
+      status: ["todo", "reserved"],
       priority: ["high"],
       tag: "casa",
       q: "aluguel",

@@ -93,7 +93,7 @@ const TABLES: readonly LogicalTable[] = [
         name: "status",
         type: "text",
         description:
-          "nulo = tarefa de referencia, que so marca um horario; senao todo | toDefine | doing | inHold | done | cancel | missed (nao realizado). Finalizadas sao done, cancel e missed; nao finalizadas (em aberto) sao todo, toDefine, doing e inHold",
+          "nulo = tarefa de referencia, que so marca um horario; senao todo (em aberto) | reserved (reservada: guardada para depois, nunca tem data) | done | cancel. Finalizadas sao done e cancel; em aberto e todo; reservadas sao reserved",
       },
       { name: "priority", type: "text", description: "urgent | high | medium | low" },
       { name: "started_at", type: "timestamp", description: "inicio planejado; nulo se nao tem" },

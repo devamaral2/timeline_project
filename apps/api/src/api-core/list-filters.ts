@@ -1,6 +1,6 @@
 import { BadRequestError } from "../common/http-errors";
 
-/** Valor de query com lista separada por virgula ("todo,doing"); vazio vira `undefined`. */
+/** Valor de query com lista separada por virgula ("todo,reserved"); vazio vira `undefined`. */
 export function parseEnumList<T extends string>(name: string, raw: string | undefined, allowed: readonly T[]): T[] | undefined {
   if (raw === undefined || raw.trim() === "") return undefined;
   const values = raw.split(",").map((value) => value.trim());

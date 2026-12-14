@@ -13,6 +13,8 @@ import { APP_MIGRATIONS_DIR } from "../database/app-database";
 const CONTRACTION = "0020_contracao_do_trabalho_de_agente.sql";
 const migrations = loadMigrations(APP_MIGRATIONS_DIR);
 const index = migrations.findIndex((migration) => migration.name === CONTRACTION);
+/** Ate a 0020 inclusive: as seguintes (a 0021 troca os status) tem o teste proprio. */
+const upToContraction = migrations.slice(0, index + 1);
 
 const AGENT_KINDS = [
   "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request",
@@ -122,7 +124,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
       .all();
     expect(humanBefore).toHaveLength(HUMAN_IDS.length);
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     expect(ids(db, "tasks")).toEqual([...HUMAN_IDS].sort());
     expect(db.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(humanBefore);
@@ -133,7 +135,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
   test("tasks perde actor e situation, e as tabelas do trabalho de agente somem", () => {
     const db = databaseBefore();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     expect(columnsOf(db, "tasks")).not.toContain("actor");
     expect(columnsOf(db, "tasks")).not.toContain("situation");
@@ -159,7 +161,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
   test("as relacoes e as etiquetas: so as que tocam uma tarefa de agente somem", () => {
     const db = databaseBefore();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     expect(db.prepare("SELECT from_task_id, to_task_id, relation FROM task_task_relation ORDER BY from_task_id, to_task_id").all()).toEqual([
       { from_task_id: "h-comum", to_task_id: "h-serie", relation: "follow_up" },
@@ -175,7 +177,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
   test("nenhum artefato some, nem o que um agente criou nem o ligado so a um pedido; as chaves de idempotencia ficam", () => {
     const db = databaseBefore();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     // O catalogo global (alimentos e treinos) vem das migrations: so os artefatos desta fixture contam.
     expect((db.prepare("SELECT id FROM artifacts WHERE user_id IS NOT NULL ORDER BY id").all() as { id: string }[]).map((row) => row.id)).toEqual(["art-do-agente", "art-do-pedido", "art-humano"]);
@@ -189,7 +191,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
   test("nao sobra chave estrangeira solta e o esquema fecha", () => {
     const db = databaseBefore();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     expect(db.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
@@ -200,7 +202,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
 
   test("tasks so aceita tarefa de pessoa: tipo e status de agente, e as colunas apagadas, sao recusados", () => {
     const db = databaseBefore();
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
     const insert = (kind: string, status: string | null, extra = "") =>
       db.exec(`INSERT INTO tasks (id, user_id, project_id, kind, status, name${extra ? ", long_running, estimated_finish_at" : ""}) VALUES ('n-${kind}-${status}-${extra.length}', 'user-1', 'p1', '${kind}', ${status === null ? "NULL" : `'${status}'`}, 'x'${extra})`);
 
@@ -219,7 +221,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
     const before = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[]).map((row) => row.name);
     expect(before).toContain("tasks_requests_idx");
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     const after = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[]).map((row) => row.name);
     expect(after).toEqual(before.filter((name) => name !== "tasks_requests_idx"));
@@ -233,14 +235,14 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
 
   test("rodar de novo e seguro: nada pendente, e o banco ja contraido nao muda", () => {
     const db = databaseBefore();
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
     const snapshot = () => db.prepare("SELECT type, name, sql FROM sqlite_schema ORDER BY type, name").all();
     const schema = snapshot();
     const tasks = db.prepare("SELECT * FROM tasks ORDER BY id").all();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
-    expect(pendingMigrations(db, migrations)).toEqual([]);
+    expect(pendingMigrations(db, upToContraction)).toEqual([]);
     expect(snapshot()).toEqual(schema);
     expect(db.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(tasks);
   });
@@ -248,7 +250,7 @@ describe("a migration que apaga o trabalho de agente de app.db", () => {
   test("um banco novo, sem nenhuma linha, migra ate o fim", () => {
     const db = new DatabaseSync(":memory:");
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: upToContraction });
 
     expect(ids(db, "tasks")).toEqual([]);
     expect(tableNames(db)).not.toContain("jobs");

@@ -171,8 +171,8 @@ describe("editing a series", () => {
     const { recurrenceId } = await create.execute({ ...dailyRun, endsOn: "2026-09-20" }, actor);
     await materializer.materialize(actor.userId);
 
-    // O usuario marca a ocorrencia do dia 18 como perdida: ela sai da serie.
-    const eighteenth = on(database, "2026-09-18").revise({ status: "missed" });
+    // O usuario marca a ocorrencia do dia 18 como cancelada: ela sai da serie.
+    const eighteenth = on(database, "2026-09-18").revise({ status: "cancel" });
     database.tasks = database.tasks.map((task) => (task.id === eighteenth.id ? eighteenth : task));
 
     clock.now = now; // dia 15
@@ -184,9 +184,30 @@ describe("editing a series", () => {
     expect(hourOf("2026-09-14")).toBe("2026-09-14T10:00:00.000Z"); // passado, intocado
     expect(hourOf("2026-09-15")).toBe("2026-09-15T11:00:00.000Z"); // regerado as 08:00
     expect(hourOf("2026-09-18")).toBe("2026-09-18T10:00:00.000Z"); // editado a mao, fica
-    expect(on(database, "2026-09-18").status).toBe("missed");
+    expect(on(database, "2026-09-18").status).toBe("cancel");
     expect(daysOf(database)).toHaveLength(11);
     expect((await recurrences.findById(recurrenceId))?.revision).toBe(2);
+  });
+
+  test("a reserved occurrence has no date, is detached and is not generated again by the series", async () => {
+    const clock = { now: new Date("2026-09-10T15:00:00.000Z") };
+    const { create, update, materializer, database } = setup(clock);
+    const { recurrenceId } = await create.execute({ ...dailyRun, endsOn: "2026-09-20" }, actor);
+    await materializer.materialize(actor.userId);
+
+    // O usuario reserva a ocorrencia do dia 18: perde a data e sai da serie, mas continua ocupando o dia.
+    const eighteenth = on(database, "2026-09-18").revise({ status: "reserved" });
+    database.tasks = database.tasks.map((task) => (task.id === eighteenth.id ? eighteenth : task));
+
+    clock.now = now; // dia 15
+    await update.execute({ recurrenceId, expectedRevision: 1, timeOfDay: "08:00" }, actor);
+    await materializer.materialize(actor.userId);
+
+    const reserved = on(database, "2026-09-18");
+    expect(reserved.status).toBe("reserved");
+    expect(reserved.startedAt).toBeUndefined();
+    expect(reserved.occurrence?.detached).toBe(true);
+    expect(daysOf(database).filter((day) => day === "2026-09-18")).toHaveLength(1);
   });
 
   test("changes only the rule fields that were sent and keeps the template", async () => {

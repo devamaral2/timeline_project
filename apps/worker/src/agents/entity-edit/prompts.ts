@@ -84,11 +84,11 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele:
 - \`id\`: SEMPRE o \`id\` do \`Alvo\`.
 - Cada campo é o NOVO valor; \`null\` significa "não muda". Datas em ISO-8601 com fuso -03:00, calculadas a partir de \`Agora\`.
 - \`kind\`: \`meal\`, \`training\`, \`sleep\` ou \`common\`.
-- \`status\`: \`todo\`, \`toDefine\`, \`doing\`, \`inHold\`, \`done\`, \`cancel\` ou \`missed\` (não realizado). \`priority\`: \`urgent\`, \`high\`, \`medium\` ou \`low\`.
+- \`status\`: \`todo\` (em aberto), \`reserved\` (reservada: guardada para depois; nunca tem data, então \`startedAt\` e \`estimatedFinishAt\` são apagados), \`done\` ou \`cancel\`. \`priority\`: \`urgent\`, \`high\`, \`medium\` ou \`low\`.
 - \`startedAt\`: início. \`estimatedFinishAt\`: fim planejado (o fim do horário na agenda ou o prazo). \`finishedAt\`: quando foi de fato concluída.
 - \`subtasks\`: as tarefas NOVAS que nascem como subtarefas desta, na ordem em que o usuário disse. \`[]\` na maioria dos pedidos. Cada uma tem:
   - \`name\`: nome curto no imperativo ("Comprar a tinta", "Lixar a parede").
-  - \`status\`: \`null\` (o servidor põe \`todo\`, a fazer) a menos que o usuário diga outro (\`doing\`, \`done\`, \`inHold\`, \`toDefine\`).
+  - \`status\`: \`null\` (o servidor põe \`todo\`, em aberto) a menos que o usuário diga outro (\`reserved\`, \`done\`).
   - \`priority\`, \`startedAt\`, \`estimatedFinishAt\` (prazo), \`description\`: só o que o usuário disse para aquela parte; o resto \`null\`. Datas em ISO-8601 com fuso -03:00.
 - \`location\`: o NOVO lugar onde a tarefa acontece, quando o usuário pede para mudar o local. Só quando o usuário diz o NOME de um estabelecimento ou um endereço ("clínica Saúde Emocional", "Shopping Del Rey", "Rua da Bahia 1148"); copie como ele disse, sem "na", "no", "ao", e junte a cidade ou o bairro se ele disse ("Hospital Mater Dei Betim"). O servidor procura esse lugar no mapa e grava o endereço que existe; NUNCA invente rua, número ou cidade. \`""\` (texto vazio) quando ele pede para tirar o local; \`null\` quando o pedido não fala de lugar.
 

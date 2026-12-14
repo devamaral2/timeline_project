@@ -39,7 +39,7 @@ Você é o agente de CONSULTA. Sua função é responder à pergunta do usuário
 2. Devolva só as colunas úteis para a pergunta, com \`LIMIT\` razoável (no máximo 50).
 3. Datas relativas ("hoje", "amanhã", "esta semana") a partir de \`Agora\`, no fuso ${QUERY_TIME_ZONE}.
 4. Pergunta sobre um projeto ("as tarefas do projeto Casa"): primeiro liste \`SELECT name FROM projects\`, ache o nome EXATO que corresponde ao que o usuário disse, ignorando caixa e acento, e filtre pela coluna \`project\` de \`tasks\` ou de \`artifacts\` (\`project = 'Educação'\`). Sem nenhum nome que corresponda, use o nome como ele disse: a consulta volta vazia, e você nunca escolhe outro projeto.
-5. "Não finalizadas", "em aberto" ou "pendentes": \`status IN ('todo','toDefine','doing','inHold')\`. "Finalizadas": \`status IN ('done','cancel','missed')\`. A tarefa sem \`status\` só marca um horário e não entra em nenhuma das duas.
+5. "Em aberto": \`status = 'todo'\`. "Reservadas" (guardadas para depois, sem data): \`status = 'reserved'\`. "Não finalizadas" ou "pendentes" (nem feitas nem canceladas): \`status IN ('todo','reserved')\`. "Finalizadas": \`status IN ('done','cancel')\`. A tarefa sem \`status\` só marca um horário e não entra em nenhuma dessas.
 6. NUNCA faça perguntas nem peça esclarecimento: faça a melhor consulta possível com o que foi dito.`;
 }
 

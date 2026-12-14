@@ -81,6 +81,16 @@ describe("SqliteTaskCardQuery", () => {
       expect(await agenda()).toHaveLength(6);
     });
 
+    test("a cancelada sai da agenda; a em aberto, a feita e a de referencia ficam, e a reservada nao tem data", async () => {
+      const open = await tracked("Em aberto", { startedAt: at("2026-11-10T14:00:00Z") });
+      const done = await tracked("Feita", { status: "done", startedAt: at("2026-11-10T13:00:00Z") });
+      const plain = await reference("De referencia", "2026-11-10T15:00:00Z");
+      await tracked("Cancelada", { status: "cancel", startedAt: at("2026-11-10T16:00:00Z") });
+      await tracked("Reservada", { status: "reserved", startedAt: at("2026-11-10T17:00:00Z") });
+
+      expect(await agenda({ from, to })).toEqual([plain.id, open.id, done.id]);
+    });
+
     test("deixa de fora tarefas longas, tarefas sem inicio, apagadas e de outro usuario", async () => {
       const referenceCard = await reference("De referencia", "2026-11-10T15:00:00Z");
       const trackedWithStart = await tracked("Acompanhado com hora", { startedAt: at("2026-11-10T14:00:00Z") });
@@ -156,7 +166,7 @@ describe("SqliteTaskCardQuery", () => {
         tags: ["casa"],
       });
       const deadline = await tracked("Meta 100% do relatorio", {
-        status: "doing",
+        status: "cancel",
         estimatedFinishAt: at("2026-11-12T00:00:00Z"),
         tags: ["trabalho", "casa"],
       });
@@ -186,7 +196,7 @@ describe("SqliteTaskCardQuery", () => {
     test("filtra por status, prioridade e tag", async () => {
       const { timed, deadline, long, undated } = await seed();
 
-      expect(await list({ status: ["doing", "done"] })).toEqual([deadline.id, undated.id]);
+      expect(await list({ status: ["cancel", "done"] })).toEqual([deadline.id, undated.id]);
       expect(await list({ priority: ["urgent", "high"] })).toEqual([timed.id, long.id]);
       expect(await list({ tag: "casa" })).toEqual([timed.id, deadline.id]);
       // Listas vazias de status e prioridade nao filtram.
@@ -263,6 +273,30 @@ describe("SqliteTaskCardQuery", () => {
       await saved(occurrenceOf(recurrence, "2026-11-11", { status: "done" }));
 
       expect(await list()).toEqual([]);
+    });
+  });
+
+  describe("lista Sem status", () => {
+    const list = async (from: string, limit = 200) => idsOf(await cards.reference({ userId: USER, from: at(from), limit }));
+
+    test("so as de referencia do usuario, de `from` em diante, pelo inicio crescente, sem as apagadas", async () => {
+      const late = await reference("Tarde", "2026-11-12T10:00:00Z");
+      const early = await reference("Cedo", "2026-11-10T10:00:00Z");
+      await reference("Ontem", "2026-11-09T10:00:00Z");
+      const removed = await reference("Apagada", "2026-11-11T10:00:00Z");
+      await tasks.delete(removed.id, USER);
+      await tracked("Com status", { startedAt: at("2026-11-11T10:00:00Z") });
+      await tracked("Reservada", { status: "reserved" });
+      await saved(referenceTask(OTHER_USER, "Do outro", "2026-11-11T10:00:00Z"));
+
+      expect(await list("2026-11-10T00:00:00Z")).toEqual([early.id, late.id]);
+    });
+
+    test("o inicio igual a `from` entra, e o limite corta depois da ordem", async () => {
+      const first = await reference("Primeira", "2026-11-10T00:00:00Z");
+      await reference("Segunda", "2026-11-10T01:00:00Z");
+
+      expect(await list("2026-11-10T00:00:00Z", 1)).toEqual([first.id]);
     });
   });
 
