@@ -72,6 +72,14 @@ class StatusChangeTest {
 
             assertEquals(expected, options.map { it.code })
         }
+        assertEquals(
+            listOf(TaskStatus.Todo, TaskStatus.Reserved, TaskStatus.Done, TaskStatus.Cancel, null),
+            statusPickerOptions(longRunning = false),
+        )
+        assertEquals(
+            listOf(TaskStatus.Todo, TaskStatus.Reserved, TaskStatus.Done, TaskStatus.Cancel),
+            statusPickerOptions(longRunning = true),
+        )
     }
 
     @Test

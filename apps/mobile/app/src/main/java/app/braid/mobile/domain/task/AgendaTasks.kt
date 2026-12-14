@@ -6,8 +6,13 @@ import app.braid.mobile.domain.timeline.taskDayKeysOf
 private val OFF_AGENDA_KINDS =
     setOf(TaskKind.Step, TaskKind.SaveContent, TaskKind.SaveContentWithTranscription, TaskKind.Deploy, TaskKind.Cron, TaskKind.CronRun)
 
-/** Um cartão que entra na agenda: tem início, não é tarefa longa nem de um tipo fora da agenda, mesmo quando a resposta o traz. */
-fun TaskCard.isAgendaCard(): Boolean = startedAt != null && !longRunning && kind !in OFF_AGENDA_KINDS
+/**
+ * Um cartão que entra na agenda: tem início, não é tarefa longa nem de um tipo fora da agenda, mesmo quando a resposta o traz.
+ * A tarefa de pessoa cancelada sai da agenda (ADR 0047): o servidor já a exclui da consulta, e aqui ela sai também de uma
+ * resposta que a traga.
+ */
+fun TaskCard.isAgendaCard(): Boolean =
+    startedAt != null && !longRunning && kind !in OFF_AGENDA_KINDS && !(actor == TaskActor.Human && status == TaskStatus.Cancel)
 
 /**
  * Agrupa e ordena os cartões por dia. Uma tarefa que atravessa a meia-noite

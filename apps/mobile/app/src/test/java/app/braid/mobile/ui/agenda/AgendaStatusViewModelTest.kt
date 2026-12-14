@@ -24,8 +24,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
@@ -130,6 +132,28 @@ class AgendaStatusViewModelTest {
             withTimeout(5_000) { while (backend.requestsTo("PATCH", path).isEmpty()) delay(5) }
         }
 
+    /** A fixture [name] com a tarefa [taskId] cancelada. */
+    private fun cancelled(
+        name: String,
+        taskId: String,
+    ): MockResponse {
+        fun swap(element: JsonElement): JsonElement =
+            when (element) {
+                is JsonArray -> JsonArray(element.map(::swap))
+                is JsonObject ->
+                    JsonObject(
+                        element.mapValues { (key, value) ->
+                            if (key == "status" && element["id"] == JsonPrimitive(taskId)) JsonPrimitive("cancel") else swap(value)
+                        },
+                    )
+                else -> element
+            }
+        return MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(swap(Fixtures.json(name)).toString())
+    }
+
     private fun hasCard(
         state: AgendaUiState,
         id: String,
@@ -163,7 +187,7 @@ class AgendaStatusViewModelTest {
         }
 
     @Test
-    fun `reserving or cancelling takes the card out of the agenda at once`() =
+    fun `reserving takes the card out of the agenda at once`() =
         runTest {
             serveWeek()
             backend.route("PATCH", referencePath, MockResponse().setResponseCode(204), MockResponse().setResponseCode(204))
@@ -178,16 +202,30 @@ class AgendaStatusViewModelTest {
         }
 
     @Test
-    fun `cancelling sends the cancel patch`() =
+    fun `cancelling takes the card out at once, sends the cancel patch, and it stays out after the re-read`() =
         runTest {
-            serveWeek()
-            backend.route("PATCH", referencePath, MockResponse().setResponseCode(204))
+            var saved = false
+            // O servidor exclui a cancelada da consulta; mesmo que uma resposta a traga, o app a deixa fora da agenda.
+            serveWeek { if (saved) cancelled("tasks-agenda-reference-todo", "task-9") else null }
+            backend.route("PATCH", referencePath) {
+                saved = true
+                MockResponse().setResponseCode(204)
+            }
             val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            val readsBefore = backend.requestsTo("GET", tasksPath).size
 
-            viewModel.swipe(card(viewModel.settled(), "task-9"), TaskStatus.Cancel)
+            viewModel.swipe(card(loaded, "task-9"), TaskStatus.Cancel)
+            assertFalse(hasCard(viewModel.state.value, "task-9"))
 
             awaitPatch(referencePath)
             assertEquals(expectedPatch("cancel"), patchBody())
+            // A releitura que vem depois do PATCH não a devolve à agenda.
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { while (backend.requestsTo("GET", tasksPath).size <= readsBefore) delay(5) }
+                delay(300)
+            }
+            assertFalse(hasCard(viewModel.state.value, "task-9"))
         }
 
     @Test
