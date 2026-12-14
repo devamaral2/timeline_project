@@ -61,15 +61,23 @@ _Avoid_: rollback, desfazer
 ### Agenda
 
 **Tarefa**:
-Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um agente faz é uma **Execução de agente**, não uma tarefa. Pode ter o status acompanhado ou servir só de referência na agenda. A tela Tarefas lista as tarefas acompanhadas por status.
+Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um agente faz é uma **Execução de agente**, não uma tarefa. Tem um **Status de tarefa** (Em aberto, Reservada, Feito ou Cancelada) ou não tem nenhum (**Sem status**, a tarefa de referência, que serve só de marca na agenda). A tela Tarefas tem uma aba por status (ADR 0047).
 _Avoid_: evento, item, atividade, tarefa de agente
 
 **Tarefa de referência**:
-Tarefa sem status, que só marca um horário na agenda. Continua editável e pode passar a ter o status acompanhado a qualquer momento.
+Tarefa sem status (**Sem status**: a aba e o glifo do ponto azul), que só marca um horário na agenda. Continua editável e pode passar a ter um status a qualquer momento.
 _Avoid_: tarefa stateless, agendado, tarefa azul
 
+**Status de tarefa**:
+O estado de uma **Tarefa** de pessoa (ADR 0047), cinco ao todo: **Em aberto** (`todo`), **Reservada** (`reserved`), **Feito** (`done`), **Cancelada** (`cancel`) e **Sem status** (a tarefa não tem `status`: é a **Tarefa de referência**). A lista de Tarefas tem uma aba por status, nesta ordem, e o status muda por gestos (deslizar a linha) e pelo detalhe. Substitui os sete de antes (`toDefine` "Sem data", `doing` "Em curso", `inHold` "Em espera" e `missed` "Não realizado" saíram; todo `todo` antigo virou Reservada na migration 0021). `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita; `done`, `cancel` e `reserved` encerram os lembretes. Não é o status de uma **Execução de agente** (`queued`, `running`...), nem a **Situação da thread**.
+_Avoid_: A fazer, Sem data, Em curso, Em espera, Não realizado, Só agenda (nomes de tela que saíram), `toDefine`, `doing`, `inHold`, `missed`
+
+**Reservada**:
+O **Status de tarefa** de algo guardado para depois, que a pessoa não quer ver como pendência agora. Uma tarefa Reservada **nunca tem data**, regra do domínio e não do cliente: reservar (por gesto, detalhe, API, MCP ou agente) apaga `startedAt`, `estimatedFinishAt`, os lembretes e o prazo da tarefa longa, e solta a ocorrência da série (a série não a recria no mesmo dia). Dar uma data a uma reservada pelo detalhe a devolve a Em aberto. Fica fora da agenda, por não ter data. Não confundir com a situação **Reservadas** da **Thread** (outra coisa, com o mesmo nome, que vive no `agents.db`).
+_Avoid_: guardada, adiada, em espera, backlog
+
 **Tarefa longa**:
-Tarefa de pessoa, sempre com status, que fica fora da agenda e dura mais que um bloco da agenda. Pode ter início real e prazo, mas nenhuma data a coloca na agenda. O trabalho nela aparece na agenda como subtarefas com horário. Não se repete e não vira perdida: com o prazo vencido, fica atrasada. Toda tarefa que duraria mais de 31 dias é uma tarefa longa.
+Tarefa de pessoa, sempre com status (Em aberto, Reservada, Feito ou Cancelada), que fica fora da agenda e dura mais que um bloco da agenda. Pode ter início real e prazo, mas nenhuma data a coloca na agenda. O trabalho nela aparece na agenda como subtarefas com horário. Não se repete: com o prazo vencido, fica atrasada. Toda tarefa que duraria mais de 31 dias é uma tarefa longa.
 _Avoid_: projeto, épico, registro longo, tarefa sem data
 
 **Agenda**:
