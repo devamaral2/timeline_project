@@ -154,6 +154,18 @@ test("a agendada de uma vez que ainda nao disparou, e a rotina sem execucao, mos
   expect(within(rowOf(/^Resumo da manhã/)).getByText("Concluída")).toBeInTheDocument();
 });
 
+test("a agendada de uma vez enquanto roda mostra o status da execucao, nao Agendada", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "r-once", threadId: "t-once", kind: "scheduled-run", prompt: "Voos de março", status: "running", projectId: "p-casa", createdAt: "2026-12-14T12:00:00.000Z" })],
+  });
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Reservadas" });
+
+  const row = within(group("Reservadas")).getByRole("link", { name: /^Voos de março/ });
+  expect(within(row).queryByText("Agendada")).toBeNull();
+  expect(row.querySelector("[data-status=running]")).not.toBeNull();
+});
+
 test("a gaveta de Finalizadas abre ao clicar", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await screen.findByRole("region", { name: "Finalizadas" });

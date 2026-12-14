@@ -13,12 +13,13 @@ import { SwipeRow } from "./SwipeRow";
 import styles from "./threads.module.css";
 
 /**
- * O status da linha, na ponta direita: o nome e, colado na borda, o icone. A agendada de uma vez que ainda nao disparou (e a
- * rotina sem nenhuma execucao) mostra "Agendada" com o relogio apagado; as demais, o status da ultima execucao.
+ * O status da linha, na ponta direita: o nome e, colado na borda, o icone. Sem nenhuma execucao, a agendada (de uma vez ou a
+ * rotina) mostra "Agendada" com o relogio apagado; com execucao, vale o status dela, tambem enquanto o agendamento segue preso
+ * a thread (a de uma vez que esta rodando).
  */
 function RowStatus({ thread }: { thread: ThreadDto }) {
   const { status, schedule } = thread;
-  if (schedule && (schedule.mode === "once" || status === null)) {
+  if (schedule && status === null) {
     return (
       <span className={styles.scheduledStatus}>
         Agendada
