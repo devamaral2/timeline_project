@@ -1,23 +1,51 @@
-import type { SetThreadSituationInput, TaskSituation, ThreadDetailDto, ThreadDto, ThreadPageDto, ThreadSituation } from "@repo/contracts";
+import type {
+  Schedule,
+  SetThreadSituationInput,
+  TaskSituation,
+  ThreadDetailDto,
+  ThreadDto,
+  ThreadPageDto,
+  ThreadScheduleDetailDto,
+  ThreadScheduleDto,
+  ThreadSituation,
+} from "@repo/contracts";
 import { toAgentRunDto } from "../agent-runs/agent-run.dto";
-import { NotFoundError } from "../../common/http-errors";
+import { ConflictError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { ThreadListQuery, ThreadRecord, ThreadStore } from "./thread-store";
+import type { ThreadListQuery, ThreadRecord, ThreadScheduleRecord, ThreadStore } from "./thread-store";
 
 /** Quantas execucoes o detalhe da thread devolve (as mais recentes). */
 export const THREAD_DETAIL_RUN_LIMIT = 200;
 
 /**
  * A escolha antiga de revisao (`TaskSituation`) na situacao da thread (ADR 0045): Para revisar espera revisao, Guardada reserva e
- * Revisada era o padrao, que na thread e nao ter situacao (a rotina volta a ser rotina).
+ * Revisada, que era o padrao (nao pedir revisao), e Finalizadas: a thread nao tem mais "sem situacao".
  */
-export function threadSituationOf(situation: TaskSituation): Exclude<ThreadSituation, "routines" | "finished"> | null {
-  return situation === "to_review" ? "awaiting_review" : situation === "bookmarked" ? "reserved" : null;
+export function threadSituationOf(situation: TaskSituation): Exclude<ThreadSituation, "routines"> {
+  return situation === "to_review" ? "awaiting_review" : situation === "bookmarked" ? "reserved" : "finished";
 }
 
 /** A situacao da thread na escolha antiga, para os clientes que ainda a leem: o que nao e revisao pendente nem reserva e Revisada. */
-export function taskSituationOfThread(situation: ThreadSituation | null): TaskSituation {
+export function taskSituationOfThread(situation: ThreadSituation): TaskSituation {
   return situation === "awaiting_review" ? "to_review" : situation === "reserved" ? "bookmarked" : "reviewed";
+}
+
+function toScheduleDto(schedule: ThreadScheduleRecord): ThreadScheduleDto & { rule: Schedule } {
+  const rule = schedule.rule as Schedule;
+  return { mode: rule.mode, nextRunAt: schedule.nextRunAt?.toISOString() ?? null, rule };
+}
+
+/** O agendamento na lista: so o que diz o que a thread e (o modo) e quando dispara. */
+function toListSchedule(schedule: ThreadScheduleRecord | null): ThreadScheduleDto | null {
+  if (!schedule) return null;
+  const { mode, nextRunAt } = toScheduleDto(schedule);
+  return { mode, nextRunAt };
+}
+
+/** O agendamento no detalhe: a regra, a instrucao e o agente, para a tela da rotina. */
+function toDetailSchedule(schedule: ThreadScheduleRecord | null): ThreadScheduleDetailDto | null {
+  if (!schedule) return null;
+  return { ...toScheduleDto(schedule), description: schedule.instruction, agentName: schedule.agentName };
 }
 
 export function toThreadDto(thread: ThreadRecord, projectId: string): ThreadDto {
@@ -28,6 +56,7 @@ export function toThreadDto(thread: ThreadRecord, projectId: string): ThreadDto 
     title: thread.title,
     projectId,
     situation: thread.situation,
+    schedule: toListSchedule(thread.schedule),
     status: lastRun?.status ?? null,
     phase: lastRun?.phase ?? null,
     lastRun: lastRun
@@ -68,24 +97,32 @@ export class ThreadsService {
     if (!thread) throw new NotFoundError("Thread not found");
     const projectId = await this.projectOf(thread);
     const runs = await this.threads.runs(actor.userId, id, THREAD_DETAIL_RUN_LIMIT);
-    return { ...toThreadDto(thread, projectId), runs: runs.map((run) => toAgentRunDto({ ...run, projectId: run.projectId ?? projectId })) };
+    return {
+      ...toThreadDto(thread, projectId),
+      schedule: toDetailSchedule(thread.schedule),
+      runs: runs.map((run) => toAgentRunDto({ ...run, projectId: run.projectId ?? projectId })),
+    };
   }
 
   /**
-   * A decisao da pessoa. `null` limpa; na rotina, limpar e voltar a Rotinas (ela nao sai da lista de rotinas por ser limpa).
-   * `routines` nao se escolhe: o corpo a recusa antes de chegar aqui.
+   * A decisao da pessoa: Aguardando revisao, Reservadas ou Finalizadas (`null` nao existe mais). `routines` nao se escolhe: o
+   * corpo a recusa antes de chegar aqui. A thread de uma tarefa agendada em pe recusa qualquer troca (409).
    */
   async setSituation(id: string, input: SetThreadSituationInput, actor: AuthenticatedUser): Promise<ThreadDetailDto> {
     await this.writeSituation(actor.userId, id, input.situation);
     return this.get(id, actor);
   }
 
-  /** A escrita sem a leitura de volta: as rotas de compatibilidade a usam. `NotFoundError`: a thread nao existe ou e de outro usuario. */
+  /**
+   * A escrita sem a leitura de volta: as rotas de compatibilidade a usam. `NotFoundError`: a thread nao existe ou e de outro
+   * usuario. `ConflictError`: a thread e uma tarefa agendada em pe (a rotina, ou a de uma vez que ainda nao terminou), que nao
+   * muda de situacao: a saida e cancelar a rotina. A de uma vez que ja acabou e thread comum e muda.
+   */
   async writeSituation(userId: string, id: string, situation: SetThreadSituationInput["situation"]): Promise<ThreadRecord> {
     const current = await this.threads.get(userId, id);
     if (!current) throw new NotFoundError("Thread not found");
-    const next = situation === null && current.kind === "routine" ? "routines" : situation;
-    const updated = await this.threads.setSituation(userId, id, next);
+    if (current.schedule !== null) throw new ConflictError("A scheduled thread takes no situation change: cancel the routine");
+    const updated = await this.threads.setSituation(userId, id, situation);
     if (!updated) throw new NotFoundError("Thread not found");
     return updated;
   }

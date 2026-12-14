@@ -9,8 +9,9 @@ export const deleteScheduledTaskOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `DELETE /api/requests/scheduled/:taskId`: exclui a tarefa agendada com as execucoes (ADR 0036). Sob `/api/requests`
- * para o gateway pedir a permissao de quem escreve no agente, a mesma de criar.
+ * `DELETE /api/requests/scheduled/:taskId`: cancela a tarefa agendada (a rotina), mantendo a thread (Finalizadas) e as execucoes
+ * (ADR 0045; antes as excluia, ADR 0036). Sob `/api/requests` para o gateway pedir a permissao de quem escreve no agente, a
+ * mesma de criar.
  */
 export function deleteScheduledTaskRoute(remove: Pick<DeleteScheduledTaskUseCase, "execute">): ApiRoute {
   return {

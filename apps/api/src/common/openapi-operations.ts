@@ -656,10 +656,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "DELETE /api/requests/scheduled/{taskId}": {
     tag: "Pedidos ao agente",
-    summary: "Exclui uma tarefa agendada",
+    summary: "Cancela uma tarefa agendada",
     description:
-      "Cancela a execução aberta, exclui a tarefa agendada com as execuções dela e nada mais é agendado. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
-    success: { status: 204, description: "A tarefa agendada foi excluída." },
+      "\"Cancelar rotina\" (ADR 0045): cancela a execução aberta e tira a tarefa agendada, que deixa de disparar e de contar entre as ativas. A thread dela (o `taskId` é o id da thread) e as execuções já feitas ficam, e a thread vai para Finalizadas (`finished`), de onde a pessoa pode devolvê-la a Aguardando revisão. A de uma vez que já disparou e acabou era thread comum: sai do agendamento e a situação dela não muda. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
+    success: { status: 204, description: "A tarefa agendada foi cancelada." },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
   },
   "POST /api/requests/scheduled/{taskId}/runs": {
@@ -791,7 +791,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PUT /api/agent-runs/{runId}/situation": {
     tag: "Execuções de agente",
     summary: "Define a situação da execução de agente que terminou (compatibilidade)",
-    description: "Para revisar, revisada ou guardada, gravada na thread da execução (ADR 0045): `to_review` é Aguardando revisão, `bookmarked` é Reservados e `reviewed` limpa a situação. Quem decide direto é `PUT /api/threads/{threadId}/situation`. Vale a última gravação.",
+    description: "Para revisar, revisada ou guardada, gravada na thread da execução (ADR 0045): `to_review` é Aguardando revisão, `bookmarked` é Reservadas e `reviewed` é Finalizadas. Quem decide direto é `PUT /api/threads/{threadId}/situation`. Vale a última gravação.",
     body: "SetTaskSituationInput",
     success: { status: 200, description: "A execução, com a situação da thread dela na linguagem antiga em `meta.situation`.", schema: "AgentRun" },
     errors: { 400: invalid, 404: "Execução não encontrada (não existe ou é de outro usuário).", 409: "A execução ainda está aberta (`queued` ou `running`).", 503: agentRuntimeOff },
@@ -799,9 +799,9 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/threads": {
     tag: "Execuções de agente",
     summary: "Lista as threads",
-    description: "A thread é o fio a que toda execução pertence (ADR 0045): a conversa de chat, a sessão local, a tarefa agendada (a rotina) e a execução avulsa. Da atividade mais recente para a mais antiga. O status que a thread mostra é o da última execução. `situation` filtra por Aguardando revisão (`awaiting_review`), Reservados (`reserved`), Rotinas (`routines`) ou Finalizadas (`finished`); `none` traz só as threads comuns, sem situação. Toda thread tem projeto.",
+    description: "A thread é o fio a que toda execução pertence (ADR 0045): a conversa de chat, a sessão local, a tarefa agendada (a rotina) e a execução avulsa. Da atividade mais recente para a mais antiga. O status que a thread mostra é o da última execução. `situation` filtra por Aguardando revisão (`awaiting_review`, que traz também a thread antiga sem situação), Reservadas (`reserved`), Rotinas (`routines`) ou Finalizadas (`finished`). Toda thread tem situação e projeto. `schedule` diz se a thread é uma tarefa agendada em pé: `once` é a agendada de uma vez que ainda não terminou, `repeat` e `cron` são a rotina.",
     query: {
-      situation: { description: "`awaiting_review`, `reserved`, `routines`, `finished` ou `none`.", type: "string" },
+      situation: { description: "`awaiting_review`, `reserved`, `routines` ou `finished`.", type: "string" },
       projectId: projectFilter,
       cursor: { description: "O `nextCursor` da página anterior.", type: "string" },
       limit: limit(100, 30),
@@ -819,10 +819,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PUT /api/threads/{threadId}/situation": {
     tag: "Execuções de agente",
     summary: "Decide a situação da thread",
-    description: "Aguardando revisão, Reservados ou Finalizadas; `null` limpa (na rotina, volta a Rotinas, que é do servidor e não se escolhe). Vale a última gravação, com execução aberta ou não. Uma mensagem nova numa conversa tira a thread da situação.",
+    description: "Aguardando revisão, Reservadas ou Finalizadas (`null` não existe mais; Rotinas é do servidor e não se escolhe). Vale a última gravação, com execução aberta ou não. Uma mensagem nova numa conversa em Reservadas ou Finalizadas a devolve a Aguardando revisão. A thread de uma tarefa agendada em pé (a rotina e a agendada de uma vez que ainda não terminou: `schedule` não nulo) recusa a troca; a saída é cancelar a rotina (`DELETE /api/requests/scheduled/{taskId}`, com o id da thread).",
     body: "SetThreadSituationInput",
     success: { status: 200, description: "A thread com a situação nova.", schema: "ThreadDetail" },
-    errors: { 400: invalid, 404: "Thread não encontrada (não existe ou é de outro usuário).", 503: agentRuntimeOff },
+    errors: { 400: invalid, 404: "Thread não encontrada (não existe ou é de outro usuário).", 409: "A thread é uma tarefa agendada em pé e não muda de situação.", 503: agentRuntimeOff },
   },
   "GET /api/agent-runs/{runId}/updates": {
     tag: "Execuções de agente",

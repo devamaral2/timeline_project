@@ -138,15 +138,15 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
    * revisao na execucao (Android, desktop, a web antiga) segue funcionando. Quem a guarda e a thread.
    */
   private async withThreadSituation(userId: string, runs: readonly AgentRun[]): Promise<AgentRunRecord[]> {
-    const situations = new Map<string, ThreadSituation | null>();
+    const situations = new Map<string, ThreadSituation>();
     for (const threadId of new Set(runs.map((run) => run.threadId))) {
-      situations.set(threadId, (await this.store.threads.get(threadId, userId))?.situation ?? null);
+      situations.set(threadId, (await this.store.threads.get(threadId, userId))?.situation ?? "awaiting_review");
     }
     return runs.map((run) => {
       const record = toAgentRunRecord(run);
       // `awaiting_user` leva a situação: o cliente antigo o lê como "concluída" (ADR 0046) e sempre leu a da thread nela.
       if (isOpenAgentRun(run.status)) return record;
-      return { ...record, meta: { ...record.meta, situation: taskSituationOfThread(situations.get(run.threadId) ?? null) } };
+      return { ...record, meta: { ...record.meta, situation: taskSituationOfThread(situations.get(run.threadId) ?? "awaiting_review") } };
     });
   }
 

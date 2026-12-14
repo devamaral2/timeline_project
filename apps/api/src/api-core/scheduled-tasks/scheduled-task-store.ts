@@ -68,7 +68,10 @@ export interface ScheduledTaskStore {
   /** As `limit` execucoes mais recentes, da mais nova para a mais antiga. */
   runsOf(userId: string, taskId: string, limit: number): Promise<ScheduledRun[]>;
   edit(userId: string, taskId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<EditScheduledResult>;
-  /** Exclui a tarefa e as execucoes, cancelando a aberta. `false`: nao e uma tarefa agendada viva deste usuario. */
+  /**
+   * Cancela a tarefa (ADR 0045): cancela a execucao aberta e tira o agendamento; a thread (em Finalizadas) e as execucoes ficam.
+   * `false`: nao e uma tarefa agendada viva deste usuario.
+   */
   remove(userId: string, taskId: string): Promise<boolean>;
   /** "Executar agora": uma execucao, sem tocar no proximo horario; passado o teto, sem nova tentativa. */
   startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult>;

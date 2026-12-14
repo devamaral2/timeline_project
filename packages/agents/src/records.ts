@@ -129,8 +129,8 @@ export interface AgentSchedule {
 
 /**
  * A thread (ADR 0045): o fio a que toda execucao pertence. O status que ela mostra e o da ultima execucao (`ThreadSummary`),
- * nunca uma copia. `situation` e a decisao da pessoa (nulo: a thread comum); o projeto e logico e so as linhas antigas o
- * trazem nulo (a API resolve o padrao ao ler).
+ * nunca uma copia. `situation` e a decisao da pessoa (a linha antiga sem ela sai como `awaiting_review`); o projeto e logico e
+ * so as linhas antigas o trazem nulo (a API resolve o padrao ao ler).
  */
 export interface AgentThread {
   id: string;
@@ -138,16 +138,33 @@ export interface AgentThread {
   kind: ThreadKind;
   title: string | null;
   projectId: string | null;
-  situation: ThreadSituation | null;
+  situation: ThreadSituation;
   /** O agente da rotina, quando a thread e a tarefa agendada dele. */
   routineAgentId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
+/**
+ * O agendamento que ainda vale numa thread de tarefa agendada: a rotina que dispara ou a de uma vez que ainda nao terminou.
+ * Nao existe para a thread comum, para a de uma vez que ja rodou e acabou, nem para a rotina cancelada (ADR 0045).
+ */
+export interface ThreadSchedule {
+  /** O nome do agente da tarefa. */
+  agentName: string;
+  /** A instrucao para a IA (`agents.config.instruction`); vazia quando o agente nao a tem. */
+  instruction: string;
+  /** O agendamento, como o `@repo/timeline` o entende (o `Schedule` dos contratos). */
+  schedule: unknown;
+  /** O proximo instante devido; nulo: nenhum (a de uma vez ja disparada e ainda rodando). */
+  nextRunAt: Date | null;
+}
+
 /** A thread com o que a lista mostra: a ultima execucao, quantas ha e o instante da ultima atividade. */
 export interface ThreadSummary {
   thread: AgentThread;
+  /** O agendamento que ainda vale; `null` na thread que nao e (mais) uma tarefa agendada em pe. */
+  schedule: ThreadSchedule | null;
   lastRun: AgentRun | null;
   runCount: number;
   /** A atividade mais recente (a thread ou qualquer execucao dela): por ele a lista ordena. */

@@ -11,6 +11,14 @@ export interface ThreadLastRunRecord {
   finishedAt: Date | null;
 }
 
+/** O agendamento de uma thread de tarefa agendada, como o store o devolve (o `rule` ainda e o que o banco guardou). */
+export interface ThreadScheduleRecord {
+  agentName: string;
+  instruction: string;
+  rule: unknown;
+  nextRunAt: Date | null;
+}
+
 /** Uma thread como a API a ve: sem saber onde ela mora (ADR 0045). */
 export interface ThreadRecord {
   id: string;
@@ -19,7 +27,10 @@ export interface ThreadRecord {
   title: string | null;
   /** Nulo so na linha antiga: a API resolve o padrao ao ler (`ThreadsService`). */
   projectId: string | null;
-  situation: ThreadSituation | null;
+  /** Sempre uma: a linha antiga sem situacao ja vem como `awaiting_review` do store. */
+  situation: ThreadSituation;
+  /** O agendamento que ainda vale (a rotina, ou a agendada de uma vez que nao terminou); `null` nas demais. */
+  schedule: ThreadScheduleRecord | null;
   lastRun: ThreadLastRunRecord | null;
   runCount: number;
   createdAt: Date;
@@ -28,8 +39,8 @@ export interface ThreadRecord {
 }
 
 export interface ThreadListQuery {
-  /** Uma situacao, ou `none` para as threads comuns. */
-  situation?: ThreadSituation | "none";
+  /** Uma situacao; sem o campo, todas. */
+  situation?: ThreadSituation;
   projectId?: string;
   limit?: number;
   cursor?: string;
@@ -41,7 +52,7 @@ export interface ThreadStore {
   get(userId: string, id: string): Promise<ThreadRecord | undefined>;
   /** As `limit` execucoes mais recentes da thread, da mais antiga para a mais nova. */
   runs(userId: string, id: string, limit: number): Promise<AgentRunRecord[]>;
-  setSituation(userId: string, id: string, situation: ThreadSituation | null): Promise<ThreadRecord | undefined>;
+  setSituation(userId: string, id: string, situation: ThreadSituation): Promise<ThreadRecord | undefined>;
   /** Da o projeto a thread (e as execucoes) que ainda nao tinha um. */
   assignProject(userId: string, id: string, projectId: string): Promise<void>;
 }

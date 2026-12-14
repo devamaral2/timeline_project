@@ -1,11 +1,23 @@
-import { c, rowDecoder, sql, type SqlExecutor, type SqlFragment } from "@repo/sqlite";
-import type { AgentRun, AgentThread, ThreadSummary } from "./records";
+import { c, rowDecoder, type RowDecoder, sql, type SqlExecutor, type SqlFragment } from "@repo/sqlite";
+import type { AgentRun, AgentThread, ThreadSchedule, ThreadSummary } from "./records";
+import { scheduleStateIn } from "./schedule-state";
 import { runsTable, type ThreadKind, type ThreadSituation, threadsTable } from "./tables";
 import type { StoreContext } from "./store-context";
 
 const projection = threadsTable.select();
-const decoder = rowDecoder(threadsTable.columns);
+const threadRowDecoder = rowDecoder(threadsTable.columns);
 const runDecoder = rowDecoder(runsTable.columns);
+
+/** A situacao de quando a thread nao tem nenhuma gravada (a linha antiga): o que toda thread nova recebe ao nascer. */
+export const DEFAULT_THREAD_SITUATION = "awaiting_review" satisfies ThreadSituation;
+
+/** A linha antiga sem situacao (nulo) e lida como Aguardando revisao, sem migration de dados (ADR 0045). */
+const decoder: RowDecoder<AgentThread> = {
+  decode(row, columns) {
+    const thread = threadRowDecoder.decode(row, columns);
+    return { ...thread, situation: thread.situation ?? DEFAULT_THREAD_SITUATION };
+  },
+};
 
 export const DEFAULT_THREAD_LIST_LIMIT = 30;
 export const MAX_THREAD_LIST_LIMIT = 100;
@@ -26,7 +38,8 @@ export interface NewThreadRow {
   kind: ThreadKind;
   title?: string | null;
   projectId?: string | null;
-  situation?: ThreadSituation | null;
+  /** Sem ele, a thread nasce em Aguardando revisao. */
+  situation?: ThreadSituation;
   routineAgentId?: string | null;
   at: Date;
 }
@@ -40,7 +53,7 @@ export async function insertThreadIn(tx: SqlExecutor, row: NewThreadRow): Promis
       kind: row.kind,
       title: row.title ?? null,
       projectId: row.projectId ?? null,
-      situation: row.situation ?? null,
+      situation: row.situation ?? DEFAULT_THREAD_SITUATION,
       routineAgentId: row.routineAgentId ?? null,
       createdAt: row.at,
       updatedAt: row.at,
@@ -49,8 +62,8 @@ export async function insertThreadIn(tx: SqlExecutor, row: NewThreadRow): Promis
 }
 
 export interface ThreadListFilter {
-  /** Uma situacao, ou `none` para so as threads comuns (sem situacao). Sem o campo, todas. */
-  situation?: ThreadSituation | "none";
+  /** Uma situacao; Aguardando revisao traz tambem a linha antiga sem situacao. Sem o campo, todas. */
+  situation?: ThreadSituation;
   projectId?: string;
   limit?: number;
   /** O `nextCursor` da pagina anterior. */
@@ -103,7 +116,7 @@ export class ThreadsRepository {
   async list(userId: string, filter: ThreadListFilter = {}): Promise<ThreadPage> {
     const limit = Math.min(Math.max(1, filter.limit ?? DEFAULT_THREAD_LIST_LIMIT), MAX_THREAD_LIST_LIMIT);
     const where: SqlFragment[] = [sql`t.user_id = ${userId}`];
-    if (filter.situation === "none") where.push(sql`t.situation IS NULL`);
+    if (filter.situation === DEFAULT_THREAD_SITUATION) where.push(sql`(t.situation = ${filter.situation} OR t.situation IS NULL)`);
     else if (filter.situation !== undefined) where.push(sql`t.situation = ${filter.situation}`);
     if (filter.projectId !== undefined) where.push(sql`t.project_id = ${filter.projectId}`);
     const cursor = filter.cursor === undefined ? undefined : decodeCursor(filter.cursor);
@@ -121,8 +134,8 @@ export class ThreadsRepository {
     return { items, nextCursor: rows.length > limit && last ? encodeCursor(iso(last.lastActivityAt), last.thread.id) : null };
   }
 
-  /** Muda a situacao (nulo a limpa). `undefined`: a thread nao existe ou e de outro usuario. */
-  async setSituation(id: string, situation: ThreadSituation | null, userId: string): Promise<AgentThread | undefined> {
+  /** Muda a situacao. `undefined`: a thread nao existe ou e de outro usuario. */
+  async setSituation(id: string, situation: ThreadSituation, userId: string): Promise<AgentThread | undefined> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
       await tx.execute(sql`UPDATE agent_threads SET situation = ${situation}, updated_at = ${now()} WHERE id = ${id} AND user_id = ${userId}`);
@@ -154,6 +167,24 @@ export class ThreadsRepository {
     });
   }
 
+  /**
+   * O agendamento que ainda vale na thread: so a de uma tarefa agendada que existe (a cancelada perdeu o agente e o
+   * agendamento) e nao e a de uma vez que ja disparou e acabou, que e thread comum (ADR 0045). E por ele que a API recusa a
+   * troca de situacao e a tela distingue a rotina, a agendada de uma vez e a thread comum.
+   */
+  private async scheduleOf(thread: AgentThread): Promise<ThreadSchedule | null> {
+    if (thread.routineAgentId === null) return null;
+    const state = await scheduleStateIn(this.context.database, thread.userId, thread.routineAgentId);
+    if (!state || state.finished) return null;
+    const instruction = (state.agentConfig as { instruction?: unknown } | null)?.instruction;
+    return {
+      agentName: state.agentName,
+      instruction: typeof instruction === "string" ? instruction : "",
+      schedule: state.schedule.schedule,
+      nextRunAt: state.schedule.nextRunAt,
+    };
+  }
+
   private async summaries(threads: readonly AgentThread[]): Promise<ThreadSummary[]> {
     const { database } = this.context;
     const out: ThreadSummary[] = [];
@@ -172,6 +203,7 @@ export class ThreadsRepository {
         : null;
       out.push({
         thread,
+        schedule: await this.scheduleOf(thread),
         lastRun,
         runCount: summary.runCount,
         lastActivityAt: new Date(summary.lastActivityAt),

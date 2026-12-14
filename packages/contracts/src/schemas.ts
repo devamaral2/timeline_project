@@ -836,13 +836,28 @@ export const threadLastRunSchema = z.object({
   finishedAt: z.string().nullable(),
 }).strict();
 
+/** `ThreadScheduleDto`. */
+export const threadScheduleSchema = z.object({
+  mode: z.enum(["once", "repeat", "cron"]),
+  nextRunAt: z.string().nullable(),
+}).strict();
+
+/** `ThreadScheduleDetailDto`. */
+export const threadScheduleDetailSchema = z.object({
+  ...threadScheduleSchema.shape,
+  rule: scheduleSchema,
+  description: z.string(),
+  agentName: z.string(),
+}).strict();
+
 /** `ThreadDto`. */
 export const threadSchema = z.object({
   id: z.string(),
   kind: threadKindSchema,
   title: z.string().nullable(),
   projectId: z.string(),
-  situation: threadSituationSchema.nullable(),
+  situation: threadSituationSchema,
+  schedule: threadScheduleSchema.nullable(),
   status: agentRunStatusSchema.nullable(),
   phase: z.string().nullable(),
   lastRun: threadLastRunSchema.nullable(),
@@ -854,6 +869,7 @@ export const threadSchema = z.object({
 /** `GET /api/threads/:threadId` (`ThreadDetailDto`). */
 export const threadDetailSchema = z.object({
   ...threadSchema.shape,
+  schedule: threadScheduleDetailSchema.nullable(),
   runs: z.array(agentRunSchema),
 }).strict();
 
@@ -863,9 +879,9 @@ export const threadPageSchema = z.object({
   nextCursor: z.string().nullable(),
 }).strict();
 
-/** `PUT /api/threads/:threadId/situation` (`SetThreadSituationInput`). `routines` e do servidor. */
+/** `PUT /api/threads/:threadId/situation` (`SetThreadSituationInput`). `routines` e do servidor; `null` nao existe mais. */
 export const setThreadSituationInputSchema = z.object({
-  situation: z.enum(["awaiting_review", "reserved", "finished"]).nullable(),
+  situation: z.enum(["awaiting_review", "reserved", "finished"]),
 }).strict();
 
 /** `AgentRunUpdateDto`. */

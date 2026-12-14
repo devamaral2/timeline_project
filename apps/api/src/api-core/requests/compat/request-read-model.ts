@@ -32,14 +32,12 @@ export function requestTitleOf(text: string): string {
 
 /**
  * A situacao do pedido na linguagem antiga (`TaskSituation`), so quando ele terminou: a decisao da pessoa na thread (Aguardando
- * revisao, Reservados, Finalizadas) ou, sem ela, a thread comum: o que terminou bem esta revisado, o que nao, espera revisao.
+ * revisao, Reservadas, Finalizadas). Toda thread tem uma (a linha antiga sem situacao ja vem como Aguardando revisao), entao o
+ * pedido que terminou espera revisao ate a pessoa decidir.
  */
-function situationOf(status: TurnView["status"], thread: ThreadSituation | null): TaskSituation | undefined {
+function situationOf(status: TurnView["status"], thread: ThreadSituation): TaskSituation | undefined {
   if (!isFinalRequestStatus(status)) return undefined;
-  if (thread === "awaiting_review") return "to_review";
-  if (thread === "reserved") return "bookmarked";
-  if (thread === "finished" || thread === "routines") return "reviewed";
-  return status === "completed" ? "reviewed" : "to_review";
+  return thread === "awaiting_review" ? "to_review" : thread === "reserved" ? "bookmarked" : "reviewed";
 }
 
 function turnDto(view: TurnView): RequestTurnDto {

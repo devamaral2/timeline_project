@@ -3,7 +3,10 @@ import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { newUser, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
-/** Excluir a tarefa agendada (spec #305, ADR 0036) pela API em HTTP sobre o `agents.db`. */
+/**
+ * Excluir a tarefa agendada (spec #305, ADR 0036) pela API em HTTP sobre o `agents.db`. Desde a ADR 0045 e "Cancelar rotina": a
+ * tarefa deixa de disparar, mas a thread (em Finalizadas) e as execucoes feitas ficam.
+ */
 
 let api: ScheduledApi;
 
@@ -17,10 +20,12 @@ afterAll(async () => {
 
 const remove = (userId: string, taskId: string) => api.call("DELETE", `/api/requests/scheduled/${taskId}`, userId);
 
-describe("excluir", () => {
-  test("a tarefa e as execuções somem e o horário seguinte não roda mais", async () => {
+describe("cancelar a rotina (excluir)", () => {
+  test("a tarefa sai, a thread vai para Finalizadas com as execuções feitas e o horário seguinte não roda mais", async () => {
     const userId = newUser();
     const taskId = await api.created(userId);
+    const before = await api.call("GET", `/api/threads/${taskId}`, userId);
+    expect(before.json).toMatchObject({ kind: "routine", situation: "routines", schedule: { mode: "repeat", agentName: "Resumo da manhã", description: "Anote o que preciso fazer hoje." } });
     await api.fire("2099-03-02T10:00:00.000Z");
     await api.finish("succeeded");
     const [run] = (await api.scheduled(userId, taskId)).runs;
@@ -28,20 +33,26 @@ describe("excluir", () => {
     expect((await remove(userId, taskId)).status).toBe(204);
 
     expect((await api.call("GET", `/api/requests/scheduled/${taskId}`, userId)).status).toBe(404);
-    expect((await api.call("GET", `/api/agent-runs/${run?.id}`, userId)).status).toBe(404);
+    expect((await api.call("GET", `/api/agent-runs/${run?.id}`, userId)).json).toMatchObject({ id: run?.id, status: "succeeded", threadId: taskId });
     expect(await api.listed(userId)).toEqual([]);
+    const thread = await api.call("GET", `/api/threads/${taskId}`, userId);
+    expect(thread.json).toMatchObject({ id: taskId, kind: "routine", title: "Resumo da manhã", situation: "finished", schedule: null, runCount: 1 });
+    expect((thread.json.runs as { id: string }[]).map((item) => item.id)).toEqual([run?.id]);
+    expect((await api.call("GET", "/api/threads?situation=finished", userId)).json).toMatchObject({ items: [{ id: taskId, schedule: null }] });
     await api.fire("2099-03-03T10:00:00.000Z");
-    expect(await api.store.runs.list(userId, { kind: SCHEDULED_RUN_KIND })).toEqual([]);
+    expect(await api.store.runs.list(userId, { kind: SCHEDULED_RUN_KIND })).toHaveLength(1);
+    // Cancelada, e uma thread comum: a pessoa a devolve a Aguardando revisão.
+    expect((await api.call("PUT", `/api/threads/${taskId}/situation`, userId, { situation: "awaiting_review" })).json).toMatchObject({ situation: "awaiting_review" });
   });
 
-  test("cancela a execução que só espera na fila: o worker não a pega", async () => {
+  test("cancela a execução que só espera na fila: o worker não a pega, e ela fica na thread", async () => {
     const userId = newUser();
     const taskId = await api.created(userId);
     const runId = await api.started(userId, taskId);
 
     expect((await remove(userId, taskId)).status).toBe(204);
 
-    expect(await api.store.runs.get(runId)).toBeUndefined();
+    expect(await api.store.runs.get(runId)).toMatchObject({ status: "cancelled", threadId: taskId });
     expect(await api.store.jobs.claim([SCHEDULED_RUN_KIND], 50)).toEqual([]);
   });
 
@@ -85,7 +96,8 @@ describe("excluir", () => {
     expect((await remove(userId, taskId)).status).toBe(204);
     await api.fire("2099-03-02T10:05:00.000Z");
 
-    expect(await api.store.runs.list(userId, { kind: SCHEDULED_RUN_KIND })).toEqual([]);
+    // So a execucao que falhou antes do cancelamento: a nova tentativa que esperava nao virou outra.
+    expect(await api.store.runs.list(userId, { kind: SCHEDULED_RUN_KIND })).toHaveLength(1);
   });
 
   test("libera a vaga no teto de 20 ativas", async () => {

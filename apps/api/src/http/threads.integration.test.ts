@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import { AgentsStore, openAgentsDatabase, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import type { RequestDto, ThreadDetailDto, ThreadPageDto } from "@repo/contracts";
 import { threadDetailSchema, threadPageSchema } from "@repo/contracts/schemas";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 import { SCHEDULE } from "../testing/scheduled-api-kit";
@@ -89,7 +90,7 @@ describe("toda acao de IA tem thread e projeto", () => {
       }
     }
     for (const item of created) expect((await call<ThreadDetailDto>("GET", `/api/threads/${item.threadId}`, user)).json.runs.map((r) => r.id)).toContain(item.runId);
-    expect(threads.json.items.find((thread) => thread.kind === "routine")).toMatchObject({ title: "Resumo", situation: "routines", status: null, runCount: 0 });
+    expect(threads.json.items.find((thread) => thread.kind === "routine")).toMatchObject({ title: "Resumo", situation: "routines", status: null, runCount: 0, schedule: { mode: "repeat" } });
   });
 
   test("a execucao pedida com threadId entra na thread, no projeto dela; a thread de outro usuario e 404 e projectId junto e 400", async () => {
@@ -108,44 +109,85 @@ describe("toda acao de IA tem thread e projeto", () => {
 });
 
 describe("a situacao e da thread", () => {
-  test("decidir, limpar e filtrar a lista; a thread mostra o status da ultima execucao", async () => {
+  test("toda thread nasce em Aguardando revisao; decidir e filtrar a lista; a thread mostra o status da ultima execucao", async () => {
     const user = newUser();
     const a = await call<{ id: string; threadId: string }>("POST", "/api/agent-runs", user, { prompt: "a" });
     const b = await call<{ id: string; threadId: string }>("POST", "/api/agent-runs", user, { prompt: "b" });
-    await call("POST", "/api/agent-runs", user, { prompt: "c" });
+    const c = await call<{ id: string; threadId: string }>("POST", "/api/agent-runs", user, { prompt: "c" });
+    const chat = await call<{ requestId: string }>("POST", "/api/requests", user, { userId: user, text: "oi" });
+
+    // Todas nascem em Aguardando revisao: a execucao avulsa e a conversa.
+    const born = await call<ThreadPageDto>("GET", "/api/threads?situation=awaiting_review", user);
+    expect(born.json.items.map((thread) => thread.id).sort()).toEqual([a.json.threadId, b.json.threadId, c.json.threadId, chat.json.requestId].sort());
+    expect(born.json.items.every((thread) => thread.situation === "awaiting_review" && thread.schedule === null)).toBe(true);
 
     const review = await call<ThreadDetailDto>("PUT", `/api/threads/${a.json.threadId}/situation`, user, { situation: "awaiting_review" });
     expect(threadDetailSchema.safeParse(review.json).error).toBeUndefined();
     expect(review.json).toMatchObject({ situation: "awaiting_review", status: "queued" });
     await call("PUT", `/api/threads/${b.json.threadId}/situation`, user, { situation: "reserved" });
+    await call("PUT", `/api/threads/${c.json.threadId}/situation`, user, { situation: "finished" });
 
     const waiting = await call<ThreadPageDto>("GET", "/api/threads?situation=awaiting_review", user);
     const reserved = await call<ThreadPageDto>("GET", "/api/threads?situation=reserved", user);
-    const ordinary = await call<ThreadPageDto>("GET", "/api/threads?situation=none", user);
-    expect(waiting.json.items.map((thread) => thread.id)).toEqual([a.json.threadId]);
+    const finished = await call<ThreadPageDto>("GET", "/api/threads?situation=finished", user);
+    expect(waiting.json.items.map((thread) => thread.id).sort()).toEqual([a.json.threadId, chat.json.requestId].sort());
     expect(reserved.json.items.map((thread) => thread.id)).toEqual([b.json.threadId]);
-    expect(ordinary.json.items).toHaveLength(1);
-
-    const cleared = await call<ThreadDetailDto>("PUT", `/api/threads/${a.json.threadId}/situation`, user, { situation: null });
-    expect(cleared.json.situation).toBeNull();
-    const finished = await call<ThreadDetailDto>("PUT", `/api/threads/${a.json.threadId}/situation`, user, { situation: "finished" });
-    expect(finished.json.situation).toBe("finished");
-    expect((await call<ThreadPageDto>("GET", "/api/threads?situation=finished", user)).json.items).toHaveLength(1);
+    expect(finished.json.items.map((thread) => thread.id)).toEqual([c.json.threadId]);
+    // `none` e `null` nao existem mais.
+    expect((await call("GET", "/api/threads?situation=none", user)).status).toBe(400);
+    expect((await call("PUT", `/api/threads/${a.json.threadId}/situation`, user, { situation: null })).status).toBe(400);
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${a.json.threadId}`, user)).json.situation).toBe("awaiting_review");
   });
 
-  test("a rotina volta a Rotinas ao limpar, e Rotinas nao se escolhe", async () => {
+  test("a linha antiga sem situacao (nulo) sai como Aguardando revisao, no detalhe e no filtro", async () => {
+    const user = newUser();
+    const run = await call<{ threadId: string }>("POST", "/api/agent-runs", user, { prompt: "antiga" });
+    await store.database.execute(sql`UPDATE agent_threads SET situation = NULL WHERE id = ${run.json.threadId}`);
+
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${run.json.threadId}`, user)).json.situation).toBe("awaiting_review");
+    const waiting = await call<ThreadPageDto>("GET", "/api/threads?situation=awaiting_review", user);
+    expect(waiting.json.items).toMatchObject([{ id: run.json.threadId, situation: "awaiting_review" }]);
+  });
+
+  test("a rotina e a agendada de uma vez nao mudam de situacao (409); Rotinas nao se escolhe", async () => {
     const user = newUser();
     const routine = await call<{ taskId: string }>("POST", "/api/requests/scheduled", user, { name: "Resumo", description: "Resuma.", schedule: SCHEDULE });
+    const single = await call<{ taskId: string }>("POST", "/api/requests/scheduled", user, { name: "Uma vez", description: "Lembre.", schedule: { ...SCHEDULE, mode: "once", date: "2099-04-01" } });
     const id = routine.json.taskId;
 
-    const put = await call<ThreadDetailDto>("PUT", `/api/threads/${id}/situation`, user, { situation: "finished" });
-    expect(put).toMatchObject({ status: 200 });
-    expect(put.json.situation).toBe("finished");
-    expect((await call<ThreadDetailDto>("PUT", `/api/threads/${id}/situation`, user, { situation: null })).json.situation).toBe("routines");
+    // A rotina fica em Rotinas e a de uma vez em Reservadas, as duas com o agendamento (a lista diz qual e qual).
+    const listed = await call<ThreadPageDto>("GET", "/api/threads", user);
+    expect(listed.json.items.find((thread) => thread.id === id)).toMatchObject({ situation: "routines", schedule: { mode: "repeat" } });
+    expect(listed.json.items.find((thread) => thread.id === single.json.taskId)).toMatchObject({ situation: "reserved", status: null, schedule: { mode: "once" } });
+    const detail = await call<ThreadDetailDto>("GET", `/api/threads/${single.json.taskId}`, user);
+    expect(threadDetailSchema.safeParse(detail.json).error).toBeUndefined();
+    expect(detail.json.schedule).toMatchObject({ mode: "once", agentName: "Uma vez",description: "Lembre.", rule: { mode: "once", date: "2099-04-01" } });
+
+    for (const taskId of [id, single.json.taskId]) {
+      for (const situation of ["awaiting_review", "reserved", "finished"]) {
+        expect((await call("PUT", `/api/threads/${taskId}/situation`, user, { situation })).status).toBe(409);
+      }
+    }
+    expect((await call<ThreadDetailDto>("GET",`/api/threads/${id}`, user)).json.situation).toBe("routines");
     expect((await call("PUT", `/api/threads/${id}/situation`, user, { situation: "routines" })).status).toBe(400);
     expect((await call("PUT", `/api/threads/${id}/situation`, user, { situation: "archived" })).status).toBe(400);
     expect((await call("GET", "/api/threads?situation=bogus", user)).status).toBe(400);
     expect((await call("GET", "/api/threads?limit=101", user)).status).toBe(400);
+  });
+
+  test("a de uma vez que disparou e acabou vira thread comum em Aguardando revisao e a pessoa passa a decidi-la", async () => {
+    const user = newUser();
+    const created = await call<{ taskId: string }>("POST", "/api/requests/scheduled", user, { name: "Uma vez", description: "Lembre.", schedule: { ...SCHEDULE, mode: "once", date: "2099-04-01" } });
+    const id = created.json.taskId;
+    // O varredor pega o que venceu (de todos os testes do arquivo, que dividem o banco) e o worker fecha cada execucao.
+    await store.schedules.claimDue({ now: new Date("2099-04-01T11:00:00.000Z"), limit: 1000, advance: () => null });
+    for (const job of await store.jobs.claim([SCHEDULED_RUN_KIND], 1000)) {
+      await store.jobs.complete({ jobId: job.id, fencingToken: job.fencingToken }, { status: "succeeded" });
+    }
+
+    const thread = await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user);
+    expect(thread.json).toMatchObject({ situation: "awaiting_review", schedule: null, status: "succeeded", runCount: 1 });
+    expect((await call<ThreadDetailDto>("PUT", `/api/threads/${id}/situation`, user, { situation: "reserved" })).json.situation).toBe("reserved");
   });
 
   test("a thread de outro usuario nao existe: ler e decidir sao 404 e ela nao aparece na lista", async () => {
@@ -157,7 +199,7 @@ describe("a situacao e da thread", () => {
     expect((await call("PUT", `/api/threads/${run.json.threadId}/situation`, stranger, { situation: "finished" })).status).toBe(404);
     expect((await call("GET", "/api/threads/nao-existe", owner)).status).toBe(404);
     expect((await call<ThreadPageDto>("GET", "/api/threads", stranger)).json.items).toEqual([]);
-    expect((await call<ThreadDetailDto>("GET", `/api/threads/${run.json.threadId}`, owner)).json.situation).toBeNull();
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${run.json.threadId}`, owner)).json.situation).toBe("awaiting_review");
   });
 
   test("a lista pagina por cursor, da atividade mais recente para a mais antiga", async () => {
@@ -185,12 +227,15 @@ describe("a situacao e da thread", () => {
     // O pedido le a situacao da thread, na linguagem de antes, e as flags saem dela.
     const request = await call<RequestDto>("GET", `/api/requests/${id}`, user);
     expect(request.json).toMatchObject({ skipReview: false, bookmarked: false });
+    // Revisada era "sem situacao": agora a thread nao tem isso, e Revisada e Finalizadas.
     await call("PUT", `/api/requests/${id}/skip-review`, user, { choice: "reviewed" });
-    expect((await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user)).json.situation).toBeNull();
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user)).json.situation).toBe("finished");
 
-    // Uma mensagem nova da conversa tira a thread da situacao.
-    await call("PUT", `/api/threads/${id}/situation`, user, { situation: "reserved" });
+    // Uma mensagem nova da conversa reservada ou finalizada a devolve a Aguardando revisao.
     await call("POST", "/api/requests", user, { userId: user, text: "mais uma", sessionId: id, clientMessageId: "m-2" });
-    expect((await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user)).json.situation).toBeNull();
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user)).json.situation).toBe("awaiting_review");
+    await call("PUT", `/api/threads/${id}/situation`, user, { situation: "reserved" });
+    await call("POST", "/api/requests", user, { userId: user, text: "e outra", sessionId: id, clientMessageId: "m-3" });
+    expect((await call<ThreadDetailDto>("GET", `/api/threads/${id}`, user)).json.situation).toBe("awaiting_review");
   });
 });

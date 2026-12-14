@@ -46,7 +46,7 @@ export function toCompatUpdate(entry: RunLogEntry): CompatUpdate | undefined {
 }
 
 function toConversation(conversation: AgentConversation, thread: AgentThread | undefined): CompatConversation {
-  return { ...conversation, threadSituation: thread?.situation ?? null };
+  return { ...conversation, threadSituation: thread?.situation ?? "awaiting_review" };
 }
 
 /**
@@ -125,7 +125,7 @@ export class AgentsStoreRequestSource implements RequestSource {
       phase: run.phase,
       conversationId: run.conversationId,
       threadId: run.threadId,
-      threadSituation: thread?.situation ?? null,
+      threadSituation: thread?.situation ?? "awaiting_review",
       projectId: run.projectId,
       agentId: run.agentId,
       payload: run.payload,

@@ -13,7 +13,10 @@ export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
 export const THREAD_KINDS = ["chat", "local", "run", "routine"] as const;
 export type ThreadKind = (typeof THREAD_KINDS)[number];
 
-/** A decisao da pessoa sobre a thread; a thread comum nao tem nenhuma (nulo). */
+/**
+ * A situacao da thread (ADR 0045): toda thread tem uma e nasce em `awaiting_review`. A coluna ainda aceita nulo so porque a linha
+ * antiga o tem (sem migration de dados): o repositorio a le como `awaiting_review`.
+ */
 export const THREAD_SITUATIONS = ["awaiting_review", "reserved", "routines", "finished"] as const;
 export type ThreadSituation = (typeof THREAD_SITUATIONS)[number];
 
