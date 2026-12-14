@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import styles from "./threads.module.css";
 
@@ -26,7 +26,7 @@ export function CancelRoutineSheet({ busy, error, onConfirm, onClose }: { busy: 
   }, [busy]);
 
   /** Tab e Shift+Tab dao a volta dentro da folha; sem nenhum botao ativo o foco fica na propria folha. */
-  function onTab(event: KeyboardEvent<HTMLElement>) {
+  function onTab(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== "Tab") return;
     const stops = [...(sheet.current?.querySelectorAll<HTMLElement>("button") ?? [])].filter((stop) => !stop.hasAttribute("disabled"));
     const first = stops[0];
