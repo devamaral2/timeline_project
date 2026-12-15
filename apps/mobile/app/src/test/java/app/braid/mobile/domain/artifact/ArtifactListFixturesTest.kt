@@ -44,6 +44,22 @@ class ArtifactListFixturesTest {
     }
 
     @Test
+    fun `the strip has every type in the order, also the empty ones, and the unknown ones at the end`() {
+        val expected =
+            cases("allGroups").map { group -> group.text("type") to group.getValue("ids").jsonArray.map { it.jsonPrimitive.content } }
+
+        val all = allArtifactTypeGroupsOf(artifacts)
+        assertEquals(expected, all.map { group -> group.typeCode to group.artifacts.map { it.id } })
+        // Os 15 tipos do contrato vêm primeiro, com ou sem artefato; os desconhecidos presentes vão depois, na ordem em que apareceram.
+        assertEquals(ArtifactType.known.map { it.code }, all.take(ArtifactType.known.size).map { it.typeCode })
+        assertEquals(artifactTypeGroupsOf(artifacts).map { it.typeCode }.filter { code -> ArtifactType.known.none { it.code == code } }, all.drop(ArtifactType.known.size).map { it.typeCode })
+        // Um tipo sem artefato é uma seção vazia com o nome no singular.
+        assertEquals(emptyList<String>(), allArtifactTypeGroupsOf(emptyList()).flatMap { group -> group.artifacts.map { it.id } })
+        assertEquals(ArtifactType.known.size, allArtifactTypeGroupsOf(emptyList()).size)
+        assertEquals("Nota", allArtifactTypeGroupsOf(emptyList()).first().title)
+    }
+
+    @Test
     fun `each row says what the web row says`() {
         val rows = cases("rows")
         assertEquals(rows.size, artifacts.size)

@@ -7,10 +7,10 @@ import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
 import app.braid.mobile.domain.artifact.ArtifactTypeGroup
 import app.braid.mobile.domain.artifact.afterBookmark
+import app.braid.mobile.domain.artifact.allArtifactTypeGroupsOf
 import app.braid.mobile.domain.artifact.artifactActor
 import app.braid.mobile.domain.artifact.artifactCountLabel
 import app.braid.mobile.domain.artifact.artifactFacetDefs
-import app.braid.mobile.domain.artifact.artifactTypeGroupsOf
 import app.braid.mobile.domain.artifact.initialPanelOf
 import app.braid.mobile.domain.artifact.savedArtifactsOf
 import app.braid.mobile.domain.executor.ViewMode
@@ -107,8 +107,11 @@ data class DocumentsUiState(
     /** O que está à vista onde a lista o põe: o artefato de saída ainda aparece no painel e na posição de antes do gesto. */
     private val placed: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { placeLeaving(shown.orEmpty(), leaving) { it.id } }
 
-    /** Um painel por tipo do que está à vista (a coluna de cada tipo da faixa), depois de Salvos. */
-    val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { artifactTypeGroupsOf(placed) }
+    /**
+     * Um painel por tipo (a coluna de cada tipo da faixa), depois de Salvos: todos os tipos do contrato, também os sem artefato
+     * (contagem 0, painel vazio), e no fim os tipos presentes que o app não conhece.
+     */
+    val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { allArtifactTypeGroupsOf(placed) }
 
     /** Os artefatos do painel Salvos, do salvo mais recentemente para o mais antigo. */
     val saved: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { savedArtifactsOf(placed) }

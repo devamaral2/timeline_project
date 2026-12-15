@@ -51,6 +51,16 @@ class ArtifactSavedFixturesTest {
     }
 
     @Test
+    fun `the strip of a saved list has every type and the first type with artifacts is where an unsaved screen opens`() {
+        val expected = cases("allGroups").map { it.text("type") to it.getValue("ids").jsonArray.map { id -> id.jsonPrimitive.content } }
+        assertEquals(expected, allArtifactTypeGroupsOf(artifacts).map { group -> group.typeCode to group.artifacts.map { it.id } })
+        // A tela sem nada salvo abre no primeiro tipo que tem artefato, não na primeira coluna da faixa (os textos).
+        val unsaved = artifacts.filter { it.bookmarkedAt == null }
+        assertEquals("news", initialPanelOf(unsaved))
+        assertEquals("text", allArtifactTypeGroupsOf(unsaved).first().typeCode)
+    }
+
+    @Test
     fun `the open panel is the chosen one, or the first type when it left the view, and Salvos without any type`() {
         val groups = artifactTypeGroupsOf(artifacts)
         assertEquals(texts("groups"), groups.map { it.typeCode })

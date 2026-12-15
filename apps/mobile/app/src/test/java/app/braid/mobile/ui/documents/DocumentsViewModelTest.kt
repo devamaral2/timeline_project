@@ -174,7 +174,9 @@ class DocumentsViewModelTest {
             val viewModel = newViewModel()
             val groups = viewModel.loaded().groups
 
-            assertEquals(listOf("text", "news", "hologram"), groups.map { it.typeCode })
+            // A faixa leva todos os tipos do contrato (também os sem artefato) e o tipo desconhecido no fim.
+            assertEquals(ArtifactType.known.map { it.code } + "hologram", groups.map { it.typeCode })
+            assertEquals(listOf("text", "news", "hologram"), groups.filter { it.artifacts.isNotEmpty() }.map { it.typeCode })
             assertEquals("Artefato", groups.last().title)
             assertEquals(2, groups.last().artifacts.size)
         }
@@ -288,9 +290,11 @@ class DocumentsViewModelTest {
             assertEquals(all, narrowed.owned!!.size)
             assertTrue(narrowed.filtered)
             assertEquals(1, narrowed.activeFilters)
-            // Nada foi lido de novo, e cada tipo que sobrou é uma seção.
+            // Nada foi lido de novo; os tipos que sobraram têm artefato e os outros ficam na faixa, com zero.
             assertEquals(1, reads())
-            assertEquals(listOf("text", "news"), narrowed.groups.map { it.typeCode })
+            assertEquals(ArtifactType.known.map { it.code }, narrowed.groups.map { it.typeCode })
+            assertEquals(listOf("text", "news"), narrowed.groups.filter { it.artifacts.isNotEmpty() }.map { it.typeCode })
+            assertEquals(0, narrowed.groups.first { it.typeCode == "food" }.artifacts.size)
 
             viewModel.clearFilters()
             val cleared = viewModel.state.value
@@ -312,8 +316,9 @@ class DocumentsViewModelTest {
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
             assertEquals(12, state.owned!!.size)
-            // Com "Você" escolhido, os tipos que sobram são só os da pessoa: uma coluna, a das refeições.
-            assertEquals(listOf("food"), state.groups.map { it.typeCode })
+            // Com "Você" escolhido, só os tipos da pessoa têm artefato: a das refeições; as outras colunas ficam com zero.
+            assertEquals(listOf("food"), state.groups.filter { it.artifacts.isNotEmpty() }.map { it.typeCode })
+            assertEquals(ArtifactType.known.map { it.code }, state.groups.map { it.typeCode })
         }
 
     private suspend fun chooseMode(
@@ -638,7 +643,7 @@ class DocumentsViewModelTest {
             assertEquals(listOf("doc-food", "doc-text", "doc-sleep"), state.saved.map { it.id })
             assertEquals(3, state.savedCount)
             // O artefato salvo continua na seção do tipo dele.
-            assertEquals(listOf("text", "news", "food", "sleep"), state.groups.map { it.typeCode })
+            assertEquals(listOf("text", "news", "food", "sleep"), state.groups.filter { it.artifacts.isNotEmpty() }.map { it.typeCode })
             assertEquals(
                 listOf("doc-food"),
                 state.groups

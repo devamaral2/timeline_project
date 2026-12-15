@@ -38,6 +38,20 @@ fun artifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
 }
 
 /**
+ * Todas as seções da faixa de Artefatos: uma por tipo de [ArtifactType.known], na ordem do contrato, ainda que nenhum artefato seja
+ * dele (a faixa mostra os tipos que existem, não só os que já têm artefato), e no fim os tipos presentes que o app não conhece.
+ * Espelha `allArtifactTypeGroupsOf` do web.
+ */
+fun allArtifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
+    val present = artifactTypeGroupsOf(artifacts)
+    val known =
+        ArtifactType.known.map { type ->
+            present.firstOrNull { it.typeCode == type.code } ?: ArtifactTypeGroup(type.code, artifactTypeName(type.code), emptyList())
+        }
+    return known + present.filter { group -> ArtifactType.known.none { it.code == group.typeCode } }
+}
+
+/**
  * O índice da seção aberta na faixa de glifos: a do tipo [chosen] ou, se a pessoa ainda não escolheu ou o tipo saiu do que está à
  * vista (uma ficha o esvaziou), a primeira.
  */
@@ -54,8 +68,8 @@ fun savedArtifactsOf(artifacts: List<Artifact>): List<Artifact> =
     artifacts.filter { it.bookmarkedAt != null }.sortedByDescending { it.bookmarkedAt }
 
 /**
- * A chave do painel aberto: a escolhida se ela ainda existe (Salvos sempre existe) ou, sem escolha ou com o tipo fora do que está
- * à vista (uma ficha o esvaziou), o primeiro tipo; sem nenhum tipo, Salvos.
+ * A chave do painel aberto: a escolhida se ela ainda existe (Salvos sempre existe; um tipo que uma ficha esvaziou continua na faixa,
+ * com zero) ou, sem escolha ou com um tipo desconhecido que saiu da faixa, o primeiro tipo; sem nenhum tipo, Salvos.
  */
 fun openPanelKey(
     groups: List<ArtifactTypeGroup>,
@@ -76,7 +90,7 @@ fun openPanelIndex(
         else -> groups.indexOfFirst { it.typeCode == key } + 1
     }
 
-/** Onde a tela abre pela primeira vez: Salvos se há algo salvo, senão o primeiro tipo. */
+/** Onde a tela abre pela primeira vez: Salvos se há algo salvo, senão o primeiro tipo que tem artefato (não a primeira coluna da faixa). */
 fun initialPanelOf(artifacts: List<Artifact>): String =
     if (artifacts.any { it.bookmarkedAt != null }) {
         SAVED_PANEL_KEY

@@ -10,7 +10,7 @@
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
 import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
 import { afterBookmark, artifactSwipe } from "../../../apps/web/src/lib/artifacts/artifact-swipe";
-import { artifactTypeGroupsOf, initialPanelOf, openPanelOf, savedArtifactsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
+import { allArtifactTypeGroupsOf, artifactTypeGroupsOf, initialPanelOf, openPanelOf, savedArtifactsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
@@ -210,6 +210,11 @@ function groupCases(now: Date): unknown {
       title: artifactTypeName(group.type),
       ids: group.artifacts.map((item) => item.id),
     })),
+    // A faixa de Artefatos: todos os tipos na ordem, tambem os sem artefato, e no fim os desconhecidos presentes.
+    allGroups: allArtifactTypeGroupsOf(DRAWER_ARTIFACTS as never).map((group) => ({
+      type: group.type,
+      ids: group.artifacts.map((item) => item.id),
+    })),
     rows: DRAWER_ARTIFACTS.map((item) => {
       const facts = artifactRowFacts(item as never, now);
       return { id: item.id, facts, layout: artifactRowLayout(facts) };
@@ -242,6 +247,7 @@ function savedCases(): unknown {
     artifacts: SAVED_LIST,
     saved: savedArtifactsOf(SAVED_LIST as never).map((item) => item.id),
     groups: groups.map((group) => group.type),
+    allGroups: allArtifactTypeGroupsOf(SAVED_LIST as never).map((group) => ({ type: group.type, ids: group.artifacts.map((item) => item.id) })),
     initialPanel: initialPanelOf(SAVED_LIST as never),
     initialPanelWithoutSaved: initialPanelOf(none as never),
     initialPanelEmpty: initialPanelOf([]),
