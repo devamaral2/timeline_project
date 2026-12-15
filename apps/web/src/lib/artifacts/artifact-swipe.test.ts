@@ -7,20 +7,19 @@ const saved = { id: "b", type: "text", bookmarkedAt: "2026-12-10T10:00:00.000Z" 
 
 describe("o gesto da linha", () => {
   test("para a direita guarda o que esta solto, e nao ha segunda parada nem acao para a esquerda", () => {
-    expect(artifactSwipe(loose, "type")).toEqual({
+    expect(artifactSwipe(loose)).toEqual({
       toRight: { kind: "save", label: "Salvar", bookmarked: true, returns: true },
       toLeft: null,
       toRightSecond: null,
     });
   });
 
-  test("o mesmo gesto tira o que ja esta salvo; em Salvos a linha sai, no painel do tipo ela volta ao lugar", () => {
-    expect(artifactSwipe(saved, "saved").toRight).toEqual({ kind: "unsave", label: "Tirar de Salvos", bookmarked: false });
-    expect(artifactSwipe(saved, "type").toRight).toEqual({ kind: "unsave", label: "Tirar de Salvos", bookmarked: false, returns: true });
+  test("o mesmo gesto tira o que ja esta salvo, e a linha volta ao lugar: a lista e uma so", () => {
+    expect(artifactSwipe(saved).toRight).toEqual({ kind: "unsave", label: "Tirar de Salvos", bookmarked: false, returns: true });
   });
 
   test("nenhuma acao apaga", () => {
-    const kinds = [artifactSwipe(loose, "type"), artifactSwipe(saved, "saved")].flatMap((swipe) => [swipe.toRight.kind, swipe.toLeft, swipe.toRightSecond]);
+    const kinds = [artifactSwipe(loose), artifactSwipe(saved)].flatMap((swipe) => [swipe.toRight.kind, swipe.toLeft, swipe.toRightSecond]);
     expect(kinds.filter((kind) => kind !== null)).toEqual(["save", "unsave"]);
   });
 });

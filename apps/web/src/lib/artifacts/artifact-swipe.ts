@@ -2,7 +2,7 @@ import type { ArtifactDto } from "@repo/contracts";
 
 /**
  * O gesto de uma linha de Artefatos (ADR 0048): deslizar para a direita guarda o artefato em Salvos; no artefato que ja esta
- * salvo (e e todo artefato do painel Salvos) o mesmo gesto o tira de la. Nao ha acao para a esquerda e nada apaga: excluir
+ * salvo o mesmo gesto o tira de la. Nao ha acao para a esquerda e nada apaga: excluir
  * so existe no detalhe. Funcoes puras: o `SwipeRow` desenha e a tela grava.
  */
 export interface ArtifactSwipeAction {
@@ -20,16 +20,12 @@ export interface ArtifactSwipe {
   toRightSecond: null;
 }
 
-/** Em que painel a linha esta: `saved` e o painel Salvos; no do tipo, salvar ou tirar deixa a linha onde esta. */
-export type ArtifactSwipePanel = "saved" | "type";
-
 const SAVE = { kind: "save", label: "Salvar", bookmarked: true } as const satisfies ArtifactSwipeAction;
 const UNSAVE = { kind: "unsave", label: "Tirar de Salvos", bookmarked: false } as const satisfies ArtifactSwipeAction;
 
-export function artifactSwipe(artifact: Pick<ArtifactDto, "bookmarkedAt">, panel: ArtifactSwipePanel): ArtifactSwipe {
-  const action: ArtifactSwipeAction = artifact.bookmarkedAt ? UNSAVE : SAVE;
-  // No painel do tipo o artefato continua la, salvo ou nao: a linha so troca a marca e volta ao lugar. Em Salvos, tirar a faz sair.
-  return { toRight: panel === "type" ? { ...action, returns: true } : action, toLeft: null, toRightSecond: null };
+export function artifactSwipe(artifact: Pick<ArtifactDto, "bookmarkedAt">): ArtifactSwipe {
+  // A lista e uma so: salvo ou nao, o artefato continua nela, e a linha so troca a marca e volta ao lugar.
+  return { toRight: { ...(artifact.bookmarkedAt ? UNSAVE : SAVE), returns: true }, toLeft: null, toRightSecond: null };
 }
 
 /** O artefato como a lista o mostra logo depois do gesto, antes de a gravacao voltar. */
