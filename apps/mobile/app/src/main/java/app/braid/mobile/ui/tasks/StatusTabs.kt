@@ -66,7 +66,6 @@ import app.braid.mobile.ui.chat.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -157,10 +156,13 @@ internal fun rememberStatusPagerState(count: Int): StatusPagerState {
 }
 
 /**
- * De onde um arrasto horizontal troca de status: começando na faixa ou a menos de [PAGE_EDGE_DP] de uma borda da tela ([pageDragZone]).
- * Roda na passada Initial, antes das linhas: a linha (o gesto com paradas) olha o arrasto na passada Main e perderia as bordas. Um
- * arrasto que começa no meio não é tocado e fica com a linha. Antes de passar o toque lateral o movimento tem de ser mais
- * horizontal que vertical, para a rolagem e o puxar para recarregar seguirem inteiros.
+ * De onde um arrasto horizontal troca de status. Começando na faixa ou a menos de [PAGE_EDGE_DP] de uma borda ([pageDragZone] é
+ * [PageDragZone.Page]) ele troca de status na passada Initial, antes das linhas: a linha (o gesto com paradas) olha o arrasto na
+ * passada Main e perderia as bordas. Começando no resto do painel ([PageDragZone.Content]) o seletor espera na passada Main, depois
+ * dos filhos: se a linha sob o dedo (ou uma rolagem horizontal) tomou o movimento ele já vem consumido e o seletor larga; se
+ * ninguém tomou (o vazio do painel, o espaço abaixo de uma lista curta, uma linha sem gesto) o seletor toma e troca de status. Antes
+ * de tomar o movimento tem de ser mais horizontal que vertical ([pageDragStep]), para a rolagem e o puxar para recarregar seguirem
+ * inteiros. Um toque (sem andar) nunca é tomado: botões e linhas seguem com o clique deles.
  */
 private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
     pointerInput(state) {
@@ -171,20 +173,19 @@ private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val zone = pageDragZone(down.position.x, down.position.y, size.width.toFloat(), stripPx, edgePx)
-            if (zone != PageDragZone.Page) return@awaitEachGesture
+            val pass = if (zone == PageDragZone.Page) PointerEventPass.Initial else PointerEventPass.Main
             val tracker = VelocityTracker()
             tracker.addPointerInputChange(down)
             var dragX = 0f
             var dragY = 0f
             var dragging = false
             while (true) {
-                val pointers = awaitPointerEvent(PointerEventPass.Initial)
+                val pointers = awaitPointerEvent(pass)
                 val change = pointers.changes.firstOrNull { it.id == down.id }
                 if (change == null) {
                     if (dragging) state.release(0f)
                     break
                 }
-                if (!dragging && change.isConsumed) break
                 tracker.addPointerInputChange(change)
                 if (change.changedToUpIgnoreConsumed()) {
                     if (dragging) {
@@ -198,10 +199,13 @@ private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
                 dragX += delta.x
                 dragY += delta.y
                 if (!dragging) {
-                    if (abs(dragY) > slop && abs(dragY) > abs(dragX)) break
-                    if (abs(dragX) > slop && abs(dragX) >= abs(dragY)) {
-                        dragging = true
-                        state.dragStart()
+                    when (pageDragStep(dragX, dragY, slop, consumed = !dragging && change.isConsumed)) {
+                        PageDragStep.Yield -> break
+                        PageDragStep.Take -> {
+                            dragging = true
+                            state.dragStart()
+                        }
+                        PageDragStep.Wait -> Unit
                     }
                 }
                 if (dragging) {
@@ -215,7 +219,7 @@ private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
 /**
  * O seletor de status e as páginas (spec "Deslizar com paradas", canvas "1 · Glifos"): uma faixa de colunas de largura igual, cada
  * uma com o glifo e a contagem e **sem nome**, e embaixo a lista como um trilho de painéis, um por status, cada um com a rolagem
- * dele. Arrastar a faixa ou uma borda da tela anda o trilho com o dedo; soltar assenta pela posição e pela velocidade; tocar numa
+ * dele. Arrastar a faixa, uma borda da tela ou o vazio de um painel (fora das linhas) anda o trilho com o dedo; soltar assenta pela posição e pela velocidade; tocar numa
  * coluna anda até ela. [panel] desenha o painel de índice `i`; só os painéis que aparecem estão compostos. [landingKey] é a coluna
  * para onde uma linha está indo: ela toma a cor da ação ([landingColor]) enquanto a linha fecha. O leitor de tela ouve "Reservadas, 3".
  */

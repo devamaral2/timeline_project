@@ -28,12 +28,37 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `a drag that starts in the middle of the list belongs to the row and never pages`() {
-        assertEquals(PageDragZone.Row, pageDragZone(x = 24f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
-        assertEquals(PageDragZone.Row, pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
-        assertEquals(PageDragZone.Row, pageDragZone(x = 366f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
-        // O primeiro pixel abaixo da faixa já é da lista.
-        assertEquals(PageDragZone.Row, pageDragZone(x = 195f, y = 52f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+    fun `a drag that starts in the rest of the panel waits for whoever is under the finger`() {
+        assertEquals(PageDragZone.Content, pageDragZone(x = 24f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+        assertEquals(PageDragZone.Content, pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+        assertEquals(PageDragZone.Content, pageDragZone(x = 366f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+        // O primeiro pixel abaixo da faixa já é do painel.
+        assertEquals(PageDragZone.Content, pageDragZone(x = 195f, y = 52f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+        // O vazio abaixo de uma lista curta, até a barra, também.
+        assertEquals(PageDragZone.Content, pageDragZone(x = 195f, y = 800f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+    }
+
+    @Test
+    fun `a sideways move past the slop that nobody took turns the page`() {
+        assertEquals(PageDragStep.Take, pageDragStep(dragX = -20f, dragY = 3f, slop = 8f, consumed = false))
+        assertEquals(PageDragStep.Take, pageDragStep(dragX = 9f, dragY = 0f, slop = 8f, consumed = false))
+        // Na diagonal exata o horizontal ainda ganha.
+        assertEquals(PageDragStep.Take, pageDragStep(dragX = 12f, dragY = -12f, slop = 8f, consumed = false))
+    }
+
+    @Test
+    fun `a move that a row or a scroll already took is left to it`() {
+        assertEquals(PageDragStep.Yield, pageDragStep(dragX = -40f, dragY = 0f, slop = 8f, consumed = true))
+        assertEquals(PageDragStep.Yield, pageDragStep(dragX = 0f, dragY = 40f, slop = 8f, consumed = true))
+    }
+
+    @Test
+    fun `a vertical move scrolls and a small one waits`() {
+        assertEquals(PageDragStep.Yield, pageDragStep(dragX = 4f, dragY = 20f, slop = 8f, consumed = false))
+        assertEquals(PageDragStep.Wait, pageDragStep(dragX = 5f, dragY = 3f, slop = 8f, consumed = false))
+        assertEquals(PageDragStep.Wait, pageDragStep(dragX = 8f, dragY = 0f, slop = 8f, consumed = false))
+        // Mais de lado que de cima, mas ainda dentro da folga: espera.
+        assertEquals(PageDragStep.Wait, pageDragStep(dragX = 7f, dragY = 7.5f, slop = 8f, consumed = false))
     }
 
     @Test

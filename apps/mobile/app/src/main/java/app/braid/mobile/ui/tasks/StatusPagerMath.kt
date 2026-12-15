@@ -19,13 +19,18 @@ import kotlin.math.sin
 /** A faixa de cada lado da tela onde um arrasto começa a trocar de status, em dp. */
 internal const val PAGE_EDGE_DP = 24f
 
-/** O que o arrasto que começou num ponto vai fazer: trocar de status ([Page]) ou ficar com a linha sob o dedo ([Row]). */
-internal enum class PageDragZone { Page, Row }
+/**
+ * O que o arrasto que começou num ponto faz: na zona [Page] (a faixa e as bordas) ele troca de status assim que anda de lado, antes
+ * de qualquer filho; na zona [Content] (o resto do painel) ele é de quem estiver sob o dedo e quiser: a linha com gesto, uma
+ * rolagem, um botão. Só se ninguém tomar o arrasto de lado é que ele troca de status ([pageDragStep]).
+ */
+internal enum class PageDragZone { Page, Content }
 
 /**
- * De onde um arrasto horizontal pode trocar de status: a faixa de glifos ([y] acima de [stripHeight]) ou a menos de [edge] de uma
- * borda da tela (a de largura [width]). No meio da lista o arrasto é da linha (o gesto com paradas) e nunca troca de página. As
- * medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
+ * De onde um arrasto horizontal troca de status sem esperar ninguém: a faixa de glifos ([y] acima de [stripHeight]) ou a menos de
+ * [edge] de uma borda da tela (a de largura [width]). Em qualquer outro ponto o arrasto é [PageDragZone.Content]: a linha com
+ * paradas fica com o do meio dela, e o vazio do painel (o "Nenhuma tarefa aqui.", o espaço abaixo de uma lista curta até a barra)
+ * troca de status. As medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
  */
 internal fun pageDragZone(
     x: Float,
@@ -33,7 +38,28 @@ internal fun pageDragZone(
     width: Float,
     stripHeight: Float,
     edge: Float,
-): PageDragZone = if (y < stripHeight || x < edge || x > width - edge) PageDragZone.Page else PageDragZone.Row
+): PageDragZone = if (y < stripHeight || x < edge || x > width - edge) PageDragZone.Page else PageDragZone.Content
+
+/** O que fazer com o toque que anda: [Wait] ainda não decidiu, [Take] o arrasto troca de status, [Yield] é de outro (rolagem, linha, filho). */
+internal enum class PageDragStep { Wait, Take, Yield }
+
+/**
+ * Decide o arrasto a cada movimento. [consumed] é alguém já ter tomado o movimento (a linha com gesto, uma rolagem): o seletor
+ * larga. Senão o movimento tem de passar de [slop] e ser mais horizontal que vertical para trocar de status; mais vertical que
+ * horizontal deixa a rolagem e o puxar para recarregar inteiros. [dragX] e [dragY] são o que o dedo andou desde que desceu.
+ */
+internal fun pageDragStep(
+    dragX: Float,
+    dragY: Float,
+    slop: Float,
+    consumed: Boolean,
+): PageDragStep =
+    when {
+        consumed -> PageDragStep.Yield
+        abs(dragY) > slop && abs(dragY) > abs(dragX) -> PageDragStep.Yield
+        abs(dragX) > slop && abs(dragX) >= abs(dragY) -> PageDragStep.Take
+        else -> PageDragStep.Wait
+    }
 
 /** Até onde o dedo estica além da primeira e da última página: só esta fração do que andou (o elástico). */
 internal const val PAGE_RUBBER_BAND = 0.3f
