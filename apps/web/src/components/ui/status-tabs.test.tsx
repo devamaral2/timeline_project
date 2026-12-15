@@ -59,14 +59,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("o cabecalho mostra o nome do status aberto, sem o \"N de M\", e um segmento por status da largura da contagem", () => {
+test("o cabecalho mostra o nome do status aberto, sem o \"N de M\", e um segmento por status", () => {
   render(<Harness />);
 
   const titles = [...rootOf().querySelectorAll<HTMLElement>("[aria-hidden] > [data-tab]")];
   expect(titles.map((entry) => entry.textContent)).toEqual(["Em aberto", "Reservadas", "Feitas", "Canceladas"]);
   expect(titles.map((entry) => entry.getAttribute("data-open"))).toEqual(["true", "false", "false", "false"]);
   expect(rootOf().textContent).not.toMatch(/ de \d/);
-  expect(screen.getAllByRole("tab").map((entry) => entry.style.getPropertyValue("--g"))).toEqual(["2", "3", "0", "1"]);
 
   fireEvent.click(tab("Reservadas"));
   expect(titles.map((entry) => entry.getAttribute("data-open"))).toEqual(["false", "true", "false", "false"]);

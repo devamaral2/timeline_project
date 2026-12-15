@@ -20,9 +20,8 @@ import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, type SwipeKind, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, type ThreadGroupId, threadFacetDefs } from "@/lib/threads/thread-groups";
+import { filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, type SwipeKind, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, type ThreadGroupId, threadFacetDefs } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
-import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
 
 /** De quanto em quanto tempo a lista relê enquanto alguma thread anda. */
@@ -161,12 +160,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const counts = shown ? groupThreads(shown) : null;
   const groups = useMemo(() => (threads ? groupThreads(filterThreads(placeLeaving(threads, leaving), filter, projects)) : null), [threads, leaving, filter, projects]);
   const latest = useMemo(() => new Map((current ?? []).map((thread) => [thread.id, thread])), [current]);
-  const inProgress = useMemo(() => activeThreads(threads ?? []), [threads]);
   const projectOf = (thread: ThreadDto) => projects.find((project) => project.id === thread.projectId);
 
   // A gaveta de filtros da barra inferior (a mesma de Tarefas, Agenda e Artefatos): a busca por titulo e as fichas de projeto.
-  // As fichas contam as threads que a busca deixa; o titulo diz quantas passaram ("1 de 5"). A faixa Em andamento nao entra
-  // na conta: ela le sempre todas as threads.
+  // As fichas contam as threads que a busca deixa; o titulo diz quantas passaram ("1 de 5").
   const searched = useMemo(() => (threads ? filterThreads(threads, { ...filter, selection: {} }, projects) : []), [threads, filter, projects]);
   usePublishSectionMenu("threads", {
     count: threads ? (filtering && shown ? shown.length : threads.length) : undefined,
@@ -200,9 +197,6 @@ export function ThreadsScreen({ userId }: { userId: string }) {
         ) : !shown || !groups || !counts ? (
           <ListSkeleton label="Carregando execuções…" />
         ) : shown.length === 0 ? (
-          <>
-          {/* A faixa Em andamento nao obedece ao filtro: o que anda aparece mesmo quando nada combina. */}
-          <ThreadsInProgress threads={inProgress} userId={userId} />
           <div className={agentRuns.empty}>
             <Bot aria-hidden />
             <h2 className={agentRuns.emptyTitle}>{filtering ? "Nenhuma thread encontrada" : "Nenhuma execução ainda"}</h2>
@@ -213,12 +207,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
               <Link href={`/${userId}/assistente`} className={agentRuns.retry}>Abrir o assistente</Link>
             )}
           </div>
-          </>
         ) : (
           <>
             {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}
             {notice ? <p role="alert" className={agentRuns.message}>{notice}</p> : null}
-            <ThreadsInProgress threads={inProgress} userId={userId} />
             <StatusPager
               label="Threads por situação"
               idPrefix="threads"

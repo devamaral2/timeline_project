@@ -65,8 +65,8 @@ export function pagePosition(from: number, dx: number, width: number, count: num
 
 /**
  * O cabecalho de status de Tarefas e de situacao de Execucoes, com o trilho de paineis embaixo (a opcao "D · Proporcao" do canvas
- * de seletor de status, sem o "N de M"). Em cima, o nome do status aberto; embaixo, uma barra com um segmento por status, da
- * largura da contagem dele (no minimo 44 px), e sob cada segmento o glifo e a contagem (o nome vai no `aria-label`,
+ * de seletor de status, sem o "N de M" e com colunas iguais). Em cima, o nome do status aberto; embaixo, uma barra com um
+ * segmento de largura igual por status, e sob cada segmento, no centro, o glifo e a contagem (o nome vai no `aria-label`,
  * "Reservadas, 3"). O segmento aberto engrossa e toma a cor cheia do status, o glifo e a contagem dele a cor do texto, na medida de
  * quanto ele esta aberto (`--a`, de 0 a 1); os nomes trocam com um esmaecer enquanto o trilho anda (`--pos`).
  *
@@ -370,7 +370,6 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
               data-color={tab.color}
               data-landing={landing?.key === tab.key ? landing.tone : undefined}
               draggable={false}
-              style={{ "--g": tab.count } as CSSProperties}
               onClick={() => onChange(tab.key)}
             >
               <i className={styles.segment} aria-hidden />

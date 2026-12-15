@@ -1,30 +1,11 @@
 /*
  * A tela de Execucoes como lista de threads (ADR 0045). O icone de status e a gaveta sao os de `agent-runs/run-parts.module.css`;
- * aqui ficam so o que e da thread: a faixa Em andamento, a linha que desliza, o detalhe e a leitura da conversa.
+ * aqui ficam so o que e da thread: a linha que desliza, o detalhe e a leitura da conversa.
  */
 
 /* A barra de navegacao: Nova tarefa agendada e Nova conversa, so com o icone, na ponta direita. */
 .navActions { display: flex; align-items: center; gap: 2px; }
 .navAction { composes: iconButton from "../ui/controls.module.css"; }
-
-/* A faixa Em andamento, a do chat (`hub/other-conversations.module.css`): titulo mono com a contagem e uma linha de 40 px por thread. */
-.strip { overflow: hidden; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
-.stripHeading { composes: heading from "../hub/other-conversations.module.css"; }
-.stripCount { composes: count from "../hub/other-conversations.module.css"; }
-.stripList { composes: list from "../hub/other-conversations.module.css"; }
-.stripTitle { composes: title from "../hub/other-conversations.module.css"; }
-.stripStatus { composes: status from "../hub/other-conversations.module.css"; }
-.stripStatus[data-status="awaiting_user"] { color: var(--warning); }
-.stripRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 40px; padding-right: 6px; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--ink); }
-.stripLink { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 0 0 0 16px; color: inherit; }
-.stripLink:hover .stripTitle { text-decoration: underline; text-underline-offset: 4px; }
-.stripLink > svg { color: var(--muted); }
-
-/* A seta da faixa: abre a conversa no momento atual. */
-.conversation { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
-.conversation:hover { background: var(--soft); color: var(--ink); }
-.conversation:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.conversation svg { width: 16px; height: 16px; }
 
 /* Os grupos nao tem fundo: so o titulo (com a contagem e o fio) e as linhas. */
 .group { gap: 0; }

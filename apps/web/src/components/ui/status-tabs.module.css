@@ -1,6 +1,6 @@
 /*
- * O cabecalho de status (`StatusPager`, a opcao "D · Proporcao" do canvas, sem o "N de M"): o nome do status aberto e, embaixo,
- * uma barra com um segmento por status da largura da contagem dele (`--g`), com o glifo e a contagem sob cada segmento. `--pos` (a
+ * O cabecalho de status (`StatusPager`, a opcao "D · Proporcao" do canvas, sem o "N de M" e com colunas iguais): o nome do status
+ * aberto e, embaixo, uma barra com um segmento de largura igual por status, com o glifo e a contagem no centro, sob cada segmento. `--pos` (a
  * posicao do trilho, em paineis) vive na raiz e `--a` (quanto cada status esta aberto, de 0 a 1) no nome e no segmento dele; o
  * codigo os escreve enquanto o dedo arrasta. Cores so por token.
  */
@@ -12,7 +12,7 @@
 .title[data-open="true"] { --a: 1; }
 
 .strip { display: flex; gap: 4px; margin-top: 6px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.tab { --sc: var(--foreground); flex: var(--g, 0) 1 44px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 9px; height: 52px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--foreground) calc(var(--a, 0) * 100%), var(--faint)); }
+.tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 9px; height: 52px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--foreground) calc(var(--a, 0) * 100%), var(--faint)); }
 .tab[aria-selected="true"] { --a: 1; }
 .tab[data-color="warning"] { --sc: var(--warning); }
 .tab[data-color="success"] { --sc: var(--success); }
@@ -20,7 +20,7 @@
 .tab[data-color="routine"] { --sc: var(--routine); }
 .tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
 /* O segmento: engrossa de 4 para 8 px em volta do proprio centro e toma a cor cheia do status quando abre. */
-.segment { display: block; height: calc(4px + 4px * var(--a, 0)); margin-top: calc(2px - 2px * var(--a, 0)); border-radius: 4px; background: color-mix(in oklab, var(--sc) calc(28% + 72% * var(--a, 0)), var(--background)); }
+.segment { display: block; align-self: stretch; height: calc(4px + 4px * var(--a, 0)); margin-top: calc(2px - 2px * var(--a, 0)); border-radius: 4px; background: color-mix(in oklab, var(--sc) calc(28% + 72% * var(--a, 0)), var(--background)); }
 .glyph { display: inline-flex; align-items: center; gap: 4px; }
 .glyph svg { display: block; flex: none; width: 16px; height: 16px; }
 .count { display: inline-block; }

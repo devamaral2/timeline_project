@@ -12,11 +12,14 @@ import { SharedViewBanner } from "./shared-view";
 import styles from "./shell.module.css";
 import { applyTheme, themeOf, type ThemeChoice } from "./theme-choice";
 
-/** As três abas (Agenda, Tarefas e Artefatos) são as telas que têm a barra inferior; o detalhe, a edição e a criação não. */
-function isTabRoot(pathname: string | null, userId: string | undefined): boolean {
+/**
+ * As telas com a gaveta Em andamento sobre a barra inferior: as três abas (Agenda, Tarefas e Artefatos) e a lista de Execuções,
+ * que também guarda a barra; o detalhe, a edição e a criação não.
+ */
+function showsExecutionDrawer(pathname: string | null, userId: string | undefined): boolean {
   if (!userId || !pathname) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
-  return path === `/${userId}` || path === `/${userId}/tarefas` || path === `/${userId}/notas`;
+  return path === `/${userId}` || path === `/${userId}/tarefas` || path === `/${userId}/notas` || path === `/${userId}/execucoes`;
 }
 
 export function AppShell({
@@ -63,7 +66,7 @@ export function AppShell({
       {children}
       <MobileNavigation userId={userId} onHubOpenChange={setHubOpen} onMenuOpenChange={setMenuOpen} theme={theme} onThemeChange={chooseTheme} />
       {/* Depois da barra no DOM, para ficar por cima do degradê que apaga o conteúdo atrás dela. */}
-      {userId && !readOnly ? <ExecutionDrawer active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
+      {userId && !readOnly ? <ExecutionDrawer active={showsExecutionDrawer(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
     </div>
   );
 }
