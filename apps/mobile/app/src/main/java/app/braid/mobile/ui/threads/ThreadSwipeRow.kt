@@ -130,6 +130,17 @@ class SwipeReveal {
         openBounds = bounds
     }
 
+    /**
+     * A linha [key] se moveu na janela (a lista rolou com a escolha aberta): só a linha aberta atualiza o retângulo, para o
+     * toque na escolha, que andou junto, não cair fora do retângulo velho e fechar a faixa antes da escolha.
+     */
+    fun track(
+        key: Any,
+        bounds: Rect,
+    ) {
+        if (openKey == key) openBounds = bounds
+    }
+
     fun close() {
         openKey = null
     }
@@ -295,7 +306,10 @@ internal fun SwipeableRow(
     Box(
         modifier
             .onSizeChanged { width = it.width.toFloat() }
-            .onGloballyPositioned { bounds = it.boundsInWindow() }
+            .onGloballyPositioned {
+                bounds = it.boundsInWindow()
+                reveal.track(key, bounds)
+            }
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val height = (placeable.height * open.value).roundToInt()
