@@ -28,6 +28,8 @@ export const PAGE_EDGE_PX = 24;
 export const PAGE_LOCK_PX = 8;
 /** A velocidade (px/ms) a partir da qual um arremesso vale o painel vizinho, ainda que o trilho nao tenha passado da metade. */
 export const PAGE_FLING_PX_MS = 0.3;
+/** A margem da pagina de cada lado: enquanto o trilho anda, a janela sangra por ela e cada painel a recupera (`--bleed`). */
+export const PAGE_BLEED_PX = 20;
 /** Alem das pontas o trilho anda so esta fracao do dedo. */
 const RUBBER_BAND = 0.3;
 /** So as amostras dos ultimos milissegundos contam para a velocidade do soltar. */
@@ -199,6 +201,13 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     stopListening.current = stop;
   }
 
+  /** De quanto em quanto o trilho anda por painel: a largura da janela, que so sangra pelas margens depois que o trilho comeca a andar. */
+  function strideOf(): number {
+    const element = viewport.current;
+    if (!element?.offsetWidth) return window.innerWidth;
+    return element.offsetWidth + (element.dataset.moving === "true" ? 0 : 2 * PAGE_BLEED_PX);
+  }
+
   function onPointerMove(touch: PointerArg) {
     const origin = gesture.current;
     if (!origin) return;
@@ -221,7 +230,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
         // O ponteiro ja nao esta ativo: o arrasto segue sem a captura.
       }
     }
-    paint(pagePosition(origin.from, dx, viewport.current?.offsetWidth || window.innerWidth, latest.current.tabs.length));
+    paint(pagePosition(origin.from, dx, strideOf(), latest.current.tabs.length));
     origin.samples.push([performance.now(), touch.clientX]);
     if (origin.samples.length > 6) origin.samples.shift();
   }
@@ -272,7 +281,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     <div
       ref={root}
       className={styles.pager}
-      style={{ "--cols": tabs.length } as CSSProperties}
+      style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px` } as CSSProperties}
       onPointerDownCapture={onPointerDownCapture}
       onPointerMove={onPointerMove}
       onClickCapture={(click) => {

@@ -4,7 +4,7 @@
  * e `--st` (o esticar do fio no meio do caminho) vivem na raiz, `--a` (quanto cada coluna esta aberta, de 0 a 1) em cada coluna;
  * o codigo os escreve enquanto o dedo arrasta. Cores so por token.
  */
-.pager { --cols: 4; --pos: 0; --st: 0; }
+.pager { --cols: 4; --pos: 0; --st: 0; --bleed: 20px; touch-action: pan-y; }
 
 .strip { position: relative; display: flex; border-bottom: 1px solid var(--hairline); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--sc) calc(var(--a, 0) * 100%), var(--faint)); }
@@ -30,7 +30,10 @@
 
 /* O trilho: em repouso so o painel aberto existe e nada se desloca; enquanto anda, os paineis lado a lado e a janela corta. */
 .viewport { position: relative; }
-.viewport[data-moving="true"] { overflow: hidden; touch-action: pan-y; }
+/* A pagina tem uma margem de `--bleed` de cada lado: enquanto anda, a janela sangra ate a borda da tela e cada painel volta a ter a
+   margem dele, para o conteudo sair pela borda da tela (e nao pelo fio da margem) e os paineis ficarem a duas margens um do outro. */
+.viewport[data-moving="true"] { overflow: hidden; margin-inline: calc(var(--bleed) * -1); }
+.viewport[data-moving="true"] .panel { box-sizing: border-box; padding-inline: var(--bleed); }
 .track { display: flex; align-items: flex-start; }
 .track[data-moving="true"] { transform: translate3d(calc(var(--pos, 0) * -100%), 0, 0); will-change: transform; }
 .panel { flex: 0 0 100%; min-width: 0; }
