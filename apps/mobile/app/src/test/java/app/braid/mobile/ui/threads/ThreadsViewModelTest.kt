@@ -12,6 +12,7 @@ import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.domain.thread.groupThreads
 import app.braid.mobile.domain.thread.rowConversation
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -431,6 +432,74 @@ class ThreadsViewModelTest {
 
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)
             assertEquals(listOf("thread-guardada"), failed.group(ThreadGroup.Reserved))
+        }
+
+    @Test
+    fun `a failed save remakes only the row that failed, and the other thread keeps its transition`() =
+        runTest {
+            val gate = RequestGate().also { it.close() }
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, status(500))
+            backend.route("PUT", "/api/threads/thread-pronta/situation") {
+                gate.pass()
+                fixture("thread-detail-pronta-review")
+            }
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.swipeCommit("thread-pronta", ThreadSituation.AwaitingReview)
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
+            val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null } as ThreadsUiState.Content
+
+            assertEquals(mapOf("thread-conversa" to 1), failed.retries)
+            assertEquals(setOf("thread-pronta"), failed.leaving.keys)
+
+            // A outra thread segue a animação: passa a mostrar a situação nova e sai, mesmo com a gravação dela ainda em curso.
+            viewModel.swipeChange("thread-pronta", ThreadSituation.AwaitingReview)
+            val changed = viewModel.state.value as ThreadsUiState.Content
+            assertEquals(ThreadGroup.AwaitingReview, changed.landing?.key)
+            assertEquals(ThreadSituation.AwaitingReview, changed.latest.getValue("thread-pronta").situation)
+            viewModel.swipeLeave("thread-pronta")
+            gate.open()
+            val after = viewModel.state.value as ThreadsUiState.Content
+            assertEquals(true, after.leaving.isEmpty())
+            assertEquals(mapOf("thread-conversa" to 1), after.retries)
+        }
+
+    @Test
+    fun `a row that leaves the screen mid-gesture settles with its change and leave and the thread stays in the new tab`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, fixture("thread-detail-reserved"))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            // A troca de aba derruba o painel antes do fim da animação: o que falta chega de uma vez, na saída da composição.
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
+            viewModel.swipeChange("thread-conversa", ThreadSituation.Reserved)
+            viewModel.swipeLeave("thread-conversa")
+
+            val settled = viewModel.responseApplied()
+            assertEquals(true, settled.leaving.isEmpty())
+            assertNull(settled.landing)
+            assertEquals(true, "thread-conversa" in settled.placedGroups[ThreadGroup.Reserved].orEmpty().map { it.id })
+            assertEquals(false, "thread-conversa" in settled.placedGroups[ThreadGroup.AwaitingReview].orEmpty().map { it.id })
+        }
+
+    @Test
+    fun `a row that leaves the screen after its save failed changes nothing when it settles`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("PUT", put, status(500))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.swipeCommit("thread-conversa", ThreadSituation.Reserved)
+            val failed = viewModel.state.first { it is ThreadsUiState.Content && it.notice != null }
+
+            viewModel.swipeChange("thread-conversa", ThreadSituation.Reserved)
+            viewModel.swipeLeave("thread-conversa")
+            assertEquals(failed, viewModel.state.value)
         }
 
     @Test

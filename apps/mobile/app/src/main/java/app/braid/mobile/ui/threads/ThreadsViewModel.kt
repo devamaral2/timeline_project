@@ -66,8 +66,8 @@ sealed interface ThreadsUiState {
         val leaving: Map<String, Leaving<Thread>> = emptyMap(),
         /** A aba para onde uma linha está indo, e a cor da ação: a aba toma essa cor enquanto a linha fecha. */
         val landing: SwipeLanding<ThreadGroup>? = null,
-        /** Sobe quando um gesto não gravou: as linhas se refazem e a que saía volta ao lugar. */
-        val epoch: Int = 0,
+        /** Por thread, quantas vezes um gesto dela não gravou: a chave da linha leva o número, e só a que falhou se refaz. */
+        val retries: Map<String, Int> = emptyMap(),
     ) : ThreadsUiState {
         /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
         val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
@@ -234,7 +234,7 @@ class ThreadsViewModel
                         it.copy(
                             leaving = it.leaving - threadId,
                             landing = null,
-                            epoch = it.epoch + 1,
+                            retries = it.retries + (threadId to (it.retries[threadId] ?: 0) + 1),
                             notice = SITUATION_FAILED_TEXT,
                         )
                     }

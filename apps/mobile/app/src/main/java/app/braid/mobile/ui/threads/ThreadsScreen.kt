@@ -296,8 +296,9 @@ private fun ColumnScope.Groups(
         } else {
             Column {
                 panel.forEachIndexed { rowIndex, placed ->
-                    // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
-                    key(placed.id, state.epoch) {
+                    // A chave é o id (e as vezes que o gesto dela não gravou): a linha que sai não passa o estado dela para a vizinha, e
+                    // só a que falhou se refaz.
+                    key(placed.id, state.retries[placed.id] ?: 0) {
                         ThreadListRow(
                             placed = placed,
                             thread = state.latest[placed.id] ?: placed,
