@@ -53,7 +53,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
-import app.braid.mobile.core.designsystem.ProjectMark
+import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.TypeCapsule
 import app.braid.mobile.core.designsystem.braidTokens
@@ -164,13 +164,8 @@ fun DocumentsContent(
                         state.groups.forEach { group ->
                             item(key = "group:${group.typeCode}") { GroupHead(group) }
                             itemsIndexed(group.artifacts, key = { _, artifact -> artifact.id }) { index, artifact ->
-                                // O fio fica entre os artefatos da seção, na coluna do título: o primeiro de cada uma não tem.
-                                if (index > 0) {
-                                    HorizontalDivider(
-                                        Modifier.padding(start = ROW_DIVIDER_INSET),
-                                        color = MaterialTheme.colorScheme.outline,
-                                    )
-                                }
+                                // O fio fica entre os artefatos da seção, desde a margem: o primeiro de cada uma não tem.
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                                 DocumentRow(artifact, now, onClick = { onOpenDocument(artifact.id) })
                             }
                         }
@@ -188,9 +183,6 @@ fun DocumentsContent(
 private fun Scrolling(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content() }
 }
-
-/** O hairline entre as linhas começa na coluna do título (cápsula de 20 dp e 12 dp de respiro), como no web. */
-private val ROW_DIVIDER_INSET = 32.dp
 
 /** O rótulo da seção, o de Tarefas: o tipo em mono, a contagem e o fio até a margem. Sem seta: a seção não fecha. */
 @Composable
@@ -225,9 +217,9 @@ private fun GroupHead(group: ArtifactTypeGroup) {
 }
 
 /**
- * A linha uniforme (`ArtifactRow` do web): a cápsula do tipo presa à primeira linha; o título e, na ponta direita, o
- * número do tipo ou o quando, o ícone do status do agente e a marca do projeto; e a segunda linha, na coluna do título,
- * com o resto do apoio e as tags.
+ * A linha uniforme (`ArtifactRow` do web), em três linhas e sem nada na frente: o título e, na ponta direita, o ícone do
+ * status do agente, o nome do tipo e a cápsula dele; o projeto (marca e nome), o quando e as tags em mono; e o começo da
+ * descrição em uma linha, com o número do tipo abrindo-a. A linha toda é o alvo do toque.
  */
 @Composable
 private fun DocumentRow(
@@ -238,90 +230,95 @@ private fun DocumentRow(
     val layout = remember(artifact, now) { artifactRowLayout(artifactRowFacts(artifact, now)) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val faint = braidTokens().faint
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        TypeCapsule(
-            hue = artifactTypeHue(artifact.typeCode),
-            label = artifactTypeName(artifact.typeCode),
-            glyph = DocumentIcons.glyph(artifact.type),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = artifact.name,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                layout.agentStatus?.let { status -> AgentStatusIcon(status, size = 16.dp) }
+                Text(
+                    text = artifactTypeName(artifact.typeCode),
+                    color = muted,
+                    fontFamily = BraidMonoFont,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                )
+                // O nome do tipo já está escrito ao lado: a cápsula só desenha.
+                TypeCapsule(
+                    hue = artifactTypeHue(artifact.typeCode),
+                    label = artifactTypeName(artifact.typeCode),
+                    glyph = DocumentIcons.glyph(artifact.type),
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().clipToBounds(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // O projeto encolhe (o nome corta) antes de o quando e as tags perderem lugar.
+            artifact.project?.let { project -> ProjectLine(project, Modifier.weight(1f, fill = false), markFirst = true) }
+            Text(layout.updated, color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+            layout.tags.forEach { tag ->
+                Text("#$tag", color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+            }
+            if (layout.hiddenTags > 0) {
+                Text("+${layout.hiddenTags}", color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1)
+            }
+        }
+        if (layout.figure != null || layout.description.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().defaultMinSize(minHeight = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.fillMaxWidth().clipToBounds(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = artifact.name,
-                    modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 20.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    layout.rightMeta?.let { meta ->
-                        Text(
-                            text = meta,
-                            color = if (layout.figure) MaterialTheme.colorScheme.onBackground else muted,
-                            fontFamily = BraidMonoFont,
-                            fontWeight = if (layout.figure) FontWeight.Medium else null,
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                        )
-                    }
-                    layout.agentStatus?.let { status -> AgentStatusIcon(status, size = 16.dp) }
-                    artifact.project?.let { project -> ProjectMark(project, labelled = true) }
+                layout.figure?.let { figure ->
+                    Text(
+                        figure,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontFamily = BraidMonoFont,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
-            }
-            if (layout.secondLine.isNotEmpty() || layout.tags.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().clipToBounds(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (layout.secondLine.isNotEmpty()) {
-                        Text(
-                            text = layout.secondLine,
-                            modifier = Modifier.weight(1f, fill = false),
-                            color = faint,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (layout.secondLine.isNotEmpty() && layout.tags.isNotEmpty()) {
-                        Text("·", modifier = Modifier.clearAndSetSemantics {}, color = faint, fontSize = 12.sp, lineHeight = 16.sp)
-                    }
-                    if (layout.tags.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            layout.tags.forEach { tag ->
-                                Text("#$tag", color = faint, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
-                            }
-                            if (layout.hiddenTags > 0) {
-                                Text(
-                                    "+${layout.hiddenTags}",
-                                    color = faint,
-                                    fontFamily = BraidMonoFont,
-                                    fontSize = 11.sp,
-                                    lineHeight = 16.sp,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
+                if (layout.figure != null && layout.description.isNotEmpty()) {
+                    Text("·", modifier = Modifier.clearAndSetSemantics {}, color = muted, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+                if (layout.description.isNotEmpty()) {
+                    Text(
+                        text = layout.description,
+                        modifier = Modifier.weight(1f, fill = false),
+                        color = if (layout.alert) MaterialTheme.colorScheme.error else muted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

@@ -56,6 +56,7 @@ class ArtifactListFixturesTest {
                     .jsonArray
                     .map { it.jsonObject }
                     .map { it.text("text") to it.textOrNull("style") }
+            assertEquals("updated of ${artifact.id}", expected.text("updated"), facts.updated)
             assertEquals("support of ${artifact.id}", support, facts.support.map { it.text to it.style?.code })
             assertEquals("tags of ${artifact.id}", expected.getValue("tags").jsonArray.map { it.jsonPrimitive.content }, facts.tags)
             assertEquals("figure of ${artifact.id}", expected.textOrNull("figure"), facts.figure)
@@ -64,18 +65,35 @@ class ArtifactListFixturesTest {
     }
 
     @Test
-    fun `the sleep row puts the length on the right and the score with the deep sleep below`() {
+    fun `the sleep row puts the length, the score and the deep sleep on the third line`() {
         fun layoutOf(id: String) = artifactRowLayout(artifactRowFacts(artifacts.first { it.id == id }, now))
 
         val deep = layoutOf("doc-sleep-deep")
-        assertEquals("3 h 15", deep.rightMeta)
-        assertEquals("Pontuação 41 · 48 min profundo", deep.secondLine)
-        assertEquals("Pontuação 82,5 · 1 h 48 profundo", layoutOf("doc-sleep-deep-hours").secondLine)
-        assertEquals("Pontuação 87", layoutOf("doc-sleep").secondLine)
-        // Profundo zero não aparece e, sem tempo registrado, a pontuação vai para a ponta direita.
-        val zero = layoutOf("doc-sleep-deep-zero")
-        assertEquals("Pontuação 30", zero.rightMeta)
-        assertEquals("", zero.secondLine)
+        assertEquals(null, deep.figure)
+        assertEquals("3 h 15 · Pontuação 41 · 48 min profundo", deep.description)
+        assertEquals("7 h 30 · Pontuação 82,5 · 1 h 48 profundo", layoutOf("doc-sleep-deep-hours").description)
+        assertEquals("7 h 30 · Pontuação 87", layoutOf("doc-sleep").description)
+        // Profundo zero não aparece e, sem tempo registrado, só a pontuação fica.
+        assertEquals("Pontuação 30", layoutOf("doc-sleep-deep-zero").description)
+    }
+
+    @Test
+    fun `the third line starts with the first text line of the content, markers trimmed`() {
+        fun layoutOf(id: String) = artifactRowLayout(artifactRowFacts(artifacts.first { it.id == id }, now))
+
+        assertEquals("Título com marcador", layoutOf("doc-text-heading").description)
+        assertEquals("", layoutOf("doc-text-empty").description)
+        assertEquals("Primeiro ponto", layoutOf("doc-email-rule").description)
+        // O tipo desconhecido não tem a linha, ainda que traga `body`.
+        assertEquals("", layoutOf("doc-future").description)
+        assertEquals("Sopa de legumes", layoutOf("doc-food-multiline").description)
+    }
+
+    @Test
+    fun `the first text line skips blank lines and markdown markers`() {
+        assertEquals("", firstTextLine(""))
+        assertEquals("Título", firstTextLine("  \r\n\t\r\n# Título \r\nresto"))
+        assertEquals("texto", firstTextLine("***\n* * *\ntexto"))
     }
 
     @Test
@@ -88,13 +106,14 @@ class ArtifactListFixturesTest {
     }
 
     @Test
-    fun `the row puts the figure or the first support on the right and the rest below, like the web`() {
+    fun `the row says the update, the figure and the description, like the web`() {
         cases("rows").zip(artifacts).forEach { (row, artifact) ->
             val expected = row.getValue("layout").jsonObject
             val layout = artifactRowLayout(artifactRowFacts(artifact, now))
-            assertEquals("right of ${artifact.id}", expected.textOrNull("rightMeta"), layout.rightMeta)
-            assertEquals("figure of ${artifact.id}", expected.getValue("figure").jsonPrimitive.boolean, layout.figure)
-            assertEquals("second line of ${artifact.id}", expected.text("secondLine"), layout.secondLine)
+            assertEquals("updated of ${artifact.id}", expected.text("updated"), layout.updated)
+            assertEquals("figure of ${artifact.id}", expected.textOrNull("figure"), layout.figure)
+            assertEquals("description of ${artifact.id}", expected.text("description"), layout.description)
+            assertEquals("alert of ${artifact.id}", expected.getValue("alert").jsonPrimitive.boolean, layout.alert)
             assertEquals("tags of ${artifact.id}", expected.getValue("tags").jsonArray.map { it.jsonPrimitive.content }, layout.tags)
             assertEquals("hidden tags of ${artifact.id}", expected.getValue("hiddenTags").jsonPrimitive.int, layout.hiddenTags)
             assertEquals("status of ${artifact.id}", expected.textOrNull("agentStatus"), layout.agentStatus?.code)

@@ -92,17 +92,21 @@ describe("lista por tipo", () => {
     expect(within(list()).queryAllByRole("button")).toHaveLength(0);
   });
 
-  test("cada item mostra a cápsula do tipo, o título, o apoio, as tags e o projeto, e leva ao detalhe", async () => {
+  test("cada item mostra o título, o nome do tipo com a cápsula, o projeto, o quando, as tags e a descrição, e leva ao detalhe", async () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
     const link = within(list()).getByRole("link", { name: "Almoço" });
     const row = link.closest("li") as HTMLElement;
     expect(link).toHaveAttribute("href", "/user-1/notas/art-ontem");
-    expect(within(row).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+    // O nome do tipo está escrito ao lado da cápsula, que só desenha (o leitor de tela ouve o nome uma vez).
+    expect(within(row).getByText("Refeição")).toBeInTheDocument();
+    expect(within(row).queryByRole("img", { name: "Refeição" })).not.toBeInTheDocument();
+    expect(row.querySelector("[aria-hidden='true'] [role='img']")).not.toBeNull();
     expect(within(row).getByText("420 kcal")).toBeInTheDocument();
     expect(within(row).getByText("#casa")).toBeInTheDocument();
-    expect(within(row).getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", "wave");
+    expect(within(row).getByText("diario")).toBeInTheDocument();
+    expect(row.querySelector("[data-project-glyph='wave']")).not.toBeNull();
   });
 
   test("as tags que não cabem viram +N", async () => {
@@ -196,18 +200,20 @@ describe("notícias, resumo de e-mail e transcrição", () => {
     ],
   });
 
-  test("cada tipo tem a sua cápsula, com o nome acessível, e leva ao detalhe", async () => {
+  test("cada tipo escreve o nome, mostra o começo do conteúdo e leva ao detalhe", async () => {
     install(freeText());
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
-    for (const [title, type, id] of [
-      ["Notícias da manhã", "Notícias", "art-noticias"],
-      ["Resumo da caixa de entrada", "Resumo de e-mail", "art-email"],
-      ["Aula de jardinagem", "Transcrição", "art-video"],
+    for (const [title, type, start, id] of [
+      ["Notícias da manhã", "Notícias", "Manchetes", "art-noticias"],
+      ["Resumo da caixa de entrada", "Resumo de e-mail", "A fatura vence amanhã.", "art-email"],
+      ["Aula de jardinagem", "Transcrição", "00:00 Como podar roseiras", "art-video"],
     ] as const) {
       const link = within(list()).getByRole("link", { name: title });
-      expect(within(link.closest("li") as HTMLElement).getByRole("img", { name: type })).toBeInTheDocument();
+      const row = within(link.closest("li") as HTMLElement);
+      expect(row.getByText(type)).toBeInTheDocument();
+      expect(row.getByText(start)).toBeInTheDocument();
       expect(link).toHaveAttribute("href", `/user-1/notas/${id}`);
     }
   });

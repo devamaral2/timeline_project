@@ -188,6 +188,12 @@ const DRAWER_ARTIFACTS = [
   artifact({ id: "doc-sleep-deep", name: "Noite de 02/12", type: "sleep", data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48 } }),
   artifact({ id: "doc-sleep-deep-hours", name: "Noite de 03/12", type: "sleep", data: { trackedSleepTime: 450, score: 82.5, date: "2026-12-03", deepMinutes: 108 } }),
   artifact({ id: "doc-sleep-deep-zero", name: "Noite de 04/12", type: "sleep", data: { trackedSleepTime: 0, score: 30, deepMinutes: 0 } }),
+  // O começo do conteúdo na terceira linha: marcador do markdown, linhas em branco, sem texto, só marcadores e CRLF.
+  artifact({ id: "doc-text-heading", name: "Ideia solta", type: "text", tags: ["a", "b", "c", "d", "e"], data: { body: "\n\n  ## Título com marcador  \nresto" } }),
+  artifact({ id: "doc-text-empty", name: "Nota vazia", type: "text", data: { body: "" } }),
+  artifact({ id: "doc-email-rule", name: "Resumo com linha", type: "email_summary", data: { body: "---\r\n> - Primeiro ponto\r\nSegundo" } }),
+  // A descrição da refeição vira a terceira linha, depois do número: só a primeira linha com texto.
+  food("doc-food-multiline", "Jantar", {}, { description: "\n  Sopa de legumes\ncom torradas" }),
   artifact({ id: "doc-training-empty", name: "Treino vazio", type: "training", data: { caloriesBurned: 0, workouts: [] } }),
   artifact({ id: "doc-skill-bare", name: "Sem descrição", type: "skill", tags: ["x"], data: { path: "hermes/skills/x/SKILL.md", hash: "abc", missing: false } }),
   // Um segundo tipo desconhecido: cada código vira a sua seção, mesmo os dois sendo "Artefato".

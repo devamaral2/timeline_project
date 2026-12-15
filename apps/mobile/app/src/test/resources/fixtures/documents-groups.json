@@ -678,6 +678,134 @@
       }
     },
     {
+      "id": "doc-text-heading",
+      "name": "Ideia solta",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "text",
+      "data": {
+        "body": "\n\n  ## Título com marcador  \nresto"
+      }
+    },
+    {
+      "id": "doc-text-empty",
+      "name": "Nota vazia",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "text",
+      "data": {
+        "body": ""
+      }
+    },
+    {
+      "id": "doc-email-rule",
+      "name": "Resumo com linha",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "email_summary",
+      "data": {
+        "body": "---\r\n> - Primeiro ponto\r\nSegundo"
+      }
+    },
+    {
+      "id": "doc-food-multiline",
+      "name": "Jantar",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "casa"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "food",
+      "data": {
+        "description": "\n  Sopa de legumes\ncom torradas",
+        "items": [
+          {
+            "id": "item-1",
+            "name": "Arroz",
+            "portion": "4 colheres",
+            "approximateWeightGrams": 120,
+            "caloriesKcal": 156,
+            "macronutrients": {
+              "carbohydratesGrams": 34,
+              "proteinsGrams": 3,
+              "totalFatGrams": 0.5,
+              "fiberGrams": 1
+            }
+          },
+          {
+            "id": "item-2",
+            "name": "Frango grelhado",
+            "portion": "",
+            "approximateWeightGrams": 150,
+            "caloriesKcal": 247.5,
+            "macronutrients": {
+              "carbohydratesGrams": 0,
+              "proteinsGrams": 33,
+              "totalFatGrams": 12,
+              "fiberGrams": 0
+            }
+          }
+        ],
+        "totals": {
+          "totalCaloriesKcal": 612.5,
+          "totalProteinGrams": 38.2,
+          "totalCarbohydrateGrams": 64.05,
+          "totalFatGrams": 21.15,
+          "totalFiberGrams": 9
+        },
+        "recipe": {
+          "source": "model",
+          "servings": 2,
+          "prepTimeMinutes": 75,
+          "ingredients": [
+            {
+              "name": "Arroz",
+              "quantity": "300 g"
+            },
+            {
+              "name": "Sal",
+              "quantity": "a gosto"
+            },
+            {
+              "name": "Sal",
+              "quantity": "1 pitada"
+            }
+          ],
+          "steps": [
+            "Lave o arroz.",
+            "Refogue o alho.",
+            "Cozinhe por 20 minutos."
+          ]
+        },
+        "nutritionSource": "model-estimate"
+      }
+    },
+    {
       "id": "doc-training-empty",
       "name": "Treino vazio",
       "schemaVersion": 1,
@@ -733,7 +861,9 @@
       "type": "text",
       "title": "Nota",
       "ids": [
-        "doc-text"
+        "doc-text",
+        "doc-text-heading",
+        "doc-text-empty"
       ]
     },
     {
@@ -747,7 +877,8 @@
       "type": "email_summary",
       "title": "Resumo de e-mail",
       "ids": [
-        "doc-email"
+        "doc-email",
+        "doc-email-rule"
       ]
     },
     {
@@ -772,7 +903,8 @@
         "doc-food-calculating",
         "doc-food-broken",
         "doc-food-thousand",
-        "doc-food-empty"
+        "doc-food-empty",
+        "doc-food-multiline"
       ]
     },
     {
@@ -863,9 +995,11 @@
     {
       "id": "doc-text",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Ideias para o projeto",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -876,9 +1010,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Ideias para o projeto",
+        "alert": false,
         "tags": [
           "trabalho",
           "ideias"
@@ -890,9 +1025,11 @@
     {
       "id": "doc-news",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Notícias da manhã",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -902,9 +1039,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Notícias da manhã",
+        "alert": false,
         "tags": [
           "leitura"
         ],
@@ -915,9 +1053,11 @@
     {
       "id": "doc-email",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Três mensagens pedem resposta.",
+            "style": "fill"
           }
         ],
         "tags": [],
@@ -925,9 +1065,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Três mensagens pedem resposta.",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -936,9 +1077,11 @@
     {
       "id": "doc-whatsapp",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Pedem resposta",
+            "style": "fill"
           }
         ],
         "tags": [],
@@ -946,9 +1089,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Pedem resposta",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -957,9 +1101,11 @@
     {
       "id": "doc-youtube",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Aula de jardinagem",
+            "style": "fill"
           }
         ],
         "tags": [],
@@ -967,9 +1113,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Aula de jardinagem",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -978,9 +1125,11 @@
     {
       "id": "doc-food",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -990,9 +1139,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "613 kcal",
-        "figure": true,
-        "secondLine": "Hoje, 09:12",
+        "updated": "Hoje, 09:12",
+        "figure": "613 kcal",
+        "description": "Arroz, feijão e frango grelhado",
+        "alert": false,
         "tags": [
           "casa"
         ],
@@ -1003,6 +1153,7 @@
     {
       "id": "doc-sleep",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "7 h 30",
@@ -1019,9 +1170,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "7 h 30",
-        "figure": false,
-        "secondLine": "Pontuação 87",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "7 h 30 · Pontuação 87",
+        "alert": false,
         "tags": [
           "saúde"
         ],
@@ -1032,10 +1184,8 @@
     {
       "id": "doc-training",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
-          {
-            "text": "Hoje, 09:12"
-          },
           {
             "text": "Corrida, Musculação, Alongamento",
             "style": "fill"
@@ -1046,9 +1196,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1 h 30",
-        "figure": true,
-        "secondLine": "Hoje, 09:12 · Corrida, Musculação, Alongamento",
+        "updated": "Hoje, 09:12",
+        "figure": "1 h 30",
+        "description": "Corrida, Musculação, Alongamento",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1057,6 +1208,7 @@
     {
       "id": "doc-walking-running",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "1 h 30",
@@ -1068,9 +1220,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1 h 30",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "1 h 30",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1079,6 +1232,7 @@
     {
       "id": "doc-treadmill",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "3,00 km",
@@ -1093,9 +1247,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "3,00 km",
-        "figure": false,
-        "secondLine": "10:00 /km",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "3,00 km · 10:00 /km",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1104,6 +1259,7 @@
     {
       "id": "doc-free-training",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "25 min",
@@ -1118,9 +1274,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "25 min",
-        "figure": false,
-        "secondLine": "FC média 118",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "25 min · FC média 118",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1129,6 +1286,7 @@
     {
       "id": "doc-workout",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "cardio",
@@ -1140,9 +1298,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "cardio",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "cardio",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1151,6 +1310,7 @@
     {
       "id": "doc-skill",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "Pesquisa na web",
@@ -1162,9 +1322,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Pesquisa na web",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Pesquisa na web",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1173,6 +1334,7 @@
     {
       "id": "doc-agent",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "O arquivo não está mais na pasta.",
@@ -1184,9 +1346,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "O arquivo não está mais na pasta.",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "O arquivo não está mais na pasta.",
+        "alert": true,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1195,9 +1358,11 @@
     {
       "id": "doc-router",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Roteia pedidos",
+            "style": "fill"
           }
         ],
         "tags": [],
@@ -1205,9 +1370,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Roteia pedidos",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1216,11 +1382,8 @@
     {
       "id": "doc-future",
       "facts": {
-        "support": [
-          {
-            "text": "Hoje, 09:12"
-          }
-        ],
+        "updated": "Hoje, 09:12",
+        "support": [],
         "tags": [
           "novo"
         ],
@@ -1228,9 +1391,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
         "tags": [
           "novo"
         ],
@@ -1241,9 +1405,11 @@
     {
       "id": "doc-food-calculating",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -1253,9 +1419,10 @@
         "agentStatus": "running"
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Arroz, feijão e frango grelhado",
+        "alert": false,
         "tags": [
           "casa"
         ],
@@ -1266,9 +1433,11 @@
     {
       "id": "doc-food-broken",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -1278,9 +1447,10 @@
         "agentStatus": "failed"
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Arroz, feijão e frango grelhado",
+        "alert": false,
         "tags": [
           "casa"
         ],
@@ -1291,9 +1461,11 @@
     {
       "id": "doc-food-thousand",
       "facts": {
+        "updated": "Ontem, 12:00",
         "support": [
           {
-            "text": "Ontem, 12:00"
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -1303,9 +1475,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1.241 kcal",
-        "figure": true,
-        "secondLine": "Ontem, 12:00",
+        "updated": "Ontem, 12:00",
+        "figure": "1.241 kcal",
+        "description": "Arroz, feijão e frango grelhado",
+        "alert": false,
         "tags": [
           "casa"
         ],
@@ -1316,9 +1489,11 @@
     {
       "id": "doc-food-empty",
       "facts": {
+        "updated": "31 dez. 2025, 20:30",
         "support": [
           {
-            "text": "31 dez. 2025, 20:30"
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "fill"
           }
         ],
         "tags": [
@@ -1328,9 +1503,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "31 dez. 2025, 20:30",
-        "figure": false,
-        "secondLine": "",
+        "updated": "31 dez. 2025, 20:30",
+        "figure": null,
+        "description": "Arroz, feijão e frango grelhado",
+        "alert": false,
         "tags": [
           "casa"
         ],
@@ -1341,6 +1517,7 @@
     {
       "id": "doc-sleep-empty",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "Pontuação 0"
@@ -1351,9 +1528,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Pontuação 0",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Pontuação 0",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1362,6 +1540,7 @@
     {
       "id": "doc-sleep-deep",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "3 h 15",
@@ -1379,9 +1558,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "3 h 15",
-        "figure": false,
-        "secondLine": "Pontuação 41 · 48 min profundo",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "3 h 15 · Pontuação 41 · 48 min profundo",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1390,6 +1570,7 @@
     {
       "id": "doc-sleep-deep-hours",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "7 h 30",
@@ -1407,9 +1588,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "7 h 30",
-        "figure": false,
-        "secondLine": "Pontuação 82,5 · 1 h 48 profundo",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "7 h 30 · Pontuação 82,5 · 1 h 48 profundo",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1418,6 +1600,7 @@
     {
       "id": "doc-sleep-deep-zero",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
             "text": "Pontuação 30"
@@ -1428,20 +1611,76 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Pontuação 30",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Pontuação 30",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
       }
     },
     {
-      "id": "doc-training-empty",
+      "id": "doc-text-heading",
       "facts": {
+        "updated": "Hoje, 09:12",
         "support": [
           {
-            "text": "Hoje, 09:12"
+            "text": "Título com marcador",
+            "style": "fill"
+          }
+        ],
+        "tags": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Título com marcador",
+        "alert": false,
+        "tags": [
+          "a",
+          "b",
+          "c"
+        ],
+        "hiddenTags": 2,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-text-empty",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-email-rule",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [
+          {
+            "text": "Primeiro ponto",
+            "style": "fill"
           }
         ],
         "tags": [],
@@ -1449,9 +1688,57 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Primeiro ponto",
+        "alert": false,
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-food-multiline",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [
+          {
+            "text": "Sopa de legumes",
+            "style": "fill"
+          }
+        ],
+        "tags": [
+          "casa"
+        ],
+        "figure": "613 kcal",
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": "613 kcal",
+        "description": "Sopa de legumes",
+        "alert": false,
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-training-empty",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1460,19 +1747,17 @@
     {
       "id": "doc-skill-bare",
       "facts": {
-        "support": [
-          {
-            "text": "Hoje, 09:12"
-          }
-        ],
+        "updated": "Hoje, 09:12",
+        "support": [],
         "tags": [],
         "figure": null,
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1481,19 +1766,17 @@
     {
       "id": "doc-future-other",
       "facts": {
-        "support": [
-          {
-            "text": "Hoje, 09:12"
-          }
-        ],
+        "updated": "Hoje, 09:12",
+        "support": [],
         "tags": [],
         "figure": null,
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "Hoje, 09:12",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
