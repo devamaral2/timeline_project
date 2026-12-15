@@ -38,6 +38,16 @@ class ReminderAlertPresence
             started[key] = sequence.incrementAndGet()
         }
 
+        /**
+         * O Android refez a tela cheia do lembrete [key] num processo novo (o anterior morreu): esta presença não viu a entrega
+         * começar. A entrega passa a valer desde o início do processo, então uma dispensa registrada daqui em diante a fecha. Não
+         * é uma entrega nova: não sobe a [sequence] e não mexe numa entrega que o processo já conhecia, e uma entrega nova
+         * (`beginDelivery`) continua imune às dispensas anteriores a ela.
+         */
+        fun adoptRestored(key: String) {
+            started.putIfAbsent(key, 0L)
+        }
+
         fun silence(taskIds: Set<String>) {
             if (taskIds.isEmpty()) return
             val at = sequence.incrementAndGet()
@@ -46,8 +56,8 @@ class ReminderAlertPresence
 
         /**
          * Verdadeiro quando a tarefa do lembrete [key] foi dispensada depois de a entrega dele começar. Uma tarefa reaberta ou um
-         * lembrete novo começam outra entrega depois da dispensa e não ficam calados; sem entrega conhecida (processo novo),
-         * não há dispensa a respeitar.
+         * lembrete novo começam outra entrega depois da dispensa e não ficam calados; sem entrega conhecida (nem registrada por
+         * [beginDelivery], nem readotada por [adoptRestored]), não há dispensa a respeitar.
          */
         fun isSilenced(
             key: String,
