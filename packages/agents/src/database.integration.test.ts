@@ -341,7 +341,7 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
     const path = join(dir, "agents.sqlite");
     try {
       const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 5) as Migration[] });
-      const ids = ["rerun", "rerun-kept", "retrying", "rerun-only", "marked"];
+      const ids = ["rerun", "rerun-kept", "rerun-failed", "retrying", "rerun-only", "marked"];
       for (const id of ids) {
         await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES (${id}, 'u1', ${id})`);
         await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind, situation, routine_agent_id) VALUES (${id}, 'u1', 'routine', 'reserved', ${id})`);
@@ -355,6 +355,8 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
       await run("r-rerun-manual", "rerun", "running", "manual");
       await run("r-kept-orig", "rerun-kept", "failed", "schedule");
       await run("r-kept-manual", "rerun-kept", "queued", "manual");
+      await run("r-failed-orig", "rerun-failed", "failed", "schedule");
+      await run("r-failed-manual", "rerun-failed", "running", "manual");
       await run("r-retrying-orig", "retrying", "failed", "schedule");
       await run("r-retrying-retry", "retrying", "running", "retry");
       await run("r-only-manual", "rerun-only", "running", "manual");
@@ -364,7 +366,9 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
       const schedule = (agent: string, lastRunId: string, meta = "{}") =>
         old.execute(sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id, meta) VALUES (${agent}, 'u1', ${once}, ${lastRunId}, ${meta})`);
       await schedule("rerun", "r-rerun-manual");
-      await schedule("rerun-kept", "r-kept-manual");
+      // Falha assentada (sem nova tentativa): a thread ja foi promovida. Falha sem assentar: tinha nova tentativa, que o manual apagou.
+      await schedule("rerun-kept", "r-kept-manual", '{"settledRunId":"r-kept-orig"}');
+      await schedule("rerun-failed", "r-failed-manual");
       await schedule("retrying", "r-retrying-retry");
       await schedule("rerun-only", "r-only-manual");
       await schedule("marked", "r-marked-manual", '{"threadPromoted":true,"other":1}');
@@ -373,7 +377,7 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
       const upgraded = openAgentsDatabase(path);
       try {
         const marked = await upgraded.all<{ agent_id: string }>(sql`SELECT agent_id FROM agent_schedules WHERE json_extract(meta, '$.threadPromoted') = 1 ORDER BY agent_id`);
-        // O disparo original acabou (certo ou com falha) e so o manual esta aberto: marca. Nova tentativa aberta e manual sem original: nao.
+        // O disparo original acabou (certo, ou com falha assentada) e so o manual esta aberto: marca. Falha sem assentar, nova tentativa aberta e manual sem original: nao.
         expect(marked.map((row) => row.agent_id)).toEqual(["marked", "rerun", "rerun-kept"]);
         expect(await upgraded.get(sql`SELECT json_extract(meta, '$.other') AS other FROM agent_schedules WHERE agent_id = 'marked'`)).toEqual({ other: 1 });
         const rows = await upgraded.all<{ situation: string }>(sql`SELECT situation FROM agent_threads`);
