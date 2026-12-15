@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "@repo/theme";
-import { type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./status-tabs.module.css";
 
 /** A cor que a aba de destino toma enquanto uma linha chega a ela: a da acao do gesto. */
@@ -35,7 +35,11 @@ const RUBBER_BAND = 0.3;
 /** So as amostras dos ultimos milissegundos contam para a velocidade do soltar. */
 const VELOCITY_WINDOW_MS = 100;
 
-type PointerArg = Parameters<NonNullable<ComponentProps<"div">["onPointerDown"]>>[0];
+/** O toque como o trilho o le: o do React (dentro do trilho) e o do documento (fora dele) tem os dois isto. */
+type Press = Pick<PointerEvent, "clientX" | "clientY" | "target" | "pointerType" | "button" | "pointerId" | "stopPropagation" | "preventDefault">;
+
+/** O que fica fora do trilho e e dono do proprio toque: a barra de baixo, o cabecalho, folhas e dialogos, os controles. */
+const OUTSIDE_CONTROLS = "a, button, input, textarea, select, label, nav, header, dialog, [role=dialog], [role=button], [contenteditable]";
 
 const reducedMotion = (): boolean => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
@@ -65,10 +69,10 @@ export function pagePosition(from: number, dx: number, width: number, count: num
  * `aria-label`, "Reservadas, 3"); a coluna aberta toma a cor do status e o glifo cresce um pouco, na medida de quanto ela esta
  * aberta (`--a`, de 0 a 1), e um fio de 2 px corre sob a faixa na posicao do trilho (`--pos`), esticando-se no meio do caminho.
  *
- * A lista e um trilho horizontal de paineis, um por status. Um arrasto na horizontal que COMECA na faixa ou a ate 24 px da borda
- * da tela anda o trilho (a faixa e o fio acompanham o dedo; alem das pontas o trilho cede; ao soltar ele assenta no painel mais
- * perto, ou no vizinho se o arremesso passou de 0,3 px/ms). Um arrasto que comeca no meio da lista e da linha (o `SwipeRow`) e
- * nao anda o trilho. Tocar numa coluna vai ate ela; as setas, Home e End trocam de aba. Com movimento reduzido o trilho pula, sem
+ * A lista e um trilho horizontal de paineis, um por status. Um arrasto na horizontal que COMECA na faixa, a ate 24 px da borda
+ * da tela ou fora das linhas (o vazio da lista, o fundo da tela abaixo dela) anda o trilho (a faixa e o fio acompanham o dedo;
+ * alem das pontas o trilho cede; ao soltar ele assenta no painel mais perto, ou no vizinho se o arremesso passou de 0,3 px/ms).
+ * Um arrasto que comeca no meio de uma linha e dela (o `SwipeRow`) e nao anda o trilho. Tocar numa coluna vai ate ela; as setas, Home e End trocam de aba. Com movimento reduzido o trilho pula, sem
  * animar. Em repouso so o painel aberto existe; os outros so sao desenhados enquanto o trilho anda.
  */
 export function StatusPager<K extends string>({ label, idPrefix, tabs, value, onChange, landing, renderPanel }: {
@@ -93,10 +97,10 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   const mounted = useRef(false);
   const swallowClick = useRef(false);
   /** `resume`: o painel para onde o trilho assentava quando o dedo o interrompeu; um toque sem arrasto o retoma. */
-  const gesture = useRef<{ x: number; y: number; from: number; axis: "x" | null; samples: [number, number][]; resume: number | null } | null>(null);
+  const gesture = useRef<{ x: number; y: number; from: number; axis: "x" | null; samples: [number, number][]; resume: number | null; outside: boolean } | null>(null);
   const stopListening = useRef<(() => void) | null>(null);
   /** Os valores da renderizacao mais recente, para os ouvintes do documento e o laco da animacao nao ficarem com valores velhos. */
-  const latest = useRef({ tabs, value, onChange, up: () => {}, cancel: () => {} });
+  const latest = useRef({ tabs, value, onChange, down: (_: Press, __: boolean) => {}, move: (_: Press) => {}, up: () => {}, cancel: () => {} });
   latest.current.tabs = tabs;
   latest.current.value = value;
   latest.current.onChange = onChange;
@@ -169,24 +173,47 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     stopListening.current?.();
   }
 
-  function onPointerDownCapture(touch: PointerArg) {
-    if (touch.pointerType === "mouse" && touch.button !== 0) return;
+  /**
+   * O toque e do trilho? A faixa sempre; abaixo dela, a borda da tela (mesmo em cima de uma linha, que nem chega a ouvir o toque)
+   * e qualquer ponto que nao seja uma linha nem um controle: o vazio da lista, o texto de lista vazia, o fundo da tela ate a
+   * barra. O trilho ocupa so a altura da lista, por isso ele ouve o documento, e nao so a si mesmo.
+   */
+  function claims(press: Press): "strip" | "edge" | "free" | null {
+    const element = root.current;
+    const target = press.target instanceof Element ? press.target : null;
+    if (!element || !target) return null;
+    if (element.contains(target) && target.closest("[data-strip]")) return "strip";
+    const strip = element.querySelector("[data-strip]");
+    if (!strip || press.clientY < strip.getBoundingClientRect().top) return null;
+    // Uma folha, um dialogo ou a barra de baixo por cima: o toque e deles.
+    if (target.closest(OUTSIDE_CONTROLS) && !element.contains(target)) return null;
+    if (document.querySelector('[aria-modal="true"], dialog[open]')) return null;
+    if (press.clientX < PAGE_EDGE_PX || press.clientX > window.innerWidth - PAGE_EDGE_PX) return "edge";
+    // No meio, a linha (e o que ela tem dentro) e os botoes do painel ficam com o toque.
+    if (target.closest("li, a, button, input, textarea, select, label, [role=button], [contenteditable]")) return null;
+    return "free";
+  }
+
+  /**
+   * O comeco de um arrasto. Dentro do trilho ele chega pelo React (`outside` falso: o React leva o mover); fora dele, no fundo da
+   * tela, pelo ouvinte do documento, que entao ouve tambem o mover.
+   */
+  function onPointerDown(press: Press, outside: boolean) {
+    if (press.pointerType === "mouse" && press.button !== 0) return;
+    const zone = claims(press);
+    if (!zone) return;
     swallowClick.current = false;
-    const onStrip = (touch.target as Element).closest?.("[data-strip]") != null;
-    const onEdge = touch.clientX < PAGE_EDGE_PX || touch.clientX > window.innerWidth - PAGE_EDGE_PX;
-    // No meio da lista o arrasto e da linha; so a faixa e a borda da tela sao do trilho.
-    if (!onStrip && !onEdge) return;
-    // A borda e do trilho ainda que haja uma linha embaixo do dedo: a linha nem chega a ouvir o toque.
-    if (!onStrip) {
-      touch.stopPropagation();
-      // Com o mouse, o arrasto que comeca na borda nao seleciona o texto da linha que ele cruza.
-      if (touch.pointerType === "mouse") touch.preventDefault();
+    if (zone !== "strip") {
+      // A linha embaixo do dedo na borda nem chega a ouvir o toque; com o mouse, o arrasto nao seleciona texto.
+      press.stopPropagation();
+      if (press.pointerType === "mouse") press.preventDefault();
     }
     cancelAnimationFrame(frame.current);
     const resume = settlingTo.current;
     settlingTo.current = null;
-    gesture.current = { x: touch.clientX, y: touch.clientY, from: position.current, axis: null, samples: [[performance.now(), touch.clientX]], resume };
+    gesture.current = { x: press.clientX, y: press.clientY, from: position.current, axis: null, samples: [[performance.now(), press.clientX]], resume, outside };
     stopTracking();
+    const move = (next: PointerEvent) => latest.current.move(next);
     const up = () => {
       stop();
       latest.current.up();
@@ -196,14 +223,33 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
       latest.current.cancel();
     };
     const stop = () => {
+      if (outside) document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerup", up);
       document.removeEventListener("pointercancel", cancel);
       stopListening.current = null;
     };
+    if (outside) document.addEventListener("pointermove", move);
     document.addEventListener("pointerup", up);
     document.addEventListener("pointercancel", cancel);
     stopListening.current = stop;
   }
+
+  // O trilho ouve tambem o toque que comeca fora dele (na captura do documento), e, enquanto existe, a tela so rola na vertical:
+  // o arrasto na horizontal no fundo da tela chega ao trilho em vez de virar um gesto do navegador.
+  useEffect(() => {
+    const down = (press: PointerEvent) => {
+      if (press.target instanceof Node && root.current?.contains(press.target)) return;
+      latest.current.down(press, true);
+    };
+    document.addEventListener("pointerdown", down, true);
+    const body = document.body.style;
+    const before = body.touchAction;
+    body.touchAction = "pan-y pinch-zoom";
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      body.touchAction = before;
+    };
+  }, []);
 
   /** De quanto em quanto o trilho anda por painel: a largura da janela, que so sangra pelas margens depois que o trilho comeca a andar. */
   function strideOf(): number {
@@ -212,7 +258,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     return element.offsetWidth + (element.dataset.moving === "true" ? 0 : 2 * PAGE_BLEED_PX);
   }
 
-  function onPointerMove(touch: PointerArg) {
+  function onPointerMove(touch: Press) {
     const origin = gesture.current;
     if (!origin) return;
     const dx = touch.clientX - origin.x;
@@ -229,7 +275,8 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
       origin.axis = "x";
       setMoving(true);
       try {
-        root.current?.setPointerCapture?.(touch.pointerId);
+        // O que comecou fora do trilho ja e ouvido no documento inteiro; capturar o daria tambem ao trilho, duas vezes.
+        if (!origin.outside) root.current?.setPointerCapture?.(touch.pointerId);
       } catch {
         // O ponteiro ja nao esta ativo: o arrasto segue sem a captura.
       }
@@ -267,6 +314,8 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     else if (origin && origin.resume !== null) animateTo(origin.resume);
   }
 
+  latest.current.down = onPointerDown;
+  latest.current.move = onPointerMove;
   latest.current.up = onPointerUp;
   latest.current.cancel = onPointerCancel;
 
@@ -285,9 +334,11 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     <div
       ref={root}
       className={styles.pager}
-      style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px`, "--edge": `${PAGE_EDGE_PX}px` } as CSSProperties}
-      onPointerDownCapture={onPointerDownCapture}
-      onPointerMove={onPointerMove}
+      style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px` } as CSSProperties}
+      onPointerDownCapture={(press) => onPointerDown(press, false)}
+      onPointerMove={(touch) => {
+        if (!gesture.current?.outside) onPointerMove(touch);
+      }}
       onClickCapture={(click) => {
         if (!swallowClick.current) return;
         swallowClick.current = false;

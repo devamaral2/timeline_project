@@ -23,7 +23,14 @@ function Harness({ onPick }: { onPick?: (key: Key) => void }) {
         onPick?.(key);
         setValue(key);
       }}
-      renderPanel={(key) => <p data-testid={`painel-${key}`}>Painel {key}</p>}
+      renderPanel={(key) => (
+        <div data-testid={`painel-${key}`}>
+          <ul>
+            <li data-testid={`linha-${key}`}>Linha {key}</li>
+          </ul>
+          <p data-testid={`vazio-${key}`}>Painel {key}</p>
+        </div>
+      )}
     />
   );
 }
@@ -160,10 +167,10 @@ test("alem das pontas o trilho cede, e nao passa delas ao soltar", () => {
   expect(pagePosition(3, -400, 1024, 4)).toBeCloseTo(3 + 0.3 * (400 / 1024), 5);
 });
 
-test("um arrasto que comeca no meio da lista nao anda o trilho", () => {
+test("um arrasto que comeca no meio de uma linha nao anda o trilho", () => {
   render(<Harness />);
 
-  const middle = screen.getByTestId("painel-a");
+  const middle = screen.getByTestId("linha-a");
   pointer(middle, "pointerdown", 500);
   clock += 10;
   pointer(middle, "pointermove", 300);
@@ -171,6 +178,51 @@ test("um arrasto que comeca no meio da lista nao anda o trilho", () => {
   expect(pos()).toBe("0.0000");
   expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
   expect(screen.queryByTestId("painel-b")).toBeNull();
+});
+
+test("um arrasto que comeca fora das linhas anda o trilho: o vazio do painel e o fundo da tela abaixo da lista", () => {
+  render(<Harness />);
+
+  // Do vazio do painel, para a esquerda: o trilho vai ao painel seguinte.
+  const empty = screen.getByTestId("vazio-a");
+  pointer(empty, "pointerdown", 500);
+  clock += 10;
+  pointer(empty, "pointermove", 300);
+  expect(Number(pos())).toBeGreaterThan(0);
+  pointer(empty, "pointerup", 300);
+  expect(pos()).toBe("1.0000");
+
+  // Do fundo da tela, para a direita: volta ao primeiro.
+  pointer(document.body, "pointerdown", 300);
+  clock += 10;
+  pointer(document.body, "pointermove", 500);
+  expect(Number(pos())).toBeLessThan(1);
+  pointer(document.body, "pointerup", 500);
+  expect(pos()).toBe("0.0000");
+});
+
+test("um botao fora do trilho e uma folha aberta ficam com o toque", () => {
+  render(
+    <>
+      <Harness />
+      <button type="button">Barra</button>
+    </>,
+  );
+
+  const outside = screen.getByRole("button", { name: "Barra" });
+  pointer(outside, "pointerdown", 500);
+  pointer(outside, "pointermove", 300);
+  pointer(outside, "pointerup", 300);
+  expect(pos()).toBe("0.0000");
+
+  const sheet = document.createElement("div");
+  sheet.setAttribute("aria-modal", "true");
+  document.body.append(sheet);
+  pointer(screen.getByTestId("vazio-a"), "pointerdown", 500);
+  pointer(screen.getByTestId("vazio-a"), "pointermove", 300);
+  pointer(screen.getByTestId("vazio-a"), "pointerup", 300);
+  expect(pos()).toBe("0.0000");
+  sheet.remove();
 });
 
 test("um arrasto que comeca a ate 24 px da borda da tela anda o trilho, e a linha embaixo nao o ouve", () => {
@@ -182,7 +234,13 @@ test("um arrasto que comeca a ate 24 px da borda da tela anda o trilho, e a linh
       tabs={TABS}
       value="a"
       onChange={() => {}}
-      renderPanel={() => <p data-testid="linha" onPointerDown={rowDown}>linha</p>}
+      renderPanel={() => (
+        <ul>
+          <li data-testid="linha" onPointerDown={rowDown}>
+            linha
+          </li>
+        </ul>
+      )}
     />,
   );
 
@@ -249,6 +307,6 @@ test("sem movimento reduzido o trilho anda ate o painel pedido, quadro a quadro"
 
   fireEvent.click(tab("Reservadas"));
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
-  await vi.waitFor(() => expect(pos()).toBe("1.0000"));
+  await vi.waitFor(() => expect(pos()).toBe("1.0000"), { timeout: 3000 });
   expect(screen.queryByTestId("painel-a")).toBeNull();
 });

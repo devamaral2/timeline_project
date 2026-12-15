@@ -670,10 +670,11 @@ test("arrastar na faixa de status troca de aba pelo trilho; a lista de baixo aco
 
   withReducedMotion(() => {
     const target = tab("Em aberto");
+    // Mais de meio painel (a janela do jsdom tem 1024): assenta no vizinho sem depender da velocidade do relogio.
     pointer(target, "pointerdown", 700);
     pointer(target, "pointermove", 600);
-    pointer(target, "pointermove", 400);
-    pointer(target, "pointerup", 400);
+    pointer(target, "pointermove", 100);
+    pointer(target, "pointerup", 100);
   });
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
   expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Trocar o pneu/ })).toBeInTheDocument();
@@ -706,9 +707,9 @@ test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo 
   withReducedMotion(() => {
     pointer(slider, "pointerdown", 6);
     pointer(slider, "pointermove", 6);
-    pointer(slider, "pointermove", -200);
+    pointer(slider, "pointermove", -600);
     expect(slider.closest("li")).toHaveAttribute("data-phase", "idle");
-    pointer(slider, "pointerup", -200);
+    pointer(slider, "pointerup", -600);
   });
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("tabpanel")).toHaveTextContent("Trocar o pneu");

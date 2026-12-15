@@ -565,8 +565,9 @@ test("arrastar na faixa de situacao troca de aba pelo trilho; a lista de baixo a
     const target = tab("Aguardando revisão");
     pointer(target, "pointerdown", 700);
     pointer(target, "pointermove", 600);
-    pointer(target, "pointermove", 400);
-    pointer(target, "pointerup", 400);
+    // Mais de meio painel (a janela do jsdom tem 1024): assenta no vizinho sem depender da velocidade do relogio.
+    pointer(target, "pointermove", 100);
+    pointer(target, "pointerup", 100);
   });
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
   expect(titles(screen.getByRole("tabpanel"))).toEqual(["Voos de março", "leia o relatório"]);
@@ -595,9 +596,9 @@ test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo 
   withReducedMotion(() => {
     pointer(target, "pointerdown", 6);
     pointer(target, "pointermove", 6);
-    pointer(target, "pointermove", -200);
+    pointer(target, "pointermove", -600);
     expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle");
-    pointer(target, "pointerup", -200);
+    pointer(target, "pointerup", -600);
   });
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
 });
