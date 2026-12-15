@@ -64,13 +64,14 @@ export function pagePosition(from: number, dx: number, width: number, count: num
 }
 
 /**
- * A faixa de status de Tarefas e de situacao de Execucoes, com o trilho de paineis embaixo (spec "Glifos": a opcao 1 do canvas
- * de seletor de status). Uma coluna de largura igual por status, cada uma com o glifo e a contagem e nenhum nome (o nome vai no
- * `aria-label`, "Reservadas, 3"); a coluna aberta toma a cor do status e o glifo cresce um pouco, na medida de quanto ela esta
- * aberta (`--a`, de 0 a 1), e um fio de 2 px corre sob a faixa na posicao do trilho (`--pos`), esticando-se no meio do caminho.
+ * O cabecalho de status de Tarefas e de situacao de Execucoes, com o trilho de paineis embaixo (a opcao "D · Proporcao" do canvas
+ * de seletor de status, sem o "N de M"). Em cima, o nome do status aberto; embaixo, uma barra com um segmento por status, da
+ * largura da contagem dele (no minimo 44 px), e sob cada segmento o glifo e a contagem (o nome vai no `aria-label`,
+ * "Reservadas, 3"). O segmento aberto engrossa e toma a cor cheia do status, o glifo e a contagem dele a cor do texto, na medida de
+ * quanto ele esta aberto (`--a`, de 0 a 1); os nomes trocam com um esmaecer enquanto o trilho anda (`--pos`).
  *
  * A lista e um trilho horizontal de paineis, um por status. Um arrasto na horizontal que COMECA na faixa, a ate 24 px da borda
- * da tela ou fora das linhas (o vazio da lista, o fundo da tela abaixo dela) anda o trilho (a faixa e o fio acompanham o dedo;
+ * da tela ou fora das linhas (o vazio da lista, o fundo da tela abaixo dela) anda o trilho (o cabecalho acompanha o dedo;
  * alem das pontas o trilho cede; ao soltar ele assenta no painel mais perto, ou no vizinho se o arremesso passou de 0,3 px/ms).
  * Um arrasto que comeca no meio de uma linha e dela (o `SwipeRow`) e nao anda o trilho. Tocar numa coluna vai ate ela; as setas, Home e End trocam de aba. Com movimento reduzido o trilho pula, sem
  * animar. Em repouso so o painel aberto existe; os outros so sao desenhados enquanto o trilho anda.
@@ -107,17 +108,15 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   /** O trilho anda (arrasto ou animacao): os paineis vizinhos existem. */
   const [moving, setMoving] = useState(false);
 
-  /** Escreve a posicao nas variaveis que o CSS le: o fio, a abertura de cada coluna e o trilho. Nada de re-render por quadro. */
+  /** Escreve a posicao nas variaveis que o CSS le: a abertura de cada status (nome e segmento) e o trilho. Nada de re-render por quadro. */
   function paint(next: number) {
     position.current = next;
     const element = root.current;
     if (!element) return;
-    const last = latest.current.tabs.length - 1;
-    const near = clamp(next, 0, last);
     element.style.setProperty("--pos", next.toFixed(4));
-    element.style.setProperty("--st", Math.sin(Math.PI * (near - Math.floor(near))).toFixed(3));
-    latest.current.tabs.forEach((tab, index) => {
-      element.querySelector<HTMLElement>(`[data-tab="${index}"]`)?.style.setProperty("--a", Math.max(0, 1 - Math.abs(next - index)).toFixed(3));
+    latest.current.tabs.forEach((_, index) => {
+      const openness = Math.max(0, 1 - Math.abs(next - index)).toFixed(3);
+      for (const part of element.querySelectorAll<HTMLElement>(`[data-tab="${index}"]`)) part.style.setProperty("--a", openness);
     });
   }
 
@@ -150,6 +149,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   }
 
   // A aba aberta mudou por fora do arrasto (toque numa coluna, teclado, a tela): o trilho vai ate ela. Na primeira vez so se pinta.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: so a aba aberta dispara a animacao; o resto vem de `latest`.
   useLayoutEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
@@ -158,7 +158,6 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     }
     if (settlingTo.current === indexOfValue) return;
     animateTo(indexOfValue);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: so a aba aberta dispara a animacao; o resto vem de `latest`.
   }, [indexOfValue]);
 
   useEffect(
@@ -346,6 +345,13 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
         click.stopPropagation();
       }}
     >
+      <div className={styles.titles} aria-hidden>
+        {tabs.map((tab, index) => (
+          <span key={tab.key} className={styles.title} data-tab={index} data-open={tab.key === value}>
+            {tab.name}
+          </span>
+        ))}
+      </div>
       <div className={styles.strip} data-strip role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {tabs.map((tab, index) => {
           const open = tab.key === value;
@@ -364,8 +370,10 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
               data-color={tab.color}
               data-landing={landing?.key === tab.key ? landing.tone : undefined}
               draggable={false}
+              style={{ "--g": tab.count } as CSSProperties}
               onClick={() => onChange(tab.key)}
             >
+              <i className={styles.segment} aria-hidden />
               <span className={styles.glyph} aria-hidden>
                 {tab.icon}
                 <span className={styles.count}>{tab.count}</span>
@@ -373,7 +381,6 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
             </button>
           );
         })}
-        <span className={styles.line} aria-hidden />
       </div>
       <div ref={viewport} className={styles.viewport} data-moving={moving}>
         <div className={styles.track} data-moving={moving}>
@@ -383,9 +390,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
               <div
                 key={tab.key}
                 className={styles.panel}
-                role={open ? "tabpanel" : undefined}
-                id={open ? statusPanelId(idPrefix, tab.key) : undefined}
-                aria-labelledby={open ? statusTabId(idPrefix, tab.key) : undefined}
+                {...(open ? { role: "tabpanel", id: statusPanelId(idPrefix, tab.key), "aria-labelledby": statusTabId(idPrefix, tab.key) } : {})}
                 aria-hidden={open ? undefined : true}
                 inert={open ? undefined : true}
               >

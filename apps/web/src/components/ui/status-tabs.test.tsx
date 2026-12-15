@@ -59,6 +59,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test("o cabecalho mostra o nome do status aberto, sem o \"N de M\", e um segmento por status da largura da contagem", () => {
+  render(<Harness />);
+
+  const titles = [...rootOf().querySelectorAll<HTMLElement>("[aria-hidden] > [data-tab]")];
+  expect(titles.map((entry) => entry.textContent)).toEqual(["Em aberto", "Reservadas", "Feitas", "Canceladas"]);
+  expect(titles.map((entry) => entry.getAttribute("data-open"))).toEqual(["true", "false", "false", "false"]);
+  expect(rootOf().textContent).not.toMatch(/ de \d/);
+  expect(screen.getAllByRole("tab").map((entry) => entry.style.getPropertyValue("--g"))).toEqual(["2", "3", "0", "1"]);
+
+  fireEvent.click(tab("Reservadas"));
+  expect(titles.map((entry) => entry.getAttribute("data-open"))).toEqual(["false", "true", "false", "false"]);
+});
+
 test("cada coluna e um glifo e uma contagem sem nome, com o nome no rotulo; so a aberta esta aberta", () => {
   render(<Harness />);
 
@@ -108,7 +121,10 @@ test("arrastar a partir da faixa anda o trilho com o dedo: o fio e as colunas ac
   // A meio caminho entre as duas primeiras colunas (a janela do jsdom tem 1024): o fio esta entre elas e as duas estao meio abertas.
   expect(Number(pos())).toBeGreaterThan(0);
   expect(Number(pos())).toBeLessThan(1);
-  expect(Number(rootOf().style.getPropertyValue("--st"))).toBeGreaterThan(0);
+  // Os nomes dos dois status estao meio abertos tambem: um esmaece enquanto o outro aparece.
+  const titles = [...rootOf().querySelectorAll<HTMLElement>("[aria-hidden] > [data-tab]")];
+  expect(Number(titles[0]?.style.getPropertyValue("--a"))).toBeLessThan(1);
+  expect(Number(titles[1]?.style.getPropertyValue("--a"))).toBeGreaterThan(0);
   expect(Number(openness()[0])).toBeLessThan(1);
   expect(Number(openness()[1])).toBeGreaterThan(0);
   // Os paineis vizinhos existem enquanto o trilho anda, mas so o aberto e painel para o leitor de tela.
