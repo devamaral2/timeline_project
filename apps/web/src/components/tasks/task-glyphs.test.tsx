@@ -19,6 +19,19 @@ describe("TaskStatusGlyph", () => {
     expect(screen.getByRole("img", { name })).toBeInTheDocument();
   });
 
+  it("Em aberto é o círculo com um ponto no centro; Reservada, Feito e Cancelada são desenhos soltos, sem círculo", () => {
+    const shapes = (status: "todo" | "reserved" | "done" | "cancel") => {
+      const { container } = render(<TaskStatusGlyph actor="human" status={status} />);
+      const svg = container.querySelector("svg") as SVGElement;
+      return { circles: svg.querySelectorAll("circle").length, paths: svg.querySelectorAll("path").length, stroke: svg.getAttribute("stroke-width") };
+    };
+
+    expect(shapes("todo")).toEqual({ circles: 2, paths: 0, stroke: "1.75" });
+    expect(shapes("reserved")).toEqual({ circles: 0, paths: 1, stroke: "1.75" });
+    expect(shapes("done")).toEqual({ circles: 0, paths: 1, stroke: "2" });
+    expect(shapes("cancel")).toEqual({ circles: 0, paths: 2, stroke: "2" });
+  });
+
   it("usa o ponto azul com nome 'Sem status' quando a tarefa de pessoa não tem status", () => {
     render(<TaskStatusGlyph actor="human" status={null} />);
 
@@ -59,13 +72,13 @@ describe("TaskSituationGlyph", () => {
     expect(situationNames[situation]).toBe(name);
   });
 
-  it("Revisada leva dois vistos e Guardada um marcador; Para revisar é o círculo vazio do 'Em aberto'", () => {
+  it("Revisada leva dois vistos e Guardada um marcador; Para revisar é um círculo vazio", () => {
     const { container: review } = render(<TaskSituationGlyph situation="to_review" />);
-    const { container: todo } = render(<TaskStatusGlyph actor="human" status="todo" />);
     const { container: done } = render(<TaskSituationGlyph situation="reviewed" />);
     const { container: marked } = render(<TaskSituationGlyph situation="bookmarked" />);
 
-    expect(review.querySelector("svg")?.innerHTML).toBe(todo.querySelector("svg")?.innerHTML);
+    expect(review.querySelectorAll("circle")).toHaveLength(1);
+    expect(review.querySelector("path")).toBeNull();
     expect(done.querySelectorAll("circle")).toHaveLength(1);
     expect(done.querySelector("path")?.getAttribute("d")?.match(/m/gi)).toHaveLength(2);
     expect(marked.querySelector("circle")).toBeNull();

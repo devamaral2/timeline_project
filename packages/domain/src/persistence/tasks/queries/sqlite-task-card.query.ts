@@ -3,7 +3,6 @@ import type {
   AgendaPage,
   AgendaQueryParams,
   TaskCard,
-  ReferenceQueryParams,
   TaskCardQuery,
   TrackedQueryParams,
 } from "../../../ports";
@@ -118,18 +117,6 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
       WHERE ${sql.join(conditions, sql` AND `)}
       ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id
       ${params.limit === undefined ? sql.empty : sql`LIMIT ${params.limit}`}
-    `);
-    return this.cardsOf(result.map((row) => row.id));
-  }
-
-  async reference(params: ReferenceQueryParams): Promise<TaskCard[]> {
-    const result = await this.db.all<{ id: string }>(sql`
-      SELECT e.id AS "id"
-      FROM tasks e
-      WHERE e.user_id = ${params.userId} AND e.status IS NULL AND e.deleted_at IS NULL
-        AND e.started_at >= ${params.from}
-      ORDER BY e.started_at, e.id
-      LIMIT ${params.limit}
     `);
     return this.cardsOf(result.map((row) => row.id));
   }

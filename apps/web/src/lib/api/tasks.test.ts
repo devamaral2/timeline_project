@@ -7,7 +7,6 @@ import {
   deleteTask,
   getTask,
   listAgenda,
-  listReferenceTasks,
   listTrackedTasks,
   newIdempotencyKey,
   suggestTags,
@@ -102,23 +101,6 @@ describe("lista de tarefas", () => {
     await listTrackedTasks({ tag: "casa", q: "lixo", longRunning: false });
 
     expect(api.calls[0].query).toEqual({ tag: "casa", q: "lixo", longRunning: "false" });
-  });
-});
-
-describe("tarefas Sem status", () => {
-  test("pede a partir do instante dado e devolve só as sem status", async () => {
-    install({
-      tasks: [
-        taskFixture({ id: "ref-1", status: undefined, startedAt: "2026-09-15T10:00:00-03:00" }),
-        taskFixture({ id: "ref-0", status: undefined, startedAt: "2026-09-10T10:00:00-03:00" }),
-        taskFixture({ id: "ev-1", status: "todo", startedAt: "2026-09-15T10:00:00-03:00" }),
-      ],
-    });
-
-    const tasks = await listReferenceTasks("2026-09-14T03:00:00.000Z");
-
-    expect(api.calls[0]).toMatchObject({ pathname: "/api/tasks/reference", query: { from: "2026-09-14T03:00:00.000Z" } });
-    expect(tasks.map((task) => task.id)).toEqual(["ref-1"]);
   });
 });
 

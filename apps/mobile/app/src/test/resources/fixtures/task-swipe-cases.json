@@ -1,0 +1,160 @@
+[
+  {
+    "status": null,
+    "context": "list",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": false
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "reserved",
+      "label": "Reservar",
+      "returns": false
+    }
+  },
+  {
+    "status": null,
+    "context": "agenda",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": true
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "reserved",
+      "label": "Reservar",
+      "returns": false
+    }
+  },
+  {
+    "status": "todo",
+    "context": "list",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": false
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "reserved",
+      "label": "Reservar",
+      "returns": false
+    }
+  },
+  {
+    "status": "todo",
+    "context": "agenda",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": true
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "reserved",
+      "label": "Reservar",
+      "returns": false
+    }
+  },
+  {
+    "status": "reserved",
+    "context": "list",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": false
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": false
+    }
+  },
+  {
+    "status": "reserved",
+    "context": "agenda",
+    "right": {
+      "status": "done",
+      "label": "Feito",
+      "returns": true
+    },
+    "rightSecond": {
+      "status": "cancel",
+      "label": "Cancelar",
+      "returns": false
+    },
+    "left": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": false
+    }
+  },
+  {
+    "status": "done",
+    "context": "list",
+    "right": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": false
+    },
+    "rightSecond": null,
+    "left": null
+  },
+  {
+    "status": "done",
+    "context": "agenda",
+    "right": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": true
+    },
+    "rightSecond": null,
+    "left": null
+  },
+  {
+    "status": "cancel",
+    "context": "list",
+    "right": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": false
+    },
+    "rightSecond": null,
+    "left": null
+  },
+  {
+    "status": "cancel",
+    "context": "agenda",
+    "right": {
+      "status": "todo",
+      "label": "Em aberto",
+      "returns": true
+    },
+    "rightSecond": null,
+    "left": null
+  }
+]

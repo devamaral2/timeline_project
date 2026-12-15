@@ -35,13 +35,7 @@ const labels = (id: string) => facetViews(artifacts, defs, {}).find((facet) => f
 const ids = (selection: Record<string, string[]>) => filterByFacets(artifacts, defs, selection).map((item) => item.id);
 
 test("as facetas dos artefatos, na ordem da gaveta", () => {
-  expect(defs.map((def) => def.label)).toEqual(["Tipo", "Tag", "Atualizado", "Outros"]);
-});
-
-test("o tipo segue a ordem das gavetas da lista, com o nome no singular", () => {
-  expect(labels("type")).toEqual(["Nota", "Refeição", "Sono", "Skill"]);
-  expect(ids({ type: ["sleep", "food"] })).toEqual(["domingo", "antigo"]);
-  expect(defs[0].labelOf("tipo_novo")).toBe("tipo_novo");
+  expect(defs.map((def) => def.label)).toEqual(["Tag", "Atualizado", "Outros"]);
 });
 
 test("a tag vai da mais usada para a menos usada, com empate pelo nome", () => {
@@ -60,5 +54,5 @@ test("atualizado: hoje, a semana de domingo a sábado e o mês, um dentro do out
 test("outros: o que pertence a uma tarefa e o que está solto", () => {
   expect(labels("other")).toEqual(["Com tarefa", "Sem tarefa"]);
   expect(ids({ other: ["task"] })).toEqual(["mes"]);
-  expect(ids({ other: ["loose"], type: ["text"] })).toEqual(["hoje"]);
+  expect(ids({ other: ["loose"], tag: ["casa"] })).toEqual(["hoje", "domingo"]);
 });

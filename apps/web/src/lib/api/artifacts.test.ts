@@ -10,6 +10,7 @@ import {
   getArtifact,
   listArtifacts,
   newIdempotencyKey,
+  setArtifactBookmark,
 } from "./artifacts";
 
 // A tela troca o authedFetch pela API falsa: a costura que os testes de tela usam.
@@ -258,5 +259,28 @@ describe("artefato global", () => {
     });
 
     await expect(deleteArtifact("art-global")).rejects.toBeInstanceOf(ApiRequestError);
+  });
+});
+
+describe("Salvos", () => {
+  test("salvar poe bookmarkedAt sem mexer na revisao nem em updatedAt, salvar de novo mantem o instante e tirar o apaga", async () => {
+    install({ artifacts: [artifactFixture({ id: "art-1", name: "Nota", revision: 4, updatedAt: "2026-09-01T00:00:00.000Z" })] });
+
+    await setArtifactBookmark("art-1", true);
+    const saved = await getArtifact("art-1");
+    expect(saved.bookmarkedAt).toEqual(expect.any(String));
+    expect(saved).toMatchObject({ revision: 4, updatedAt: "2026-09-01T00:00:00.000Z" });
+    expect(api.calls.at(-2)).toMatchObject({ method: "PUT", pathname: "/api/artifacts/art-1/bookmark", body: { bookmarked: true } });
+
+    await setArtifactBookmark("art-1", true);
+    expect((await getArtifact("art-1")).bookmarkedAt).toBe(saved.bookmarkedAt);
+
+    await setArtifactBookmark("art-1", false);
+    expect((await getArtifact("art-1")).bookmarkedAt).toBeUndefined();
+    expect((await listArtifacts()).map((artifact) => artifact.bookmarkedAt)).toEqual([undefined]);
+  });
+
+  test("o artefato que nao existe responde nao encontrado", async () => {
+    await expect(setArtifactBookmark("nao-existe", true)).rejects.toMatchObject({ kind: "not_found" });
   });
 });

@@ -17,7 +17,6 @@ export type EditTaskInput = Omit<UpdateTaskInput, "taskId">;
 export const tasksRoutes = {
   listAgenda: "GET /api/tasks",
   listTrackedTasks: "GET /api/tasks/tracked",
-  listReferenceTasks: "GET /api/tasks/reference",
   createTask: "POST /api/tasks",
   getTask: "GET /api/tasks/{taskId}",
   updateTask: "PATCH /api/tasks/{taskId}",
@@ -69,14 +68,6 @@ export function listTrackedTasks(filters: TrackedFilters = {}): Promise<TaskCard
       limit: filters.limit,
     },
   });
-}
-
-/**
- * As tarefas Sem status (de referência) com início em `from` ou depois, por início crescente, no máximo 200, no mesmo cartão da
- * lista. É a aba Sem status; `from` é o começo do dia de hoje no fuso da timeline.
- */
-export function listReferenceTasks(from: string): Promise<TaskCardDto[]> {
-  return apiRequest<TaskCardDto[]>("GET", "/api/tasks/reference", { query: { from } });
 }
 
 /** Devolve o id da tarefa criada. Quem cria passa a chave de `newIdempotencyKey`, estável no formulário. */

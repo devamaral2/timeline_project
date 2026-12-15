@@ -1,6 +1,7 @@
 /**
- * Fixture das abas da lista de Tarefas (ADR 0047, spec em `.scratch/tarefas-status/README.md`): uma aba por status de
- * pessoa mais "Sem status", cada uma numa ordem própria, e o "quando" do card ("atrasada 1 dia 13/12, 18:00").
+ * Fixture das abas da lista de Tarefas (ADR 0047, spec "Deslizar com paradas" em `.scratch/swipe-paradas/README.md`): uma
+ * aba por status de pessoa (Em aberto, Reservadas, Feitas, Canceladas), cada uma numa ordem própria, e o "quando" do card
+ * ("atrasada 1 dia 13/12, 18:00"). A tarefa Sem status não tem aba: mora só na Agenda.
  *
  * Aqui a regra é uma implementação de referência em TS, escrita da spec e independente do Kotlin: o `TaskTabsTest`
  * confere o Kotlin contra ela, e o gerador a confere contra o web (`tabsOf`, `cardWhenParts`) e falha se divergirem.
@@ -36,11 +37,12 @@ function card(input: CardInput) {
 
 type Card = ReturnType<typeof card>;
 
-const TABS = ["open", "reserved", "done", "cancelled", "no-status"] as const;
+const TABS = ["open", "reserved", "done", "cancelled"] as const;
 type Tab = (typeof TABS)[number];
 
-function tabOf(item: Card): Tab {
-  if (item.status === undefined) return "no-status";
+/** A aba onde a tarefa mora; a Sem status não mora em nenhuma. */
+function tabOf(item: Card): Tab | null {
+  if (item.status === undefined) return null;
   if (item.status === "reserved") return "reserved";
   if (item.status === "done") return "done";
   if (item.status === "cancel") return "cancelled";
@@ -74,7 +76,6 @@ function byUpdatedDescending(items: Card[]): Card[] {
 
 function sorted(tab: Tab, items: Card[]): Card[] {
   if (tab === "open") return byDateAscending(items, dateOf);
-  if (tab === "no-status") return byDateAscending(items, (item) => (item.startedAt ? Date.parse(item.startedAt) : null));
   return byUpdatedDescending(items);
 }
 
@@ -145,7 +146,7 @@ const tracked = [
   }),
 ];
 
-/** A aba Sem status vem de outra rota (`/api/tasks/reference`): por início, a partir de hoje. */
+/** As tarefas Sem status: a lista não as lê mais (a rota de referência saiu), então elas não caem em aba nenhuma. */
 const reference = [
   card({ id: "ref-late", name: "Dormir", kind: "sleep", startedAt: "2026-09-14T22:30:00.000Z", estimatedFinishAt: "2026-09-15T06:30:00.000Z" }),
   card({ id: "ref-early", name: "Caminhada", kind: "training", startedAt: "2026-09-14T15:30:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z" }),
@@ -157,12 +158,12 @@ const WEB_TAB: Record<Tab, keyof ReturnType<typeof webTabsOf>> = {
   reserved: "reserved",
   done: "done",
   cancelled: "cancel",
-  "no-status": "reference",
 };
 
 /** A regra daqui e a do web têm de dar as mesmas abas, na mesma ordem. */
 function assertSameAsWeb(roots: Card[]): void {
   const web = webTabsOf(roots as never);
+  if (Object.keys(web).length !== TABS.length) throw new Error(`task-tabs: o web tem ${Object.keys(web).length} abas e o app, ${TABS.length}`);
   for (const { tab, ids } of tabsOf(roots)) {
     const webIds = web[WEB_TAB[tab]].map((item) => item.id);
     if (JSON.stringify(webIds) !== JSON.stringify(ids)) {
@@ -184,9 +185,9 @@ function assertWhenSameAsWeb(items: Card[], now: Date): void {
   }
 }
 
-function pipelineOf(trackedCards: Card[], referenceCards: Card[]) {
-  const all = [...trackedCards, ...referenceCards];
-  const roots = nestSubtasks(oneRowPerSeries(all as never) as never).roots as unknown as Card[];
+/** As linhas e as abas de uma lista: as Sem status entram como linha mas não em aba. */
+function pipelineOf(cards: Card[]) {
+  const roots = nestSubtasks(oneRowPerSeries(cards as never) as never).roots as unknown as Card[];
   assertSameAsWeb(roots);
   return {
     roots: roots.map((item) => item.id),
@@ -204,12 +205,8 @@ export function taskTabsFixtures(): Record<string, unknown> {
       tomorrowKey: shiftDayKey(dayKeyOf(now), 1),
       tracked,
       reference,
-      ...pipelineOf(tracked, reference),
-      /** Sem nenhuma tarefa de referência (servidor sem a rota ou sem tarefa), a aba Sem status fica vazia. */
-      withoutReference: pipelineOf(tracked, []),
+      ...pipelineOf([...tracked, ...reference]),
       whens: [...tracked, ...reference].map((item) => ({ id: item.id, when: rowWhen(item, now) })),
     },
-    /** A resposta de `GET /api/tasks/reference`: o mesmo cartão da lista. */
-    "task-list-reference": reference,
   };
 }

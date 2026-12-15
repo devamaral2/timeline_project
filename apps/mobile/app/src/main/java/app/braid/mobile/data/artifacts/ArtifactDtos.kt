@@ -55,6 +55,8 @@ data class ArtifactDto(
     val project: ProjectDto? = null,
     /** Só a leitura de um artefato de Sono: ausente, nulo ou a noite anterior. */
     val previousNight: SleepPreviousNightDto? = null,
+    /** Quando foi guardado em Salvos; ausente se não está lá. */
+    val bookmarkedAt: String? = null,
 )
 
 /** `SleepPreviousNight` do contrato: a data (`AAAA-MM-DD`) e os dados da noite anterior. */
@@ -261,6 +263,7 @@ fun ArtifactDto.toDomain(): Artifact {
         model = model?.let { dto -> ModelProvider.fromCodeOrNull(dto.provider)?.let { ArtifactModel(it, dto.model) } },
         project = project?.toDomain(),
         previousNight = previousNight?.let { SleepPreviousNight(it.date, it.data.toDomain()) },
+        bookmarkedAt = bookmarkedAt?.let(::parseInstant),
     )
 }
 

@@ -25,8 +25,8 @@ function card(id: string, overrides: Partial<TaskCardDto> = {}): TaskCardDto {
 }
 
 describe("task-tabs", () => {
-  it("são cinco abas, na ordem da tela", () => {
-    expect(TASK_TABS.map((tab) => tab.name)).toEqual(["Em aberto", "Reservadas", "Feitas", "Canceladas", "Sem status"]);
+  it("são quatro abas, na ordem da tela, e Sem status não é uma delas", () => {
+    expect(TASK_TABS.map((tab) => tab.name)).toEqual(["Em aberto", "Reservadas", "Feitas", "Canceladas"]);
   });
 
   it("cada status mora na sua aba", () => {
@@ -34,7 +34,7 @@ describe("task-tabs", () => {
     expect(tabOf({ status: "reserved" })).toBe("reserved");
     expect(tabOf({ status: "done" })).toBe("done");
     expect(tabOf({ status: "cancel" })).toBe("cancel");
-    expect(tabOf({ status: undefined })).toBe("reference");
+    expect(tabOf({ status: undefined })).toBeNull();
   });
 
   it("Em aberto vai por data, as sem data no fim na ordem recebida; a longa conta pelo prazo", () => {
@@ -62,11 +62,8 @@ describe("task-tabs", () => {
     expect(tabs.cancel.map((entry) => entry.id)).toEqual(["c-nova", "c-velha"]);
   });
 
-  it("Sem status vai por data de início", () => {
-    const tabs = tabsOf([
-      card("depois", { status: undefined, startedAt: "2026-09-16T10:00:00-03:00" }),
-      card("antes", { status: undefined, startedAt: "2026-09-15T10:00:00-03:00" }),
-    ]);
-    expect(tabs.reference.map((entry) => entry.id)).toEqual(["antes", "depois"]);
+  it("a tarefa Sem status não entra em nenhuma aba: ela só aparece na agenda", () => {
+    const tabs = tabsOf([card("referencia", { status: undefined, startedAt: "2026-09-15T10:00:00-03:00" }), card("aberta")]);
+    expect(Object.values(tabs).flat().map((entry) => entry.id)).toEqual(["aberta"]);
   });
 });

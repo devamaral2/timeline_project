@@ -9,7 +9,6 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { requestHubOpen } from "@/components/hub/hub-open";
-import { afterStatusChange, type TaskSwipeAction } from "@/lib/tasks/task-swipe";
 import { WeekStrip } from "@/components/tasks/WeekStrip";
 import page from "@/components/ui/page.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -22,16 +21,20 @@ import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { useSessionState } from "@/lib/session/use-session";
+import { useRowRetries } from "@/lib/swipe/swipe-leaving";
 import { plainText } from "@/lib/tasks/agenda-search";
 import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { statusPatch } from "@/lib/tasks/task-read-model";
+import { type TaskSwipeAction, withStatus } from "@/lib/tasks/task-swipe";
 import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agenda.module.css";
 import { agendaHeading, agendaTasksByDay } from "./agenda-data";
 import { AgendaDay } from "./agenda-day";
+import { useDaySwipe } from "./agenda-day-swipe";
 import { EXAMPLE_NOW, EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
 import { agendaRefreshEvent } from "./agenda-refresh";
 import { type AgendaScrollBoundary, agendaScrollBoundaryFromAttempt } from "./agenda-scroll-boundary";
+import { placesOf, putBack } from "./agenda-swipe-restore";
 import { type SelectedTask, TrackedTaskDialog } from "./task-controls";
 
 type ViewMode = "list" | "day";
@@ -52,29 +55,18 @@ const INFINITE_STEP_DAYS = 7;
 const INFINITE_MAX_DAYS = 364;
 
 /** "Setembro" no ano corrente; "Setembro de 2027" quando se navega para outro ano. */
-function monthName(dayKey: string, todayKey: string) {
-  return dayKey.slice(0, 4) === todayKey.slice(0, 4) ? monthLabel(dayKey).replace(/ de \d{4}$/, "") : monthLabel(dayKey);
+/** Reescreve as tarefas de cada dia: `change` devolve o que fica no lugar de cada uma (nada, ela mesma ou outra). */
+function mapDayTasks(byDay: Record<string, ExampleTask[]>, change: (task: ExampleTask) => ExampleTask[]): Record<string, ExampleTask[]> {
+  const next: Record<string, ExampleTask[]> = {};
+  for (const [dayKey, tasks] of Object.entries(byDay)) next[dayKey] = tasks.flatMap(change);
+  return next;
 }
 
-/**
- * Devolve o cartão que o gesto antecipou, sem tocar no resto: onde ele sumiu, volta à posição que tinha; onde ficou com o
- * estado antecipado, volta a ser o que era. Dia que a tela já não tem não ganha o cartão.
- */
-function restoreCard(
-  current: Record<string, ExampleTask[]>,
-  cardId: string,
-  before: ReadonlyArray<{ dayKey: string; index: number; task: ExampleTask }>,
-): Record<string, ExampleTask[]> {
-  const next = { ...current };
-  for (const { dayKey, index, task } of before) {
-    const day = next[dayKey];
-    if (!day) continue;
-    const at = day.findIndex((candidate) => candidate.card?.id === cardId);
-    next[dayKey] = at >= 0
-      ? day.map((candidate, position) => (position === at ? task : candidate))
-      : [...day.slice(0, index), task, ...day.slice(index)];
-  }
-  return next;
+/** A linha do gesto: a tarefa e o dia em que ela aparece. */
+const gestureKey = (cardId: string, dayKey: string) => `${cardId}@${dayKey}`;
+
+function monthName(dayKey: string, todayKey: string) {
+  return dayKey.slice(0, 4) === todayKey.slice(0, 4) ? monthLabel(dayKey).replace(/ de \d{4}$/, "") : monthLabel(dayKey);
 }
 
 export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: string; todayKey?: string }) {
@@ -97,9 +89,18 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // Quem puxou a tela para recarregar espera aqui o fim da leitura que pediu.
   const pullDone = useRef<(() => void) | null>(null);
   const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
-  // O aviso do último gesto que falhou, e o contador que refaz as linhas para a que ficou fechada voltar.
+  // O aviso do último gesto que falhou, e o contador por tarefa que refaz só a linha que ficou fechada.
   const [statusNote, setStatusNote] = useState<string | null>(null);
-  const [swipeEpoch, setSwipeEpoch] = useState(0);
+  const { keyOf: swipeKeyOf, retry: retrySwipe } = useRowRetries();
+  /**
+   * As gravações que partiram de um gesto e ainda esperam a linha terminar, por linha (a tarefa e o dia: a que passa da meia-noite
+   * tem uma linha em cada dia, e cada gesto fica com o seu resultado, termine antes ou depois do outro): a falha ou `null`, e o
+   * cartão de antes do gesto.
+   */
+  const swipeSaves = useRef(new Map<string, { saved: Promise<unknown>; before: TaskCardDto }>());
+  // Os cartões com uma gravação de status no ar: um segundo gesto no mesmo cartão gravaria a partir do estado antecipado do
+  // primeiro como se fosse o do servidor, e a recusa dos dois devolveria um status que ninguém aceitou. Os outros seguem livres.
+  const writing = useRef(new Set<string>());
   const [mode, setMode] = useState<ViewMode>("day");
   const [showFreeTime, setShowFreeTime] = useState(false);
   // A janela livre leva ao chat para planejar: o visitante do link da agenda não a tem.
@@ -118,13 +119,6 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // escolhido, para o seguinte entrar pelo lado certo.
   const tasksRef = useRef(tasksByDay);
   tasksRef.current = tasksByDay;
-  // Quantas leituras da agenda já trocaram cada dia na tela (por chave de dia: a leitura de outra semana não toca nos dias em
-  // cache). O gesto guarda o número dos dias do cartão em que nasceu: onde ele mudou, uma leitura autoritativa passou por cima
-  // do estado antecipado e a recusa não pode devolver o cartão velho.
-  const dayReads = useRef<Record<string, number>>({});
-  // Os cartões com uma gravação de status no ar: um segundo gesto no mesmo cartão esperaria o estado antecipado do primeiro como
-  // se fosse o do servidor, e a recusa dos dois devolveria um status que ninguém aceitou. Os outros cartões seguem livres.
-  const writing = useRef<Set<string>>(new Set());
   const shownDay = useRef(todayKey);
   const controlsRef = useRef<HTMLDivElement>(null);
   const daysRef = useRef<HTMLElement>(null);
@@ -150,44 +144,49 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
    * tela antecipa o cartão para o glifo mudar e a linha que saiu fechar sem esperar a releitura. Revisão velha avisa e
    * recarrega; o recarregamento traz a linha nova.
    */
-  async function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
+  /**
+   * O gesto na agenda, nos três momentos do `SwipeRow`. Ao soltar, a gravação parte e fica guardada. Quando a linha passa a
+   * mostrar o status novo, a tela antecipa o cartão (o glifo troca; a que vai sair ainda fica). Quando a linha termina, a que
+   * sai do dia (Reservada, Cancelada) some, e só então a agenda relê: uma releitura antes cortaria a animação pela metade.
+   */
+  function swipeStatus(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
     if (writing.current.has(card.id)) {
       // A linha que o gesto abriu volta fechada; a gravação anterior continua e decide o status.
-      setSwipeEpoch((current) => current + 1);
+      retrySwipe(card.id);
       return;
     }
     writing.current.add(card.id);
-    const leaves = action.status === "reserved" || action.status === "cancel";
-    // Onde o cartão estava e como era, para a recusa devolver só ele (o resto da tela pode ter mudado nesse meio-tempo).
-    const before = Object.entries(tasksRef.current).flatMap(([dayKey, tasks]) =>
-      tasks.flatMap((task, index) => (task.card?.id === card.id ? [{ dayKey, index, task }] : [])),
-    );
-    const readsAt = new Map(before.map(({ dayKey }) => [dayKey, dayReads.current[dayKey] ?? 0]));
-    setTasksByDay((current) => {
-      const next: Record<string, ExampleTask[]> = {};
-      for (const [dayKey, tasks] of Object.entries(current)) {
-        next[dayKey] = tasks.flatMap((task) => {
-          if (task.card?.id !== card.id) return [task];
-          return leaves ? [] : [{ ...task, card: afterStatusChange(task.card, action.status, new Date()) }];
-        });
-      }
-      return next;
-    });
-    try {
-      await updateTask(card.id, statusPatch(card, action.status, new Date()));
-      window.dispatchEvent(new Event(agendaRefreshEvent));
-    } catch (cause) {
-      // O gesto ainda manda só nos dias que nenhuma leitura trocou desde que ele antecipou o cartão; nos outros a leitura é a verdade.
-      const owned = before.filter(({ dayKey }) => (dayReads.current[dayKey] ?? 0) === readsAt.get(dayKey));
-      if (owned.length > 0) setTasksByDay((current) => restoreCard(current, card.id, owned));
-      window.dispatchEvent(new Event(agendaRefreshEvent));
-      setSwipeEpoch((current) => current + 1);
+    const saved = updateTask(card.id, statusPatch(card, action.status, new Date()))
+      .then(() => null, (cause: unknown) => cause ?? new Error("falhou"))
+      .finally(() => writing.current.delete(card.id));
+    swipeSaves.current.set(gestureKey(card.id, dayKey), { saved, before: card });
+  }
+
+  // Durante a animação a linha só troca o status: as datas ficam até ela sair do dia (sem elas a linha deixaria a agenda, ou um
+  // filtro de Quando, no meio do gesto).
+  function swipeChanged(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
+    if (!swipeSaves.current.has(gestureKey(card.id, dayKey))) return;
+    setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [{ ...task, card: withStatus(task.card, action.status, new Date()) }] : [task])));
+  }
+
+  async function swipeLeft(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
+    const key = gestureKey(card.id, dayKey);
+    const gesture = swipeSaves.current.get(key);
+    if (!gesture) return;
+    swipeSaves.current.delete(key);
+    // A que sai do dia some já; se a gravação falhar, ela volta ao lugar de onde saiu, com o cartão de antes do gesto.
+    const removed = action.status === "reserved" || action.status === "cancel" ? placesOf(tasksRef.current, card.id) : [];
+    if (removed.length > 0) setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [] : [task])));
+    const cause = await gesture.saved;
+    if (cause !== null) {
+      // A releitura pode falhar também: a agenda não fica sem a tarefa nem com o status que não gravou.
+      setTasksByDay((current) => putBack(current, gesture.before, removed));
+      retrySwipe(card.id);
       setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
-    } finally {
-      writing.current.delete(card.id);
     }
+    window.dispatchEvent(new Event(agendaRefreshEvent));
   }
 
   function changeShowFreeTime(show: boolean) {
@@ -240,7 +239,6 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
           return tasks.flatMap((task) => task.id && !ids.has(task.id) ? [task.id] : []);
         });
         const apply = () => {
-          for (const dayKey of Object.keys(next)) dayReads.current[dayKey] = (dayReads.current[dayKey] ?? 0) + 1;
           setTasksByDay(current => ({ ...current, ...next }));
           setLoadState("idle");
           if (fresh.length > 0) setFreshIds(new Set(fresh));
@@ -284,11 +282,23 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // Enquanto a sessão carrega o carrossel não existe; ao aparecer, ele precisa abrir no dia selecionado.
   const stripMounted = !userId || (ready && Boolean(user));
 
+  // O deslizar troca de dia com as regras do seletor de status: a borda da tela e fora das linhas; o meio da linha e dela.
+  const daySwipe = useDaySwipe({ days: daysRef, enabled: mode === "day" && stripMounted, onStep: (direction) => selectDay(shiftDayKey(selectedDay, direction)) });
+
   // Só escolhas explícitas reposicionam o carrossel; um swipe apenas atualiza a seleção.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `glided` é um ref estável do deslizar, lido só quando a navegação muda.
   useLayoutEffect(() => {
     void stripMounted;
     const strip = daysRef.current;
     if (mode !== "day" || !strip) return;
+    // O deslizar dentro da semana ja levou a faixa ate o dia: aqui so se anota o dia mostrado.
+    if (daySwipe.glided.current) {
+      daySwipe.glided.current = false;
+      shownDay.current = navigation.dayKey;
+      return;
+    }
+    // Uma escolha de fora do deslizar (a semana, o mes) vale sobre um deslize em curso, que terminaria no dia de antes.
+    daySwipe.stop();
     strip.scrollLeft = weekOf(navigation.dayKey).indexOf(navigation.dayKey) * strip.clientWidth;
     // O dia escolhido entra no sentido do tempo: o seguinte pela direita, o anterior pela esquerda.
     const previous = shownDay.current;
@@ -512,15 +522,16 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
               selectDay(shiftDayKey(selectedDay, event.key === "ArrowLeft" ? -1 : 1));
             }
           }}
+          {...(mode === "day" ? daySwipe.handlers : {})}
           onScroll={(event) => {
-            if (mode !== "day") return;
+            if (mode !== "day" || daySwipe.busy.current) return;
             const strip = event.currentTarget;
             if (strip.scrollTop !== 0) strip.scrollTop = 0;
             const dayKey = pageDays[Math.round(strip.scrollLeft / strip.clientWidth)];
             if (dayKey) setSelectedDay(dayKey);
           }}
         >
-          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} swipeEpoch={swipeEpoch} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
+          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} onSwipeChange={swipeChanged} onSwipeLeave={(card, action, dayKey) => void swipeLeft(card, action, dayKey)} swipeKeyOf={swipeKeyOf} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
         </section>
         {userId && loadState === "loading" ? <p role="status" className={styles.note}>Carregando sua agenda…</p> : null}
         {userId && loadState === "failed" ? <p role="alert" className={styles.note}>Não foi possível carregar a agenda. Tente novamente.</p> : null}

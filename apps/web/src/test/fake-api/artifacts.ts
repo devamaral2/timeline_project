@@ -4,6 +4,7 @@ import type {
   ArtifactType,
   CreateArtifactRequest,
   ProjectDto,
+  SetArtifactBookmarkInput,
   SleepPreviousNight,
   TaskArtifactDto,
   TaskDto,
@@ -13,6 +14,7 @@ import {
   artifactSchema,
   createArtifactRequestSchema,
   createArtifactResponseSchema,
+  setArtifactBookmarkInputSchema,
   updateArtifactRequestSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -71,6 +73,8 @@ export interface StoredArtifact {
   deleted: boolean;
   /** A execução de agente que o criou. */
   createdByRunId?: string;
+  /** Quando foi salvo em Salvos (ISO); sem ele, não está salvo. */
+  bookmarkedAt?: string;
 }
 
 /** Um artefato para o seed. Sem `data`, é um texto vazio; `links` diz em quais tarefas ele aparece. */
@@ -149,6 +153,7 @@ function toDto(artifact: StoredArtifact, store?: FakeStore): ArtifactDto {
     createdAt: artifact.createdAt,
     updatedAt: artifact.updatedAt,
     ...(artifact.createdByRunId ? { createdByRunId: artifact.createdByRunId } : {}),
+    ...(artifact.bookmarkedAt ? { bookmarkedAt: artifact.bookmarkedAt } : {}),
   };
   if (!store) return dto as ArtifactDto;
   const project = artifact.global ? undefined : (artifact.project ?? FAKE_PERSONAL_PROJECT);
@@ -416,6 +421,17 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 204 };
 }
 
+/** Salvar em Salvos ou tirar de lá: não é edição, então a revisão e `updatedAt` ficam, e salvar de novo mantém o instante. */
+function setBookmark(request: FakeRequest, store: FakeStore): FakeResult {
+  const current = visibleOne(store, request.params.artifactId ?? "");
+  if (!current) return { status: 404 };
+  if (current.global) return { status: 403 };
+  const { bookmarked } = request.body as SetArtifactBookmarkInput;
+  const { bookmarkedAt: _before, ...rest } = current;
+  table(store).set(current.id, bookmarked ? { ...rest, bookmarkedAt: current.bookmarkedAt ?? new Date().toISOString() } : rest);
+  return { status: 204 };
+}
+
 /** Remoção é "soft": o artefato some das leituras e as relações com as tarefas ficam. */
 function remove(request: FakeRequest, store: FakeStore): FakeResult {
   const current = visibleOne(store, request.params.artifactId ?? "");
@@ -433,6 +449,7 @@ export const artifactsArea: FakeArea = {
     { method: "POST", path: "/api/artifacts", input: createArtifactRequestSchema, output: createdArtifactSchema, idempotent: true, handle: create },
     { method: "GET", path: "/api/artifacts/:artifactId", output: artifactSchema, handle: read },
     { method: "PATCH", path: "/api/artifacts/:artifactId", input: updateArtifactRequestSchema, handle: update },
+    { method: "PUT", path: "/api/artifacts/:artifactId/bookmark", input: setArtifactBookmarkInputSchema, handle: setBookmark },
     { method: "DELETE", path: "/api/artifacts/:artifactId", handle: remove },
   ],
 };

@@ -6,7 +6,6 @@ import app.braid.mobile.data.artifacts.toDomain
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.artifact.Artifact
-import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactFacetDefs
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.taskFacetDefs
@@ -231,13 +230,11 @@ class FacetsFixturesTest {
             .map { BraidJson.decodeFromJsonElement(ArtifactDto.serializer(), it).toDomain() }
 
     @Test
-    fun `the type chips keep the contract order and the type the app does not know keeps its code`() {
-        assertEquals(artifactsFixture.getValue("typeOrder").strings(), ArtifactType.known.map { it.code })
+    fun `the type is not a facet, the strip on top of the list is the type selector`() {
         val unknown = artifacts.first { it.id == "a-unknown" }
         assertEquals("hologram", unknown.typeCode)
-        val type = artifactFacetDefs(Instant.parse(artifactsFixture.getValue("nows").strings().first())).first { it.id == "type" }
-        assertEquals(listOf("hologram"), type.valuesOf(unknown))
-        assertEquals("hologram", type.labelOf("hologram"))
+        val now = Instant.parse(artifactsFixture.getValue("nows").strings().first())
+        assertEquals(listOf("tag", "updated", "other"), artifactFacetDefs(now).map { it.id })
     }
 
     @Test

@@ -58,7 +58,7 @@
 .todayPill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
 
 /* Os dias: um por vez, lado a lado, ou todos em sequência. */
-.horizontalDays { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -14px; }
+.horizontalDays { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-y; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -14px; }
 .horizontalDays::-webkit-scrollbar { display: none; }
 .horizontalDays > .dayGroup, .horizontalDays > .dayGroup + .dayGroup { flex: 0 0 100%; min-width: 0; padding: 0 14px 15px; margin-top: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .verticalDays { overflow-anchor: auto; }

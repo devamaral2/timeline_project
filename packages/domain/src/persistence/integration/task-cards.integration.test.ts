@@ -276,30 +276,6 @@ describe("SqliteTaskCardQuery", () => {
     });
   });
 
-  describe("lista Sem status", () => {
-    const list = async (from: string, limit = 200) => idsOf(await cards.reference({ userId: USER, from: at(from), limit }));
-
-    test("so as de referencia do usuario, de `from` em diante, pelo inicio crescente, sem as apagadas", async () => {
-      const late = await reference("Tarde", "2026-11-12T10:00:00Z");
-      const early = await reference("Cedo", "2026-11-10T10:00:00Z");
-      await reference("Ontem", "2026-11-09T10:00:00Z");
-      const removed = await reference("Apagada", "2026-11-11T10:00:00Z");
-      await tasks.delete(removed.id, USER);
-      await tracked("Com status", { startedAt: at("2026-11-11T10:00:00Z") });
-      await tracked("Reservada", { status: "reserved" });
-      await saved(referenceTask(OTHER_USER, "Do outro", "2026-11-11T10:00:00Z"));
-
-      expect(await list("2026-11-10T00:00:00Z")).toEqual([early.id, late.id]);
-    });
-
-    test("o inicio igual a `from` entra, e o limite corta depois da ordem", async () => {
-      const first = await reference("Primeira", "2026-11-10T00:00:00Z");
-      await reference("Segunda", "2026-11-10T01:00:00Z");
-
-      expect(await list("2026-11-10T00:00:00Z", 1)).toEqual([first.id]);
-    });
-  });
-
   describe("hierarquia", () => {
     test("a tarefa do cartao traz parentId e subtaskIds, sem as tarefas apagadas", async () => {
       const [before, middle, after, removed, removedNext] = [

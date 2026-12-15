@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,6 +54,9 @@ fun taskStatusName(
 
 private const val GLYPH_STROKE = 1.75f
 
+/** O visto e o X soltos têm o traço um pouco mais forte (o `strokeWidth` 2 do glifo do web). */
+private const val GLYPH_STROKE_STRONG = 2f
+
 /** A cor do glifo de pessoa por status, a do `task-glyphs.module.css`. */
 @Composable
 private fun glyphColor(status: TaskStatus?): Color {
@@ -67,9 +69,35 @@ private fun glyphColor(status: TaskStatus?): Color {
     }
 }
 
+/** O ponto azul da tarefa de pessoa Sem status: sem moldura nem círculo. */
+private val ReferenceDot = listOf(SvgPart(svgCircle(12f, 12f, 4.5f), fill = true))
+
 /**
- * O glifo do status: o de pessoa é um círculo, e o que fica dentro diz qual; tarefa de pessoa sem status é o ponto azul
- * "Sem status". O de agente é o ícone quadrado ([AgentStatusIcon]), nos mesmos lugares em que o de pessoa seria desenhado.
+ * O desenho do glifo de pessoa (caixa de 24, sem moldura nem fundo): Em aberto é o círculo com ponto; Reservada, o marcador; Feito,
+ * o visto; Cancelada, o X (os três soltos, sem círculo); Sem status, o ponto azul. O status que o app não conhece vale Em aberto.
+ */
+internal fun humanGlyphParts(status: TaskStatus?): List<SvgPart> =
+    when (status) {
+        null -> ReferenceDot
+        TaskStatus.Reserved -> BraidIcons.bookmark
+        TaskStatus.Done -> BraidIcons.check
+        TaskStatus.Cancel -> BraidIcons.close
+        else -> BraidIcons.openMark
+    }
+
+/** O traço do glifo: o visto e o X levam 2; o resto, 1,75. */
+internal fun humanGlyphStroke(status: TaskStatus?): Float =
+    if (status == TaskStatus.Done ||
+        status == TaskStatus.Cancel
+    ) {
+        GLYPH_STROKE_STRONG
+    } else {
+        GLYPH_STROKE
+    }
+
+/**
+ * O glifo do status: o de pessoa é o desenho solto de [humanGlyphParts]; tarefa de pessoa sem status é o ponto azul "Sem status".
+ * O de agente é o ícone quadrado ([AgentStatusIcon]), nos mesmos lugares em que o de pessoa seria desenhado.
  */
 @Composable
 fun TaskStatusGlyph(
@@ -82,33 +110,11 @@ fun TaskStatusGlyph(
         AgentStatusIcon(status = status, modifier = modifier, size = size)
         return
     }
-    val color = glyphColor(status)
-    val parts =
-        remember(status) {
-            buildList {
-                if (status == null) {
-                    // Sem status: o ponto azul da tarefa de referência.
-                    add(SvgPart(svgCircle(12f, 12f, 4.5f), fill = true))
-                } else {
-                    add(SvgPart(svgCircle(12f, 12f, 9f)))
-                }
-                when (status) {
-                    // Reservada: o marcador dentro do círculo (ADR 0047).
-                    TaskStatus.Reserved -> add(SvgPart("M9.5 7.5h5v9l-2.5-2-2.5 2z"))
-                    TaskStatus.Done -> add(SvgPart("m8.5 12.2 2.4 2.4 4.6-4.9"))
-                    TaskStatus.Cancel -> {
-                        add(SvgPart("m9.5 9.5 5 5"))
-                        add(SvgPart("m14.5 9.5-5 5"))
-                    }
-                    else -> Unit
-                }
-            }
-        }
     SvgIcon(
-        parts = parts,
+        parts = humanGlyphParts(status),
         size = size,
-        color = color,
-        strokeWidth = GLYPH_STROKE,
+        color = glyphColor(status),
+        strokeWidth = humanGlyphStroke(status),
         modifier = modifier.clearAndSetSemantics { contentDescription = taskStatusName(actor, status) },
     )
 }

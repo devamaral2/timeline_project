@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.tasks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,11 +23,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.project.Project
@@ -50,8 +55,15 @@ fun TaskRow(
     ruleInPlaceOfTime: Boolean = false,
     /** O respiro de baixo; a lista o zera quando a gaveta das subtarefas vem logo depois. */
     bottomPadding: Dp = TASK_ROW_BOTTOM_PADDING,
+    /** A linha descansa no estado novo de Feito ou Cancelar: o título apaga e ganha o risco antes de ela sair. */
+    struck: Boolean = false,
 ) {
     val layout = taskRowLayout(card, now, ruleInPlaceOfTime)
+    val titleColor by animateColorAsState(
+        targetValue = if (struck) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+        animationSpec = tween(Motion.SWIPE_RELEASE_MS),
+        label = "swipe-title",
+    )
     TaskCardLines(
         title = layout.title,
         kind = layout.kind,
@@ -59,6 +71,8 @@ fun TaskRow(
         project = layout.project,
         whenText = layout.whenText,
         tags = layout.tags,
+        titleColor = titleColor,
+        struck = struck,
         modifier =
             modifier
                 .fillMaxWidth()
@@ -88,6 +102,8 @@ internal fun TaskCardLines(
     tags: List<String>,
     modifier: Modifier = Modifier,
     titleColor: Color = MaterialTheme.colorScheme.onBackground,
+    /** O título leva o risco (o descanso de Feito e Cancelar no gesto). */
+    struck: Boolean = false,
     marks: @Composable () -> Unit,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -102,6 +118,7 @@ internal fun TaskCardLines(
                 text = title,
                 modifier = Modifier.weight(1f),
                 color = titleColor,
+                textDecoration = if (struck) TextDecoration.LineThrough else null,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = 22.sp,

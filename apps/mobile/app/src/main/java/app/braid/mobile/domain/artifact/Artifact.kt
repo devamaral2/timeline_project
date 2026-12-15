@@ -31,6 +31,8 @@ data class Artifact(
     val project: Project? = null,
     /** A noite anterior, só na leitura de um artefato de Sono (as listas e a tarefa não a trazem); nula sem noite próxima. */
     val previousNight: SleepPreviousNight? = null,
+    /** Quando a pessoa o guardou em Salvos; nulo se não está lá. Guardar não é editar: a revisão e [updatedAt] não mudam. */
+    val bookmarkedAt: Instant? = null,
 )
 
 /** O provedor e o id do modelo no provedor. */

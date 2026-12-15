@@ -48,10 +48,9 @@ status e gestos de deslizar para mudar de status, no lugar do botão de status n
    `cancel`, e `tasks_long_running_shape` sem o `status <> 'missed'`; os seis índices voltam, o `tasks_tracked_idx` inclusive.
    O dono aceita zerar o banco: a migration existe para a produção rodar sem erro, não para preservar o que o `todo` quis
    dizer. O banco de produção não é zerado por esta decisão.
-7. **Leitura.** `GET /api/tasks/tracked` segue como está, com o filtro `status` aceitando só os quatro códigos. **Novo**,
-   `GET /api/tasks/reference?from=<ISO>`: as tarefas de referência do usuário com início em `from` ou depois, pelo início
-   crescente, no máximo 200, no mesmo `TaskCardDto`. É a gaveta Sem status; o cliente passa o começo do dia de hoje no fuso
-   da timeline (`from` é obrigatório: sem ele, 400).
+7. **Leitura.** `GET /api/tasks/tracked` segue como está, com o filtro `status` aceitando só os quatro códigos. A rota
+   `GET /api/tasks/reference?from=<ISO>`, criada na primeira versão para a gaveta Sem status, **saiu** com a revisão
+   "Deslizar com paradas" abaixo: a tarefa de referência só aparece na agenda, que já a lê.
 8. **Os agentes.** No prompt de consulta, "em aberto" é `status = 'todo'`, "reservadas" é `status = 'reserved'`, "não
    finalizadas" ou "pendentes" é `status IN ('todo','reserved')` e "finalizadas" é `status IN ('done','cancel')`; a tarefa sem
    status não entra em nenhuma. O contexto de escrita traz as tarefas `todo` e `reserved`. As ferramentas do MCP e os
@@ -82,3 +81,31 @@ A primeira versão abria a lista em abas horizontais, uma por status. O dono pre
 cinco gavetas (Em aberto, Reservadas, Feitas, Canceladas, Sem status) empilhadas, com a contagem no título; Em aberto e
 Reservadas vêm abertas, as demais fechadas, e a gaveta vazia não aparece. O status, a ordem de cada gaveta e os gestos
 não mudam.
+
+## Revisão (2026-12-14): deslizar com paradas, abas e glifos novos
+
+Decisão do dono sobre a opção C ("Paradas") do canvas de gestos; spec em `.scratch/swipe-paradas/README.md`. O domínio, o
+contrato e a migration 0021 não mudam. Muda a tela, no web e no Android:
+
+1. **Abas no lugar das gavetas empilhadas.** A lista de Tarefas tem quatro abas, nesta ordem: Em aberto, Reservadas,
+   Feitas, Canceladas. Só uma fica aberta (entra em Em aberto), a aba aberta escreve o nome e as outras mostram o glifo e a
+   contagem; a aba vazia continua na faixa, com zero. É a faixa de abas do sistema (linha fina embaixo da aberta), não uma
+   pílula. A revisão anterior, que voltava às gavetas, fica substituída.
+2. **A Sem status sai da lista de Tarefas.** Ela é uma marca de horário e só aparece na agenda; uma Sem status sem horário
+   não existe (a entidade exige `startedAt`). Com isso `GET /api/tasks/reference` foi apagada: rota, caso de uso, operação
+   do OpenAPI, a consulta `reference` do `TaskCardQuery` e os clientes do web e do Android.
+3. **O gesto tem paradas.** A linha anda até 84 px (primeira parada) e 176 px (segunda), com ímã de 16 px; soltar numa parada
+   escolhe a ação dela, soltar antes devolve a linha. À direita de uma tarefa Em aberto ou Reservada: Feito, depois
+   Cancelar. **A segunda parada substitui o "segurar para escolher"**, que saiu com os botões que ele abria. À esquerda:
+   Reservar (ou, na Reservada, voltar a Em aberto). Feita e Cancelada só voltam a Em aberto, para a direita. O lado sem ação
+   cede no máximo 28 px.
+4. **A confirmação tem quatro tempos**, e a tela segue a animação, não a rede: o glifo da parada pula; a linha fecha de volta
+   já com o glifo novo, e as abas contam (a de destino toma a cor da ação); a linha descansa; a altura fecha e a linha sai
+   da aba. A gravação parte ao soltar. Na agenda, Feito e Em aberto param no segundo tempo (a linha fica no dia). Se o
+   servidor recusa, a linha volta ao que era e a tela avisa. Com movimento reduzido tudo acontece de uma vez.
+5. **Glifos.** Em aberto é o círculo com um ponto no centro; Reservada, o marcador; Feito, o visto e Cancelada, o X, os dois
+   sem círculo; Sem status segue o ponto azul. O título de uma tarefa feita não é riscado.
+6. **A agenda não muda**, a não ser pelo gesto e pelos glifos.
+
+Os tempos são os tokens `swipeSnap`, `swipePop`, `swipeConfirm`, `swipeRelease`, `swipeRest` e `swipeCollapse` de
+`packages/theme/src/motion.ts` (`swipeFly` saiu: a linha não voa mais).

@@ -51,6 +51,7 @@ import {
   claudeCommandsSchema,
   placeSuggestionSchema,
   tagSuggestionSchema,
+  setArtifactBookmarkInputSchema,
   updateArtifactRequestSchema,
   updateTaskInputSchema,
   updateRecurrenceInputSchema,
@@ -124,6 +125,7 @@ export const documentedSchemas = {
   CreateArtifactRequest: createArtifactRequestSchema,
   CreatedArtifact: createArtifactResponseSchema,
   UpdateArtifactRequest: updateArtifactRequestSchema,
+  SetArtifactBookmarkInput: setArtifactBookmarkInputSchema,
   Project: projectSchema,
   ProjectInfo: projectInfoSchema,
   ProjectDetail: projectDetailSchema,
@@ -274,17 +276,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
       limit: limit(100),
     },
     success: { status: 200, description: "As tarefas que passam nos filtros.", schema: "TaskCard", list: true },
-    errors: { 400: invalid },
-  },
-  "GET /api/tasks/reference": {
-    tag: "Tarefas",
-    summary: "Lista as tarefas sem status",
-    description:
-      "As tarefas de referência (sem status, só marcam um horário) do usuário com início em `from` ou depois, pelo início crescente, no máximo 200, no mesmo formato de `GET /api/tasks/tracked`. É a aba Sem status da lista de tarefas.",
-    query: {
-      from: { ...instant("O início da janela: o começo do dia de hoje no fuso da timeline."), required: true },
-    },
-    success: { status: 200, description: "As tarefas sem status a partir de `from`.", schema: "TaskCard", list: true },
     errors: { 400: invalid },
   },
   "POST /api/tasks": {
@@ -489,6 +480,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "UpdateArtifactRequest",
     success: { status: 204, description: "O artefato foi editado." },
     errors: { 400: invalid, 404: "Artefato não encontrado.", 409: stale },
+  },
+  "PUT /api/artifacts/{artifactId}/bookmark": {
+    tag: "Artefatos",
+    summary: "Salva o artefato em Salvos ou o tira de lá",
+    description: "`bookmarked: true` põe o artefato em Salvos (`bookmarkedAt` passa a ter o instante, que ordena a lista) e `false` o tira. Vale a última gravação: repetir o mesmo valor não muda nada, e salvar o que já está salvo mantém o instante. Não é edição do conteúdo: não muda `revision` nem `updatedAt` e não pede `expectedRevision`.",
+    body: "SetArtifactBookmarkInput",
+    success: { status: 204, description: "O artefato foi salvo ou tirado de Salvos." },
+    errors: { 400: invalid, 404: "Artefato não encontrado." },
   },
   "DELETE /api/artifacts/{artifactId}": {
     tag: "Artefatos",

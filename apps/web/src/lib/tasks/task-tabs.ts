@@ -1,33 +1,30 @@
 import type { TaskCardDto } from "@repo/contracts";
 
 /**
- * As gavetas da lista de tarefas (ADR 0047): uma por status, empilhadas na ordem da tela, cada uma uma lista simples.
- * Funções puras, sem rede. A tarefa sem status (de referência) é a última, "Sem status".
+ * As abas da lista de tarefas (ADR 0047, spec "Deslizar com paradas"): uma por status, na ordem da tela, cada uma uma lista
+ * simples. Funções puras, sem rede. A tarefa sem status (de referência) não tem aba: ela só aparece na agenda.
  */
 
-export type TaskTabKey = "open" | "reserved" | "done" | "cancel" | "reference";
+export type TaskTabKey = "open" | "reserved" | "done" | "cancel";
 
 export interface TaskTab {
   key: TaskTabKey;
-  /** O título da gaveta. */
+  /** O nome da aba. */
   name: string;
-  /** Em aberto e Reservadas abrem abertas; as demais, fechadas. */
-  collapsedByDefault: boolean;
 }
 
 export const TASK_TABS: readonly TaskTab[] = [
-  { key: "open", name: "Em aberto", collapsedByDefault: false },
-  { key: "reserved", name: "Reservadas", collapsedByDefault: false },
-  { key: "done", name: "Feitas", collapsedByDefault: true },
-  { key: "cancel", name: "Canceladas", collapsedByDefault: true },
-  { key: "reference", name: "Sem status", collapsedByDefault: true },
+  { key: "open", name: "Em aberto" },
+  { key: "reserved", name: "Reservadas" },
+  { key: "done", name: "Feitas" },
+  { key: "cancel", name: "Canceladas" },
 ];
 
-/** A gaveta onde a tarefa mora: o status dela. */
-export function tabOf(card: Pick<TaskCardDto, "status">): TaskTabKey {
+/** A aba onde a tarefa mora: o status dela. A tarefa sem status não mora em nenhuma. */
+export function tabOf(card: Pick<TaskCardDto, "status">): TaskTabKey | null {
   switch (card.status) {
     case undefined:
-      return "reference";
+      return null;
     case "todo":
       return "open";
     case "reserved":
@@ -56,21 +53,23 @@ const byDateAscending = (left: TaskCardDto, right: TaskCardDto) => {
 const byUpdateDescending = (left: TaskCardDto, right: TaskCardDto) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
 
 /**
- * A ordem de cada gaveta: Em aberto e Sem status por data (as atrasadas primeiro porque vêm antes, as sem data no fim);
- * Reservadas, Feitas e Canceladas pela última alteração, a mais recente em cima.
+ * A ordem de cada aba: Em aberto por data (as atrasadas primeiro porque vêm antes, as sem data no fim); Reservadas, Feitas e
+ * Canceladas pela última alteração, a mais recente em cima.
  */
 const ORDER: Record<TaskTabKey, (left: TaskCardDto, right: TaskCardDto) => number> = {
   open: byDateAscending,
-  reference: byDateAscending,
   reserved: byUpdateDescending,
   done: byUpdateDescending,
   cancel: byUpdateDescending,
 };
 
-/** As linhas de cada gaveta, já na ordem dela. Quem tira as subtarefas antes é `nestSubtasks`. */
+/** As linhas de cada aba, já na ordem dela; a tarefa sem status fica de fora. Quem tira as subtarefas antes é `nestSubtasks`. */
 export function tabsOf(cards: readonly TaskCardDto[]): Record<TaskTabKey, TaskCardDto[]> {
-  const tabs: Record<TaskTabKey, TaskCardDto[]> = { open: [], reserved: [], done: [], cancel: [], reference: [] };
-  for (const card of cards) tabs[tabOf(card)].push(card);
+  const tabs: Record<TaskTabKey, TaskCardDto[]> = { open: [], reserved: [], done: [], cancel: [] };
+  for (const card of cards) {
+    const key = tabOf(card);
+    if (key) tabs[key].push(card);
+  }
   for (const tab of TASK_TABS) tabs[tab.key].sort(ORDER[tab.key]);
   return tabs;
 }

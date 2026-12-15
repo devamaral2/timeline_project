@@ -183,16 +183,6 @@ class ThreadModelTest {
     }
 
     @Test
-    fun `the strip of threads in progress is the one the web reads from the status of the last run`() {
-        val statusThreads = BraidJson.decodeFromString(ThreadPageDto.serializer(), Fixtures.text("threads-status-list")).toDomain().items
-        val web = Fixtures.json("threads-status-model").jsonArray.map { it.jsonObject }
-        assertEquals(
-            web.filter { it.flag("active") }.map { it.text("id") },
-            activeThreads(statusThreads).map { it.id },
-        )
-    }
-
-    @Test
     fun `a situation the app does not know waits for review, as the server reads the old row`() {
         assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode("novo"))
         assertEquals(ThreadSituation.AwaitingReview, ThreadSituation.fromCode(null))

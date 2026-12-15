@@ -78,8 +78,6 @@ import { NO_AGENTS_SOURCE, RequestTargets } from "../api-core/requests/request-t
 import { listRequestsRoute } from "../features/list-requests/list-requests.route";
 import { listTrackedTasksRoute } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { ListTrackedTasksUseCase } from "../features/list-tracked-tasks/list-tracked-tasks.usecase";
-import { listReferenceTasksRoute } from "../features/list-reference-tasks/list-reference-tasks.route";
-import { ListReferenceTasksUseCase } from "../features/list-reference-tasks/list-reference-tasks.usecase";
 import { CancelTranscriptionUseCase } from "../features/request-transcription/cancel-transcription.usecase";
 import { requestTranscriptionRoute } from "../features/request-transcription/request-transcription.route";
 import { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
@@ -117,6 +115,8 @@ import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
 import { noStandaloneRunClient, type StandaloneRunClient } from "../api-core/agent-runs/standalone-run-client";
+import { setArtifactBookmarkRoute } from "../features/set-artifact-bookmark/set-artifact-bookmark.route";
+import { SetArtifactBookmarkUseCase } from "../features/set-artifact-bookmark/set-artifact-bookmark.usecase";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
 import { UpdateArtifactUseCase } from "../features/update-artifact/update-artifact.usecase";
 import { updateRecurrenceRoute } from "../features/update-recurrence/update-recurrence.route";
@@ -267,7 +267,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
-    const listReferenceTasks = new ListReferenceTasksUseCase(taskCardQuery, materializeRecurrences);
     const listProjects = new ListProjectsUseCase(projectQuery);
     const getProjectMarkCatalog = new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database));
     const suggestTags = new SuggestTagsUseCase(tagRepository);
@@ -364,7 +363,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
-      listReferenceTasksRoute(listReferenceTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
       // Estaticas antes de `/api/tasks/:taskId`.
@@ -396,6 +394,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
       updateArtifactRoute(updateArtifact),
+      setArtifactBookmarkRoute(new SetArtifactBookmarkUseCase(artifactRepository)),
       deleteArtifactRoute(deleteArtifact),
       listRecurrencesRoute(listRecurrences),
       createRecurrenceRoute(createRecurrence),

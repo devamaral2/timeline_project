@@ -9,7 +9,7 @@
  */
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
 import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
-import { artifactTypeGroupsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
+import { afterBookmark, artifactSwipe } from "../../../apps/web/src/lib/artifacts/artifact-swipe";
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
@@ -188,21 +188,22 @@ const DRAWER_ARTIFACTS = [
   artifact({ id: "doc-sleep-deep", name: "Noite de 02/12", type: "sleep", data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48 } }),
   artifact({ id: "doc-sleep-deep-hours", name: "Noite de 03/12", type: "sleep", data: { trackedSleepTime: 450, score: 82.5, date: "2026-12-03", deepMinutes: 108 } }),
   artifact({ id: "doc-sleep-deep-zero", name: "Noite de 04/12", type: "sleep", data: { trackedSleepTime: 0, score: 30, deepMinutes: 0 } }),
+  // O começo do conteúdo na terceira linha: marcador do markdown, linhas em branco, sem texto, só marcadores e CRLF.
+  artifact({ id: "doc-text-heading", name: "Ideia solta", type: "text", tags: ["a", "b", "c", "d", "e"], data: { body: "\n\n  ## Título com marcador  \nresto" } }),
+  artifact({ id: "doc-text-empty", name: "Nota vazia", type: "text", data: { body: "" } }),
+  artifact({ id: "doc-email-rule", name: "Resumo com linha", type: "email_summary", data: { body: "---\r\n> - Primeiro ponto\r\nSegundo" } }),
+  // A descrição da refeição vira a terceira linha, depois do número: só a primeira linha com texto.
+  food("doc-food-multiline", "Jantar", {}, { description: "\n  Sopa de legumes\ncom torradas" }),
   artifact({ id: "doc-training-empty", name: "Treino vazio", type: "training", data: { caloriesBurned: 0, workouts: [] } }),
   artifact({ id: "doc-skill-bare", name: "Sem descrição", type: "skill", tags: ["x"], data: { path: "hermes/skills/x/SKILL.md", hash: "abc", missing: false } }),
-  // Um segundo tipo desconhecido: cada código vira a sua seção, mesmo os dois sendo "Artefato".
+  // Um segundo tipo desconhecido: os dois aparecem como "Artefato".
   { ...futureWithoutBody, id: "doc-future-other", name: "Outro tipo novo", type: "quasar" },
 ];
 
-function groupCases(now: Date): unknown {
+function rowCases(now: Date): unknown {
   return {
     now: now.toISOString(),
     artifacts: DRAWER_ARTIFACTS,
-    groups: artifactTypeGroupsOf(DRAWER_ARTIFACTS as never).map((group) => ({
-      type: group.type,
-      title: artifactTypeName(group.type),
-      ids: group.artifacts.map((item) => item.id),
-    })),
     rows: DRAWER_ARTIFACTS.map((item) => {
       const facts = artifactRowFacts(item as never, now);
       return { id: item.id, facts, layout: artifactRowLayout(facts) };
@@ -216,11 +217,42 @@ function groupCases(now: Date): unknown {
   };
 }
 
+/**
+ * Salvos (ADR 0048): uma lista com artefatos guardados e os resultados das funcoes do web que decidem o gesto da linha e o
+ * artefato logo depois dele. A lista e uma so: nao ha painel Salvos nem painel por tipo.
+ */
+const SAVED_LIST = [
+  artifact({ ...textNote, bookmarkedAt: "2026-09-13T10:00:00.000Z" }),
+  documentOf("news"),
+  food("doc-food", "Almoço de ontem", { bookmarkedAt: "2026-09-14T09:00:00.000Z" }),
+  artifact({ id: "doc-sleep", name: "Noite de sono", type: "sleep", data: { trackedSleepTime: 450, score: 87 }, bookmarkedAt: "2026-09-13T10:00:00.000Z" }),
+];
+
+/** A mesma lista de Salvos lida de novo depois que o servidor renomeou a refeição (a marca de Salvos segue como estava). */
+const SAVED_LIST_RENAMED = SAVED_LIST.map((item) => (item.id === "doc-food" ? artifact({ ...item, name: "Almoço renomeado" }) : item));
+
+function bookmarkCases(): unknown {
+  const swipeInstant = new Date("2026-09-14T15:00:00.000Z");
+  return {
+    artifacts: SAVED_LIST,
+    swipes: SAVED_LIST.map((item) => {
+      const action = artifactSwipe(item as never).toRight;
+      return { id: item.id, label: action.label, bookmarked: action.bookmarked, returns: action.returns === true };
+    }),
+    after: SAVED_LIST.flatMap((item) =>
+      [true, false].map((bookmarked) => ({ id: item.id, bookmarked, bookmarkedAt: afterBookmark(item as never, bookmarked, swipeInstant).bookmarkedAt ?? null })),
+    ),
+  };
+}
+
 export function documentsFixtures(): Record<string, unknown> {
   const now = new Date(DOCUMENTS_NOW);
   const withTasks = { ...documents[0], tasks: DETAIL_TASKS };
   return {
-    "documents-groups": groupCases(now),
+    "documents-bookmark": bookmarkCases(),
+    "documents-list-saved": SAVED_LIST,
+    "documents-list-saved-renamed": SAVED_LIST_RENAMED,
+    "documents-rows": rowCases(now),
     "documents-list": documents,
     "documents-list-empty": [],
     "documents-list-filtered": [documents[0]],

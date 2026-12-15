@@ -8,7 +8,8 @@ import java.time.Instant
 
 /*
  * Port de `apps/web/src/lib/artifacts/artifact-facets.ts`: as facetas dos artefatos, para a gaveta de filtros da aba
- * Artefatos (`domain/filters/Facets.kt`): tipo, tag, quando foi atualizado e se pertence a uma tarefa. Funções puras,
+ * Artefatos (`domain/filters/Facets.kt`): tag, quando foi atualizado e se pertence a uma tarefa. O tipo não está aqui: a
+ * faixa de glifos no topo da lista (`StatusPager`) é o seletor de tipo. Funções puras,
  * conferidas contra as fixtures geradas pelas funções TS (`FacetsFixturesTest`). De quem é o artefato (Você, Agentes) não
  * está aqui: é o modo de visualização, que o shell guarda.
  */
@@ -31,18 +32,9 @@ private val UPDATED_NAMES: List<Pair<String, String>> = listOf("today" to "Hoje"
 private val OTHER_NAMES: List<Pair<String, String>> = listOf("task" to "Com tarefa", "loose" to "Sem tarefa")
 
 fun artifactFacetDefs(now: Instant): List<FacetDef<Artifact>> {
-    val knownTypes = ArtifactType.known.associateBy { it.code }
     val updatedNames = UPDATED_NAMES.toMap()
     val otherNames = OTHER_NAMES.toMap()
     return listOf(
-        FacetDef(
-            id = "type",
-            label = "Tipo",
-            valuesOf = { listOf(it.typeCode) },
-            // O tipo que este app ainda não conhece aparece com o código do contrato.
-            labelOf = { value -> knownTypes[value]?.let(::artifactTypeLabel) ?: value },
-            order = ArtifactType.known.map { it.code },
-        ),
         FacetDef(id = "tag", label = "Tag", valuesOf = { it.tags }, labelOf = { "#$it" }),
         FacetDef(
             id = "updated",

@@ -559,80 +559,8 @@
         "cancel-old"
       ],
       "count": 2
-    },
-    {
-      "tab": "no-status",
-      "ids": [
-        "ref-early",
-        "ref-late",
-        "ref-tomorrow"
-      ],
-      "count": 3
     }
   ],
-  "withoutReference": {
-    "roots": [
-      "done-old",
-      "open-future",
-      "reserved-old",
-      "open-no-date",
-      "cancel-new",
-      "open-overdue",
-      "reserved-new",
-      "open-today",
-      "done-new",
-      "open-tomorrow",
-      "open-day-only",
-      "open-long",
-      "cancel-old",
-      "series-1"
-    ],
-    "tabs": [
-      {
-        "tab": "open",
-        "ids": [
-          "open-overdue",
-          "series-1",
-          "open-today",
-          "open-tomorrow",
-          "open-day-only",
-          "open-long",
-          "open-future",
-          "open-no-date"
-        ],
-        "count": 8
-      },
-      {
-        "tab": "reserved",
-        "ids": [
-          "reserved-new",
-          "reserved-old"
-        ],
-        "count": 2
-      },
-      {
-        "tab": "done",
-        "ids": [
-          "done-new",
-          "done-old"
-        ],
-        "count": 2
-      },
-      {
-        "tab": "cancelled",
-        "ids": [
-          "cancel-new",
-          "cancel-old"
-        ],
-        "count": 2
-      },
-      {
-        "tab": "no-status",
-        "ids": [],
-        "count": 0
-      }
-    ]
-  },
   "whens": [
     {
       "id": "done-old",

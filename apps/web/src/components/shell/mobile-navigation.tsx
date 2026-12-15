@@ -388,7 +388,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
       const detail = (event as CustomEvent<HubOpenDetail>).detail;
       const requested = detail?.freeWindow ?? null;
       // Planejar um tempo livre (+) sempre começa uma conversa nova, nunca retoma a última.
-      if (requested) startNewConversationRef.current();
+      if (requested || detail?.fresh) startNewConversationRef.current();
       // "Continuar de onde parou": o chat abre com a conversa da tarefa carregada.
       if (detail?.conversation) {
         const { id, runId, focus } = detail.conversation;

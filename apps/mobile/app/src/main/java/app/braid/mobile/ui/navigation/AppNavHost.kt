@@ -79,6 +79,7 @@ import app.braid.mobile.ui.shell.SectionMenuBody
 import app.braid.mobile.ui.shell.SectionMenuViewModel
 import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
+import app.braid.mobile.ui.shell.executionProducerActive
 import app.braid.mobile.ui.shell.isSearchMode
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
@@ -150,15 +151,15 @@ fun AppNavHost(
             else -> null
         }
 
-    LaunchedEffect(currentTab != null && session is SessionState.SignedIn) {
-        execution.setActive(currentTab != null && session is SessionState.SignedIn)
-    }
-
     // Trocar de seção, ou sair delas, fecha o menu; o voltar do sistema o fecha antes de qualquer outra coisa.
     // A lista de Execuções (só ela, não o detalhe da thread) mostra a barra com a Agenda marcada e abre a gaveta de filtros das
     // threads pelo mesmo gesto das abas; o web faz o mesmo (`onThreads` do `MobileNavigation`).
     val onThreads = destination?.hasRoute(ThreadsRoute::class) == true
     val markedTab = currentTab ?: MainTab.Agenda.takeIf { onThreads }
+    // A gaveta mostra as execuções nas três abas e na lista de Execuções (`markedTab`); o produtor dela fica ligado nas mesmas telas,
+    // senão a gaveta ficaria parada, com o estado velho, onde ainda aparece.
+    val drawerProducerOn = executionProducerActive(markedTab, signedIn = session is SessionState.SignedIn)
+    LaunchedEffect(drawerProducerOn) { execution.setActive(drawerProducerOn) }
     LaunchedEffect(markedTab, onThreads) { menuOpen = false }
     BackHandler(enabled = menuOpen) { menuOpen = false }
     // Fechada a gaveta, a busca não fica "em foco" para a próxima abertura.
@@ -388,20 +389,6 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpen = { navController.navigate(ThreadRoute(it)) },
                         onNewScheduled = { navController.navigate(ScheduledTaskNewRoute) },
-                        // O balão da linha e a seta da faixa: o chat no turno da execução, ou a leitura da thread.
-                        onOpenConversation = { target ->
-                            when (target) {
-                                is ConversationTarget.Chat -> {
-                                    menuOpen = false
-                                    chat.openConversation(target.threadId, target.runId, target.focus)
-                                    chat.open()
-                                }
-                                is ConversationTarget.Reading ->
-                                    navController.navigate(
-                                        ThreadConversationRoute(target.threadId, target.runId),
-                                    )
-                            }
-                        },
                         onNewConversation = {
                             menuOpen = false
                             chat.startNewConversation()
@@ -588,8 +575,8 @@ fun AppNavHost(
             // A gaveta de execução, acima da barra e por cima do degradê dela; nas três abas, com a mesma altura.
             ExecutionDrawer(
                 state = executionState,
-                // Na lista de Execuções a gaveta fica fora (o web também não a mostra ali): a barra está lá só pelo filtro.
-                shown = executionDrawerShown(barTab.takeIf { !onThreads }, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
+                // Também na lista de Execuções (barTab é a Agenda ali): o "Em andamento" saiu do topo dela e mora na gaveta.
+                shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
                 // Toda linha da gaveta é uma conversa em andamento: tocar nela abre o chat com ela carregada, como o web.

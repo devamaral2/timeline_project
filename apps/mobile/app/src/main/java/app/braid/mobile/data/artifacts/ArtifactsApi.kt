@@ -7,6 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -36,6 +37,13 @@ interface ArtifactsApi {
     /** Responde 204; 409 é a revisão velha. */
     @PATCH("api/artifacts/{id}")
     suspend fun update(
+        @Path("id") id: String,
+        @Body body: JsonObject,
+    )
+
+    /** Guarda o artefato em Salvos (`{ "bookmarked": true }`) ou o tira de lá (`false`). Responde 204; guardar de novo não muda o instante. */
+    @PUT("api/artifacts/{id}/bookmark")
+    suspend fun setBookmark(
         @Path("id") id: String,
         @Body body: JsonObject,
     )

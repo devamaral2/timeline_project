@@ -36,49 +36,65 @@
       "situation": "awaiting_review",
       "scheduled": false,
       "right": "finished",
-      "left": "reserved"
+      "rightLabel": "Finalizar",
+      "left": "reserved",
+      "leftLabel": "Reservar"
     },
     {
       "situation": "awaiting_review",
       "scheduled": true,
       "right": null,
-      "left": null
+      "rightLabel": null,
+      "left": null,
+      "leftLabel": null
     },
     {
       "situation": "reserved",
       "scheduled": false,
       "right": "finished",
-      "left": "awaiting_review"
+      "rightLabel": "Finalizar",
+      "left": "awaiting_review",
+      "leftLabel": "Aguardando revisão"
     },
     {
       "situation": "reserved",
       "scheduled": true,
       "right": null,
-      "left": null
+      "rightLabel": null,
+      "left": null,
+      "leftLabel": null
     },
     {
       "situation": "finished",
       "scheduled": false,
       "right": "awaiting_review",
-      "left": "reserved"
+      "rightLabel": "Aguardando revisão",
+      "left": "reserved",
+      "leftLabel": "Reservar"
     },
     {
       "situation": "finished",
       "scheduled": true,
       "right": null,
-      "left": null
+      "rightLabel": null,
+      "left": null,
+      "leftLabel": null
     },
     {
       "situation": "routines",
       "scheduled": false,
       "right": "finished",
-      "left": "reserved"
+      "rightLabel": "Finalizar",
+      "left": "reserved",
+      "leftLabel": "Reservar"
     },
     {
       "situation": "routines",
       "scheduled": true,
       "right": null,
-      "left": null
+      "rightLabel": null,
+      "left": null,
+      "leftLabel": null
     }
   ],
   "inProgress": [

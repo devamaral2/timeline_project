@@ -38,12 +38,9 @@ import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.domain.agenda.AgendaRow
 import app.braid.mobile.domain.agenda.FreeWindow
-import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.timeline.relativeDayLabel
 import app.braid.mobile.domain.timeline.shortDate
 import app.braid.mobile.ui.shell.ExecutionReserveSpacer
-import app.braid.mobile.ui.threads.SwipeReveal
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -67,8 +64,7 @@ fun AgendaSequence(
     onVisibleDay: (String) -> Unit,
     onExtend: (AgendaEdge) -> Unit,
     onRetry: () -> Unit,
-    reveal: SwipeReveal,
-    onChangeStatus: (TaskCard, TaskStatus?) -> Unit,
+    swipe: AgendaSwipe,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
     modifier: Modifier = Modifier,
@@ -101,7 +97,7 @@ fun AgendaSequence(
             val rows = state.rowsOn(dayKey).orEmpty()
             Column(Modifier.fillMaxWidth()) {
                 DayHeading(dayKey, state.todayKey, tasks = rows.count { it is AgendaRow.Task })
-                AgendaRows(dayKey, rows, state.now, reveal, state.arriving, onChangeStatus, onOpenTask, onPlanFreeWindow)
+                AgendaRows(dayKey, rows, state.now, state.retries, swipe, onOpenTask, onPlanFreeWindow)
             }
         }
         item(key = "status") {

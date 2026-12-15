@@ -1,15 +1,17 @@
 "use client";
 
 import type { ThreadSituation } from "@repo/contracts";
-import { Archive, Bookmark, ChevronDown, Eye, type LucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { Archive, Bookmark, ChevronDown } from "lucide-react";
+import { type ComponentType, useRef, useState } from "react";
 import { useDismiss } from "@/components/detail/detail-parts";
 import { TaskChoiceList } from "@/components/task-detail/TaskChoice";
+import { OpenMark } from "@/components/tasks/open-mark";
 import detail from "@/components/task-detail/task-detail.module.css";
 import { THREAD_CHOICES, THREAD_GROUP_TITLES, type ThreadChoice } from "@/lib/threads/thread-groups";
 import styles from "./threads.module.css";
 
-const ICONS: Record<ThreadChoice, LucideIcon> = { awaiting_review: Eye, reserved: Bookmark, finished: Archive };
+/** Aguardando revisao e o circulo com ponto, o mesmo glifo de Em aberto nas tarefas (spec "Deslizar com paradas"). */
+const ICONS: Record<ThreadChoice, ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>> = { awaiting_review: OpenMark, reserved: Bookmark, finished: Archive };
 
 /**
  * A situacao da thread (ADR 0045) sob o titulo do detalhe: sem borda, o icone, o nome e o chevron, alinhados a margem do titulo.
@@ -24,7 +26,7 @@ export function ThreadSituationChoice({ situation, disabled, onChoose }: {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(open, ref, () => setOpen(false));
-  const Icon = ICONS[situation as ThreadChoice] ?? Eye;
+  const Icon = ICONS[situation as ThreadChoice] ?? OpenMark;
   const name = THREAD_GROUP_TITLES[situation];
   return (
     <div className={styles.situationAnchor} ref={ref}>

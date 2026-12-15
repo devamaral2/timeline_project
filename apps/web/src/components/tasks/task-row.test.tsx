@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
 import type { AgentCard } from "@/lib/tasks/agent-card";
-import { SWIPE_THRESHOLD_PX } from "@/components/threads/SwipeRow";
+import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { taskSwipe } from "@/lib/tasks/task-swipe";
 import { TaskRow } from "./task-row";
 
@@ -222,7 +222,8 @@ describe("TaskRow", () => {
       pointer(target, "pointermove", 200 + dx);
       pointer(target, "pointerup", 200 + dx);
     };
-    const far = SWIPE_THRESHOLD_PX + 40;
+    // Na primeira parada (a segunda, Cancelar, fica bem depois).
+    const far = SWIPE_STOP_PX + 6;
 
     render(
       <TaskRow card={card} userId="user-1" now={NOW} swipe={taskSwipe(card, "list")} onSwipe={onSwipe}>
@@ -240,6 +241,6 @@ describe("TaskRow", () => {
 
     // O cartão da principal continua deslizando.
     drag(screen.getByRole("link", { name: /Revisar proposta/ }).parentElement as HTMLElement, far);
-    expect(row).toHaveAttribute("data-phase", "fly");
+    expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ status: "done" }));
   });
 });

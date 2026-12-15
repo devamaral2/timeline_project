@@ -1,66 +1,64 @@
 /*
- * A linha que desliza (`SwipeRow`, das threads e das tarefas): o `li` fecha a altura no fim do gesto, o corpo recorta, o simbolo da acao fica atras e a
- * linha anda sobre ele. `--swipe-offset` e `--swipe-progress` (0 a 1, ate o limite) vem do gesto; os tempos sao os tokens
- * `swipe*` de `packages/theme/src/motion.ts`.
+ * A linha que desliza num trilho com paradas (`SwipeRow`, de Tarefas, Agenda e Execucoes): o `li` fecha a altura no fim do
+ * gesto, o corpo recorta, as paradas ficam atras e a linha anda sobre elas. `--swipe-offset`, `--swipe-p` (0 a 1 ate a
+ * primeira parada) e `--swipe-q` (0 a 1 entre a primeira e a segunda) vem do gesto; os tempos sao os tokens `swipe*` de
+ * `packages/theme/src/motion.ts`.
  */
 .swipe { display: grid; grid-template-rows: 1fr; list-style: none; }
 .swipe[data-phase="collapse"] { grid-template-rows: 0fr; transition: grid-template-rows var(--motion-swipe-collapse) var(--ease-out); }
-.swipe[data-arrived="true"] { animation: swipeArrive var(--motion-swipe-collapse) var(--ease-out); }
-@keyframes swipeArrive { from { grid-template-rows: 0fr; opacity: 0; } }
-/* Grade de uma coluna: o simbolo, as escolhas e a linha dividem a primeira faixa (os absolutos usam a area da grade); o que vem
-   depois da linha (`after`) ocupa a segunda e nao desliza. */
+/* Grade de uma coluna: as paradas e a linha dividem a primeira faixa (os absolutos usam a area da grade); o que vem depois da
+   linha (`after`) ocupa a segunda e nao desliza. */
 .swipeBody { position: relative; min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
 .swipeBody > :not(.swipeAfter) { grid-row: 1; grid-column: 1; }
 .swipeAfter { grid-row: 2; grid-column: 1; min-width: 0; }
 .swipeBody::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); z-index: 1; }
+/* A primeira linha nao tem fio em cima: o da faixa de abas (ou o do titulo do dia) ja faz esse papel. */
+.swipe:first-child > .swipeBody::before { background: transparent; }
 .swipeRow { position: relative; display: flex; align-items: center; min-height: 60px; padding: 11px 0; box-sizing: border-box; background: var(--background); transform: translateX(var(--swipe-offset, 0px)); }
 /* So uma linha que desliza reserva o gesto horizontal: sem acao (somente leitura) ele fica livre para o rolador do dia. */
 .swipe[data-enabled="true"] .swipeRow { touch-action: pan-y; }
-.swipe[data-phase="drag"] .swipeRow { cursor: grabbing; user-select: none; }
-.swipe[data-phase="release"] .swipeRow { transition: transform var(--motion-swipe-release) var(--ease-out); }
-.swipe[data-phase="fly"] .swipeRow, .swipe[data-phase="collapse"] .swipeRow { transition: transform var(--motion-swipe-fly) var(--ease-in); user-select: none; }
-.swipe[data-phase="fly"][data-side="right"] .swipeRow, .swipe[data-phase="collapse"][data-side="right"] .swipeRow { transform: translateX(110%); }
-.swipe[data-phase="fly"][data-side="left"] .swipeRow, .swipe[data-phase="collapse"][data-side="left"] .swipeRow { transform: translateX(-110%); }
+.swipe[data-phase="drag"] .swipeRow { cursor: grabbing; user-select: none; transition: transform var(--motion-swipe-snap) var(--ease-out); }
+/* A volta ao lugar e o fechar de gaveta passam um pouco do ponto antes de assentar. */
+.swipe[data-phase="release"] .swipeRow, .swipe[data-phase="close"] .swipeRow { transition: transform var(--motion-swipe-release) cubic-bezier(.3, 1.2, .4, 1); }
+.swipe[data-phase="confirm"] .swipeRow, .swipe[data-phase="close"] .swipeRow, .swipe[data-phase="rest"] .swipeRow, .swipe[data-phase="collapse"] .swipeRow { user-select: none; }
 
-/* O simbolo da acao, atras da linha, do lado de onde ela sai: cresce com o arraste, pula ao passar do limite e sai junto com a linha. */
-.swipeAction { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 6px; opacity: var(--swipe-progress, 0); pointer-events: none; }
-.swipe[data-side="right"] .swipeAction { justify-content: flex-start; }
-.swipe[data-side="left"] .swipeAction { justify-content: flex-end; }
-.swipeAction svg { width: 22px; height: 22px; transform: scale(calc(.4 + .6 * var(--swipe-progress, 0))); }
-.swipeAction[data-armed="true"] svg { animation: swipePop var(--motion-swipe-pop) var(--ease-out); }
-@keyframes swipePop { 40% { transform: scale(1.35); } }
-.swipeAction[data-kind="finish"] { color: var(--success); }
-.swipeAction[data-kind="reserve"] { color: var(--brand-accent); }
-.swipeAction[data-kind="review"] { color: var(--muted); }
-.swipe[data-phase="fly"][data-side="right"] .swipeAction, .swipe[data-phase="collapse"][data-side="right"] .swipeAction { transform: translateX(110%); transition: transform var(--motion-swipe-fly) var(--ease-in); }
-.swipe[data-phase="fly"][data-side="left"] .swipeAction, .swipe[data-phase="collapse"][data-side="left"] .swipeAction { transform: translateX(-110%); transition: transform var(--motion-swipe-fly) var(--ease-in); }
-/* A linha das tarefas: o corpo traz o proprio respiro (11px) e o primeiro fio some, como no desenho dos cards. */
+/* O puxador: uma barra um pouco fora da borda da linha que avanca (nunca sobre o conteudo), enquanto o dedo arrasta e a parada confirma. */
+.swipeRow::before, .swipeRow::after { content: ""; position: absolute; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--muted-foreground); opacity: 0; pointer-events: none; transition: opacity var(--motion-swipe-snap) var(--ease-out); }
+.swipeRow::before { left: -8px; }
+.swipeRow::after { right: -8px; }
+.swipe[data-phase="drag"][data-side="right"] .swipeRow::before, .swipe[data-phase="confirm"][data-side="right"] .swipeRow::before,
+.swipe[data-phase="drag"][data-side="left"] .swipeRow::after, .swipe[data-phase="confirm"][data-side="left"] .swipeRow::after { opacity: .8; }
+
+/* As paradas, atras da linha, do lado de onde ela sai: uma coluna por acao, com o glifo e o nome embaixo. */
+.stops { position: absolute; top: 0; bottom: 0; display: flex; pointer-events: none; }
+.stops[data-side="right"] { left: 0; }
+.stops[data-side="left"] { right: 0; flex-direction: row-reverse; }
+.stop { position: relative; box-sizing: border-box; width: 84px; padding: 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font: 500 12px/14px var(--font-sans); text-align: center; color: var(--faint); transition: color var(--motion-swipe-snap) var(--ease-out); }
+.stop[data-slot="1"] { opacity: calc(.25 + .75 * var(--swipe-p, 0)); }
+.stop[data-slot="2"] { width: 92px; opacity: calc(.3 + .7 * var(--swipe-q, 0)); }
+.stop svg { flex: none; width: 22px; height: 22px; }
+/* O fio que separa a parada da seguinte: cresce e toma a cor da acao quando a linha encaixa nela. */
+.stop::after { content: ""; position: absolute; top: 50%; right: 14px; width: 1px; height: 16px; margin-top: -8px; background: var(--hairline); transition: height var(--motion-swipe-snap) var(--ease-out), margin-top var(--motion-swipe-snap) var(--ease-out), background-color var(--motion-swipe-snap) var(--ease-out); }
+.stops[data-side="left"] .stop::after { right: auto; left: 14px; }
+.stop[data-armed="true"]::after { height: 26px; margin-top: -13px; background: currentColor; }
+.stop[data-armed="true"][data-kind="finish"], .stop[data-armed="true"][data-kind="done"] { color: var(--success); }
+.stop[data-armed="true"][data-kind="reserve"], .stop[data-armed="true"][data-kind="reserveTask"] { color: var(--warning); }
+.stop[data-armed="true"][data-kind="cancel"] { color: var(--destructive); }
+.stop[data-armed="true"][data-kind="review"], .stop[data-armed="true"][data-kind="reopen"] { color: var(--muted-foreground); }
+.stop[data-armed="true"][data-kind="save"] { color: var(--brand-accent); }
+.stop[data-armed="true"][data-kind="unsave"] { color: var(--muted-foreground); }
+.stop[data-popped="true"] svg { animation: swipePop var(--motion-swipe-pop) var(--ease-out); }
+@keyframes swipePop { 50% { transform: scale(1.3); } }
+
+/* A linha das tarefas: o corpo traz o proprio respiro (11px), como no desenho dos cards. */
 .swipe[data-variant="task"] .swipeRow { display: block; min-height: 0; padding: 0; }
-.swipe[data-variant="task"]:first-child > .swipeBody::before { background: transparent; }
 
-/* O nome ao lado do simbolo (so nas tarefas): 14px, peso 500, do lado de onde a linha saiu. */
-.swipeAction[data-labelled="true"] { gap: 6px; font: 500 14px/1 var(--font-sans); }
-.swipeAction[data-labelled="true"] svg { flex: none; }
-.swipeAction[data-kind="done"] { color: var(--success); }
-.swipeAction[data-kind="reserveTask"] { color: var(--warning); }
-.swipeAction[data-kind="cancel"] { color: var(--destructive); }
-.swipeAction[data-kind="reopen"] { color: var(--muted-foreground); }
+/* O descanso no estado novo: em Feito e Cancelar o titulo apaga e ganha o risco antes de a linha sair. */
+.swipe [data-swipe-title] { transition: color var(--motion-swipe-release) var(--ease-out); }
+.swipe[data-leaving="done"] [data-swipe-title], .swipe[data-leaving="cancel"] [data-swipe-title] { color: var(--muted-foreground); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
-/* Segurar e escolher: a linha abre ate ~184px e mostra duas escolhas sem borda, uma ao lado da outra, atras dela. */
-.swipe[data-phase="open"] .swipeRow { transform: translateX(var(--swipe-open, 184px)); transition: transform var(--motion-swipe-release) var(--ease-out); }
-.swipeChoice { position: absolute; top: 0; bottom: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; font: 500 14px/1 var(--font-sans); cursor: pointer; }
-.swipeChoice:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 8px; }
-.swipeChoice svg { flex: none; width: 22px; height: 22px; }
-.swipeChoice[data-slot="0"] { left: 0; }
-.swipeChoice[data-slot="1"] { left: 92px; }
-.swipeChoice[data-kind="done"] { color: var(--success); }
-.swipeChoice[data-kind="cancel"] { color: var(--destructive); }
-.swipeChoice[data-kind="reserveTask"] { color: var(--warning); }
-.swipeChoice[data-kind="reopen"] { color: var(--muted-foreground); }
 @media (prefers-reduced-motion: reduce) {
-  .swipe, .swipeRow, .swipeAction, .swipeAction svg { transition: none !important; animation: none !important; }
+  .swipe, .swipeRow, .swipeRow::before, .swipeRow::after, .stop, .stop::after, .stop svg, .swipe [data-swipe-title] { transition: none !important; animation: none !important; }
 }
-
-
 /* A descricao das teclas: so para a leitura de tela. */
 .swipeHint { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
