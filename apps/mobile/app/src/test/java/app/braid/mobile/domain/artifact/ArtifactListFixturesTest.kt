@@ -119,4 +119,14 @@ class ArtifactListFixturesTest {
             assertEquals("status of ${artifact.id}", expected.textOrNull("agentStatus"), layout.agentStatus?.code)
         }
     }
+
+    @Test
+    fun `the open type is the chosen one, or the first when none was chosen or it left the view`() {
+        val groups = artifactTypeGroupsOf(artifacts)
+        val types = groups.map { it.typeCode }
+        assertEquals(types.indexOf("food"), openTypeIndex(groups, "food"))
+        assertEquals(0, openTypeIndex(groups, null))
+        assertEquals(0, openTypeIndex(groups, "router-gone"))
+        assertEquals(0, openTypeIndex(emptyList(), "food"))
+    }
 }

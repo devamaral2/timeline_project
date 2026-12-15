@@ -325,3 +325,68 @@ test("sem movimento reduzido o trilho anda ate o painel pedido, quadro a quadro"
   await vi.waitFor(() => expect(pos()).toBe("1.0000"), { timeout: 3000 });
   expect(screen.queryByTestId("painel-a")).toBeNull();
 });
+
+test("com pageAnywhere um arrasto de dedo no meio da lista anda o trilho, e o mouse no meio nao", () => {
+  const down = vi.fn();
+  function Anywhere() {
+    const [value, setValue] = useState<Key>("a");
+    return (
+      <StatusPager
+        label="Status"
+        idPrefix="p"
+        tabs={TABS}
+        value={value}
+        onChange={setValue}
+        pageAnywhere
+        renderPanel={() => <p data-testid="linha" onPointerDown={down}>linha</p>}
+      />
+    );
+  }
+  render(<Anywhere />);
+  const row = screen.getByTestId("linha");
+  const touch = (type: "pointerdown" | "pointermove" | "pointerup", x: number) => {
+    const gesture = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 });
+    Object.defineProperty(gesture, "pointerType", { value: "touch" });
+    fireEvent(row, gesture);
+  };
+
+  // O mouse no meio e da linha, como sem pageAnywhere (a selecao de texto segue).
+  const mouse = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 500, clientY: 10, button: 0 });
+  Object.defineProperty(mouse, "pointerType", { value: "mouse" });
+  fireEvent(row, mouse);
+  expect(down).toHaveBeenCalledTimes(1);
+  pointer(row, "pointerup", 500);
+
+  // O dedo no meio anda o trilho para o painel vizinho.
+  touch("pointerdown", 500);
+  clock += 10;
+  touch("pointermove", 300);
+  expect(Number(pos())).toBeGreaterThan(0);
+  clock += 10;
+  touch("pointermove", 100);
+  touch("pointerup", 100);
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+});
+
+test("a coluna de um tipo (cor kind) leva o matiz, e a faixa tem a linha interna que anda de lado", () => {
+  render(
+    <StatusPager
+      label="Tipos"
+      idPrefix="k"
+      tabs={[
+        { key: "a", name: "Nota", icon: <svg />, count: 1, color: "kind", hue: 187.8 },
+        { key: "b", name: "Desconhecido", icon: <svg />, count: 1, color: "foreground", hue: null },
+      ]}
+      value="a"
+      onChange={() => {}}
+      renderPanel={() => <p>painel</p>}
+    />,
+  );
+
+  const [first, second] = screen.getAllByRole("tab");
+  expect(first).toHaveAttribute("data-color", "kind");
+  expect(first?.style.getPropertyValue("--k-hue")).toBe("187.8");
+  expect(second).toHaveAttribute("data-color", "foreground");
+  expect(second?.style.getPropertyValue("--k-hue")).toBe("");
+  expect(first?.parentElement?.className).toContain("stripRow");
+});

@@ -27,3 +27,11 @@ export function artifactTypeGroupsOf(artifacts: readonly ArtifactDto[]): Artifac
     .sort(([left], [right]) => rank(left) - rank(right))
     .map(([type, list]) => ({ type, artifacts: list }));
 }
+
+/**
+ * O tipo aberto na faixa de glifos: o que a pessoa escolheu ou, se ela ainda não escolheu ou o tipo saiu do que está à vista
+ * (uma ficha o esvaziou), o primeiro. `undefined` sem nenhuma seção.
+ */
+export function openTypeOf(groups: readonly ArtifactTypeGroup[], chosen: string | null): ArtifactDto["type"] | undefined {
+  return (groups.find((group) => group.type === chosen) ?? groups[0])?.type;
+}

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -23,8 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,12 +36,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -57,13 +56,15 @@ import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.TypeCapsule
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.kindColor
 import app.braid.mobile.domain.artifact.Artifact
+import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.ArtifactTypeGroup
 import app.braid.mobile.domain.artifact.artifactRowFacts
 import app.braid.mobile.domain.artifact.artifactRowLayout
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeName
+import app.braid.mobile.domain.artifact.openTypeIndex
 import app.braid.mobile.ui.agenda.ListSkeleton
 import app.braid.mobile.ui.shell.ExecutionReserveSpacer
 import app.braid.mobile.ui.shell.MainTab
@@ -72,6 +73,8 @@ import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.AgentStatusIcon
+import app.braid.mobile.ui.tasks.StatusPager
+import app.braid.mobile.ui.tasks.StatusTab
 import java.time.Instant
 
 /**
@@ -125,12 +128,15 @@ fun DocumentsContent(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 20.dp),
+            .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Text(
             text = state.caption.uppercase(),
-            modifier = Modifier.padding(top = 14.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            modifier =
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp).semantics {
+                    liveRegion =
+                        LiveRegionMode.Polite
+                },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
             fontSize = 12.sp,
@@ -140,7 +146,7 @@ fun DocumentsContent(
         state.notice?.let { notice ->
             Text(
                 text = notice,
-                modifier = Modifier.padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -158,62 +164,68 @@ fun DocumentsContent(
                 state.failed -> Scrolling { LoadFailed(onRetry) }
                 shown == null -> LoadingList()
                 shown.isEmpty() -> Scrolling { EmptyList(state.empty ?: EmptyKind.NoneYet, onClear) }
-                else -> {
-                    val now = remember(shown) { Instant.now() }
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + bottomInset)) {
-                        state.groups.forEach { group ->
-                            item(key = "group:${group.typeCode}") { GroupHead(group) }
-                            itemsIndexed(group.artifacts, key = { _, artifact -> artifact.id }) { index, artifact ->
-                                // O fio fica entre os artefatos da seção, desde a margem: o primeiro de cada uma não tem.
-                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                                DocumentRow(artifact, now, onClick = { onOpenDocument(artifact.id) })
-                            }
-                        }
-                        // A gaveta de execução, quando há, ocupa o pé da tela: o último artefato continua alcançável acima dela.
-                        item { ExecutionReserveSpacer() }
-                    }
-                }
+                else -> TypePager(state.groups, onOpenDocument, bottomInset, Modifier.fillMaxSize())
             }
         }
     }
 }
 
+/**
+ * Os artefatos numa faixa de glifos (o `StatusPager` das tarefas): uma coluna por tipo presente, na ordem dos tipos, com o desenho do
+ * tipo e a contagem (o nome só vai ao leitor de tela) na cor do tipo quando aberta, e um painel por tipo, do mais recente para o mais
+ * antigo, sem cabeçalho de seção. Tocar numa coluna ou arrastar a faixa, a borda ou a lista troca de tipo. Não há coluna "Todos". O
+ * tipo aberto é guardado aqui: se uma ficha o esvazia, abre o primeiro tipo; o seletor é refeito quando o conjunto de tipos muda.
+ */
+@Composable
+private fun TypePager(
+    groups: List<ArtifactTypeGroup>,
+    onOpenDocument: (String) -> Unit,
+    bottomInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val now = remember(groups) { Instant.now() }
+    val fallback = MaterialTheme.colorScheme.onBackground
+    val tabs =
+        groups.map { group ->
+            val hue = artifactTypeHue(group.typeCode)
+            val type = ArtifactType.fromCode(group.typeCode)
+            StatusTab(
+                group.typeCode,
+                group.title,
+                DocumentIcons.glyph(type),
+                TYPE_TAB_STROKE,
+                group.artifacts.size,
+                hue?.let { kindColor(it) } ?: fallback,
+            )
+        }
+    key(groups.map { it.typeCode }) {
+        StatusPager(
+            tabs = tabs,
+            modifier = modifier,
+            bottomPadding = 120.dp + bottomInset,
+            initialPage = openTypeIndex(groups, chosen),
+            onPageChange = { index -> chosen = groups.getOrNull(index)?.typeCode },
+            pageAnywhere = true,
+        ) { index ->
+            groups[index].artifacts.forEachIndexed { rowIndex, artifact ->
+                // O fio fica entre os artefatos do painel, desde a margem: o primeiro não tem (o da faixa faz esse papel).
+                if (rowIndex > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                DocumentRow(artifact, now, onClick = { onOpenDocument(artifact.id) })
+            }
+            // A gaveta de execução, quando há, ocupa o pé da tela: o último artefato continua alcançável acima dela.
+            ExecutionReserveSpacer()
+        }
+    }
+}
+
+/** O traço do desenho do tipo na faixa: o de 2 do lucide, como no web (a cápsula usa 1,85 no quadrado de 13). */
+private const val TYPE_TAB_STROKE = 2f
+
 /** O estado que não é lista (erro, vazio) rolando na vertical: o puxar para recarregar precisa de uma rolagem de onde vir. */
 @Composable
 private fun Scrolling(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content() }
-}
-
-/** O rótulo da seção, o de Tarefas: o tipo em mono, a contagem e o fio até a margem. Sem seta: a seção não fecha. */
-@Composable
-private fun GroupHead(group: ArtifactTypeGroup) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 18.dp, bottom = 4.dp)
-            .semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = group.title.uppercase(),
-            color = muted,
-            fontFamily = BraidMonoFont,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.08.em,
-        )
-        Text(
-            text = group.artifacts.size.toString(),
-            color = documentTokens().faint,
-            fontFamily = BraidMonoFont,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-        )
-        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) { content() }
 }
 
 /**
@@ -279,12 +291,35 @@ private fun DocumentRow(
         ) {
             // O projeto encolhe (o nome corta) antes de o quando e as tags perderem lugar.
             artifact.project?.let { project -> ProjectLine(project, Modifier.weight(1f, fill = false), markFirst = true) }
-            Text(layout.updated, color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+            Text(
+                layout.updated,
+                color = faint,
+                fontFamily = BraidMonoFont,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+                softWrap = false,
+            )
             layout.tags.forEach { tag ->
-                Text("#$tag", color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+                Text(
+                    "#$tag",
+                    color = faint,
+                    fontFamily = BraidMonoFont,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
             if (layout.hiddenTags > 0) {
-                Text("+${layout.hiddenTags}", color = faint, fontFamily = BraidMonoFont, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 1)
+                Text(
+                    "+${layout.hiddenTags}",
+                    color = faint,
+                    fontFamily = BraidMonoFont,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                )
             }
         }
         if (layout.figure != null || layout.description.isNotEmpty()) {
@@ -327,7 +362,7 @@ private fun DocumentRow(
 
 @Composable
 private fun LoadingList() {
-    Column {
+    Column(Modifier.padding(horizontal = 20.dp)) {
         ListSkeleton()
         Text(
             text = "Carregando artefatos…",

@@ -5,16 +5,18 @@ import { FileText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
+import { StatusPager } from "@/components/ui/status-tabs";
 import page from "@/components/ui/page.module.css";
 import { type ArtifactFilters, listArtifacts } from "@/lib/api/artifacts";
-import { artifactTypeGroupsOf } from "@/lib/artifacts/artifact-type-groups";
+import { artifactTypeGroupsOf, openTypeOf } from "@/lib/artifacts/artifact-type-groups";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
-import { artifactActor, artifactCountLabel, artifactTypeName } from "@/lib/artifacts/artifact-model";
+import { artifactActor, artifactCountLabel, artifactTypeHue, artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { ArtifactRow } from "./ArtifactRow";
+import { TypeGlyph } from "./NoteSheet";
 import styles from "./notes.module.css";
 
 /** Espera depois da última tecla antes de consultar a API pelo texto. */
@@ -22,11 +24,12 @@ const SEARCH_DEBOUNCE_MS = 250;
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar os artefatos. Tente novamente.";
 
 /**
- * Os artefatos do usuário, em uma seção por tipo (na ordem dos tipos) e, dentro
- * de cada uma, do mais recente para o mais antigo. O topo é o de Tarefas: só a
- * contagem em mono. O texto buscado é parâmetro da consulta à API; de quem é o
- * artefato, o tipo e as demais fichas estreitam na tela o que a consulta
- * devolveu. A busca e as fichas moram no menu da barra inferior.
+ * Os artefatos do usuário numa faixa de glifos, uma coluna por tipo presente (na ordem dos tipos, com o desenho e a
+ * contagem, sem nome na tela) e um painel por tipo, do mais recente para o mais antigo: tocar numa coluna ou arrastar a
+ * faixa, a borda ou a lista troca de tipo (`StatusPager`). Não há coluna "Todos": a lista já era repartida por tipo. O
+ * topo é o de Tarefas: só a contagem em mono. O texto buscado é parâmetro da consulta à API; de quem é o artefato e as
+ * fichas (tag, atualizado, outros) estreitam na tela o que a consulta devolveu, e as colunas contam o que sobra. A
+ * busca e as fichas moram no menu da barra inferior.
  */
 export function NotesScreen({ userId }: { userId: string }) {
   const [artifacts, setArtifacts] = useState<ArtifactDto[] | null>(null);
@@ -41,6 +44,8 @@ export function NotesScreen({ userId }: { userId: string }) {
   /** As fichas escolhidas na gaveta de filtros. */
   const [selection, setSelection] = useState<FacetSelection>({});
   const viewMode = useViewMode();
+  /** O tipo aberto; sem ele ou quando ele some do que está à vista (um filtro), abre o primeiro tipo presente. */
+  const [openType, setOpenType] = useState<string | null>(null);
 
   useEffect(() => {
     const refresh = () => setReloadKey((key) => key + 1);
@@ -107,6 +112,7 @@ export function NotesScreen({ userId }: { userId: string }) {
   const facetDefs = artifactFacetDefs(now);
   const shown = owned ? filterByFacets(owned, facetDefs, selection) : owned;
   const groups = artifactTypeGroupsOf(shown ?? []);
+  const open = openTypeOf(groups, openType);
   usePublishSectionMenu("notes", {
     count: shown?.length,
     total: owned && facetsOn ? owned.length : undefined,
@@ -146,20 +152,31 @@ export function NotesScreen({ userId }: { userId: string }) {
             </div>
           )
         ) : (
-          <div className={styles.groups}>
-            {groups.map((group) => (
-              <section key={group.type} aria-labelledby={`artefatos-${group.type}`}>
-                <h2 id={`artefatos-${group.type}`} className={styles.groupHead}>
-                  {artifactTypeName(group.type)}<span>{group.artifacts.length}</span>
-                </h2>
-                <ul className={styles.artifactList}>
-                  {group.artifacts.map((artifact) => (
-                    <ArtifactRow key={artifact.id} artifact={artifact} userId={userId} now={now} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <StatusPager
+            label="Artefatos por tipo"
+            idPrefix="artefatos"
+            tabs={groups.map((group) => {
+              const hue = artifactTypeHue(group.type);
+              return {
+                key: group.type as string,
+                name: artifactTypeName(group.type),
+                icon: <TypeGlyph type={artifactVisualType(group.type)} />,
+                count: group.artifacts.length,
+                color: hue === null ? "foreground" : "kind",
+                hue,
+              } as const;
+            })}
+            value={open as string}
+            onChange={setOpenType}
+            pageAnywhere
+            renderPanel={(key) => (
+              <ul className={styles.artifactList} aria-label={artifactTypeName(key)}>
+                {(groups.find((group) => group.type === key)?.artifacts ?? []).map((artifact) => (
+                  <ArtifactRow key={artifact.id} artifact={artifact} userId={userId} now={now} />
+                ))}
+              </ul>
+            )}
+          />
         )}
       </section>
     </main>

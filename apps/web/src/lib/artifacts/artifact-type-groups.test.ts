@@ -1,6 +1,6 @@
 import type { ArtifactDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { artifactTypeGroupsOf } from "./artifact-type-groups";
+import { artifactTypeGroupsOf, openTypeOf } from "./artifact-type-groups";
 
 const item = (id: string, type: string) => ({ id, type }) as ArtifactDto;
 
@@ -21,5 +21,16 @@ describe("seções por tipo", () => {
 
   test("lista vazia não tem seção", () => {
     expect(artifactTypeGroupsOf([])).toEqual([]);
+  });
+});
+
+describe("tipo aberto", () => {
+  const groups = artifactTypeGroupsOf([item("a", "sleep"), item("b", "text"), item("c", "food")]);
+
+  test("o escolhido, ou o primeiro quando não escolheu ou o tipo saiu do que está à vista", () => {
+    expect(openTypeOf(groups, "food")).toBe("food");
+    expect(openTypeOf(groups, null)).toBe("text");
+    expect(openTypeOf(groups, "router")).toBe("text");
+    expect(openTypeOf([], "food")).toBeUndefined();
   });
 });

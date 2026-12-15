@@ -276,10 +276,11 @@ class DocumentsViewModelTest {
             val loaded = viewModel.loaded()
             val all = loaded.shown!!.size
             assertFalse(loaded.facetsOn)
-            assertEquals(listOf("type", "tag", "updated", "other"), loaded.facetRows.map { it.id })
+            // O tipo não é ficha: a faixa de glifos é o seletor.
+            assertEquals(listOf("tag", "updated", "other"), loaded.facetRows.map { it.id })
 
-            viewModel.toggleFacet("type", "text")
-            viewModel.toggleFacet("type", "news")
+            viewModel.toggleFacet("tag", "ideias")
+            viewModel.toggleFacet("tag", "leitura")
             val narrowed = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Text, ArtifactType.News), narrowed.shown!!.map { it.type })
@@ -305,18 +306,13 @@ class DocumentsViewModelTest {
             viewModel.loaded()
             chooseMode(viewModel, ViewMode.Human)
 
-            viewModel.toggleFacet("type", "food")
+            viewModel.toggleFacet("tag", "casa")
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
             assertEquals(12, state.owned!!.size)
-            // Com "Você" escolhido, as fichas de tipo são só as dos tipos da pessoa.
-            assertTrue(
-                state.facetRows
-                    .first { it.id == "type" }
-                    .options
-                    .none { it.id == "skill" },
-            )
+            // Com "Você" escolhido, os tipos que sobram são só os da pessoa: uma coluna, a das refeições.
+            assertEquals(listOf("food"), state.groups.map { it.typeCode })
         }
 
     private suspend fun chooseMode(

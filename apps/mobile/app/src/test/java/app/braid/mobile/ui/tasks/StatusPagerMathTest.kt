@@ -174,4 +174,35 @@ class StatusPagerMathTest {
         assertEquals(listOf(350f), segmentWidths(1, 350f))
         assertEquals(emptyList<Float>(), segmentWidths(0, 350f))
     }
+
+    @Test
+    fun `with anywhere a drag from the middle of the list pages too`() {
+        assertEquals(PageDragZone.Row, pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
+        assertEquals(
+            PageDragZone.Page,
+            pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP, anywhere = true),
+        )
+    }
+
+    @Test
+    fun `the strip columns share the width and never go under 44, then the strip scrolls`() {
+        assertEquals(97.5f, stripColumnWidth(width = 350f + 40f, count = 4), delta)
+        assertEquals(350f / 7f, stripColumnWidth(width = 350f, count = 7), delta)
+        // 9 colunas já não cabem a 44: a faixa passa a ser mais larga que a vista.
+        assertEquals(44f, stripColumnWidth(width = 350f, count = 9), delta)
+        assertEquals(44f, stripColumnWidth(width = 350f, count = 15), delta)
+    }
+
+    @Test
+    fun `the open column is centred in the view and the offset stops at both ends`() {
+        val viewport = 350f
+        val column = 44f
+        // 15 colunas: a faixa tem 660, sobram 310.
+        assertEquals(0f, stripScrollOffset(0, column, viewport, 15), delta)
+        assertEquals(0f, stripScrollOffset(3, column, viewport, 15), delta)
+        assertEquals(7 * 44f + 22f - 175f, stripScrollOffset(7, column, viewport, 15), delta)
+        assertEquals(310f, stripScrollOffset(14, column, viewport, 15), delta)
+        // Cabendo, não há deslocamento.
+        assertEquals(0f, stripScrollOffset(3, 87.5f, viewport, 4), delta)
+    }
 }

@@ -48,6 +48,9 @@ function seeded(): Seed {
 
 const list = () => screen.getByRole("region", { name: "Lista de artefatos" });
 const listedIds = () => within(list()).getAllByRole("link").map((link) => link.getAttribute("href")?.split("/").pop() ?? "");
+/** A coluna do tipo na faixa de glifos ("Nota, 2"): o nome só vai no rótulo. */
+const typeTab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name},`) });
+const typeTabs = () => screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"));
 const lastQuery = () => api.calls.at(-1)?.query ?? {};
 
 function renderScreen() {
@@ -71,16 +74,19 @@ beforeEach(() => {
 });
 
 describe("lista por tipo", () => {
-  test("o topo é o de Tarefas (só a contagem) e a lista tem uma seção por tipo, sem as cópias derivadas", async () => {
+  test("o topo é o de Tarefas (só a contagem) e a faixa tem uma coluna por tipo, sem as cópias derivadas", async () => {
     renderScreen();
 
     expect(await screen.findByRole("heading", { level: 1, name: "3 artefatos" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "Nota2",
-      "Refeição1",
-    ]);
-    expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]);
+    // Cada coluna é só o desenho e a contagem (o nome vai no rótulo); a primeira é a aberta e não há coluna "Todos".
+    expect(typeTabs()).toEqual(["Nota, 2", "Refeição, 1"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["2", "1"]);
+    expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true");
+    expect(within(list()).queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    expect(listedIds()).toEqual(["art-hoje", "art-velho"]);
+    fireEvent.click(typeTab("Refeição"));
+    expect(listedIds()).toEqual(["art-ontem"]);
     expect(screen.queryByText("Arroz (cópia)")).not.toBeInTheDocument();
     expect(api.calls[0]).toMatchObject({ method: "GET", pathname: "/api/artifacts" });
   });
@@ -96,6 +102,7 @@ describe("lista por tipo", () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
+    fireEvent.click(typeTab("Refeição"));
     const link = within(list()).getByRole("link", { name: "Almoço" });
     const row = link.closest("li") as HTMLElement;
     expect(link).toHaveAttribute("href", "/user-1/notas/art-ontem");
@@ -141,19 +148,23 @@ describe("busca e filtros no menu da barra", () => {
 
     await waitFor(() => expect(lastQuery()).toEqual({}));
     expect(menu.getByRole("searchbox", { name: "Buscar nos artefatos" })).toHaveValue("");
-    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]));
+    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-velho"]));
   });
 
-  test("a ficha de Tipo do menu estreita a lista a uma seção", async () => {
+  test("o tipo não é ficha do menu (a faixa é o seletor); uma ficha de tag tira a coluna que ficou sem artefato e a aberta cai na primeira", async () => {
     const menu = renderWithMenu();
     const group = (name: string) => within(menu.getByRole("group", { name }));
-    await menu.findByRole("group", { name: "Tipo" });
+    await menu.findByRole("group", { name: "Tag" });
+    expect(menu.queryByRole("group", { name: "Tipo" })).not.toBeInTheDocument();
 
-    expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Nota", "Refeição"]);
-    fireEvent.click(group("Tipo").getByRole("button", { name: "Refeição" }));
+    fireEvent.click(typeTab("Refeição"));
+    expect(typeTab("Refeição")).toHaveAttribute("aria-selected", "true");
+    // Só a nota "Livros para ler" tem #leitura: a coluna das refeições some e a aberta passa a ser a das notas.
+    fireEvent.click(group("Tag").getByRole("button", { name: "#leitura" }));
 
-    await waitFor(() => expect(listedIds()).toEqual(["art-ontem"]));
-    expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Refeição1"]);
+    await waitFor(() => expect(typeTabs()).toEqual(["Nota, 1"]));
+    expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true");
+    expect(listedIds()).toEqual(["art-velho"]);
   });
 });
 
@@ -205,11 +216,14 @@ describe("notícias, resumo de e-mail e transcrição", () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
+    // Os quatro tipos de texto têm cada um a sua coluna e o seu painel.
+    expect(typeTabs()).toEqual(["Nota, 1", "Notícias, 1", "Resumo de e-mail, 1", "Transcrição, 1"]);
     for (const [title, type, start, id] of [
       ["Notícias da manhã", "Notícias", "Manchetes", "art-noticias"],
       ["Resumo da caixa de entrada", "Resumo de e-mail", "A fatura vence amanhã.", "art-email"],
       ["Aula de jardinagem", "Transcrição", "00:00 Como podar roseiras", "art-video"],
     ] as const) {
+      fireEvent.click(typeTab(type));
       const link = within(list()).getByRole("link", { name: title });
       const row = within(link.closest("li") as HTMLElement);
       expect(row.getByText(type)).toBeInTheDocument();

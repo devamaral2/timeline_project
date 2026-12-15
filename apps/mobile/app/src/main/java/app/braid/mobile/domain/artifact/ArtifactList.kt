@@ -37,6 +37,15 @@ fun artifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
         .map { (code, list) -> ArtifactTypeGroup(code, artifactTypeName(code), list) }
 }
 
+/**
+ * O índice da seção aberta na faixa de glifos: a do tipo [chosen] ou, se a pessoa ainda não escolheu ou o tipo saiu do que está à
+ * vista (uma ficha o esvaziou), a primeira.
+ */
+fun openTypeIndex(
+    groups: List<ArtifactTypeGroup>,
+    chosen: String?,
+): Int = groups.indexOfFirst { it.typeCode == chosen }.takeIf { it >= 0 } ?: 0
+
 /** [Mono] é número ou código, [Fill] ocupa o que sobra e corta, [Alert] é um aviso. */
 enum class ArtifactRowPartStyle(
     val code: String,
@@ -89,7 +98,8 @@ fun firstTextLine(body: String): String {
     return ""
 }
 
-private fun fill(text: String): List<ArtifactRowPart> = if (text.isEmpty()) emptyList() else listOf(ArtifactRowPart(text, ArtifactRowPartStyle.Fill))
+private fun fill(text: String): List<ArtifactRowPart> =
+    if (text.isEmpty()) emptyList() else listOf(ArtifactRowPart(text, ArtifactRowPartStyle.Fill))
 
 /** O quando, o apoio, as tags e a ponta do tipo de um artefato na lista. */
 fun artifactRowFacts(

@@ -3,13 +3,11 @@
  * de leitura ainda usa daqui. Os tokens (--ink, --muted, --line, --card, --soft)
  * vêm do shell e trocam sozinhos entre Névoa e Noite.
  */
-/* O topo e as seções seguem Tarefas: só a contagem em mono no topo e um rótulo
-   de seção (com o fio até a margem) por tipo de artefato. A busca e as fichas
-   moram no menu da barra inferior. */
+/* O topo segue Tarefas: só a contagem em mono. Os tipos são a faixa de glifos
+   (`StatusPager`) e um painel por tipo. A busca e as fichas moram no menu da
+   barra inferior. */
 .headRow { composes: headRow from "../task-list/tasks.module.css"; }
 .body { composes: body from "../task-list/tasks.module.css"; }
-.groups { display: flex; flex-direction: column; }
-.groupHead { composes: groupHead from "../task-list/tasks.module.css"; }
 
 /* A linha: três linhas e nada na frente. A primeira leva o título e, na ponta direita, o status do agente, o nome do tipo
    e a cápsula (20px, a altura do título); a segunda, o projeto, o quando e as tags em mono, como as linhas de tarefa; a
