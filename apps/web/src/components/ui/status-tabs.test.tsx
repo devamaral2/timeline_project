@@ -1,0 +1,254 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PAGE_EDGE_PX, pagePosition, pageTarget, StatusPager, type StatusTab } from "./status-tabs";
+
+type Key = "a" | "b" | "c" | "d";
+const TABS: StatusTab<Key>[] = [
+  { key: "a", name: "Em aberto", icon: <svg data-glyph="a" />, count: 2, color: "foreground" },
+  { key: "b", name: "Reservadas", icon: <svg data-glyph="b" />, count: 3, color: "warning" },
+  { key: "c", name: "Feitas", icon: <svg data-glyph="c" />, count: 0, color: "success" },
+  { key: "d", name: "Canceladas", icon: <svg data-glyph="d" />, count: 1, color: "destructive" },
+];
+
+function Harness({ onPick }: { onPick?: (key: Key) => void }) {
+  const [value, setValue] = useState<Key>("a");
+  return (
+    <StatusPager
+      label="Status"
+      idPrefix="t"
+      tabs={TABS}
+      value={value}
+      onChange={(key) => {
+        onPick?.(key);
+        setValue(key);
+      }}
+      renderPanel={(key) => <p data-testid={`painel-${key}`}>Painel {key}</p>}
+    />
+  );
+}
+
+/** O jsdom nao tem o tipo de ponteiro: o gesto usa o mouse com o nome do ponteiro (o React le `clientX` dele). */
+const pointer = (target: Element, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", x: number, y = 10) =>
+  fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name},`) });
+const rootOf = () => screen.getByRole("tablist").parentElement as HTMLElement;
+const pos = () => rootOf().style.getPropertyValue("--pos");
+const openness = () => TABS.map((_, index) => rootOf().querySelector<HTMLElement>(`[data-tab="${index}"]`)?.style.getPropertyValue("--a"));
+
+const original = window.matchMedia;
+/** Movimento reduzido: o trilho assenta na hora, sem quadros. */
+const reduceMotion = () => {
+  window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+};
+let clock = 0;
+beforeEach(() => {
+  reduceMotion();
+  clock = 1000;
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
+});
+afterEach(() => {
+  window.matchMedia = original;
+  vi.restoreAllMocks();
+});
+
+test("cada coluna e um glifo e uma contagem sem nome, com o nome no rotulo; so a aberta esta aberta", () => {
+  render(<Harness />);
+
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Em aberto, 2", "Reservadas, 3", "Feitas, 0", "Canceladas, 1"]);
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["2", "3", "0", "1"]);
+  expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
+  expect(tabs.map((entry) => entry.getAttribute("data-color"))).toEqual(["foreground", "warning", "success", "destructive"]);
+  expect(openness()).toEqual(["1.000", "0.000", "0.000", "0.000"]);
+  expect(pos()).toBe("0.0000");
+  // Em repouso so o painel aberto existe.
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  expect(screen.queryByTestId("painel-b")).toBeNull();
+});
+
+test("tocar numa coluna vai ate ela e o fio acompanha", () => {
+  render(<Harness />);
+
+  fireEvent.click(tab("Feitas"));
+  expect(tab("Feitas")).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByTestId("painel-c")).toBeInTheDocument();
+  expect(pos()).toBe("2.0000");
+  expect(openness()).toEqual(["0.000", "0.000", "1.000", "0.000"]);
+});
+
+test("as setas, Home e End trocam de aba", () => {
+  render(<Harness />);
+
+  fireEvent.keyDown(tab("Em aberto"), { key: "ArrowRight" });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(tab("Reservadas"), { key: "End" });
+  expect(tab("Canceladas")).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(tab("Canceladas"), { key: "ArrowRight" });
+  expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(tab("Em aberto"), { key: "ArrowLeft" });
+  expect(tab("Canceladas")).toHaveAttribute("aria-selected", "true");
+});
+
+test("arrastar a partir da faixa anda o trilho com o dedo: o fio e as colunas acompanham, e arremessar assenta no vizinho", () => {
+  const onPick = vi.fn();
+  render(<Harness onPick={onPick} />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 600);
+  clock += 10;
+  pointer(target, "pointermove", 500);
+  // A meio caminho entre as duas primeiras colunas (a janela do jsdom tem 1024): o fio esta entre elas e as duas estao meio abertas.
+  expect(Number(pos())).toBeGreaterThan(0);
+  expect(Number(pos())).toBeLessThan(1);
+  expect(Number(rootOf().style.getPropertyValue("--st"))).toBeGreaterThan(0);
+  expect(Number(openness()[0])).toBeLessThan(1);
+  expect(Number(openness()[1])).toBeGreaterThan(0);
+  // Os paineis vizinhos existem enquanto o trilho anda, mas so o aberto e painel para o leitor de tela.
+  expect(screen.getByTestId("painel-b")).toBeInTheDocument();
+  clock += 10;
+  pointer(target, "pointermove", 450);
+  pointer(target, "pointerup", 450);
+
+  expect(onPick).toHaveBeenCalledWith("b");
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(pos()).toBe("1.0000");
+  expect(screen.queryByTestId("painel-a")).toBeNull();
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+});
+
+test("um arrasto curto e lento volta ao painel de onde saiu; um longo e lento assenta no mais perto", () => {
+  const onPick = vi.fn();
+  render(<Harness onPick={onPick} />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 600);
+  clock += 400;
+  pointer(target, "pointermove", 560);
+  clock += 400;
+  pointer(target, "pointerup", 560);
+  expect(onPick).not.toHaveBeenCalled();
+  expect(pos()).toBe("0.0000");
+  expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
+
+  // 700 px de 1024 passam da metade de um painel, com o dedo parado no fim.
+  pointer(target, "pointerdown", 900);
+  clock += 1500;
+  pointer(target, "pointermove", 200);
+  clock += 1500;
+  pointer(target, "pointermove", 200);
+  clock += 1500;
+  pointer(target, "pointerup", 200);
+  expect(onPick).toHaveBeenCalledWith("b");
+  expect(pos()).toBe("1.0000");
+});
+
+test("alem das pontas o trilho cede, e nao passa delas ao soltar", () => {
+  const onPick = vi.fn();
+  render(<Harness onPick={onPick} />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 100);
+  clock += 10;
+  pointer(target, "pointermove", 500);
+  // O dedo andou 400 px para a direita, o que seria -0,39 painel; a mola deixa so 0,3 disso.
+  expect(Number(pos())).toBeCloseTo(-0.3 * (400 / 1024), 3);
+  pointer(target, "pointerup", 500);
+  expect(onPick).not.toHaveBeenCalled();
+  expect(pos()).toBe("0.0000");
+
+  expect(pagePosition(3, -400, 1024, 4)).toBeCloseTo(3 + 0.3 * (400 / 1024), 5);
+});
+
+test("um arrasto que comeca no meio da lista nao anda o trilho", () => {
+  render(<Harness />);
+
+  const middle = screen.getByTestId("painel-a");
+  pointer(middle, "pointerdown", 500);
+  clock += 10;
+  pointer(middle, "pointermove", 300);
+  pointer(middle, "pointerup", 300);
+  expect(pos()).toBe("0.0000");
+  expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByTestId("painel-b")).toBeNull();
+});
+
+test("um arrasto que comeca a ate 24 px da borda da tela anda o trilho, e a linha embaixo nao o ouve", () => {
+  const rowDown = vi.fn();
+  render(
+    <StatusPager
+      label="Status"
+      idPrefix="e"
+      tabs={TABS}
+      value="a"
+      onChange={() => {}}
+      renderPanel={() => <p data-testid="linha" onPointerDown={rowDown}>linha</p>}
+    />,
+  );
+
+  const row = screen.getByTestId("linha");
+  // Dentro da zona da borda (esquerda) o trilho tem o toque e a linha nem o ve.
+  pointer(row, "pointerdown", PAGE_EDGE_PX - 1);
+  expect(rowDown).not.toHaveBeenCalled();
+  pointer(row, "pointermove", 300);
+  expect(Number(pos())).toBeLessThan(0);
+  pointer(row, "pointerup", 300);
+
+  // A borda da direita tambem: a janela do jsdom tem 1024 de largura.
+  pointer(row, "pointerdown", window.innerWidth - PAGE_EDGE_PX + 1);
+  expect(rowDown).not.toHaveBeenCalled();
+  pointer(row, "pointerup", window.innerWidth - PAGE_EDGE_PX + 1);
+
+  // Fora das duas zonas a linha ouve o toque normalmente.
+  pointer(row, "pointerdown", PAGE_EDGE_PX + 1);
+  expect(rowDown).toHaveBeenCalledTimes(1);
+});
+
+test("um arrasto na vertical nao anda o trilho e a rolagem segue", () => {
+  render(<Harness />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 500, 10);
+  clock += 10;
+  pointer(target, "pointermove", 510, 200);
+  pointer(target, "pointerup", 510, 200);
+  expect(pos()).toBe("0.0000");
+  expect(screen.queryByTestId("painel-b")).toBeNull();
+});
+
+test("o clique que segue um arrasto e engolido, e o seguinte vale", () => {
+  render(<Harness />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 600);
+  clock += 10;
+  pointer(target, "pointermove", 450);
+  pointer(target, "pointerup", 450);
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  // O navegador solta um clique no fim do arrasto: ele nao escolhe a aba que estava embaixo do dedo.
+  fireEvent.click(tab("Canceladas"));
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(tab("Canceladas"));
+  expect(tab("Canceladas")).toHaveAttribute("aria-selected", "true");
+});
+
+test("o trilho assenta por velocidade e dentro das pontas", () => {
+  expect(pageTarget(0.4, 0, 4)).toBe(0);
+  expect(pageTarget(0.6, 0, 4)).toBe(1);
+  // Um arremesso para a esquerda (velocidade negativa) vale o painel seguinte, mesmo antes da metade.
+  expect(pageTarget(0.1, -0.5, 4)).toBe(1);
+  expect(pageTarget(1.9, 0.5, 4)).toBe(1);
+  expect(pageTarget(3, -2, 4)).toBe(3);
+  expect(pageTarget(0, 2, 4)).toBe(0);
+});
+
+test("sem movimento reduzido o trilho anda ate o painel pedido, quadro a quadro", async () => {
+  window.matchMedia = original;
+  vi.restoreAllMocks();
+  render(<Harness />);
+
+  fireEvent.click(tab("Reservadas"));
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  await vi.waitFor(() => expect(pos()).toBe("1.0000"));
+  expect(screen.queryByTestId("painel-a")).toBeNull();
+});

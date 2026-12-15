@@ -1,21 +1,41 @@
 /*
- * A faixa de abas por status (`StatusTabs`): a mesma aba do sistema (`agent-runs` `PaneTabs`), com o fio embaixo da faixa e o
- * fio de 2 px sob a aberta. Sem pilula e sem fundo. Cores so por token.
+ * A faixa de status (`StatusPager`, a opcao "1 · Glifos" do canvas): uma coluna de largura igual por status, cada uma com o glifo
+ * e a contagem e nenhum nome, o fio de 2 px sob a faixa e o trilho de paineis embaixo. `--pos` (a posicao do trilho, em paineis)
+ * e `--st` (o esticar do fio no meio do caminho) vivem na raiz, `--a` (quanto cada coluna esta aberta, de 0 a 1) em cada coluna;
+ * o codigo os escreve enquanto o dedo arrasta. Cores so por token.
  */
-.tabs { display: flex; align-items: stretch; gap: 16px; border-bottom: 1px solid var(--hairline); }
-.tab { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: color var(--motion-swipe-snap) var(--ease-out); }
-.tab[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
+.pager { --cols: 4; --pos: 0; --st: 0; }
+
+.strip { position: relative; display: flex; border-bottom: 1px solid var(--hairline); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--sc) calc(var(--a, 0) * 100%), var(--faint)); }
+.tab[aria-selected="true"] { --a: 1; }
+.tab[data-color="warning"] { --sc: var(--warning); }
+.tab[data-color="success"] { --sc: var(--success); }
+.tab[data-color="destructive"] { --sc: var(--destructive); }
+.tab[data-color="routine"] { --sc: var(--routine); }
 .tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 6px; }
-.icon { display: inline-flex; }
-.icon svg { display: block; width: 18px; height: 18px; }
-.count { color: var(--faint); font-variant-numeric: tabular-nums; transition: color var(--motion-swipe-snap) var(--ease-out); }
+.glyph { display: inline-flex; align-items: center; gap: 6px; }
+.glyph svg { display: block; width: 20px; height: 20px; transform: scale(calc(1 + 0.1 * var(--a, 0))); }
+.count { display: inline-block; }
+
+/* O fio sob a coluna aberta: 32 px, no centro dela, na posicao do trilho; no meio do caminho ele estica para 50 px. */
+.line { position: absolute; bottom: -1px; left: calc((var(--pos, 0) + 0.5) * 100% / var(--cols, 4)); width: calc(32px + 18px * var(--st, 0)); height: 2px; border-radius: 2px; background: var(--foreground); transform: translateX(-50%); pointer-events: none; will-change: left, width; }
+
 /* Uma linha esta chegando a esta aba: o glifo e a contagem tomam a cor da acao enquanto ela fecha. */
+.tab[data-landing] { transition: color var(--motion-swipe-snap) var(--ease-out); }
 .tab[data-landing="success"] { color: var(--success); }
 .tab[data-landing="warning"] { color: var(--warning); }
 .tab[data-landing="destructive"] { color: var(--destructive); }
 .tab[data-landing="muted"] { color: var(--foreground); }
-.tab[data-landing] .count { color: inherit; }
+
+/* O trilho: em repouso so o painel aberto existe e nada se desloca; enquanto anda, os paineis lado a lado e a janela corta. */
+.viewport { position: relative; }
+.viewport[data-moving="true"] { overflow: hidden; touch-action: pan-y; }
+.track { display: flex; align-items: flex-start; }
+.track[data-moving="true"] { transform: translate3d(calc(var(--pos, 0) * -100%), 0, 0); will-change: transform; }
+.panel { flex: 0 0 100%; min-width: 0; }
+
 .empty { margin: 0; padding: 18px 0; color: var(--muted-foreground); font: 400 14px/1.4 var(--font-sans); }
 @media (prefers-reduced-motion: reduce) {
-  .tab, .count { transition: none; }
+  .tab[data-landing] { transition: none; }
 }
