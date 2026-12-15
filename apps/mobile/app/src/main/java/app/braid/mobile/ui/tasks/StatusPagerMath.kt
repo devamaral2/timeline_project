@@ -160,7 +160,8 @@ internal fun segmentWidths(
 /*
  * A faixa de largura pelo conteúdo (Artefatos, ADR 0048): cada coluna tem a largura do que leva (o glifo, a contagem e o respiro dos
  * lados) e o espaço que sobra se reparte igual entre as colunas e as pontas (`space-evenly`); sem sobra, a faixa é mais larga que a
- * vista e anda de lado. O fio de baixo acompanha a caixa medida da coluna aberta. As medidas vêm todas na mesma unidade.
+ * vista e anda de lado, mantendo a coluna aberta à vista. O segmento marca a aberta; não há fio medido. As medidas vêm todas na
+ * mesma unidade.
  */
 
 /** A margem de cada lado de uma coluna da faixa de conteúdo: 2 dp de cada lado dão os 4 dp entre as colunas quando não sobra espaço. */
@@ -205,24 +206,6 @@ internal fun contentTabBoxes(
         cursor += margin + width + margin + gap
         box
     }
-}
-
-/**
- * O fio sob a faixa de conteúdo: a caixa da coluna aberta e, entre duas colunas, a interpolada entre as duas caixas pela fração da
- * [position]. Além das pontas o fio fica na primeira ou na última caixa (o elástico só mexe a lista).
- */
-internal fun contentIndicator(
-    position: Float,
-    boxes: List<StatusBox>,
-): StatusBox? {
-    if (boxes.isEmpty()) return null
-    val inside = position.coerceIn(0f, (boxes.size - 1).toFloat())
-    val low = floor(inside).toInt()
-    val high = min(low + 1, boxes.size - 1)
-    val fraction = inside - low
-    val from = boxes[low]
-    val to = boxes[high]
-    return StatusBox(from.left + (to.left - from.left) * fraction, from.width + (to.width - from.width) * fraction)
 }
 
 /** Onde a faixa de conteúdo para quando [box] fica no meio da vista: de 0 até o que sobra da faixa de largura [total] além da vista. */

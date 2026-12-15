@@ -7,11 +7,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,15 +30,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -48,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,9 +72,12 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.ui.chat.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /**
  * Um segmento do cabeçalho: o [name] (o título quando aberto; o leitor de tela o diz com a contagem), o glifo, a contagem e o [tone],
@@ -79,6 +91,12 @@ internal class StatusTab<K>(
     val count: Int,
     val tone: Color,
 )
+
+/**
+ * Como as colunas do cabeçalho se medem: [Equal] é uma largura igual por coluna (Tarefas e Execuções); [Content] é a largura do que a
+ * coluna leva (o glifo e a contagem) mais 14 dp de cada lado, com o espaço que sobra repartido igual entre elas (Artefatos, ADR 0048).
+ */
+internal enum class StatusSizing { Equal, Content }
 
 /**
  * O cabeçalho "D · Proporção" (canvas `StatusDTarefas`): 10 dp de respiro, o título de 28 dp, 6 dp e as barras de 52 dp; o arrasto
@@ -106,10 +124,11 @@ internal class StatusPagerState(
     val count: Int,
     private val scope: CoroutineScope,
     private val reduced: Boolean,
+    initialPage: Int = 0,
 ) {
-    var position by mutableFloatStateOf(0f)
+    var position by mutableFloatStateOf(initialPage.toFloat())
         private set
-    var target by mutableIntStateOf(0)
+    var target by mutableIntStateOf(initialPage)
         private set
     private var base = 0f
     private var job: Job? = null
@@ -153,10 +172,13 @@ internal class StatusPagerState(
 }
 
 @Composable
-internal fun rememberStatusPagerState(count: Int): StatusPagerState {
+internal fun rememberStatusPagerState(
+    count: Int,
+    initialPage: Int = 0,
+): StatusPagerState {
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
-    return remember(count) { StatusPagerState(count, scope, reduced) }
+    return remember(count) { StatusPagerState(count, scope, reduced, initialPage.coerceIn(0, maxOf(count - 1, 0))) }
 }
 
 /**
@@ -226,6 +248,10 @@ private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
  * dele. Arrastar o cabeçalho, uma borda da tela ou o vazio de um painel (fora das linhas) anda o trilho com o dedo; soltar assenta pela posição e pela velocidade; tocar num
  * segmento anda até ele. [panel] desenha o painel de índice `i`; só os painéis que aparecem estão compostos. [landingKey] é o segmento
  * para onde uma linha está indo: ela toma a cor da ação ([landingColor]) enquanto a linha fecha. O leitor de tela ouve "Reservadas, 3".
+ *
+ * [initialPage] é a página que abre e [onPageChange] diz a página aberta cada vez que ela muda depois da abertura (Artefatos guarda o
+ * tipo aberto fora do seletor). Com [sizing] [StatusSizing.Content] as colunas medem o que levam, e a faixa que passa da vista anda
+ * de lado, só pelo código, mantendo a coluna aberta à vista; o segmento marca a aberta, não há fio medido por baixo.
  */
 @Composable
 internal fun <K> StatusPager(
@@ -235,10 +261,15 @@ internal fun <K> StatusPager(
     landingColor: Color = Color.Unspecified,
     /** O respiro no pé de cada painel, para a barra inferior e a gaveta de execução não cobrirem a última linha. */
     bottomPadding: Dp = 0.dp,
+    initialPage: Int = 0,
+    onPageChange: ((Int) -> Unit)? = null,
+    sizing: StatusSizing = StatusSizing.Equal,
     panel: @Composable ColumnScope.(index: Int) -> Unit,
 ) {
     val count = tabs.size
-    val state = rememberStatusPagerState(count)
+    val state = rememberStatusPagerState(count, initialPage)
+    val changed by rememberUpdatedState(onPageChange)
+    LaunchedEffect(state) { snapshotFlow { state.target }.drop(1).collect { changed?.invoke(it) } }
     // Cada painel guarda a rolagem dele, mesmo fora da tela.
     val scrolls = List(count) { rememberScrollState() }
     val visible by remember(state) {
@@ -249,7 +280,7 @@ internal fun <K> StatusPager(
         }
     }
     Column(modifier.statusPageDrag(state)) {
-        StatusStrip(tabs, state, landingKey, landingColor)
+        StatusStrip(tabs, state, landingKey, landingColor, sizing)
         Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
             for (index in visible) {
                 key(index) {
@@ -274,6 +305,7 @@ private fun <K> StatusStrip(
     state: StatusPagerState,
     landingKey: K?,
     landingColor: Color,
+    sizing: StatusSizing,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = HeaderTopPadding)) {
         // Os títulos ficam um sobre o outro; cada um lê a posição só ao desenhar, então andar o dedo não recompõe o cabeçalho.
@@ -296,21 +328,82 @@ private fun <K> StatusStrip(
             }
         }
         Spacer(Modifier.height(BarsTopMargin))
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val widths = segmentWidths(tabs.size, maxWidth.value)
-            Row(
-                Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP_DP.dp),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    StatusSegment(
-                        tab = tab,
-                        index = index,
-                        state = state,
-                        landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
-                        modifier = Modifier.width(widths[index].dp),
-                    )
+        if (sizing == StatusSizing.Content) {
+            ContentSegments(tabs, state, landingKey, landingColor)
+        } else {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val widths = segmentWidths(tabs.size, maxWidth.value)
+                Row(
+                    Modifier.fillMaxWidth().selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP_DP.dp),
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        StatusSegment(
+                            tab = tab,
+                            index = index,
+                            state = state,
+                            landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
+                            modifier = Modifier.width(widths[index].dp),
+                        )
+                    }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * As colunas pelo conteúdo (Artefatos): cada uma mede o glifo e a contagem mais [CONTENT_TAB_PADDING_DP] de cada lado, e o que sobra da
+ * vista se reparte igual entre elas e as pontas (`SpaceEvenly`); sem sobra elas ficam a 4 dp (2 dp de margem de cada lado) e a faixa
+ * anda de lado. O dedo na faixa é do trilho (o arrasto que o consome não rola), então só o código a move: a coluna aberta fica no meio
+ * da vista, presa nas pontas ([contentScrollOffset], sobre as larguras medidas).
+ */
+@Composable
+private fun <K> ContentSegments(
+    tabs: List<StatusTab<K>>,
+    state: StatusPagerState,
+    landingKey: K?,
+    landingColor: Color,
+) {
+    val density = LocalDensity.current
+    val reduced = rememberReducedMotion()
+    val marginPx = with(density) { CONTENT_TAB_MARGIN_DP.dp.toPx() }
+    val widths = remember(tabs.size) { mutableStateListOf<Float>().apply { repeat(tabs.size) { add(0f) } } }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val viewport = maxWidth
+        val viewportPx = with(density) { viewport.toPx() }
+        val scroll = rememberScrollState()
+        LaunchedEffect(tabs.size, viewportPx, reduced) {
+            snapshotFlow {
+                val sizes = widths.toList()
+                if (sizes.any { it <= 0f }) {
+                    null
+                } else {
+                    val index = state.position.roundToInt().coerceIn(0, tabs.size - 1)
+                    val boxes = contentTabBoxes(sizes, viewportPx, marginPx)
+                    contentScrollOffset(boxes[index], viewportPx, contentStripWidth(sizes, viewportPx, marginPx)).roundToInt()
+                }
+            }.filterNotNull().collect { offset -> if (reduced) scroll.scrollTo(offset) else scroll.animateScrollTo(offset) }
+        }
+        Row(
+            Modifier
+                .horizontalScroll(scroll, enabled = false)
+                .widthIn(min = viewport)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                StatusSegment(
+                    tab = tab,
+                    index = index,
+                    state = state,
+                    landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = CONTENT_TAB_MARGIN_DP.dp)
+                            .onSizeChanged { size -> if (widths[index] != size.width.toFloat()) widths[index] = size.width.toFloat() },
+                    contentPadding = CONTENT_TAB_PADDING_DP.dp,
+                )
             }
         }
     }
@@ -323,6 +416,8 @@ private fun <K> StatusSegment(
     state: StatusPagerState,
     landingColor: Color,
     modifier: Modifier = Modifier,
+    /** O respiro dos dois lados na medida pelo conteúdo: área de toque da coluna; o segmento cobre só o glifo e a contagem, como no web. */
+    contentPadding: Dp = 0.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val faint = braidTokens().faint
@@ -341,6 +436,7 @@ private fun <K> StatusSegment(
             .height(SegmentHeight)
             .selectable(selected = state.target == index, role = Role.Tab, onClick = { state.goTo(index) })
             .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.count}" }
+            .then(if (contentPadding > 0.dp) Modifier.padding(horizontal = contentPadding).width(IntrinsicSize.Max) else Modifier)
             .padding(top = SegmentTopPadding),
         verticalArrangement = Arrangement.spacedBy(SegmentGap),
         // O glifo e a contagem ficam no centro da coluna, não no começo dela; a barra ocupa a coluna inteira.

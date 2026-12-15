@@ -80,6 +80,7 @@ import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.StatusPager
+import app.braid.mobile.ui.tasks.StatusSizing
 import app.braid.mobile.ui.tasks.StatusTab
 import app.braid.mobile.ui.tasks.StatusTabEmpty
 import app.braid.mobile.ui.tasks.swipeToneColor
@@ -200,9 +201,9 @@ fun DocumentsContent(
 }
 
 /**
- * Os artefatos numa faixa de glifos (o `StatusPager` das tarefas, com as colunas da largura do que levam): primeiro Salvos (o
+ * Os artefatos numa faixa de glifos (o `StatusPager` das tarefas, com as colunas da largura do que levam e o nome do tipo aberto em cima): primeiro Salvos (o
  * marcador, sempre presente, mesmo vazio), depois uma coluna por tipo presente, na ordem dos tipos, com o desenho do tipo e a contagem
- * (o nome só vai ao leitor de tela) na cor do tipo quando aberta, e um painel por coluna, do mais recente para o mais antigo (Salvos,
+ * sob o segmento na cor do tipo (e o nome do aberto em cima), e um painel por coluna, do mais recente para o mais antigo (Salvos,
  * do salvo mais recentemente), sem cabeçalho de seção. Tocar numa coluna ou arrastar a faixa ou a borda da tela troca de painel; no
  * meio da lista o arrasto é da linha, que desliza para a direita: guarda o artefato em Salvos ou, no que já está salvo, o tira de lá
  * (ADR 0048). O artefato salvo aparece em Salvos e no painel do tipo. Nada na lista apaga: excluir só existe no detalhe. O painel
@@ -252,7 +253,7 @@ private fun TypePager(
                 chosen = panelKeys.getOrNull(index)
                 onPanelChange()
             },
-            contentSized = true,
+            sizing = StatusSizing.Content,
         ) { index ->
             val saved = index == 0
             val rows = if (saved) state.saved else groups[index - 1].artifacts

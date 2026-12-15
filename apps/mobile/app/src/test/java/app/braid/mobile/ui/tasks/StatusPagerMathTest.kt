@@ -176,37 +176,6 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `with anywhere a drag from the middle of the list pages too`() {
-        assertEquals(PageDragZone.Row, pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
-        assertEquals(
-            PageDragZone.Page,
-            pageDragZone(x = 195f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP, anywhere = true),
-        )
-    }
-
-    @Test
-    fun `the strip columns share the width and never go under 44, then the strip scrolls`() {
-        assertEquals(97.5f, stripColumnWidth(width = 350f + 40f, count = 4), delta)
-        assertEquals(350f / 7f, stripColumnWidth(width = 350f, count = 7), delta)
-        // 9 colunas já não cabem a 44: a faixa passa a ser mais larga que a vista.
-        assertEquals(44f, stripColumnWidth(width = 350f, count = 9), delta)
-        assertEquals(44f, stripColumnWidth(width = 350f, count = 15), delta)
-    }
-
-    @Test
-    fun `the open column is centred in the view and the offset stops at both ends`() {
-        val viewport = 350f
-        val column = 44f
-        // 15 colunas: a faixa tem 660, sobram 310.
-        assertEquals(0f, stripScrollOffset(0, column, viewport, 15), delta)
-        assertEquals(0f, stripScrollOffset(3, column, viewport, 15), delta)
-        assertEquals(7 * 44f + 22f - 175f, stripScrollOffset(7, column, viewport, 15), delta)
-        assertEquals(310f, stripScrollOffset(14, column, viewport, 15), delta)
-        // Cabendo, não há deslocamento.
-        assertEquals(0f, stripScrollOffset(3, 87.5f, viewport, 4), delta)
-    }
-
-    @Test
     fun `content columns split what is left evenly, before the first, between and after the last`() {
         // 3 colunas de 60, margem de 2 de cada lado: ocupam 3 * 64 = 192 de uma vista de 360, sobram 168 em 4 partes de 42.
         val boxes = contentTabBoxes(listOf(60f, 60f, 60f), viewport = 360f, margin = 2f)
@@ -234,20 +203,6 @@ class StatusPagerMathTest {
 
         assertEquals(listOf(2f, 106f, 210f, 314f), boxes.map { it.left })
         assertEquals(416f, contentStripWidth(widths, 350f, 2f), delta)
-    }
-
-    @Test
-    fun `the content line follows the open column box and slides between two boxes`() {
-        val boxes = contentTabBoxes(listOf(50f, 80f, 62f), viewport = 400f, margin = 2f)
-
-        assertEquals(boxes[1], contentIndicator(1f, boxes))
-        val middle = contentIndicator(0.5f, boxes)!!
-        assertEquals((boxes[0].left + boxes[1].left) / 2f, middle.left, delta)
-        assertEquals(65f, middle.width, delta)
-        // Além das pontas o fio fica na primeira ou na última caixa.
-        assertEquals(boxes[0], contentIndicator(-0.4f, boxes))
-        assertEquals(boxes[2], contentIndicator(2.6f, boxes))
-        assertEquals(null, contentIndicator(0f, emptyList()))
     }
 
     @Test
