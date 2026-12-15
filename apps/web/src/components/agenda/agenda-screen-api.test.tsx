@@ -292,6 +292,39 @@ test("o gesto Feito recusado com a releitura também falhando devolve o glifo de
   expect(statusOf()).toBeNull();
 });
 
+test("dois gestos no mesmo cartão com a primeira gravação no ar: o segundo é recusado e a recusa do primeiro devolve o status de antes", async () => {
+  const api = installApi();
+  const gate = Promise.withResolvers<void>();
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "PATCH") {
+      await gate.promise;
+      api.failNext("PATCH", "/api/tasks/ev-1", 500);
+    }
+    return api.authedFetch(path, init);
+  });
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+  const feito = () => within(within(dayOf(TODAY)).getByRole("link", { name: "Revisar proposta" }).closest("article") as HTMLElement).queryByRole("img", { name: "Feito" });
+  const sent = () => net.authedFetch.mock.calls.filter(([, init]) => init?.method === "PATCH");
+
+  // O primeiro gesto antecipa Feito e a gravação fica no ar; o segundo, no mesmo cartão, não grava nada.
+  drag(sliderOf("Revisar proposta"), FAR);
+  await waitFor(() => expect(feito()).not.toBeNull());
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  drag(sliderOf("Revisar proposta"), FAR);
+  await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  expect(sent()).toHaveLength(1);
+  expect(within(dayOf(TODAY)).getByRole("link", { name: "Revisar proposta" })).toBeInTheDocument();
+
+  // A recusa da gravação e a releitura que também falha: o cartão volta ao status que o servidor aceitou.
+  api.failNext("GET", "/api/tasks", 500);
+  await act(async () => { gate.resolve(); });
+  expect(await screen.findByText("Não foi possível trocar o status. Tente novamente.", {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(feito()).toBeNull();
+  expect(within(dayOf(TODAY)).getAllByRole("link", { name: "Revisar proposta" })).toHaveLength(1);
+  expect(sent()).toHaveLength(1);
+});
+
 test("o gesto recusado depois de uma releitura que moveu a tarefa não devolve a linha velha nem duplica", async () => {
   const api = installApi();
   const gate = Promise.withResolvers<void>();

@@ -122,6 +122,9 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // cache). O gesto guarda o número dos dias do cartão em que nasceu: onde ele mudou, uma leitura autoritativa passou por cima
   // do estado antecipado e a recusa não pode devolver o cartão velho.
   const dayReads = useRef<Record<string, number>>({});
+  // Os cartões com uma gravação de status no ar: um segundo gesto no mesmo cartão esperaria o estado antecipado do primeiro como
+  // se fosse o do servidor, e a recusa dos dois devolveria um status que ninguém aceitou. Os outros cartões seguem livres.
+  const writing = useRef<Set<string>>(new Set());
   const shownDay = useRef(todayKey);
   const controlsRef = useRef<HTMLDivElement>(null);
   const daysRef = useRef<HTMLElement>(null);
@@ -150,6 +153,12 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   async function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
+    if (writing.current.has(card.id)) {
+      // A linha que o gesto abriu volta fechada; a gravação anterior continua e decide o status.
+      setSwipeEpoch((current) => current + 1);
+      return;
+    }
+    writing.current.add(card.id);
     const leaves = action.status === "reserved" || action.status === "cancel";
     // Onde o cartão estava e como era, para a recusa devolver só ele (o resto da tela pode ter mudado nesse meio-tempo).
     const before = Object.entries(tasksRef.current).flatMap(([dayKey, tasks]) =>
@@ -176,6 +185,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       window.dispatchEvent(new Event(agendaRefreshEvent));
       setSwipeEpoch((current) => current + 1);
       setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
+    } finally {
+      writing.current.delete(card.id);
     }
   }
 
