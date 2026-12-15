@@ -400,7 +400,9 @@ class TasksViewModel
                     mutableState.update {
                         when {
                             !quiet -> it.copy(failed = true, refreshing = false)
-                            // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela.
+                            // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela. O aviso de
+                            // conflito com a lista não recarregada fica: ele já pede para atualizar e diz por quê.
+                            it.refreshing && !it.failed && it.notice == STALE_TASK_NOT_RELOADED_NOTICE -> it.copy(refreshing = false)
                             it.refreshing && !it.failed -> it.copy(refreshing = false, notice = FAILED_TASK_PULL_NOTICE)
                             else -> it.copy(refreshing = false)
                         }.unblock(settling)

@@ -633,6 +633,11 @@ class TasksViewModelTest {
             assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
             assertFalse(after.failed)
 
+            // Um puxar que também falha mantém o aviso do conflito (não o troca pelo de puxar).
+            viewModel.pull()
+            val stillStale = viewModel.state.first { !it.refreshing && reads() >= 3 }
+            assertEquals(STALE_TASK_NOT_RELOADED_NOTICE, stillStale.notice)
+
             // A próxima leitura que dá certo responde ao aviso: a lista carregou.
             recovered = true
             viewModel.pull()
