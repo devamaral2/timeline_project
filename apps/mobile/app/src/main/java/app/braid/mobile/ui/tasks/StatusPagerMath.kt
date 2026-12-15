@@ -6,6 +6,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /*
@@ -82,11 +83,17 @@ internal fun settleTarget(
     return target.coerceIn(0, count - 1)
 }
 
-/** O tempo de desenho (antes da escala) da animação até a página [to] saindo de [from]: 300 ms mais 90 por página, no máximo 520. */
-internal fun settleDesignMs(
+/**
+ * O tempo da animação até a página [to] saindo de [from]: [baseMs] mais [stepMs] por página, no máximo [maxMs]. Os três são os
+ * tokens `pageSettle`, `pageSettleStep` e `pageSettleMax` de `Motion`, já na escala (300, 90 e 520 ms antes dela).
+ */
+internal fun settleMs(
     from: Float,
     to: Int,
-): Int = min(520f, 300f + abs(to - from) * 90f).toInt()
+    baseMs: Int,
+    stepMs: Int,
+    maxMs: Int,
+): Int = min(maxMs.toFloat(), baseMs + abs(to - from) * stepMs).roundToInt()
 
 /** O quanto a coluna [index] está aberta: 1 com a lista nela, 0 a uma página ou mais de distância, linear no meio. */
 internal fun activeness(

@@ -95,7 +95,7 @@ private val EaseOutQuart = Easing { fraction -> 1f - (1f - fraction).let { it * 
 
 /**
  * A posição da lista em páginas e a página aberta. O dedo move [position] direto; soltar (ou tocar numa coluna) a leva à página
- * onde ela assenta, com [Motion.ms] sobre o tempo de desenho do canvas (`300 + 90 · páginas`, até 520 ms). Com movimento reduzido
+ * onde ela assenta, com os tempos `Motion.PAGE_SETTLE*` (`300 + 90 · páginas`, até 520 ms antes da escala). Com movimento reduzido
  * ela salta. [target] é a página aberta (a que o leitor de tela anuncia), e muda ao soltar, não durante o arrasto.
  */
 @Stable
@@ -139,7 +139,11 @@ internal class StatusPagerState(
                 animate(
                     initialValue = from,
                     targetValue = page.toFloat(),
-                    animationSpec = tween(Motion.ms(settleDesignMs(from, page)), easing = EaseOutQuart),
+                    animationSpec =
+                        tween(
+                            settleMs(from, page, Motion.PAGE_SETTLE_MS, Motion.PAGE_SETTLE_STEP_MS, Motion.PAGE_SETTLE_MAX_MS),
+                            easing = EaseOutQuart,
+                        ),
                 ) { value, _ -> position = value }
             }
     }

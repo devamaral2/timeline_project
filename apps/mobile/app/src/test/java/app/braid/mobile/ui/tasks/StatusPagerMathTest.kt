@@ -80,11 +80,14 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `the settle takes 300 ms plus 90 per page, up to 520`() {
-        assertEquals(300, settleDesignMs(from = 2f, to = 2))
-        assertEquals(390, settleDesignMs(from = 1f, to = 2))
-        assertEquals(435, settleDesignMs(from = 1.5f, to = 3))
-        assertEquals(520, settleDesignMs(from = 0f, to = 3))
+    fun `the settle takes the base plus a step per page, up to the maximum`() {
+        // Os tempos de Motion, antes e depois da escala de 0,25: 300, 90 e 520 viram 75, 23 e 130.
+        assertEquals(300, settleMs(from = 2f, to = 2, baseMs = 300, stepMs = 90, maxMs = 520))
+        assertEquals(390, settleMs(from = 1f, to = 2, baseMs = 300, stepMs = 90, maxMs = 520))
+        assertEquals(435, settleMs(from = 1.5f, to = 3, baseMs = 300, stepMs = 90, maxMs = 520))
+        assertEquals(520, settleMs(from = 0f, to = 3, baseMs = 300, stepMs = 90, maxMs = 520))
+        assertEquals(98, settleMs(from = 0f, to = 1, baseMs = 75, stepMs = 23, maxMs = 130))
+        assertEquals(130, settleMs(from = 0f, to = 3, baseMs = 75, stepMs = 23, maxMs = 130))
     }
 
     @Test
