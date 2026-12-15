@@ -34,6 +34,7 @@ import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -189,7 +190,7 @@ class AgendaStatusViewModelTest {
             val after = viewModel.state.first { card(it, "task-9").revision == 5 }
             assertEquals(TaskStatus.Done, card(after, "task-9").status)
             assertNull(after.notice)
-            assertEquals(0, after.epoch)
+            assertTrue(after.retries.isEmpty())
         }
 
     @Test
@@ -279,7 +280,7 @@ class AgendaStatusViewModelTest {
 
             assertEquals("Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo.", after.notice)
             assertEquals(5, card(after, "task-9").revision)
-            assertEquals(1, after.epoch)
+            assertEquals(mapOf("task-9" to 1), after.retries)
         }
 
     @Test
@@ -297,11 +298,214 @@ class AgendaStatusViewModelTest {
             val failed = viewModel.state.first { it.notice != null }
 
             assertEquals("Não foi possível trocar o status. Tente novamente.", failed.notice)
-            assertEquals(1, failed.epoch)
+            assertEquals(mapOf("task-9" to 1), failed.retries)
             val restored = viewModel.state.first { hasCard(it, "task-9") }
             assertEquals(null, card(restored, "task-9").status)
 
             viewModel.swipeCommit(original, TaskStatus.Cancel)
             assertNull(viewModel.state.value.notice)
+        }
+
+    /** Espera o servidor de teste receber mais leituras do dia do que [count], em tempo real, e dá um instante para a tela as usar. */
+    private suspend fun awaitReadsBeyond(count: Int) =
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (backend.requestsTo("GET", tasksPath).size <= count) delay(5) }
+            delay(300)
+        }
+
+    @Test
+    fun `reserving keeps the start time on the row until it leaves, and the patch still clears the schedule`() =
+        runTest {
+            serveWeek()
+            backend.route("PATCH", referencePath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            val reference = card(viewModel.settled(), "task-9")
+            assertNotNull(reference.startedAt)
+
+            viewModel.swipeCommit(reference, TaskStatus.Reserved)
+            viewModel.swipeChange(reference, TaskStatus.Reserved)
+
+            // Só o status muda enquanto a linha fecha: o início continua nela, e os dois modos da agenda seguem desenhando-a.
+            val shown = card(viewModel.state.value, "task-9")
+            assertEquals(TaskStatus.Reserved, shown.status)
+            assertEquals(reference.startedAt, shown.startedAt)
+            assertEquals(reference.estimatedFinishAt, shown.estimatedFinishAt)
+            assertEquals(reference.notifyOffsetsMinutes, shown.notifyOffsetsMinutes)
+            awaitPatch(referencePath)
+            assertEquals(expectedPatch("reserved"), patchBody())
+
+            viewModel.swipeLeave(reference, TaskStatus.Reserved)
+            assertFalse(hasCard(viewModel.state.value, "task-9"))
+        }
+
+    @Test
+    fun `a failed save remakes only the row that failed, the other row keeps its animation and its result`() =
+        runTest {
+            serveWeek()
+            backend.route("PATCH", referencePath, status(500))
+            backend.route("PATCH", "/api/tasks/task-1", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            val failing = card(loaded, "task-9")
+            val saving = card(loaded, "task-1")
+
+            viewModel.swipeCommit(failing, TaskStatus.Cancel)
+            viewModel.swipeCommit(saving, TaskStatus.Done)
+            viewModel.swipeChange(failing, TaskStatus.Cancel)
+            viewModel.swipeChange(saving, TaskStatus.Done)
+            viewModel.swipeLeave(failing, TaskStatus.Cancel)
+            val failed = viewModel.state.first { it.notice != null }
+
+            // A chave que refaz a linha é da tarefa: a outra linha não perde a corrotina dela.
+            assertEquals(mapOf("task-9" to 1), failed.retries)
+            assertNull(failed.retries["task-1"])
+
+            // E o gesto dela segue valendo: termina, grava e a releitura vem uma vez.
+            val reads = backend.requestsTo("GET", tasksPath).size
+            viewModel.swipeLeave(saving, TaskStatus.Done)
+            awaitReadsBeyond(reads)
+            assertEquals(mapOf("task-9" to 1), viewModel.state.value.retries)
+            assertEquals(1, backend.requestsTo("PATCH", "/api/tasks/task-1").size)
+        }
+
+    @Test
+    fun `a row that leaves the screen before the end still gets its change and leave, and the save is reconciled`() =
+        runTest {
+            var saved = false
+            serveWeek { if (saved) fixture("tasks-agenda-reference-done") else null }
+            backend.route("PATCH", referencePath) {
+                saved = true
+                MockResponse().setResponseCode(204)
+            }
+            val viewModel = newViewModel(now = changeNow)
+            val reference = card(viewModel.settled(), "task-9")
+            val reads = backend.requestsTo("GET", tasksPath).size
+
+            // O que a linha entrega ao sair da composição no meio do gesto (troca de modo da agenda): os dois momentos de uma vez.
+            viewModel.swipeCommit(reference, TaskStatus.Done)
+            viewModel.swipeChange(reference, TaskStatus.Done)
+            viewModel.swipeLeave(reference, TaskStatus.Done)
+
+            awaitReadsBeyond(reads)
+            val after = viewModel.state.value
+            assertEquals(TaskStatus.Done, card(after, "task-9").status)
+            assertEquals(5, card(after, "task-9").revision)
+            // Dispensado o gesto, um aviso repetido da mesma linha não faz nada.
+            viewModel.swipeLeave(reference, TaskStatus.Done)
+            assertEquals(reads + 1, backend.requestsTo("GET", tasksPath).size)
+        }
+
+    @Test
+    fun `a task that crosses midnight shows on two days and only the row that was let go owns the save`() =
+        runTest {
+            serveWeek()
+            backend.route("PATCH", "/api/tasks/task-6", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            val sleep = card(loaded, "task-6")
+            assertTrue(loaded.tasksByDay.getValue("2026-09-14").any { it.id == "task-6" })
+            assertTrue(loaded.tasksByDay.getValue("2026-09-15").any { it.id == "task-6" })
+
+            viewModel.swipeCommit(sleep, TaskStatus.Done, "2026-09-14")
+            // A segunda linha da mesma tarefa soltada antes de a primeira sair não grava de novo nem toma o lugar da primeira.
+            viewModel.swipeCommit(sleep, TaskStatus.Cancel, "2026-09-15")
+            viewModel.swipeChange(sleep, TaskStatus.Cancel, "2026-09-15")
+            assertEquals(TaskStatus.Todo, card(viewModel.state.value, "task-6").status)
+            viewModel.swipeLeave(sleep, TaskStatus.Cancel, "2026-09-15")
+            assertTrue(hasCard(viewModel.state.value, "task-6"))
+
+            viewModel.swipeChange(sleep, TaskStatus.Done, "2026-09-14")
+            assertEquals(TaskStatus.Done, card(viewModel.state.value, "task-6").status)
+            val reads = backend.requestsTo("GET", tasksPath).size
+            viewModel.swipeLeave(sleep, TaskStatus.Done, "2026-09-14")
+            awaitReadsBeyond(reads)
+
+            val patches = backend.requestsTo("PATCH", "/api/tasks/task-6")
+            assertEquals(1, patches.size)
+            assertEquals(
+                "done",
+                Json
+                    .parseToJsonElement(
+                        patches
+                            .single()
+                            .body
+                            .clone()
+                            .readUtf8(),
+                    ).jsonObject["status"]
+                    ?.jsonPrimitive
+                    ?.content,
+            )
+        }
+
+    @Test
+    fun `a refused cancel whose re-read also fails puts the task back where it was, and the next re-read replaces it`() =
+        runTest {
+            var saved = false
+            serveWeek { if (saved) status(500) else null }
+            backend.route("PATCH", referencePath) {
+                saved = true
+                status(500)
+            }
+            val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            val reference = card(loaded, "task-9")
+            val position = loaded.tasksByDay.getValue(today).indexOfFirst { it.id == "task-9" }
+            val reads = backend.requestsTo("GET", tasksPath).size
+
+            viewModel.swipeCommit(reference, TaskStatus.Cancel)
+            viewModel.swipeChange(reference, TaskStatus.Cancel)
+            viewModel.swipeLeave(reference, TaskStatus.Cancel)
+            val failed = viewModel.state.first { it.notice != null }
+            awaitReadsBeyond(reads)
+
+            // A leitura que falha em silêncio deixa a agenda como está: a tarefa não some.
+            val after = viewModel.state.value
+            assertEquals(failed.notice, after.notice)
+            assertEquals(position, after.tasksByDay.getValue(today).indexOfFirst { it.id == "task-9" })
+            assertEquals(reference, card(after, "task-9"))
+        }
+
+    @Test
+    fun `a refused done whose re-read also fails does not leave the task shown as done`() =
+        runTest {
+            var saved = false
+            serveWeek { if (saved) status(500) else null }
+            backend.route("PATCH", referencePath) {
+                saved = true
+                status(500)
+            }
+            val viewModel = newViewModel()
+            val reference = card(viewModel.settled(), "task-9")
+            val reads = backend.requestsTo("GET", tasksPath).size
+
+            viewModel.swipeCommit(reference, TaskStatus.Done)
+            viewModel.swipeChange(reference, TaskStatus.Done)
+            assertEquals(TaskStatus.Done, card(viewModel.state.value, "task-9").status)
+            viewModel.swipeLeave(reference, TaskStatus.Done)
+            viewModel.state.first { it.notice != null }
+            awaitReadsBeyond(reads)
+
+            assertEquals(reference, card(viewModel.state.value, "task-9"))
+        }
+
+    @Test
+    fun `a card that the re-read replaced with newer data is not put back over it when the save failed`() =
+        runTest {
+            var saved = false
+            serveWeek { if (saved) fixture("tasks-agenda-reference-todo") else null }
+            backend.route("PATCH", referencePath) {
+                saved = true
+                status(409)
+            }
+            val viewModel = newViewModel()
+            val reference = card(viewModel.settled(), "task-9")
+
+            viewModel.swipeCommit(reference, TaskStatus.Done)
+            viewModel.swipeChange(reference, TaskStatus.Done)
+            viewModel.swipeLeave(reference, TaskStatus.Done)
+            val after = viewModel.state.first { it.notice != null && card(it, "task-9").revision == 5 }
+
+            // O cartão do servidor (revisão 5) fica; o de antes (revisão 4) não o cobre.
+            assertEquals(TaskStatus.Todo, card(after, "task-9").status)
         }
 }

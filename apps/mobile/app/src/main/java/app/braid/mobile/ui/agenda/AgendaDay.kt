@@ -45,11 +45,14 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.tasks.TaskSwipeRow
 import java.time.Instant
 
-/** Os três momentos do gesto numa linha da Agenda: ao soltar (a tela grava), ao mostrar o status novo e ao terminar. */
+/**
+ * Os três momentos do gesto numa linha da Agenda: ao soltar (a tela grava), ao mostrar o status novo e ao terminar. Cada um diz o
+ * dia da linha: a tarefa que cai em dois dias tem duas linhas, e só a do gesto aceito conta.
+ */
 class AgendaSwipe(
-    val commit: (TaskCard, TaskStatus) -> Unit,
-    val change: (TaskCard, TaskStatus) -> Unit,
-    val leave: (TaskCard, TaskStatus) -> Unit,
+    val commit: (TaskCard, TaskStatus, String) -> Unit,
+    val change: (TaskCard, TaskStatus, String) -> Unit,
+    val leave: (TaskCard, TaskStatus, String) -> Unit,
 )
 
 /** O que um dia mostra: o esqueleto até chegar, o erro se a leitura falhou, o dia livre ou as linhas. */
@@ -60,7 +63,7 @@ fun AgendaDay(
     load: AgendaLoad,
     now: Instant,
     onRetry: () -> Unit,
-    epoch: Int,
+    retries: Map<String, Int>,
     swipe: AgendaSwipe,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
@@ -71,7 +74,7 @@ fun AgendaDay(
         if (rows != null && load == AgendaLoad.Failed) LoadFailed(onRetry)
         when {
             rows != null && rows.isEmpty() -> FreeDay()
-            rows != null -> AgendaRows(dayKey, rows, now, epoch, swipe, onOpenTask, onPlanFreeWindow)
+            rows != null -> AgendaRows(dayKey, rows, now, retries, swipe, onOpenTask, onPlanFreeWindow)
             load == AgendaLoad.Failed -> LoadFailed(onRetry)
             else -> LoadingDay()
         }
@@ -84,15 +87,16 @@ fun AgendaRows(
     dayKey: String,
     rows: List<AgendaRow>,
     now: Instant,
-    epoch: Int,
+    retries: Map<String, Int>,
     swipe: AgendaSwipe,
     onOpenTask: (String) -> Unit,
     onPlanFreeWindow: (FreeWindow) -> Unit,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     rows.forEachIndexed { index, row ->
-        // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
-        key(if (row is AgendaRow.Task) "${row.card.id}:$epoch" else "livre-${row.startMs}") {
+        // A chave é o id (e as vezes que o gesto dela não gravou): a linha que sai não passa o estado dela para a vizinha, e só a que
+        // falhou se refaz.
+        key(if (row is AgendaRow.Task) "${row.card.id}:${retries[row.card.id] ?: 0}" else "livre-${row.startMs}") {
             // No celular o fio entre as linhas corre de ponta a ponta, como no web.
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             when (row) {
@@ -100,9 +104,9 @@ fun AgendaRows(
                     val card = row.card
                     TaskSwipeRow(
                         card = card,
-                        onCommit = swipe.commit,
-                        onChange = swipe.change,
-                        onLeave = swipe.leave,
+                        onCommit = { swiped, status -> swipe.commit(swiped, status, dayKey) },
+                        onChange = { swiped, status -> swipe.change(swiped, status, dayKey) },
+                        onLeave = { swiped, status -> swipe.leave(swiped, status, dayKey) },
                         inAgenda = true,
                     ) {
                         AgendaLedgerRow(card = card, now = now, onClick = { onOpenTask(card.id) })

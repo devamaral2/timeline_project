@@ -292,7 +292,7 @@ private fun DayPager(
                 load = state.load,
                 now = state.now,
                 onRetry = onRetry,
-                epoch = state.epoch,
+                retries = state.retries,
                 swipe = swipe,
                 onOpenTask = onOpenTask,
                 onPlanFreeWindow = onPlanFreeWindow,
