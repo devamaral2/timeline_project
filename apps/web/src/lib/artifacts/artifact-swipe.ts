@@ -35,3 +35,9 @@ export function afterBookmark<T extends ArtifactDto>(artifact: T, bookmarked: bo
   else delete next.bookmarkedAt;
   return next;
 }
+
+/** O artefato com a marca de Salvos em `at` (ou sem ela), o resto como está: o que vale depois que o servidor respondeu. */
+export function withBookmark<T extends ArtifactDto>(artifact: T, at: string | undefined): T {
+  const { bookmarkedAt: _mark, ...rest } = artifact;
+  return (at ? { ...rest, bookmarkedAt: at } : rest) as T;
+}

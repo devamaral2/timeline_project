@@ -9,7 +9,7 @@ import page from "@/components/ui/page.module.css";
 import { type ArtifactFilters, listArtifacts, setArtifactBookmark } from "@/lib/api/artifacts";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
 import { artifactActor, artifactCountLabel } from "@/lib/artifacts/artifact-model";
-import { type ArtifactSwipeAction, afterBookmark, artifactSwipe } from "@/lib/artifacts/artifact-swipe";
+import { type ArtifactSwipeAction, afterBookmark, artifactSwipe, withBookmark } from "@/lib/artifacts/artifact-swipe";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
@@ -49,6 +49,11 @@ export function NotesScreen({ userId }: { userId: string }) {
   const { leaving, hold, reveal, drop } = useSwipeLeaving<ArtifactDto>();
   /** Conta, por artefato, os gestos que não gravaram: só a linha que falhou se refaz. */
   const { keyOf, retry: retryRow } = useRowRetries();
+  /**
+   * As gravações de Salvos em curso por artefato: a fila (uma depois da outra), o número do gesto mais recente e a marca que o
+   * servidor confirmou por último.
+   */
+  const bookmarkWrites = useRef(new Map<string, { chain: Promise<void>; latest: number; committed: string | undefined }>());
   const readOnly = useReadOnly();
 
   useEffect(() => {
@@ -101,24 +106,37 @@ export function NotesScreen({ userId }: { userId: string }) {
     setReloadKey((key) => key + 1);
   }, []);
 
-  /** Devolve a marca de Salvos de antes de um gesto que não gravou; o resto do artefato fica como a última leitura o trouxe. */
-  const restore = (before: ArtifactDto) =>
-    setArtifacts((current) =>
-      current?.map((item) => {
-        if (item.id !== before.id) return item;
-        const { bookmarkedAt: _optimistic, ...rest } = item;
-        return before.bookmarkedAt ? { ...rest, bookmarkedAt: before.bookmarkedAt } : rest;
-      }) ?? current);
+  /** Põe no artefato a marca de Salvos `at`; o resto fica como a última leitura o trouxe. */
+  const markAs = (id: string, at: string | undefined) => setArtifacts((current) => current?.map((item) => (item.id === id ? withBookmark(item, at) : item)) ?? current);
 
-  // Ao soltar numa parada a gravação parte, e a linha fica guardada como era até a animação terminar. Se o servidor recusa, o
-  // artefato volta ao que era, a linha se refaz e a tela avisa.
+  // Ao soltar numa parada a gravação parte, e a linha fica guardada como era até a animação terminar. As gravações de um artefato
+  // vão uma depois da outra (a linha aceita outro gesto antes de a primeira voltar), e só o gesto mais recente decide a tela:
+  // quando ele volta, o artefato fica com o que o servidor guardou, mesmo que uma leitura no meio tenha trazido a marca de antes;
+  // se ele falha, volta a última marca que o servidor confirmou, a linha se refaz e a tela avisa.
   async function swipe(artifact: ArtifactDto, action: ArtifactSwipeAction) {
     setNotice(null);
     hold(artifact);
+    const writes = bookmarkWrites.current;
+    const entry = writes.get(artifact.id) ?? { chain: Promise.resolve(), latest: 0, committed: artifact.bookmarkedAt };
+    const token = entry.latest + 1;
+    entry.latest = token;
+    const write = entry.chain.then(() => setArtifactBookmark(artifact.id, action.bookmarked));
+    entry.chain = write.then(
+      () => undefined,
+      () => undefined,
+    );
+    writes.set(artifact.id, entry);
     try {
-      await setArtifactBookmark(artifact.id, action.bookmarked);
+      await write;
+      // Salvar de novo o que já estava salvo mantém o instante (o servidor também).
+      entry.committed = action.bookmarked ? (entry.committed ?? new Date().toISOString()) : undefined;
+      if (entry.latest !== token) return;
+      writes.delete(artifact.id);
+      markAs(artifact.id, entry.committed);
     } catch {
-      restore(artifact);
+      if (entry.latest !== token) return;
+      writes.delete(artifact.id);
+      markAs(artifact.id, entry.committed);
       drop(artifact.id);
       retryRow(artifact.id);
       setNotice(BOOKMARK_FAILURE_MESSAGE);

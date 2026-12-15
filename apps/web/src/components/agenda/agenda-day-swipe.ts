@@ -47,11 +47,20 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
   handlers: Handlers;
   busy: RefObject<boolean>;
   glided: RefObject<boolean>;
+  /** Uma escolha de dia de fora do deslizar (a semana, o mes): o deslize em curso para, para nao terminar no dia de antes. */
+  stop: () => void;
 } {
-  const gesture = useRef<{ x: number; y: number; dx: number; axis: "x" | null; samples: [number, number][]; outside: boolean; base: number } | null>(null);
+  /**
+   * O arrasto em curso: o dedo que o comecou (`pointerId`, um segundo dedo nao o assume), de onde partiu, e `resume`, o dia
+   * (em px) a que um deslize interrompido por este toque ia: e o dia ja escolhido, a base do proximo passo, e se o toque nao
+   * virar arrasto o deslize continua ate ele.
+   */
+  const gesture = useRef<{ pointerId: number; x: number; y: number; dx: number; axis: "x" | null; samples: [number, number][]; outside: boolean; base: number; resume: number | null } | null>(null);
   const busy = useRef(false);
   const glided = useRef(false);
   const settling = useRef<number | null>(null);
+  /** Para onde (px) o deslize em curso leva a faixa. */
+  const settlingTo = useRef<number | null>(null);
   const stopListening = useRef<(() => void) | null>(null);
   const latest = useRef({ enabled, onStep, down: (_: PagePress, __: boolean) => {}, move: (_: PagePress) => {} });
   latest.current.enabled = enabled;
@@ -65,23 +74,33 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
   function onPointerDown(press: PagePress, outside: boolean) {
     const strip = days.current;
     if (!latest.current.enabled || !strip) return;
+    // Um segundo dedo no meio de um arrasto nao o assume nem o termina.
+    if (gesture.current) return;
     if (press.pointerType === "mouse" && press.button !== 0) return;
     if (!pageDragZone(press, strip, strip.getBoundingClientRect().top)) return;
     // A linha embaixo do dedo na borda nem chega a ouvir o toque; com o mouse, o arrasto nao seleciona texto.
     press.stopPropagation();
     if (press.pointerType === "mouse") press.preventDefault();
     stopListening.current?.();
+    let resume: number | null = null;
     if (settling.current !== null) {
       cancelAnimationFrame(settling.current);
       settling.current = null;
+      resume = settlingTo.current;
     }
-    gesture.current = { x: press.clientX, y: press.clientY, dx: 0, axis: null, samples: [[performance.now(), press.clientX]], outside, base: strip.scrollLeft };
-    const move = (next: PointerEvent) => latest.current.move(next);
-    const up = () => {
+    settlingTo.current = null;
+    gesture.current = { pointerId: press.pointerId, x: press.clientX, y: press.clientY, dx: 0, axis: null, samples: [[performance.now(), press.clientX]], outside, base: strip.scrollLeft, resume };
+    const mine = (event: PointerEvent) => event.pointerId === press.pointerId;
+    const move = (next: PointerEvent) => {
+      if (mine(next)) latest.current.move(next);
+    };
+    const up = (end: PointerEvent) => {
+      if (!mine(end)) return;
       stop();
       finish(false);
     };
-    const cancel = () => {
+    const cancel = (end: PointerEvent) => {
+      if (!mine(end)) return;
       stop();
       finish(true);
     };
@@ -100,15 +119,16 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
   function onPointerMove(touch: PagePress) {
     const origin = gesture.current;
     const strip = days.current;
-    if (!origin || !strip) return;
+    if (!origin || !strip || touch.pointerId !== origin.pointerId) return;
     const dx = touch.clientX - origin.x;
     const dy = touch.clientY - origin.y;
     if (origin.axis === null) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < PAGE_LOCK_PX) return;
       if (Math.abs(dy) > Math.abs(dx)) {
-        // Na vertical a tela rola e o dia nao participa mais deste toque.
+        // Na vertical a tela rola e o dia nao participa mais deste toque; um deslize que ele interrompeu continua.
         gesture.current = null;
         stopListening.current?.();
+        if (origin.resume !== null) glide(strip, origin.resume, () => release(strip));
         return;
       }
       origin.axis = "x";
@@ -130,9 +150,11 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
   /** A faixa anda de onde esta ate `to` no tempo de assentar da pagina; `done` roda no fim. */
   function glide(strip: HTMLElement, to: number, done: () => void) {
     const from = strip.scrollLeft;
+    settlingTo.current = to;
     const duration = Math.min(motion.pageSettleMax, motion.pageSettle + Math.abs(to - from) * motion.pageSettleStep);
     if (!motionAllowed() || duration <= 0 || from === to) {
       strip.scrollLeft = to;
+      settlingTo.current = null;
       done();
       return;
     }
@@ -143,6 +165,7 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
       if (t < 1) settling.current = requestAnimationFrame(frame);
       else {
         settling.current = null;
+        settlingTo.current = null;
         done();
       }
     };
@@ -173,7 +196,12 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
     const origin = gesture.current;
     gesture.current = null;
     const strip = days.current;
-    if (origin?.axis !== "x" || !strip) return;
+    if (!strip) return;
+    if (origin?.axis !== "x") {
+      // Um toque que interrompeu um deslize e nao virou arrasto: o deslize continua ate o dia escolhido.
+      if (origin && origin.resume !== null) glide(strip, origin.resume, () => release(strip));
+      return;
+    }
     swallowNextClick();
 
     const now = performance.now();
@@ -183,7 +211,8 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
     const velocity = first && last ? (last[1] - first[1]) / Math.max(1, last[0] - first[0]) : 0;
     const width = strip.clientWidth || window.innerWidth;
     const step = cancelled ? 0 : daySwipeStep(origin.dx, velocity, width);
-    const index = Math.round(origin.base / width);
+    // O passo parte do dia ja escolhido (o destino do deslize interrompido), nao de onde a faixa estava no meio dele.
+    const index = Math.round((origin.resume ?? origin.base) / width);
     const count = strip.children.length;
     const next = index + step;
 
@@ -209,6 +238,7 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
 
   // Fora da faixa de dias (o fundo da tela abaixo do dia mais curto) o toque e ouvido no documento, e a tela so rola na vertical:
   // o arrasto na horizontal chega a Agenda em vez de virar um gesto do navegador.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `release` so mexe em refs e no estilo da faixa; o efeito depende de ligar e da faixa.
   useEffect(() => {
     if (!enabled) return;
     const down = (press: PointerEvent) => {
@@ -225,7 +255,9 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
       stopListening.current?.();
       if (settling.current !== null) cancelAnimationFrame(settling.current);
       settling.current = null;
-      busy.current = false;
+      settlingTo.current = null;
+      gesture.current = null;
+      release(days.current);
     };
   }, [enabled, days]);
 
@@ -238,5 +270,12 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
     },
     busy,
     glided,
+    stop: () => {
+      if (settling.current === null) return;
+      cancelAnimationFrame(settling.current);
+      settling.current = null;
+      settlingTo.current = null;
+      release(days.current);
+    },
   };
 }

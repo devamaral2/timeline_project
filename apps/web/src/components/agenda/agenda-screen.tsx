@@ -282,6 +282,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       shownDay.current = navigation.dayKey;
       return;
     }
+    // Uma escolha de fora do deslizar (a semana, o mes) vale sobre um deslize em curso, que terminaria no dia de antes.
+    daySwipe.stop();
     strip.scrollLeft = weekOf(navigation.dayKey).indexOf(navigation.dayKey) * strip.clientWidth;
     // O dia escolhido entra no sentido do tempo: o seguinte pela direita, o anterior pela esquerda.
     const previous = shownDay.current;

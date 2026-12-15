@@ -390,3 +390,19 @@ test("na medida content, com mais colunas do que cabem, a faixa anda de lado ate
   expect(scrolled.at(-1)).toBe(200);
   HTMLElement.prototype.scrollTo = scrollTo;
 });
+
+test("um arrasto interrompido (pointercancel) assenta no painel mais perto e a escolha acompanha o painel", () => {
+  const onPick = vi.fn();
+  render(<Harness onPick={onPick} />);
+
+  const target = tab("Em aberto");
+  pointer(target, "pointerdown", 900);
+  clock += 1500;
+  pointer(target, "pointermove", 200);
+  clock += 1500;
+  pointer(target, "pointercancel", 200);
+
+  expect(pos()).toBe("1.0000");
+  expect(onPick).toHaveBeenCalledWith("b");
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+});

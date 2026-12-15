@@ -1,6 +1,6 @@
 import type { ArtifactDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { afterBookmark, artifactSwipe } from "./artifact-swipe";
+import { afterBookmark, artifactSwipe, withBookmark } from "./artifact-swipe";
 
 const loose = { id: "a", type: "text" } as ArtifactDto;
 const saved = { id: "b", type: "text", bookmarkedAt: "2026-12-10T10:00:00.000Z" } as ArtifactDto;
@@ -33,5 +33,13 @@ describe("o artefato logo depois do gesto", () => {
     expect(afterBookmark(saved, true, now).bookmarkedAt).toBe("2026-12-10T10:00:00.000Z");
     expect("bookmarkedAt" in afterBookmark(saved, false, now)).toBe(false);
     expect(loose).not.toHaveProperty("bookmarkedAt");
+  });
+});
+
+describe("a marca que o servidor confirmou", () => {
+  test("troca so a marca de Salvos e deixa o resto do artefato como a ultima leitura o trouxe", () => {
+    const read = { ...loose, name: "Nome novo" } as ArtifactDto;
+    expect(withBookmark(read, "2026-12-10T10:00:00.000Z")).toMatchObject({ name: "Nome novo", bookmarkedAt: "2026-12-10T10:00:00.000Z" });
+    expect(withBookmark({ ...saved, name: "Outro" } as ArtifactDto, undefined)).toEqual({ id: "b", type: "text", name: "Outro" });
   });
 });

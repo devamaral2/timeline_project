@@ -113,7 +113,7 @@ Cada divisão da lista de Artefatos: uma por tipo presente, na ordem fixa dos ti
 _Avoid_: gaveta (na lista de Artefatos), grupo, categoria
 
 **Salvos**:
-A primeira coluna da faixa da lista de Artefatos: os artefatos que a pessoa guardou, do salvo mais recentemente para o mais antigo. Está sempre lá, mesmo vazia ("Nada salvo ainda."). O artefato salvo aparece em Salvos e na seção do tipo dele (com a marca "Salvo"). Salvar e tirar é deslizar a linha para a direita; não é uma edição (não muda revisão nem “atualizado”) e não vale para o artefato global. Excluir um artefato só existe no detalhe, nunca na lista. ADR 0048.
+Os artefatos que a pessoa guardou para ver depois. Na lista corrida de Artefatos o artefato salvo leva a marca "Salvo"; não há coluna nem seção de Salvos (uma visão só dos salvos fica para o menu da aba). Salvar e tirar é deslizar a linha para a direita, e a linha fica onde está, só troca a marca; não é uma edição (não muda revisão nem “atualizado”) e não vale para o artefato global. Excluir um artefato só existe no detalhe, nunca na lista. ADR 0048.
 _Avoid_: favoritos, marcados, fixados (que é prender), arquivados
 
 **Cápsula de tipo**:

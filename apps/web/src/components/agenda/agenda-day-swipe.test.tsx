@@ -127,16 +127,39 @@ test("um toque sem arrasto na borda da tela chega ao botao embaixo do dedo", () 
   render(<AgendaScreen todayKey="2026-09-14" />);
   const button = dayGroup("2026-09-14").querySelector("li button") as HTMLElement;
   expect(button).not.toBeNull();
-  // Ouve o clique no caminho ate o botao e o para ali: o que o botao abre (uma folha) nao interessa aqui.
-  const clicks = vi.fn((click: { target: unknown; stopPropagation: () => void }) => click.stopPropagation());
-  document.addEventListener("click", clicks, { capture: true });
+  // Ouvido no proprio botao (o alvo): um engolir de clique no documento o pararia antes. O ouvinte para o clique ali, para o que
+  // o botao abre (uma folha) nao interessar aqui.
+  const seen: { defaultPrevented: boolean }[] = [];
+  const onButton = (click: { defaultPrevented: boolean; stopPropagation: () => void }) => {
+    seen.push({ defaultPrevented: click.defaultPrevented });
+    click.stopPropagation();
+  };
+  button.addEventListener("click", onButton);
 
   pointer(button, "pointerdown", window.innerWidth - 4);
   pointer(button, "pointerup", window.innerWidth - 4);
   fireEvent.click(button);
-  document.removeEventListener("click", clicks, { capture: true });
+  button.removeEventListener("click", onButton);
 
-  expect(clicks).toHaveBeenCalledTimes(1);
-  expect(clicks.mock.calls[0]?.[0].target).toBe(button);
+  expect(seen).toEqual([{ defaultPrevented: false }]);
   expect(selectedDay()).toBe("2026-09-14");
+});
+
+test("um segundo dedo no meio do arrasto nao o assume: so o primeiro decide o dia", () => {
+  render(<AgendaScreen todayKey="2026-09-14" />);
+  const row = dayGroup("2026-09-14").querySelector("li") as HTMLElement;
+  const finger = (type: "pointerdown" | "pointermove" | "pointerup", x: number, pointerId: number) => {
+    const press = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 });
+    Object.defineProperty(press, "pointerId", { value: pointerId });
+    fireEvent(row, press);
+  };
+  finger("pointerdown", PAGE_EDGE_PX - 1, 1);
+  finger("pointermove", 100, 1);
+  // O segundo dedo toca e solta: nao termina o arrasto do primeiro nem muda a origem dele.
+  finger("pointerdown", 300, 2);
+  finger("pointerup", 300, 2);
+  expect(selectedDay()).toBe("2026-09-14");
+  finger("pointermove", 300, 1);
+  finger("pointerup", 300, 1);
+  expect(selectedDay()).toBe("2026-09-13");
 });

@@ -103,7 +103,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   const mounted = useRef(false);
   const swallowClick = useRef(false);
   /** `resume`: o painel para onde o trilho assentava quando o dedo o interrompeu; um toque sem arrasto o retoma. */
-  const gesture = useRef<{ x: number; y: number; from: number; axis: "x" | null; samples: [number, number][]; resume: number | null; outside: boolean } | null>(null);
+  const gesture = useRef<{ pointerId: number; x: number; y: number; from: number; axis: "x" | null; samples: [number, number][]; resume: number | null; outside: boolean } | null>(null);
   const stopListening = useRef<(() => void) | null>(null);
   /** Os valores da renderizacao mais recente, para os ouvintes do documento e o laco da animacao nao ficarem com valores velhos. */
   const latest = useRef({ tabs, value, sizing, onChange, down: (_: Press, __: boolean) => {}, move: (_: Press) => {}, up: () => {}, cancel: () => {} });
@@ -215,6 +215,8 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
    * tela, pelo ouvinte do documento, que entao ouve tambem o mover.
    */
   function onPointerDown(press: Press, outside: boolean) {
+    // Um segundo dedo no meio de um arrasto nao o assume nem o termina.
+    if (gesture.current) return;
     if (press.pointerType === "mouse" && press.button !== 0) return;
     const zone = claims(press);
     if (!zone) return;
@@ -227,14 +229,19 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     cancelAnimationFrame(frame.current);
     const resume = settlingTo.current;
     settlingTo.current = null;
-    gesture.current = { x: press.clientX, y: press.clientY, from: position.current, axis: null, samples: [[performance.now(), press.clientX]], resume, outside };
+    gesture.current = { pointerId: press.pointerId, x: press.clientX, y: press.clientY, from: position.current, axis: null, samples: [[performance.now(), press.clientX]], resume, outside };
     stopTracking();
-    const move = (next: PointerEvent) => latest.current.move(next);
-    const up = () => {
+    const mine = (event: PointerEvent) => event.pointerId === press.pointerId;
+    const move = (next: PointerEvent) => {
+      if (mine(next)) latest.current.move(next);
+    };
+    const up = (end: PointerEvent) => {
+      if (!mine(end)) return;
       stop();
       latest.current.up();
     };
-    const cancel = () => {
+    const cancel = (end: PointerEvent) => {
+      if (!mine(end)) return;
       stop();
       latest.current.cancel();
     };
@@ -276,7 +283,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
 
   function onPointerMove(touch: Press) {
     const origin = gesture.current;
-    if (!origin) return;
+    if (!origin || touch.pointerId !== origin.pointerId) return;
     const dx = touch.clientX - origin.x;
     const dy = touch.clientY - origin.y;
     if (origin.axis === null) {
@@ -325,9 +332,14 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   function onPointerCancel() {
     const origin = gesture.current;
     gesture.current = null;
-    // Um arrasto interrompido assenta onde o dedo estava, no painel mais perto.
-    if (origin?.axis === "x") animateTo(pageTarget(position.current, 0, latest.current.tabs.length));
-    else if (origin && origin.resume !== null) animateTo(origin.resume);
+    // Um arrasto interrompido assenta onde o dedo estava, no painel mais perto, e a escolha acompanha o painel.
+    if (origin?.axis === "x") {
+      const current = latest.current;
+      const target = pageTarget(position.current, 0, current.tabs.length);
+      animateTo(target);
+      const next = current.tabs[target];
+      if (next && next.key !== current.value) current.onChange(next.key);
+    } else if (origin && origin.resume !== null) animateTo(origin.resume);
   }
 
   latest.current.down = onPointerDown;
