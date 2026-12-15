@@ -52,6 +52,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/artifacts/{artifactId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/artifacts/{artifactId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/artifacts/{artifactId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
+  { method: "PUT", path: "/api/artifacts/{artifactId}/bookmark", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
 
   { method: "GET", path: "/api/projects", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/projects", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
