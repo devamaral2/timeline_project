@@ -23,6 +23,7 @@ vi.mock("next/link", () => ({
 }));
 
 const { AgendaScreen } = await import("./agenda-screen");
+const { agendaRefreshEvent } = await import("./agenda-refresh");
 const { SectionMenu } = await import("@/components/shell/section-menu");
 
 const TODAY = "2026-09-14";
@@ -289,6 +290,41 @@ test("o gesto Feito recusado com a releitura também falhando devolve o glifo de
 
   expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Não foi possível trocar o status. Tente novamente.");
   expect(statusOf()).toBeNull();
+});
+
+test("o gesto recusado depois de uma releitura que moveu a tarefa não devolve a linha velha nem duplica", async () => {
+  const api = installApi();
+  const gate = Promise.withResolvers<void>();
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "PATCH") {
+      await gate.promise;
+      api.failNext("PATCH", "/api/tasks/ev-1", 500);
+    }
+    return api.authedFetch(path, init);
+  });
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+  const NEXT_DAY = "2026-09-15";
+
+  // O gesto antecipa Feito e a gravação fica no ar.
+  drag(sliderOf("Revisar proposta"), FAR);
+  await waitFor(() => expect(net.authedFetch.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1));
+
+  // Outra gravação move a tarefa para terça e uma releitura troca os dois dias.
+  const table = api.store.table<TaskDto>("tasks");
+  table.set("ev-1", { ...(table.get("ev-1") as TaskDto), revision: 2, startedAt: "2026-09-15T09:00:00-03:00", estimatedFinishAt: "2026-09-15T10:30:00-03:00" });
+  await act(async () => { window.dispatchEvent(new Event(agendaRefreshEvent)); });
+  await waitFor(() => expect(within(dayOf(NEXT_DAY)).getByRole("link", { name: "Revisar proposta" })).toBeInTheDocument());
+  expect(within(dayOf(TODAY)).queryByRole("link", { name: "Revisar proposta" })).not.toBeInTheDocument();
+
+  // A gravação velha é recusada e a releitura seguinte também falha: só a recusa decide o que a tela mostra.
+  api.failNext("GET", "/api/tasks", 500);
+  await act(async () => { gate.resolve(); });
+
+  // A releitura que falha mostra o próprio aviso; o do gesto é o que se espera aqui.
+  expect(await screen.findByText("Não foi possível trocar o status. Tente novamente.", {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(within(dayOf(TODAY)).queryByRole("link", { name: "Revisar proposta" })).not.toBeInTheDocument();
+  expect(within(dayOf(NEXT_DAY)).getAllByRole("link", { name: "Revisar proposta" })).toHaveLength(1);
 });
 
 test("uma releitura que falha mantém a agenda na tela, sem o aviso de erro", async () => {
