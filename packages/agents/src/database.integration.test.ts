@@ -82,6 +82,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0002_threads.sql",
         "0003_aguardando_resposta.sql",
         "0004_threads_de_uma_vez.sql",
+        "0005_executar_agora_sobre_de_uma_vez.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -104,6 +105,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0002_threads.sql",
           "0003_aguardando_resposta.sql",
           "0004_threads_de_uma_vez.sql",
+          "0005_executar_agora_sobre_de_uma_vez.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -275,7 +277,7 @@ describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que 
       const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 4) as Migration[] });
       const once = '{"mode":"once"}';
       const repeat = '{"mode":"repeat","frequency":"daily"}';
-      for (const id of ["pending", "done", "open", "failed", "settled", "repeat", "decided", "rerun", "rerun-kept", "retrying", "rerun-only"]) {
+      for (const id of ["pending", "done", "open", "failed", "settled", "repeat", "decided"]) {
         await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES (${id}, 'u1', ${id})`);
         await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind, situation, routine_agent_id) VALUES (${id}, 'u1', 'routine', 'routines', ${id})`);
       }
@@ -286,18 +288,6 @@ describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que 
       await run("r-failed", "failed", "failed");
       await run("r-settled", "settled", "failed");
       await run("r-decided", "decided", "succeeded");
-      // "Executar agora" (`payload.trigger = 'manual'`) toma o lugar de `last_run_id`; a nova tentativa e a agenda nao.
-      const runWith = (id: string, agent: string, status: string, trigger: string) =>
-        old.execute(
-          sql`INSERT INTO agent_runs (id, user_id, agent_id, kind, status, thread_id, payload) VALUES (${id}, 'u1', ${agent}, 'scheduled-run', ${status}, ${agent}, ${JSON.stringify({ trigger })})`,
-        );
-      await runWith("r-rerun-orig", "rerun", "succeeded", "schedule");
-      await runWith("r-rerun-manual", "rerun", "running", "manual");
-      await runWith("r-kept-orig", "rerun-kept", "succeeded", "schedule");
-      await runWith("r-kept-manual", "rerun-kept", "queued", "manual");
-      await runWith("r-retrying-orig", "retrying", "failed", "schedule");
-      await runWith("r-retrying-retry", "retrying", "running", "retry");
-      await runWith("r-only-manual", "rerun-only", "running", "manual");
       const schedule = (agent: string, mode: string, lastRunId: string | null, meta = "{}", nextRunAt: string | null = null) =>
         old.execute(
           sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id, next_run_at, meta) VALUES (${agent}, 'u1', ${mode}, ${lastRunId}, ${nextRunAt}, ${meta})`,
@@ -309,12 +299,6 @@ describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que 
       await schedule("settled", once, "r-settled", '{"settledRunId":"r-settled"}');
       await schedule("repeat", repeat, null, "{}", "2026-12-20T10:00:00.000Z");
       await schedule("decided", once, "r-decided");
-      await schedule("rerun", once, "r-rerun-manual");
-      await schedule("rerun-kept", once, "r-kept-manual");
-      await schedule("retrying", once, "r-retrying-retry");
-      await schedule("rerun-only", once, "r-only-manual");
-      // A pessoa ja reservou esta depois que o disparo original acabou e enfileirou um "Executar agora": a thread nao volta.
-      await old.execute(sql`UPDATE agent_threads SET situation = 'reserved' WHERE id = 'rerun-kept'`);
       // A pessoa ja tinha decidido esta: nao esta em Rotinas, fica.
       await old.execute(sql`UPDATE agent_threads SET situation = 'finished' WHERE id = 'decided'`);
       old.close();
@@ -330,16 +314,10 @@ describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que 
           settled: "awaiting_review",
           repeat: "routines",
           decided: "finished",
-          // O disparo original acabou e so o "Executar agora" esta aberto: terminou (a thread em Rotinas), e a reservada fica.
-          rerun: "awaiting_review",
-          "rerun-kept": "reserved",
-          // Nova tentativa aberta e execucao manual sem disparo original terminado: ainda espera.
-          retrying: "reserved",
-          "rerun-only": "reserved",
         });
         // A que terminou guarda a marca: uma execucao que fechar depois nao a promove de novo.
         const marked = await upgraded.all<{ agent_id: string }>(sql`SELECT agent_id FROM agent_schedules WHERE json_extract(meta, '$.threadPromoted') = 1 ORDER BY agent_id`);
-        expect(marked.map((row) => row.agent_id)).toEqual(["decided", "done", "rerun", "rerun-kept", "settled"]);
+        expect(marked.map((row) => row.agent_id)).toEqual(["decided", "done", "settled"]);
       } finally {
         upgraded.close();
       }
@@ -350,6 +328,58 @@ describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que 
         expect(await again.get(sql`SELECT situation FROM agent_threads WHERE id = 'done'`)).toEqual({ situation: "awaiting_review" });
       } finally {
         again.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um agents.db que ja rodou a 0004", () => {
+  it("marca so a de uma vez cujo disparo original acabou, sem mexer na situacao da thread", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    const path = join(dir, "agents.sqlite");
+    try {
+      const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 5) as Migration[] });
+      const ids = ["rerun", "rerun-kept", "retrying", "rerun-only", "marked"];
+      for (const id of ids) {
+        await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES (${id}, 'u1', ${id})`);
+        await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind, situation, routine_agent_id) VALUES (${id}, 'u1', 'routine', 'reserved', ${id})`);
+      }
+      // "Executar agora" (`payload.trigger = 'manual'`) toma o lugar de `last_run_id`; a agenda e a nova tentativa nao.
+      const run = (id: string, agent: string, status: string, trigger: string) =>
+        old.execute(
+          sql`INSERT INTO agent_runs (id, user_id, agent_id, kind, status, thread_id, payload) VALUES (${id}, 'u1', ${agent}, 'scheduled-run', ${status}, ${agent}, ${JSON.stringify({ trigger })})`,
+        );
+      await run("r-rerun-orig", "rerun", "succeeded", "schedule");
+      await run("r-rerun-manual", "rerun", "running", "manual");
+      await run("r-kept-orig", "rerun-kept", "failed", "schedule");
+      await run("r-kept-manual", "rerun-kept", "queued", "manual");
+      await run("r-retrying-orig", "retrying", "failed", "schedule");
+      await run("r-retrying-retry", "retrying", "running", "retry");
+      await run("r-only-manual", "rerun-only", "running", "manual");
+      await run("r-marked-orig", "marked", "succeeded", "schedule");
+      await run("r-marked-manual", "marked", "running", "manual");
+      const once = '{"mode":"once"}';
+      const schedule = (agent: string, lastRunId: string, meta = "{}") =>
+        old.execute(sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id, meta) VALUES (${agent}, 'u1', ${once}, ${lastRunId}, ${meta})`);
+      await schedule("rerun", "r-rerun-manual");
+      await schedule("rerun-kept", "r-kept-manual");
+      await schedule("retrying", "r-retrying-retry");
+      await schedule("rerun-only", "r-only-manual");
+      await schedule("marked", "r-marked-manual", '{"threadPromoted":true,"other":1}');
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        const marked = await upgraded.all<{ agent_id: string }>(sql`SELECT agent_id FROM agent_schedules WHERE json_extract(meta, '$.threadPromoted') = 1 ORDER BY agent_id`);
+        // O disparo original acabou (certo ou com falha) e so o manual esta aberto: marca. Nova tentativa aberta e manual sem original: nao.
+        expect(marked.map((row) => row.agent_id)).toEqual(["marked", "rerun", "rerun-kept"]);
+        expect(await upgraded.get(sql`SELECT json_extract(meta, '$.other') AS other FROM agent_schedules WHERE agent_id = 'marked'`)).toEqual({ other: 1 });
+        const rows = await upgraded.all<{ situation: string }>(sql`SELECT situation FROM agent_threads`);
+        expect(rows.every((row) => row.situation === "reserved")).toBe(true);
+      } finally {
+        upgraded.close();
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
