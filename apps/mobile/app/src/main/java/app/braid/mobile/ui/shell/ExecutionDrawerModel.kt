@@ -91,3 +91,12 @@ fun executionDrawerShown(
     chatOpen: Boolean,
     menuOpen: Boolean,
 ): Boolean = tab != null && hasRuns && !chatOpen && !menuOpen
+
+/**
+ * O produtor da gaveta (a consulta periódica das execuções) fica ligado nas mesmas telas em que a gaveta aparece: as três abas e a
+ * lista de Execuções, que marca a Agenda ([tab] é a aba marcada da barra). Fora delas, ou sem sessão, fica desligado.
+ */
+fun executionProducerActive(
+    tab: MainTab?,
+    signedIn: Boolean,
+): Boolean = tab != null && signedIn

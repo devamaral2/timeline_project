@@ -79,6 +79,7 @@ import app.braid.mobile.ui.shell.SectionMenuBody
 import app.braid.mobile.ui.shell.SectionMenuViewModel
 import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
+import app.braid.mobile.ui.shell.executionProducerActive
 import app.braid.mobile.ui.shell.isSearchMode
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
@@ -150,15 +151,15 @@ fun AppNavHost(
             else -> null
         }
 
-    LaunchedEffect(currentTab != null && session is SessionState.SignedIn) {
-        execution.setActive(currentTab != null && session is SessionState.SignedIn)
-    }
-
     // Trocar de seção, ou sair delas, fecha o menu; o voltar do sistema o fecha antes de qualquer outra coisa.
     // A lista de Execuções (só ela, não o detalhe da thread) mostra a barra com a Agenda marcada e abre a gaveta de filtros das
     // threads pelo mesmo gesto das abas; o web faz o mesmo (`onThreads` do `MobileNavigation`).
     val onThreads = destination?.hasRoute(ThreadsRoute::class) == true
     val markedTab = currentTab ?: MainTab.Agenda.takeIf { onThreads }
+    // A gaveta mostra as execuções nas três abas e na lista de Execuções (`markedTab`); o produtor dela fica ligado nas mesmas telas,
+    // senão a gaveta ficaria parada, com o estado velho, onde ainda aparece.
+    val drawerProducerOn = executionProducerActive(markedTab, signedIn = session is SessionState.SignedIn)
+    LaunchedEffect(drawerProducerOn) { execution.setActive(drawerProducerOn) }
     LaunchedEffect(markedTab, onThreads) { menuOpen = false }
     BackHandler(enabled = menuOpen) { menuOpen = false }
     // Fechada a gaveta, a busca não fica "em foco" para a próxima abertura.

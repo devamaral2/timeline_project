@@ -110,4 +110,13 @@ class ExecutionDrawerModelTest {
             executionDrawerShown(MainTab.Documents, hasRuns = true, chatOpen = false, menuOpen = true),
         )
     }
+
+    @Test
+    fun `the producer runs on every screen where the drawer shows, and only when signed in`() {
+        for (tab in MainTab.entries) {
+            assertTrue("$tab", executionProducerActive(tab, signedIn = true))
+            assertFalse("$tab signed out", executionProducerActive(tab, signedIn = false))
+        }
+        assertFalse("detail, edit, login", executionProducerActive(null, signedIn = true))
+    }
 }
