@@ -228,7 +228,12 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
     if (value === null || (key === "location" && typeof value === "string" && !value.trim())) delete next[key];
     else next[key] = value;
   }
-  // Reservada nunca tem data (regra do domínio, ADR 0047): reservar apaga as datas e os lembretes.
+  // Reservada nunca tem data (regra do domínio, ADR 0047). Dar uma data a uma reservada, sem pedir outro status, a
+  // devolve a Em aberto e guarda a data; um `reserved` explícito e as datas nulas seguem reservados.
+  if (task.status === "reserved" && input.status === undefined && (input.startedAt || input.estimatedFinishAt)) {
+    next.status = "todo";
+  }
+  // Reservar apaga as datas e os lembretes.
   if (next.status === "reserved") {
     delete next.startedAt;
     delete next.estimatedFinishAt;

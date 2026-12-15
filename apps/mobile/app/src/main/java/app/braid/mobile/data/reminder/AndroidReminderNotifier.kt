@@ -34,6 +34,8 @@ class AndroidReminderNotifier
     ) : ReminderNotifier {
         override suspend fun show(reminder: Reminder) {
             createReminderChannel(context)
+            // A entrega começa antes de tudo: uma dispensa que chegar depois dela a cala, uma que veio antes não.
+            presence.beginDelivery(reminder.key)
             val started =
                 runCatching {
                     ContextCompat.startForegroundService(context, ReminderAlertService.alertIntent(context, reminder))
@@ -44,6 +46,8 @@ class AndroidReminderNotifier
         }
 
         override suspend fun dismissTasks(taskIds: Set<String>) {
+            // Primeiro a dispensa fica registrada: quem ainda espera (o caminho direto, a tela cheia por abrir) a vê e desiste.
+            presence.silence(taskIds)
             // A notificação de um lembrete leva a chave `<id da tarefa>:<âncora>:<deslocamento>` como etiqueta.
             val manager = NotificationManagerCompat.from(context)
             val tags =
@@ -53,7 +57,6 @@ class AndroidReminderNotifier
                     .filter { tag -> taskIds.any { tag.startsWith("$it:") } }
             for (tag in tags) manager.cancel(tag, 0)
             ReminderAlertService.stopTasks(context, taskIds)
-            presence.silence(taskIds)
         }
 
         private suspend fun presentDirectly(reminder: Reminder) {
@@ -61,6 +64,7 @@ class AndroidReminderNotifier
             try {
                 val delivery = ReminderDelivery(reminder.name, reminder.triggerAt, arrivedAt = clock.now(), opened = false)
                 recordDelivery(delivery)
+                if (isDismissed(reminder)) return
                 if (present(reminder)) recordDelivery(delivery.copy(opened = true))
             } finally {
                 releaseWakeLockSafely(wakeLock)
@@ -75,19 +79,41 @@ class AndroidReminderNotifier
             }
         }
 
+        /** A tarefa do lembrete foi dispensada enquanto a entrega direta esperava: nada mais é publicado nem aberto por ela. */
+        private fun isDismissed(reminder: Reminder) = presence.isSilenced(reminder.key, reminder.taskId)
+
+        /** Publica a notificação da gaveta, a menos que a dispensa tenha chegado antes ou durante a publicação. */
+        private fun postUnlessDismissed(
+            reminder: Reminder,
+            fullScreen: Boolean,
+        ) {
+            if (isDismissed(reminder)) return
+            postTrayNotification(context, reminder, fullScreen = fullScreen)
+            // A dispensa cancela o que está publicado: se ela passou entre a checagem e a publicação, desfaz a que sobrou.
+            if (isDismissed(reminder)) NotificationManagerCompat.from(context).cancel(reminder.key, 0)
+        }
+
+        private fun openUnlessDismissed(reminder: Reminder): Boolean {
+            if (isDismissed(reminder)) return false
+            openReminderAlertActivity(context, reminder)
+            return true
+        }
+
         private suspend fun present(reminder: Reminder): Boolean {
             if (isDeviceInteractive(context) && !isDeviceLocked(context)) {
                 // Em uso: com a tela cheia aberta a notificação só fica na gaveta, sem outro aviso por cima dela.
-                openReminderAlertActivity(context, reminder)
+                if (!openUnlessDismissed(reminder)) return false
                 val opened = awaitAlertVisible(context, presence, reminder.key, DIRECT_FALLBACK_WAIT_MILLIS)
-                postTrayNotification(context, reminder, fullScreen = !opened)
+                postUnlessDismissed(reminder, fullScreen = !opened)
                 return opened
             }
             // Apagado ou bloqueado: a notificação com `fullScreenIntent` vai primeiro para o sistema decidir sem corrida.
-            postTrayNotification(context, reminder, fullScreen = true)
+            postUnlessDismissed(reminder, fullScreen = true)
             if (awaitAlertVisible(context, presence, reminder.key, DIRECT_FULL_SCREEN_WAIT_MILLIS)) return true
+            // Cada espera é uma chance de a dispensa chegar: depois dela, nem acende a tela nem abre a Activity.
+            if (isDismissed(reminder)) return false
             if (!isDeviceInteractive(context)) wakeScreen(context)
-            openReminderAlertActivity(context, reminder)
+            if (!openUnlessDismissed(reminder)) return false
             return awaitAlertVisible(context, presence, reminder.key, DIRECT_FALLBACK_WAIT_MILLIS)
         }
     }

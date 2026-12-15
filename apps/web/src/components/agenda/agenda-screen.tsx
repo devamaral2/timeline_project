@@ -98,6 +98,9 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
    * cartão de antes do gesto.
    */
   const swipeSaves = useRef(new Map<string, { saved: Promise<unknown>; before: TaskCardDto }>());
+  // Os cartões com uma gravação de status no ar: um segundo gesto no mesmo cartão gravaria a partir do estado antecipado do
+  // primeiro como se fosse o do servidor, e a recusa dos dois devolveria um status que ninguém aceitou. Os outros seguem livres.
+  const writing = useRef(new Set<string>());
   const [mode, setMode] = useState<ViewMode>("day");
   const [showFreeTime, setShowFreeTime] = useState(false);
   // A janela livre leva ao chat para planejar: o visitante do link da agenda não a tem.
@@ -149,6 +152,14 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   function swipeStatus(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
+    if (writing.current.has(card.id)) {
+      // A linha que o gesto abriu volta fechada; a gravação anterior continua e decide o status.
+      retrySwipe(card.id);
+      return;
+    }
+    writing.current.add(card.id);
+    // A trava só sai quando a linha termina e a recusa já devolveu o cartão (`swipeLeft`): antes disso a linha de outro dia da
+    // mesma tarefa guardaria o status antecipado como o de antes do gesto.
     const saved = updateTask(card.id, statusPatch(card, action.status, new Date())).then(() => null, (cause: unknown) => cause ?? new Error("falhou"));
     swipeSaves.current.set(gestureKey(card.id, dayKey), { saved, before: card });
   }
@@ -165,6 +176,14 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     const gesture = swipeSaves.current.get(key);
     if (!gesture) return;
     swipeSaves.current.delete(key);
+    try {
+      await settleSwipe(card, action, gesture);
+    } finally {
+      writing.current.delete(card.id);
+    }
+  }
+
+  async function settleSwipe(card: TaskCardDto, action: TaskSwipeAction, gesture: { saved: Promise<unknown>; before: TaskCardDto }) {
     // A que sai do dia some já; se a gravação falhar, ela volta ao lugar de onde saiu, com o cartão de antes do gesto.
     const removed = action.status === "reserved" || action.status === "cancel" ? placesOf(tasksRef.current, card.id) : [];
     if (removed.length > 0) setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [] : [task])));

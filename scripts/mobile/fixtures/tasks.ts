@@ -8,7 +8,7 @@ import { agendaPageSchema, taskCardSchema } from "../../../packages/contracts/sr
 import { dayKeyOf, zonedDayEnd, zonedDayStart, weekOf } from "../../../packages/timeline/src/index";
 import { agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
 import { hasOpenAgentTask } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
+import { statusChoiceOptions, statusOfChoice, statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
 import { HUMAN_STATUSES, humanStatusOptions } from "./status-names";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, elapsedLabel, visibleRowTags } from "../../../apps/web/src/lib/tasks/card-text";
 import { agentCard } from "./agent-card";
@@ -100,6 +100,14 @@ export function tasksFixtures(): Record<string, unknown> {
         })),
       ),
       options: [false, true].map((longRunning) => ({ longRunning, statuses: humanStatusOptions() })),
+      /** As escolhas da folha de status (`statusChoiceOptions`): "Sem status" (`null`) só para a tarefa comum com início. */
+      picker: [false, true].flatMap((longRunning) =>
+        [false, true].map((hasStartDate) => ({
+          longRunning,
+          hasStartDate,
+          statuses: statusChoiceOptions({ longRunning, startedAt: hasStartDate ? NOW : undefined }).map(statusOfChoice),
+        })),
+      ),
       openAgent: [
         ...AGENT_STATUSES.map((status) => ({ actor: "agent", status, open: hasOpenAgentTask([{ actor: "agent", status } as never]) })),
         // A tarefa agendada que só aguarda o horário não conta como em aberto.

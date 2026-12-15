@@ -131,6 +131,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         local = local,
         schedule = schedule?.toDomain(),
         updatedAt = parseInstantOrNull(updatedAt),
+        description = description,
     )
 
 fun TaskRecurrenceDto.toDomain() =

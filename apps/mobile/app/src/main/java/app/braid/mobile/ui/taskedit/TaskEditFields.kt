@@ -133,7 +133,7 @@ internal fun HeaderFields(
         FieldError(errors, TaskDraftField.Status)
     }
     if (statusOpen) {
-        val statuses: List<TaskStatus?> = statusPickerOptions(draft.longRunning)
+        val statuses: List<TaskStatus?> = statusPickerOptions(draft.longRunning, hasStartDate = draft.startDate.isNotBlank())
         OptionSheet(
             description = "Status da tarefa",
             options =

@@ -467,6 +467,7 @@ private fun Header(
                 onChangeStatus(it)
             },
             onDismiss = { statusOpen = false },
+            hasStartDate = task.card.startedAt != null,
         )
     }
     if (priorityOpen) {

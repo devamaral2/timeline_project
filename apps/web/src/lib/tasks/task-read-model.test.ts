@@ -48,8 +48,11 @@ describe("troca de status", () => {
 
   test("o seletor oferece os quatro status e, fora da tarefa longa, Sem status", () => {
     expect(humanStatusOptions({ longRunning: false })).toEqual(["todo", "reserved", "done", "cancel"]);
-    expect(statusChoiceOptions({ longRunning: false })).toEqual(["todo", "reserved", "done", "cancel", "none"]);
-    expect(statusChoiceOptions({ longRunning: true })).toEqual(["todo", "reserved", "done", "cancel"]);
+    const startedAt = "2026-09-14T15:00:00.000Z";
+    expect(statusChoiceOptions({ longRunning: false, startedAt })).toEqual(["todo", "reserved", "done", "cancel", "none"]);
+    expect(statusChoiceOptions({ longRunning: true, startedAt })).toEqual(["todo", "reserved", "done", "cancel"]);
+    // Sem data de início (toda reservada), o domínio recusaria "Sem status": a opção não aparece.
+    expect(statusChoiceOptions({ longRunning: false })).toEqual(["todo", "reserved", "done", "cancel"]);
   });
 
   test("a escolha Sem status vira status nulo, e o contrário", () => {

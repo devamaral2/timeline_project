@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
 import type { AgentCard } from "@/lib/tasks/agent-card";
+import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
+import { taskSwipe } from "@/lib/tasks/task-swipe";
 import { TaskRow } from "./task-row";
 
 const NOW = new Date("2026-09-14T10:00:00-03:00");
@@ -208,5 +210,37 @@ describe("TaskRow", () => {
 
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
+  });
+  it("o arraste numa subtarefa da gaveta não muda a principal: só o cartão dela desliza", () => {
+    const card = cardOf({ status: "todo", startedAt: "2026-09-14T18:30:00-03:00", estimatedFinishAt: "2026-09-14T19:30:00-03:00" });
+    const onSwipe = vi.fn();
+    const pointer = (target: Element, type: "pointerdown" | "pointermove" | "pointerup", x: number) =>
+      fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 }));
+    const drag = (target: Element, dx: number) => {
+      pointer(target, "pointerdown", 200);
+      pointer(target, "pointermove", 200 + dx / 2);
+      pointer(target, "pointermove", 200 + dx);
+      pointer(target, "pointerup", 200 + dx);
+    };
+    // Na primeira parada (a segunda, Cancelar, fica bem depois).
+    const far = SWIPE_STOP_PX + 6;
+
+    render(
+      <TaskRow card={card} userId="user-1" now={NOW} swipe={taskSwipe(card, "list")} onSwipe={onSwipe}>
+        <ul aria-label="Subtarefas"><li><button type="button">Subtarefa</button></li></ul>
+      </TaskRow>,
+    );
+    const row = screen.getByRole("link", { name: /Revisar proposta/ }).closest("li[data-phase]") as HTMLElement;
+
+    drag(screen.getByRole("button", { name: "Subtarefa" }), far);
+    drag(screen.getByRole("list", { name: "Subtarefas" }), -far);
+    expect(row).toHaveAttribute("data-phase", "idle");
+    expect(onSwipe).not.toHaveBeenCalled();
+    // A gaveta fica fora do corpo que desliza, mas dentro da linha: sai e fecha junto com ela.
+    expect(row).toContainElement(screen.getByRole("list", { name: "Subtarefas" }));
+
+    // O cartão da principal continua deslizando.
+    drag(screen.getByRole("link", { name: /Revisar proposta/ }).parentElement as HTMLElement, far);
+    expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ status: "done" }));
   });
 });

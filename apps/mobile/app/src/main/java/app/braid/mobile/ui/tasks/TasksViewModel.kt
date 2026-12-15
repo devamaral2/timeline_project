@@ -44,6 +44,8 @@ import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 const val TASK_SEARCH_DEBOUNCE_MS = 250L
 
 const val STALE_TASK_LIST_NOTICE = "Esta tarefa mudou em outro lugar. Carregamos a lista atual; confira e tente de novo."
+const val STALE_TASK_NOT_RELOADED_NOTICE =
+    "Esta tarefa mudou em outro lugar e não foi possível carregar a lista. Puxe para atualizar e tente de novo."
 const val FAILED_TASK_LIST_NOTICE = "Não foi possível trocar o status. Tente novamente."
 const val FAILED_TASK_PULL_NOTICE = "Não foi possível atualizar as tarefas. Tente novamente."
 
@@ -80,6 +82,8 @@ data class TasksUiState(
     val retries: Map<String, Int> = emptyMap(),
     val notice: String? = null,
     val saving: Boolean = false,
+    /** As tarefas com a gravação do status e a releitura em curso: outro gesto nelas espera, as demais seguem livres. */
+    val pending: Set<String> = emptySet(),
     /** O instante da última leitura: os textos calculados da linha ("hoje 18:30", "atrasada 1 dia") saem dele. */
     val now: Instant,
     /** Um puxar para recarregar está em curso: o indicador gira; as leituras automáticas não acendem isto. */
@@ -228,19 +232,19 @@ class TasksViewModel
         fun chooseStatus(status: TaskStatus?) {
             val card = mutableState.value.statusPicker ?: return
             mutableState.update { it.copy(statusPicker = null) }
-            if (mutableState.value.saving || status == card.status) return
-            mutableState.update { it.copy(saving = true, notice = null) }
+            if (mutableState.value.saving || card.id in mutableState.value.pending || status == card.status) return
+            mutableState.update { it.copy(saving = true, pending = it.pending + card.id, notice = null) }
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, status, clock.now()))
-                    refresh(quiet = false)
+                    refresh(quiet = false, settling = card.id)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
-                    refresh(quiet = false)
-                    mutableState.update { it.copy(notice = STALE_TASK_LIST_NOTICE) }
+                    val reloaded = refresh(quiet = false, settling = card.id)
+                    mutableState.update { it.copy(notice = if (reloaded) STALE_TASK_LIST_NOTICE else STALE_TASK_NOT_RELOADED_NOTICE) }
                 } catch (failure: Exception) {
-                    mutableState.update { it.copy(notice = FAILED_TASK_LIST_NOTICE) }
+                    mutableState.update { it.copy(notice = FAILED_TASK_LIST_NOTICE).unblock(card.id) }
                 } finally {
                     mutableState.update { it.copy(saving = false) }
                 }
@@ -250,29 +254,37 @@ class TasksViewModel
         /**
          * Ao soltar numa parada (ADR 0047, spec "Deslizar com paradas"): a gravação parte já, com a revisão lida, e a linha fica
          * guardada como era, na aba e na posição de antes, até a animação terminar ([swipeLeave]). A releitura que vem depois traz
-         * a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa; qualquer outra falha devolve a
-         * linha e avisa. O gesto guarda a revisão que viu: o cartão que a lista tiver com outra revisão é do servidor e nenhum
-         * passo do gesto o toca.
+         * a revisão nova, e até ela acabar a tarefa não aceita outro gesto (mandaria a revisão otimista e levaria 409); as outras
+         * seguem livres. Revisão velha relê e, só se a leitura foi aplicada, diz que a lista é a atual; sem a leitura (falhou ou
+         * foi descartada por uma mais nova), o cartão antecipado é desfeito e o aviso pede para atualizar. Qualquer outra falha
+         * devolve a linha e avisa. O gesto guarda a revisão que viu: o cartão que a lista tiver com outra revisão é do servidor e
+         * nenhum passo do gesto o toca.
          */
         fun swipeCommit(
             card: TaskCard,
             target: TaskStatus,
         ) {
-            if (card.actor != TaskActor.Human || card.status == target) return
+            if (card.actor != TaskActor.Human || card.status == target || card.id in mutableState.value.pending) return
             val now = clock.now()
             val swipe = PendingSwipe(card, target)
             pendingSwipes[card.id] = swipe
-            mutableState.update { it.copy(leaving = it.leaving + (card.id to (it.leaving[card.id] ?: Leaving(card))), notice = null) }
+            mutableState.update {
+                it.copy(
+                    leaving = it.leaving + (card.id to (it.leaving[card.id] ?: Leaving(card))),
+                    pending = it.pending + card.id,
+                    notice = null,
+                )
+            }
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, target, now))
-                    refresh(quiet = true)
+                    refresh(quiet = true, settling = card.id)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
-                    // A releitura traz o cartão do servidor; só se ela não chegar o cartão antecipado é desfeito.
-                    val reread = refresh(quiet = true)
-                    swipeFailed(swipe, STALE_TASK_LIST_NOTICE, undo = !reread)
+                    // A releitura traz o cartão do servidor; só se ela não foi aplicada o cartão antecipado é desfeito.
+                    val reloaded = refresh(quiet = true, settling = card.id)
+                    swipeFailed(swipe, if (reloaded) STALE_TASK_LIST_NOTICE else STALE_TASK_NOT_RELOADED_NOTICE, undo = !reloaded)
                 } catch (failure: Exception) {
                     swipeFailed(swipe, FAILED_TASK_LIST_NOTICE, undo = true)
                 }
@@ -293,13 +305,14 @@ class TasksViewModel
             if (current) pendingSwipes.remove(id)
             mutableState.update {
                 val restored = swipe.applied?.takeIf { undo }
-                it.copy(
-                    cards = it.cards?.map { item -> if (item.id == id && item == restored) swipe.card else item },
-                    leaving = if (current) it.leaving - id else it.leaving,
-                    landing = null,
-                    retries = if (current) it.retries + (id to (it.retries[id] ?: 0) + 1) else it.retries,
-                    notice = notice,
-                )
+                it
+                    .copy(
+                        cards = it.cards?.map { item -> if (item.id == id && item == restored) swipe.card else item },
+                        leaving = if (current) it.leaving - id else it.leaving,
+                        landing = null,
+                        retries = if (current) it.retries + (id to (it.retries[id] ?: 0) + 1) else it.retries,
+                        notice = notice,
+                    ).unblock(id)
             }
         }
 
@@ -345,23 +358,39 @@ class TasksViewModel
          * Relê a lista com o texto buscado de agora; devolve se a lista está em dia (a leitura chegou ou outra, mais nova, a
          * substituiu). Falha vira o erro com "Tentar de novo"; uma releitura
          * silenciosa que falha mantém a lista que já está na tela (só o [pull] avisa). A leitura mais recente encerra o
-         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho.
+         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho. Devolve `true` só quando esta leitura
+         * foi aplicada à lista: a que falhou ou foi atropelada por uma mais nova (o resultado descartado não corrige nada na
+         * tela) devolve `false`, e quem precisa de uma lista autoritativa não a dá por lida. [settling] é a tarefa cuja gravação
+         * esta leitura encerra: ela volta a aceitar gestos no mesmo instante em que a lista muda.
          */
-        private suspend fun refresh(quiet: Boolean): Boolean {
+        private suspend fun refresh(
+            quiet: Boolean,
+            settling: String? = null,
+        ): Boolean {
             val request = ++latestRequest
             val current = mutableState.value
             try {
                 // `tracked` só traz as tarefas de pessoa: as conversas e as agendadas dos agentes moram em Execuções.
                 val list = tasks.tracked(current.query, TaskActor.Human).filter { it.actor == TaskActor.Human }
-                if (request != latestRequest) return true
+                if (request != latestRequest) {
+                    // Descartada: a leitura mais nova manda na lista, e esta não provou nada sobre o que está na tela.
+                    mutableState.update { it.unblock(settling) }
+                    return false
+                }
                 mutableState.update {
-                    it.copy(
-                        cards = list,
-                        failed = false,
-                        refreshing = false,
-                        notice = it.notice.takeUnless { notice -> notice == FAILED_TASK_PULL_NOTICE },
-                        now = clock.now(),
-                    )
+                    it
+                        .copy(
+                            cards = list,
+                            failed = false,
+                            refreshing = false,
+                            // Uma leitura aplicada responde aos avisos de lista que não carregou; os outros ficam.
+                            notice =
+                                it.notice.takeUnless { notice ->
+                                    notice == FAILED_TASK_PULL_NOTICE ||
+                                        notice == STALE_TASK_NOT_RELOADED_NOTICE
+                                },
+                            now = clock.now(),
+                        ).unblock(settling)
                 }
                 return true
             } catch (cancelled: CancellationException) {
@@ -371,11 +400,15 @@ class TasksViewModel
                     mutableState.update {
                         when {
                             !quiet -> it.copy(failed = true, refreshing = false)
-                            // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela.
+                            // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela. O aviso de
+                            // conflito com a lista não recarregada fica: ele já pede para atualizar e diz por quê.
+                            it.refreshing && !it.failed && it.notice == STALE_TASK_NOT_RELOADED_NOTICE -> it.copy(refreshing = false)
                             it.refreshing && !it.failed -> it.copy(refreshing = false, notice = FAILED_TASK_PULL_NOTICE)
                             else -> it.copy(refreshing = false)
-                        }
+                        }.unblock(settling)
                     }
+                } else {
+                    mutableState.update { it.unblock(settling) }
                 }
                 return false
             }
@@ -416,3 +449,6 @@ internal fun swipeToneOf(status: TaskStatus?): SwipeTone =
         TaskStatus.Cancel -> SwipeTone.Destructive
         else -> SwipeTone.Muted
     }
+
+/** A tarefa [id] volta a aceitar gestos. */
+private fun TasksUiState.unblock(id: String?): TasksUiState = if (id == null) this else copy(pending = pending - id)

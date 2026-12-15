@@ -173,4 +173,6 @@ data class TaskCard(
     val schedule: Schedule? = null,
     /** A última alteração: as abas Reservadas, Feitas e Canceladas ordenam por ela, a mais recente em cima. */
     val updatedAt: Instant? = null,
+    /** O texto livre da tarefa: a busca da lista também o lê, como a do web. */
+    val description: String = "",
 )

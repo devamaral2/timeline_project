@@ -41,7 +41,9 @@ status e gestos de deslizar para mudar de status, no lugar do botão de status n
 6. **Migration `0021_status_de_tarefa.sql`.** Decisão do dono: toda tarefa com um status antigo (`todo`, `toDefine`, `doing`,
    `inHold`, `missed`), as `todo` inclusive, vira `reserved`, sem as datas e sem os lembretes, e a ocorrência de série
    fica solta (`recurrence_detached = 1`, ainda ocupando o dia). `done`, `cancel` e as sem status ficam como estão. O molde
-   de uma série (`recurrences.template`) com um status que saiu vira `todo`: uma série existe para gerar tarefas com data.
+   de uma série (`recurrences.template`) com um status que saiu vira `todo`, não `reserved`, para a série seguir gerando
+   tarefas com data como gerava. Um molde que a pessoa põe em `reserved` depois continua valendo (item 2): cada dia gera
+   uma ocorrência reservada, sem data e solta da série.
    `tasks` é reconstruída (o SQLite não altera CHECK) com `tasks_status_valid` aceitando só NULL, `todo`, `reserved`, `done` e
    `cancel`, e `tasks_long_running_shape` sem o `status <> 'missed'`; os seis índices voltam, o `tasks_tracked_idx` inclusive.
    O dono aceita zerar o banco: a migration existe para a produção rodar sem erro, não para preservar o que o `todo` quis

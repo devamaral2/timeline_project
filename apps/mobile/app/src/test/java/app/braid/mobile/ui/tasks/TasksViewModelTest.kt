@@ -1,7 +1,9 @@
 package app.braid.mobile.ui.tasks
 
 import app.braid.mobile.data.tasks.DefaultTaskRepository
+import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.TasksApi
+import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.swipe.SwipeTone
 import app.braid.mobile.domain.task.TaskActor
@@ -48,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A lista de Tarefas por status, pela rede: leitura, filtros, os três momentos do gesto, status pelo glifo e a releitura das tarefas de agente. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,6 +58,7 @@ class TasksViewModelTest {
     private val pipeline = Fixtures.json("task-list-rules").jsonObject
     private val patches = pipeline.getValue("patches").jsonObject
     private val now = Instant.parse(pipeline.getValue("now").jsonPrimitive.content)
+    private val lenientJson = Json { ignoreUnknownKeys = true }
     private val listPath = "/api/tasks/tracked"
     private val requestsPath = "/api/requests"
 
@@ -99,6 +103,21 @@ class TasksViewModelTest {
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { while (reads() < count) delay(5) }
         }
+
+    /** Espera o servidor de teste receber [count] PATCH em [path]. */
+    private suspend fun awaitPatchCount(
+        path: String,
+        count: Int,
+    ) = withContext(Dispatchers.Default) {
+        withTimeout(5_000) { while (backend.requestsTo("PATCH", path).size < count) delay(5) }
+    }
+
+    /** Uma lista já lida, só para pegar um cartão de partida. */
+    private fun newViewModelState(): TasksUiState =
+        TasksUiState(
+            cards = lenientJson.decodeFromString<List<TaskCardDto>>(Fixtures.text("task-list-all")).map { it.toDomain() },
+            now = now,
+        )
 
     private fun card(
         state: TasksUiState,
@@ -539,6 +558,203 @@ class TasksViewModelTest {
 
             viewModel.swipeCommit(original, TaskStatus.Cancel)
             assertNull(viewModel.state.value.notice)
+        }
+
+    @Test
+    fun `a second gesture on a task waits for the first write and its reread, while other tasks stay free`() =
+        runTest {
+            val gate = RequestGate()
+            var saved = false
+            backend.route("GET", listPath) { if (saved) fixture("task-list-after-reserved") else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                gate.pass()
+                saved = true
+                MockResponse().setResponseCode(204)
+            }
+            backend.route("PATCH", "/api/tasks/task-2", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            gate.close()
+
+            viewModel.swipeCommit(card(loaded, "task-1"), TaskStatus.Reserved)
+            viewModel.swipeChange(card(loaded, "task-1"), TaskStatus.Reserved)
+            assertTrue("task-1" in viewModel.state.value.pending)
+            // Um segundo gesto na mesma tarefa, com a linha otimista (revisão 4), não sai: levaria 409.
+            viewModel.swipeCommit(card(viewModel.state.value, "task-1"), TaskStatus.Cancel)
+            assertEquals(TaskStatus.Reserved, card(viewModel.state.value, "task-1").status)
+            // Outra tarefa segue interativa.
+            viewModel.swipeCommit(card(loaded, "task-2"), TaskStatus.Done)
+            awaitPatch("/api/tasks/task-2")
+
+            gate.open()
+            val settled = viewModel.state.first { "task-1" !in it.pending && "task-2" !in it.pending && reads() >= 2 }
+            assertEquals(1, backend.requestsTo("PATCH", "/api/tasks/task-1").size)
+
+            // Depois da releitura a tarefa aceita o gesto, com a revisão lida (4).
+            viewModel.swipeCommit(card(settled, "task-1"), TaskStatus.Cancel)
+            awaitPatchCount("/api/tasks/task-1", 2)
+            val second =
+                backend
+                    .requestsTo("PATCH", "/api/tasks/task-1")
+                    .last()
+                    .body
+                    .clone()
+                    .readUtf8()
+            assertEquals(
+                4,
+                Json
+                    .parseToJsonElement(second)
+                    .jsonObject
+                    .getValue("expectedRevision")
+                    .jsonPrimitive.content
+                    .toInt(),
+            )
+        }
+
+    @Test
+    fun `a stale revision whose reread fails does not claim the list is current and takes the anticipated card back`() =
+        runTest {
+            var conflicted = false
+            var recovered = false
+            backend.route("GET", listPath) { if (conflicted && !recovered) status(503) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                conflicted = true
+                MockResponse().setResponseCode(409).setBody("{}")
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            viewModel.swipeChange(original, TaskStatus.Reserved)
+            val after = viewModel.state.first { it.notice != null && "task-1" !in it.pending }
+
+            assertEquals(STALE_TASK_NOT_RELOADED_NOTICE, after.notice)
+            assertEquals(original, card(after, "task-1"))
+            assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
+            assertFalse(after.failed)
+
+            // Um puxar que também falha mantém o aviso do conflito (não o troca pelo de puxar).
+            viewModel.pull()
+            val stillStale = viewModel.state.first { !it.refreshing && reads() >= 3 }
+            assertEquals(STALE_TASK_NOT_RELOADED_NOTICE, stillStale.notice)
+
+            // A próxima leitura que dá certo responde ao aviso: a lista carregou.
+            recovered = true
+            viewModel.pull()
+            val reloaded = viewModel.state.first { !it.refreshing && it.notice == null }
+            assertEquals(null, reloaded.notice)
+        }
+
+    @Test
+    fun `a stale revision from the status sheet warns the list is current only when the reread loaded`() =
+        runTest {
+            var conflicted = false
+            backend.route("GET", listPath) { if (conflicted) status(503) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                conflicted = true
+                MockResponse().setResponseCode(409).setBody("{}")
+            }
+            val viewModel = newViewModel()
+            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+
+            viewModel.chooseStatus(TaskStatus.Reserved)
+            val after = viewModel.state.first { it.notice != null && !it.saving }
+
+            assertEquals(STALE_TASK_NOT_RELOADED_NOTICE, after.notice)
+            assertTrue(after.failed)
+            assertTrue("task-1" !in after.pending)
+        }
+
+    /**
+     * A leitura de recuperação de um 409 fica esperando no portão; um puxar começa nesse meio tempo e falha. A leitura de
+     * recuperação é descartada (a mais nova manda), então nada autoritativo chegou à tela.
+     */
+    private fun routeDiscardedRecovery(gate: RequestGate) {
+        val tracked = AtomicInteger()
+        backend.route("GET", listPath) {
+            when (tracked.incrementAndGet()) {
+                1 -> fixture("task-list-all")
+                2 -> {
+                    gate.pass()
+                    fixture("task-list-all")
+                }
+                else -> status(503)
+            }
+        }
+        backend.route("PATCH", "/api/tasks/task-1", status(409))
+    }
+
+    @Test
+    fun `a stale revision whose reread a pull discards does not claim the list is current and takes the anticipated card back`() =
+        runTest {
+            val gate = RequestGate()
+            routeDiscardedRecovery(gate)
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+            gate.close()
+
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            viewModel.swipeChange(original, TaskStatus.Reserved)
+            awaitReads(2)
+            viewModel.pull()
+            awaitReads(3)
+            viewModel.state.first { it.notice == FAILED_TASK_PULL_NOTICE }
+            gate.open()
+            val after = viewModel.state.first { it.notice == STALE_TASK_NOT_RELOADED_NOTICE && "task-1" !in it.pending }
+
+            assertEquals(original, card(after, "task-1"))
+            assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
+            // A tarefa volta a aceitar gestos, mas com a revisão lida, nunca a otimista.
+            assertEquals(original.revision, card(after, "task-1").revision)
+        }
+
+    @Test
+    fun `a stale revision from the status sheet whose reread a pull discards does not claim the list is current`() =
+        runTest {
+            val gate = RequestGate()
+            routeDiscardedRecovery(gate)
+            val viewModel = newViewModel()
+            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+            gate.close()
+
+            viewModel.chooseStatus(TaskStatus.Reserved)
+            awaitReads(2)
+            viewModel.pull()
+            awaitReads(3)
+            viewModel.state.first { it.notice == FAILED_TASK_PULL_NOTICE }
+            gate.open()
+            val after = viewModel.state.first { it.notice == STALE_TASK_NOT_RELOADED_NOTICE && !it.saving }
+
+            assertTrue("task-1" !in after.pending)
+        }
+
+    @Test
+    fun `a refused change does not put the card back over a list a newer read already replaced, but still warns`() =
+        runTest {
+            val gate = RequestGate()
+            backend.route("GET", listPath) { request ->
+                if (request.requestUrl!!.queryParameter("q") == null) fixture("task-list-all") else fixture("task-list-contrato")
+            }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                gate.pass()
+                status(500)
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+            gate.close()
+
+            viewModel.swipeCommit(original, TaskStatus.Cancel)
+            viewModel.swipeChange(original, TaskStatus.Cancel)
+            viewModel.search("contrato")
+            advanceTimeBy(250)
+            runCurrent()
+            awaitReads(2)
+            viewModel.state.first { it.query == "contrato" && it.cards?.size == 1 }
+            gate.open()
+            val failed = viewModel.state.first { it.notice != null && "task-1" !in it.pending }
+
+            assertEquals(FAILED_TASK_LIST_NOTICE, failed.notice)
+            assertEquals(listOf("task-2"), failed.cards!!.map { it.id })
         }
 
     @Test

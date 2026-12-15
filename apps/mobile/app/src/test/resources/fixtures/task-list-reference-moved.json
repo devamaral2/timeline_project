@@ -1,0 +1,30 @@
+[
+  {
+    "id": "task-1",
+    "actor": "human",
+    "kind": "common",
+    "priority": "high",
+    "name": "Reunião de planejamento",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "startedAt": "2026-09-14T12:00:00.000Z",
+    "estimatedFinishAt": "2026-09-14T12:50:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [
+      "trabalho",
+      "saúde"
+    ],
+    "artifactTypes": [],
+    "revision": 5,
+    "createdAt": "2026-09-01T12:00:00.000Z",
+    "updatedAt": "2026-09-01T12:00:00.000Z"
+  }
+]

@@ -210,6 +210,49 @@
       ]
     }
   ],
+  "picker": [
+    {
+      "longRunning": false,
+      "hasStartDate": false,
+      "statuses": [
+        "todo",
+        "reserved",
+        "done",
+        "cancel"
+      ]
+    },
+    {
+      "longRunning": false,
+      "hasStartDate": true,
+      "statuses": [
+        "todo",
+        "reserved",
+        "done",
+        "cancel",
+        null
+      ]
+    },
+    {
+      "longRunning": true,
+      "hasStartDate": false,
+      "statuses": [
+        "todo",
+        "reserved",
+        "done",
+        "cancel"
+      ]
+    },
+    {
+      "longRunning": true,
+      "hasStartDate": true,
+      "statuses": [
+        "todo",
+        "reserved",
+        "done",
+        "cancel"
+      ]
+    }
+  ],
   "openAgent": [
     {
       "actor": "agent",

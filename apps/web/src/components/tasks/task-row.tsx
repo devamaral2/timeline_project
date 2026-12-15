@@ -40,7 +40,7 @@ export interface TaskRowProps {
    * que abre a escolha das três. Sem isto, não há nada à esquerda da linha.
    */
   onSituationClick?: (card: ListCard, anchor: HTMLElement) => void;
-  /** O que vem embaixo da linha, na largura dela (a gaveta das subtarefas na lista). */
+  /** O que vem embaixo da linha, na largura dela (a gaveta das subtarefas na lista); fica fora do gesto: arrastar aqui não muda o status desta tarefa. */
   children?: ReactNode;
 }
 
@@ -83,6 +83,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, 
       onCommit={(action) => onSwipe?.(card, action)}
       onChange={(action) => onSwipeChange?.(card, action)}
       onLeave={(action) => onSwipeLeave?.(card, action)}
+      after={children}
     >
       <div className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"}>
         {situation ? (
@@ -132,7 +133,6 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, 
           </span>
         </Link>
       </div>
-      {children}
     </SwipeRow>
   );
 }

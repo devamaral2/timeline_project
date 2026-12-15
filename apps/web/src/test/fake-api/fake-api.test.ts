@@ -73,6 +73,27 @@ test("a revisão sobe a cada edição, e uma edição com revisão antiga respon
   expect(api.store.table<{ revision: number }>("tasks").get("ev-1")?.revision).toBe(2);
 });
 
+test("dar uma data a uma tarefa reservada a devolve a Em aberto e guarda a data; reservar de novo ou limpar a data a mantém reservada", async () => {
+  const api = createFakeApi({ areas: [tasksArea], seed: { tasks: [taskFixture({ id: "ev-1", status: "reserved" })] } });
+  const tasks = () => api.store.table<{ revision: number; status?: string; startedAt?: string }>("tasks");
+  const patch = (body: Record<string, unknown>) =>
+    api.authedFetch("/api/tasks/ev-1", {
+      method: "PATCH",
+      body: JSON.stringify({ expectedRevision: tasks().get("ev-1")?.revision, ...body }),
+      headers: { "Content-Type": "application/json" },
+    });
+
+  await patch({ startedAt: null });
+  expect(tasks().get("ev-1")?.status).toBe("reserved");
+
+  await patch({ startedAt: "2026-09-20T12:00:00.000Z" });
+  expect(tasks().get("ev-1")).toMatchObject({ status: "todo", startedAt: "2026-09-20T12:00:00.000Z" });
+
+  await patch({ status: "reserved", startedAt: "2026-09-21T12:00:00.000Z" });
+  expect(tasks().get("ev-1")?.status).toBe("reserved");
+  expect(tasks().get("ev-1")?.startedAt).toBeUndefined();
+});
+
 test("failNext responde o status pedido uma vez, sem executar a rota", async () => {
   const api = createFakeApi({ areas: [tasksArea], seed: { tasks: [taskFixture({ id: "ev-1" })] } });
   api.failNext("DELETE", "/api/tasks/ev-1", 403);

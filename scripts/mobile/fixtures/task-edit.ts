@@ -246,7 +246,10 @@ const rebaseCases = [
     draft: edit(inProject, { name: "Meu título", project: AGENT_SKILLS_PROJECT }),
   },
   { name: "project untouched follows the new one", previous: inProject, next: task({ ...inProject, project: AGENT_SKILLS_PROJECT, revision: 3 }), draft: edit(inProject, {}) },
-  { name: "dates and status", previous: full, next: task({ ...full, status: "reserved", startedAt: "2026-09-15T12:00:00.000Z", revision: 5 }), draft: edit(full, { status: "done" }) },
+  // Reservada nunca tem data nem lembrete (ADR 0047): o servidor devolve a tarefa sem eles.
+  { name: "status and dates", previous: full, next: task({ ...full, status: "reserved", startedAt: undefined, estimatedFinishAt: undefined, notifyOffsetsMinutes: [], revision: 5 }), draft: edit(full, { status: "done" }) },
+  // A data que mudou noutro lugar, numa tarefa em aberto: o retrato separado do caso acima.
+  { name: "dates moved", previous: full, next: task({ ...full, status: "todo", startedAt: "2026-09-15T12:00:00.000Z", revision: 5 }), draft: edit(full, { status: "done" }) },
 ].map((item) => ({ ...item, expected: rebaseDraft(item.draft, item.previous, item.next) }));
 
 const reminderInputs: { amount: number; unit: ReminderUnit }[] = [

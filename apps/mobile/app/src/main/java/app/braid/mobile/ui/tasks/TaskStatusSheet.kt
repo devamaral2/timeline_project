@@ -37,7 +37,7 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.statusPickerOptions
 
 /**
- * A escolha dos cinco status de pessoa (Em aberto, Reservada, Feito, Cancelada e Sem status, este fora da tarefa longa), numa
+ * A escolha dos cinco status de pessoa (Em aberto, Reservada, Feito, Cancelada e Sem status, este só com data de início e fora da tarefa longa), numa
  * folha inferior: o rótulo e o glifo de cada status, o atual marcado. Quem abre decide o que gravar com a escolha, inclusive quando é a opção que já está.
  * É a folha do detalhe da tarefa; a lista e a Agenda trocam o status pelos gestos.
  */
@@ -48,9 +48,10 @@ fun TaskStatusSheet(
     current: TaskStatus?,
     onPick: (TaskStatus?) -> Unit,
     onDismiss: () -> Unit,
+    hasStartDate: Boolean,
 ) {
     ChoiceSheet(description = "Status de “$taskName”", onDismiss = onDismiss) {
-        statusPickerOptions(longRunning).forEach { status ->
+        statusPickerOptions(longRunning, hasStartDate).forEach { status ->
             ChoiceOption(name = taskStatusName(TaskActor.Human, status), selected = status == current, onClick = { onPick(status) }) {
                 TaskStatusGlyph(actor = TaskActor.Human, status = status, size = 18.dp)
             }

@@ -240,9 +240,11 @@ class AgendaStatusViewModelTest {
 
             viewModel.swipeLeave(reference, TaskStatus.Cancel)
             assertFalse(hasCard(viewModel.state.value, "task-9"))
+            // A releitura que vem depois do PATCH não a devolve à agenda. O GET só prova que o pedido chegou: a releitura terminou
+            // quando o estado mostra a resposta dela, que só tem a task-9 (cancelada), então a task-1 some.
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { while (backend.requestsTo("GET", tasksPath).size <= readsBefore) delay(5) }
-                delay(300)
+                withTimeout(5_000) { viewModel.state.first { !hasCard(it, "task-1") } }
             }
             assertFalse(hasCard(viewModel.state.value, "task-9"))
         }

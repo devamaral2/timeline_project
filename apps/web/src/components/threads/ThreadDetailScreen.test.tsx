@@ -1,6 +1,7 @@
 import { scheduleLabel } from "@repo/timeline";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { momentLabel } from "@/lib/tasks/task-read-model";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -382,6 +383,74 @@ test("se a releitura depois do cancelamento falha, a thread ja aparece cancelada
   expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(termsOf()).toEqual(["Projeto", "Atividade"]);
   expect(await screen.findByText(/A rotina foi cancelada, mas não foi possível atualizar a thread/)).toBeInTheDocument();
+});
+
+test("uma leitura que saiu antes do cancelamento e chega depois dele não traz a rotina de volta", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  // A leitura velha ja foi atendida (com a rotina em pe), mas a resposta fica retida ate depois do cancelamento.
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let held = false;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    const answer = await api.authedFetch(path, init);
+    if (!held && (init?.method ?? "GET") === "GET" && path === "/api/threads/routine-1") {
+      held = true;
+      await gate;
+    }
+    return answer;
+  });
+  const stale = currentPullRefresh()?.();
+  await waitFor(() => expect(held).toBe(true));
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+  expect(await screen.findByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  await waitFor(() => expect(deleteCalls()).toHaveLength(1));
+
+  release();
+  await stale;
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  // A leitura retida trazia o agendamento (a situacao Rotinas e o "Cancelar rotina"): ela e descartada e a releitura do cancelamento fica.
+  expect(screen.queryByRole("button", { name: /^Situação: Rotinas\./ })).toBeNull();
+  expect(termsOf()).toEqual(["Projeto", "Atividade"]);
+});
+
+test("se a releitura do cancelamento falha, a leitura retida que chega depois também não traz a rotina de volta", async () => {
+  render(<ThreadDetailScreen userId="user-1" threadId="routine-1" />);
+  await screen.findByRole("heading", { name: "Backup semanal" });
+
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let held = false;
+  let deleted = false;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    const isRead = (init?.method ?? "GET") === "GET" && path === "/api/threads/routine-1";
+    if (isRead && deleted) throw new Error("offline");
+    const answer = await api.authedFetch(path, init);
+    if (init?.method === "DELETE") deleted = true;
+    if (isRead && !held) {
+      held = true;
+      await gate;
+    }
+    return answer;
+  });
+  const stale = currentPullRefresh()?.();
+  await waitFor(() => expect(held).toBe(true));
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
+  expect(await screen.findByText(/A rotina foi cancelada, mas não foi possível atualizar a thread/)).toBeInTheDocument();
+
+  release();
+  await stale;
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(screen.queryByRole("button", { name: "Cancelar rotina" })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument();
+  expect(termsOf()).toEqual(["Projeto", "Atividade"]);
 });
 
 test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SWIPE_MAGNET_PX, SWIPE_SECOND_STOP_PX, SWIPE_STOP_PX, type SwipeActionBase, SwipeRow, swipeTrack } from "./SwipeRow";
@@ -359,4 +361,66 @@ test("a linha que terminou o gesto e depois sai da tela nao entrega o fim de nov
 
   unmount();
   expect(onLeave).toHaveBeenCalledTimes(1);
+});
+
+/** Um ponteiro com id: o jsdom não tem `PointerEvent`, então o id entra no mouse. */
+function touch(target: Element | Document, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", x: number, pointerId: number) {
+  const press = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 });
+  Object.defineProperty(press, "pointerId", { value: pointerId });
+  fireEvent(target, press);
+}
+
+test("outro ponteiro que solta fora da linha não conclui nem cancela o gesto do primeiro", () => {
+  const { onCommit, slider, row } = setup();
+
+  touch(slider, "pointerdown", 100, 1);
+  touch(slider, "pointermove", 100 + SWIPE_STOP_PX / 2, 1);
+  touch(slider, "pointermove", 100 + SWIPE_STOP_PX, 1);
+  expect(row).toHaveAttribute("data-phase", "drag");
+
+  // O segundo dedo solta fora da linha, longe do primeiro, e o cancelamento dele tampouco vale.
+  touch(document.body, "pointerup", 100 - SWIPE_STOP_PX, 2);
+  touch(document.body, "pointercancel", 0, 2);
+  expect(row).toHaveAttribute("data-phase", "drag");
+  expect(onCommit).not.toHaveBeenCalled();
+
+  // O segundo dedo na linha também não inicia nem mexe nada.
+  touch(slider, "pointerdown", 50, 2);
+  touch(slider, "pointermove", -300, 2);
+  touch(slider, "pointerup", -300, 2);
+  expect(row).toHaveAttribute("data-phase", "drag");
+
+  // O primeiro solta fora da linha e o gesto termina com as coordenadas dele.
+  touch(document.body, "pointerup", 100 + SWIPE_STOP_PX, 1);
+  expect(row).not.toHaveAttribute("data-phase", "drag");
+  act(() => vi.advanceTimersByTime(2000));
+  expect(onCommit).toHaveBeenCalledWith(DONE);
+});
+
+test("só a linha com alguma ação reserva o gesto horizontal (touch-action) para si", () => {
+  const css = readFileSync(join(__dirname, "SwipeRow.module.css"), "utf8");
+  // O gesto horizontal so e da linha pelo seletor que exige as acoes; o bloco base nao o reserva.
+  expect(css).toMatch(/\.swipe\[data-enabled="true"\] \.swipeRow\s*\{[^}]*touch-action:\s*pan-y/);
+  expect(css.replace(/\.swipe\[data-enabled="true"\] \.swipeRow[^}]*\}/, "")).not.toMatch(/touch-action:\s*pan-y/);
+
+  const enabled = setup();
+  expect(enabled.row).toHaveAttribute("data-enabled", "true");
+  cleanup();
+  const readOnly = setup({ toRight: null, toLeft: null, toRightSecond: null });
+  expect(readOnly.row).not.toHaveAttribute("data-enabled");
+});
+
+test("o que vai em `after` fica fora do gesto e das teclas da linha", () => {
+  const { onCommit, row } = setup({ after: <button type="button">Subtarefa</button> });
+  const child = screen.getByRole("button", { name: "Subtarefa" });
+
+  touch(child, "pointerdown", 100, 1);
+  touch(child, "pointermove", 100 + SWIPE_STOP_PX, 1);
+  touch(child, "pointerup", 100 + SWIPE_STOP_PX, 1);
+  fireEvent.keyDown(child, { key: "ArrowRight", altKey: true, shiftKey: true });
+  act(() => vi.advanceTimersByTime(2000));
+
+  expect(row).toHaveAttribute("data-phase", "idle");
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(row).toContainElement(child);
 });
