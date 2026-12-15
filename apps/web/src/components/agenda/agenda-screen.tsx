@@ -118,9 +118,10 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // escolhido, para o seguinte entrar pelo lado certo.
   const tasksRef = useRef(tasksByDay);
   tasksRef.current = tasksByDay;
-  // Quantas leituras da agenda já trocaram os dias na tela. O gesto guarda o número em que nasceu: se ele mudou, uma leitura
-  // autoritativa passou por cima do estado antecipado e a recusa não pode devolver o cartão velho.
-  const readGeneration = useRef(0);
+  // Quantas leituras da agenda já trocaram cada dia na tela (por chave de dia: a leitura de outra semana não toca nos dias em
+  // cache). O gesto guarda o número dos dias do cartão em que nasceu: onde ele mudou, uma leitura autoritativa passou por cima
+  // do estado antecipado e a recusa não pode devolver o cartão velho.
+  const dayReads = useRef<Record<string, number>>({});
   const shownDay = useRef(todayKey);
   const controlsRef = useRef<HTMLDivElement>(null);
   const daysRef = useRef<HTMLElement>(null);
@@ -149,12 +150,12 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   async function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
-    const generation = readGeneration.current;
     const leaves = action.status === "reserved" || action.status === "cancel";
     // Onde o cartão estava e como era, para a recusa devolver só ele (o resto da tela pode ter mudado nesse meio-tempo).
     const before = Object.entries(tasksRef.current).flatMap(([dayKey, tasks]) =>
       tasks.flatMap((task, index) => (task.card?.id === card.id ? [{ dayKey, index, task }] : [])),
     );
+    const readsAt = new Map(before.map(({ dayKey }) => [dayKey, dayReads.current[dayKey] ?? 0]));
     setTasksByDay((current) => {
       const next: Record<string, ExampleTask[]> = {};
       for (const [dayKey, tasks] of Object.entries(current)) {
@@ -169,8 +170,9 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       await updateTask(card.id, statusPatch(card, action.status, new Date()));
       window.dispatchEvent(new Event(agendaRefreshEvent));
     } catch (cause) {
-      // Só este gesto ainda manda no que a tela mostra se nenhuma leitura trocou os dias desde que ele antecipou o cartão.
-      if (readGeneration.current === generation) setTasksByDay((current) => restoreCard(current, card.id, before));
+      // O gesto ainda manda só nos dias que nenhuma leitura trocou desde que ele antecipou o cartão; nos outros a leitura é a verdade.
+      const owned = before.filter(({ dayKey }) => (dayReads.current[dayKey] ?? 0) === readsAt.get(dayKey));
+      if (owned.length > 0) setTasksByDay((current) => restoreCard(current, card.id, owned));
       window.dispatchEvent(new Event(agendaRefreshEvent));
       setSwipeEpoch((current) => current + 1);
       setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
@@ -227,7 +229,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
           return tasks.flatMap((task) => task.id && !ids.has(task.id) ? [task.id] : []);
         });
         const apply = () => {
-          readGeneration.current += 1;
+          for (const dayKey of Object.keys(next)) dayReads.current[dayKey] = (dayReads.current[dayKey] ?? 0) + 1;
           setTasksByDay(current => ({ ...current, ...next }));
           setLoadState("idle");
           if (fresh.length > 0) setFreshIds(new Set(fresh));

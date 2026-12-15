@@ -327,6 +327,48 @@ test("o gesto recusado depois de uma releitura que moveu a tarefa não devolve a
   expect(within(dayOf(NEXT_DAY)).getAllByRole("link", { name: "Revisar proposta" })).toHaveLength(1);
 });
 
+test("o gesto recusado depois de a pessoa abrir outra semana devolve o cartão ao dia que a leitura não trocou", async () => {
+  const api = installApi();
+  const gate = Promise.withResolvers<void>();
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "PATCH") {
+      await gate.promise;
+      api.failNext("PATCH", "/api/tasks/ev-1", 500);
+    }
+    return api.authedFetch(path, init);
+  });
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+  const feito = () => within(within(dayOf(TODAY)).getByRole("link", { name: "Revisar proposta" }).closest("article") as HTMLElement).queryByRole("img", { name: "Feito" });
+  const agendaReads = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/tasks").length;
+
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
+  // O gesto antecipa Feito e a gravação fica no ar.
+  drag(sliderOf("Revisar proposta"), FAR);
+  await waitFor(() => expect(feito()).not.toBeNull());
+  await waitFor(() => expect(net.authedFetch.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1));
+
+  // A pessoa abre a semana seguinte: a leitura troca só os dias dela e a semana de hoje fica em cache, com o cartão antecipado.
+  const readsBefore = agendaReads();
+  fireEvent.click(screen.getByRole("button", { name: /^setembro/i }));
+  fireEvent.click(screen.getByRole("button", { name: /^21 de setembro/i }));
+  await waitFor(() => expect(agendaReads()).toBeGreaterThan(readsBefore));
+  await waitFor(() => expect(document.querySelector('[data-agenda-day="2026-09-21"]')).not.toBeNull());
+  await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+
+  // A recusa chega com a tela em outra semana; voltar a hoje relê, mas essa leitura falha: só a recusa pode ter devolvido o cartão.
+  await act(async () => { gate.resolve(); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  api.failNext("GET", "/api/tasks", 500);
+  fireEvent.click(screen.getByRole("button", { name: /^setembro/i }));
+  fireEvent.click(screen.getByRole("button", { name: /^14 de setembro/i }));
+
+  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("link", { name: "Revisar proposta" })).toBeInTheDocument());
+  expect(feito()).toBeNull();
+  expect(within(dayOf(TODAY)).getAllByRole("link", { name: "Revisar proposta" })).toHaveLength(1);
+});
+
 test("uma releitura que falha mantém a agenda na tela, sem o aviso de erro", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
