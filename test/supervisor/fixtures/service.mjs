@@ -7,9 +7,10 @@ import { appendFileSync } from "node:fs";
 
 const [name, behavior, ms = "0", code = "0"] = process.argv.slice(2);
 const trail = process.env.TRAIL_FILE;
+// O rastro antes da saida: quem espera a linha na saida ja a encontra no arquivo.
 const note = (line) => {
-  console.log(`[${name}] ${line}`);
   if (trail) appendFileSync(trail, `${name} ${line}\n`);
+  console.log(`[${name}] ${line}`);
 };
 note(`start pid=${process.pid}`);
 

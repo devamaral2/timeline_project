@@ -52,6 +52,8 @@ describe("passos antes dos servicos", () => {
       services: [forever("api"), forever("worker")],
     });
 
+    // Os servicos sobem juntos: esperar so um deixava o outro fora do rastro quando a maquina estava carregada.
+    await supervisor.waitForOutput(/\[api\] start/);
     await supervisor.waitForOutput(/\[worker\] start/);
     const lines = trail().map((line) => line.replace(/ pid=\d+/, ""));
     // Cada passo termina antes de o seguinte nascer, e os dois passos antes de o primeiro servico; os servicos sobem juntos.
