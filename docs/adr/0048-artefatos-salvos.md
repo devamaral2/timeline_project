@@ -64,3 +64,16 @@ apagar um artefato é decisão do detalhe.
   de conteúdo em `ui/tasks/StatusPagerMath.kt`; a decisão do painel, do gesto e do instante é conferida contra o web pela fixture
   `documents-saved`. `docs/mobile-parity.md` tem as linhas.
 - Quem salva é a pessoa, pela tela; os agentes e o MCP não salvam artefato (não há ferramenta para isso).
+
+## Revisão (2026-12-15): lista corrida
+
+Decisão do dono: a tela de Artefatos deixa de ter o seletor de tipos e a coluna Salvos. É uma lista só, o mesmo card para todos
+os tipos, do atualizado mais recentemente para o mais antigo (a ordem da API), sem divisão por tipo nem por dia. **Substitui** os
+itens 3, 6 e 7 acima (Salvos como coluna, trocar de painel pela faixa e pela borda, faixa pela largura do conteúdo).
+
+- Escolher o que ver fica só no menu que abre ao tocar na aba Artefatos (busca e fichas). Os filtros de tipo e de Salvos desse
+  menu ficam para o redesenho dele; até lá não há visão só dos salvos.
+- O gesto continua (itens 4 e 5): deslizar a linha para a direita guarda o artefato em Salvos ou, no que já está salvo, o tira
+  de lá. A linha fica sempre onde está e só troca a marca "Salvo"; nenhuma linha sai da lista pelo gesto.
+- O banco, o contrato e a rota (`bookmarked_at`, `bookmarkedAt`, `PUT /api/artifacts/:id/bookmark`) não mudam.
+- O Android acompanha na mesma PR; as fixtures que conferem o gesto passam a `documents-rows` e `documents-bookmark` (no lugar de `documents-groups` e `documents-saved`).

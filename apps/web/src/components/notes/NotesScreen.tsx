@@ -101,8 +101,14 @@ export function NotesScreen({ userId }: { userId: string }) {
     setReloadKey((key) => key + 1);
   }, []);
 
-  /** Põe o artefato como era antes de um gesto que não gravou. */
-  const restore = (before: ArtifactDto) => setArtifacts((current) => current?.map((item) => (item.id === before.id ? before : item)) ?? current);
+  /** Devolve a marca de Salvos de antes de um gesto que não gravou; o resto do artefato fica como a última leitura o trouxe. */
+  const restore = (before: ArtifactDto) =>
+    setArtifacts((current) =>
+      current?.map((item) => {
+        if (item.id !== before.id) return item;
+        const { bookmarkedAt: _optimistic, ...rest } = item;
+        return before.bookmarkedAt ? { ...rest, bookmarkedAt: before.bookmarkedAt } : rest;
+      }) ?? current);
 
   // Ao soltar numa parada a gravação parte, e a linha fica guardada como era até a animação terminar. Se o servidor recusa, o
   // artefato volta ao que era, a linha se refaz e a tela avisa.

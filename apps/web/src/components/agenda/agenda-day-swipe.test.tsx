@@ -97,3 +97,46 @@ test("um arrasto na vertical nao troca de dia", () => {
   pointer(day, "pointerup", 300, 400);
   expect(selectedDay()).toBe("2026-09-14");
 });
+
+test("o clique que o toque solta atrasado depois do arrasto nao abre nada, e o toque seguinte volta a clicar", () => {
+  vi.useFakeTimers();
+  try {
+    render(<AgendaScreen todayKey="2026-09-14" />);
+    const row = dayGroup("2026-09-14").querySelector("li") as HTMLElement;
+    const clicks = vi.fn();
+    document.addEventListener("click", clicks);
+
+    drag(row, PAGE_EDGE_PX - 1, 300);
+    // O clique sintetico do toque chega depois de um tempo, ainda assim e engolido.
+    vi.advanceTimersByTime(300);
+    fireEvent.click(row);
+    expect(clicks).not.toHaveBeenCalled();
+
+    // Um toque novo (sem arrasto) clica normalmente.
+    pointer(row, "pointerdown", 200);
+    pointer(row, "pointerup", 200);
+    fireEvent.click(row);
+    expect(clicks).toHaveBeenCalledTimes(1);
+    document.removeEventListener("click", clicks);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("um toque sem arrasto na borda da tela chega ao botao embaixo do dedo", () => {
+  render(<AgendaScreen todayKey="2026-09-14" />);
+  const button = dayGroup("2026-09-14").querySelector("li button") as HTMLElement;
+  expect(button).not.toBeNull();
+  // Ouve o clique no caminho ate o botao e o para ali: o que o botao abre (uma folha) nao interessa aqui.
+  const clicks = vi.fn((click: Event) => click.stopPropagation());
+  document.addEventListener("click", clicks, { capture: true });
+
+  pointer(button, "pointerdown", window.innerWidth - 4);
+  pointer(button, "pointerup", window.innerWidth - 4);
+  fireEvent.click(button);
+  document.removeEventListener("click", clicks, { capture: true });
+
+  expect(clicks).toHaveBeenCalledTimes(1);
+  expect(clicks.mock.calls[0]?.[0].target).toBe(button);
+  expect(selectedDay()).toBe("2026-09-14");
+});

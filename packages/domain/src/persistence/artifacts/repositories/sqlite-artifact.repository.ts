@@ -288,8 +288,10 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
           ? sql`UPDATE artifacts SET bookmarked_at = NULL WHERE id = ${artifactId}`
           : sql`UPDATE artifacts SET bookmarked_at = coalesce(bookmarked_at, ${at}) WHERE id = ${artifactId}`,
       );
-      const rows = await tx.all(sql`SELECT ${artifacts.select()} FROM artifacts WHERE id = ${artifactId}`, artifacts);
-      return (await hydrateArtifacts(tx, rows))[0] as Artifact;
+      const rows = await tx.all(sql`SELECT ${artifacts.select()} FROM artifacts WHERE id = ${artifactId} AND deleted_at IS NULL`, artifacts);
+      const saved = (await hydrateArtifacts(tx, rows))[0];
+      if (!saved) throw new ArtifactNotFoundError(`Artifact not found: ${artifactId}`);
+      return saved;
     });
   }
 

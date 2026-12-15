@@ -11,6 +11,8 @@ export const DAY_SWIPE_SHARE = 0.25;
 export const DAY_RUBBER_BAND = 0.3;
 /** So as amostras dos ultimos milissegundos contam para a velocidade do soltar. */
 const VELOCITY_WINDOW_MS = 100;
+/** Ate quanto tempo depois de soltar o arrasto o clique que ele gera ainda e engolido (o do toque pode vir atrasado). */
+const CLICK_AFTER_DRAG_MS = 500;
 
 /**
  * Para que lado a Agenda anda ao soltar um arrasto de `dx` px numa area de `width` px com `velocity` px/ms (positivos para a
@@ -147,18 +149,32 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
     settling.current = requestAnimationFrame(frame);
   }
 
+  /**
+   * O clique que segue o arrasto (o soltar em cima de uma linha) nao abre nada. No toque o clique sintetico pode chegar bem depois
+   * do soltar, entao a espera vai ate o proximo toque ou `CLICK_AFTER_DRAG_MS`, o que vier antes.
+   */
+  function swallowNextClick() {
+    const swallow = (click: MouseEvent) => {
+      click.preventDefault();
+      click.stopPropagation();
+      clear();
+    };
+    const clear = () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("click", swallow, { capture: true });
+      document.removeEventListener("pointerdown", clear, { capture: true });
+    };
+    const timer = window.setTimeout(clear, CLICK_AFTER_DRAG_MS);
+    document.addEventListener("click", swallow, { capture: true });
+    document.addEventListener("pointerdown", clear, { capture: true });
+  }
+
   function finish(cancelled: boolean) {
     const origin = gesture.current;
     gesture.current = null;
     const strip = days.current;
     if (origin?.axis !== "x" || !strip) return;
-    // O clique que segue o arrasto (o soltar em cima de uma linha) nao abre nada.
-    const swallow = (click: MouseEvent) => {
-      click.preventDefault();
-      click.stopPropagation();
-    };
-    document.addEventListener("click", swallow, { capture: true, once: true });
-    window.setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
+    swallowNextClick();
 
     const now = performance.now();
     const recent = origin.samples.filter(([time]) => now - time <= VELOCITY_WINDOW_MS);
