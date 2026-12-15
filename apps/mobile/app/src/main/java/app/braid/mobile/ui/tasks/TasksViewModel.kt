@@ -227,8 +227,8 @@ class TasksViewModel
         /**
          * O gesto da linha (ADR 0047): a tarefa muda de gaveta na hora, sem esperar o servidor, e a contagem das gavetas acompanha. A
          * releitura que vem depois traz a revisão nova, e até ela acabar a tarefa não aceita outro gesto (mandaria a revisão
-         * otimista e levaria 409); as outras seguem livres. Revisão velha relê e, só se a leitura veio, diz que a lista é a atual;
-         * sem a leitura, a linha otimista sai e o aviso pede para atualizar. Qualquer outra falha devolve a linha, que volta
+         * otimista e levaria 409); as outras seguem livres. Revisão velha relê e, só se a leitura foi aplicada, diz que a lista é a
+         * atual; sem a leitura (falhou ou foi descartada por uma mais nova), a linha otimista sai e o aviso pede para atualizar. Qualquer outra falha devolve a linha, que volta
          * abrindo a altura, e avisa. A linha só é devolvida se ainda é a deste gesto: uma leitura mais nova (uma busca, por
          * exemplo) já refez a lista e manda no que está nela.
          */
@@ -269,8 +269,9 @@ class TasksViewModel
         /**
          * Relê a lista com o texto buscado de agora. Falha vira o erro com "Tentar de novo"; uma releitura
          * silenciosa que falha mantém a lista que já está na tela (só o [pull] avisa). A leitura mais recente encerra o
-         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho. Devolve `true` quando a leitura
-         * veio, mesmo que a leitura mais nova a tenha atropelado, e `false` quando falhou. [settling] é a tarefa cuja gravação
+         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho. Devolve `true` só quando esta leitura
+         * foi aplicada à lista: a que falhou ou foi atropelada por uma mais nova (o resultado descartado não corrige nada na
+         * tela) devolve `false`, e quem precisa de uma lista autoritativa não a dá por lida. [settling] é a tarefa cuja gravação
          * esta leitura encerra: ela volta a aceitar gestos no mesmo instante em que a lista muda.
          */
         private suspend fun refresh(
@@ -293,8 +294,9 @@ class TasksViewModel
                         emptyList()
                     }
                 if (request != latestRequest) {
+                    // Descartada: a leitura mais nova manda na lista, e esta não provou nada sobre o que está na tela.
                     mutableState.update { it.unblock(settling) }
-                    return true
+                    return false
                 }
                 mutableState.update {
                     it

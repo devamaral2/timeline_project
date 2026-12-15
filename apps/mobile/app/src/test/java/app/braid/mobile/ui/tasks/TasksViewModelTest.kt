@@ -47,6 +47,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A lista de Tarefas por status, pela rede: leitura, filtros, status pelo glifo e a releitura das tarefas de agente. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -656,6 +657,68 @@ class TasksViewModelTest {
 
             assertEquals(STALE_TASK_NOT_RELOADED_NOTICE, after.notice)
             assertTrue(after.failed)
+            assertTrue("task-1" !in after.pending)
+        }
+
+    /**
+     * A leitura de recuperação de um 409 fica esperando a gaveta Sem status; um puxar começa nesse meio tempo e falha. A leitura de
+     * recuperação é descartada (a mais nova manda), então nada autoritativo chegou à tela.
+     */
+    private fun routeDiscardedRecovery(gate: RequestGate) {
+        val tracked = AtomicInteger()
+        backend.route("GET", listPath) {
+            when (tracked.incrementAndGet()) {
+                1, 2 -> fixture("task-list-all")
+                else -> status(503)
+            }
+        }
+        backend.route("PATCH", "/api/tasks/task-1", status(409))
+        backend.route("GET", "/api/tasks/reference") {
+            gate.pass()
+            fixture("task-list-empty")
+        }
+    }
+
+    @Test
+    fun `a stale revision whose reread a pull discards does not claim the list is current and takes the optimistic row back`() =
+        runTest {
+            val gate = RequestGate()
+            routeDiscardedRecovery(gate)
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+            gate.close()
+
+            viewModel.swipe(original, TaskStatus.Reserved)
+            awaitReads(2)
+            viewModel.pull()
+            awaitReads(3)
+            viewModel.state.first { it.notice == FAILED_TASK_PULL_NOTICE }
+            gate.open()
+            val after = viewModel.state.first { it.notice == STALE_TASK_NOT_RELOADED_NOTICE && "task-1" !in it.pending }
+
+            assertEquals(original, card(after, "task-1"))
+            assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
+            // A tarefa volta a aceitar gestos, mas com a revisão lida, nunca a otimista.
+            assertEquals(original.revision, card(after, "task-1").revision)
+        }
+
+    @Test
+    fun `a stale revision from the status sheet whose reread a pull discards does not claim the list is current`() =
+        runTest {
+            val gate = RequestGate()
+            routeDiscardedRecovery(gate)
+            val viewModel = newViewModel()
+            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+            gate.close()
+
+            viewModel.chooseStatus(TaskStatus.Reserved)
+            awaitReads(2)
+            viewModel.pull()
+            awaitReads(3)
+            viewModel.state.first { it.notice == FAILED_TASK_PULL_NOTICE }
+            gate.open()
+            val after = viewModel.state.first { it.notice == STALE_TASK_NOT_RELOADED_NOTICE && !it.saving }
+
             assertTrue("task-1" !in after.pending)
         }
 
