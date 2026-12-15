@@ -70,8 +70,8 @@ data class DocumentsUiState(
      * de Salvos só muda quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
      */
     val leaving: Map<String, Leaving<Artifact>> = emptyMap(),
-    /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
-    val epoch: Int = 0,
+    /** Quantas vezes o gesto de cada artefato não gravou: só a linha que falhou se refaz (a chave dela), as outras seguem. */
+    val retries: Map<String, Int> = emptyMap(),
 ) {
     /** Há ficha escolhida na gaveta de filtros. */
     val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
@@ -132,6 +132,16 @@ class DocumentsViewModel
         private var loadJob: Job? = null
         private var debounceJob: Job? = null
 
+        /** A última gravação de Salvos de cada artefato: a seguinte espera por ela, para o servidor ver os gestos na ordem. */
+        private val bookmarkWrites = mutableMapOf<String, Job>()
+
+        /** A ficha da última gravação de cada artefato: só quem a tem pode desfazer, avisar ou limpar. */
+        private val latestBookmark = mutableMapOf<String, Int>()
+        private var bookmarkTokens = 0
+
+        /** A marca de Salvos que o servidor confirmou por último em cada artefato com gravação em curso. */
+        private val confirmedBookmarks = mutableMapOf<String, Instant?>()
+
         init {
             viewModelScope.launch { modes.mode.collect { mode -> mutableState.update { it.copy(viewMode = mode) } } }
             load(silent = false)
@@ -170,34 +180,78 @@ class DocumentsViewModel
 
         /**
          * Ao soltar o gesto da linha (ADR 0048): a gravação parte já, e o artefato fica guardado como era, na posição de antes,
-         * até a animação terminar ([bookmarkLeave]). Se o servidor recusa, o artefato volta ao que era e a tela avisa.
+         * até a animação terminar ([bookmarkLeave]). As gravações do mesmo artefato andam uma de cada vez, na ordem dos gestos, e
+         * cada uma leva uma ficha: só a última ficha do artefato mexe na lista, no aviso e na linha. Se o servidor recusa, volta
+         * só a marca de Salvos, ao último valor que o servidor confirmou.
          */
         fun bookmarkCommit(
             artifactId: String,
             bookmarked: Boolean,
         ) {
             val before = mutableState.value.artifacts?.firstOrNull { it.id == artifactId } ?: return
+            val previous = bookmarkWrites[artifactId]
+            // Sem gravação em curso, o que a lista mostra é o que o servidor confirmou.
+            if (previous == null) confirmedBookmarks[artifactId] = before.bookmarkedAt
+            val token = ++bookmarkTokens
+            latestBookmark[artifactId] = token
             mutableState.update {
                 it.copy(
                     leaving = it.leaving + (artifactId to (it.leaving[artifactId] ?: Leaving(before))),
                     notice = null,
                 )
             }
-            viewModelScope.launch {
-                try {
-                    artifacts.setBookmark(artifactId, bookmarked)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    mutableState.update { state ->
-                        state.copy(
-                            artifacts = state.artifacts?.map { if (it.id == artifactId) before else it },
-                            leaving = state.leaving - artifactId,
-                            epoch = state.epoch + 1,
-                            notice = FAILED_BOOKMARK_NOTICE,
-                        )
+            val write =
+                viewModelScope.launch {
+                    previous?.join()
+                    try {
+                        artifacts.setBookmark(artifactId, bookmarked)
+                        bookmarkSaved(artifactId, token, bookmarked)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        bookmarkRefused(artifactId, token)
                     }
                 }
+            bookmarkWrites[artifactId] = write
+            write.invokeOnCompletion { if (bookmarkWrites[artifactId] === write) bookmarkWrites.remove(artifactId) }
+        }
+
+        /**
+         * O servidor gravou: o valor confirmado passa a ser o do gesto (a API não devolve o instante; salvar o que já está salvo
+         * o mantém). Se a gravação ainda é a última do artefato, a lista de agora o recebe, e uma leitura que chegou no meio com a
+         * marca velha fica reconciliada.
+         */
+        private fun bookmarkSaved(
+            artifactId: String,
+            token: Int,
+            bookmarked: Boolean,
+        ) {
+            val confirmed = if (bookmarked) confirmedBookmarks[artifactId] ?: clock.now() else null
+            confirmedBookmarks[artifactId] = confirmed
+            if (latestBookmark[artifactId] != token) return
+            mutableState.update { state ->
+                state.copy(artifacts = state.artifacts?.map { if (it.id == artifactId) it.copy(bookmarkedAt = confirmed) else it })
+            }
+        }
+
+        /**
+         * O servidor recusou. Só a gravação que ainda é a última do artefato desfaz: a marca volta ao último valor confirmado, o resto
+         * do artefato fica como a última leitura trouxe; a linha sai de saída, se refaz e o aviso aparece. Uma gravação já
+         * substituída por outro gesto não mexe em nada.
+         */
+        private fun bookmarkRefused(
+            artifactId: String,
+            token: Int,
+        ) {
+            if (latestBookmark[artifactId] != token) return
+            val confirmed = confirmedBookmarks[artifactId]
+            mutableState.update { state ->
+                state.copy(
+                    artifacts = state.artifacts?.map { if (it.id == artifactId) it.copy(bookmarkedAt = confirmed) else it },
+                    leaving = state.leaving - artifactId,
+                    retries = state.retries + (artifactId to (state.retries[artifactId] ?: 0) + 1),
+                    notice = FAILED_BOOKMARK_NOTICE,
+                )
             }
         }
 

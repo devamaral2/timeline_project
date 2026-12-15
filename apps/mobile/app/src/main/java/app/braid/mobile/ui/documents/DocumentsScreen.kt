@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -20,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -200,30 +202,26 @@ private fun ArtifactList(
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset),
-    ) {
-        state.placed.forEachIndexed { rowIndex, placed ->
-            // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
-            key(placed.id, state.epoch) {
-                ArtifactListRow(
-                    placed = placed,
-                    // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
-                    artifact = state.latest[placed.id] ?: placed,
-                    now = state.now,
-                    // O fio fica entre os artefatos, desde a margem: o primeiro não tem.
-                    topDivider = rowIndex > 0,
-                    onClick = { onOpenDocument(placed.id) },
-                    onCommit = onBookmarkCommit,
-                    onChange = onBookmarkChange,
-                    onLeave = onBookmarkLeave,
-                )
-            }
+    // Preguiçosa: só as linhas à vista nascem, com o estado do gesto de cada uma (a lista não tem limite).
+    LazyColumn(modifier, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset)) {
+        // A chave é o id e as vezes que o gesto dele não gravou: a linha que sai não passa o estado dela para a vizinha, e só a que
+        // falhou se refaz (as outras seguem com o gesto em curso).
+        itemsIndexed(state.placed, key = { _, placed -> "${placed.id}:${state.retries[placed.id] ?: 0}" }) { rowIndex, placed ->
+            ArtifactListRow(
+                placed = placed,
+                // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
+                artifact = state.latest[placed.id] ?: placed,
+                now = state.now,
+                // O fio fica entre os artefatos, desde a margem: o primeiro não tem.
+                topDivider = rowIndex > 0,
+                onClick = { onOpenDocument(placed.id) },
+                onCommit = onBookmarkCommit,
+                onChange = onBookmarkChange,
+                onLeave = onBookmarkLeave,
+            )
         }
         // A gaveta de execução, quando há, ocupa o pé da tela: o último artefato continua alcançável acima dela.
-        ExecutionReserveSpacer()
+        item(key = "reserve") { ExecutionReserveSpacer() }
     }
 }
 
