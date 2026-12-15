@@ -9,7 +9,7 @@ import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
-import { type StatusTabTone, StatusTabs, statusPanelId, statusTabId } from "@/components/ui/status-tabs";
+import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
 import { facetViews, toggleFacet } from "@/lib/filters/facets";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
@@ -36,6 +36,9 @@ const TAB_ICONS: Record<ThreadGroupId, ReactNode> = {
   routines: <Repeat strokeWidth={1.75} />,
   finished: <Archive strokeWidth={1.75} />,
 };
+
+/** A cor do status de cada aba: a que o glifo toma quando ela está aberta. */
+const TAB_COLORS: Record<ThreadGroupId, StatusTabColor> = { awaiting_review: "foreground", reserved: "warning", routines: "routine", finished: "success" };
 
 /** A cor que a aba de destino toma enquanto a linha chega: a da ação do gesto. */
 const LANDING_TONE: Record<SwipeKind, StatusTabTone> = { finish: "success", reserve: "warning", review: "muted" };
@@ -214,27 +217,27 @@ export function ThreadsScreen({ userId }: { userId: string }) {
             {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}
             {notice ? <p role="alert" className={agentRuns.message}>{notice}</p> : null}
             <ThreadsInProgress threads={inProgress} userId={userId} />
-            <StatusTabs
+            <StatusPager
               label="Threads por situação"
               idPrefix="threads"
-              tabs={THREAD_GROUPS.map((group) => ({ key: group, name: THREAD_GROUP_TITLES[group], icon: TAB_ICONS[group], count: counts[group].length }))}
+              tabs={THREAD_GROUPS.map((group) => ({ key: group, name: THREAD_GROUP_TITLES[group], icon: TAB_ICONS[group], count: counts[group].length, color: TAB_COLORS[group] }))}
               value={tab}
               onChange={setTab}
               landing={landing}
+              renderPanel={(key) =>
+                groups[key].length === 0 ? (
+                  <p className={tabStyles.empty}>Nenhuma thread aqui.</p>
+                ) : (
+                  <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[key]}`}>
+                    {groups[key].map((placed) => {
+                      // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
+                      const thread = latest.get(placed.id) ?? placed;
+                      return <ThreadRow key={`${thread.id}:${epoch}`} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
+                    })}
+                  </ul>
+                )
+              }
             />
-            <div role="tabpanel" id={statusPanelId("threads", tab)} aria-labelledby={statusTabId("threads", tab)}>
-              {groups[tab].length === 0 ? (
-                <p className={tabStyles.empty}>Nenhuma thread aqui.</p>
-              ) : (
-                <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[tab]}`}>
-                  {groups[tab].map((placed) => {
-                    // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
-                    const thread = latest.get(placed.id) ?? placed;
-                    return <ThreadRow key={`${thread.id}:${epoch}`} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
-                  })}
-                </ul>
-              )}
-            </div>
             {nextCursor ? <button type="button" className={styles.loadMore} disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "Carregando…" : "Carregar mais"}</button> : null}
           </>
         )}

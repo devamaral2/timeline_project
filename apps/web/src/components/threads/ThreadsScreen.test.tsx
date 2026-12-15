@@ -92,8 +92,11 @@ test("as situacoes sao quatro abas, nesta ordem, com a contagem; entra em Aguard
   const tabs = within(screen.getByRole("tablist", { name: "Threads por situação" })).getAllByRole("tab");
   expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Aguardando revisão, 2", "Reservadas, 2", "Rotinas, 2", "Finalizadas, 1"]);
   expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
-  // So a aba aberta escreve o nome; as outras mostram o glifo e a contagem.
-  expect(tabs.map((entry) => entry.textContent)).toEqual(["Aguardando revisão2", "2", "2", "1"]);
+  // Nenhuma aba escreve o nome: cada uma mostra so o glifo e a contagem, e o nome vai no rotulo.
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["2", "2", "2", "1"]);
+  expect(tabs.every((entry) => entry.querySelector("svg"))).toBe(true);
+  expect(tabs.map((entry) => entry.getAttribute("data-color"))).toEqual(["foreground", "warning", "routine", "success"]);
+  expect(tabs.map((entry) => entry.style.getPropertyValue("--a"))).toEqual(["1.000", "0.000", "0.000", "0.000"]);
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(titles(group("Reservadas"))).toEqual(["Voos de março", "leia o relatório"]);
@@ -536,4 +539,59 @@ test("sem nenhuma thread o aviso leva ao assistente; lista que nao carrega mostr
   await screen.findByRole("alert");
   fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+const withReducedMotion = <T,>(run: () => T): T => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = original;
+  }
+};
+
+test("arrastar na faixa de situacao troca de aba pelo trilho; a lista de baixo acompanha", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  withReducedMotion(() => {
+    const target = tab("Aguardando revisão");
+    pointer(target, "pointerdown", 700);
+    pointer(target, "pointermove", 600);
+    pointer(target, "pointermove", 400);
+    pointer(target, "pointerup", 400);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["Voos de março", "leia o relatório"]);
+});
+
+test("arrastar a partir do meio da lista desliza a linha e nao troca de aba", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const target = slider(/^organize a semana/);
+  pointer(target, "pointerdown", 400);
+  pointer(target, "pointermove", 380);
+  pointer(target, "pointermove", 340);
+  expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "drag");
+  pointer(target, "pointerup", 340);
+  expect(tab("Aguardando revisão")).toHaveAttribute("aria-selected", "true");
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  expect(putCalls()).toHaveLength(0);
+});
+
+test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo nem comeca a deslizar", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const target = slider(/^organize a semana/);
+  withReducedMotion(() => {
+    pointer(target, "pointerdown", 6);
+    pointer(target, "pointermove", 6);
+    pointer(target, "pointermove", -200);
+    expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle");
+    pointer(target, "pointerup", -200);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
 });
