@@ -1,0 +1,124 @@
+package app.braid.mobile.ui.tasks
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/*
+ * As contas do seletor de status "1 · Glifos" (Tarefas e Execuções): a posição fracionária das páginas, o fio que acompanha o dedo,
+ * a cor que segue o dedo, o ponto onde a página assenta e de onde um arrasto pode começar. É o `paint`, o `follow`, o `settle` e o
+ * `down` do canvas `StatusATarefas.dc.html`, em Kotlin e sem Compose, para a JVM testar. As larguras são em dp; a posição
+ * ("position") é em páginas (0 é a primeira, 1 a segunda...), fora de 0..count-1 quando o dedo estica além das pontas.
+ */
+
+/** A faixa de cada lado da tela onde um arrasto começa a trocar de status, em dp. */
+internal const val PAGE_EDGE_DP = 24f
+
+/** O que o arrasto que começou num ponto vai fazer: trocar de status ([Page]) ou ficar com a linha sob o dedo ([Row]). */
+internal enum class PageDragZone { Page, Row }
+
+/**
+ * De onde um arrasto horizontal pode trocar de status: a faixa de glifos ([y] acima de [stripHeight]) ou a menos de [edge] de uma
+ * borda da tela (a de largura [width]). No meio da lista o arrasto é da linha (o gesto com paradas) e nunca troca de página. As
+ * medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
+ */
+internal fun pageDragZone(
+    x: Float,
+    y: Float,
+    width: Float,
+    stripHeight: Float,
+    edge: Float,
+): PageDragZone = if (y < stripHeight || x < edge || x > width - edge) PageDragZone.Page else PageDragZone.Row
+
+/** Até onde o dedo estica além da primeira e da última página: só esta fração do que andou (o elástico). */
+internal const val PAGE_RUBBER_BAND = 0.3f
+
+/** A posição que o elástico desenha para a posição crua [raw]: dentro das páginas, ela mesma; fora, só [PAGE_RUBBER_BAND] do excesso. */
+internal fun rubberBand(
+    raw: Float,
+    count: Int,
+): Float {
+    val last = (count - 1).toFloat()
+    return when {
+        raw < 0f -> raw * PAGE_RUBBER_BAND
+        raw > last -> last + (raw - last) * PAGE_RUBBER_BAND
+        else -> raw
+    }
+}
+
+/**
+ * Onde a lista está com o dedo andado [dragPx] (com sinal, para a direita é positivo) desde que o arrasto começou em [base], numa tela
+ * de [widthPx]: arrastar para a esquerda avança a página, com o elástico nas pontas.
+ */
+internal fun pageDragPosition(
+    base: Float,
+    dragPx: Float,
+    widthPx: Float,
+    count: Int,
+): Float = rubberBand(base - dragPx / widthPx, count)
+
+/** Um arremesso mais rápido que isto (dp por milissegundo, ou 300 dp/s) decide a página; abaixo, vale a mais próxima. */
+internal const val PAGE_FLING_DP_PER_MS = 0.3f
+
+/**
+ * A página onde a lista assenta ao soltar: a mais próxima de [position] ou, num arremesso para a esquerda ([velocity] menor que
+ * -0.3 dp/ms), a seguinte, e para a direita a anterior, nunca fora de 0..count-1. [velocity] é a do dedo, com sinal.
+ */
+internal fun settleTarget(
+    position: Float,
+    velocity: Float,
+    count: Int,
+): Int {
+    val target =
+        when {
+            velocity < -PAGE_FLING_DP_PER_MS -> floor(position).toInt() + 1
+            velocity > PAGE_FLING_DP_PER_MS -> ceil(position).toInt() - 1
+            else -> Math.round(position)
+        }
+    return target.coerceIn(0, count - 1)
+}
+
+/** O tempo de desenho (antes da escala) da animação até a página [to] saindo de [from]: 300 ms mais 90 por página, no máximo 520. */
+internal fun settleDesignMs(
+    from: Float,
+    to: Int,
+): Int = min(520f, 300f + abs(to - from) * 90f).toInt()
+
+/** O quanto a coluna [index] está aberta: 1 com a lista nela, 0 a uma página ou mais de distância, linear no meio. */
+internal fun activeness(
+    position: Float,
+    index: Int,
+): Float = max(0f, 1f - abs(position - index))
+
+/** O quanto o glifo aberto cresce: `1 + 0.1 · activeness`. */
+internal fun glyphScale(activeness: Float): Float = 1f + 0.1f * activeness
+
+/** A largura do fio parado e o quanto ele estica no meio do caminho entre duas colunas, em dp. */
+internal const val INDICATOR_BASE_DP = 32f
+internal const val INDICATOR_STRETCH_DP = 18f
+
+/**
+ * O fio sob a faixa: o [center] como fração da largura da faixa (0 a 1) e a [width] em dp. O centro segue a posição crua, também
+ * além das pontas (o elástico leva o fio junto); a largura é [INDICATOR_BASE_DP] sobre uma coluna e estica até 50 dp
+ * (`32 + 18·sin(π·fração)`) no meio do caminho entre duas, com a fração da posição presa a 0..count-1.
+ */
+internal data class StatusIndicator(
+    val center: Float,
+    val width: Float,
+)
+
+internal fun statusIndicator(
+    position: Float,
+    count: Int,
+): StatusIndicator {
+    val inside = position.coerceIn(0f, (count - 1).toFloat())
+    val fraction = inside - floor(inside)
+    return StatusIndicator(
+        center = (position + 0.5f) / count,
+        width = INDICATOR_BASE_DP + INDICATOR_STRETCH_DP * sin(PI.toFloat() * fraction),
+    )
+}
