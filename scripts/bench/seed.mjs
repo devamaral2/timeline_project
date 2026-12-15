@@ -99,7 +99,7 @@ export function seedApi(db, { n, adminId, now }) {
       const admin = adminOwns(i);
       const startedMs = nowMs - 365 * DAY + (mix(i, 4) % (730 * 24 * 60)) * MIN;
       const status = mix(i, 5) % 100 < 60 ? STATUSES[mix(i, 6) % STATUSES.length] : null;
-      // Uma tarefa sem status e um evento e exige `startedAt`; as com status podem nao ter data (15%).
+      // Uma tarefa sem status (de referencia) exige `startedAt`; as com status podem nao ter data (15%).
       const hasDate = status === null || mix(i, 3) % 100 < 85;
       const created = iso(startedMs - DAY);
       return [
