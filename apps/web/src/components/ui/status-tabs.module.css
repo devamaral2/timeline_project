@@ -4,7 +4,7 @@
  * e `--st` (o esticar do fio no meio do caminho) vivem na raiz, `--a` (quanto cada coluna esta aberta, de 0 a 1) em cada coluna;
  * o codigo os escreve enquanto o dedo arrasta. Cores so por token.
  */
-.pager { --cols: 4; --pos: 0; --st: 0; --bleed: 20px; touch-action: pan-y; }
+.pager { --cols: 4; --pos: 0; --st: 0; --bleed: 20px; --edge: 24px; touch-action: pan-y; }
 
 .strip { position: relative; display: flex; border-bottom: 1px solid var(--hairline); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--sc) calc(var(--a, 0) * 100%), var(--faint)); }
@@ -34,6 +34,12 @@
    margem dele, para o conteudo sair pela borda da tela (e nao pelo fio da margem) e os paineis ficarem a duas margens um do outro. */
 .viewport[data-moving="true"] { overflow: hidden; margin-inline: calc(var(--bleed) * -1); }
 .viewport[data-moving="true"] .panel { box-sizing: border-box; padding-inline: var(--bleed); }
+/* A zona da borda da tela (24 px de cada lado) fica na margem da pagina, fora da janela: estas duas faixas invisiveis levam o toque
+   ate a borda para o trilho ouvi-lo. Enquanto anda, a janela ja sangra ate a borda e elas nao fazem falta. */
+.viewport:not([data-moving="true"])::before,
+.viewport:not([data-moving="true"])::after { content: ""; position: absolute; top: 0; bottom: 0; width: var(--edge); user-select: none; -webkit-user-select: none; }
+.viewport:not([data-moving="true"])::before { left: calc(var(--bleed) * -1); }
+.viewport:not([data-moving="true"])::after { right: calc(var(--bleed) * -1); }
 .track { display: flex; align-items: flex-start; }
 .track[data-moving="true"] { transform: translate3d(calc(var(--pos, 0) * -100%), 0, 0); will-change: transform; }
 .panel { flex: 0 0 100%; min-width: 0; }

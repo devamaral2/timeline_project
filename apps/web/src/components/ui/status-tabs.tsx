@@ -177,7 +177,11 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     // No meio da lista o arrasto e da linha; so a faixa e a borda da tela sao do trilho.
     if (!onStrip && !onEdge) return;
     // A borda e do trilho ainda que haja uma linha embaixo do dedo: a linha nem chega a ouvir o toque.
-    if (!onStrip) touch.stopPropagation();
+    if (!onStrip) {
+      touch.stopPropagation();
+      // Com o mouse, o arrasto que comeca na borda nao seleciona o texto da linha que ele cruza.
+      if (touch.pointerType === "mouse") touch.preventDefault();
+    }
     cancelAnimationFrame(frame.current);
     const resume = settlingTo.current;
     settlingTo.current = null;
@@ -281,7 +285,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     <div
       ref={root}
       className={styles.pager}
-      style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px` } as CSSProperties}
+      style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px`, "--edge": `${PAGE_EDGE_PX}px` } as CSSProperties}
       onPointerDownCapture={onPointerDownCapture}
       onPointerMove={onPointerMove}
       onClickCapture={(click) => {
