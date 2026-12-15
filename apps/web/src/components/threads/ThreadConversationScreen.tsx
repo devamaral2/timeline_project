@@ -71,12 +71,12 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
   const reads = thread ? opensReading(thread.kind) : true;
   const detailHref = `/${userId}/execucoes/threads/${encodeURIComponent(threadId)}`;
   const chatId = thread && !reads ? thread.id : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `target` e `reply` so mudam a leitura do endereco, que nao refaz o pedido.
   useEffect(() => {
     if (!chatId) return;
     requestHubOpen({ conversation: { id: chatId, ...(target ? { runId: target } : {}), ...(reply ? { focus: true } : {}) } });
     router.replace(detailHref);
     // O pedido sai uma vez, quando a thread de chat chega: a ancora e o "Responder" ja foram lidos nesse momento.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: `target` e `reply` so mudam a leitura do endereco, que nao refaz o pedido.
   }, [chatId, detailHref, router]);
 
   const runs = thread?.runs ?? [];
