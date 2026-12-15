@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { placeLeaving, showLeaving, useSwipeLeaving } from "./swipe-leaving";
+import { placeLeaving, showLeaving, useRowRetries, useSwipeLeaving } from "./swipe-leaving";
 
 type Row = { id: string; status: string };
 const before: Row = { id: "a", status: "todo" };
@@ -49,5 +49,15 @@ describe("useSwipeLeaving", () => {
     act(() => result.current.reveal("nada"));
 
     expect(result.current.leaving).toBe(empty);
+  });
+});
+
+describe("useRowRetries", () => {
+  it("so a chave da linha cujo gesto falhou muda: as outras seguem a animacao delas", () => {
+    const { result } = renderHook(() => useRowRetries());
+    expect(result.current.keyOf("a")).toBe("a:0");
+    act(() => result.current.retry("a"));
+    expect(result.current.keyOf("a")).toBe("a:1");
+    expect(result.current.keyOf("b")).toBe("b:0");
   });
 });

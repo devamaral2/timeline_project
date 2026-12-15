@@ -71,7 +71,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
   );
 }
 
-export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onSwipe, onSwipeChange, onSwipeLeave, swipeEpoch = 0, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
+export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onSwipe, onSwipeChange, onSwipeLeave, swipeKeyOf = (id: string) => id, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
   dayKey: string;
   now: number;
   trackings: Record<string, ExampleTrackedTask>;
@@ -84,7 +84,8 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
   onSwipeChange?: (card: TaskCardDto, action: TaskSwipeAction) => void;
   onSwipeLeave?: (card: TaskCardDto, action: TaskSwipeAction) => void;
   /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
-  swipeEpoch?: number;
+  /** A chave da linha: leva quantas vezes o gesto dela falhou, para só ela voltar ao lugar. */
+  swipeKeyOf?: (id: string) => string;
   tasks?: ExampleTask[];
   userId?: string;
   todayKey?: string;
@@ -124,7 +125,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
               const swipe = readOnly || !onSwipe ? null : taskSwipe(card, "agenda");
               return (
                 <SwipeRow
-                  key={`${card.id}:${swipeEpoch}`}
+                  key={swipeKeyOf(card.id)}
                   variant="task"
                   toRight={swipe?.toRight ?? null}
                   toRightSecond={swipe?.toRightSecond ?? null}

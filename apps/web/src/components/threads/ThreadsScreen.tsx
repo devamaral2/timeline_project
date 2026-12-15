@@ -10,14 +10,14 @@ import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-par
 import { requestHubOpen } from "@/components/hub/hub-open";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
-import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
+import { StatusPager, type StatusTabColor, type StatusTabTone } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
-import { facetViews, toggleFacet } from "@/lib/filters/facets";
-import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { listProjects } from "@/lib/api/projects";
 import { listThreads, setThreadSituation } from "@/lib/api/threads";
+import { facetViews, toggleFacet } from "@/lib/filters/facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
-import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
+import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { placeLeaving, showLeaving, useRowRetries, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, type SwipeKind, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, type ThreadGroupId, threadFacetDefs } from "@/lib/threads/thread-groups";
@@ -73,8 +73,8 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const { leaving, hold, reveal, drop } = useSwipeLeaving<ThreadDto>();
   /** A aba para onde uma linha está indo, e a cor da ação. */
   const [landing, setLanding] = useState<{ key: ThreadGroupId; tone: StatusTabTone } | null>(null);
-  /** Sobe quando um gesto não gravou: as linhas se refazem e a que saía volta ao lugar. */
-  const [epoch, setEpoch] = useState(0);
+  /** Conta, por thread, os gestos que não gravaram: só a linha que falhou se refaz e volta ao lugar. */
+  const { keyOf, retry } = useRowRetries();
 
   const load = useCallback(async () => {
     const found = await listThreads({ limit: PAGE_SIZE });
@@ -134,7 +134,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
       setSituation(thread.id, before);
       drop(thread.id);
       setLanding(null);
-      setEpoch((current) => current + 1);
+      retry(thread.id);
       setNotice(SITUATION_FAILURE);
     }
   }
@@ -226,7 +226,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
                     {groups[key].map((placed) => {
                       // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
                       const thread = latest.get(placed.id) ?? placed;
-                      return <ThreadRow key={`${thread.id}:${epoch}`} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
+                      return <ThreadRow key={keyOf(thread.id)} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
                     })}
                   </ul>
                 )

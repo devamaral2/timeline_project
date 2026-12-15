@@ -52,3 +52,14 @@ export function useSwipeLeaving<T extends { id: string }>(): {
   }, []);
   return { leaving, hold, reveal, drop };
 }
+
+/**
+ * Quantas vezes cada linha foi refeita depois de uma gravação recusada. A chave da linha leva o número (`keyOf`), então só a
+ * linha cujo gesto falhou volta ao lugar; as outras seguem a animação delas.
+ */
+export function useRowRetries(): { keyOf: (id: string) => string; retry: (id: string) => void; retries: Readonly<Record<string, number>> } {
+  const [retries, setRetries] = useState<Readonly<Record<string, number>>>({});
+  const retry = useCallback((id: string) => setRetries((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 })), []);
+  const keyOf = useCallback((id: string) => `${id}:${retries[id] ?? 0}`, [retries]);
+  return { keyOf, retry, retries };
+}

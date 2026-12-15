@@ -48,14 +48,20 @@ export function taskSwipe(card: Pick<TaskCardDto, "status">, context: TaskSwipeC
   }
 }
 
+/** O cartão só com o status novo, as datas como estavam: o que a linha da agenda mostra até sair do dia. */
+export function withStatus(card: TaskCardDto, status: HumanTaskStatus | null, now: Date): TaskCardDto {
+  const next: TaskCardDto = { ...card, updatedAt: now.toISOString() };
+  if (status === null) delete next.status;
+  else next.status = status;
+  return next;
+}
+
 /**
  * O cartão como a lista o mostra logo depois do gesto, antes da releitura: o status novo e, na reservada, sem as datas (o
  * domínio as apaga; a tela só antecipa para a linha chegar à aba certa sem piscar).
  */
 export function afterStatusChange(card: TaskCardDto, status: HumanTaskStatus | null, now: Date): TaskCardDto {
-  const next: TaskCardDto = { ...card, updatedAt: now.toISOString() };
-  if (status === null) delete next.status;
-  else next.status = status;
+  const next = withStatus(card, status, now);
   if (status === "reserved") {
     delete next.startedAt;
     delete next.estimatedFinishAt;

@@ -128,7 +128,7 @@ test("um toque sem arrasto na borda da tela chega ao botao embaixo do dedo", () 
   const button = dayGroup("2026-09-14").querySelector("li button") as HTMLElement;
   expect(button).not.toBeNull();
   // Ouve o clique no caminho ate o botao e o para ali: o que o botao abre (uma folha) nao interessa aqui.
-  const clicks = vi.fn((click: Event) => click.stopPropagation());
+  const clicks = vi.fn((click: { target: unknown; stopPropagation: () => void }) => click.stopPropagation());
   document.addEventListener("click", clicks, { capture: true });
 
   pointer(button, "pointerdown", window.innerWidth - 4);

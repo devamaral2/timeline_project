@@ -1,31 +1,31 @@
 "use client";
 
+import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 import { Bookmark, Check, ListChecks, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
-import { isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
+import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { TaskRow } from "@/components/tasks/task-row";
 import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
-import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
+import { StatusPager, type StatusTabColor, type StatusTabTone } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listTrackedTasks, updateTask } from "@/lib/api/tasks";
-import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
-import { statusPatch } from "@/lib/tasks/task-read-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
-import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
-import { useNow } from "@/lib/tasks/use-now";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { placeLeaving, showLeaving, useRowRetries, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
+import { isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
+import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "@/lib/tasks/task-groups";
+import { statusPatch } from "@/lib/tasks/task-read-model";
 import { afterStatusChange, type TaskSwipeAction, taskSwipe } from "@/lib/tasks/task-swipe";
 import { TASK_TABS, type TaskTabKey, tabOf, tabsOf } from "@/lib/tasks/task-tabs";
-import { useMotionRouter } from "@/components/shell/navigation-motion";
+import { useNow } from "@/lib/tasks/use-now";
 import { SubtaskDrawer } from "./subtask-drawer";
 import styles from "./tasks.module.css";
 
@@ -78,8 +78,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const [closedSubtasks, setClosedSubtasks] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
-  const [epoch, setEpoch] = useState(0);
+  /** Conta, por tarefa, os gestos que não gravaram: só a linha que falhou se refaz e volta ao lugar. */
+  const { keyOf, retry: retryRow } = useRowRetries();
   /** A tarefa cujo glifo foi tocado: a escolha de status fica aberta para ela. */
   const [statusCard, setStatusCard] = useState<TaskCardDto | null>(null);
   const [statusAnchor, setStatusAnchor] = useState<HTMLElement | null>(null);
@@ -176,7 +176,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
         drop(card.id);
         setLanding(null);
       }
-      setEpoch((current) => current + 1);
+      retryRow(card.id);
     } finally {
       setSaving(false);
     }
@@ -193,7 +193,9 @@ export function TaskListScreen({ userId }: { userId: string }) {
   function swipeChanged(card: ListCard, action: TaskSwipeAction) {
     if (isAgentCard(card)) return;
     reveal(card.id);
-    setCards((current) => current?.map((item) => (item.id === card.id ? afterStatusChange(item, action.status, new Date()) : item)) ?? null);
+    // Só antecipa sobre o cartão que o gesto viu: se a releitura já trouxe uma revisão mais nova (a gravação voltou, ou outra
+    // pessoa editou no meio), ela é a verdade e fica.
+    setCards((current) => current?.map((item) => (item.id === card.id && item.revision === card.revision ? afterStatusChange(item, action.status, new Date()) : item)) ?? null);
     const key = tabOf({ status: action.status });
     if (key) setLanding({ key, tone: LANDING_TONE[action.kind] });
   }
@@ -283,7 +285,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
                       const subtasks = tree.subtasksOf(card.id);
                       return (
                         <TaskRow
-                          key={`${card.id}:${epoch}`}
+                          key={keyOf(card.id)}
                           card={card}
                           userId={userId}
                           now={now}

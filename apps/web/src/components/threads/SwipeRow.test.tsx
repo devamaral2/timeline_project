@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { type SwipeActionBase, SWIPE_MAGNET_PX, SWIPE_SECOND_STOP_PX, SWIPE_STOP_PX, SwipeRow, swipeTrack } from "./SwipeRow";
+import { SWIPE_MAGNET_PX, SWIPE_SECOND_STOP_PX, SWIPE_STOP_PX, type SwipeActionBase, SwipeRow, swipeTrack } from "./SwipeRow";
 
 const DONE: SwipeActionBase = { kind: "done", label: "Feito" };
 const RESERVE: SwipeActionBase = { kind: "reserveTask", label: "Reservar" };
@@ -317,4 +317,46 @@ test("o arrastar nativo de um link da linha fica bloqueado: com o mouse ele canc
   const drag = new Event("dragstart", { bubbles: true, cancelable: true });
   link.dispatchEvent(drag);
   expect(drag.defaultPrevented).toBe(true);
+});
+
+test("a linha que sai da tela no meio da animacao (outra aba, um filtro) ainda entrega o fim do gesto, uma vez so", () => {
+  const onLeave = vi.fn();
+  const onChange = vi.fn();
+  const { unmount } = render(
+    <ul>
+      <SwipeRow toRight={DONE} toLeft={null} onCommit={() => {}} onChange={onChange} onLeave={onLeave} variant="task">
+        <a href="/detalhe">Pagar a fatura</a>
+      </SwipeRow>
+    </ul>,
+  );
+  const slider = screen.getByRole("link", { name: "Pagar a fatura" }).parentElement as HTMLElement;
+  dragTo(slider, SWIPE_STOP_PX + 6);
+  pointer(slider, "pointerup", 100 + SWIPE_STOP_PX + 6);
+
+  unmount();
+  expect(onLeave).toHaveBeenCalledTimes(1);
+  expect(onLeave).toHaveBeenCalledWith(DONE);
+  // O estado antecipado nao vem: quem vale e a releitura depois da gravacao.
+  expect(onChange).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(3000));
+  expect(onLeave).toHaveBeenCalledTimes(1);
+});
+
+test("a linha que terminou o gesto e depois sai da tela nao entrega o fim de novo", () => {
+  const onLeave = vi.fn();
+  const { unmount } = render(
+    <ul>
+      <SwipeRow toRight={DONE} toLeft={null} onCommit={() => {}} onLeave={onLeave} variant="task">
+        <a href="/detalhe">Pagar a fatura</a>
+      </SwipeRow>
+    </ul>,
+  );
+  const slider = screen.getByRole("link", { name: "Pagar a fatura" }).parentElement as HTMLElement;
+  dragTo(slider, SWIPE_STOP_PX + 6);
+  pointer(slider, "pointerup", 100 + SWIPE_STOP_PX + 6);
+  act(() => vi.advanceTimersByTime(3000));
+  expect(onLeave).toHaveBeenCalledTimes(1);
+
+  unmount();
+  expect(onLeave).toHaveBeenCalledTimes(1);
 });

@@ -135,13 +135,27 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
   const later = (ms: number, run: () => void) => {
     timers.current.push(setTimeout(run, ms));
   };
+  /** A acao solta cuja animacao ainda nao terminou: se a linha sair da tela antes (outra aba, um filtro), a tela ainda a fecha. */
+  const inFlight = useRef<A | null>(null);
+  const leaveRef = useRef(onLeave);
+  leaveRef.current = onLeave;
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
       stopListening.current?.();
+      // A linha saiu da tela no meio da animacao: a tela recebe o fim do gesto, senao a linha fica guardada como "de saida" e a
+      // gravacao nunca se assenta. O estado novo antecipado (`onChange`) nao vem: quem vale e a releitura depois da gravacao.
+      const pending = inFlight.current;
+      inFlight.current = null;
+      if (pending) leaveRef.current?.(pending);
     },
     [],
   );
+  /** A animacao terminou: a tela recebe o fim do gesto uma vez so. */
+  const leave = (action: A) => {
+    inFlight.current = null;
+    onLeave?.(action);
+  };
 
   const second = toRight ? toRightSecond : null;
   const stopsOf = (which: Side): A[] => (which === "right" ? [toRight, second] : [toLeft]).filter((action): action is A => action !== null);
@@ -181,6 +195,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
       settle();
       return;
     }
+    inFlight.current = action;
     // A linha assenta na parada e o glifo dela pula; depois fecha de volta, ja no estado novo.
     setOffset((which === "right" ? 1 : -1) * STOP_OFFSET[at]);
     setPhase("confirm");
@@ -190,7 +205,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
       onChange?.(action);
       later(motion.swipeRelease, () => {
         if (action.returns) {
-          onLeave?.(action);
+          leave(action);
           settle();
           return;
         }
@@ -199,7 +214,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
           setPhase("collapse");
           later(motion.swipeCollapse, () => {
             // A tela tira a linha daqui; se ela ficar (a gravacao falhou e a lista a devolveu), volta a ser uma linha comum.
-            onLeave?.(action);
+            leave(action);
             settle();
           });
         });

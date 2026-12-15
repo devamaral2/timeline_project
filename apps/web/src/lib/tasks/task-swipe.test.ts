@@ -1,7 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { projectFixture } from "@/test/project-fixture";
-import { afterStatusChange, taskSwipe } from "./task-swipe";
+import { afterStatusChange, taskSwipe, withStatus } from "./task-swipe";
 
 const NOW = new Date("2026-09-14T13:00:00.000Z");
 
@@ -78,5 +78,15 @@ describe("afterStatusChange", () => {
     expect(reserved).not.toHaveProperty("startedAt");
     expect(reserved).not.toHaveProperty("estimatedFinishAt");
     expect(afterStatusChange(card(), null, NOW)).not.toHaveProperty("status");
+  });
+});
+
+describe("withStatus", () => {
+  it("troca so o status: na reservada as datas ficam, para a linha da agenda nao sair do dia no meio do gesto", () => {
+    const original = card({ startedAt: "2026-09-15T09:00:00-03:00", estimatedFinishAt: "2026-09-15T10:00:00-03:00" });
+    const reserved = withStatus(original, "reserved", NOW);
+    expect(reserved).toMatchObject({ status: "reserved", startedAt: "2026-09-15T09:00:00-03:00", estimatedFinishAt: "2026-09-15T10:00:00-03:00" });
+    expect(withStatus(original, null, NOW)).not.toHaveProperty("status");
+    expect(original.status).toBe("todo");
   });
 });

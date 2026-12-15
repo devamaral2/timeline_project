@@ -14,7 +14,7 @@ import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, t
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useReadOnly } from "@/lib/session/read-only-store";
-import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
+import { placeLeaving, showLeaving, useRowRetries, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { ArtifactRow } from "./ArtifactRow";
 import styles from "./notes.module.css";
@@ -47,8 +47,8 @@ export function NotesScreen({ userId }: { userId: string }) {
   const viewMode = useViewMode();
   /** As linhas que um gesto está movendo: ficam onde estavam até a animação terminar (`useSwipeLeaving`). */
   const { leaving, hold, reveal, drop } = useSwipeLeaving<ArtifactDto>();
-  /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
-  const [epoch, setEpoch] = useState(0);
+  /** Conta, por artefato, os gestos que não gravaram: só a linha que falhou se refaz. */
+  const { keyOf, retry: retryRow } = useRowRetries();
   const readOnly = useReadOnly();
 
   useEffect(() => {
@@ -120,7 +120,7 @@ export function NotesScreen({ userId }: { userId: string }) {
     } catch {
       restore(artifact);
       drop(artifact.id);
-      setEpoch((current) => current + 1);
+      retryRow(artifact.id);
       setNotice(BOOKMARK_FAILURE_MESSAGE);
     }
   }
@@ -198,7 +198,7 @@ export function NotesScreen({ userId }: { userId: string }) {
           <ul className={styles.artifactList} aria-label="Artefatos">
             {(placed ?? []).map((placedArtifact) => (
               <ArtifactRow
-                key={`${placedArtifact.id}:${epoch}`}
+                key={keyOf(placedArtifact.id)}
                 // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
                 artifact={latest.get(placedArtifact.id) ?? placedArtifact}
                 userId={userId}
