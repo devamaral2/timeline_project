@@ -31,7 +31,10 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
@@ -512,7 +515,7 @@ class TasksViewModelTest {
 
             assertEquals("Esta tarefa mudou em outro lugar. Carregamos a lista atual; confira e tente de novo.", after.notice)
             assertEquals(9, card(after, "task-1").revision)
-            assertEquals(1, after.epoch)
+            assertEquals(mapOf("task-1" to 1), after.retries)
             assertTrue(after.leaving.isEmpty())
         }
 
@@ -531,7 +534,7 @@ class TasksViewModelTest {
             assertEquals(1, reads())
             assertEquals(TaskStatus.Todo, card(failed, "task-1").status)
             assertTrue(failed.leaving.isEmpty())
-            assertEquals(1, failed.epoch)
+            assertEquals(mapOf("task-1" to 1), failed.retries)
             assertTrue("task-1" in placedIds(failed).getValue(TaskTab.Open))
 
             viewModel.swipeCommit(original, TaskStatus.Cancel)
@@ -728,5 +731,196 @@ class TasksViewModelTest {
 
             assertFalse(recovered.failed)
             assertTrue(recovered.cards!!.isNotEmpty())
+        }
+
+    /** A fixture da lista com a tarefa [taskId] como outro cliente a deixou: [status] e [revision] mudados. */
+    private fun editedElsewhere(
+        taskId: String,
+        status: String,
+        revision: Int,
+    ): MockResponse {
+        val edited =
+            JsonArray(
+                (Fixtures.json("task-list-all") as JsonArray).map { element ->
+                    val task = element.jsonObject
+                    if (task.getValue("id").jsonPrimitive.content != taskId) {
+                        element
+                    } else {
+                        JsonObject(
+                            task + mapOf<String, JsonElement>("status" to JsonPrimitive(status), "revision" to JsonPrimitive(revision)),
+                        )
+                    }
+                },
+            )
+        return MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(edited.toString())
+    }
+
+    @Test
+    fun `a conflict with another client's newer revision keeps the card the re-read brought, even one revision ahead`() =
+        runTest {
+            var conflicted = false
+            // Outro cliente cancelou a tarefa na revisão 4: a que o gesto viu (3) mais um.
+            backend.route("GET", listPath) { if (conflicted) editedElsewhere("task-1", "cancel", 4) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                conflicted = true
+                MockResponse().setResponseCode(409).setBody("{}")
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+            assertEquals(3, original.revision)
+
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            val after = viewModel.state.first { card(it, "task-1").status == TaskStatus.Cancel && it.notice != null }
+
+            assertEquals(4, card(after, "task-1").revision)
+            assertEquals(mapOf("task-1" to 1), after.retries)
+            assertTrue(after.leaving.isEmpty())
+        }
+
+    @Test
+    fun `a conflict after the row showed the new state keeps the server card over the one the gesture put in the list`() =
+        runTest {
+            var conflicted = false
+            val gate = RequestGate().also { it.close() }
+            backend.route("GET", listPath) { if (conflicted) editedElsewhere("task-1", "cancel", 4) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                gate.pass()
+                conflicted = true
+                MockResponse().setResponseCode(409).setBody("{}")
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            viewModel.swipeChange(original, TaskStatus.Reserved)
+            // O cartão antecipado tem a revisão 4, a mesma que o servidor tem para a edição do outro cliente.
+            assertEquals(4, card(viewModel.state.value, "task-1").revision)
+            gate.open()
+            val after = viewModel.state.first { card(it, "task-1").status == TaskStatus.Cancel && it.notice != null }
+
+            assertEquals(4, card(after, "task-1").revision)
+        }
+
+    @Test
+    fun `a failed save with the re-read also failing takes the guessed card back to what the gesture saw`() =
+        runTest {
+            var conflicted = false
+            backend.route("GET", listPath) { if (conflicted) status(500) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                conflicted = true
+                MockResponse().setResponseCode(409).setBody("{}")
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            viewModel.swipeChange(original, TaskStatus.Reserved)
+            val after = viewModel.state.first { it.notice != null }
+
+            assertEquals(original, card(after, "task-1"))
+        }
+
+    @Test
+    fun `the row showing the new state never reapplies the swipe over a revision the re-read already brought`() =
+        runTest {
+            var saved = false
+            // O gesto grava a revisão 4 e outro cliente reabre a tarefa na 5 antes de a releitura ler.
+            backend.route("GET", listPath) { if (saved) editedElsewhere("task-1", "todo", 5) else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                saved = true
+                MockResponse().setResponseCode(204)
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            viewModel.swipeCommit(original, TaskStatus.Done)
+            viewModel.state.first { card(it, "task-1").revision == 5 }
+            viewModel.swipeChange(original, TaskStatus.Done)
+            viewModel.swipeLeave(original)
+
+            val after = viewModel.state.value
+            assertEquals(TaskStatus.Todo, card(after, "task-1").status)
+            assertEquals(5, card(after, "task-1").revision)
+            assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
+            assertTrue(after.leaving.isEmpty())
+        }
+
+    @Test
+    fun `a failed save remakes only the row that failed, and the other row keeps its place until it leaves`() =
+        runTest {
+            val gate = RequestGate().also { it.close() }
+            backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("PATCH", "/api/tasks/task-1", status(500))
+            backend.route("PATCH", "/api/tasks/task-2") {
+                gate.pass()
+                MockResponse().setResponseCode(204)
+            }
+            val viewModel = newViewModel()
+            val loaded = viewModel.settled()
+            val failing = card(loaded, "task-1")
+            val waiting = card(loaded, "task-2")
+
+            viewModel.swipeCommit(waiting, TaskStatus.Done)
+            viewModel.swipeCommit(failing, TaskStatus.Cancel)
+            val failed = viewModel.state.first { it.notice != null }
+
+            assertEquals(mapOf("task-1" to 1), failed.retries)
+            assertEquals(setOf("task-2"), failed.leaving.keys)
+
+            // A linha que seguiu a animação segue valendo: muda, termina e a conta fecha.
+            viewModel.swipeChange(waiting, TaskStatus.Done)
+            assertEquals(TaskStatus.Done, card(viewModel.state.value, "task-2").status)
+            viewModel.swipeLeave(waiting)
+            gate.open()
+            val after = viewModel.state.value
+            assertTrue(after.leaving.isEmpty())
+            assertEquals(mapOf("task-1" to 1), after.retries)
+        }
+
+    @Test
+    fun `a row that leaves the screen mid-gesture settles with its change and leave, and the tab counts follow the save`() =
+        runTest {
+            var saved = false
+            backend.route("GET", listPath) { if (saved) fixture("task-list-after-reserved") else fixture("task-list-all") }
+            backend.route("PATCH", "/api/tasks/task-1") {
+                saved = true
+                MockResponse().setResponseCode(204)
+            }
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            // Trocar de aba derruba o painel da linha no meio do gesto: o que falta chega de uma vez, na saída da composição.
+            viewModel.swipeCommit(original, TaskStatus.Reserved)
+            viewModel.swipeChange(original, TaskStatus.Reserved)
+            viewModel.swipeLeave(original)
+            awaitPatch("/api/tasks/task-1")
+            viewModel.state.first { card(it, "task-1").revision == 4 }
+
+            val after = viewModel.state.value
+            assertTrue(after.leaving.isEmpty())
+            assertNull(after.landing)
+            assertTrue("task-1" in placedIds(after).getValue(TaskTab.Reserved))
+            assertFalse("task-1" in placedIds(after).getValue(TaskTab.Open))
+        }
+
+    @Test
+    fun `a row that leaves the screen after its save failed changes nothing when it settles`() =
+        runTest {
+            backend.route("GET", listPath, fixture("task-list-all"))
+            backend.route("PATCH", "/api/tasks/task-1", status(500))
+            val viewModel = newViewModel()
+            val original = card(viewModel.settled(), "task-1")
+
+            viewModel.swipeCommit(original, TaskStatus.Done)
+            val failed = viewModel.state.first { it.notice != null }
+
+            // A linha refeita (ou derrubada) ainda avisa o que faltava: sem gesto vivo, nada acontece.
+            viewModel.swipeChange(original, TaskStatus.Done)
+            viewModel.swipeLeave(original)
+            assertEquals(failed, viewModel.state.value)
+            assertEquals(TaskStatus.Todo, card(viewModel.state.value, "task-1").status)
         }
 }

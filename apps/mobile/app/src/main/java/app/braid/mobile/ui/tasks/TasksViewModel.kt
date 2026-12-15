@@ -73,8 +73,11 @@ data class TasksUiState(
     val leaving: Map<String, Leaving<TaskCard>> = emptyMap(),
     /** A aba para onde uma linha está indo, e a cor da ação: a aba toma essa cor enquanto a linha fecha. */
     val landing: SwipeLanding<TaskTab>? = null,
-    /** Sobe quando um gesto não gravou: as linhas se refazem e a que saía volta ao lugar. */
-    val epoch: Int = 0,
+    /**
+     * Por tarefa, quantas vezes um gesto dela não gravou: a chave da linha leva o número, e só a que falhou se refaz e volta ao
+     * lugar; as outras linhas seguem a animação delas.
+     */
+    val retries: Map<String, Int> = emptyMap(),
     val notice: String? = null,
     val saving: Boolean = false,
     /** O instante da última leitura: os textos calculados da linha ("hoje 18:30", "atrasada 1 dia") saem dele. */
@@ -148,6 +151,9 @@ class TasksViewModel
         /** Só a resposta da leitura mais recente entra na tela: um filtro trocado no meio não deixa lista velha. */
         private var latestRequest = 0
         private var searchJob: Job? = null
+
+        /** Os gestos soltos que a linha ainda não terminou, por tarefa: o que o gesto viu e o que ele já mudou no cartão. */
+        private val pendingSwipes = HashMap<String, PendingSwipe>()
 
         init {
             viewModelScope.launch { refresh(quiet = false) }
@@ -245,7 +251,8 @@ class TasksViewModel
          * Ao soltar numa parada (ADR 0047, spec "Deslizar com paradas"): a gravação parte já, com a revisão lida, e a linha fica
          * guardada como era, na aba e na posição de antes, até a animação terminar ([swipeLeave]). A releitura que vem depois traz
          * a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa; qualquer outra falha devolve a
-         * linha e avisa.
+         * linha e avisa. O gesto guarda a revisão que viu: o cartão que a lista tiver com outra revisão é do servidor e nenhum
+         * passo do gesto o toca.
          */
         fun swipeCommit(
             card: TaskCard,
@@ -253,6 +260,8 @@ class TasksViewModel
         ) {
             if (card.actor != TaskActor.Human || card.status == target) return
             val now = clock.now()
+            val swipe = PendingSwipe(card, target)
+            pendingSwipes[card.id] = swipe
             mutableState.update { it.copy(leaving = it.leaving + (card.id to (it.leaving[card.id] ?: Leaving(card))), notice = null) }
             viewModelScope.launch {
                 try {
@@ -261,40 +270,60 @@ class TasksViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
-                    refresh(quiet = true)
-                    swipeFailed(card, STALE_TASK_LIST_NOTICE)
+                    // A releitura traz o cartão do servidor; só se ela não chegar o cartão antecipado é desfeito.
+                    val reread = refresh(quiet = true)
+                    swipeFailed(swipe, STALE_TASK_LIST_NOTICE, undo = !reread)
                 } catch (failure: Exception) {
-                    swipeFailed(card, FAILED_TASK_LIST_NOTICE)
+                    swipeFailed(swipe, FAILED_TASK_LIST_NOTICE, undo = true)
                 }
             }
         }
 
-        /** O gesto não gravou: a tarefa volta ao que era, a linha deixa de estar de saída e as linhas se refazem. */
+        /**
+         * O gesto não gravou: a linha deixa de estar de saída e só ela se refaz. O cartão antecipado volta a ser o de antes se
+         * [undo] e se ainda é ele que está na lista (o que o servidor trouxe depois fica como veio, mesmo com a mesma revisão).
+         */
         private fun swipeFailed(
-            card: TaskCard,
+            swipe: PendingSwipe,
             notice: String,
-        ) = mutableState.update {
-            it.copy(
-                cards = it.cards?.map { item -> if (item.id == card.id && item.revision <= card.revision + 1) card else item },
-                leaving = it.leaving - card.id,
-                landing = null,
-                epoch = it.epoch + 1,
-                notice = notice,
-            )
+            undo: Boolean,
+        ) {
+            val id = swipe.card.id
+            val current = pendingSwipes[id] === swipe
+            if (current) pendingSwipes.remove(id)
+            mutableState.update {
+                val restored = swipe.applied?.takeIf { undo }
+                it.copy(
+                    cards = it.cards?.map { item -> if (item.id == id && item == restored) swipe.card else item },
+                    leaving = if (current) it.leaving - id else it.leaving,
+                    landing = null,
+                    retries = if (current) it.retries + (id to (it.retries[id] ?: 0) + 1) else it.retries,
+                    notice = notice,
+                )
+            }
         }
 
         /**
-         * A linha passou a mostrar o estado novo: as abas passam a contar o cartão novo (a tela antecipa o cartão, ou usa o que a
-         * releitura já trouxe) e a aba de destino toma a cor da ação.
+         * A linha passou a mostrar o estado novo: as abas passam a contar o cartão novo e a aba de destino toma a cor da ação. O
+         * cartão é antecipado só se ainda é o que o gesto viu (mesma revisão): se a releitura já trouxe outro, ele fica como veio.
+         * Um gesto que falhou ou já terminou não faz nada (a linha pode avisar de novo ao sair da composição).
          */
         fun swipeChange(
             card: TaskCard,
             target: TaskStatus,
         ) {
+            val swipe = pendingSwipes[card.id] ?: return
             val now = clock.now()
             mutableState.update {
                 it.copy(
-                    cards = it.cards?.map { item -> if (item.id == card.id && item.status != target) movedTo(item, target, now) else item },
+                    cards =
+                        it.cards?.map { item ->
+                            if (item.id == card.id && item.revision == swipe.card.revision && item.status != target) {
+                                movedTo(item, target, now).also { moved -> swipe.applied = moved }
+                            } else {
+                                item
+                            }
+                        },
                     leaving = it.leaving[card.id]?.let { entry -> it.leaving + (card.id to entry.copy(shown = true)) } ?: it.leaving,
                     landing = tabOfStatus(target)?.let { tab -> SwipeLanding(tab, swipeToneOf(target)) },
                 )
@@ -302,7 +331,10 @@ class TasksViewModel
         }
 
         /** A linha terminou de sair: daqui em diante ela mora na aba do status novo. */
-        fun swipeLeave(card: TaskCard) = mutableState.update { it.copy(leaving = it.leaving - card.id, landing = null) }
+        fun swipeLeave(card: TaskCard) {
+            pendingSwipes.remove(card.id)
+            mutableState.update { it.copy(leaving = it.leaving - card.id, landing = null) }
+        }
 
         /** Ao voltar à lista ela pode ter mudado (o agente, outro aparelho, a Agenda): relê sem trocar a tela pelo esqueleto. */
         fun onResume() {
@@ -310,17 +342,18 @@ class TasksViewModel
         }
 
         /**
-         * Relê a lista com o texto buscado de agora. Falha vira o erro com "Tentar de novo"; uma releitura
+         * Relê a lista com o texto buscado de agora; devolve se a lista está em dia (a leitura chegou ou outra, mais nova, a
+         * substituiu). Falha vira o erro com "Tentar de novo"; uma releitura
          * silenciosa que falha mantém a lista que já está na tela (só o [pull] avisa). A leitura mais recente encerra o
          * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho.
          */
-        private suspend fun refresh(quiet: Boolean) {
+        private suspend fun refresh(quiet: Boolean): Boolean {
             val request = ++latestRequest
             val current = mutableState.value
             try {
                 // `tracked` só traz as tarefas de pessoa: as conversas e as agendadas dos agentes moram em Execuções.
                 val list = tasks.tracked(current.query, TaskActor.Human).filter { it.actor == TaskActor.Human }
-                if (request != latestRequest) return
+                if (request != latestRequest) return true
                 mutableState.update {
                     it.copy(
                         cards = list,
@@ -330,6 +363,7 @@ class TasksViewModel
                         now = clock.now(),
                     )
                 }
+                return true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -343,9 +377,17 @@ class TasksViewModel
                         }
                     }
                 }
+                return false
             }
         }
     }
+
+/** Um gesto solto cuja linha ainda não terminou: o cartão que ele viu e o antecipado que pôs na lista (se já pôs). */
+private class PendingSwipe(
+    val card: TaskCard,
+    val target: TaskStatus,
+    var applied: TaskCard? = null,
+)
 
 /**
  * O cartão como o servidor o deixa depois do gesto, para a lista mudar de gaveta antes da resposta: a reservada perde as datas e os
