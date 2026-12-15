@@ -3,7 +3,7 @@
 import type { ProjectDto, SetThreadSituationInput, ThreadDetailDto } from "@repo/contracts";
 import { scheduleLabel } from "@repo/timeline";
 import { ArrowUpRight, CircleX, Clock, Copy, Pencil, Repeat } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import {
@@ -51,14 +51,28 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
+  // A ordem de chegada das leituras nao e a ordem em que sairam: cada leitura leva um numero (`issued`) e so vale se for mais nova
+  // que a ultima que valeu (`accepted`); a que chega depois de uma mais nova, ou de um cancelamento, e descartada, sucesso ou falha.
+  const issued = useRef(0);
+  const accepted = useRef(0);
+  const accepts = useCallback((generation: number): boolean => {
+    if (generation <= accepted.current) return false;
+    accepted.current = generation;
+    return true;
+  }, []);
+
   const load = useCallback(async () => {
+    const generation = ++issued.current;
     try {
-      setThread(await getThread(threadId));
+      const read = await getThread(threadId);
+      if (!accepts(generation)) return;
+      setThread(read);
       setError(null);
     } catch (failure) {
+      if (!accepts(generation)) return;
       setError((failure as { kind?: string }).kind === "not_found" ? "not_found" : "failed");
     }
-  }, [threadId]);
+  }, [threadId, accepts]);
 
   useEffect(() => {
     void load();
@@ -100,14 +114,19 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
     setCancelError(null);
     try {
       await deleteScheduledTask(threadId);
+      // Toda leitura que saiu antes do DELETE traz o agendamento de volta: nenhuma delas vale mais.
+      accepted.current = issued.current;
       window.dispatchEvent(new Event(agendaRefreshEvent));
       // A rotina ja nao dispara: a tela passa a mostrar a thread cancelada na hora, sem esperar a releitura (que pode falhar).
       setThread((current) => (current ? { ...current, schedule: null, situation: "finished" } : current));
       setConfirming(false);
+      const generation = ++issued.current;
       try {
-        setThread(await getThread(threadId));
+        const read = await getThread(threadId);
+        if (accepts(generation)) setThread(read);
       } catch {
-        setNotice({ text: REFRESH_FAILURE, alert: true });
+        // A thread continua cancelada; so a releitura falhou (e a que ficou para tras nao avisa nada).
+        if (generation === issued.current) setNotice({ text: REFRESH_FAILURE, alert: true });
       }
     } catch {
       setCancelError(CANCEL_FAILURE);
