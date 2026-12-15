@@ -8,10 +8,17 @@ import styles from "./status-tabs.module.css";
 export { PAGE_EDGE_PX, PAGE_FLING_PX_MS, PAGE_LOCK_PX } from "./page-drag";
 
 /** A cor que a aba de destino toma enquanto uma linha chega a ela: a da acao do gesto. */
-export type StatusTabTone = "success" | "warning" | "destructive" | "muted";
+export type StatusTabTone = "success" | "warning" | "destructive" | "muted" | "accent";
 
 /** A cor do status de uma aba: a que o glifo toma quando ela esta aberta. */
-export type StatusTabColor = "foreground" | "warning" | "success" | "destructive" | "routine";
+export type StatusTabColor = "foreground" | "warning" | "success" | "destructive" | "routine" | "kind" | "accent";
+
+/**
+ * Como as colunas da faixa se medem: `equal` e uma largura igual por coluna (Tarefas, Execucoes); `content` e a largura do que a
+ * coluna leva (o glifo e a contagem, com o respiro dos lados), com o mesmo espaco entre elas (Artefatos). Na segunda, com mais
+ * colunas do que cabem, a faixa anda de lado para manter a aberta a vista.
+ */
+export type StatusTabSizing = "equal" | "content";
 
 export interface StatusTab<K extends string> {
   key: K;
@@ -20,6 +27,8 @@ export interface StatusTab<K extends string> {
   icon: ReactNode;
   count: number;
   color: StatusTabColor;
+  /** O matiz oklch da cor `kind` (a de um tipo de artefato, a mesma da capsula dele); ignorado nas outras cores. */
+  hue?: number | null;
 }
 
 export const statusTabId = (idPrefix: string, key: string): string => `${idPrefix}-aba-${key}`;
@@ -67,7 +76,7 @@ export function pagePosition(from: number, dx: number, width: number, count: num
  * Um arrasto que comeca no meio de uma linha e dela (o `SwipeRow`) e nao anda o trilho. Tocar numa coluna vai ate ela; as setas, Home e End trocam de aba. Com movimento reduzido o trilho pula, sem
  * animar. Em repouso so o painel aberto existe; os outros so sao desenhados enquanto o trilho anda.
  */
-export function StatusPager<K extends string>({ label, idPrefix, tabs, value, onChange, landing, renderPanel }: {
+export function StatusPager<K extends string>({ label, idPrefix, tabs, value, onChange, landing, sizing = "equal", renderPanel }: {
   label: string;
   idPrefix: string;
   tabs: readonly StatusTab<K>[];
@@ -76,9 +85,14 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   /** A aba para onde uma linha esta indo, e a cor da acao. */
   landing?: { key: K; tone: StatusTabTone } | null;
   /** O conteudo do painel de um status. */
+  /** `content`: cada coluna tem a largura do que leva, com espaco igual entre elas, e a faixa anda de lado quando passa da tela. */
+  sizing?: StatusTabSizing;
   renderPanel: (key: K) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  /** A coluna que a faixa mostrou por ultimo ao andar de lado: so troca quando o trilho passa para outra. */
+  const revealed = useRef("");
   const viewport = useRef<HTMLDivElement>(null);
   const indexOfValue = Math.max(0, tabs.findIndex((tab) => tab.key === value));
   /** Onde o trilho esta, em paineis: fracionario enquanto o dedo arrasta ou a animacao corre. */
@@ -99,12 +113,26 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   /** O trilho anda (arrasto ou animacao): os paineis vizinhos existem. */
   const [moving, setMoving] = useState(false);
 
+  /** Com mais colunas do que cabem, anda a faixa de lado para a coluna `index` ficar no meio da vista (presa nas pontas). */
+  function reveal(index: number) {
+    const element = strip.current;
+    const seen = `${index}/${latest.current.tabs.length}`;
+    if (!element || seen === revealed.current) return;
+    revealed.current = seen;
+    if (element.scrollWidth <= element.clientWidth) return;
+    const column = element.querySelector<HTMLElement>(`[data-tab="${index}"]`);
+    if (!column) return;
+    const left = clamp(column.offsetLeft + column.offsetWidth / 2 - element.clientWidth / 2, 0, element.scrollWidth - element.clientWidth);
+    element.scrollTo?.({ left, behavior: reducedMotion() ? "auto" : "smooth" });
+  }
+
   /** Escreve a posicao nas variaveis que o CSS le: a abertura de cada status (nome e segmento) e o trilho. Nada de re-render por quadro. */
   function paint(next: number) {
     position.current = next;
     const element = root.current;
     if (!element) return;
     element.style.setProperty("--pos", next.toFixed(4));
+    reveal(Math.round(clamp(next, 0, latest.current.tabs.length - 1)));
     latest.current.tabs.forEach((_, index) => {
       const openness = Math.max(0, 1 - Math.abs(next - index)).toFixed(3);
       for (const part of element.querySelectorAll<HTMLElement>(`[data-tab="${index}"]`)) part.style.setProperty("--a", openness);
@@ -337,34 +365,37 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
           </span>
         ))}
       </div>
-      <div className={styles.strip} data-strip role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-        {tabs.map((tab, index) => {
-          const open = tab.key === value;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              id={statusTabId(idPrefix, tab.key)}
-              aria-selected={open}
-              aria-controls={statusPanelId(idPrefix, tab.key)}
-              aria-label={`${tab.name}, ${tab.count}`}
-              tabIndex={open ? 0 : -1}
-              className={styles.tab}
-              data-tab={index}
-              data-color={tab.color}
-              data-landing={landing?.key === tab.key ? landing.tone : undefined}
-              draggable={false}
-              onClick={() => onChange(tab.key)}
-            >
-              <i className={styles.segment} aria-hidden />
-              <span className={styles.glyph} aria-hidden>
-                {tab.icon}
-                <span className={styles.count}>{tab.count}</span>
-              </span>
-            </button>
-          );
-        })}
+      <div ref={strip} className={styles.strip} data-strip data-sizing={sizing} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+        <div className={styles.stripRow}>
+          {tabs.map((tab, index) => {
+            const open = tab.key === value;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                id={statusTabId(idPrefix, tab.key)}
+                aria-selected={open}
+                aria-controls={statusPanelId(idPrefix, tab.key)}
+                aria-label={`${tab.name}, ${tab.count}`}
+                tabIndex={open ? 0 : -1}
+                className={styles.tab}
+                data-tab={index}
+                data-color={tab.color}
+                style={tab.color === "kind" && tab.hue != null ? ({ "--k-hue": tab.hue } as CSSProperties) : undefined}
+                data-landing={landing?.key === tab.key ? landing.tone : undefined}
+                draggable={false}
+                onClick={() => onChange(tab.key)}
+              >
+                <i className={styles.segment} aria-hidden />
+                <span className={styles.glyph} aria-hidden>
+                  {tab.icon}
+                  <span className={styles.count}>{tab.count}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div ref={viewport} className={styles.viewport} data-moving={moving}>
         <div className={styles.track} data-moving={moving}>

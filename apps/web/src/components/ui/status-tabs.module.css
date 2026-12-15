@@ -11,13 +11,23 @@
 .title { grid-area: 1 / 1; font: 500 18px/26px var(--font-sans); color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: calc((var(--a, 0) - 0.5) * 2); transform: translateY(calc((1 - var(--a, 0)) * 10px)); pointer-events: none; }
 .title[data-open="true"] { --a: 1; }
 
-.strip { display: flex; gap: 4px; margin-top: 6px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* A faixa: com as colunas cabendo ela e a propria linha (a largura da tela); com mais do que cabem (so na medida `content`) a linha
+   interna cresce e a faixa anda de lado, so pelo codigo (o toque na faixa e do trilho): a coluna aberta fica a vista. */
+.strip { margin-top: 6px; overflow-x: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stripRow { display: flex; gap: 4px; }
+/* A medida `content` (Artefatos): cada coluna tem a largura do glifo e da contagem mais 14 px de cada lado, e o espaco entre elas e
+   igual; sem sobra elas ficam a 4 px e a faixa anda de lado. */
+.strip[data-sizing="content"] .stripRow { width: max-content; min-width: 100%; justify-content: space-evenly; }
 .tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 9px; height: 52px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--foreground) calc(var(--a, 0) * 100%), var(--faint)); }
 .tab[aria-selected="true"] { --a: 1; }
 .tab[data-color="warning"] { --sc: var(--warning); }
 .tab[data-color="success"] { --sc: var(--success); }
 .tab[data-color="destructive"] { --sc: var(--destructive); }
 .tab[data-color="routine"] { --sc: var(--routine); }
+.tab[data-color="accent"] { --sc: var(--brand-accent); }
+/* A cor de um tipo de artefato: a da capsula dele (luminosidade e croma do tema, so o matiz muda). */
+.tab[data-color="kind"] { --sc: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8)); }
+.strip[data-sizing="content"] .tab { flex: 0 0 auto; padding-inline: 14px; }
 .tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
 /* O segmento: engrossa de 4 para 8 px em volta do proprio centro e toma a cor cheia do status quando abre. */
 .segment { display: block; align-self: stretch; height: calc(4px + 4px * var(--a, 0)); margin-top: calc(2px - 2px * var(--a, 0)); border-radius: 4px; background: color-mix(in oklab, var(--sc) calc(28% + 72% * var(--a, 0)), var(--background)); }
@@ -31,6 +41,7 @@
 .tab[data-landing="warning"] { color: var(--warning); }
 .tab[data-landing="destructive"] { color: var(--destructive); }
 .tab[data-landing="muted"] { color: var(--foreground); }
+.tab[data-landing="accent"] { color: var(--brand-accent); }
 
 /* O trilho: em repouso so o painel aberto existe e nada se desloca; enquanto anda, os paineis lado a lado e a janela corta. */
 .viewport { position: relative; }
