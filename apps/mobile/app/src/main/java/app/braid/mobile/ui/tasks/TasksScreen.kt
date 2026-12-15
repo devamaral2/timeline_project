@@ -123,6 +123,7 @@ fun TasksScreen(
         TaskStatusSheet(
             taskName = card.name,
             longRunning = card.longRunning,
+            hasStartDate = card.startedAt != null,
             current = card.status,
             onPick = viewModel::chooseStatus,
             onDismiss = viewModel::dismissStatusPicker,

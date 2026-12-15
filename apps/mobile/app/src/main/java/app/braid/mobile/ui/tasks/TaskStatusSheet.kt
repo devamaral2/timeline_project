@@ -48,7 +48,7 @@ fun TaskStatusSheet(
     current: TaskStatus?,
     onPick: (TaskStatus?) -> Unit,
     onDismiss: () -> Unit,
-    hasStartDate: Boolean = false,
+    hasStartDate: Boolean,
 ) {
     ChoiceSheet(description = "Status de “$taskName”", onDismiss = onDismiss) {
         statusPickerOptions(longRunning, hasStartDate).forEach { status ->
