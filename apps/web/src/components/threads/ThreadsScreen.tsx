@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
+import { requestHubOpen } from "@/components/hub/hub-open";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
@@ -183,9 +184,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
         <Link href={`/${userId}/execucoes/agendadas/nova`} className={styles.navAction} aria-label="Nova tarefa agendada" title="Nova tarefa agendada">
           <CalendarPlus aria-hidden />
         </Link>
-        <Link href={`/${userId}/assistente`} className={styles.navAction} aria-label="Nova conversa" title="Nova conversa">
+        {/* Abre o mesmo chat do robo da barra inferior, numa conversa nova. */}
+        <button type="button" className={styles.navAction} aria-label="Nova conversa" title="Nova conversa" onClick={() => requestHubOpen({ fresh: true })}>
           <MessageSquarePlus aria-hidden />
-        </Link>
+        </button>
       </div>
     </DetailNav>
   );
