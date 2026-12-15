@@ -227,6 +227,7 @@ class StatusPagerMathTest {
     @Test
     fun `on a strip that scrolls sideways a drag on the bars is the strip's, but the edges and the title still page`() {
         val top = 44f
+
         fun zone(
             x: Float,
             y: Float,

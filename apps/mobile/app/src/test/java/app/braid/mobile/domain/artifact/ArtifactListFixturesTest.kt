@@ -52,7 +52,12 @@ class ArtifactListFixturesTest {
         assertEquals(expected, all.map { group -> group.typeCode to group.artifacts.map { it.id } })
         // Os 15 tipos do contrato vêm primeiro, com ou sem artefato; os desconhecidos presentes vão depois, na ordem em que apareceram.
         assertEquals(ArtifactType.known.map { it.code }, all.take(ArtifactType.known.size).map { it.typeCode })
-        assertEquals(artifactTypeGroupsOf(artifacts).map { it.typeCode }.filter { code -> ArtifactType.known.none { it.code == code } }, all.drop(ArtifactType.known.size).map { it.typeCode })
+        assertEquals(
+            artifactTypeGroupsOf(artifacts).map { it.typeCode }.filter { code ->
+                ArtifactType.known.none { it.code == code }
+            },
+            all.drop(ArtifactType.known.size).map { it.typeCode },
+        )
         // Um tipo sem artefato é uma seção vazia com o nome no singular.
         assertEquals(emptyList<String>(), allArtifactTypeGroupsOf(emptyList()).flatMap { group -> group.artifacts.map { it.id } })
         assertEquals(ArtifactType.known.size, allArtifactTypeGroupsOf(emptyList()).size)

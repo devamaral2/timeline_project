@@ -406,7 +406,14 @@ private fun <K> ContentSegments(
                     index = index,
                     state = state,
                     landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
-                    modifier = Modifier.onSizeChanged { size -> if (widths[index] != size.width.toFloat()) widths[index] = size.width.toFloat() },
+                    modifier =
+                        Modifier.onSizeChanged { size ->
+                            if (widths[index] !=
+                                size.width.toFloat()
+                            ) {
+                                widths[index] = size.width.toFloat()
+                            }
+                        },
                     contentPadding = CONTENT_TAB_PADDING_DP.dp,
                 )
             }

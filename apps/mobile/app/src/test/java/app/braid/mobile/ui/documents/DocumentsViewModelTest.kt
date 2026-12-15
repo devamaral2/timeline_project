@@ -294,7 +294,12 @@ class DocumentsViewModelTest {
             assertEquals(1, reads())
             assertEquals(ArtifactType.known.map { it.code }, narrowed.groups.map { it.typeCode })
             assertEquals(listOf("text", "news"), narrowed.groups.filter { it.artifacts.isNotEmpty() }.map { it.typeCode })
-            assertEquals(0, narrowed.groups.first { it.typeCode == "food" }.artifacts.size)
+            assertEquals(
+                0,
+                narrowed.groups
+                    .first { it.typeCode == "food" }
+                    .artifacts.size,
+            )
 
             viewModel.clearFilters()
             val cleared = viewModel.state.value
