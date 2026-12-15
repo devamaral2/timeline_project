@@ -1,12 +1,12 @@
 package app.braid.mobile.data.reminder
 
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,13 +20,42 @@ class ReminderAlertPresence
     constructor() {
         private val shown = MutableStateFlow<Set<String>>(emptySet())
 
-        private val silenced = MutableSharedFlow<Set<String>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        private val sequence = AtomicLong()
 
-        /** As tarefas cujo lembrete deixou de valer (virou reservada, feita ou cancelada): a tela cheia aberta delas se fecha. */
-        val silencedTasks: SharedFlow<Set<String>> = silenced
+        /** Em que ponto da [sequence] cada entrega começou (`show` do lembrete); a chave é a do lembrete. */
+        private val started = ConcurrentHashMap<String, Long>()
+
+        private val silenced = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+        /**
+         * Em que ponto da [sequence] a tarefa deixou de ter lembrete (virou reservada, feita ou cancelada). É um estado, não um
+         * aviso: a tela cheia que abre depois da dispensa o lê ao assinar e não mostra o lembrete que já morreu.
+         */
+        val silencedTasks: StateFlow<Map<String, Long>> = silenced
+
+        /** Uma entrega nova do lembrete [key] começa: só uma dispensa posterior a este ponto a cala, nunca uma anterior. */
+        fun beginDelivery(key: String) {
+            started[key] = sequence.incrementAndGet()
+        }
 
         fun silence(taskIds: Set<String>) {
-            silenced.tryEmit(taskIds)
+            if (taskIds.isEmpty()) return
+            val at = sequence.incrementAndGet()
+            silenced.update { current -> current + taskIds.associateWith { at } }
+        }
+
+        /**
+         * Verdadeiro quando a tarefa do lembrete [key] foi dispensada depois de a entrega dele começar. Uma tarefa reaberta ou um
+         * lembrete novo começam outra entrega depois da dispensa e não ficam calados; sem entrega conhecida (processo novo),
+         * não há dispensa a respeitar.
+         */
+        fun isSilenced(
+            key: String,
+            taskId: String,
+        ): Boolean {
+            val begun = started[key] ?: return false
+            val dismissedAt = silenced.value[taskId] ?: return false
+            return dismissedAt > begun
         }
 
         fun markShown(key: String) = shown.update { it + key }

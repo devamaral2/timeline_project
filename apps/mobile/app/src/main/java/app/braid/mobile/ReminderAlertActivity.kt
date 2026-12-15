@@ -75,9 +75,14 @@ class ReminderAlertActivity : ComponentActivity() {
         reminder = first
         showOverLockScreen()
         keepScreenOn()
-        // A tarefa virou reservada, feita ou cancelada com a tela cheia aberta: o lembrete deixou de valer, a tela se fecha.
+        // A tarefa virou reservada, feita ou cancelada: o lembrete deixou de valer e a tela se fecha. O estado vem já na
+        // assinatura, então uma dispensa que passou entre o pedido de abrir e este ponto também fecha, sem piscar o lembrete.
+        if (silenced(first)) {
+            finish()
+            return
+        }
         lifecycleScope.launch {
-            presence.silencedTasks.collect { taskIds -> if (reminder?.taskId in taskIds) finish() }
+            presence.silencedTasks.collect { if (reminder?.let(::silenced) == true) finish() }
         }
 
         // Lida antes do primeiro quadro, como na MainActivity: quem escolheu um tema não vê o do sistema piscar.
@@ -112,6 +117,10 @@ class ReminderAlertActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val next = intent.reminderOrNull() ?: return
+        if (silenced(next)) {
+            finish()
+            return
+        }
         showOverLockScreen()
         // O sistema e o app podem pedir a mesma tela: o segundo pedido não reinicia a espera.
         if (next.key != reminder?.key) keepScreenOn()
@@ -139,6 +148,8 @@ class ReminderAlertActivity : ComponentActivity() {
         reminder?.let { shown -> ReminderAlertService.detachToTray(this, shown.key) }
         finish()
     }
+
+    private fun silenced(shown: Reminder) = presence.isSilenced(shown.key, shown.taskId)
 
     private fun keepScreenOn() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
