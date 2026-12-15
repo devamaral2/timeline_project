@@ -14,9 +14,8 @@
    terceira, o começo da descrição em uma linha. O fio entre as linhas começa na margem. */
 /* O alvo do título cobre a linha toda: um toque na segunda ou na terceira linha também abre o artefato. */
 .artifactList { list-style: none; margin: 0; padding: 0; }
-.artifactItem { position: relative; }
-.artifactItem:not(:last-child)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--hairline); }
-.artifactRow { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 0; }
+/* O fio entre as linhas e do `SwipeRow` (o de cima de cada uma); a primeira nao tem. */
+.artifactRow { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 0; }
 .artifactLine1 { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 20px; }
 .artifactTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .artifactTitle:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -24,6 +23,8 @@
 .artifactAside { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .artifactTypeName { color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
 .artifactCapsule { display: inline-flex; }
+/* A marca de salvo, ao lado do nome do tipo: a mesma cor do desenho de Salvos na faixa. */
+.artifactSaved { flex: none; width: 14px; height: 14px; color: var(--brand-accent); fill: currentColor; }
 .artifactStatus { display: grid; place-items: center; }
 /* O status do agente nos 16px da marca do projeto; duas classes para vencer o `.shell svg` (20px). */
 .artifactAside .artifactStatus svg { width: 16px; height: 16px; }

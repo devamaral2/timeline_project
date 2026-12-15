@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "@repo/theme";
-import { Archive, Bookmark, Check, X } from "lucide-react";
+import { Archive, Bookmark, BookmarkMinus, BookmarkPlus, Check, X } from "lucide-react";
 import { type ComponentProps, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { OpenMark } from "@/components/tasks/open-mark";
 import styles from "./SwipeRow.module.css";
@@ -23,9 +23,9 @@ const DEAD_SIDE_MAX_PX = 28;
 
 /**
  * Os desenhos que a acao pode ter na parada: finalizar, reservar e revisar sao das threads; feito, reservar (a tarefa),
- * cancelar e reabrir sao das tarefas (lista e agenda).
+ * cancelar e reabrir sao das tarefas (lista e agenda); salvar e tirar de Salvos sao dos artefatos.
  */
-export type SwipeSymbolKind = "finish" | "reserve" | "review" | "done" | "reserveTask" | "cancel" | "reopen";
+export type SwipeSymbolKind = "finish" | "reserve" | "review" | "done" | "reserveTask" | "cancel" | "reopen" | "save" | "unsave";
 
 const SYMBOLS: Record<SwipeSymbolKind, ComponentType<{ "aria-hidden"?: boolean }>> = {
   finish: Archive,
@@ -35,6 +35,8 @@ const SYMBOLS: Record<SwipeSymbolKind, ComponentType<{ "aria-hidden"?: boolean }
   reserveTask: Bookmark,
   cancel: X,
   reopen: OpenMark,
+  save: BookmarkPlus,
+  unsave: BookmarkMinus,
 };
 
 /** O que o `SwipeRow` precisa saber de uma acao; quem usa acrescenta o que a tela precisa para gravar. */

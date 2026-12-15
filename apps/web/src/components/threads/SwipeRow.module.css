@@ -39,6 +39,8 @@
 .stop[data-armed="true"][data-kind="reserve"], .stop[data-armed="true"][data-kind="reserveTask"] { color: var(--warning); }
 .stop[data-armed="true"][data-kind="cancel"] { color: var(--destructive); }
 .stop[data-armed="true"][data-kind="review"], .stop[data-armed="true"][data-kind="reopen"] { color: var(--muted-foreground); }
+.stop[data-armed="true"][data-kind="save"] { color: var(--brand-accent); }
+.stop[data-armed="true"][data-kind="unsave"] { color: var(--muted-foreground); }
 .stop[data-popped="true"] svg { animation: swipePop var(--motion-swipe-pop) var(--ease-out); }
 @keyframes swipePop { 50% { transform: scale(1.3); } }
 

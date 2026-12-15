@@ -35,3 +35,29 @@ export function artifactTypeGroupsOf(artifacts: readonly ArtifactDto[]): Artifac
 export function openTypeOf(groups: readonly ArtifactTypeGroup[], chosen: string | null): ArtifactDto["type"] | undefined {
   return (groups.find((group) => group.type === chosen) ?? groups[0])?.type;
 }
+
+/** A chave do painel Salvos, que vem antes dos tipos; nenhum tipo de artefato tem este nome. */
+export const SAVED_KEY = "saved";
+
+/** Os artefatos salvos, do salvo mais recentemente para o mais antigo (`bookmarkedAt`); empate fica na ordem recebida. */
+export function savedArtifactsOf(artifacts: readonly ArtifactDto[]): ArtifactDto[] {
+  return artifacts
+    .filter((artifact) => artifact.bookmarkedAt)
+    .map((artifact, index) => ({ artifact, index }))
+    .sort((left, right) => (right.artifact.bookmarkedAt ?? "").localeCompare(left.artifact.bookmarkedAt ?? "") || left.index - right.index)
+    .map(({ artifact }) => artifact);
+}
+
+/**
+ * O painel aberto: o escolhido se ele ainda existe (Salvos sempre existe) ou, sem escolha ou com o tipo fora do que esta a vista,
+ * o primeiro tipo; sem nenhum tipo, Salvos.
+ */
+export function openPanelOf(groups: readonly ArtifactTypeGroup[], chosen: string | null): string {
+  if (chosen === SAVED_KEY) return SAVED_KEY;
+  return openTypeOf(groups, chosen) ?? SAVED_KEY;
+}
+
+/** Onde a tela abre pela primeira vez: Salvos se ha algo salvo, senao o primeiro tipo. */
+export function initialPanelOf(artifacts: readonly ArtifactDto[]): string {
+  return savedArtifactsOf(artifacts).length > 0 ? SAVED_KEY : (artifactTypeGroupsOf(artifacts)[0]?.type ?? SAVED_KEY);
+}

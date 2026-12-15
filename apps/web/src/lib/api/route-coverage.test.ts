@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, getAgentRunDeploy, getAgentRunDeployStepLog, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
 import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./threads";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
-import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
+import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
@@ -165,6 +165,7 @@ const cases: Case[] = [
     getArtifact: () => getArtifact("ID"),
     createArtifact: () => createArtifact(anyBody(), { idempotencyKey: "k" }),
     editArtifact: () => editArtifact("ID", anyBody()),
+    setArtifactBookmark: () => setArtifactBookmark("ID", true),
     deleteArtifact: () => deleteArtifact("ID"),
   }),
   ...casesOf("séries", recurrencesRoutes, {
