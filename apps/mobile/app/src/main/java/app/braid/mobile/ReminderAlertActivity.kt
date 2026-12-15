@@ -73,6 +73,9 @@ class ReminderAlertActivity : ComponentActivity() {
             return
         }
         reminder = first
+        // Refeita pelo sistema depois de o processo morrer: a presença nova não viu a entrega, e sem isto uma dispensa
+        // posterior não fecharia esta tela. Nunca começa uma entrega: a dispensa entre o pedido de abrir e este ponto vale.
+        if (savedInstanceState != null) presence.adoptRestored(first.key)
         showOverLockScreen()
         keepScreenOn()
         // A tarefa virou reservada, feita ou cancelada: o lembrete deixou de valer e a tela se fecha. O estado vem já na
@@ -115,12 +118,11 @@ class ReminderAlertActivity : ComponentActivity() {
     /** Outro lembrete venceu com a tela ainda acesa: ela passa a mostrar o mais novo. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         val next = intent.reminderOrNull() ?: return
-        if (silenced(next)) {
-            finish()
-            return
-        }
+        // O pedido de um lembrete já dispensado (o sistema e o app pedem a mesma tela) é descartado sem fechar a tela: o
+        // lembrete que está nela pode ainda valer. Se é o dele que foi dispensado, a assinatura de `onCreate` a fecha.
+        if (silenced(next)) return
+        setIntent(intent)
         showOverLockScreen()
         // O sistema e o app podem pedir a mesma tela: o segundo pedido não reinicia a espera.
         if (next.key != reminder?.key) keepScreenOn()
