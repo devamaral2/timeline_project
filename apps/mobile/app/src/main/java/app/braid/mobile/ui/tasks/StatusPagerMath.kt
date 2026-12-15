@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 /*
  * As contas do seletor de status (Tarefas e Execuções): a posição fracionária das páginas, a cor que segue o dedo, o ponto onde a
- * página assenta e de onde um arrasto pode começar, mais o cabeçalho "D · Proporção" (título, barras proporcionais, tamanho e cor
+ * página assenta e de onde um arrasto pode começar, mais o cabeçalho "D · Proporção" (título, barras em colunas iguais, tamanho e cor
  * das barras). É o `paint`, o `follow`, o `settle` e o `down` do canvas `StatusATarefas.dc.html` e o
  * `.dl`/`.sg` de `StatusDTarefas.dc.html`, em Kotlin e sem Compose, para a JVM testar. As larguras são em dp; a posição
  * ("position") é em páginas (0 é a primeira, 1 a segunda...), fora de 0..count-1 quando o dedo estica além das pontas.
@@ -142,24 +142,17 @@ internal fun barTopMarginDp(activeness: Float): Float = 2f - 2f * activeness
 /** O quanto da cor do status a barra leva sobre o fundo: `0,28 + 0,72 · a` (a fechada já aparece, a aberta é cheia). */
 internal fun barToneFraction(activeness: Float): Float = 0.28f + 0.72f * activeness
 
-/** A largura mínima de um segmento e o vão entre eles, em dp. */
-internal const val SEGMENT_MIN_DP = 44f
+/** O vão entre os segmentos, em dp. */
 internal const val SEGMENT_GAP_DP = 4f
 
 /**
- * A largura de cada segmento da barra de proporção em [totalDp]: o `flex: <contagem> 1 44px` do canvas. Todo segmento parte de
- * [SEGMENT_MIN_DP] (uma contagem 0 fica com isso) e o que sobra depois dos vãos divide-se pelas contagens. Se nem os mínimos
- * cabem, todos encolhem igual. Sem nenhuma contagem não há quem cresça e cada segmento fica no mínimo, como no CSS.
+ * A largura de cada um dos [count] segmentos da barra em [totalDp]: colunas iguais ("D · Proporção" com colunas iguais), o que
+ * sobra depois dos [SEGMENT_GAP_DP] entre eles dividido por igual, seja qual for a contagem de cada status.
  */
 internal fun segmentWidths(
-    counts: List<Int>,
+    count: Int,
     totalDp: Float,
 ): List<Float> {
-    if (counts.isEmpty()) return emptyList()
-    val room = totalDp - SEGMENT_GAP_DP * (counts.size - 1)
-    val free = room - SEGMENT_MIN_DP * counts.size
-    if (free < 0f) return counts.map { room / counts.size }
-    val sum = counts.sumOf { it.coerceAtLeast(0) }
-    if (sum == 0) return counts.map { SEGMENT_MIN_DP }
-    return counts.map { SEGMENT_MIN_DP + free * it.coerceAtLeast(0) / sum }
+    if (count <= 0) return emptyList()
+    return List(count) { (totalDp - SEGMENT_GAP_DP * (count - 1)) / count }
 }

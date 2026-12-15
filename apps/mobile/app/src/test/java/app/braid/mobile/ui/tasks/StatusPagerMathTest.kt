@@ -162,30 +162,16 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `the segments share what is left after the minimums and the gaps by their counts`() {
-        // 350 dp, três vãos de 4: sobram 338; menos 4 · 44 = 162 para dividir por 9.
-        val widths = segmentWidths(listOf(6, 2, 1, 0), 350f)
-        assertEquals(44f + 162f * 6f / 9f, widths[0], delta)
-        assertEquals(44f + 162f * 2f / 9f, widths[1], delta)
-        assertEquals(44f + 162f / 9f, widths[2], delta)
-        assertEquals(44f, widths[3], delta)
+    fun `the segments are equal columns, whatever the counts`() {
+        // 350 dp, três vãos de 4: sobram 338 para quatro colunas.
+        val widths = segmentWidths(4, 350f)
+        assertEquals(List(4) { 338f / 4f }, widths)
         assertEquals(350f - 12f, widths.sum(), delta)
     }
 
     @Test
-    fun `a count of zero still gets 44 dp`() {
-        val widths = segmentWidths(listOf(0, 5, 0, 0), 350f)
-        assertEquals(44f, widths[0], delta)
-        assertEquals(44f, widths[2], delta)
-        assertEquals(44f, widths[3], delta)
-        assertEquals(350f - 12f - 3 * 44f, widths[1], delta)
-    }
-
-    @Test
-    fun `with no counts every segment stays at the minimum and with no room they shrink alike`() {
-        assertEquals(listOf(44f, 44f, 44f), segmentWidths(listOf(0, 0, 0), 350f))
-        // 160 dp: 3 vãos de 4 deixam 148 para quatro, menos que 4 · 44.
-        assertEquals(listOf(37f, 37f, 37f, 37f), segmentWidths(listOf(9, 1, 0, 3), 160f))
-        assertEquals(emptyList<Float>(), segmentWidths(emptyList(), 350f))
+    fun `one column takes the whole width and no column means no widths`() {
+        assertEquals(listOf(350f), segmentWidths(1, 350f))
+        assertEquals(emptyList<Float>(), segmentWidths(0, 350f))
     }
 }

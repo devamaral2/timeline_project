@@ -297,7 +297,7 @@ private fun <K> StatusStrip(
         }
         Spacer(Modifier.height(BarsTopMargin))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val widths = segmentWidths(tabs.map { it.count }, maxWidth.value)
+            val widths = segmentWidths(tabs.size, maxWidth.value)
             Row(
                 Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP_DP.dp),
@@ -343,6 +343,8 @@ private fun <K> StatusSegment(
             .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.count}" }
             .padding(top = SegmentTopPadding),
         verticalArrangement = Arrangement.spacedBy(SegmentGap),
+        // O glifo e a contagem ficam no centro da coluna, não no começo dela; a barra ocupa a coluna inteira.
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
