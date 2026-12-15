@@ -15,9 +15,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
-/** As seções por tipo, a linha de cada artefato e a cor da cápsula, conferidas contra as saídas das funções do web (`documents-groups.json`). */
+/** A linha de cada artefato e a cor da cápsula, conferidas contra as saídas das funções do web (`documents-rows.json`). */
 class ArtifactListFixturesTest {
-    private val fixture = Fixtures.json("documents-groups").jsonObject
+    private val fixture = Fixtures.json("documents-rows").jsonObject
     private val now = Instant.parse(fixture.text("now"))
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -29,40 +29,6 @@ class ArtifactListFixturesTest {
     private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
 
     private fun JsonObject.textOrNull(name: String): String? = get(name)?.takeIf { it != JsonNull }?.jsonPrimitive?.content
-
-    @Test
-    fun `the sections keep the web order, title and rows, one per unknown type`() {
-        val expected =
-            cases("groups").map { group ->
-                Triple(group.text("type"), group.text("title"), group.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
-            }
-
-        assertEquals(
-            expected,
-            artifactTypeGroupsOf(artifacts).map { group -> Triple(group.typeCode, group.title, group.artifacts.map { it.id }) },
-        )
-    }
-
-    @Test
-    fun `the strip has every type in the order, also the empty ones, and the unknown ones at the end`() {
-        val expected =
-            cases("allGroups").map { group -> group.text("type") to group.getValue("ids").jsonArray.map { it.jsonPrimitive.content } }
-
-        val all = allArtifactTypeGroupsOf(artifacts)
-        assertEquals(expected, all.map { group -> group.typeCode to group.artifacts.map { it.id } })
-        // Os 15 tipos do contrato vêm primeiro, com ou sem artefato; os desconhecidos presentes vão depois, na ordem em que apareceram.
-        assertEquals(ArtifactType.known.map { it.code }, all.take(ArtifactType.known.size).map { it.typeCode })
-        assertEquals(
-            artifactTypeGroupsOf(artifacts).map { it.typeCode }.filter { code ->
-                ArtifactType.known.none { it.code == code }
-            },
-            all.drop(ArtifactType.known.size).map { it.typeCode },
-        )
-        // Um tipo sem artefato é uma seção vazia com o nome no singular.
-        assertEquals(emptyList<String>(), allArtifactTypeGroupsOf(emptyList()).flatMap { group -> group.artifacts.map { it.id } })
-        assertEquals(ArtifactType.known.size, allArtifactTypeGroupsOf(emptyList()).size)
-        assertEquals("Nota", allArtifactTypeGroupsOf(emptyList()).first().title)
-    }
 
     @Test
     fun `each row says what the web row says`() {
@@ -139,15 +105,5 @@ class ArtifactListFixturesTest {
             assertEquals("hidden tags of ${artifact.id}", expected.getValue("hiddenTags").jsonPrimitive.int, layout.hiddenTags)
             assertEquals("status of ${artifact.id}", expected.textOrNull("agentStatus"), layout.agentStatus?.code)
         }
-    }
-
-    @Test
-    fun `the open type is the chosen one, or the first when none was chosen or it left the view`() {
-        val groups = artifactTypeGroupsOf(artifacts)
-        val types = groups.map { it.typeCode }
-        assertEquals(types.indexOf("food"), openTypeIndex(groups, "food"))
-        assertEquals(0, openTypeIndex(groups, null))
-        assertEquals(0, openTypeIndex(groups, "router-gone"))
-        assertEquals(0, openTypeIndex(emptyList(), "food"))
     }
 }

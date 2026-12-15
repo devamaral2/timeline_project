@@ -23,14 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -58,19 +56,14 @@ import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.TypeCapsule
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.core.designsystem.kindColor
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactRowLayout
 import app.braid.mobile.domain.artifact.ArtifactSwipeAction
-import app.braid.mobile.domain.artifact.ArtifactSwipePanel
-import app.braid.mobile.domain.artifact.ArtifactType
-import app.braid.mobile.domain.artifact.SAVED_PANEL_KEY
 import app.braid.mobile.domain.artifact.artifactRowFacts
 import app.braid.mobile.domain.artifact.artifactRowLayout
 import app.braid.mobile.domain.artifact.artifactSwipe
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeName
-import app.braid.mobile.domain.artifact.openPanelIndex
 import app.braid.mobile.ui.agenda.ListSkeleton
 import app.braid.mobile.ui.shell.ExecutionReserveSpacer
 import app.braid.mobile.ui.shell.MainTab
@@ -79,19 +72,13 @@ import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.AgentStatusIcon
-import app.braid.mobile.ui.tasks.StatusPager
-import app.braid.mobile.ui.tasks.StatusSizing
-import app.braid.mobile.ui.tasks.StatusTab
-import app.braid.mobile.ui.tasks.StatusTabEmpty
-import app.braid.mobile.ui.tasks.swipeToneColor
 import app.braid.mobile.ui.threads.SwipeStop
 import app.braid.mobile.ui.threads.SwipeVisual
 import app.braid.mobile.ui.threads.SwipeableRow
 import java.time.Instant
 
 /**
- * A aba Artefatos: os artefatos do usuário em uma seção por tipo, cada uma do mais recente para o mais antigo, e o menu
- * da seção com a busca.
+ * A aba Artefatos: os artefatos do usuário numa lista só, corrida, e o menu da seção com a busca e as fichas.
  */
 @Composable
 fun DocumentsScreen(
@@ -114,7 +101,6 @@ fun DocumentsScreen(
         onBookmarkCommit = viewModel::bookmarkCommit,
         onBookmarkChange = viewModel::bookmarkChange,
         onBookmarkLeave = viewModel::bookmarkLeave,
-        onPanelChange = viewModel::settleBookmarks,
     )
     // O menu da seção: as fichas e a busca (que só aparece quando há artefato); a escolha de executor é do shell.
     PublishSectionMenu(
@@ -139,9 +125,8 @@ fun DocumentsContent(
     onClear: () -> Unit,
     onRefresh: () -> Unit,
     onBookmarkCommit: (String, Boolean) -> Unit = { _, _ -> },
-    onBookmarkChange: (String, Boolean, String) -> Unit = { _, _, _ -> },
+    onBookmarkChange: (String, Boolean) -> Unit = { _, _ -> },
     onBookmarkLeave: (String) -> Unit = {},
-    onPanelChange: () -> Unit = {},
 ) {
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     Column(
@@ -185,13 +170,12 @@ fun DocumentsContent(
                 shown == null -> LoadingList()
                 shown.isEmpty() -> Scrolling { EmptyList(state.empty ?: EmptyKind.NoneYet, onClear) }
                 else ->
-                    TypePager(
+                    ArtifactList(
                         state = state,
                         onOpenDocument = onOpenDocument,
                         onBookmarkCommit = onBookmarkCommit,
                         onBookmarkChange = onBookmarkChange,
                         onBookmarkLeave = onBookmarkLeave,
-                        onPanelChange = onPanelChange,
                         bottomInset = bottomInset,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -201,93 +185,47 @@ fun DocumentsContent(
 }
 
 /**
- * Os artefatos numa faixa de glifos (o `StatusPager` das tarefas, com as colunas da largura do que levam e o nome do tipo aberto em cima): primeiro Salvos (o
- * marcador, sempre presente, mesmo vazio), depois uma coluna por tipo presente, na ordem dos tipos, com o desenho do tipo e a contagem
- * sob o segmento na cor do tipo (e o nome do aberto em cima), e um painel por coluna, do mais recente para o mais antigo (Salvos,
- * do salvo mais recentemente), sem cabeçalho de seção. Tocar numa coluna ou arrastar a faixa ou a borda da tela troca de painel; no
- * meio da lista o arrasto é da linha, que desliza para a direita: guarda o artefato em Salvos ou, no que já está salvo, o tira de lá
- * (ADR 0048). O artefato salvo aparece em Salvos e no painel do tipo. Nada na lista apaga: excluir só existe no detalhe. O painel
- * aberto é guardado aqui: se uma ficha esvazia o tipo, abre o primeiro; o seletor é refeito quando o conjunto de tipos muda.
+ * Os artefatos numa lista só, corrida: o mesmo card para todos os tipos, do atualizado mais recentemente para o mais antigo (a ordem da
+ * API), sem divisão por tipo nem por dia. Escolher o que ver é só no menu da aba (busca e fichas). A linha desliza para a direita:
+ * guarda o artefato em Salvos ou, no que já está salvo, o tira de lá (ADR 0048); ela fica onde está e só troca a marca "Salvo". Nada
+ * na lista apaga: excluir só existe no detalhe.
  */
 @Composable
-private fun TypePager(
+private fun ArtifactList(
     state: DocumentsUiState,
     onOpenDocument: (String) -> Unit,
     onBookmarkCommit: (String, Boolean) -> Unit,
-    onBookmarkChange: (String, Boolean, String) -> Unit,
+    onBookmarkChange: (String, Boolean) -> Unit,
     onBookmarkLeave: (String) -> Unit,
-    onPanelChange: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val groups = state.groups
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val now = remember(groups) { Instant.now() }
-    val fallback = MaterialTheme.colorScheme.onBackground
-    val savedTone = braidTokens().brandAccent
-    val panelKeys = listOf(SAVED_PANEL_KEY) + groups.map { it.typeCode }
-    val wanted = chosen ?: state.initialPanel
-    val tabs =
-        listOf(StatusTab(SAVED_PANEL_KEY, "Salvos", BraidIcons.bookmark, SAVED_TAB_STROKE, state.savedCount, savedTone)) +
-            groups.map { group ->
-                val hue = artifactTypeHue(group.typeCode)
-                val type = ArtifactType.fromCode(group.typeCode)
-                StatusTab(
-                    group.typeCode,
-                    group.title,
-                    DocumentIcons.glyph(type),
-                    TYPE_TAB_STROKE,
-                    group.artifacts.size,
-                    hue?.let { kindColor(it) } ?: fallback,
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset),
+    ) {
+        state.placed.forEachIndexed { rowIndex, placed ->
+            // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
+            key(placed.id, state.epoch) {
+                ArtifactListRow(
+                    placed = placed,
+                    // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
+                    artifact = state.latest[placed.id] ?: placed,
+                    now = state.now,
+                    // O fio fica entre os artefatos, desde a margem: o primeiro não tem.
+                    topDivider = rowIndex > 0,
+                    onClick = { onOpenDocument(placed.id) },
+                    onCommit = onBookmarkCommit,
+                    onChange = onBookmarkChange,
+                    onLeave = onBookmarkLeave,
                 )
             }
-    key(panelKeys) {
-        StatusPager(
-            tabs = tabs,
-            modifier = modifier,
-            landingKey = state.landing?.key,
-            landingColor = state.landing?.let { swipeToneColor(it.tone) } ?: Color.Unspecified,
-            bottomPadding = 120.dp + bottomInset,
-            initialPage = openPanelIndex(groups, wanted),
-            onPageChange = { index ->
-                chosen = panelKeys.getOrNull(index)
-                onPanelChange()
-            },
-            sizing = StatusSizing.Content,
-        ) { index ->
-            val saved = index == 0
-            val rows = if (saved) state.saved else groups[index - 1].artifacts
-            if (rows.isEmpty()) StatusTabEmpty(if (saved) "Nada salvo ainda." else "Nenhum artefato aqui.")
-            rows.forEachIndexed { rowIndex, placed ->
-                // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
-                key(placed.id, state.epoch) {
-                    ArtifactListRow(
-                        placed = placed,
-                        // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
-                        artifact = state.latest[placed.id] ?: placed,
-                        now = now,
-                        inSaved = saved,
-                        // O fio fica entre os artefatos do painel, desde a margem: o primeiro não tem (o da faixa faz esse papel).
-                        topDivider = rowIndex > 0,
-                        onClick = { onOpenDocument(placed.id) },
-                        onCommit = onBookmarkCommit,
-                        // Salvar chega a Salvos; tirar de Salvos devolve a linha ao painel do tipo, e tirar no painel do tipo só apaga a marca.
-                        onChange = { id, bookmarked ->
-                            val landing = if (bookmarked || !saved) SAVED_PANEL_KEY else placed.typeCode
-                            onBookmarkChange(id, bookmarked, landing)
-                        },
-                        onLeave = onBookmarkLeave,
-                    )
-                }
-            }
-            // A gaveta de execução, quando há, ocupa o pé da tela: o último artefato continua alcançável acima dela.
-            ExecutionReserveSpacer()
         }
+        // A gaveta de execução, quando há, ocupa o pé da tela: o último artefato continua alcançável acima dela.
+        ExecutionReserveSpacer()
     }
 }
-
-/** O traço do marcador de Salvos na faixa: o de 1,75 do lucide, como no web. */
-private const val SAVED_TAB_STROKE = 1.75f
 
 /** O símbolo do gesto: guardar (marcador com mais) na cor da marca, tirar (marcador com menos) em cinza. */
 @Composable
@@ -301,23 +239,22 @@ private fun artifactSwipeVisual(action: ArtifactSwipeAction): SwipeVisual =
 /**
  * Uma linha da lista: o artefato desliza para a direita (guarda em Salvos ou, no salvo, tira de lá); sem ação para a esquerda e
  * sem excluir. As paradas saem do artefato de antes do gesto ([placed]); a linha mostra o artefato como ele é agora ([artifact]).
- * No painel do tipo a linha volta ao lugar com a marca trocada; em Salvos, tirar a faz sair.
+ * A linha volta ao lugar com a marca trocada.
  */
 @Composable
 private fun ArtifactListRow(
     placed: Artifact,
     artifact: Artifact,
     now: Instant,
-    inSaved: Boolean,
     topDivider: Boolean,
     onClick: () -> Unit,
     onCommit: (String, Boolean) -> Unit,
     onChange: (String, Boolean) -> Unit,
     onLeave: (String) -> Unit,
 ) {
-    val action = artifactSwipe(placed, if (inSaved) ArtifactSwipePanel.Saved else ArtifactSwipePanel.Type)
+    val action = artifactSwipe(placed)
     if (action == null) {
-        DocumentRow(artifact, now, showSaved = !inSaved, topDivider = topDivider, onClick = onClick)
+        DocumentRow(artifact, now, topDivider = topDivider, onClick = onClick)
         return
     }
     SwipeableRow(
@@ -327,12 +264,9 @@ private fun ArtifactListRow(
         onChange = { bookmarked -> onChange(placed.id, bookmarked) },
         onLeave = { onLeave(placed.id) },
     ) {
-        DocumentRow(artifact, now, showSaved = !inSaved, topDivider = topDivider, onClick = onClick)
+        DocumentRow(artifact, now, topDivider = topDivider, onClick = onClick)
     }
 }
-
-/** O traço do desenho do tipo na faixa: o de 2 do lucide, como no web (a cápsula usa 1,85 no quadrado de 13). */
-private const val TYPE_TAB_STROKE = 2f
 
 /** O estado que não é lista (erro, vazio) rolando na vertical: o puxar para recarregar precisa de uma rolagem de onde vir. */
 @Composable
@@ -349,14 +283,13 @@ private fun Scrolling(content: @Composable () -> Unit) {
 private fun DocumentRow(
     artifact: Artifact,
     now: Instant,
-    showSaved: Boolean,
     topDivider: Boolean,
     onClick: () -> Unit,
 ) {
     val layout = remember(artifact, now) { artifactRowLayout(artifactRowFacts(artifact, now)) }
     Column(Modifier.fillMaxWidth()) {
         if (topDivider) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        DocumentRowBody(artifact, layout, showSaved, onClick)
+        DocumentRowBody(artifact, layout, onClick)
     }
 }
 
@@ -364,7 +297,6 @@ private fun DocumentRow(
 private fun DocumentRowBody(
     artifact: Artifact,
     layout: ArtifactRowLayout,
-    showSaved: Boolean,
     onClick: () -> Unit,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -393,8 +325,8 @@ private fun DocumentRowBody(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // A marca de Salvos: só no painel do tipo (em Salvos todo artefato é salvo e a marca não diria nada).
-                if (showSaved && artifact.bookmarkedAt != null) {
+                // A marca de Salvos: o artefato guardado a leva na lista corrida.
+                if (artifact.bookmarkedAt != null) {
                     SvgIcon(
                         BraidIcons.bookmark,
                         size = 14.dp,

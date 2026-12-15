@@ -5,14 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
-import app.braid.mobile.domain.artifact.ArtifactTypeGroup
 import app.braid.mobile.domain.artifact.afterBookmark
-import app.braid.mobile.domain.artifact.allArtifactTypeGroupsOf
 import app.braid.mobile.domain.artifact.artifactActor
 import app.braid.mobile.domain.artifact.artifactCountLabel
 import app.braid.mobile.domain.artifact.artifactFacetDefs
-import app.braid.mobile.domain.artifact.initialPanelOf
-import app.braid.mobile.domain.artifact.savedArtifactsOf
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
@@ -21,8 +17,6 @@ import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
 import app.braid.mobile.domain.swipe.Leaving
-import app.braid.mobile.domain.swipe.SwipeLanding
-import app.braid.mobile.domain.swipe.SwipeTone
 import app.braid.mobile.domain.swipe.placeLeaving
 import app.braid.mobile.domain.swipe.showLeaving
 import app.braid.mobile.domain.time.AppClock
@@ -71,15 +65,11 @@ data class DocumentsUiState(
     val refreshing: Boolean = false,
     /** O aviso do puxar que falhou, com a lista mantida; some na próxima leitura que dá certo. */
     val notice: String? = null,
-    /** O painel onde a tela abre, decidido na primeira leitura: Salvos se há algo salvo, senão o primeiro tipo. */
-    val initialPanel: String? = null,
     /**
-     * Os artefatos que um gesto está movendo, como eram ao soltar: ficam no painel e na posição de antes até a animação terminar,
-     * e as contagens só mudam quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
+     * Os artefatos que um gesto está movendo, como eram ao soltar: ficam na posição de antes até a animação terminar, e a marca
+     * de Salvos só muda quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
      */
     val leaving: Map<String, Leaving<Artifact>> = emptyMap(),
-    /** A coluna para onde uma linha está indo, e a cor da ação: a coluna toma essa cor enquanto a linha fecha. */
-    val landing: SwipeLanding<String>? = null,
     /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
     val epoch: Int = 0,
 ) {
@@ -101,23 +91,11 @@ data class DocumentsUiState(
     /** As fileiras da gaveta, calculadas sobre [owned]. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(owned.orEmpty(), facetDefs, selection) }
 
-    /** O que está à vista como as contagens o veem: o artefato de saída vale o que era até a linha passar a mostrar o estado novo. */
+    /** O que está à vista como a lista o vê: o artefato de saída vale o que era até a linha passar a mostrar o estado novo. */
     private val counted: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { showLeaving(shown.orEmpty(), leaving) { it.id } }
 
-    /** O que está à vista onde a lista o põe: o artefato de saída ainda aparece no painel e na posição de antes do gesto. */
-    private val placed: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { placeLeaving(shown.orEmpty(), leaving) { it.id } }
-
-    /**
-     * Um painel por tipo (a coluna de cada tipo da faixa), depois de Salvos: todos os tipos do contrato, também os sem artefato
-     * (contagem 0, painel vazio), e no fim os tipos presentes que o app não conhece.
-     */
-    val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { allArtifactTypeGroupsOf(placed) }
-
-    /** Os artefatos do painel Salvos, do salvo mais recentemente para o mais antigo. */
-    val saved: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { savedArtifactsOf(placed) }
-
-    /** Quantos artefatos Salvos conta: o de saída vale o que era até a linha passar a mostrar o estado novo. */
-    val savedCount: Int by lazy(LazyThreadSafetyMode.NONE) { savedArtifactsOf(counted).size }
+    /** A lista corrida, na ordem da API (a mais recente primeiro): o artefato de saída ainda aparece na posição de antes do gesto. */
+    val placed: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { placeLeaving(shown.orEmpty(), leaving) { it.id } }
 
     /** O artefato que a linha desenha, por id: o de antes até a linha passar a mostrar o estado novo, depois o de agora. */
     val latest: Map<String, Artifact> by lazy(LazyThreadSafetyMode.NONE) { counted.associateBy { it.id } }
@@ -152,9 +130,6 @@ class DocumentsViewModel
         val state: StateFlow<DocumentsUiState> = mutableState.asStateFlow()
 
         private var loadJob: Job? = null
-
-        /** Os gestos soltos cuja linha ainda não terminou, por id: o que cada um deixa o artefato ser. */
-        private val pendingBookmarks = mutableMapOf<String, Boolean>()
         private var debounceJob: Job? = null
 
         init {
@@ -194,15 +169,14 @@ class DocumentsViewModel
         fun retry() = load(silent = false)
 
         /**
-         * Ao soltar o gesto da linha (ADR 0048): a gravação parte já, e o artefato fica guardado como era, no painel e na posição
-         * de antes, até a animação terminar ([bookmarkLeave]). Se o servidor recusa, o artefato volta ao que era e a tela avisa.
+         * Ao soltar o gesto da linha (ADR 0048): a gravação parte já, e o artefato fica guardado como era, na posição de antes,
+         * até a animação terminar ([bookmarkLeave]). Se o servidor recusa, o artefato volta ao que era e a tela avisa.
          */
         fun bookmarkCommit(
             artifactId: String,
             bookmarked: Boolean,
         ) {
             val before = mutableState.value.artifacts?.firstOrNull { it.id == artifactId } ?: return
-            pendingBookmarks[artifactId] = bookmarked
             mutableState.update {
                 it.copy(
                     leaving = it.leaving + (artifactId to (it.leaving[artifactId] ?: Leaving(before))),
@@ -215,12 +189,10 @@ class DocumentsViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    pendingBookmarks.remove(artifactId)
                     mutableState.update { state ->
                         state.copy(
                             artifacts = state.artifacts?.map { if (it.id == artifactId) before else it },
                             leaving = state.leaving - artifactId,
-                            landing = null,
                             epoch = state.epoch + 1,
                             notice = FAILED_BOOKMARK_NOTICE,
                         )
@@ -230,13 +202,11 @@ class DocumentsViewModel
         }
 
         /**
-         * A linha passou a mostrar o estado novo: Salvos e as contagens passam a contá-lo e a coluna de destino ([landingKey]) toma
-         * a cor da ação.
+         * A linha passou a mostrar o estado novo: a marca de Salvos passa a acompanhá-lo.
          */
         fun bookmarkChange(
             artifactId: String,
             bookmarked: Boolean,
-            landingKey: String,
         ) {
             if (mutableState.value.leaving[artifactId] == null) return
             applyBookmark(artifactId, bookmarked)
@@ -244,27 +214,13 @@ class DocumentsViewModel
                 val entry = it.leaving[artifactId]
                 it.copy(
                     leaving = if (entry == null) it.leaving else it.leaving + (artifactId to entry.copy(shown = true)),
-                    landing = SwipeLanding(landingKey, if (bookmarked) SwipeTone.Accent else SwipeTone.Muted),
                 )
             }
         }
 
         /** A linha terminou de sair: daqui em diante o artefato mora onde o estado novo o põe. */
         fun bookmarkLeave(artifactId: String) {
-            pendingBookmarks.remove(artifactId)
-            mutableState.update { it.copy(leaving = it.leaving - artifactId, landing = null) }
-        }
-
-        /**
-         * Trocar de painel no meio da animação tira a linha da composição antes de ela avisar o fim: o estado novo entra na hora e os
-         * artefatos deixam de ficar guardados.
-         */
-        fun settleBookmarks() {
-            if (pendingBookmarks.isEmpty()) return
-            val settled = pendingBookmarks.toMap()
-            pendingBookmarks.clear()
-            settled.forEach { (id, bookmarked) -> applyBookmark(id, bookmarked) }
-            mutableState.update { it.copy(leaving = it.leaving - settled.keys, landing = null) }
+            mutableState.update { it.copy(leaving = it.leaving - artifactId) }
         }
 
         private fun applyBookmark(
@@ -314,7 +270,6 @@ class DocumentsViewModel
                                 artifacts = read,
                                 now = clock.now(),
                                 hasArtifacts = if (search.isEmpty()) read.isNotEmpty() else it.hasArtifacts,
-                                initialPanel = it.initialPanel ?: initialPanelOf(read),
                                 failed = false,
                                 refreshing = false,
                                 notice = null,

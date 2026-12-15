@@ -6,97 +6,9 @@ import java.time.Instant
 import kotlin.math.floor
 
 /*
- * A lista de Artefatos: uma seção por tipo e o que a linha de cada artefato mostra. Porte de
- * `lib/artifacts/artifact-type-groups.ts` e de `artifactRowFacts` (`lib/artifacts/artifact-drawers.ts`), conferido
- * contra a fixture `documents-groups`.
+ * A lista de Artefatos: o que a linha de cada artefato mostra. Porte de `artifactRowFacts` e `artifactRowLayout`
+ * (`lib/artifacts/artifact-row.ts`), conferido contra a fixture `documents-rows`. A lista é uma só, corrida, na ordem da API.
  */
-
-/** Uma seção da lista: os artefatos de um tipo. [typeCode] é o código da API, então cada tipo desconhecido tem a sua. */
-data class ArtifactTypeGroup(
-    val typeCode: String,
-    /** O nome do tipo no singular ("Nota"); o tipo desconhecido é "Artefato". */
-    val title: String,
-    /** Na ordem recebida: a da API, do mais recente para o mais antigo. */
-    val artifacts: List<Artifact>,
-)
-
-/**
- * As seções, uma por tipo presente, na ordem dos tipos do contrato; os tipos que o app não conhece vão para o fim, na
- * ordem em que apareceram.
- */
-fun artifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
-    val byType = LinkedHashMap<String, MutableList<Artifact>>()
-    for (artifact in artifacts) byType.getOrPut(artifact.typeCode) { mutableListOf() } += artifact
-
-    fun rank(code: String): Int =
-        ArtifactType.known
-            .indexOfFirst { it.code == code }
-            .let { if (it == -1) ArtifactType.known.size else it }
-    return byType.entries
-        .sortedBy { rank(it.key) }
-        .map { (code, list) -> ArtifactTypeGroup(code, artifactTypeName(code), list) }
-}
-
-/**
- * Todas as seções da faixa de Artefatos: uma por tipo de [ArtifactType.known], na ordem do contrato, ainda que nenhum artefato seja
- * dele (a faixa mostra os tipos que existem, não só os que já têm artefato), e no fim os tipos presentes que o app não conhece.
- * Espelha `allArtifactTypeGroupsOf` do web.
- */
-fun allArtifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
-    val present = artifactTypeGroupsOf(artifacts)
-    val known =
-        ArtifactType.known.map { type ->
-            present.firstOrNull { it.typeCode == type.code } ?: ArtifactTypeGroup(type.code, artifactTypeName(type.code), emptyList())
-        }
-    return known + present.filter { group -> ArtifactType.known.none { it.code == group.typeCode } }
-}
-
-/**
- * O índice da seção aberta na faixa de glifos: a do tipo [chosen] ou, se a pessoa ainda não escolheu ou o tipo saiu do que está à
- * vista (uma ficha o esvaziou), a primeira.
- */
-fun openTypeIndex(
-    groups: List<ArtifactTypeGroup>,
-    chosen: String?,
-): Int = groups.indexOfFirst { it.typeCode == chosen }.takeIf { it >= 0 } ?: 0
-
-/** A chave do painel Salvos, que vem antes dos tipos; nenhum tipo de artefato tem este nome. */
-const val SAVED_PANEL_KEY = "saved"
-
-/** Os artefatos salvos, do salvo mais recentemente para o mais antigo (`bookmarkedAt`); o empate fica na ordem recebida. */
-fun savedArtifactsOf(artifacts: List<Artifact>): List<Artifact> =
-    artifacts.filter { it.bookmarkedAt != null }.sortedByDescending { it.bookmarkedAt }
-
-/**
- * A chave do painel aberto: a escolhida se ela ainda existe (Salvos sempre existe; um tipo que uma ficha esvaziou continua na faixa,
- * com zero) ou, sem escolha ou com um tipo desconhecido que saiu da faixa, o primeiro tipo; sem nenhum tipo, Salvos.
- */
-fun openPanelKey(
-    groups: List<ArtifactTypeGroup>,
-    chosen: String?,
-): String =
-    when {
-        chosen == SAVED_PANEL_KEY -> SAVED_PANEL_KEY
-        else -> groups.firstOrNull { it.typeCode == chosen }?.typeCode ?: groups.firstOrNull()?.typeCode ?: SAVED_PANEL_KEY
-    }
-
-/** O índice do painel aberto na faixa, em que Salvos é a coluna 0 e os tipos vêm depois dele. */
-fun openPanelIndex(
-    groups: List<ArtifactTypeGroup>,
-    chosen: String?,
-): Int =
-    when (val key = openPanelKey(groups, chosen)) {
-        SAVED_PANEL_KEY -> 0
-        else -> groups.indexOfFirst { it.typeCode == key } + 1
-    }
-
-/** Onde a tela abre pela primeira vez: Salvos se há algo salvo, senão o primeiro tipo que tem artefato (não a primeira coluna da faixa). */
-fun initialPanelOf(artifacts: List<Artifact>): String =
-    if (artifacts.any { it.bookmarkedAt != null }) {
-        SAVED_PANEL_KEY
-    } else {
-        artifactTypeGroupsOf(artifacts).firstOrNull()?.typeCode ?: SAVED_PANEL_KEY
-    }
 
 /** [Mono] é número ou código, [Fill] ocupa o que sobra e corta, [Alert] é um aviso. */
 enum class ArtifactRowPartStyle(

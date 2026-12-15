@@ -136,183 +136,27 @@
       }
     }
   ],
-  "saved": [
-    "doc-food",
-    "doc-text",
-    "doc-sleep"
-  ],
-  "groups": [
-    "text",
-    "news",
-    "food",
-    "sleep"
-  ],
-  "allGroups": [
-    {
-      "type": "text",
-      "ids": [
-        "doc-text"
-      ]
-    },
-    {
-      "type": "news",
-      "ids": [
-        "doc-news"
-      ]
-    },
-    {
-      "type": "email_summary",
-      "ids": []
-    },
-    {
-      "type": "whatsapp_summary",
-      "ids": []
-    },
-    {
-      "type": "youtube_transcript",
-      "ids": []
-    },
-    {
-      "type": "food",
-      "ids": [
-        "doc-food"
-      ]
-    },
-    {
-      "type": "sleep",
-      "ids": [
-        "doc-sleep"
-      ]
-    },
-    {
-      "type": "training",
-      "ids": []
-    },
-    {
-      "type": "walking_running",
-      "ids": []
-    },
-    {
-      "type": "treadmill",
-      "ids": []
-    },
-    {
-      "type": "free_training",
-      "ids": []
-    },
-    {
-      "type": "workout",
-      "ids": []
-    },
-    {
-      "type": "skill",
-      "ids": []
-    },
-    {
-      "type": "agent",
-      "ids": []
-    },
-    {
-      "type": "router",
-      "ids": []
-    }
-  ],
-  "initialPanel": "saved",
-  "initialPanelWithoutSaved": "news",
-  "initialPanelEmpty": "saved",
-  "open": [
-    {
-      "chosen": null,
-      "key": "text"
-    },
-    {
-      "chosen": "saved",
-      "key": "saved"
-    },
-    {
-      "chosen": "food",
-      "key": "food"
-    },
-    {
-      "chosen": "sleep",
-      "key": "sleep"
-    },
-    {
-      "chosen": "text",
-      "key": "text"
-    },
-    {
-      "chosen": "gone",
-      "key": "text"
-    }
-  ],
-  "openWithoutGroups": [
-    {
-      "chosen": null,
-      "key": "saved"
-    },
-    {
-      "chosen": "saved",
-      "key": "saved"
-    },
-    {
-      "chosen": "food",
-      "key": "saved"
-    }
-  ],
   "swipes": [
     {
       "id": "doc-text",
-      "panel": "saved",
-      "label": "Tirar de Salvos",
-      "bookmarked": false,
-      "returns": false
-    },
-    {
-      "id": "doc-text",
-      "panel": "type",
       "label": "Tirar de Salvos",
       "bookmarked": false,
       "returns": true
     },
     {
       "id": "doc-news",
-      "panel": "saved",
-      "label": "Salvar",
-      "bookmarked": true,
-      "returns": false
-    },
-    {
-      "id": "doc-news",
-      "panel": "type",
       "label": "Salvar",
       "bookmarked": true,
       "returns": true
     },
     {
       "id": "doc-food",
-      "panel": "saved",
-      "label": "Tirar de Salvos",
-      "bookmarked": false,
-      "returns": false
-    },
-    {
-      "id": "doc-food",
-      "panel": "type",
       "label": "Tirar de Salvos",
       "bookmarked": false,
       "returns": true
     },
     {
       "id": "doc-sleep",
-      "panel": "saved",
-      "label": "Tirar de Salvos",
-      "bookmarked": false,
-      "returns": false
-    },
-    {
-      "id": "doc-sleep",
-      "panel": "type",
       "label": "Tirar de Salvos",
       "bookmarked": false,
       "returns": true
