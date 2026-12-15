@@ -323,7 +323,8 @@ test("sem movimento reduzido o trilho anda ate o painel pedido, quadro a quadro"
   fireEvent.click(tab("Reservadas"));
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
   await vi.waitFor(() => expect(pos()).toBe("1.0000"), { timeout: 3000 });
-  expect(screen.queryByTestId("painel-a")).toBeNull();
+  // O painel de saida some no fim da animacao, um quadro depois de o trilho chegar.
+  await vi.waitFor(() => expect(screen.queryByTestId("painel-a")).toBeNull());
 });
 
 test("a coluna de um tipo (cor kind) leva o matiz, e a faixa tem a linha interna que anda de lado", () => {

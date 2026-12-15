@@ -351,6 +351,9 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
         )}
         <div
           className={styles.swipeRow}
+          // Com o mouse, o arrasto que comeca num link da linha (o titulo, o projeto) viraria o "arrastar link" do navegador, que
+          // cancela o ponteiro no primeiro passo: a linha nunca deslizaria.
+          onDragStart={(drag) => drag.preventDefault()}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
