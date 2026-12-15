@@ -388,20 +388,6 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpen = { navController.navigate(ThreadRoute(it)) },
                         onNewScheduled = { navController.navigate(ScheduledTaskNewRoute) },
-                        // O balão da linha e a seta da faixa: o chat no turno da execução, ou a leitura da thread.
-                        onOpenConversation = { target ->
-                            when (target) {
-                                is ConversationTarget.Chat -> {
-                                    menuOpen = false
-                                    chat.openConversation(target.threadId, target.runId, target.focus)
-                                    chat.open()
-                                }
-                                is ConversationTarget.Reading ->
-                                    navController.navigate(
-                                        ThreadConversationRoute(target.threadId, target.runId),
-                                    )
-                            }
-                        },
                         onNewConversation = {
                             menuOpen = false
                             chat.startNewConversation()
@@ -588,8 +574,8 @@ fun AppNavHost(
             // A gaveta de execução, acima da barra e por cima do degradê dela; nas três abas, com a mesma altura.
             ExecutionDrawer(
                 state = executionState,
-                // Na lista de Execuções a gaveta fica fora (o web também não a mostra ali): a barra está lá só pelo filtro.
-                shown = executionDrawerShown(barTab.takeIf { !onThreads }, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
+                // Também na lista de Execuções (barTab é a Agenda ali): o "Em andamento" saiu do topo dela e mora na gaveta.
+                shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
                 // Toda linha da gaveta é uma conversa em andamento: tocar nela abre o chat com ela carregada, como o web.

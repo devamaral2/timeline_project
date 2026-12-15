@@ -434,24 +434,6 @@ class ThreadsViewModelTest {
         }
 
     @Test
-    fun `Em andamento is only there with an active thread, of any kind, by the status of the last run`() =
-        runTest {
-            backend.route("GET", path, fixture("threads-status-list"))
-            val active = newViewModel().content().inProgress
-
-            // Na fila, trabalhando e aguardando resposta; concluída, falha e cancelada não contam.
-            assertEquals(listOf("thread-queued", "thread-running", "thread-awaiting_user"), active.map { it.id })
-        }
-
-    @Test
-    fun `without an active thread there is no Em andamento`() =
-        runTest {
-            backend.route("GET", path, fixture("threads-page-2"))
-
-            assertEquals(emptyList<String>(), newViewModel().content().inProgress.map { it.id })
-        }
-
-    @Test
     fun `the balloon of a row leads to the conversation at the last run, the chat for a chat thread and the reading for the others`() =
         runTest {
             backend.route("GET", path, fixture("threads-list"))
@@ -512,7 +494,7 @@ class ThreadsViewModelTest {
         }
 
     @Test
-    fun `chips of project add up and the search by title narrows every group, while Em andamento keeps what runs`() =
+    fun `chips of project add up and the search by title narrows every group`() =
         runTest {
             backend.route("GET", path, fixture("threads-filter-list"))
             val viewModel = newViewModel()
@@ -521,8 +503,6 @@ class ThreadsViewModelTest {
             viewModel.toggleFacet("project", "project-personal")
             val personal = viewModel.after { it.filtering }
             assertEquals(listOf("f-treino", "f-noite"), personal.shownIds())
-            // A faixa lê todas as threads: a que roda é de outro projeto e continua nela.
-            assertEquals(listOf("f-deploy"), personal.inProgress.map { it.id })
 
             viewModel.toggleFacet("project", "project-acai")
             assertEquals(listOf("f-treino", "f-deploy", "f-noite", "f-fornecedores"), viewModel.after { it.shown.size == 4 }.shownIds())
@@ -531,11 +511,10 @@ class ThreadsViewModelTest {
             viewModel.search("FORNEC")
             val searched = viewModel.after { it.filter.query == "FORNEC" }
             assertEquals(listOf("f-fornecedores"), searched.shownIds())
-            assertEquals(listOf("f-deploy"), searched.inProgress.map { it.id })
         }
 
     @Test
-    fun `a search that matches nothing leaves the list empty and Em andamento in place, and clearing brings the whole list back`() =
+    fun `a search that matches nothing leaves the list empty, and clearing brings the whole list back`() =
         runTest {
             backend.route("GET", path, fixture("threads-filter-list"))
             val viewModel = newViewModel()
@@ -546,7 +525,6 @@ class ThreadsViewModelTest {
             val none = viewModel.after { it.filter.query.isNotEmpty() }
             assertEquals(emptyList<String>(), none.shownIds())
             assertEquals(true, none.filtering)
-            assertEquals(listOf("f-deploy"), none.inProgress.map { it.id })
 
             viewModel.clearFilters()
             val all = viewModel.after { !it.filtering }

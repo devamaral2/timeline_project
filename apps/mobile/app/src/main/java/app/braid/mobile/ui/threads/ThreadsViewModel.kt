@@ -18,7 +18,6 @@ import app.braid.mobile.domain.thread.ThreadFilter
 import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
-import app.braid.mobile.domain.thread.activeThreads
 import app.braid.mobile.domain.thread.canChangeSituation
 import app.braid.mobile.domain.thread.filterThreads
 import app.braid.mobile.domain.thread.groupThreads
@@ -72,9 +71,6 @@ sealed interface ThreadsUiState {
     ) : ThreadsUiState {
         /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
         val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
-
-        /** As threads da faixa Em andamento, de qualquer tipo; sem nenhuma ativa, a faixa não aparece. O filtro não a estreita. */
-        val inProgress: List<Thread> get() = activeThreads(threads)
 
         /** Há busca ou ficha escolhida na gaveta. */
         val filtering: Boolean get() = filter.active
