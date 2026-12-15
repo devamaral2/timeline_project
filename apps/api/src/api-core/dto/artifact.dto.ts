@@ -36,5 +36,6 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     revision: artifact.revision,
     createdAt: artifact.createdAt.toISOString(),
     updatedAt: artifact.updatedAt.toISOString(),
+    ...(artifact.bookmarkedAt ? { bookmarkedAt: artifact.bookmarkedAt.toISOString() } : {}),
   } as ArtifactDto;
 }
