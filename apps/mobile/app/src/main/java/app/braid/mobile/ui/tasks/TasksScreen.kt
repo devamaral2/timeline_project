@@ -323,8 +323,10 @@ private fun TaskListRow(
     onOpenCard: (TaskCard) -> Unit,
 ) {
     val subtasks = tree.subtasksOf(card.id)
-    TaskSwipeRow(card = card, arriving = arriving, reveal = reveal, onChange = onChangeStatus) {
-        Column {
+    Column {
+        // O gesto é da linha da tarefa: a gaveta de subtarefas fica fora dele, porque deslizar sobre uma subtarefa não pode
+        // reservar, concluir ou cancelar a tarefa-mãe (e apagar as datas e os lembretes dela).
+        TaskSwipeRow(card = card, arriving = arriving, reveal = reveal, onChange = onChangeStatus) {
             TaskRow(
                 card = card,
                 now = now,
@@ -333,18 +335,18 @@ private fun TaskListRow(
                 // Com subtarefas, a gaveta vem logo abaixo da linha.
                 bottomPadding = if (subtasks.isEmpty()) TASK_ROW_BOTTOM_PADDING else 0.dp,
             )
-            if (subtasks.isNotEmpty()) {
-                SubtaskDrawer(
-                    parent = card,
-                    tree = tree,
-                    now = now,
-                    closedIds = closedSubtasks,
-                    onToggle = onToggleSubtasks,
-                    onStatusClick = onStatusClick,
-                    onOpenTask = onOpenTask,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-                )
-            }
+        }
+        if (subtasks.isNotEmpty()) {
+            SubtaskDrawer(
+                parent = card,
+                tree = tree,
+                now = now,
+                closedIds = closedSubtasks,
+                onToggle = onToggleSubtasks,
+                onStatusClick = onStatusClick,
+                onOpenTask = onOpenTask,
+                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+            )
         }
     }
 }
