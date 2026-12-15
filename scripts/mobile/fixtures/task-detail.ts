@@ -231,7 +231,16 @@ export function taskDetailFixtures(): Record<string, unknown> {
     "task-detail-sub-1": subOne,
     "task-detail-sub-2": subTwo,
     /** A tarefa depois que outro lugar mudou o status ou a prioridade: a releitura que o sucesso e o conflito trazem. */
-    "task-detail-reloaded-reserved": { ...full, status: "reserved", revision: 5 },
+    "task-detail-reloaded-reserved": {
+      ...full,
+      status: "reserved",
+      // Reservada nunca tem data nem lembrete e fica solta da série (ADR 0047).
+      startedAt: undefined,
+      estimatedFinishAt: undefined,
+      notifyOffsetsMinutes: [],
+      recurrence: full.recurrence && { ...full.recurrence, detached: true },
+      revision: 5,
+    },
     "task-detail-reloaded-done": { ...full, status: "done", revision: 5, finishedAt: "2026-09-14T15:30:45.123Z" },
     "task-detail-reloaded-urgent": { ...full, priority: "urgent", revision: 5 },
     "task-detail-done": { ...full, status: "done", revision: 6, finishedAt: "2026-09-14T15:30:45.123Z" },
