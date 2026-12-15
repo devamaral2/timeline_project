@@ -9,7 +9,8 @@
  */
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
 import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
-import { artifactTypeGroupsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
+import { afterBookmark, artifactSwipe } from "../../../apps/web/src/lib/artifacts/artifact-swipe";
+import { artifactTypeGroupsOf, initialPanelOf, openPanelOf, savedArtifactsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
@@ -222,10 +223,48 @@ function groupCases(now: Date): unknown {
   };
 }
 
+/**
+ * Salvos (ADR 0048): uma lista com artefatos guardados (dois no mesmo instante, para o empate manter a ordem recebida) e os
+ * resultados das funções do web que decidem o painel Salvos, o painel aberto e o gesto da linha.
+ */
+const SAVED_LIST = [
+  artifact({ ...textNote, bookmarkedAt: "2026-09-13T10:00:00.000Z" }),
+  documentOf("news"),
+  food("doc-food", "Almoço de ontem", { bookmarkedAt: "2026-09-14T09:00:00.000Z" }),
+  artifact({ id: "doc-sleep", name: "Noite de sono", type: "sleep", data: { trackedSleepTime: 450, score: 87 }, bookmarkedAt: "2026-09-13T10:00:00.000Z" }),
+];
+
+function savedCases(): unknown {
+  const none = [documentOf("news"), documentOf("food")];
+  const groups = artifactTypeGroupsOf(SAVED_LIST as never);
+  const swipeInstant = new Date("2026-09-14T15:00:00.000Z");
+  return {
+    artifacts: SAVED_LIST,
+    saved: savedArtifactsOf(SAVED_LIST as never).map((item) => item.id),
+    groups: groups.map((group) => group.type),
+    initialPanel: initialPanelOf(SAVED_LIST as never),
+    initialPanelWithoutSaved: initialPanelOf(none as never),
+    initialPanelEmpty: initialPanelOf([]),
+    open: [null, "saved", "food", "sleep", "text", "gone"].map((chosen) => ({ chosen, key: openPanelOf(groups, chosen) })),
+    openWithoutGroups: [null, "saved", "food"].map((chosen) => ({ chosen, key: openPanelOf([], chosen) })),
+    swipes: SAVED_LIST.flatMap((item) =>
+      (["saved", "type"] as const).map((panel) => {
+        const action = artifactSwipe(item as never, panel).toRight;
+        return { id: item.id, panel, label: action.label, bookmarked: action.bookmarked, returns: action.returns === true };
+      }),
+    ),
+    after: SAVED_LIST.flatMap((item) =>
+      [true, false].map((bookmarked) => ({ id: item.id, bookmarked, bookmarkedAt: afterBookmark(item as never, bookmarked, swipeInstant).bookmarkedAt ?? null })),
+    ),
+  };
+}
+
 export function documentsFixtures(): Record<string, unknown> {
   const now = new Date(DOCUMENTS_NOW);
   const withTasks = { ...documents[0], tasks: DETAIL_TASKS };
   return {
+    "documents-saved": savedCases(),
+    "documents-list-saved": SAVED_LIST,
     "documents-groups": groupCases(now),
     "documents-list": documents,
     "documents-list-empty": [],

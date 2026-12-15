@@ -327,11 +327,11 @@ internal fun <A> SwipeableRow(
         ) {
             content(leavingAction)
             if (phase == Phase.Drag || phase == Phase.Confirm) {
-                // O puxador: uma barra na borda da linha que avança.
+                // O puxador: uma barra um pouco fora da borda da linha que avança, nunca sobre o conteúdo.
                 Box(
                     Modifier
                         .align(if (sideRight) Alignment.CenterStart else Alignment.CenterEnd)
-                        .offset(x = if (sideRight) (-2).dp else 2.dp)
+                        .offset(x = if (sideRight) (-8).dp else 8.dp)
                         .size(HandleWidth, HandleHeight)
                         .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
                 )
@@ -395,6 +395,8 @@ private fun <A> Stops(
                 Box(
                     Modifier
                         .align(if (toRight) Alignment.CenterEnd else Alignment.CenterStart)
+                        // Um pouco para dentro da parada: o fio nunca encosta na linha que chega.
+                        .offset(x = if (toRight) (-14).dp else 14.dp)
                         .width(1.dp)
                         .height(ruleHeight)
                         .background(if (armed) color else hairlineColor()),

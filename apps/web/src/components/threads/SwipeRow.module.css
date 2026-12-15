@@ -16,10 +16,10 @@
 .swipe[data-phase="release"] .swipeRow, .swipe[data-phase="close"] .swipeRow { transition: transform var(--motion-swipe-release) cubic-bezier(.3, 1.2, .4, 1); }
 .swipe[data-phase="confirm"] .swipeRow, .swipe[data-phase="close"] .swipeRow, .swipe[data-phase="rest"] .swipeRow, .swipe[data-phase="collapse"] .swipeRow { user-select: none; }
 
-/* O puxador: uma barra na borda da linha que avanca, enquanto o dedo arrasta e a parada confirma. */
+/* O puxador: uma barra um pouco fora da borda da linha que avanca (nunca sobre o conteudo), enquanto o dedo arrasta e a parada confirma. */
 .swipeRow::before, .swipeRow::after { content: ""; position: absolute; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--muted-foreground); opacity: 0; pointer-events: none; transition: opacity var(--motion-swipe-snap) var(--ease-out); }
-.swipeRow::before { left: -2px; }
-.swipeRow::after { right: -2px; }
+.swipeRow::before { left: -8px; }
+.swipeRow::after { right: -8px; }
 .swipe[data-phase="drag"][data-side="right"] .swipeRow::before, .swipe[data-phase="confirm"][data-side="right"] .swipeRow::before,
 .swipe[data-phase="drag"][data-side="left"] .swipeRow::after, .swipe[data-phase="confirm"][data-side="left"] .swipeRow::after { opacity: .8; }
 
@@ -32,8 +32,8 @@
 .stop[data-slot="2"] { width: 92px; opacity: calc(.3 + .7 * var(--swipe-q, 0)); }
 .stop svg { flex: none; width: 22px; height: 22px; }
 /* O fio que separa a parada da seguinte: cresce e toma a cor da acao quando a linha encaixa nela. */
-.stop::after { content: ""; position: absolute; top: 50%; right: 0; width: 1px; height: 16px; margin-top: -8px; background: var(--hairline); transition: height var(--motion-swipe-snap) var(--ease-out), margin-top var(--motion-swipe-snap) var(--ease-out), background-color var(--motion-swipe-snap) var(--ease-out); }
-.stops[data-side="left"] .stop::after { right: auto; left: 0; }
+.stop::after { content: ""; position: absolute; top: 50%; right: 14px; width: 1px; height: 16px; margin-top: -8px; background: var(--hairline); transition: height var(--motion-swipe-snap) var(--ease-out), margin-top var(--motion-swipe-snap) var(--ease-out), background-color var(--motion-swipe-snap) var(--ease-out); }
+.stops[data-side="left"] .stop::after { right: auto; left: 14px; }
 .stop[data-armed="true"]::after { height: 26px; margin-top: -13px; background: currentColor; }
 .stop[data-armed="true"][data-kind="finish"], .stop[data-armed="true"][data-kind="done"] { color: var(--success); }
 .stop[data-armed="true"][data-kind="reserve"], .stop[data-armed="true"][data-kind="reserveTask"] { color: var(--warning); }

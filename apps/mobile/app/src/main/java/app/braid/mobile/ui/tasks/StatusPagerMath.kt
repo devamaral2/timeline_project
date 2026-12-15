@@ -156,3 +156,78 @@ internal fun segmentWidths(
     if (count <= 0) return emptyList()
     return List(count) { (totalDp - SEGMENT_GAP_DP * (count - 1)) / count }
 }
+
+/*
+ * A faixa de largura pelo conteúdo (Artefatos, ADR 0048): cada coluna tem a largura do que leva (o glifo, a contagem e o respiro dos
+ * lados) e o espaço que sobra se reparte igual entre as colunas e as pontas (`space-evenly`); sem sobra, a faixa é mais larga que a
+ * vista e anda de lado. O fio de baixo acompanha a caixa medida da coluna aberta. As medidas vêm todas na mesma unidade.
+ */
+
+/** A margem de cada lado de uma coluna da faixa de conteúdo: 2 dp de cada lado dão os 4 dp entre as colunas quando não sobra espaço. */
+internal const val CONTENT_TAB_MARGIN_DP = 2f
+
+/** O respiro dos dois lados do conteúdo de uma coluna da faixa de conteúdo, em dp. */
+internal const val CONTENT_TAB_PADDING_DP = 14f
+
+/** A caixa de uma coluna na faixa: onde começa ([left]) e quanto ocupa ([width]). */
+internal data class StatusBox(
+    val left: Float,
+    val width: Float,
+)
+
+/** A largura que as colunas de [widths] ocupam, com [margin] de cada lado de cada uma, sem a sobra da vista. */
+private fun contentRowWidth(
+    widths: List<Float>,
+    margin: Float,
+): Float = widths.sum() + 2f * margin * widths.size
+
+/** A largura da faixa: a da vista, ou a do que as colunas ocupam se for maior (aí ela anda de lado). */
+internal fun contentStripWidth(
+    widths: List<Float>,
+    viewport: Float,
+    margin: Float,
+): Float = max(viewport, contentRowWidth(widths, margin))
+
+/**
+ * Onde cada coluna de [widths] começa dentro da faixa de largura [viewport]: a sobra se divide em partes iguais antes da primeira, entre
+ * as colunas e depois da última (`Arrangement.SpaceEvenly`); sem sobra, as colunas ficam coladas, só com as margens.
+ */
+internal fun contentTabBoxes(
+    widths: List<Float>,
+    viewport: Float,
+    margin: Float,
+): List<StatusBox> {
+    if (widths.isEmpty()) return emptyList()
+    val gap = max(0f, (viewport - contentRowWidth(widths, margin)) / (widths.size + 1))
+    var cursor = gap
+    return widths.map { width ->
+        val box = StatusBox(cursor + margin, width)
+        cursor += margin + width + margin + gap
+        box
+    }
+}
+
+/**
+ * O fio sob a faixa de conteúdo: a caixa da coluna aberta e, entre duas colunas, a interpolada entre as duas caixas pela fração da
+ * [position]. Além das pontas o fio fica na primeira ou na última caixa (o elástico só mexe a lista).
+ */
+internal fun contentIndicator(
+    position: Float,
+    boxes: List<StatusBox>,
+): StatusBox? {
+    if (boxes.isEmpty()) return null
+    val inside = position.coerceIn(0f, (boxes.size - 1).toFloat())
+    val low = floor(inside).toInt()
+    val high = min(low + 1, boxes.size - 1)
+    val fraction = inside - low
+    val from = boxes[low]
+    val to = boxes[high]
+    return StatusBox(from.left + (to.left - from.left) * fraction, from.width + (to.width - from.width) * fraction)
+}
+
+/** Onde a faixa de conteúdo para quando [box] fica no meio da vista: de 0 até o que sobra da faixa de largura [total] além da vista. */
+internal fun contentScrollOffset(
+    box: StatusBox,
+    viewport: Float,
+    total: Float,
+): Float = (box.left + box.width / 2f - viewport / 2f).coerceIn(0f, max(0f, total - viewport))

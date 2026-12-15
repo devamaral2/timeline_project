@@ -295,6 +295,7 @@ internal fun swipeToneColor(tone: SwipeTone): Color =
         SwipeTone.Warning -> braidTokens().warning
         SwipeTone.Destructive -> MaterialTheme.colorScheme.error
         SwipeTone.Muted -> MaterialTheme.colorScheme.onBackground
+        SwipeTone.Accent -> braidTokens().brandAccent
     }
 
 /**

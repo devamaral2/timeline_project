@@ -46,6 +46,44 @@ fun openTypeIndex(
     chosen: String?,
 ): Int = groups.indexOfFirst { it.typeCode == chosen }.takeIf { it >= 0 } ?: 0
 
+/** A chave do painel Salvos, que vem antes dos tipos; nenhum tipo de artefato tem este nome. */
+const val SAVED_PANEL_KEY = "saved"
+
+/** Os artefatos salvos, do salvo mais recentemente para o mais antigo (`bookmarkedAt`); o empate fica na ordem recebida. */
+fun savedArtifactsOf(artifacts: List<Artifact>): List<Artifact> =
+    artifacts.filter { it.bookmarkedAt != null }.sortedByDescending { it.bookmarkedAt }
+
+/**
+ * A chave do painel aberto: a escolhida se ela ainda existe (Salvos sempre existe) ou, sem escolha ou com o tipo fora do que está
+ * à vista (uma ficha o esvaziou), o primeiro tipo; sem nenhum tipo, Salvos.
+ */
+fun openPanelKey(
+    groups: List<ArtifactTypeGroup>,
+    chosen: String?,
+): String =
+    when {
+        chosen == SAVED_PANEL_KEY -> SAVED_PANEL_KEY
+        else -> groups.firstOrNull { it.typeCode == chosen }?.typeCode ?: groups.firstOrNull()?.typeCode ?: SAVED_PANEL_KEY
+    }
+
+/** O índice do painel aberto na faixa, em que Salvos é a coluna 0 e os tipos vêm depois dele. */
+fun openPanelIndex(
+    groups: List<ArtifactTypeGroup>,
+    chosen: String?,
+): Int =
+    when (val key = openPanelKey(groups, chosen)) {
+        SAVED_PANEL_KEY -> 0
+        else -> groups.indexOfFirst { it.typeCode == key } + 1
+    }
+
+/** Onde a tela abre pela primeira vez: Salvos se há algo salvo, senão o primeiro tipo. */
+fun initialPanelOf(artifacts: List<Artifact>): String =
+    if (artifacts.any { it.bookmarkedAt != null }) {
+        SAVED_PANEL_KEY
+    } else {
+        artifactTypeGroupsOf(artifacts).firstOrNull()?.typeCode ?: SAVED_PANEL_KEY
+    }
+
 /** [Mono] é número ou código, [Fill] ocupa o que sobra e corta, [Alert] é um aviso. */
 enum class ArtifactRowPartStyle(
     val code: String,
