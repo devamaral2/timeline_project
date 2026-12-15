@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.agenda
 
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -15,11 +17,13 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.dp
+import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.ui.tasks.PAGE_EDGE_DP
 import app.braid.mobile.ui.tasks.PageDragStep
 import app.braid.mobile.ui.tasks.PageDragZone
 import app.braid.mobile.ui.tasks.pageDragStep
 import app.braid.mobile.ui.tasks.pageDragZone
+import app.braid.mobile.ui.tasks.settleMs
 import app.braid.mobile.ui.tasks.settleTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -110,5 +114,23 @@ private fun release(
     velocity: Float,
 ) {
     val target = daySettleTarget(pager.currentPage, pager.currentPageOffsetFraction, velocity, pager.pageCount)
-    scope.launch { pager.animateScrollToPage(target) }
+    scope.launch {
+        pager.animateScrollToPage(
+            target,
+            animationSpec = daySettleSpec(dayPosition(pager.currentPage, pager.currentPageOffsetFraction), target),
+        )
+    }
 }
+
+/**
+ * A animação que assenta o carrossel no dia [to] saindo da posição [from] (em páginas): os mesmos tempos `Motion.PAGE_SETTLE*` do
+ * seletor de status, já na escala, em vez da mola padrão do Compose, que andaria no tempo cheio.
+ */
+internal fun daySettleSpec(
+    from: Float,
+    to: Int,
+): TweenSpec<Float> =
+    tween(
+        settleMs(from, to, Motion.PAGE_SETTLE_MS, Motion.PAGE_SETTLE_STEP_MS, Motion.PAGE_SETTLE_MAX_MS),
+        easing = { fraction -> 1f - (1f - fraction).let { it * it * it * it } },
+    )

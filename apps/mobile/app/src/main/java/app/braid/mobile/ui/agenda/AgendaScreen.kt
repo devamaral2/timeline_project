@@ -314,7 +314,11 @@ private fun DaySwipeSync(
         val target = pageOf(anchorDay, selectedDay)
         when {
             pager.currentPage == target -> Unit
-            abs(pager.currentPage - target) <= SMOOTH_SCROLL_MAX_DAYS -> pager.animateScrollToPage(target)
+            abs(pager.currentPage - target) <= SMOOTH_SCROLL_MAX_DAYS ->
+                pager.animateScrollToPage(
+                    target,
+                    animationSpec = daySettleSpec(dayPosition(pager.currentPage, pager.currentPageOffsetFraction), target),
+                )
             else -> pager.scrollToPage(target)
         }
     }
