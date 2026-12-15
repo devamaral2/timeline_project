@@ -379,9 +379,10 @@ private fun Groups(
     ThreadGroup.entries.forEach { group ->
         // Cada grupo tem a composição dele: quando um esvazia (a última thread foi para outro grupo) os de baixo não herdam a
         // posição, nem as linhas recolhidas, dele.
+        val threads = groups[group].orEmpty()
+        // Sem `return` dentro do `key`: o retorno nao local de um lambda inline do Compose gera um metodo que o dex recusa.
+        if (threads.isEmpty()) return@forEach
         key(group) {
-            val threads = groups[group].orEmpty()
-            if (threads.isEmpty()) return@key
             // Finalizadas já não esperam nada da pessoa: abre recolhida, com a contagem à vista.
             var closed by rememberSaveable(group) { mutableStateOf(group == ThreadGroup.Finished) }
             GroupHeader(group, threads.size, !closed) { closed = !closed }
