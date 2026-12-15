@@ -130,7 +130,7 @@ test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista 
   expect(within(nav).getByRole("link", { name: "Nova tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/nova");
   // Nova conversa abre o chat do robo da barra inferior numa conversa nova, sem sair da tela.
   const requests: HubOpenDetail[] = [];
-  const listen = (request: Event) => requests.push((request as CustomEvent<HubOpenDetail>).detail);
+  const listen = (request: object) => requests.push((request as CustomEvent<HubOpenDetail>).detail);
   window.addEventListener(hubOpenEvent, listen);
   fireEvent.click(within(nav).getByRole("button", { name: "Nova conversa" }));
   window.removeEventListener(hubOpenEvent, listen);
