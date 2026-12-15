@@ -7,9 +7,15 @@
 .swipe[data-phase="collapse"] { grid-template-rows: 0fr; transition: grid-template-rows var(--motion-swipe-collapse) var(--ease-out); }
 .swipe[data-arrived="true"] { animation: swipeArrive var(--motion-swipe-collapse) var(--ease-out); }
 @keyframes swipeArrive { from { grid-template-rows: 0fr; opacity: 0; } }
-.swipeBody { position: relative; min-height: 0; overflow: hidden; }
+/* Grade de uma coluna: o simbolo, as escolhas e a linha dividem a primeira faixa (os absolutos usam a area da grade); o que vem
+   depois da linha (`after`) ocupa a segunda e nao desliza. */
+.swipeBody { position: relative; min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
+.swipeBody > :not(.swipeAfter) { grid-row: 1; grid-column: 1; }
+.swipeAfter { grid-row: 2; grid-column: 1; min-width: 0; }
 .swipeBody::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); z-index: 1; }
-.swipeRow { position: relative; display: flex; align-items: center; min-height: 60px; padding: 11px 0; box-sizing: border-box; background: var(--background); touch-action: pan-y; transform: translateX(var(--swipe-offset, 0px)); }
+.swipeRow { position: relative; display: flex; align-items: center; min-height: 60px; padding: 11px 0; box-sizing: border-box; background: var(--background); transform: translateX(var(--swipe-offset, 0px)); }
+/* So uma linha que desliza reserva o gesto horizontal: sem acao (somente leitura) ele fica livre para o rolador do dia. */
+.swipe[data-enabled="true"] .swipeRow { touch-action: pan-y; }
 .swipe[data-phase="drag"] .swipeRow { cursor: grabbing; user-select: none; }
 .swipe[data-phase="release"] .swipeRow { transition: transform var(--motion-swipe-release) var(--ease-out); }
 .swipe[data-phase="fly"] .swipeRow, .swipe[data-phase="collapse"] .swipeRow { transition: transform var(--motion-swipe-fly) var(--ease-in); user-select: none; }

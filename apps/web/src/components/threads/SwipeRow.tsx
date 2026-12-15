@@ -77,7 +77,7 @@ export function swipeOffset(delta: number): number {
  * ou para a esquerda faz a acao daquele lado; Alt+Shift+seta para baixo abre as duas escolhas de segurar (Esc as fecha). O
  * primeiro foco da linha traz as teclas em `aria-keyshortcuts` e a descricao de cada uma em `aria-describedby`.
  */
-export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onCommit, labelled = false, variant = "thread", style, children, ...rest }: {
+export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onCommit, labelled = false, variant = "thread", style, children, after, ...rest }: {
   toRight: A | null;
   toLeft: A | null;
   /** As duas escolhas de segurar, na ordem da tela. Sem elas, so soltar vale. */
@@ -89,6 +89,11 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   variant?: "thread" | "task";
   style?: CSSProperties;
   children: ReactNode;
+  /**
+   * O que fica embaixo da linha e **nao** desliza: nem o gesto nem as teclas dela chegam aqui (a gaveta das subtarefas, cujo
+   * arraste nao pode mudar o status da principal). Sai e fecha junto com a linha, na mesma largura.
+   */
+  after?: ReactNode;
   "data-situation"?: string;
   "data-arrived"?: string;
   "data-fresh"?: string | boolean;
@@ -100,6 +105,8 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   const [flying, setFlying] = useState<A | null>(null);
   const root = useRef<HTMLLIElement>(null);
   const start = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  /** O ponteiro que iniciou o gesto: outro dedo (ou o mouse) soltando em qualquer lugar nao o conclui nem o mexe. */
+  const activePointer = useRef<number | undefined>(undefined);
   const swallowClick = useRef(false);
   const opened = useRef(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,7 +117,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   const commitNow = useRef(onCommit);
   commitNow.current = onCommit;
   /** Os tratadores da renderizacao mais recente, para os ouvintes do documento nao ficarem com valores velhos. */
-  const latest = useRef({ up: (_up: { clientX: number }) => {}, cancel: () => {} });
+  const latest = useRef({ up: (_up: { clientX: number; pointerId: number }) => {}, cancel: () => {} });
   const stopListening = useRef<(() => void) | null>(null);
   const focusChoice = useRef(false);
   const hintId = useId();
@@ -211,8 +218,11 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     }
     if (!enabled || phase === "fly" || phase === "collapse") return;
     if (touch.pointerType === "mouse" && touch.button !== 0) return;
+    // Um gesto em andamento e do ponteiro que o iniciou: um segundo dedo na linha nao o substitui.
+    if (stopListening.current && activePointer.current !== touch.pointerId) return;
     swallowClick.current = false;
     setFlying(null);
+    activePointer.current = touch.pointerId;
     start.current = { x: touch.clientX, y: touch.clientY, axis: null };
     listenForTheEnd();
   }
@@ -221,10 +231,12 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
   function listenForTheEnd() {
     stopListening.current?.();
     const up = (touch: PointerEvent) => {
+      if (touch.pointerId !== activePointer.current) return;
       stop();
       latest.current.up(touch);
     };
-    const cancel = () => {
+    const cancel = (touch: PointerEvent) => {
+      if (touch.pointerId !== activePointer.current) return;
       stop();
       latest.current.cancel();
     };
@@ -240,7 +252,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
 
   function onPointerMove(touch: PointerArg) {
     const origin = start.current;
-    if (!origin) return;
+    if (!origin || touch.pointerId !== activePointer.current) return;
     const dx = touch.clientX - origin.x;
     const dy = touch.clientY - origin.y;
     if (origin.axis === null) {
@@ -272,7 +284,8 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     } else clearHold();
   }
 
-  function onPointerUp(touch: { clientX: number }) {
+  function onPointerUp(touch: { clientX: number; pointerId: number }) {
+    if (touch.pointerId !== activePointer.current) return;
     const origin = start.current;
     if (origin?.axis !== "x") {
       start.current = null;
@@ -293,7 +306,8 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
     else release();
   }
 
-  function onPointerCancel() {
+  function onPointerCancel(touch?: { pointerId: number }) {
+    if (touch && touch.pointerId !== activePointer.current) return;
     clearHold();
     if (opened.current) {
       start.current = null;
@@ -372,6 +386,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
       data-phase={phase}
       data-side={side}
       data-variant={variant}
+      data-enabled={enabled ? "true" : undefined}
       data-fresh={fresh === true ? "true" : fresh || undefined}
       style={{ ...style, ...vars }}
       {...attributes}
@@ -411,6 +426,11 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toLeft, hold, onC
         >
           {children}
         </div>
+        {after ? (
+          <div className={styles.swipeAfter} onKeyDown={(key) => key.stopPropagation()}>
+            {after}
+          </div>
+        ) : null}
       </div>
     </li>
   );
