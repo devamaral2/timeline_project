@@ -80,9 +80,10 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
   onPlanFreeWindow?: (window: FreeWindow) => void;
   /** O gesto escolhido numa tarefa de pessoa (Feito, Reservar, Cancelar, Em aberto); a tela grava o status. */
   /** Os três momentos do gesto (`SwipeRow`): ao soltar (a tela grava), quando a linha mostra o status novo e quando ela termina. */
-  onSwipe?: (card: TaskCardDto, action: TaskSwipeAction) => void;
-  onSwipeChange?: (card: TaskCardDto, action: TaskSwipeAction) => void;
-  onSwipeLeave?: (card: TaskCardDto, action: TaskSwipeAction) => void;
+  /** O gesto de uma linha; `dayKey` e o dia dela (a tarefa que passa da meia-noite tem uma linha em cada dia, cada uma com o seu gesto). */
+  onSwipe?: (card: TaskCardDto, action: TaskSwipeAction, dayKey: string) => void;
+  onSwipeChange?: (card: TaskCardDto, action: TaskSwipeAction, dayKey: string) => void;
+  onSwipeLeave?: (card: TaskCardDto, action: TaskSwipeAction, dayKey: string) => void;
   /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
   /** A chave da linha: leva quantas vezes o gesto dela falhou, para só ela voltar ao lugar. */
   swipeKeyOf?: (id: string) => string;
@@ -130,9 +131,9 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                   toRight={swipe?.toRight ?? null}
                   toRightSecond={swipe?.toRightSecond ?? null}
                   toLeft={swipe?.toLeft ?? null}
-                  onCommit={(action) => onSwipe?.(card, action)}
-                  onChange={(action) => onSwipeChange?.(card, action)}
-                  onLeave={(action) => onSwipeLeave?.(card, action)}
+                  onCommit={(action) => onSwipe?.(card, action, dayKey)}
+                  onChange={(action) => onSwipeChange?.(card, action, dayKey)}
+                  onLeave={(action) => onSwipeLeave?.(card, action, dayKey)}
                   data-fresh={(task.id && freshIds?.has(task.id)) || undefined}
                   style={{ "--vt": vtName("agenda", `${dayKey}-${card.id}`) } as CSSProperties}
                 >

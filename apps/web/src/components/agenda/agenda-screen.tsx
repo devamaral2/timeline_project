@@ -62,6 +62,9 @@ function mapDayTasks(byDay: Record<string, ExampleTask[]>, change: (task: Exampl
   return next;
 }
 
+/** A linha do gesto: a tarefa e o dia em que ela aparece. */
+const gestureKey = (cardId: string, dayKey: string) => `${cardId}@${dayKey}`;
+
 function monthName(dayKey: string, todayKey: string) {
   return dayKey.slice(0, 4) === todayKey.slice(0, 4) ? monthLabel(dayKey).replace(/ de \d{4}$/, "") : monthLabel(dayKey);
 }
@@ -90,10 +93,11 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const { keyOf: swipeKeyOf, retry: retrySwipe } = useRowRetries();
   /**
-   * As gravações que partiram de um gesto e ainda esperam a linha terminar, por tarefa e na ordem dos gestos (a tarefa que passa
-   * da meia-noite aparece em dois dias, e cada cópia tem o seu gesto): a falha ou `null`, e o cartão de antes do gesto.
+   * As gravações que partiram de um gesto e ainda esperam a linha terminar, por linha (a tarefa e o dia: a que passa da meia-noite
+   * tem uma linha em cada dia, e cada gesto fica com o seu resultado, termine antes ou depois do outro): a falha ou `null`, e o
+   * cartão de antes do gesto.
    */
-  const swipeSaves = useRef(new Map<string, { saved: Promise<unknown>; before: TaskCardDto }[]>());
+  const swipeSaves = useRef(new Map<string, { saved: Promise<unknown>; before: TaskCardDto }>());
   const [mode, setMode] = useState<ViewMode>("day");
   const [showFreeTime, setShowFreeTime] = useState(false);
   // A janela livre leva ao chat para planejar: o visitante do link da agenda não a tem.
@@ -142,25 +146,25 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
    * mostrar o status novo, a tela antecipa o cartão (o glifo troca; a que vai sair ainda fica). Quando a linha termina, a que
    * sai do dia (Reservada, Cancelada) some, e só então a agenda relê: uma releitura antes cortaria a animação pela metade.
    */
-  function swipeStatus(card: TaskCardDto, action: TaskSwipeAction) {
+  function swipeStatus(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
     const saved = updateTask(card.id, statusPatch(card, action.status, new Date())).then(() => null, (cause: unknown) => cause ?? new Error("falhou"));
-    swipeSaves.current.set(card.id, [...(swipeSaves.current.get(card.id) ?? []), { saved, before: card }]);
+    swipeSaves.current.set(gestureKey(card.id, dayKey), { saved, before: card });
   }
 
   // Durante a animação a linha só troca o status: as datas ficam até ela sair do dia (sem elas a linha deixaria a agenda, ou um
   // filtro de Quando, no meio do gesto).
-  function swipeChanged(card: TaskCardDto, action: TaskSwipeAction) {
-    if (!swipeSaves.current.get(card.id)?.length) return;
+  function swipeChanged(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
+    if (!swipeSaves.current.has(gestureKey(card.id, dayKey))) return;
     setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [{ ...task, card: withStatus(task.card, action.status, new Date()) }] : [task])));
   }
 
-  async function swipeLeft(card: TaskCardDto, action: TaskSwipeAction) {
-    const queue = swipeSaves.current.get(card.id);
-    const gesture = queue?.shift();
+  async function swipeLeft(card: TaskCardDto, action: TaskSwipeAction, dayKey: string) {
+    const key = gestureKey(card.id, dayKey);
+    const gesture = swipeSaves.current.get(key);
     if (!gesture) return;
-    if (!queue?.length) swipeSaves.current.delete(card.id);
+    swipeSaves.current.delete(key);
     // A que sai do dia some já; se a gravação falhar, ela volta ao lugar de onde saiu, com o cartão de antes do gesto.
     const removed = action.status === "reserved" || action.status === "cancel" ? placesOf(tasksRef.current, card.id) : [];
     if (removed.length > 0) setTasksByDay((current) => mapDayTasks(current, (task) => (task.card?.id === card.id ? [] : [task])));
@@ -516,7 +520,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             if (dayKey) setSelectedDay(dayKey);
           }}
         >
-          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} onSwipeChange={swipeChanged} onSwipeLeave={(card, action) => void swipeLeft(card, action)} swipeKeyOf={swipeKeyOf} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
+          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onSwipe={swipeStatus} onSwipeChange={swipeChanged} onSwipeLeave={(card, action, dayKey) => void swipeLeft(card, action, dayKey)} swipeKeyOf={swipeKeyOf} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
         </section>
         {userId && loadState === "loading" ? <p role="status" className={styles.note}>Carregando sua agenda…</p> : null}
         {userId && loadState === "failed" ? <p role="alert" className={styles.note}>Não foi possível carregar a agenda. Tente novamente.</p> : null}

@@ -37,6 +37,8 @@ export function NotesScreen({ userId }: { userId: string }) {
   const [error, setError] = useState(false);
   /** O aviso de uma recarga pedida pelo puxão que falhou: a lista fica na tela. */
   const [notice, setNotice] = useState<string | null>(null);
+  /** O aviso de um gesto de Salvos que não gravou: só o próximo gesto o tira, não uma leitura da lista que dê certo. */
+  const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   // Quem puxou a tela para recarregar espera aqui o fim da leitura que pediu.
   const pullDone = useRef<(() => void) | null>(null);
@@ -53,7 +55,7 @@ export function NotesScreen({ userId }: { userId: string }) {
    * As gravações de Salvos em curso por artefato: a fila (uma depois da outra), o número do gesto mais recente e a marca que o
    * servidor confirmou por último.
    */
-  const bookmarkWrites = useRef(new Map<string, { chain: Promise<void>; latest: number; committed: string | undefined }>());
+  const bookmarkWrites = useRef(new Map<string, { chain: Promise<void>; latest: number; committed: string | undefined; intent: boolean }>());
   const readOnly = useReadOnly();
 
   useEffect(() => {
@@ -114,10 +116,11 @@ export function NotesScreen({ userId }: { userId: string }) {
   // quando ele volta, o artefato fica com o que o servidor guardou, mesmo que uma leitura no meio tenha trazido a marca de antes;
   // se ele falha, volta a última marca que o servidor confirmou, a linha se refaz e a tela avisa.
   async function swipe(artifact: ArtifactDto, action: ArtifactSwipeAction) {
-    setNotice(null);
+    setBookmarkNotice(null);
     hold(artifact);
     const writes = bookmarkWrites.current;
-    const entry = writes.get(artifact.id) ?? { chain: Promise.resolve(), latest: 0, committed: artifact.bookmarkedAt };
+    const entry = writes.get(artifact.id) ?? { chain: Promise.resolve(), latest: 0, committed: artifact.bookmarkedAt, intent: action.bookmarked };
+    entry.intent = action.bookmarked;
     const token = entry.latest + 1;
     entry.latest = token;
     const write = entry.chain.then(() => setArtifactBookmark(artifact.id, action.bookmarked));
@@ -139,7 +142,7 @@ export function NotesScreen({ userId }: { userId: string }) {
       markAs(artifact.id, entry.committed);
       drop(artifact.id);
       retryRow(artifact.id);
-      setNotice(BOOKMARK_FAILURE_MESSAGE);
+      setBookmarkNotice(BOOKMARK_FAILURE_MESSAGE);
     }
   }
 
@@ -149,8 +152,12 @@ export function NotesScreen({ userId }: { userId: string }) {
     setArtifacts((current) => current?.map((item) => (item.id === artifact.id ? afterBookmark(item, action.bookmarked, new Date()) : item)) ?? current);
   }
 
-  // A linha terminou o gesto: daqui em diante ela mostra o estado novo.
+  // A linha terminou o gesto: daqui em diante ela mostra o estado novo. Se ela saiu da tela antes de mostrar (um filtro a
+  // escondeu no meio da animação), a tela põe aqui a marca que o gesto pediu, enquanto a gravação dele está em curso: quem tirar
+  // o filtro vê a marca nova e pode desfazê-la.
   function swipeLeft(artifact: ArtifactDto) {
+    const pending = bookmarkWrites.current.get(artifact.id);
+    if (pending) setArtifacts((current) => current?.map((item) => (item.id === artifact.id ? afterBookmark(item, pending.intent, new Date()) : item)) ?? current);
     drop(artifact.id);
   }
 
@@ -192,7 +199,7 @@ export function NotesScreen({ userId }: { userId: string }) {
       </section>
 
       <section className={`${page.body} ${styles.body}`} aria-label="Lista de artefatos">
-        {notice && !error ? <p role="alert" className={styles.message}>{notice}</p> : null}
+        {(bookmarkNotice ?? notice) && !error ? <p role="alert" className={styles.message}>{bookmarkNotice ?? notice}</p> : null}
         {error ? (
           <p role="alert" className={styles.message}>Não foi possível carregar os artefatos.<button type="button" className={styles.retry} onClick={retry}>Tentar de novo</button></p>
         ) : !shown ? (

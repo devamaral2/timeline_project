@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
@@ -291,6 +292,23 @@ describe("Salvos", () => {
 
     expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
     expect(rowOf("Livros para ler").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument();
+  });
+
+  test("o aviso de Salvos que nao gravou fica mesmo que uma releitura da lista de certo; o proximo gesto o tira", async () => {
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+    api.failNext("PUT", "/api/artifacts/art-velho/bookmark", 500);
+    drag(sliderOf("Livros para ler"), FAR);
+    expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
+
+    const reads = api.calls.filter((call) => call.method === "GET").length;
+    act(() => requestAgendaRefresh());
+    await waitFor(() => expect(api.calls.filter((call) => call.method === "GET").length).toBe(reads + 1));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "3 artefatos" })).toBeInTheDocument());
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
+
+    drag(sliderOf("Livros para ler"), FAR);
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument(), { timeout: 3000 });
   });
 
   test("nada na lista apaga: nem botão, nem parada do gesto; o gesto só tem Salvar e Tirar de Salvos", async () => {

@@ -39,7 +39,7 @@ test("arrastar para a direita e soltar dá Feito e a linha volta ao lugar; o vis
 
   const slider = screen.getByRole("link", { name: "Estudar" }).closest("article")?.parentElement as HTMLElement;
   dragRight(slider, SWIPE_STOP_PX + 40);
-  expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ kind: "done", status: "done", returns: true }));
+  expect(onSwipe).toHaveBeenCalledWith(card, expect.objectContaining({ kind: "done", status: "done", returns: true }), expect.any(String));
   unmount();
 
   onSwipe.mockClear();

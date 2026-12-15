@@ -271,8 +271,10 @@ export function useDaySwipe({ days, enabled, onStep }: { days: RefObject<HTMLEle
     busy,
     glided,
     stop: () => {
-      if (settling.current === null) return;
-      cancelAnimationFrame(settling.current);
+      // Tambem o arrasto que o dedo ainda segura: soltar depois nao anda a partir da origem velha.
+      stopListening.current?.();
+      gesture.current = null;
+      if (settling.current !== null) cancelAnimationFrame(settling.current);
       settling.current = null;
       settlingTo.current = null;
       release(days.current);

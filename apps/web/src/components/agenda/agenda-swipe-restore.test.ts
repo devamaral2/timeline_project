@@ -25,4 +25,11 @@ describe("a tarefa de volta depois de um gesto que nao gravou", () => {
     const back = putBack(byDay, before, placesOf({ "2026-09-14": [row("T", before)] }, "t"));
     expect(back["2026-09-14"]?.map((task) => task.card?.status)).toEqual(["todo"]);
   });
+
+  it("uma releitura que ja trouxe uma revisao mais nova fica: o cartao de antes nao a cobre", () => {
+    const before = card("t", "todo");
+    const newer = { ...card("t", "done"), revision: 4 } as TaskCardDto;
+    const back = putBack({ "2026-09-14": [row("T", newer)] }, before, []);
+    expect(back["2026-09-14"]?.map((task) => [task.card?.status, task.card?.revision])).toEqual([["done", 4]]);
+  });
 });
