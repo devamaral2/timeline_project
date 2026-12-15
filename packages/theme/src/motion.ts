@@ -97,6 +97,14 @@ export const motionDesign = {
   swipeRest: 430,
   swipeCollapse: 340,
 
+  /**
+   * Trocar de status ou de situação pelo trilho de painéis (Tarefas e Execuções): a duração mínima do assentar, o que cada
+   * painel a mais atravessado soma e o teto.
+   */
+  pageSettle: 300,
+  pageSettleStep: 90,
+  pageSettleMax: 520,
+
   /** O fio que passa sob um valor que o Hermes acabou de mudar. */
   changeFlash: 1600,
 } as const;
