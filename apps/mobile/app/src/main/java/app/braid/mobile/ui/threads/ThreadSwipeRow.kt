@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -303,13 +304,15 @@ internal fun SwipeableRow(
         label = "swipe-pop",
     )
 
+    fun track(coordinates: LayoutCoordinates) {
+        bounds = coordinates.boundsInWindow()
+        reveal.track(key, bounds)
+    }
+
     Box(
         modifier
             .onSizeChanged { width = it.width.toFloat() }
-            .onGloballyPositioned {
-                bounds = it.boundsInWindow()
-                reveal.track(key, bounds)
-            }
+            .onGloballyPositioned(::track)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val height = (placeable.height * open.value).roundToInt()
