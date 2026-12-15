@@ -276,6 +276,25 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     });
   }
 
+  async setBookmark(artifactId: string, actorUserId: string, at: Date | null): Promise<Artifact> {
+    return this.db.transaction(async (tx) => {
+      const existing = await tx.get<{ userId: string | null }>(sql`
+        SELECT user_id AS "userId" FROM artifacts WHERE id = ${artifactId} AND deleted_at IS NULL`);
+      if (!existing) throw new ArtifactNotFoundError(`Artifact not found: ${artifactId}`);
+      if (existing.userId !== actorUserId) throw new ArtifactOwnershipError();
+      // Salvar de novo o que ja esta salvo mantem o instante: a ordem de Salvos nao muda por um segundo toque.
+      await tx.execute(
+        at === null
+          ? sql`UPDATE artifacts SET bookmarked_at = NULL WHERE id = ${artifactId}`
+          : sql`UPDATE artifacts SET bookmarked_at = coalesce(bookmarked_at, ${at}) WHERE id = ${artifactId}`,
+      );
+      const rows = await tx.all(sql`SELECT ${artifacts.select()} FROM artifacts WHERE id = ${artifactId} AND deleted_at IS NULL`, artifacts);
+      const saved = (await hydrateArtifacts(tx, rows))[0];
+      if (!saved) throw new ArtifactNotFoundError(`Artifact not found: ${artifactId}`);
+      return saved;
+    });
+  }
+
   async delete(artifactId: string, actorUserId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       await softDeleteArtifact(tx, artifactId, actorUserId);

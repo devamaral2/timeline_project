@@ -17,6 +17,7 @@ export function mapArtifactRow(row: ArtifactRow, tags: string[] = []): Artifact 
       projectId: row.projectId ?? undefined,
       createdByRunId: row.createdByRunId ?? undefined,
       idempotencyKey: row.idempotencyKey ?? undefined,
+      bookmarkedAt: row.bookmarkedAt ?? undefined,
       model: artifactModelOf(row.model?.provider, row.model?.model),
       revision: row.revision,
       createdAt: row.createdAt,

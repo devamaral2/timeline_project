@@ -48,22 +48,12 @@ export interface TrackedQueryParams {
   limit?: number;
 }
 
-/** A lista Sem status: as tarefas de referencia (sem status) que comecam em `from` ou depois. */
-export interface ReferenceQueryParams {
-  userId: string;
-  from: Date;
-  /** No maximo isto, do inicio mais proximo para o mais distante. */
-  limit: number;
-}
-
 /** As leituras que alimentam o cartao da agenda e da lista de tarefas. */
 export interface TaskCardQuery {
   /** Do mais novo para o mais antigo, em paginas. */
   agenda(params: AgendaQueryParams): Promise<AgendaPage>;
   /** Uma serie aparece uma vez so, pela proxima ocorrencia em aberto. */
   tracked(params: TrackedQueryParams): Promise<TaskCard[]>;
-  /** As tarefas de referencia (sem status) com inicio em `from` ou depois, pelo inicio crescente. */
-  reference(params: ReferenceQueryParams): Promise<TaskCard[]>;
   /**
    * As tarefas vivas de um projeto, da mexida mais recentemente para a mais antiga: as `limit`
    * primeiras e quantas sao ao todo. Uma serie aparece uma vez so (a ocorrencia em aberto mais antiga ou, sem

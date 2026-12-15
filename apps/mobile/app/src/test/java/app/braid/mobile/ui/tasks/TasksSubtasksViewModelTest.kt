@@ -116,7 +116,6 @@ class TasksSubtasksViewModelTest {
                     TaskTab.Reserved to listOf("self"),
                     TaskTab.Done to listOf("closed-parent"),
                     TaskTab.Cancelled to emptyList(),
-                    TaskTab.NoStatus to emptyList(),
                 ),
                 tabIds(state),
             )
@@ -140,7 +139,7 @@ class TasksSubtasksViewModelTest {
             val state = newViewModel().settled()
 
             // Em aberto 5 (a principal e as quatro soltas), Reservadas 1, Feitas 1; as subtarefas não são linha.
-            assertEquals(listOf(5, 1, 1, 0, 0), state.tabs.map { it.count })
+            assertEquals(listOf(5, 1, 1, 0), state.tabs.map { it.count })
             assertEquals(14, state.cards!!.size)
         }
 

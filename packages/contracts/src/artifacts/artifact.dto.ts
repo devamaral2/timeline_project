@@ -69,6 +69,11 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   updatedAt: string;
   /** A execucao de agente que criou o artefato. Ausente no que uma pessoa ou o servidor criou. */
   createdByRunId?: string;
+  /**
+   * Quando a pessoa salvou o artefato em Salvos (ADR 0048), em ISO-8601. Ausente, ele nao esta salvo. E o que ordena
+   * a lista Salvos, do mais recente para o mais antigo; nao e edicao (nao muda `revision` nem `updatedAt`).
+   */
+  bookmarkedAt?: string;
 }
 
 /** Um artefato: `type` + `schemaVersion` dizem que forma o `data` tem. */

@@ -294,7 +294,7 @@ test("relê a cada 3 s enquanto há execução; parada, relê ao voltar ao foco,
   await waitFor(() => expect(reads()).toBe(idle + 3));
 });
 
-test("aparece em Tarefas, Agenda e Artefatos com a mesma altura escolhida e não aparece no detalhe, na edição nem no chat", async () => {
+test("aparece em Tarefas, Agenda, Artefatos e Execuções com a mesma altura escolhida e não aparece no detalhe, na edição nem no chat", async () => {
   chooseThreeRows();
   serve(FIVE);
   const { rerender } = mount();
@@ -302,14 +302,14 @@ test("aparece em Tarefas, Agenda e Artefatos com a mesma altura escolhida e não
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
   const tab = () => rerender(<AppShell userId="user-1">conteúdo</AppShell>);
 
-  for (const pathname of ["/user-1", "/user-1/notas", "/user-1/tarefas"]) {
+  for (const pathname of ["/user-1", "/user-1/notas", "/user-1/tarefas", "/user-1/execucoes"]) {
     route.pathname = pathname;
     tab();
     expect(await drawerReady()).toHaveAttribute("data-mode", "all");
     expect(rowTitles()).toHaveLength(5);
   }
 
-  for (const pathname of ["/user-1/tarefas/r1", "/user-1/tarefas/r1/editar", "/user-1/tarefas/nova", "/user-1/notas/n1", "/user-1/notas/nova"]) {
+  for (const pathname of ["/user-1/tarefas/r1", "/user-1/tarefas/r1/editar", "/user-1/tarefas/nova", "/user-1/notas/n1", "/user-1/notas/nova", "/user-1/execucoes/threads/t1"]) {
     route.pathname = pathname;
     tab();
     expect(drawer()).toBeNull();

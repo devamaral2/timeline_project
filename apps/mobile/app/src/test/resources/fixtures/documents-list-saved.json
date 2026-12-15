@@ -1,0 +1,137 @@
+[
+  {
+    "id": "doc-text",
+    "name": "Ideias para o projeto",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [
+      "trabalho",
+      "ideias"
+    ],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "bookmarkedAt": "2026-09-13T10:00:00.000Z",
+    "type": "text",
+    "data": {
+      "body": "# Ideias para o projeto\n\nUm **parágrafo** com _ênfase_, `código` e um [link](https://example.com/a).\n\n- Primeiro\n- Segundo\n\n1. Um\n2. Dois\n\n- [x] Feito\n- [ ] A fazer\n\n> Citação\n\n```ts\nconst a = 1;\n```\n"
+    }
+  },
+  {
+    "id": "doc-news",
+    "name": "Notícias da manhã",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [
+      "leitura"
+    ],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "model": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "type": "news",
+    "data": {
+      "body": "# Notícias da manhã\n\n- [Chuva no fim de semana](https://example.com/chuva)"
+    }
+  },
+  {
+    "id": "doc-food",
+    "name": "Almoço de ontem",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [
+      "casa"
+    ],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "bookmarkedAt": "2026-09-14T09:00:00.000Z",
+    "type": "food",
+    "data": {
+      "description": "Arroz, feijão e frango grelhado",
+      "items": [
+        {
+          "id": "item-1",
+          "name": "Arroz",
+          "portion": "4 colheres",
+          "approximateWeightGrams": 120,
+          "caloriesKcal": 156,
+          "macronutrients": {
+            "carbohydratesGrams": 34,
+            "proteinsGrams": 3,
+            "totalFatGrams": 0.5,
+            "fiberGrams": 1
+          }
+        },
+        {
+          "id": "item-2",
+          "name": "Frango grelhado",
+          "portion": "",
+          "approximateWeightGrams": 150,
+          "caloriesKcal": 247.5,
+          "macronutrients": {
+            "carbohydratesGrams": 0,
+            "proteinsGrams": 33,
+            "totalFatGrams": 12,
+            "fiberGrams": 0
+          }
+        }
+      ],
+      "totals": {
+        "totalCaloriesKcal": 612.5,
+        "totalProteinGrams": 38.2,
+        "totalCarbohydrateGrams": 64.05,
+        "totalFatGrams": 21.15,
+        "totalFiberGrams": 9
+      },
+      "recipe": {
+        "source": "model",
+        "servings": 2,
+        "prepTimeMinutes": 75,
+        "ingredients": [
+          {
+            "name": "Arroz",
+            "quantity": "300 g"
+          },
+          {
+            "name": "Sal",
+            "quantity": "a gosto"
+          },
+          {
+            "name": "Sal",
+            "quantity": "1 pitada"
+          }
+        ],
+        "steps": [
+          "Lave o arroz.",
+          "Refogue o alho.",
+          "Cozinhe por 20 minutos."
+        ]
+      },
+      "nutritionSource": "model-estimate"
+    }
+  },
+  {
+    "id": "doc-sleep",
+    "name": "Noite de sono",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "bookmarkedAt": "2026-09-13T10:00:00.000Z",
+    "type": "sleep",
+    "data": {
+      "trackedSleepTime": 450,
+      "score": 87
+    }
+  }
+]

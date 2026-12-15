@@ -186,11 +186,8 @@ fun runCountLabel(count: Int): String =
 /** A thread ainda anda: a última execução está na fila ou rodando. É o que liga a releitura de 3 s (aguardando resposta não liga). */
 fun isThreadRunning(thread: Thread): Boolean = thread.status?.active == true
 
-/** A thread conta na faixa Em andamento: roda, ou parou numa pergunta e espera a resposta (`isThreadActive` do web, ADR 0046). */
+/** A thread anda para a gaveta de execução: roda, ou parou numa pergunta e espera a resposta (`isThreadActive` do web, ADR 0046). */
 fun isThreadActive(thread: Thread): Boolean = thread.status?.ongoing == true
-
-/** As threads da faixa Em andamento, na ordem da lista: as de qualquer tipo ativas (`activeThreads` do web). */
-fun activeThreads(threads: List<Thread>): List<Thread> = threads.filter(::isThreadActive)
 
 /** A thread parou numa pergunta do agente: a seta da execução fica na cor de atenção (`awaitsReply` do web). */
 fun awaitsReply(thread: Thread): Boolean = thread.status?.awaitsReply == true

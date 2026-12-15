@@ -142,8 +142,8 @@ class WorkoutSessionTest {
             assertEquals(artifact.id, support, facts.support.map { it.text to it.style?.code })
             assertEquals(artifact.id, web.getValue("tags").jsonArray.map { it.jsonPrimitive.content }, facts.tags)
             assertNull(artifact.id, facts.figure)
-            assertEquals(artifact.id, webLayout.textOrNull("rightMeta"), layout.rightMeta)
-            assertEquals(artifact.id, webLayout.text("secondLine"), layout.secondLine)
+            assertEquals(artifact.id, webLayout.text("updated"), layout.updated)
+            assertEquals(artifact.id, webLayout.text("description"), layout.description)
         }
     }
 

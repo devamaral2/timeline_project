@@ -146,17 +146,6 @@ function tracked(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 200, body: tasks.map(toCard) };
 }
 
-/** `GET /api/tasks/reference?from=`: as tarefas Sem status com início em `from` ou depois, por início, no máximo 200. */
-function reference(request: FakeRequest, store: FakeStore): FakeResult {
-  const from = instant(request.query.get("from"));
-  if (from === undefined || Number.isNaN(from)) return { status: 400 };
-  const tasks = [...table(store).values()]
-    .filter((task) => task.status === undefined && task.startedAt !== undefined && Date.parse(task.startedAt) >= from)
-    .sort(byStart)
-    .slice(0, 200);
-  return { status: 200, body: tasks.map(toCard) };
-}
-
 function create(request: FakeRequest, store: FakeStore): FakeResult {
   const input = request.body as CreateTaskInput;
   // A hierarquia que a API recusa (ponta que não existe, ciclo) é recusada antes de criar qualquer coisa.
@@ -370,7 +359,6 @@ export const tasksArea: FakeArea = {
   routes: [
     { method: "GET", path: "/api/tasks", output: agendaPageSchema, handle: agenda },
     { method: "GET", path: "/api/tasks/tracked", output: z.array(taskCardSchema), handle: tracked },
-    { method: "GET", path: "/api/tasks/reference", output: z.array(taskCardSchema), handle: reference },
     { method: "POST", path: "/api/tasks", input: createTaskInputSchema, output: createdTaskSchema, idempotent: true, handle: create },
     { method: "GET", path: "/api/tasks/:taskId", output: taskSchema, handle: read },
     { method: "PATCH", path: "/api/tasks/:taskId", input: updateTaskInputSchema.omit({ taskId: true }), handle: update },

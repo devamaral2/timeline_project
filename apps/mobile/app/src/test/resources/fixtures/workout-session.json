@@ -288,6 +288,7 @@
         }
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "2,50 km",
@@ -304,9 +305,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "2,50 km",
-        "figure": false,
-        "secondLine": "16:00 /km",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "2,50 km · 16:00 /km",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -441,6 +443,7 @@
         "effect": null
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "12,35 km",
@@ -457,9 +460,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "12,35 km",
-        "figure": false,
-        "secondLine": "5:56 /km",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "12,35 km · 5:56 /km",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -548,6 +552,7 @@
         }
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "1 min",
@@ -561,9 +566,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1 min",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "1 min",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -633,6 +639,7 @@
         "effect": null
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "1,00 km",
@@ -649,9 +656,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1,00 km",
-        "figure": false,
-        "secondLine": "10:00 /km",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "1,00 km · 10:00 /km",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -902,6 +910,7 @@
         }
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "2,50 km",
@@ -918,9 +927,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "2,50 km",
-        "figure": false,
-        "secondLine": "16:00 /km",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "2,50 km · 16:00 /km",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -963,6 +973,7 @@
         "effect": null
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "30 min",
@@ -976,9 +987,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "30 min",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "30 min",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -1102,6 +1114,7 @@
         }
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "1 h 2",
@@ -1118,9 +1131,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "1 h 2",
-        "figure": false,
-        "secondLine": "FC média 130",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "1 h 2 · FC média 130",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -1167,6 +1181,7 @@
         }
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "20 min",
@@ -1180,9 +1195,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "20 min",
-        "figure": false,
-        "secondLine": "",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "20 min",
+        "alert": false,
         "tags": [
           "treino"
         ],
@@ -1231,6 +1247,7 @@
         "effect": null
       },
       "facts": {
+        "updated": "Hoje, 09:00",
         "support": [
           {
             "text": "0 min",
@@ -1247,9 +1264,10 @@
         "agentStatus": null
       },
       "layout": {
-        "rightMeta": "0 min",
-        "figure": false,
-        "secondLine": "FC média 89",
+        "updated": "Hoje, 09:00",
+        "figure": null,
+        "description": "0 min · FC média 89",
+        "alert": false,
         "tags": [
           "treino"
         ],

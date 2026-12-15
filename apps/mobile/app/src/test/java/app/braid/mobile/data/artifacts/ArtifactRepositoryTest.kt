@@ -19,6 +19,7 @@ import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -312,6 +313,43 @@ class ArtifactRepositoryTest {
                 fail("a server error is not a missing document")
             } catch (expected: retrofit2.HttpException) {
                 assertEquals(500, expected.code())
+            }
+        }
+
+    @Test
+    fun `a saved artifact keeps the instant it was saved, and one that is not saved has none`() =
+        runTest {
+            backend.route("GET", "/api/artifacts", fixture("documents-list-saved"))
+
+            val artifacts = repository.list()
+
+            assertEquals(java.time.Instant.parse("2026-09-13T10:00:00.000Z"), artifacts[0].bookmarkedAt)
+            assertNull(artifacts[1].bookmarkedAt)
+            assertEquals(java.time.Instant.parse("2026-09-14T09:00:00.000Z"), artifacts[2].bookmarkedAt)
+        }
+
+    @Test
+    fun `saving and unsaving put the bookmark flag on the bookmark route, without a revision`() =
+        runTest {
+            backend.route("PUT", "/api/artifacts/doc-text/bookmark", MockResponse().setResponseCode(204))
+
+            repository.setBookmark("doc-text", true)
+            repository.setBookmark("doc-text", false)
+
+            val bodies = backend.requestsTo("PUT", "/api/artifacts/doc-text/bookmark").map { it.body.readUtf8() }
+            assertEquals(listOf("""{"bookmarked":true}""", """{"bookmarked":false}"""), bodies)
+        }
+
+    @Test
+    fun `a refused bookmark is an error for the screen to roll back`() =
+        runTest {
+            backend.route("PUT", "/api/artifacts/doc-text/bookmark", status(409))
+
+            try {
+                repository.setBookmark("doc-text", true)
+                fail("a refused bookmark must not look saved")
+            } catch (expected: retrofit2.HttpException) {
+                assertEquals(409, expected.code())
             }
         }
 }

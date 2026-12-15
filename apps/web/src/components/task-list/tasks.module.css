@@ -10,14 +10,6 @@
 .summaryLate { color: var(--destructive); }
 
 /* Grupos e linhas */
-.groups { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.group { scroll-margin-top: 24px; }
-.groupHead { composes: sectionLabel from "../ui/page.module.css"; padding: 18px 0 4px; }
-.groupHead[data-collapsible="true"] { padding: 0; }
-.groupHead[data-collapsible="true"]::after { content: none; }
-.groupToggle { composes: sectionLabel from "../ui/page.module.css"; width: 100%; min-height: var(--control-md); padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
-.groupToggle svg { width: 14px; height: 14px; stroke-width: 2; transition: transform var(--duration-slow) var(--ease-out); }
-.groupToggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 
 .list { list-style: none; margin: 0; padding: 0; }
 /* O fio entre uma tarefa e a seguinte, o mesmo da agenda: começa onde começa o texto (glifo de 24px e 14px de respiro). */
@@ -31,7 +23,6 @@
 .row:nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
 /* Ao mudar de status a linha troca de grupo: cada uma tem nome e desliza para o
    lugar novo (`reflow`). */
-.groups[data-reflow] .row { view-transition-name: var(--vt); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } }
 .row + .row::before { content: ""; position: absolute; top: 0; left: 60px; right: 0; height: 1px; background: var(--hairline); }
 .row[data-pending="true"] { opacity: .6; }
@@ -116,7 +107,6 @@ textarea.line { height: auto; min-height: 64px; padding: 10px 0; line-height: 1.
 /* A faixa do topo leva so a contagem; os filtros moram no menu da barra inferior. */
 .headRow { margin: -4px -20px 0; padding: 0 14px 10px 20px; }
 .body { margin-top: -20px; }
-.groups { border-top: 0; }
 .row { gap: 14px; }
 .row + .row::before { left: 58px; }
 .meta { column-gap: 12px; }

@@ -269,7 +269,9 @@ test("the threads list groups by the decision made on the thread and the decisio
 
   // Toda thread nasce em Aguardando revisao; a execucao esta dentro dela, com o proprio status.
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  const awaiting = page.getByRole("region", { name: "Aguardando revisão" });
+  // As situacoes sao abas, e a lista entra em Aguardando revisao.
+  await expect(page.getByRole("tab", { name: /^Aguardando revisão,/ })).toHaveAttribute("aria-selected", "true");
+  const awaiting = page.getByRole("tabpanel");
   await expect(awaiting.getByRole("link", { name: prompt })).toBeVisible();
   await awaiting.getByRole("link", { name: prompt }).click();
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
@@ -281,19 +283,22 @@ test("the threads list groups by the decision made on the thread and the decisio
   await page.getByRole("option", { name: "Reservadas" }).click();
   await expect(page.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await expect(page.getByRole("region", { name: "Reservadas" }).getByRole("link", { name: prompt })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("link", { name: prompt })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Reservadas,/ }).click();
+  await expect(page.getByRole("tabpanel").getByRole("link", { name: prompt })).toBeVisible();
 
-  // Finalizar: sai de la e vai para Finalizadas (recolhida); a decisao ficou no servidor e sobrevive a recarregar.
-  await page.getByRole("region", { name: "Reservadas" }).getByRole("link", { name: prompt }).click();
+  // Finalizar: sai de la e vai para a aba Finalizadas; a decisao ficou no servidor e sobrevive a recarregar.
+  await page.getByRole("tabpanel").getByRole("link", { name: prompt }).click();
   await page.getByRole("button", { name: /^Situação: Reservadas\./ }).click();
   await page.getByRole("option", { name: "Finalizadas" }).click();
   await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await expect(page.getByRole("region", { name: "Reservadas" })).toHaveCount(0);
-  await page.getByRole("region", { name: "Finalizadas" }).getByRole("button", { name: /Finalizadas/ }).click();
-  await expect(page.getByRole("region", { name: "Finalizadas" }).getByRole("link", { name: prompt })).toBeVisible();
+  await page.getByRole("tab", { name: /^Reservadas,/ }).click();
+  await expect(page.getByRole("tabpanel").getByRole("link", { name: prompt })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Finalizadas,/ }).click();
+  await expect(page.getByRole("tabpanel").getByRole("link", { name: prompt })).toBeVisible();
 });
 
 test("a scheduled task is a thread: create it, see it in the thread detail with the Rotina mark, edit it from the menu and cancel it", async ({ page, owner }) => {

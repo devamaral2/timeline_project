@@ -181,48 +181,10 @@
     "2026-09-01T03:30:00.000Z",
     "2026-10-01T02:30:00.000Z"
   ],
-  "typeOrder": [
-    "text",
-    "news",
-    "email_summary",
-    "whatsapp_summary",
-    "youtube_transcript",
-    "food",
-    "sleep",
-    "training",
-    "walking_running",
-    "treadmill",
-    "free_training",
-    "workout",
-    "skill",
-    "agent",
-    "router"
-  ],
   "values": [
     {
       "now": "2026-09-14T15:00:00.000Z",
       "defs": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "order": [
-            "text",
-            "news",
-            "email_summary",
-            "whatsapp_summary",
-            "youtube_transcript",
-            "food",
-            "sleep",
-            "training",
-            "walking_running",
-            "treadmill",
-            "free_training",
-            "workout",
-            "skill",
-            "agent",
-            "router"
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -248,9 +210,6 @@
       ],
       "artifacts": {
         "a-text-today": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "ideias",
             "casa"
@@ -265,9 +224,6 @@
           ]
         },
         "a-text-week": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "casa"
           ],
@@ -280,9 +236,6 @@
           ]
         },
         "a-news-month": {
-          "type": [
-            "news"
-          ],
           "tag": [
             "Casa"
           ],
@@ -294,9 +247,6 @@
           ]
         },
         "a-email-last-month": {
-          "type": [
-            "email_summary"
-          ],
           "tag": [
             "áurea"
           ],
@@ -306,9 +256,6 @@
           ]
         },
         "a-youtube-sat": {
-          "type": [
-            "youtube_transcript"
-          ],
           "tag": [],
           "updated": [
             "month"
@@ -318,9 +265,6 @@
           ]
         },
         "a-sleep": {
-          "type": [
-            "sleep"
-          ],
           "tag": [
             "saúde"
           ],
@@ -333,9 +277,6 @@
           ]
         },
         "a-month-edge": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -347,9 +288,6 @@
           ]
         },
         "a-month-before": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -359,9 +297,6 @@
           ]
         },
         "a-unknown": {
-          "type": [
-            "hologram"
-          ],
           "tag": [
             "ideias"
           ],
@@ -374,14 +309,6 @@
         }
       },
       "labels": {
-        "type": {
-          "text": "Nota",
-          "news": "Notícias",
-          "email_summary": "Resumo de e-mail",
-          "youtube_transcript": "Transcrição",
-          "sleep": "Sono",
-          "hologram": "hologram"
-        },
         "tag": {
           "ideias": "#ideias",
           "casa": "#casa",
@@ -405,27 +332,6 @@
       "now": "2026-09-13T02:30:00.000Z",
       "defs": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "order": [
-            "text",
-            "news",
-            "email_summary",
-            "whatsapp_summary",
-            "youtube_transcript",
-            "food",
-            "sleep",
-            "training",
-            "walking_running",
-            "treadmill",
-            "free_training",
-            "workout",
-            "skill",
-            "agent",
-            "router"
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "order": null
@@ -450,9 +356,6 @@
       ],
       "artifacts": {
         "a-text-today": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "ideias",
             "casa"
@@ -465,9 +368,6 @@
           ]
         },
         "a-text-week": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "casa"
           ],
@@ -479,9 +379,6 @@
           ]
         },
         "a-news-month": {
-          "type": [
-            "news"
-          ],
           "tag": [
             "Casa"
           ],
@@ -493,9 +390,6 @@
           ]
         },
         "a-email-last-month": {
-          "type": [
-            "email_summary"
-          ],
           "tag": [
             "áurea"
           ],
@@ -505,9 +399,6 @@
           ]
         },
         "a-youtube-sat": {
-          "type": [
-            "youtube_transcript"
-          ],
           "tag": [],
           "updated": [
             "today",
@@ -519,9 +410,6 @@
           ]
         },
         "a-sleep": {
-          "type": [
-            "sleep"
-          ],
           "tag": [
             "saúde"
           ],
@@ -533,9 +421,6 @@
           ]
         },
         "a-month-edge": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -547,9 +432,6 @@
           ]
         },
         "a-month-before": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -559,9 +441,6 @@
           ]
         },
         "a-unknown": {
-          "type": [
-            "hologram"
-          ],
           "tag": [
             "ideias"
           ],
@@ -576,14 +455,6 @@
         }
       },
       "labels": {
-        "type": {
-          "text": "Nota",
-          "news": "Notícias",
-          "email_summary": "Resumo de e-mail",
-          "youtube_transcript": "Transcrição",
-          "sleep": "Sono",
-          "hologram": "hologram"
-        },
         "tag": {
           "ideias": "#ideias",
           "casa": "#casa",
@@ -607,27 +478,6 @@
       "now": "2026-09-13T03:00:00.000Z",
       "defs": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "order": [
-            "text",
-            "news",
-            "email_summary",
-            "whatsapp_summary",
-            "youtube_transcript",
-            "food",
-            "sleep",
-            "training",
-            "walking_running",
-            "treadmill",
-            "free_training",
-            "workout",
-            "skill",
-            "agent",
-            "router"
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "order": null
@@ -652,9 +502,6 @@
       ],
       "artifacts": {
         "a-text-today": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "ideias",
             "casa"
@@ -668,9 +515,6 @@
           ]
         },
         "a-text-week": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "casa"
           ],
@@ -684,9 +528,6 @@
           ]
         },
         "a-news-month": {
-          "type": [
-            "news"
-          ],
           "tag": [
             "Casa"
           ],
@@ -698,9 +539,6 @@
           ]
         },
         "a-email-last-month": {
-          "type": [
-            "email_summary"
-          ],
           "tag": [
             "áurea"
           ],
@@ -710,9 +548,6 @@
           ]
         },
         "a-youtube-sat": {
-          "type": [
-            "youtube_transcript"
-          ],
           "tag": [],
           "updated": [
             "month"
@@ -722,9 +557,6 @@
           ]
         },
         "a-sleep": {
-          "type": [
-            "sleep"
-          ],
           "tag": [
             "saúde"
           ],
@@ -738,9 +570,6 @@
           ]
         },
         "a-month-edge": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -752,9 +581,6 @@
           ]
         },
         "a-month-before": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -764,9 +590,6 @@
           ]
         },
         "a-unknown": {
-          "type": [
-            "hologram"
-          ],
           "tag": [
             "ideias"
           ],
@@ -779,14 +602,6 @@
         }
       },
       "labels": {
-        "type": {
-          "text": "Nota",
-          "news": "Notícias",
-          "email_summary": "Resumo de e-mail",
-          "youtube_transcript": "Transcrição",
-          "sleep": "Sono",
-          "hologram": "hologram"
-        },
         "tag": {
           "ideias": "#ideias",
           "casa": "#casa",
@@ -810,27 +625,6 @@
       "now": "2026-09-01T03:30:00.000Z",
       "defs": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "order": [
-            "text",
-            "news",
-            "email_summary",
-            "whatsapp_summary",
-            "youtube_transcript",
-            "food",
-            "sleep",
-            "training",
-            "walking_running",
-            "treadmill",
-            "free_training",
-            "workout",
-            "skill",
-            "agent",
-            "router"
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "order": null
@@ -855,9 +649,6 @@
       ],
       "artifacts": {
         "a-text-today": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "ideias",
             "casa"
@@ -870,9 +661,6 @@
           ]
         },
         "a-text-week": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "casa"
           ],
@@ -884,9 +672,6 @@
           ]
         },
         "a-news-month": {
-          "type": [
-            "news"
-          ],
           "tag": [
             "Casa"
           ],
@@ -899,9 +684,6 @@
           ]
         },
         "a-email-last-month": {
-          "type": [
-            "email_summary"
-          ],
           "tag": [
             "áurea"
           ],
@@ -913,9 +695,6 @@
           ]
         },
         "a-youtube-sat": {
-          "type": [
-            "youtube_transcript"
-          ],
           "tag": [],
           "updated": [
             "month"
@@ -925,9 +704,6 @@
           ]
         },
         "a-sleep": {
-          "type": [
-            "sleep"
-          ],
           "tag": [
             "saúde"
           ],
@@ -939,9 +715,6 @@
           ]
         },
         "a-month-edge": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -955,9 +728,6 @@
           ]
         },
         "a-month-before": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -969,9 +739,6 @@
           ]
         },
         "a-unknown": {
-          "type": [
-            "hologram"
-          ],
           "tag": [
             "ideias"
           ],
@@ -984,14 +751,6 @@
         }
       },
       "labels": {
-        "type": {
-          "text": "Nota",
-          "news": "Notícias",
-          "email_summary": "Resumo de e-mail",
-          "youtube_transcript": "Transcrição",
-          "sleep": "Sono",
-          "hologram": "hologram"
-        },
         "tag": {
           "ideias": "#ideias",
           "casa": "#casa",
@@ -1015,27 +774,6 @@
       "now": "2026-10-01T02:30:00.000Z",
       "defs": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "order": [
-            "text",
-            "news",
-            "email_summary",
-            "whatsapp_summary",
-            "youtube_transcript",
-            "food",
-            "sleep",
-            "training",
-            "walking_running",
-            "treadmill",
-            "free_training",
-            "workout",
-            "skill",
-            "agent",
-            "router"
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "order": null
@@ -1060,9 +798,6 @@
       ],
       "artifacts": {
         "a-text-today": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "ideias",
             "casa"
@@ -1075,9 +810,6 @@
           ]
         },
         "a-text-week": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "casa"
           ],
@@ -1089,9 +821,6 @@
           ]
         },
         "a-news-month": {
-          "type": [
-            "news"
-          ],
           "tag": [
             "Casa"
           ],
@@ -1103,9 +832,6 @@
           ]
         },
         "a-email-last-month": {
-          "type": [
-            "email_summary"
-          ],
           "tag": [
             "áurea"
           ],
@@ -1115,9 +841,6 @@
           ]
         },
         "a-youtube-sat": {
-          "type": [
-            "youtube_transcript"
-          ],
           "tag": [],
           "updated": [
             "month"
@@ -1127,9 +850,6 @@
           ]
         },
         "a-sleep": {
-          "type": [
-            "sleep"
-          ],
           "tag": [
             "saúde"
           ],
@@ -1141,9 +861,6 @@
           ]
         },
         "a-month-edge": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -1155,9 +872,6 @@
           ]
         },
         "a-month-before": {
-          "type": [
-            "text"
-          ],
           "tag": [
             "abc"
           ],
@@ -1167,9 +881,6 @@
           ]
         },
         "a-unknown": {
-          "type": [
-            "hologram"
-          ],
           "tag": [
             "ideias"
           ],
@@ -1182,14 +893,6 @@
         }
       },
       "labels": {
-        "type": {
-          "text": "Nota",
-          "news": "Notícias",
-          "email_summary": "Resumo de e-mail",
-          "youtube_transcript": "Transcrição",
-          "sleep": "Sono",
-          "hologram": "hologram"
-        },
         "tag": {
           "ideias": "#ideias",
           "casa": "#casa",
@@ -1225,48 +928,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -1355,152 +1016,6 @@
     {
       "now": "2026-09-14T15:00:00.000Z",
       "selection": {
-        "type": [
-          "text"
-        ]
-      },
-      "ids": [
-        "a-text-today",
-        "a-text-week",
-        "a-month-edge",
-        "a-month-before"
-      ],
-      "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "tag",
-          "label": "Tag",
-          "options": [
-            {
-              "id": "abc",
-              "label": "#abc",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "casa",
-              "label": "#casa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "ideias",
-              "label": "#ideias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "áurea",
-              "label": "#áurea",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "Casa",
-              "label": "#Casa",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "saúde",
-              "label": "#saúde",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
-          "id": "updated",
-          "label": "Atualizado",
-          "options": [
-            {
-              "id": "today",
-              "label": "Hoje",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "week",
-              "label": "Esta semana",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "month",
-              "label": "Este mês",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "other",
-          "label": "Outros",
-          "options": [
-            {
-              "id": "task",
-              "label": "Com tarefa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "loose",
-              "label": "Sem tarefa",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "now": "2026-09-14T15:00:00.000Z",
-      "selection": {
-        "type": [
-          "text",
-          "news"
-        ],
         "other": [
           "loose"
         ]
@@ -1508,52 +1023,13 @@
       "ids": [
         "a-text-week",
         "a-news-month",
+        "a-youtube-sat",
+        "a-sleep",
         "a-month-edge",
-        "a-month-before"
+        "a-month-before",
+        "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -1574,7 +1050,7 @@
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
@@ -1592,7 +1068,7 @@
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -1643,56 +1119,17 @@
     {
       "now": "2026-09-14T15:00:00.000Z",
       "selection": {
-        "type": [
-          "hologram"
+        "tag": [
+          "ideias"
+        ],
+        "other": [
+          "loose"
         ]
       },
       "ids": [
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": true,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -1701,18 +1138,18 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
-              "selected": false,
+              "selected": true,
               "empty": false
             },
             {
@@ -1725,13 +1162,13 @@
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -1767,12 +1204,12 @@
               "id": "task",
               "label": "Com tarefa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "loose",
               "label": "Sem tarefa",
-              "selected": false,
+              "selected": true,
               "empty": false
             }
           ]
@@ -1791,48 +1228,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -1936,48 +1331,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -2074,48 +1427,6 @@
         "a-text-today"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -2217,48 +1528,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -2357,48 +1626,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -2487,60 +1714,12 @@
     {
       "now": "2026-09-14T15:00:00.000Z",
       "selection": {
-        "type": [
-          "skill"
+        "tag": [
+          "inexistente"
         ]
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "skill",
-              "label": "Skill",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -2549,37 +1728,43 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
               "label": "#áurea",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
             }
           ]
         },
@@ -2643,48 +1828,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -2773,152 +1916,6 @@
     {
       "now": "2026-09-13T02:30:00.000Z",
       "selection": {
-        "type": [
-          "text"
-        ]
-      },
-      "ids": [
-        "a-text-today",
-        "a-text-week",
-        "a-month-edge",
-        "a-month-before"
-      ],
-      "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "tag",
-          "label": "Tag",
-          "options": [
-            {
-              "id": "abc",
-              "label": "#abc",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "casa",
-              "label": "#casa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "ideias",
-              "label": "#ideias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "áurea",
-              "label": "#áurea",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "Casa",
-              "label": "#Casa",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "saúde",
-              "label": "#saúde",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
-          "id": "updated",
-          "label": "Atualizado",
-          "options": [
-            {
-              "id": "today",
-              "label": "Hoje",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "week",
-              "label": "Esta semana",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "month",
-              "label": "Este mês",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "other",
-          "label": "Outros",
-          "options": [
-            {
-              "id": "task",
-              "label": "Com tarefa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "loose",
-              "label": "Sem tarefa",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "now": "2026-09-13T02:30:00.000Z",
-      "selection": {
-        "type": [
-          "text",
-          "news"
-        ],
         "other": [
           "loose"
         ]
@@ -2926,52 +1923,13 @@
       "ids": [
         "a-text-week",
         "a-news-month",
+        "a-youtube-sat",
+        "a-sleep",
         "a-month-edge",
-        "a-month-before"
+        "a-month-before",
+        "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -2992,7 +1950,7 @@
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
@@ -3010,7 +1968,7 @@
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -3022,13 +1980,13 @@
               "id": "today",
               "label": "Hoje",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "week",
               "label": "Esta semana",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "month",
@@ -3061,56 +2019,17 @@
     {
       "now": "2026-09-13T02:30:00.000Z",
       "selection": {
-        "type": [
-          "hologram"
+        "tag": [
+          "ideias"
+        ],
+        "other": [
+          "loose"
         ]
       },
       "ids": [
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": true,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -3119,18 +2038,18 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
-              "selected": false,
+              "selected": true,
               "empty": false
             },
             {
@@ -3143,13 +2062,13 @@
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -3185,12 +2104,12 @@
               "id": "task",
               "label": "Com tarefa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "loose",
               "label": "Sem tarefa",
-              "selected": false,
+              "selected": true,
               "empty": false
             }
           ]
@@ -3209,48 +2128,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -3351,48 +2228,6 @@
       "ids": [],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -3490,48 +2325,6 @@
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -3633,48 +2426,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -3773,48 +2524,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -3903,60 +2612,12 @@
     {
       "now": "2026-09-13T02:30:00.000Z",
       "selection": {
-        "type": [
-          "skill"
+        "tag": [
+          "inexistente"
         ]
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "skill",
-              "label": "Skill",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -3965,37 +2626,43 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
               "label": "#áurea",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
             }
           ]
         },
@@ -4059,48 +2726,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -4189,152 +2814,6 @@
     {
       "now": "2026-09-13T03:00:00.000Z",
       "selection": {
-        "type": [
-          "text"
-        ]
-      },
-      "ids": [
-        "a-text-today",
-        "a-text-week",
-        "a-month-edge",
-        "a-month-before"
-      ],
-      "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "tag",
-          "label": "Tag",
-          "options": [
-            {
-              "id": "abc",
-              "label": "#abc",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "casa",
-              "label": "#casa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "ideias",
-              "label": "#ideias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "áurea",
-              "label": "#áurea",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "Casa",
-              "label": "#Casa",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "saúde",
-              "label": "#saúde",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
-          "id": "updated",
-          "label": "Atualizado",
-          "options": [
-            {
-              "id": "today",
-              "label": "Hoje",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "week",
-              "label": "Esta semana",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "month",
-              "label": "Este mês",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "other",
-          "label": "Outros",
-          "options": [
-            {
-              "id": "task",
-              "label": "Com tarefa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "loose",
-              "label": "Sem tarefa",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "now": "2026-09-13T03:00:00.000Z",
-      "selection": {
-        "type": [
-          "text",
-          "news"
-        ],
         "other": [
           "loose"
         ]
@@ -4342,52 +2821,13 @@
       "ids": [
         "a-text-week",
         "a-news-month",
+        "a-youtube-sat",
+        "a-sleep",
         "a-month-edge",
-        "a-month-before"
+        "a-month-before",
+        "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -4408,7 +2848,7 @@
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
@@ -4426,7 +2866,7 @@
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -4477,56 +2917,17 @@
     {
       "now": "2026-09-13T03:00:00.000Z",
       "selection": {
-        "type": [
-          "hologram"
+        "tag": [
+          "ideias"
+        ],
+        "other": [
+          "loose"
         ]
       },
       "ids": [
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": true,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -4535,18 +2936,18 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
-              "selected": false,
+              "selected": true,
               "empty": false
             },
             {
@@ -4559,13 +2960,13 @@
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -4601,12 +3002,12 @@
               "id": "task",
               "label": "Com tarefa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "loose",
               "label": "Sem tarefa",
-              "selected": false,
+              "selected": true,
               "empty": false
             }
           ]
@@ -4625,48 +3026,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -4769,48 +3128,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -4910,48 +3227,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -5052,48 +3327,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -5192,48 +3425,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -5322,60 +3513,12 @@
     {
       "now": "2026-09-13T03:00:00.000Z",
       "selection": {
-        "type": [
-          "skill"
+        "tag": [
+          "inexistente"
         ]
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "skill",
-              "label": "Skill",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -5384,37 +3527,43 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
               "label": "#áurea",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
             }
           ]
         },
@@ -5478,48 +3627,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -5608,152 +3715,6 @@
     {
       "now": "2026-09-01T03:30:00.000Z",
       "selection": {
-        "type": [
-          "text"
-        ]
-      },
-      "ids": [
-        "a-text-today",
-        "a-text-week",
-        "a-month-edge",
-        "a-month-before"
-      ],
-      "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "tag",
-          "label": "Tag",
-          "options": [
-            {
-              "id": "abc",
-              "label": "#abc",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "casa",
-              "label": "#casa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "ideias",
-              "label": "#ideias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "áurea",
-              "label": "#áurea",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "Casa",
-              "label": "#Casa",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "saúde",
-              "label": "#saúde",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
-          "id": "updated",
-          "label": "Atualizado",
-          "options": [
-            {
-              "id": "today",
-              "label": "Hoje",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "week",
-              "label": "Esta semana",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "month",
-              "label": "Este mês",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "other",
-          "label": "Outros",
-          "options": [
-            {
-              "id": "task",
-              "label": "Com tarefa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "loose",
-              "label": "Sem tarefa",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "now": "2026-09-01T03:30:00.000Z",
-      "selection": {
-        "type": [
-          "text",
-          "news"
-        ],
         "other": [
           "loose"
         ]
@@ -5761,52 +3722,13 @@
       "ids": [
         "a-text-week",
         "a-news-month",
+        "a-youtube-sat",
+        "a-sleep",
         "a-month-edge",
-        "a-month-before"
+        "a-month-before",
+        "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -5827,7 +3749,7 @@
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
@@ -5845,7 +3767,7 @@
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -5896,56 +3818,17 @@
     {
       "now": "2026-09-01T03:30:00.000Z",
       "selection": {
-        "type": [
-          "hologram"
+        "tag": [
+          "ideias"
+        ],
+        "other": [
+          "loose"
         ]
       },
       "ids": [
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": true,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -5954,18 +3837,18 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
-              "selected": false,
+              "selected": true,
               "empty": false
             },
             {
@@ -5978,13 +3861,13 @@
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -6020,12 +3903,12 @@
               "id": "task",
               "label": "Com tarefa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "loose",
               "label": "Sem tarefa",
-              "selected": false,
+              "selected": true,
               "empty": false
             }
           ]
@@ -6044,48 +3927,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -6188,48 +4029,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -6327,48 +4126,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -6469,48 +4226,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -6609,48 +4324,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -6739,60 +4412,12 @@
     {
       "now": "2026-09-01T03:30:00.000Z",
       "selection": {
-        "type": [
-          "skill"
+        "tag": [
+          "inexistente"
         ]
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "skill",
-              "label": "Skill",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -6801,37 +4426,43 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
               "label": "#áurea",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
             }
           ]
         },
@@ -6895,48 +4526,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -7013,140 +4602,6 @@
     {
       "now": "2026-10-01T02:30:00.000Z",
       "selection": {
-        "type": [
-          "text"
-        ]
-      },
-      "ids": [
-        "a-text-today",
-        "a-text-week",
-        "a-month-edge",
-        "a-month-before"
-      ],
-      "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "tag",
-          "label": "Tag",
-          "options": [
-            {
-              "id": "abc",
-              "label": "#abc",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "casa",
-              "label": "#casa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "ideias",
-              "label": "#ideias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "áurea",
-              "label": "#áurea",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "Casa",
-              "label": "#Casa",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "saúde",
-              "label": "#saúde",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
-          "id": "updated",
-          "label": "Atualizado",
-          "options": [
-            {
-              "id": "month",
-              "label": "Este mês",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
-        {
-          "id": "other",
-          "label": "Outros",
-          "options": [
-            {
-              "id": "task",
-              "label": "Com tarefa",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "loose",
-              "label": "Sem tarefa",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "now": "2026-10-01T02:30:00.000Z",
-      "selection": {
-        "type": [
-          "text",
-          "news"
-        ],
         "other": [
           "loose"
         ]
@@ -7154,52 +4609,13 @@
       "ids": [
         "a-text-week",
         "a-news-month",
+        "a-youtube-sat",
+        "a-sleep",
         "a-month-edge",
-        "a-month-before"
+        "a-month-before",
+        "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -7220,7 +4636,7 @@
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
@@ -7238,7 +4654,7 @@
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -7277,56 +4693,17 @@
     {
       "now": "2026-10-01T02:30:00.000Z",
       "selection": {
-        "type": [
-          "hologram"
+        "tag": [
+          "ideias"
+        ],
+        "other": [
+          "loose"
         ]
       },
       "ids": [
         "a-unknown"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": true,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -7335,18 +4712,18 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
-              "selected": false,
+              "selected": true,
               "empty": false
             },
             {
@@ -7359,13 +4736,13 @@
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
             }
           ]
         },
@@ -7389,12 +4766,12 @@
               "id": "task",
               "label": "Com tarefa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "loose",
               "label": "Sem tarefa",
-              "selected": false,
+              "selected": true,
               "empty": false
             }
           ]
@@ -7413,48 +4790,6 @@
         "a-text-week"
       ],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -7542,48 +4877,6 @@
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -7674,48 +4967,6 @@
       "ids": [],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -7810,48 +5061,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -7938,48 +5147,6 @@
       ],
       "views": [
         {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": true
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": true
-            }
-          ]
-        },
-        {
           "id": "tag",
           "label": "Tag",
           "options": [
@@ -8056,60 +5223,12 @@
     {
       "now": "2026-10-01T02:30:00.000Z",
       "selection": {
-        "type": [
-          "skill"
+        "tag": [
+          "inexistente"
         ]
       },
       "ids": [],
       "views": [
-        {
-          "id": "type",
-          "label": "Tipo",
-          "options": [
-            {
-              "id": "text",
-              "label": "Nota",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "news",
-              "label": "Notícias",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "email_summary",
-              "label": "Resumo de e-mail",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "youtube_transcript",
-              "label": "Transcrição",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "sleep",
-              "label": "Sono",
-              "selected": false,
-              "empty": false
-            },
-            {
-              "id": "skill",
-              "label": "Skill",
-              "selected": true,
-              "empty": false
-            },
-            {
-              "id": "hologram",
-              "label": "hologram",
-              "selected": false,
-              "empty": false
-            }
-          ]
-        },
         {
           "id": "tag",
           "label": "Tag",
@@ -8118,37 +5237,43 @@
               "id": "abc",
               "label": "#abc",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "casa",
               "label": "#casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "ideias",
               "label": "#ideias",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "áurea",
               "label": "#áurea",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "Casa",
               "label": "#Casa",
               "selected": false,
-              "empty": true
+              "empty": false
             },
             {
               "id": "saúde",
               "label": "#saúde",
               "selected": false,
-              "empty": true
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
             }
           ]
         },

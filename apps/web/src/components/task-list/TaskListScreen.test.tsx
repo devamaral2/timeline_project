@@ -7,7 +7,7 @@ import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
 import { projectFixture } from "@/test/project-fixture";
-import { SWIPE_HOLD_MS, SWIPE_THRESHOLD_PX } from "@/components/threads/SwipeRow";
+import { SWIPE_SECOND_STOP_PX, SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { setReadOnly } from "@/lib/session/read-only-store";
 
 const push = vi.fn();
@@ -76,39 +76,56 @@ const drawerConversations: RequestDto[] = [
   conversation({ id: "pesquisa", title: "Pesquisar voos", status: "running" }),
 ];
 
-/** O botão que abre e fecha a gaveta de um status: o do título dela (o glifo da subtarefa também se chama "Em aberto"). */
-const toggleOf = (name: RegExp) => within(screen.getByRole("heading", { name })).getByRole("button");
-/** Abre a gaveta, se estiver fechada. */
-function openDrawer(name: RegExp) {
-  const toggle = toggleOf(name);
-  if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+/** A aba de um status; o nome acessível dela é "Reservadas, 2". */
+const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name},`) });
+const countOf = (name: string) => Number(tab(name).getAttribute("aria-label")?.split(", ")[1]);
+/** Abre a aba do status e devolve o painel dela: só uma aba fica aberta por vez. */
+function openTab(name: string): HTMLElement {
+  fireEvent.click(tab(name));
+  return screen.getByRole("tabpanel");
 }
-const section = (name: RegExp) => within(screen.getByRole("region", { name }));
-const titlesOf = (name: RegExp) => section(name).queryAllByRole("link").map((link) => link.querySelector("[data-row-head] span")?.textContent);
-const GROUP_TITLES = /^(Em aberto|Reservadas|Feitas|Canceladas|Sem status)/;
+const titlesOf = (name: string) => within(openTab(name)).queryAllByRole("link").map((link) => link.querySelector("[data-row-head] span")?.textContent);
+/** A tela carregou: as abas estão lá. */
+const loaded = () => screen.findByRole("tab", { name: /^Em aberto,/ });
+const TAB_NAMES = ["Em aberto", "Reservadas", "Feitas", "Canceladas"];
 
-test("as cinco gavetas aparecem empilhadas na ordem, com a contagem; Em aberto e Reservadas vêm abertas, as outras fechadas", async () => {
+test("os quatro status são abas, nesta ordem, com a contagem; entra em Em aberto, só uma fica aberta e a Sem status não está em nenhuma", async () => {
   serve(tabTasks, drawerConversations);
   render(<TaskListScreen userId="user-1" />);
 
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
-  expect(screen.queryByRole("tab")).not.toBeInTheDocument();
-  const toggles = screen.getAllByRole("heading", { name: GROUP_TITLES }).map((heading) => within(heading).getByRole("button"));
-  expect(toggles.map((entry) => entry.textContent)).toEqual(["Em aberto2", "Reservadas1", "Feitas1", "Canceladas1", "Sem status1"]);
-  expect(toggles.map((entry) => entry.getAttribute("aria-expanded"))).toEqual(["true", "true", "false", "false", "false"]);
-  expect(titlesOf(/^Em aberto/)).toEqual(["Pagar conta de luz", "Projeto longo"]);
-  expect(titlesOf(/^Reservadas/)).toEqual(["Trocar o pneu"]);
+  const tabs = within(screen.getByRole("tablist", { name: "Tarefas por status" })).getAllByRole("tab");
+  expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Em aberto, 2", "Reservadas, 1", "Feitas, 1", "Canceladas, 1"]);
+  expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
+  // Nenhuma aba escreve o nome: cada uma mostra só o glifo e a contagem, e o nome vai no rótulo.
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["2", "1", "1", "1"]);
+  expect(tabs.every((entry) => entry.querySelector("svg"))).toBe(true);
+  // Cada coluna tem a cor do status dela, e só a aberta está aberta (`--a`); o fio está sob a primeira.
+  expect(tabs.map((entry) => entry.getAttribute("data-color"))).toEqual(["foreground", "warning", "success", "destructive"]);
+  expect(tabs.map((entry) => entry.style.getPropertyValue("--a"))).toEqual(["1.000", "0.000", "0.000", "0.000"]);
+  expect(screen.getByRole("tablist", { name: "Tarefas por status" }).parentElement?.style.getPropertyValue("--pos")).toBe("0.0000");
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   expect(screen.queryByRole("link", { name: /Enviar relatório/ })).not.toBeInTheDocument();
 
   // As conversas do `agents.db` estão na API, mas a lista é só de pessoa: nenhuma vira linha.
-  const luz = section(/^Em aberto/).getByRole("link", { name: /Pagar conta de luz/ });
+  const luz = within(screen.getByRole("tabpanel")).getByRole("link", { name: /Pagar conta de luz/ });
   expect(luz).toHaveAttribute("href", "/user-1/tarefas/luz");
   expect(luz).toHaveTextContent("atrasada 1 dia");
   expect(within(luz).getByText("#casa")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Qual hotel prefere/ })).not.toBeInTheDocument();
+
+  expect(titlesOf("Em aberto")).toEqual(["Pagar conta de luz", "Projeto longo"]);
+  expect(titlesOf("Reservadas")).toEqual(["Trocar o pneu"]);
+  expect(titlesOf("Feitas")).toEqual(["Enviar relatório"]);
+  expect(titlesOf("Canceladas")).toEqual(["Renovar assinatura"]);
+  // A Sem status só aparece na agenda.
+  for (const name of TAB_NAMES) {
+    openTab(name);
+    expect(screen.queryByRole("link", { name: /Almoço no escritório/ })).not.toBeInTheDocument();
+  }
 });
 
-test("cada gaveta é uma lista simples, na ordem dela", async () => {
+test("cada aba é uma lista simples, na ordem dela", async () => {
   serve([
     taskFixture({ id: "tarde", name: "Tarde", status: "todo", startedAt: "2026-09-15T15:00:00-03:00" }),
     taskFixture({ id: "sem-data", name: "Sem data nenhuma", status: "todo" }),
@@ -117,46 +134,30 @@ test("cada gaveta é uma lista simples, na ordem dela", async () => {
     taskFixture({ id: "nova", name: "Reservada nova", status: "reserved", updatedAt: "2026-09-10T10:00:00.000Z" }),
     taskFixture({ id: "f1", name: "Feita antes", status: "done", updatedAt: "2026-09-02T10:00:00.000Z" }),
     taskFixture({ id: "f2", name: "Feita depois", status: "done", updatedAt: "2026-09-12T10:00:00.000Z" }),
-    taskFixture({ id: "r2", name: "Referência depois", status: undefined, startedAt: "2026-09-16T10:00:00-03:00" }),
-    taskFixture({ id: "r1", name: "Referência antes", status: undefined, startedAt: "2026-09-15T10:00:00-03:00" }),
   ]);
   render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Cedo/ });
 
   // Em aberto por data, as sem data no fim.
-  expect(titlesOf(/^Em aberto/)).toEqual(["Cedo", "Tarde", "Sem data nenhuma"]);
-  expect(titlesOf(/^Reservadas/)).toEqual(["Reservada nova", "Reservada velha"]);
-  openDrawer(/^Feitas/);
-  expect(titlesOf(/^Feitas/)).toEqual(["Feita depois", "Feita antes"]);
-  openDrawer(/^Sem status/);
-  expect(titlesOf(/^Sem status/)).toEqual(["Referência antes", "Referência depois"]);
+  expect(titlesOf("Em aberto")).toEqual(["Cedo", "Tarde", "Sem data nenhuma"]);
+  expect(titlesOf("Reservadas")).toEqual(["Reservada nova", "Reservada velha"]);
+  expect(titlesOf("Feitas")).toEqual(["Feita depois", "Feita antes"]);
 });
 
-test("a gaveta vazia não aparece; tocar no título fecha e reabre a gaveta", async () => {
+test("a aba vazia continua na faixa, com zero, e diz que não há tarefa; as setas trocam de aba", async () => {
   serve([taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo" })]);
   render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
 
-  expect(screen.getAllByRole("heading", { name: GROUP_TITLES }).map((heading) => within(heading).getByRole("button")).map((entry) => entry.textContent)).toEqual(["Em aberto1"]);
-  fireEvent.click(toggleOf(/^Em aberto/));
-  expect(toggleOf(/^Em aberto/)).toHaveAttribute("aria-expanded", "false");
+  expect(TAB_NAMES.map(countOf)).toEqual([1, 0, 0, 0]);
+  fireEvent.keyDown(tab("Em aberto"), { key: "ArrowRight" });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Nenhuma tarefa aqui.");
   expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument();
-  fireEvent.click(toggleOf(/^Em aberto/));
+  fireEvent.keyDown(tab("Reservadas"), { key: "End" });
+  expect(tab("Canceladas")).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(tab("Canceladas"), { key: "Home" });
   expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
-});
-
-test("a gaveta Sem status vem de /api/tasks/reference, a partir do começo de hoje", async () => {
-  const api = serve([
-    taskFixture({ id: "ontem", name: "Referência de ontem", status: undefined, startedAt: "2026-09-13T12:00:00-03:00" }),
-    taskFixture({ id: "hoje", name: "Referência de hoje", status: undefined, startedAt: "2026-09-14T12:00:00-03:00" }),
-  ]);
-  render(<TaskListScreen userId="user-1" />);
-
-  await screen.findByRole("heading", { name: /^Sem status/ });
-  openDrawer(/^Sem status/);
-  expect(titlesOf(/^Sem status/)).toEqual(["Referência de hoje"]);
-  const call = api.calls.find((entry) => entry.pathname === "/api/tasks/reference");
-  expect(call?.query).toEqual({ from: "2026-09-14T03:00:00.000Z" });
 });
 
 test("o cartão não tem botão de status à esquerda, só o glifo ao lado da prioridade", async () => {
@@ -173,8 +174,8 @@ test("nenhuma tarefa de agente aparece na lista", async () => {
   render(<TaskListScreen userId="user-1" />);
 
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
-  for (const name of [/^Feitas/, /^Canceladas/, /^Sem status/]) {
-    openDrawer(name);
+  for (const name of TAB_NAMES) {
+    openTab(name);
     expect(screen.queryByRole("link", { name: /Pesquisar voos|Resumo guardado|Qual hotel/ })).not.toBeInTheDocument();
   }
 });
@@ -186,16 +187,16 @@ const hierarchy = [
   taskFixture({ id: "rascunho", name: "Escrever o rascunho", status: "todo", parentTaskId: "fora-da-lista" }),
 ];
 
-test("a subtarefa só aparece dentro da principal: a principal mostra quantas estão feitas e as gavetas contam só as principais", async () => {
+test("a subtarefa só aparece dentro da principal: a principal mostra quantas estão feitas e as abas contam só as principais", async () => {
   serve(hierarchy);
   render(<TaskListScreen userId="user-1" />);
 
   await screen.findByRole("link", { name: /Revisar proposta/ });
-  // Nenhuma subtarefa é linha da gaveta: as duas só existem dentro da gaveta da principal.
+  // Nenhuma subtarefa é linha da aba: as duas só existem dentro da gaveta da principal.
   const drawer = screen.getByRole("list", { name: "Subtarefas de “Revisar proposta”" });
   expect(screen.getAllByRole("link", { name: /Ler a proposta|Anotar as dúvidas/ }).every((link) => drawer.contains(link))).toBe(true);
-  expect(toggleOf(/^Em aberto/)).toHaveTextContent("2");
-  expect(screen.queryByRole("heading", { name: /^Feitas/ })).not.toBeInTheDocument();
+  expect(countOf("Em aberto")).toBe(2);
+  expect(countOf("Feitas")).toBe(0);
 
   const toggle = screen.getByRole("button", { name: "Subtarefas de “Revisar proposta”: 1 de 2 feitas" });
   expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -203,7 +204,7 @@ test("a subtarefa só aparece dentro da principal: a principal mostra quantas es
   // Fica no topo do fio, antes da primeira subtarefa.
   expect(toggle.compareDocumentPosition(drawer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // A principal fora da lista não segura a subtarefa: ela continua linha.
-  expect(section(/^Em aberto/).getByRole("link", { name: /Escrever o rascunho/ })).toBeInTheDocument();
+  expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Escrever o rascunho/ })).toBeInTheDocument();
 });
 
 test("a gaveta vem aberta com as subtarefas, cada uma levando ao seu detalhe, e a linha das feitas fecha e reabre", async () => {
@@ -260,13 +261,13 @@ test("escolher Sem status na subtarefa manda o status nulo", async () => {
   expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({ expectedRevision: 2, status: null });
 });
 
-test("a lista pede as tarefas acompanhadas e as Sem status, e não a agenda", async () => {
+test("a lista pede só as tarefas acompanhadas: nem as Sem status, nem a agenda", async () => {
   const api = serve(tasks);
   render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
 
   expect(api.calls.map((call) => call.pathname)).toContain("/api/tasks/tracked");
-  expect(api.calls.map((call) => call.pathname)).toContain("/api/tasks/reference");
+  expect(api.calls.map((call) => call.pathname)).not.toContain("/api/tasks/reference");
   expect(api.calls.map((call) => call.pathname)).not.toContain("/api/tasks");
 });
 
@@ -306,7 +307,7 @@ test("uma série aparece uma vez, pela ocorrência em aberto mais próxima, com 
 
 const pointer = (target: Element, type: "pointerdown" | "pointermove" | "pointerup", x: number) =>
   fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 }));
-/** O elemento que desliza da linha: o último filho do corpo, depois do símbolo da ação. */
+/** O elemento que desliza da linha: o último filho do corpo, depois das paradas. */
 const sliderOf = (name: RegExp) => (screen.getByRole("link", { name }).closest("li") as HTMLElement).firstElementChild?.lastElementChild as HTMLElement;
 function drag(target: Element, dx: number) {
   pointer(target, "pointerdown", 200);
@@ -314,25 +315,36 @@ function drag(target: Element, dx: number) {
   pointer(target, "pointermove", 200 + dx);
   pointer(target, "pointerup", 200 + dx);
 }
-const FAR = SWIPE_THRESHOLD_PX + 40;
+const FAR = SWIPE_STOP_PX + 40;
 const patches = (api: ReturnType<typeof serve>) => api.calls.filter((call) => call.method === "PATCH");
 
-test("arrastar para a direita e soltar dá Feito: manda a conclusão com a revisão lida, a linha sai e as contagens acompanham", async () => {
+test("arrastar para a direita e soltar dá Feito: a gravação parte ao soltar, a linha fecha no lugar com as abas contando, e só então sai", async () => {
   const api = serve([taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo", revision: 3 }), taskFixture({ id: "pneu", name: "Trocar o pneu", status: "todo" })]);
   render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
 
-  drag(sliderOf(/Pagar conta de luz/), FAR);
+  const slider = sliderOf(/Pagar conta de luz/);
+  pointer(slider, "pointerdown", 200);
+  pointer(slider, "pointermove", 240);
+  expect(screen.getByRole("img", { name: "Feito" })).toHaveAttribute("data-armed", "false");
+  pointer(slider, "pointermove", 200 + FAR);
+  expect(screen.getByRole("img", { name: "Feito" })).toHaveAttribute("data-armed", "true");
+  expect(screen.getByRole("img", { name: "Cancelar" })).toHaveAttribute("data-armed", "false");
+  pointer(slider, "pointerup", 200 + FAR);
 
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 3000 });
   expect(patches(api)[0]).toMatchObject({ pathname: "/api/tasks/luz", body: { expectedRevision: 3, status: "done" } });
   // O relógio falso avança sozinho: confere o instante pelo começo (13:00 UTC = 10:00 em São Paulo).
   expect((patches(api)[0].body as { finishedAt: string }).finishedAt).toMatch(/^2026-09-14T13:00:00/);
+  // A aba de destino toma a cor da ação enquanto a linha, ainda na aba, fecha com o glifo novo.
+  await waitFor(() => expect(tab("Feitas")).toHaveAttribute("data-landing", "success"));
+  expect([countOf("Em aberto"), countOf("Feitas")]).toEqual([1, 1]);
+  expect(within(screen.getByRole("link", { name: /Pagar conta de luz/ })).getByRole("img", { name: "Feito" })).toBeInTheDocument();
+
   await waitFor(() => expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument());
-  expect(toggleOf(/^Em aberto/)).toHaveTextContent("1");
-  expect(toggleOf(/^Feitas/)).toHaveTextContent("1");
-  openDrawer(/^Feitas/);
-  expect(section(/^Feitas/).getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
+  expect(tab("Feitas")).not.toHaveAttribute("data-landing");
+  expect(screen.getByRole("link", { name: /Trocar o pneu/ })).toBeInTheDocument();
+  expect(within(openTab("Feitas")).getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
 });
 
 test("arrastar para a esquerda reserva: grava Reservada, a tarefa perde a data e vai para Reservadas", async () => {
@@ -344,28 +356,32 @@ test("arrastar para a esquerda reserva: grava Reservada, a tarefa perde a data e
 
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 3000 });
   expect(patches(api)[0].body).toEqual({ expectedRevision: 3, status: "reserved" });
-  await waitFor(() => expect(toggleOf(/^Reservadas/)).toHaveTextContent("1"));
+  await waitFor(() => expect(countOf("Reservadas")).toBe(1));
+  await waitFor(() => expect(screen.getByRole("tabpanel")).toHaveTextContent("Nenhuma tarefa aqui."));
   // Reservada nunca tem data: a linha não escreve o quando.
-  expect(section(/^Reservadas/).getByRole("link", { name: /Pagar conta de luz/ })).not.toHaveTextContent("15/09");
+  expect(within(openTab("Reservadas")).getByRole("link", { name: /Pagar conta de luz/ })).not.toHaveTextContent("15/09");
 });
 
-test("segurar o gesto para a direita abre Feito e Cancelar; tocar em Cancelar grava Cancelada", async () => {
+test("arrastar para a direita até a segunda parada cancela: Cancelar arma no lugar de Feito e grava Cancelada", async () => {
   const api = serve([taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo", revision: 3 })]);
   render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
 
   const slider = sliderOf(/Pagar conta de luz/);
+  const far = SWIPE_SECOND_STOP_PX + 6;
   pointer(slider, "pointerdown", 200);
-  pointer(slider, "pointermove", 200 + FAR / 2);
   pointer(slider, "pointermove", 200 + FAR);
-  await act(async () => { await vi.advanceTimersByTimeAsync(SWIPE_HOLD_MS + 50); });
-  pointer(slider, "pointerup", 200 + FAR);
-  expect(patches(api)).toHaveLength(0);
+  pointer(slider, "pointermove", 200 + far);
+  expect(screen.getByRole("img", { name: "Cancelar" })).toHaveAttribute("data-armed", "true");
+  expect(screen.getByRole("img", { name: "Feito" })).toHaveAttribute("data-armed", "false");
+  expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+  pointer(slider, "pointerup", 200 + far);
 
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 3000 });
   expect(patches(api)[0].body).toEqual({ expectedRevision: 3, status: "cancel" });
-  await waitFor(() => expect(toggleOf(/^Canceladas/)).toHaveTextContent("1"));
+  await waitFor(() => expect(tab("Canceladas")).toHaveAttribute("data-landing", "destructive"));
+  expect(countOf("Canceladas")).toBe(1);
+  await waitFor(() => expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument());
 });
 
 test("Reservadas: para a esquerda volta a Em aberto, sem data; para a direita, Feito", async () => {
@@ -374,7 +390,8 @@ test("Reservadas: para a esquerda volta a Em aberto, sem data; para a direita, F
     taskFixture({ id: "fotos", name: "Organizar fotos", status: "reserved", revision: 5 }),
   ]);
   render(<TaskListScreen userId="user-1" />);
-  await screen.findByRole("link", { name: /Trocar o pneu/ });
+  await loaded();
+  openTab("Reservadas");
 
   drag(sliderOf(/Trocar o pneu/), -FAR);
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 3000 });
@@ -383,6 +400,7 @@ test("Reservadas: para a esquerda volta a Em aberto, sem data; para a direita, F
   drag(sliderOf(/Organizar fotos/), FAR);
   await waitFor(() => expect(patches(api)).toHaveLength(2), { timeout: 3000 });
   expect(patches(api)[1].body).toMatchObject({ expectedRevision: 5, status: "done" });
+  await waitFor(() => expect([countOf("Em aberto"), countOf("Reservadas"), countOf("Feitas")]).toEqual([1, 0, 1]));
 });
 
 test("Feitas e Canceladas: para a direita devolve a Em aberto (a Feita limpa a conclusão); para a esquerda a linha não anda", async () => {
@@ -391,9 +409,9 @@ test("Feitas e Canceladas: para a direita devolve a Em aberto (a Feita limpa a c
     taskFixture({ id: "assinatura", name: "Renovar assinatura", status: "cancel", revision: 2 }),
   ]);
   render(<TaskListScreen userId="user-1" />);
-  await screen.findByRole("heading", { name: /^Feitas/ });
+  await loaded();
 
-  openDrawer(/^Feitas/);
+  openTab("Feitas");
   drag(sliderOf(/Enviar relatório/), -FAR);
   await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
   expect(patches(api)).toHaveLength(0);
@@ -401,9 +419,9 @@ test("Feitas e Canceladas: para a direita devolve a Em aberto (a Feita limpa a c
   drag(sliderOf(/Enviar relatório/), FAR);
   await waitFor(() => expect(patches(api)).toHaveLength(1), { timeout: 3000 });
   expect(patches(api)[0].body).toEqual({ expectedRevision: 4, status: "todo", finishedAt: null });
-  await waitFor(() => expect(toggleOf(/^Em aberto/)).toHaveTextContent("1"));
+  await waitFor(() => expect(countOf("Em aberto")).toBe(1));
 
-  openDrawer(/^Canceladas/);
+  openTab("Canceladas");
   drag(sliderOf(/Renovar assinatura/), FAR);
   await waitFor(() => expect(patches(api)).toHaveLength(2), { timeout: 3000 });
   expect(patches(api)[1].body).toEqual({ expectedRevision: 2, status: "todo" });
@@ -437,7 +455,8 @@ test("revisão desatualizada no gesto: a tela avisa, relê a lista e a linha vol
   expect(patches(api)).toHaveLength(1);
   expect(patches(api)[0].body).toMatchObject({ expectedRevision: 1 });
   expect(await screen.findByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
-  expect(toggleOf(/^Em aberto/)).toHaveTextContent("1");
+  expect(countOf("Em aberto")).toBe(1);
+  expect(tab("Feitas")).not.toHaveAttribute("data-landing");
 });
 
 /** Os parâmetros da última consulta à lista de tarefas, como saíram na rede. */
@@ -520,9 +539,10 @@ test("a busca por texto espera a digitação parar, tira os espaços das pontas 
   fireEvent.change(menu().getByRole("searchbox", { name: "Buscar nas tarefas" }), { target: { value: "  viagem " } });
 
   await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ q: "viagem" }));
-  // Sem data é Reservada: a gaveta dela, aberta, guarda a tarefa da busca.
-  expect(await screen.findByRole("link", { name: /Organizar fotos da viagem/ })).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument());
+  // A busca vale para as quatro abas: as contagens dizem onde está o que ela achou.
+  await waitFor(() => expect(TAB_NAMES.map(countOf)).toEqual([0, 1, 0, 0]));
+  expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument();
+  expect(within(openTab("Reservadas")).getByRole("link", { name: /Organizar fotos da viagem/ })).toBeInTheDocument();
 });
 
 test("Limpar tira as fichas e a busca, e volta à lista inteira", async () => {
@@ -631,4 +651,66 @@ test("o puxão que falha mantém a lista na tela e avisa; o seguinte que dá cer
   await act(async () => { await vi.advanceTimersByTimeAsync(600); });
   pullDown();
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+});
+
+const withReducedMotion = <T,>(run: () => T): T => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = original;
+  }
+};
+
+test("arrastar na faixa de status troca de aba pelo trilho; a lista de baixo acompanha", async () => {
+  serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  withReducedMotion(() => {
+    const target = tab("Em aberto");
+    // Mais de meio painel (a janela do jsdom tem 1024): assenta no vizinho sem depender da velocidade do relogio.
+    pointer(target, "pointerdown", 700);
+    pointer(target, "pointermove", 600);
+    pointer(target, "pointermove", 100);
+    pointer(target, "pointerup", 100);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Trocar o pneu/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument();
+});
+
+test("arrastar a partir do meio da lista desliza a linha e nao troca de aba", async () => {
+  const api = serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  const slider = sliderOf(/Pagar conta de luz/);
+  pointer(slider, "pointerdown", 400);
+  pointer(slider, "pointermove", 380);
+  pointer(slider, "pointermove", 340);
+  expect((slider.closest("li") as HTMLElement)).toHaveAttribute("data-phase", "drag");
+  expect(screen.getByRole("img", { name: "Reservar" })).toBeInTheDocument();
+  pointer(slider, "pointerup", 340);
+  expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("link", { name: /Trocar o pneu/ })).not.toBeInTheDocument();
+  expect(patches(api)).toHaveLength(0);
+});
+
+test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo nem comeca a deslizar", async () => {
+  serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  const slider = sliderOf(/Pagar conta de luz/);
+  withReducedMotion(() => {
+    pointer(slider, "pointerdown", 6);
+    pointer(slider, "pointermove", 6);
+    pointer(slider, "pointermove", -600);
+    expect(slider.closest("li")).toHaveAttribute("data-phase", "idle");
+    pointer(slider, "pointerup", -600);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Trocar o pneu");
 });

@@ -15,7 +15,7 @@ O fio a que toda **Execução de agente** pertence, e a linha da tela Execuçõe
 _Avoid_: conversa (que é só a thread de chat), sessão, fio, execução (que é uma linha da thread)
 
 **Situação da thread**:
-Onde a **Thread** está na vida da pessoa (ADR 0045, emenda de 2026-12-13), uma só por vez e sempre uma: **Aguardando revisão** (`awaiting_review`, o grupo destacado no topo da lista, onde toda thread nasce), **Reservadas** (`reserved`, deixar para depois), **Rotinas** (`routines`, as threads das tarefas agendadas recorrentes; só o servidor a põe, a pessoa não a escolhe) e **Finalizadas** (`finished`, não vai rodar de novo nem ser revista). Não existe thread sem situação (a antiga "Recentes" e o "Sem marcação" saíram). Quem decide é a thread, não cada execução; a pessoa muda, de qualquer uma das três que escolhe (Aguardando revisão, Reservadas, Finalizadas) para outra, pelos controles da thread aberta, e uma mensagem nova na conversa devolve Reservadas e Finalizadas a Aguardando revisão. A thread de uma **Tarefa agendada** em pé tem a situação fixa e recusa a troca (409): a recorrente fica em Rotinas e a de uma vez (`once`) em Reservadas ("Agendada") até disparar e terminar, quando vira uma thread comum em Aguardando revisão; cancelar a rotina a leva a Finalizadas. Substitui a **Situação** das execuções e conversas como dado: as rotas antigas ainda aceitam os três valores dela (`to_review`, `bookmarked`, `reviewed`) e os traduzem (Para revisar → Aguardando revisão, Reservadas → Reservadas, Revisadas → Finalizadas); o detalhe da execução mostra essas três opções. Não é o status: o status é o da última execução.
+Onde a **Thread** está na vida da pessoa (ADR 0045, emenda de 2026-12-13), uma só por vez e sempre uma: **Aguardando revisão** (`awaiting_review`, a aba em que a lista de threads entra, onde toda thread nasce), **Reservadas** (`reserved`, deixar para depois), **Rotinas** (`routines`, as threads das tarefas agendadas recorrentes; só o servidor a põe, a pessoa não a escolhe) e **Finalizadas** (`finished`, não vai rodar de novo nem ser revista). Não existe thread sem situação (a antiga "Recentes" e o "Sem marcação" saíram). Quem decide é a thread, não cada execução; a pessoa muda, de qualquer uma das três que escolhe (Aguardando revisão, Reservadas, Finalizadas) para outra, pelos controles da thread aberta, e uma mensagem nova na conversa devolve Reservadas e Finalizadas a Aguardando revisão. A thread de uma **Tarefa agendada** em pé tem a situação fixa e recusa a troca (409): a recorrente fica em Rotinas e a de uma vez (`once`) em Reservadas ("Agendada") até disparar e terminar, quando vira uma thread comum em Aguardando revisão; cancelar a rotina a leva a Finalizadas. Substitui a **Situação** das execuções e conversas como dado: as rotas antigas ainda aceitam os três valores dela (`to_review`, `bookmarked`, `reviewed`) e os traduzem (Para revisar → Aguardando revisão, Reservadas → Reservadas, Revisadas → Finalizadas); o detalhe da execução mostra essas três opções. Não é o status: o status é o da última execução.
 _Avoid_: estado da thread, modo, revisão (como sinônimo de tudo)
 
 **Aguardando resposta** (`awaiting_user`):
@@ -61,15 +61,15 @@ _Avoid_: rollback, desfazer
 ### Agenda
 
 **Tarefa**:
-Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um agente faz é uma **Execução de agente**, não uma tarefa. Tem um **Status de tarefa** (Em aberto, Reservada, Feito ou Cancelada) ou não tem nenhum (**Sem status**, a tarefa de referência, que serve só de marca na agenda). A tela Tarefas tem uma aba por status (ADR 0047).
+Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um agente faz é uma **Execução de agente**, não uma tarefa. Tem um **Status de tarefa** (Em aberto, Reservada, Feito ou Cancelada) ou não tem nenhum (**Sem status**, a tarefa de referência, que serve só de marca na agenda). A tela Tarefas tem uma **Aba de status** para cada um dos quatro; a Sem status só aparece na agenda (ADR 0047).
 _Avoid_: evento, item, atividade, tarefa de agente
 
 **Tarefa de referência**:
-Tarefa sem status (**Sem status**: a gaveta e o glifo do ponto azul), que só marca um horário na agenda. Continua editável e pode passar a ter um status a qualquer momento.
+Tarefa sem status (**Sem status**: o glifo do ponto azul), que só marca um horário na agenda e por isso sempre tem horário. Não aparece na lista de Tarefas. Continua editável e pode passar a ter um status a qualquer momento.
 _Avoid_: tarefa stateless, agendado, tarefa azul
 
 **Status de tarefa**:
-O estado de uma **Tarefa** de pessoa (ADR 0047), cinco ao todo: **Em aberto** (`todo`), **Reservada** (`reserved`), **Feito** (`done`), **Cancelada** (`cancel`) e **Sem status** (a tarefa não tem `status`: é a **Tarefa de referência**). A lista de Tarefas tem uma gaveta por status, empilhadas nesta ordem, e o status muda por gestos (deslizar a linha) e pelo detalhe. Substitui os sete de antes (`toDefine` "Sem data", `doing` "Em curso", `inHold` "Em espera" e `missed` "Não realizado" saíram; todo `todo` antigo virou Reservada na migration 0021). `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita; `done`, `cancel` e `reserved` encerram os lembretes. Não é o status de uma **Execução de agente** (`queued`, `running`...), nem a **Situação da thread**.
+O estado de uma **Tarefa** de pessoa (ADR 0047), cinco ao todo: **Em aberto** (`todo`), **Reservada** (`reserved`), **Feito** (`done`), **Cancelada** (`cancel`) e **Sem status** (a tarefa não tem `status`: é a **Tarefa de referência**). A lista de Tarefas tem uma **Aba de status** para cada um dos quatro primeiros (a Sem status fica só na agenda), e o status muda por gestos (deslizar a linha até uma **Parada**) e pelo detalhe. Substitui os sete de antes (`toDefine` "Sem data", `doing` "Em curso", `inHold` "Em espera" e `missed` "Não realizado" saíram; todo `todo` antigo virou Reservada na migration 0021). `done` e `cancel` encerram a tarefa (`isClosedStatus`); só `done` conta como feita; `done`, `cancel` e `reserved` encerram os lembretes. Não é o status de uma **Execução de agente** (`queued`, `running`...), nem a **Situação da thread**.
 _Avoid_: A fazer, Sem data, Em curso, Em espera, Não realizado, Só agenda (nomes de tela que saíram), `toDefine`, `doing`, `inHold`, `missed`
 
 **Reservada**:
@@ -111,6 +111,10 @@ _Avoid_: exercício (é o do catálogo), atividade
 **Seção de tipo**:
 Cada divisão da lista de Artefatos: uma por tipo presente, na ordem fixa dos tipos (o tipo que o app não conhece vai para o fim, uma seção cada). O cabeçalho é o nome do tipo em mono com a contagem e não abre nem fecha; seção vazia não é desenhada. Dentro dela fica a ordem da API, o mais recente primeiro. Substitui as gavetas que a lista de Artefatos tinha.
 _Avoid_: gaveta (na lista de Artefatos), grupo, categoria
+
+**Salvos**:
+Os artefatos que a pessoa guardou para ver depois. Na lista corrida de Artefatos o artefato salvo leva a marca "Salvo"; não há coluna nem seção de Salvos (uma visão só dos salvos fica para o menu da aba). Salvar e tirar é deslizar a linha para a direita, e a linha fica onde está, só troca a marca; não é uma edição (não muda revisão nem “atualizado”) e não vale para o artefato global. Excluir um artefato só existe no detalhe, nunca na lista. ADR 0048.
+_Avoid_: favoritos, marcados, fixados (que é prender), arquivados
 
 **Cápsula de tipo**:
 O quadrado de 20 com o desenho do tipo que abre cada linha de artefato, com fundo e borda na cor do tipo (o matiz do tipo na luminosidade e no croma de `kind`). O tipo que o app não conhece sai numa cápsula neutra, sem cor inventada; o leitor de tela anuncia o nome do tipo.
@@ -164,9 +168,13 @@ _Avoid_: etapa, step do processo, processo
 Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as conversas com um turno aberto (as 50 mais recentes de `GET /api/requests`), da mais recente para a mais antiga; cada linha abre a conversa. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
 _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
-**Gaveta da lista**:
-Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa de pessoa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. A tarefa longa fica em Contínuas. No modo Agentes a lista de Tarefas mostra só conversas e não tem gavetas; as gavetas de revisão das execuções (Para revisão, Para depois, Revisadas) são da tela Execuções.
-_Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos)
+**Aba de status**:
+Cada divisão da lista de Tarefas (Em aberto, Reservadas, Feitas, Canceladas) e da lista de threads (Aguardando revisão, Reservadas, Rotinas, Finalizadas), uma por **Status de tarefa** ou **Situação da thread** (ADR 0047 e ADR 0045, revisões de 2026-12-14). Só uma fica aberta; a aberta escreve o nome, as outras mostram o glifo e a contagem, e a vazia continua na faixa, com zero. Substitui as gavetas empilhadas da lista (as de antes: Para agora, Contínuas, Para depois, Finalizadas).
+_Avoid_: gaveta da lista, gaveta (sozinha, que nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos), pílula
+
+**Parada**:
+O ponto em que a linha de uma tarefa ou thread para ao ser deslizada e que escolhe uma ação: a primeira a 84 px, a segunda (só à direita das tarefas: Cancelar) a 176 px. Soltar numa parada grava a ação dela; soltar antes devolve a linha. Substitui o "segurar para escolher".
+_Avoid_: limite, limiar, segurar o gesto, botão do gesto
 
 **Execução de deploy**:
 A **Execução relatada** `deploy`, que acompanha uma execução do pipeline local de deploy (o que roda no computador de casa antes de implantar a `origin/main`). O pipeline a cria e a atualiza, com uma chave de dispositivo só de relato, mandando o estado inteiro da execução; o nome é "Deploy braid DD/MM/YYYY HH:MM:SS" (o início da execução em `America/Sao_Paulo`, fixo depois). Usa só os status `running`, `succeeded` (no ar) e `failed`, e a fase `interrupted` quando o pipeline deixou de relatar. Abre-se em Execuções (`/execucoes/<id>`). Não tem situação (não pede revisão). Duas execuções do mesmo commit são duas execuções.

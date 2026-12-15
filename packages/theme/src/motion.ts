@@ -86,11 +86,24 @@ export const motionDesign = {
   botPoint: 380,
   botPointDelay: 150,
 
-  /** Deslizar a linha da lista de threads: a volta ao lugar abaixo do limite, o pulo do símbolo, o voo da linha e o fechar da altura. */
-  swipeRelease: 240,
-  swipePop: 300,
-  swipeFly: 360,
-  swipeCollapse: 320,
+  /**
+   * Deslizar a linha com paradas (Tarefas, Agenda e Execuções): a linha alcança o dedo e o encaixe, o pulo do glifo da parada,
+   * do soltar à troca do glifo de status, a volta ao lugar (também o fechar de gaveta), o descanso no estado novo e o fechar da altura.
+   */
+  swipeSnap: 90,
+  swipePop: 260,
+  swipeConfirm: 200,
+  swipeRelease: 340,
+  swipeRest: 430,
+  swipeCollapse: 340,
+
+  /**
+   * Trocar de status ou de situação pelo trilho de painéis (Tarefas e Execuções): a duração mínima do assentar, o que cada
+   * painel a mais atravessado soma e o teto.
+   */
+  pageSettle: 300,
+  pageSettleStep: 90,
+  pageSettleMax: 520,
 
   /** O fio que passa sob um valor que o Hermes acabou de mudar. */
   changeFlash: 1600,

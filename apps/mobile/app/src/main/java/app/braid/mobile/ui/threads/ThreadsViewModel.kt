@@ -7,17 +7,21 @@ import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.swipe.Leaving
+import app.braid.mobile.domain.swipe.SwipeLanding
+import app.braid.mobile.domain.swipe.SwipeTone
+import app.braid.mobile.domain.swipe.placeLeaving
+import app.braid.mobile.domain.swipe.showLeaving
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
-import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadFilter
+import app.braid.mobile.domain.thread.ThreadGroup
 import app.braid.mobile.domain.thread.ThreadRepository
 import app.braid.mobile.domain.thread.ThreadSituation
-import app.braid.mobile.domain.thread.activeThreads
 import app.braid.mobile.domain.thread.canChangeSituation
 import app.braid.mobile.domain.thread.filterThreads
+import app.braid.mobile.domain.thread.groupThreads
 import app.braid.mobile.domain.thread.isThreadRunning
-import app.braid.mobile.domain.thread.swipeTarget
 import app.braid.mobile.domain.thread.threadFacetDefs
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,18 +59,41 @@ sealed interface ThreadsUiState {
         val notice: String? = null,
         /** A busca e as fichas de projeto da gaveta de filtros. */
         val filter: ThreadFilter = ThreadFilter(),
+        /**
+         * As threads de saída depois de um gesto, como eram ao soltar: ficam na aba e na posição de antes até a animação terminar,
+         * e contagens e linha só mudam quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
+         */
+        val leaving: Map<String, Leaving<Thread>> = emptyMap(),
+        /** A aba para onde uma linha está indo, e a cor da ação: a aba toma essa cor enquanto a linha fecha. */
+        val landing: SwipeLanding<ThreadGroup>? = null,
+        /** Por thread, quantas vezes um gesto dela não gravou: a chave da linha leva o número, e só a que falhou se refaz. */
+        val retries: Map<String, Int> = emptyMap(),
     ) : ThreadsUiState {
         /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
         val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
-
-        /** As threads da faixa Em andamento, de qualquer tipo; sem nenhuma ativa, a faixa não aparece. O filtro não a estreita. */
-        val inProgress: List<Thread> get() = activeThreads(threads)
 
         /** Há busca ou ficha escolhida na gaveta. */
         val filtering: Boolean get() = filter.active
 
         /** As threads que a lista reparte em grupos: todas, ou as que passam na busca e nas fichas. */
         val shown: List<Thread> get() = if (filtering) filterThreads(threads, filter, projectNames) else threads
+
+        /** As threads como a faixa as conta: a de saída vale o que era até a linha passar a mostrar o estado novo. */
+        private val shownThreads: List<Thread> get() = showLeaving(threads, leaving) { it.id }
+
+        /** As threads de cada aba, com as contagens que a faixa mostra. */
+        val groups: Map<ThreadGroup, List<Thread>>
+            get() = groupThreads(if (filtering) filterThreads(shownThreads, filter, projectNames) else shownThreads)
+
+        /** As threads de cada aba onde a lista as põe: a de saída ainda aparece na aba e na posição de antes do gesto. */
+        val placedGroups: Map<ThreadGroup, List<Thread>>
+            get() {
+                val placed = placeLeaving(threads, leaving) { it.id }
+                return groupThreads(if (filtering) filterThreads(placed, filter, projectNames) else placed)
+            }
+
+        /** A thread que a linha desenha, por id: a de antes até a linha passar a mostrar o estado novo, depois a de agora. */
+        val latest: Map<String, Thread> get() = shownThreads.associateBy { it.id }
 
         /** As fileiras da gaveta: as fichas contam as threads que a busca deixa (sem as fichas), como no web. */
         val facetRows: List<FacetView>
@@ -182,17 +209,56 @@ class ThreadsViewModel
         }
 
         /**
-         * O gesto sobre a linha: para a direita, Finalizar (em Finalizadas, volta a Aguardando revisão); para a esquerda, Reservar
-         * (em Reservadas, volta a Aguardando revisão). A rotina e a agendada de uma vez não deslizam: nada acontece.
+         * Ao soltar numa parada (spec "Deslizar com paradas"): a gravação parte já, e a linha fica guardada como era, na aba e na
+         * posição de antes, até a animação terminar ([swipeLeave]). Se o servidor recusa, a thread volta ao que era e a tela
+         * avisa. A rotina e a agendada de uma vez não deslizam: nada acontece.
          */
-        fun swipe(
+        fun swipeCommit(
             threadId: String,
-            direction: SwipeDirection,
+            target: ThreadSituation,
         ) {
             val content = mutableState.value as? ThreadsUiState.Content ?: return
             val thread = content.threads.firstOrNull { it.id == threadId } ?: return
-            swipeTarget(thread, direction)?.let { choose(threadId, it) }
+            if (!canChangeSituation(thread) || thread.situation == target) return
+            val before = thread.situation
+            updateContent { it.copy(leaving = it.leaving + (threadId to (it.leaving[threadId] ?: Leaving(thread))), notice = null) }
+            viewModelScope.launch {
+                try {
+                    val saved = threads.setSituation(threadId, target)
+                    setSituationOf(threadId, saved.thread.situation)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    setSituationOf(threadId, before)
+                    updateContent {
+                        it.copy(
+                            leaving = it.leaving - threadId,
+                            landing = null,
+                            retries = it.retries + (threadId to (it.retries[threadId] ?: 0) + 1),
+                            notice = SITUATION_FAILED_TEXT,
+                        )
+                    }
+                }
+            }
         }
+
+        /** A linha passou a mostrar a situação nova: as abas passam a contá-la e a de destino toma a cor da ação. */
+        fun swipeChange(
+            threadId: String,
+            target: ThreadSituation,
+        ) {
+            val entry = (mutableState.value as? ThreadsUiState.Content)?.leaving?.get(threadId) ?: return
+            setSituationOf(threadId, target)
+            updateContent {
+                it.copy(
+                    leaving = it.leaving + (threadId to entry.copy(shown = true)),
+                    landing = SwipeLanding(groupOfSituation(target), swipeToneOfSituation(target)),
+                )
+            }
+        }
+
+        /** A linha terminou de sair: daqui em diante ela mora na aba da situação nova. */
+        fun swipeLeave(threadId: String) = updateContent { it.copy(leaving = it.leaving - threadId, landing = null) }
 
         /**
          * Troca a situação de uma thread. A linha muda de grupo na hora; a recusa do servidor a devolve ao que era e avisa. Escolher
@@ -275,4 +341,15 @@ class ThreadsViewModel
         private fun updateContent(transform: (ThreadsUiState.Content) -> ThreadsUiState.Content) {
             mutableState.update { (it as? ThreadsUiState.Content)?.let(transform) ?: it }
         }
+    }
+
+/** A aba onde uma thread cai ao ganhar [situation]. */
+internal fun groupOfSituation(situation: ThreadSituation): ThreadGroup = ThreadGroup.entries.first { it.situation == situation }
+
+/** A cor que a aba de destino toma: a da ação que levou a thread a [situation]. */
+internal fun swipeToneOfSituation(situation: ThreadSituation): SwipeTone =
+    when (situation) {
+        ThreadSituation.Finished -> SwipeTone.Success
+        ThreadSituation.Reserved -> SwipeTone.Warning
+        else -> SwipeTone.Muted
     }

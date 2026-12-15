@@ -450,3 +450,33 @@ describe("Artifact.copyForTask", () => {
     );
   });
 });
+
+describe("Salvos (bookmarked)", () => {
+  const owned = () => Artifact.create({ userId: "user-1", data: { body: "Para ver depois" } });
+
+  test("salvar poe o instante sem mexer na revisao nem em updatedAt, e salvar de novo o mantem", () => {
+    const note = owned();
+    const first = new Date("2026-12-15T10:00:00.000Z");
+
+    const saved = note.bookmarked(first);
+    const again = saved.bookmarked(new Date("2026-12-15T11:00:00.000Z"));
+
+    expect(note.bookmarkedAt).toBeUndefined();
+    expect(saved.bookmarkedAt).toEqual(first);
+    expect(again.bookmarkedAt).toEqual(first);
+    expect(saved.revision).toBe(note.revision);
+    expect(saved.updatedAt).toEqual(note.updatedAt);
+  });
+
+  test("tirar volta a ausente, e editar o conteudo nao tira de Salvos", () => {
+    const saved = owned().bookmarked(new Date("2026-12-15T10:00:00.000Z"));
+
+    expect(saved.revise({ name: "Outro nome" }).bookmarkedAt).toEqual(saved.bookmarkedAt);
+    expect(saved.bookmarked(null).bookmarkedAt).toBeUndefined();
+  });
+
+  test("o artefato global nao se salva", () => {
+    const global = Artifact.create({ type: "workout", name: "Corrida", data: workoutData });
+    expect(() => global.bookmarked(new Date())).toThrow(ArtifactValidationError);
+  });
+});

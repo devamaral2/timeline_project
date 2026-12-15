@@ -97,6 +97,11 @@ class DefaultArtifactRepository
             }
         }
 
+        override suspend fun setBookmark(
+            id: String,
+            bookmarked: Boolean,
+        ) = api.setBookmark(id, buildJsonObject { put("bookmarked", bookmarked) })
+
         override suspend fun delete(id: String) = api.delete(id)
 
         private fun List<String>.toJsonArray(): JsonArray = JsonArray(map { JsonPrimitive(it) })

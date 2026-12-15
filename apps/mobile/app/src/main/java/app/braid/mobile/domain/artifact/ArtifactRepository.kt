@@ -49,6 +49,15 @@ interface ArtifactRepository {
         projectId: Clearable<String>? = null,
     )
 
+    /**
+     * Guarda o artefato em Salvos ([bookmarked] verdadeiro) ou o tira de lá. Não é uma edição: não pede revisão e não a muda.
+     * O artefato global não se guarda (a API recusa); qualquer falha sobe como exceção.
+     */
+    suspend fun setBookmark(
+        id: String,
+        bookmarked: Boolean,
+    )
+
     /** Exclui o artefato. */
     suspend fun delete(id: String)
 }

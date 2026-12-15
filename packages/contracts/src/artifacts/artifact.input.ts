@@ -68,3 +68,11 @@ interface UpdateArtifactBase {
 /** `PATCH /api/artifacts/:artifactId`. Com `type`, o `data` e o novo conteudo inteiro. */
 export type UpdateArtifactRequest = UpdateArtifactBase &
   ({ type?: undefined; data?: undefined } | (ArtifactDataInput & { schemaVersion?: number }));
+
+/**
+ * `PUT /api/artifacts/:artifactId/bookmark`: o artefato entra em Salvos (`true`) ou sai (`false`). Vale a ultima
+ * gravacao; repetir o mesmo valor nao muda nada. Nao e edicao do conteudo: nao muda `revision` nem `updatedAt`.
+ */
+export interface SetArtifactBookmarkInput {
+  bookmarked: boolean;
+}

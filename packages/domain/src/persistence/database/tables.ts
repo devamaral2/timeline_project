@@ -130,6 +130,8 @@ export const artifacts = defineTable("artifacts", {
   createdByRunId: c.text.nullable(),
   /** A chave de idempotencia da criacao, unica por usuario onde existe; o artefato global nao tem. */
   idempotencyKey: c.text.nullable(),
+  /** Quando a pessoa salvou o artefato para ver depois (ADR 0048); nulo, ele nao esta em Salvos. */
+  bookmarkedAt: c.timestamp.nullable(),
 });
 
 export const tags = defineTable("tags", {

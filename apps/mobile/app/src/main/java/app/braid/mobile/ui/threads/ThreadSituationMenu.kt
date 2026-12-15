@@ -23,10 +23,10 @@ import app.braid.mobile.domain.thread.CHOOSABLE_SITUATIONS
 import app.braid.mobile.domain.thread.ThreadSituation
 import app.braid.mobile.ui.taskdetail.ChoiceChip
 
-/** O ícone de cada situação: o olho (Aguardando revisão), o marcador (Reservadas), a caixa de arquivo (Finalizadas) e o repetir (Rotinas). */
+/** O ícone de cada situação: o círculo com ponto (Aguardando revisão), o marcador (Reservadas), a caixa de arquivo (Finalizadas) e o repetir (Rotinas). */
 internal fun ThreadSituation.icon(): List<SvgPart> =
     when (this) {
-        ThreadSituation.AwaitingReview -> BraidIcons.eye
+        ThreadSituation.AwaitingReview -> BraidIcons.openMark
         ThreadSituation.Reserved -> BraidIcons.bookmark
         ThreadSituation.Finished -> BraidIcons.archive
         ThreadSituation.Routines -> BraidIcons.repeat

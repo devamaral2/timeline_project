@@ -3,38 +3,42 @@
  * de leitura ainda usa daqui. Os tokens (--ink, --muted, --line, --card, --soft)
  * vêm do shell e trocam sozinhos entre Névoa e Noite.
  */
-/* O topo e as seções seguem Tarefas: só a contagem em mono no topo e um rótulo
-   de seção (com o fio até a margem) por tipo de artefato. A busca e as fichas
-   moram no menu da barra inferior. */
+/* O topo segue Tarefas: só a contagem em mono. Os tipos são a faixa de glifos
+   (`StatusPager`) e um painel por tipo. A busca e as fichas moram no menu da
+   barra inferior. */
 .headRow { composes: headRow from "../task-list/tasks.module.css"; }
 .body { composes: body from "../task-list/tasks.module.css"; }
-.groups { display: flex; flex-direction: column; }
-.groupHead { composes: groupHead from "../task-list/tasks.module.css"; }
 
-/* A linha: a cápsula do tipo presa à primeira linha (20px, a altura do título),
-   o título e a ponta direita no mesmo eixo, e a segunda linha na coluna do
-   título. O fio entre as linhas começa nessa coluna (20 da cápsula + 12). */
+/* A linha: três linhas e nada na frente. A primeira leva o título e, na ponta direita, o status do agente, o nome do tipo
+   e a cápsula (20px, a altura do título); a segunda, o projeto, o quando e as tags em mono, como as linhas de tarefa; a
+   terceira, o começo da descrição em uma linha. O fio entre as linhas começa na margem. */
+/* O alvo do título cobre a linha toda: um toque na segunda ou na terceira linha também abre o artefato. */
 .artifactList { list-style: none; margin: 0; padding: 0; }
-.artifactItem { position: relative; }
-.artifactItem:not(:last-child)::after { content: ""; position: absolute; left: 32px; right: 0; bottom: 0; height: 1px; background: var(--hairline); }
-.artifactRow { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
-.artifactMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+/* O fio entre as linhas e do `SwipeRow` (o de cima de cada uma); a primeira nao tem. */
+.artifactRow { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 0; }
 .artifactLine1 { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 20px; }
 .artifactTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .artifactTitle:hover { text-decoration: underline; text-underline-offset: 4px; }
-/* O alvo do título cobre a linha toda: um toque na cápsula, no apoio ou nas tags também abre o artefato. */
 .artifactTitle::after { content: ""; position: absolute; inset: 0; }
-.artifactAside { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.artifactFigure { color: var(--ink); font-weight: 500; }
+.artifactAside { flex: none; display: inline-flex; align-items: center; gap: 8px; }
+.artifactTypeName { color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+.artifactCapsule { display: inline-flex; }
+/* A marca de salvo, ao lado do nome do tipo: a mesma cor do desenho de Salvos na faixa. */
+.artifactSaved { flex: none; width: 14px; height: 14px; color: var(--brand-accent); fill: currentColor; }
 .artifactStatus { display: grid; place-items: center; }
 /* O status do agente nos 16px da marca do projeto; duas classes para vencer o `.shell svg` (20px). */
 .artifactAside .artifactStatus svg { width: 16px; height: 16px; }
 .artifactStatus[data-status="running"] { color: var(--brand-accent); }
 .artifactStatus[data-status="failed"] { color: var(--destructive); }
-.artifactLine2 { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; }
-.artifactSupport { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.artifactTags { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--faint); }
-.artifactTagMore { color: var(--faint); font-family: var(--font-mono); font-size: 11px; }
+.artifactLine2 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* O projeto encolhe (o nome corta) antes de o quando e as tags perderem lugar. */
+.artifactLine2 > [data-project-line] { flex: 0 1 auto; min-width: 0; }
+.artifactWhen { flex: none; }
+.artifactTags { flex: none; display: inline-flex; align-items: center; gap: 8px; }
+.artifactLine3 { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.artifactFigure { flex: none; color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.artifactDescription, .artifactAlert { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.artifactAlert { color: var(--destructive); }
 
 /* Estados: mensagem e vazio */
 .message { composes: message from "../ui/page.module.css"; }

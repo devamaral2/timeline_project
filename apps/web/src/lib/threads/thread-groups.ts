@@ -33,7 +33,7 @@ export const SITUATION_FAILURE = "Não foi possível guardar a situação. Tente
 /** A thread de uma tarefa agendada em pe (a rotina, ou a de uma vez que ainda nao disparou): nao troca de situacao nem desliza. */
 export const isScheduledThread = (thread: Pick<ThreadDto, "schedule">): boolean => thread.schedule !== null;
 
-/** O que o gesto faz: Finalizar, Reservar ou voltar a Aguardando revisao. */
+/** O que o gesto faz: Finalizar, Reservar ou voltar a Aguardando revisao (o nome da parada e o destino). */
 export type SwipeKind = "finish" | "reserve" | "review";
 
 export interface SwipeAction {
@@ -46,7 +46,7 @@ export interface SwipeAction {
 const SWIPE_ACTIONS: Record<SwipeKind, SwipeAction> = {
   finish: { kind: "finish", situation: "finished", label: "Finalizar" },
   reserve: { kind: "reserve", situation: "reserved", label: "Reservar" },
-  review: { kind: "review", situation: "awaiting_review", label: "Voltar para Aguardando revisão" },
+  review: { kind: "review", situation: "awaiting_review", label: "Aguardando revisão" },
 };
 
 /**

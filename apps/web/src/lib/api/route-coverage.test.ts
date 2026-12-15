@@ -5,10 +5,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, getAgentRunDeploy, getAgentRunDeployStepLog, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
 import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./threads";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
-import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
+import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listReferenceTasks, listTrackedTasks, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -144,7 +144,6 @@ const cases: Case[] = [
   ...casesOf("tarefas", tasksRoutes, {
     listAgenda: () => listAgenda({ from: "2026-09-14T00:00:00-03:00", to: "2026-09-15T00:00:00-03:00" }),
     listTrackedTasks: () => listTrackedTasks(),
-    listReferenceTasks: () => listReferenceTasks("2026-09-14T03:00:00.000Z"),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
     updateTask: () => updateTask("ID", anyBody()),
@@ -166,6 +165,7 @@ const cases: Case[] = [
     getArtifact: () => getArtifact("ID"),
     createArtifact: () => createArtifact(anyBody(), { idempotencyKey: "k" }),
     editArtifact: () => editArtifact("ID", anyBody()),
+    setArtifactBookmark: () => setArtifactBookmark("ID", true),
     deleteArtifact: () => deleteArtifact("ID"),
   }),
   ...casesOf("séries", recurrencesRoutes, {
