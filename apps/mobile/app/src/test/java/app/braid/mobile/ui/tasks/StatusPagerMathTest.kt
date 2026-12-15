@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * As contas do seletor de status "1 · Glifos": de onde um arrasto troca de página, o elástico, onde a lista assenta, o fio e a
- * cor que seguem o dedo. Escritas à mão contra o canvas `StatusATarefas.dc.html` (o web ainda não expõe um helper para o gerador
- * de fixtures conferir).
+ * As contas do seletor de status "D · Proporção": de onde um arrasto troca de página, o elástico, onde a lista assenta, o título, a
+ * barra e a cor que seguem o dedo. Escritas à mão contra os canvas `StatusATarefas.dc.html` e `StatusDTarefas.dc.html` (o web
+ * ainda não expõe um helper para o gerador de fixtures conferir).
  */
 class StatusPagerMathTest {
     private val delta = 0.001f
@@ -127,43 +127,65 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `the open glyph grows by a tenth`() {
-        assertEquals(1f, glyphScale(0f), delta)
-        assertEquals(1.05f, glyphScale(0.5f), delta)
-        assertEquals(1.1f, glyphScale(1f), delta)
+    fun `only the title of the open status shows, the others fade out before half way`() {
+        assertEquals(1f, titleAlpha(1f), delta)
+        assertEquals(0.5f, titleAlpha(0.75f), delta)
+        assertEquals(0f, titleAlpha(0.5f), delta)
+        assertEquals(0f, titleAlpha(0.2f), delta)
+        assertEquals(0f, titleAlpha(0f), delta)
     }
 
     @Test
-    fun `the line sits under the open column at 32 dp`() {
-        val first = statusIndicator(position = 0f, count = 4)
-        assertEquals(0.125f, first.center, delta)
-        assertEquals(32f, first.width, delta)
-
-        val third = statusIndicator(position = 2f, count = 4)
-        assertEquals(0.625f, third.center, delta)
-        assertEquals(32f, third.width, delta)
+    fun `the title rises 10 dp as it opens`() {
+        assertEquals(0f, titleOffsetDp(1f), delta)
+        assertEquals(5f, titleOffsetDp(0.5f), delta)
+        assertEquals(10f, titleOffsetDp(0f), delta)
     }
 
     @Test
-    fun `the line stretches to 50 dp half way between two columns and follows the finger`() {
-        val middle = statusIndicator(position = 1.5f, count = 4)
-        assertEquals(0.5f, middle.center, delta)
-        assertEquals(50f, middle.width, delta)
-
-        // A um quarto do caminho: 32 + 18 · sin(π / 4).
-        val quarter = statusIndicator(position = 1.25f, count = 4)
-        assertEquals(0.4375f, quarter.center, delta)
-        assertEquals(32f + 18f * 0.70710678f, quarter.width, delta)
+    fun `the bar grows from 4 to 8 dp around its centre`() {
+        assertEquals(4f, barHeightDp(0f), delta)
+        assertEquals(6f, barHeightDp(0.5f), delta)
+        assertEquals(8f, barHeightDp(1f), delta)
+        assertEquals(2f, barTopMarginDp(0f), delta)
+        assertEquals(1f, barTopMarginDp(0.5f), delta)
+        assertEquals(0f, barTopMarginDp(1f), delta)
+        // O centro fica parado: margem + metade da altura = 4 dp.
+        for (a in listOf(0f, 0.3f, 1f)) assertEquals(4f, barTopMarginDp(a) + barHeightDp(a) / 2f, delta)
     }
 
     @Test
-    fun `past the ends the line follows the stretched position at 32 dp`() {
-        val before = statusIndicator(position = -0.25f, count = 4)
-        assertEquals(0.0625f, before.center, delta)
-        assertEquals(32f, before.width, delta)
+    fun `the bar takes 28 percent of the status colour closed and all of it open`() {
+        assertEquals(0.28f, barToneFraction(0f), delta)
+        assertEquals(0.64f, barToneFraction(0.5f), delta)
+        assertEquals(1f, barToneFraction(1f), delta)
+    }
 
-        val after = statusIndicator(position = 3.5f, count = 4)
-        assertEquals(1f, after.center, delta)
-        assertEquals(32f, after.width, delta)
+    @Test
+    fun `the segments share what is left after the minimums and the gaps by their counts`() {
+        // 350 dp, três vãos de 4: sobram 338; menos 4 · 44 = 162 para dividir por 9.
+        val widths = segmentWidths(listOf(6, 2, 1, 0), 350f)
+        assertEquals(44f + 162f * 6f / 9f, widths[0], delta)
+        assertEquals(44f + 162f * 2f / 9f, widths[1], delta)
+        assertEquals(44f + 162f / 9f, widths[2], delta)
+        assertEquals(44f, widths[3], delta)
+        assertEquals(350f - 12f, widths.sum(), delta)
+    }
+
+    @Test
+    fun `a count of zero still gets 44 dp`() {
+        val widths = segmentWidths(listOf(0, 5, 0, 0), 350f)
+        assertEquals(44f, widths[0], delta)
+        assertEquals(44f, widths[2], delta)
+        assertEquals(44f, widths[3], delta)
+        assertEquals(350f - 12f - 3 * 44f, widths[1], delta)
+    }
+
+    @Test
+    fun `with no counts every segment stays at the minimum and with no room they shrink alike`() {
+        assertEquals(listOf(44f, 44f, 44f), segmentWidths(listOf(0, 0, 0), 350f))
+        // 160 dp: 3 vãos de 4 deixam 148 para quatro, menos que 4 · 44.
+        assertEquals(listOf(37f, 37f, 37f, 37f), segmentWidths(listOf(9, 1, 0, 3), 160f))
+        assertEquals(emptyList<Float>(), segmentWidths(emptyList(), 350f))
     }
 }

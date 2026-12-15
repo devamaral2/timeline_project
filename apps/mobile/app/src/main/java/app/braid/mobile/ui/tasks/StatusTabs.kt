@@ -9,17 +9,20 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,10 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -61,7 +60,6 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.ui.chat.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -70,8 +68,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Uma coluna da faixa: o [name] (nunca aparece na tela; o leitor de tela o diz com a contagem), o glifo, a contagem e o [tone], a
- * cor que a coluna toma quando a lista chega nela.
+ * Um segmento do cabeçalho: o [name] (o título quando aberto; o leitor de tela o diz com a contagem), o glifo, a contagem e o [tone],
+ * a cor da barra do status.
  */
 internal class StatusTab<K>(
     val key: K,
@@ -82,18 +80,24 @@ internal class StatusTab<K>(
     val tone: Color,
 )
 
-/** O seletor "1 · Glifos": 4 dp de margem e 48 dp de colunas mais o fio de 1 dp; o arrasto que começa aí troca de página. */
-private val StripTopMargin = 4.dp
-private val StripHeight = 48.dp
-private val StripHairline = 1.dp
-private val GlyphSize = 20.dp
-private val IndicatorHeight = 2.dp
+/**
+ * O cabeçalho "D · Proporção" (canvas `StatusDTarefas`): 10 dp de respiro, o título de 28 dp, 6 dp e as barras de 52 dp; o arrasto
+ * que começa aí troca de página.
+ */
+private val HeaderTopPadding = 10.dp
+private val TitleHeight = 28.dp
+private val BarsTopMargin = 6.dp
+private val SegmentHeight = 52.dp
+private val SegmentTopPadding = 4.dp
+private val SegmentGap = 9.dp
+private val BarHeightClosed = 4.dp
+private val GlyphSize = 16.dp
 
 /** O `easeOutQuart` do canvas: a lista assenta rápido e termina devagar. */
 private val EaseOutQuart = Easing { fraction -> 1f - (1f - fraction).let { it * it * it * it } }
 
 /**
- * A posição da lista em páginas e a página aberta. O dedo move [position] direto; soltar (ou tocar numa coluna) a leva à página
+ * A posição da lista em páginas e a página aberta. O dedo move [position] direto; soltar (ou tocar num segmento) a leva à página
  * onde ela assenta, com os tempos `Motion.PAGE_SETTLE*` (`300 + 90 · páginas`, até 520 ms antes da escala). Com movimento reduzido
  * ela salta. [target] é a página aberta (a que o leitor de tela anuncia), e muda ao soltar, não durante o arrasto.
  */
@@ -156,7 +160,7 @@ internal fun rememberStatusPagerState(count: Int): StatusPagerState {
 }
 
 /**
- * De onde um arrasto horizontal troca de status. Começando na faixa ou a menos de [PAGE_EDGE_DP] de uma borda ([pageDragZone] é
+ * De onde um arrasto horizontal troca de status. Começando no cabeçalho ou a menos de [PAGE_EDGE_DP] de uma borda ([pageDragZone] é
  * [PageDragZone.Page]) ele troca de status na passada Initial, antes das linhas: a linha (o gesto com paradas) olha o arrasto na
  * passada Main e perderia as bordas. Começando no resto do painel ([PageDragZone.Content]) o seletor espera na passada Main, depois
  * dos filhos: se a linha sob o dedo (ou uma rolagem horizontal) tomou o movimento ele já vem consumido e o seletor larga; se
@@ -167,7 +171,7 @@ internal fun rememberStatusPagerState(count: Int): StatusPagerState {
 private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
     pointerInput(state) {
         val slop = viewConfiguration.touchSlop
-        val stripPx = (StripTopMargin + StripHeight + StripHairline).toPx()
+        val stripPx = (HeaderTopPadding + TitleHeight + BarsTopMargin + SegmentHeight).toPx()
         val edgePx = PAGE_EDGE_DP.dp.toPx()
         val dpPerPx = 1f / density
         awaitEachGesture {
@@ -217,10 +221,10 @@ private fun Modifier.statusPageDrag(state: StatusPagerState): Modifier =
     }
 
 /**
- * O seletor de status e as páginas (spec "Deslizar com paradas", canvas "1 · Glifos"): uma faixa de colunas de largura igual, cada
- * uma com o glifo e a contagem e **sem nome**, e embaixo a lista como um trilho de painéis, um por status, cada um com a rolagem
- * dele. Arrastar a faixa, uma borda da tela ou o vazio de um painel (fora das linhas) anda o trilho com o dedo; soltar assenta pela posição e pela velocidade; tocar numa
- * coluna anda até ela. [panel] desenha o painel de índice `i`; só os painéis que aparecem estão compostos. [landingKey] é a coluna
+ * O seletor de status e as páginas (spec "Deslizar com paradas", canvas "D · Proporção"): um cabeçalho com o nome do status aberto
+ * e uma barra de segmentos, um por status, de largura proporcional à contagem, cada um com o glifo e a contagem, e embaixo a lista como um trilho de painéis, um por status, cada um com a rolagem
+ * dele. Arrastar o cabeçalho, uma borda da tela ou o vazio de um painel (fora das linhas) anda o trilho com o dedo; soltar assenta pela posição e pela velocidade; tocar num
+ * segmento anda até ele. [panel] desenha o painel de índice `i`; só os painéis que aparecem estão compostos. [landingKey] é o segmento
  * para onde uma linha está indo: ela toma a cor da ação ([landingColor]) enquanto a linha fecha. O leitor de tela ouve "Reservadas, 3".
  */
 @Composable
@@ -271,93 +275,87 @@ private fun <K> StatusStrip(
     landingKey: K?,
     landingColor: Color,
 ) {
-    val indicatorColor = MaterialTheme.colorScheme.onBackground
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = StripTopMargin)
-            .height(StripHeight + StripHairline),
-    ) {
-        Row(Modifier.fillMaxWidth().height(StripHeight).selectableGroup()) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = HeaderTopPadding)) {
+        // Os títulos ficam um sobre o outro; cada um lê a posição só ao desenhar, então andar o dedo não recompõe o cabeçalho.
+        Box(Modifier.fillMaxWidth().height(TitleHeight).clearAndSetSemantics { }) {
             tabs.forEachIndexed { index, tab ->
-                StatusStripItem(
-                    tab = tab,
-                    index = index,
-                    state = state,
-                    landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
-                    modifier = Modifier.weight(1f),
+                Text(
+                    tab.name,
+                    modifier =
+                        Modifier.graphicsLayer {
+                            val open = activeness(state.position, index)
+                            alpha = titleAlpha(open)
+                            translationY = titleOffsetDp(open).dp.toPx()
+                        },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 18.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
                 )
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(StripHairline)
-                .background(hairlineColor()),
-        )
-        // O fio de 2 dp: lê a posição só ao desenhar, então andar o dedo não recompõe a faixa.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    val indicator = statusIndicator(state.position, tabs.size)
-                    val width = indicator.width.dp.toPx()
-                    val height = IndicatorHeight.toPx()
-                    drawRoundRect(
-                        color = indicatorColor,
-                        topLeft = Offset(indicator.center * size.width - width / 2f, size.height - height),
-                        size = Size(width, height),
-                        cornerRadius = CornerRadius(height / 2f),
+        Spacer(Modifier.height(BarsTopMargin))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val widths = segmentWidths(tabs.map { it.count }, maxWidth.value)
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP_DP.dp),
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    StatusSegment(
+                        tab = tab,
+                        index = index,
+                        state = state,
+                        landingColor = if (landingKey != null && tab.key == landingKey) landingColor else Color.Unspecified,
+                        modifier = Modifier.width(widths[index].dp),
                     )
-                },
-        )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun <K> StatusStripItem(
+private fun <K> StatusSegment(
     tab: StatusTab<K>,
     index: Int,
     state: StatusPagerState,
     landingColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
     val faint = braidTokens().faint
-    // A coluna aberta toma a cor do status e a deixa de volta ao cinza conforme a lista se afasta, junto com o dedo.
+    // O segmento aberto ganha corpo e cor conforme a lista chega nele, junto com o dedo.
     val openness = activeness(state.position, index)
     val landing by animateFloatAsState(
         if (landingColor != Color.Unspecified) 1f else 0f,
         tween(Motion.SWIPE_SNAP_MS),
         label = "tab-landing",
     )
-    val resting = lerp(faint, tab.tone, openness)
+    val resting = lerp(faint, colors.onBackground, openness)
     // A cor da ação entra suave e sai de uma vez, quando a linha termina de chegar.
     val tone = if (landingColor != Color.Unspecified) lerp(resting, landingColor, landing) else resting
-    Box(
+    Column(
         modifier
-            .fillMaxHeight()
+            .height(SegmentHeight)
             .selectable(selected = state.target == index, role = Role.Tab, onClick = { state.goTo(index) })
-            .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.count}" },
-        contentAlignment = Alignment.Center,
+            .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.count}" }
+            .padding(top = SegmentTopPadding),
+        verticalArrangement = Arrangement.spacedBy(SegmentGap),
     ) {
+        Box(
+            Modifier
+                .padding(top = barTopMarginDp(openness).dp)
+                .fillMaxWidth()
+                .height(barHeightDp(openness).dp)
+                .background(lerp(colors.background, tab.tone, barToneFraction(openness)), RoundedCornerShape(BarHeightClosed)),
+        )
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SvgIcon(
-                tab.icon,
-                size = GlyphSize,
-                color = tone,
-                strokeWidth = tab.iconStroke,
-                modifier =
-                    Modifier.graphicsLayer {
-                        glyphScale(openness).let {
-                            scaleX = it
-                            scaleY = it
-                        }
-                    },
-            )
+            SvgIcon(tab.icon, size = GlyphSize, color = tone, strokeWidth = tab.iconStroke)
             Text(
                 tab.count.toString(),
                 color = tone,

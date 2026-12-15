@@ -1,18 +1,17 @@
 package app.braid.mobile.ui.tasks
 
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /*
- * As contas do seletor de status "1 · Glifos" (Tarefas e Execuções): a posição fracionária das páginas, o fio que acompanha o dedo,
- * a cor que segue o dedo, o ponto onde a página assenta e de onde um arrasto pode começar. É o `paint`, o `follow`, o `settle` e o
- * `down` do canvas `StatusATarefas.dc.html`, em Kotlin e sem Compose, para a JVM testar. As larguras são em dp; a posição
+ * As contas do seletor de status (Tarefas e Execuções): a posição fracionária das páginas, a cor que segue o dedo, o ponto onde a
+ * página assenta e de onde um arrasto pode começar, mais o cabeçalho "D · Proporção" (título, barras proporcionais, tamanho e cor
+ * das barras). É o `paint`, o `follow`, o `settle` e o `down` do canvas `StatusATarefas.dc.html` e o
+ * `.dl`/`.sg` de `StatusDTarefas.dc.html`, em Kotlin e sem Compose, para a JVM testar. As larguras são em dp; a posição
  * ("position") é em páginas (0 é a primeira, 1 a segunda...), fora de 0..count-1 quando o dedo estica além das pontas.
  */
 
@@ -127,31 +126,40 @@ internal fun activeness(
     index: Int,
 ): Float = max(0f, 1f - abs(position - index))
 
-/** O quanto o glifo aberto cresce: `1 + 0.1 · activeness`. */
-internal fun glyphScale(activeness: Float): Float = 1f + 0.1f * activeness
+/** O quanto o título do status aparece: `clamp((a - 0,5) · 2)`; só o título mais perto da página aberta se vê, os outros somem antes da metade. */
+internal fun titleAlpha(activeness: Float): Float = ((activeness - 0.5f) * 2f).coerceIn(0f, 1f)
 
-/** A largura do fio parado e o quanto ele estica no meio do caminho entre duas colunas, em dp. */
-internal const val INDICATOR_BASE_DP = 32f
-internal const val INDICATOR_STRETCH_DP = 18f
+/** O quanto o título ainda está abaixo do lugar dele, em dp: `(1 - a) · 10`; ele sobe até 0 conforme abre. */
+internal fun titleOffsetDp(activeness: Float): Float = (1f - activeness) * TITLE_RISE_DP
+
+internal const val TITLE_RISE_DP = 10f
+
+/** A barra do segmento tem 4 dp fechada e 8 dp aberta (`4 + 4a`), e a margem de cima (`2 - 2a`) a faz crescer em volta do centro. */
+internal fun barHeightDp(activeness: Float): Float = 4f + 4f * activeness
+
+internal fun barTopMarginDp(activeness: Float): Float = 2f - 2f * activeness
+
+/** O quanto da cor do status a barra leva sobre o fundo: `0,28 + 0,72 · a` (a fechada já aparece, a aberta é cheia). */
+internal fun barToneFraction(activeness: Float): Float = 0.28f + 0.72f * activeness
+
+/** A largura mínima de um segmento e o vão entre eles, em dp. */
+internal const val SEGMENT_MIN_DP = 44f
+internal const val SEGMENT_GAP_DP = 4f
 
 /**
- * O fio sob a faixa: o [center] como fração da largura da faixa (0 a 1) e a [width] em dp. O centro segue a posição crua, também
- * além das pontas (o elástico leva o fio junto); a largura é [INDICATOR_BASE_DP] sobre uma coluna e estica até 50 dp
- * (`32 + 18·sin(π·fração)`) no meio do caminho entre duas, com a fração da posição presa a 0..count-1.
+ * A largura de cada segmento da barra de proporção em [totalDp]: o `flex: <contagem> 1 44px` do canvas. Todo segmento parte de
+ * [SEGMENT_MIN_DP] (uma contagem 0 fica com isso) e o que sobra depois dos vãos divide-se pelas contagens. Se nem os mínimos
+ * cabem, todos encolhem igual. Sem nenhuma contagem não há quem cresça e cada segmento fica no mínimo, como no CSS.
  */
-internal data class StatusIndicator(
-    val center: Float,
-    val width: Float,
-)
-
-internal fun statusIndicator(
-    position: Float,
-    count: Int,
-): StatusIndicator {
-    val inside = position.coerceIn(0f, (count - 1).toFloat())
-    val fraction = inside - floor(inside)
-    return StatusIndicator(
-        center = (position + 0.5f) / count,
-        width = INDICATOR_BASE_DP + INDICATOR_STRETCH_DP * sin(PI.toFloat() * fraction),
-    )
+internal fun segmentWidths(
+    counts: List<Int>,
+    totalDp: Float,
+): List<Float> {
+    if (counts.isEmpty()) return emptyList()
+    val room = totalDp - SEGMENT_GAP_DP * (counts.size - 1)
+    val free = room - SEGMENT_MIN_DP * counts.size
+    if (free < 0f) return counts.map { room / counts.size }
+    val sum = counts.sumOf { it.coerceAtLeast(0) }
+    if (sum == 0) return counts.map { SEGMENT_MIN_DP }
+    return counts.map { SEGMENT_MIN_DP + free * it.coerceAtLeast(0) / sum }
 }
