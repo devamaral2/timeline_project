@@ -64,7 +64,9 @@ data class DocumentsUiState(
     /** Um puxar para recarregar está em curso: o indicador gira; as leituras automáticas não acendem isto. */
     val refreshing: Boolean = false,
     /** O aviso do puxar que falhou, com a lista mantida; some na próxima leitura que dá certo. */
-    val notice: String? = null,
+    val refreshNotice: String? = null,
+    /** O aviso do gesto de Salvos que não gravou; só o próximo gesto o apaga (uma leitura que dá certo não). */
+    val bookmarkNotice: String? = null,
     /**
      * Os artefatos que um gesto está movendo, como eram ao soltar: ficam na posição de antes até a animação terminar, e a marca
      * de Salvos só muda quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
@@ -73,6 +75,9 @@ data class DocumentsUiState(
     /** Quantas vezes o gesto de cada artefato não gravou: só a linha que falhou se refaz (a chave dela), as outras seguem. */
     val retries: Map<String, Int> = emptyMap(),
 ) {
+    /** O aviso à vista: o do gesto que não gravou vale mais que o do puxar. */
+    val notice: String? get() = bookmarkNotice ?: refreshNotice
+
     /** Há ficha escolhida na gaveta de filtros. */
     val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
 
@@ -139,6 +144,12 @@ class DocumentsViewModel
         private val latestBookmark = mutableMapOf<String, Int>()
         private var bookmarkTokens = 0
 
+        /** Conta as leituras da lista e os fins de gravação, na ordem em que aconteceram: diz quem veio depois de quem. */
+        private var sequence = 0
+
+        /** Quando cada artefato teve a última gravação de Salvos terminada (deu certo ou foi recusada), na [sequence]. */
+        private val bookmarkSettledAt = mutableMapOf<String, Int>()
+
         /** A marca de Salvos que o servidor confirmou por último em cada artefato com gravação em curso. */
         private val confirmedBookmarks = mutableMapOf<String, Instant?>()
 
@@ -197,7 +208,7 @@ class DocumentsViewModel
             mutableState.update {
                 it.copy(
                     leaving = it.leaving + (artifactId to (it.leaving[artifactId] ?: Leaving(before))),
-                    notice = null,
+                    bookmarkNotice = null,
                 )
             }
             val write =
@@ -226,6 +237,7 @@ class DocumentsViewModel
             token: Int,
             bookmarked: Boolean,
         ) {
+            bookmarkSettledAt[artifactId] = ++sequence
             val confirmed = if (bookmarked) confirmedBookmarks[artifactId] ?: clock.now() else null
             confirmedBookmarks[artifactId] = confirmed
             if (latestBookmark[artifactId] != token) return
@@ -243,6 +255,7 @@ class DocumentsViewModel
             artifactId: String,
             token: Int,
         ) {
+            bookmarkSettledAt[artifactId] = ++sequence
             if (latestBookmark[artifactId] != token) return
             val confirmed = confirmedBookmarks[artifactId]
             mutableState.update { state ->
@@ -250,7 +263,7 @@ class DocumentsViewModel
                     artifacts = state.artifacts?.map { if (it.id == artifactId) it.copy(bookmarkedAt = confirmed) else it },
                     leaving = state.leaving - artifactId,
                     retries = state.retries + (artifactId to (state.retries[artifactId] ?: 0) + 1),
-                    notice = FAILED_BOOKMARK_NOTICE,
+                    bookmarkNotice = FAILED_BOOKMARK_NOTICE,
                 )
             }
         }
@@ -302,6 +315,25 @@ class DocumentsViewModel
         /** Ao voltar à tela os artefatos podem ter mudado (o chat, o agente): relê sem trocar a lista pelo esqueleto. */
         fun onResume() = load(silent = true)
 
+        /**
+         * Uma leitura que partiu antes de uma gravação de Salvos terminar (ou com ela ainda em curso) não sabe o que o servidor
+         * gravou: ali a marca fica a da lista de agora e o resto do artefato vem da leitura. Uma leitura que partiu depois da
+         * gravação traz a marca certa e vale inteira.
+         */
+        private fun keepingLocalBookmarks(
+            read: List<Artifact>,
+            current: List<Artifact>?,
+            startedAt: Int,
+        ): List<Artifact> {
+            if (current == null) return read
+            val local = current.associateBy { it.id }
+            return read.map { item ->
+                val mine = local[item.id]
+                val overlaps = bookmarkWrites.containsKey(item.id) || (bookmarkSettledAt[item.id] ?: 0) > startedAt
+                if (mine != null && overlaps) item.copy(bookmarkedAt = mine.bookmarkedAt) else item
+            }
+        }
+
         private fun load(silent: Boolean) {
             loadJob?.cancel()
             mutableState.update {
@@ -314,6 +346,7 @@ class DocumentsViewModel
                 }
             }
             val search = mutableState.value.search
+            val startedAt = ++sequence
             loadJob =
                 viewModelScope.launch {
                     try {
@@ -321,12 +354,13 @@ class DocumentsViewModel
                         mutableState.update {
                             // As opções (a legenda do menu) vêm da lista sem filtro, para não sumirem quando a busca estreita o resultado.
                             it.copy(
-                                artifacts = read,
+                                artifacts = keepingLocalBookmarks(read, it.artifacts, startedAt),
                                 now = clock.now(),
                                 hasArtifacts = if (search.isEmpty()) read.isNotEmpty() else it.hasArtifacts,
                                 failed = false,
                                 refreshing = false,
-                                notice = null,
+                                // Só o aviso do puxar some aqui: o do gesto que não gravou fica até o próximo gesto.
+                                refreshNotice = null,
                             )
                         }
                     } catch (cancelled: CancellationException) {
@@ -335,7 +369,7 @@ class DocumentsViewModel
                         // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela.
                         mutableState.update {
                             if (it.refreshing && !it.failed) {
-                                it.copy(refreshing = false, notice = FAILED_DOCUMENTS_PULL_NOTICE)
+                                it.copy(refreshing = false, refreshNotice = FAILED_DOCUMENTS_PULL_NOTICE)
                             } else {
                                 it.copy(failed = true, refreshing = false)
                             }
