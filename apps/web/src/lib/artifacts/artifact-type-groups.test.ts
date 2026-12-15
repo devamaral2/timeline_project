@@ -1,6 +1,7 @@
 import type { ArtifactDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { SAVED_KEY, artifactTypeGroupsOf, initialPanelOf, openPanelOf, openTypeOf, savedArtifactsOf } from "./artifact-type-groups";
+import { ARTIFACT_TYPE_ORDER } from "./artifact-model";
+import { allArtifactTypeGroupsOf, artifactTypeGroupsOf, initialPanelOf, openPanelOf, openTypeOf, SAVED_KEY, savedArtifactsOf } from "./artifact-type-groups";
 
 const item = (id: string, type: string) => ({ id, type }) as ArtifactDto;
 
@@ -21,6 +22,16 @@ describe("seções por tipo", () => {
 
   test("lista vazia não tem seção", () => {
     expect(artifactTypeGroupsOf([])).toEqual([]);
+  });
+  test("a faixa tem todos os tipos, na ordem, tambem os sem artefato, e no fim os que a ordem nao conhece", () => {
+    const groups = allArtifactTypeGroupsOf([item("a", "sleep"), item("x", "quasar"), item("b", "sleep")]);
+    expect(groups.map((group) => group.type)).toEqual([...ARTIFACT_TYPE_ORDER, "quasar"]);
+    expect(groups.find((group) => group.type === "sleep")?.artifacts.map((artifact) => artifact.id)).toEqual(["a", "b"]);
+    expect(groups.find((group) => group.type === "text")?.artifacts).toEqual([]);
+  });
+
+  test("sem nada salvo a tela abre no primeiro tipo que tem artefato, nao no primeiro da faixa", () => {
+    expect(initialPanelOf([item("a", "sleep")])).toBe("sleep");
   });
 });
 

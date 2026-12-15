@@ -10,7 +10,7 @@ import { StatusPager, type StatusTabTone } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
 import { type ArtifactFilters, listArtifacts, setArtifactBookmark } from "@/lib/api/artifacts";
 import { type ArtifactSwipeAction, afterBookmark, artifactSwipe } from "@/lib/artifacts/artifact-swipe";
-import { SAVED_KEY, artifactTypeGroupsOf, initialPanelOf, openPanelOf, savedArtifactsOf } from "@/lib/artifacts/artifact-type-groups";
+import { SAVED_KEY, allArtifactTypeGroupsOf, initialPanelOf, openPanelOf, savedArtifactsOf } from "@/lib/artifacts/artifact-type-groups";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
 import { artifactActor, artifactCountLabel, artifactTypeHue, artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
@@ -178,7 +178,8 @@ export function NotesScreen({ userId }: { userId: string }) {
   const current = useMemo(() => (shown ? showLeaving(shown, leaving) : null), [shown, leaving]);
   const placed = useMemo(() => (shown ? placeLeaving(shown, leaving) : null), [shown, leaving]);
   const latest = useMemo(() => new Map((current ?? []).map((artifact) => [artifact.id, artifact])), [current]);
-  const groups = artifactTypeGroupsOf(placed ?? []);
+  // A faixa leva todos os tipos, tambem os que ainda nao tem artefato: ela passa da tela e o dedo a rola de lado.
+  const groups = allArtifactTypeGroupsOf(placed ?? []);
   const savedHere = savedArtifactsOf(placed ?? []);
   const savedCount = savedArtifactsOf(current ?? []).length;
   const openPanel = openPanelOf(groups, openType);

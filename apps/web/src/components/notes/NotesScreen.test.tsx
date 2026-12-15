@@ -52,6 +52,8 @@ const listedIds = () => within(list()).getAllByRole("link").map((link) => link.g
 /** A coluna do tipo na faixa de glifos ("Nota, 2"): o nome só vai no rótulo. */
 const typeTab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name},`) });
 const typeTabs = () => screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"));
+/** A faixa leva todos os tipos; estas sao as colunas com artefato, e Salvos, que vem sempre. */
+const filledTabs = () => typeTabs().filter((label) => label?.startsWith("Salvos,") || !label?.endsWith(", 0"));
 const lastQuery = () => api.calls.at(-1)?.query ?? {};
 
 function renderScreen() {
@@ -81,8 +83,8 @@ describe("lista por tipo", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "3 artefatos" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     // Cada coluna é só o desenho e a contagem (o nome vai no rótulo); Salvos vem antes dos tipos, a primeira com artefatos é a aberta e não há coluna "Todos".
-    expect(typeTabs()).toEqual(["Salvos, 0", "Nota, 2", "Refeição, 1"]);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["0", "2", "1"]);
+    expect(filledTabs()).toEqual(["Salvos, 0", "Nota, 2", "Refeição, 1"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent).slice(0, 2)).toEqual(["0", "2"]);
     expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true");
     expect(within(list()).queryAllByRole("heading", { level: 2 })).toHaveLength(0);
     expect(listedIds()).toEqual(["art-hoje", "art-velho"]);
@@ -152,7 +154,7 @@ describe("busca e filtros no menu da barra", () => {
     await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-velho"]));
   });
 
-  test("o tipo não é ficha do menu (a faixa é o seletor); uma ficha de tag tira a coluna que ficou sem artefato e a aberta cai na primeira", async () => {
+  test("o tipo não é ficha do menu (a faixa é o seletor); uma ficha de tag zera a coluna que ficou sem artefato, que continua aberta", async () => {
     const menu = renderWithMenu();
     const group = (name: string) => within(menu.getByRole("group", { name }));
     await menu.findByRole("group", { name: "Tag" });
@@ -160,11 +162,14 @@ describe("busca e filtros no menu da barra", () => {
 
     fireEvent.click(typeTab("Refeição"));
     expect(typeTab("Refeição")).toHaveAttribute("aria-selected", "true");
-    // Só a nota "Livros para ler" tem #leitura: a coluna das refeições some e a aberta passa a ser a das notas.
+    // Só a nota "Livros para ler" tem #leitura: a coluna das refeições fica com zero, aberta e com o texto de vazio.
     fireEvent.click(group("Tag").getByRole("button", { name: "#leitura" }));
 
-    await waitFor(() => expect(typeTabs()).toEqual(["Salvos, 0", "Nota, 1"]));
-    expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(filledTabs()).toEqual(["Salvos, 0", "Nota, 1"]));
+    expect(typeTab("Refeição")).toHaveAttribute("aria-label", "Refeição, 0");
+    expect(typeTab("Refeição")).toHaveAttribute("aria-selected", "true");
+    expect(within(screen.getByRole("tabpanel")).getByText("Nenhum artefato aqui.")).toBeInTheDocument();
+    fireEvent.click(typeTab("Nota"));
     expect(listedIds()).toEqual(["art-velho"]);
   });
 });
@@ -218,7 +223,7 @@ describe("notícias, resumo de e-mail e transcrição", () => {
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
     // Os quatro tipos de texto têm cada um a sua coluna e o seu painel.
-    expect(typeTabs()).toEqual(["Salvos, 0", "Nota, 1", "Notícias, 1", "Resumo de e-mail, 1", "Transcrição, 1"]);
+    expect(filledTabs()).toEqual(["Salvos, 0", "Nota, 1", "Notícias, 1", "Resumo de e-mail, 1", "Transcrição, 1"]);
     for (const [title, type, start, id] of [
       ["Notícias da manhã", "Notícias", "Manchetes", "art-noticias"],
       ["Resumo da caixa de entrada", "Resumo de e-mail", "A fatura vence amanhã.", "art-email"],
@@ -260,7 +265,7 @@ describe("Salvos", () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
 
-    expect(typeTabs()).toEqual(["Salvos, 2", "Nota, 2", "Refeição, 1"]);
+    expect(filledTabs()).toEqual(["Salvos, 2", "Nota, 2", "Refeição, 1"]);
     expect(typeTab("Salvos")).toHaveAttribute("aria-selected", "true");
     expect(listedIds()).toEqual(["a-refeicao", "a-nota"]);
 
@@ -273,11 +278,14 @@ describe("Salvos", () => {
     expect(loose.queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument();
   });
 
-  test("a faixa só tem os tipos que existem, e Salvos aparece mesmo vazia, com o texto de vazio", async () => {
+  test("a faixa tem todos os tipos, tambem os sem artefato, na ordem dos tipos, e Salvos aparece mesmo vazia, com o texto de vazio", async () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
 
-    expect(typeTabs()).toEqual(["Salvos, 0", "Nota, 2", "Refeição, 1"]);
+    expect(typeTabs()).toEqual([
+      "Salvos, 0", "Nota, 2", "Notícias, 0", "Resumo de e-mail, 0", "Resumo de WhatsApp, 0", "Transcrição, 0", "Refeição, 1", "Sono, 0",
+      "Treino, 0", "Caminhada ou corrida, 0", "Esteira, 0", "Treino livre, 0", "Exercício, 0", "Skill, 0", "Agente, 0", "Roteador, 0",
+    ]);
     // Sem nada salvo, a tela abre no primeiro tipo; Salvos está a um toque.
     expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true");
     fireEvent.click(typeTab("Salvos"));
@@ -336,7 +344,7 @@ describe("Salvos", () => {
     drag(sliderOf("Único"), FAR);
 
     expect(await within(list()).findByText("Nada salvo ainda.", undefined, { timeout: 3000 })).toBeInTheDocument();
-    expect(typeTabs()).toEqual(["Salvos, 0", "Nota, 1"]);
+    expect(filledTabs()).toEqual(["Salvos, 0", "Nota, 1"]);
   });
 
   test("se a gravação falha o artefato volta ao que era e a tela avisa", async () => {
@@ -371,7 +379,7 @@ describe("Salvos", () => {
     pointer(slider, "pointerup", 80);
   });
 
-  test("o meio da lista é da linha: arrastar ali não troca de painel, e a faixa e a borda da tela trocam", async () => {
+  test("o meio da lista é da linha e a faixa rola de lado: arrastar ali não troca de painel, e a borda da tela troca", async () => {
     install(savedSeed());
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
@@ -391,12 +399,19 @@ describe("Salvos", () => {
     expect(typeTab("Salvos")).toHaveAttribute("aria-selected", "true");
     expect(puts()).toHaveLength(0);
 
-    // A faixa troca de painel.
+    // A faixa passa da tela com todos os tipos: o dedo a rola de lado, e o painel não muda.
     const strip = typeTab("Salvos");
     touch(strip, "pointerdown", 700);
     touch(strip, "pointermove", 600);
     touch(strip, "pointermove", 300);
     touch(strip, "pointerup", 300);
+    expect(typeTab("Salvos")).toHaveAttribute("aria-selected", "true");
+
+    // A borda da tela troca de painel, mesmo em cima de uma linha (a janela do jsdom tem 1024 de largura).
+    touch(slider, "pointerdown", 1015);
+    touch(slider, "pointermove", 900);
+    touch(slider, "pointermove", 500);
+    touch(slider, "pointerup", 500);
     await waitFor(() => expect(typeTab("Nota")).toHaveAttribute("aria-selected", "true"), { timeout: 3000 });
   });
 });

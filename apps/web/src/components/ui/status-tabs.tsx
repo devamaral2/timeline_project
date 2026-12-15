@@ -106,8 +106,9 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   const gesture = useRef<{ x: number; y: number; from: number; axis: "x" | null; samples: [number, number][]; resume: number | null; outside: boolean } | null>(null);
   const stopListening = useRef<(() => void) | null>(null);
   /** Os valores da renderizacao mais recente, para os ouvintes do documento e o laco da animacao nao ficarem com valores velhos. */
-  const latest = useRef({ tabs, value, onChange, down: (_: Press, __: boolean) => {}, move: (_: Press) => {}, up: () => {}, cancel: () => {} });
+  const latest = useRef({ tabs, value, sizing, onChange, down: (_: Press, __: boolean) => {}, move: (_: Press) => {}, up: () => {}, cancel: () => {} });
   latest.current.tabs = tabs;
+  latest.current.sizing = sizing;
   latest.current.value = value;
   latest.current.onChange = onChange;
   /** O trilho anda (arrasto ou animacao): os paineis vizinhos existem. */
@@ -200,7 +201,10 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     const element = root.current;
     const target = press.target instanceof Element ? press.target : null;
     if (!element || !target) return null;
-    if (element.contains(target) && target.closest("[data-strip]")) return "strip";
+    if (element.contains(target) && target.closest("[data-strip]")) {
+      // Na medida `content` a faixa pode passar da tela: o dedo a rola de lado, e tocar numa coluna a abre.
+      return latest.current.sizing === "content" ? null : "strip";
+    }
     const strip = element.querySelector("[data-strip]");
     if (!strip) return null;
     return pageDragZone(press, element, strip.getBoundingClientRect().top);

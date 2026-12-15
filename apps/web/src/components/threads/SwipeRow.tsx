@@ -349,6 +349,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
             })}
           </div>
         )}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: o arrasto e da linha; o teclado tem os botoes da propria linha. */}
         <div
           className={styles.swipeRow}
           // Com o mouse, o arrasto que comeca num link da linha (o titulo, o projeto) viraria o "arrastar link" do navegador, que

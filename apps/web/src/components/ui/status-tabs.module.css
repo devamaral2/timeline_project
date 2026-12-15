@@ -16,8 +16,11 @@
 .strip { margin-top: 6px; overflow-x: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .stripRow { display: flex; gap: 4px; }
 /* A medida `content` (Artefatos): cada coluna parte da largura do glifo e da contagem mais 14 px de cada lado e cresce por igual com a
-   sobra, e os segmentos preenchem a faixa toda (4 px entre eles); sem sobra a faixa anda de lado. */
+   sobra, e os segmentos preenchem a faixa toda (4 px entre eles); sem sobra a faixa rola de lado (o dedo, ou o codigo ate a aberta). */
 .strip[data-sizing="content"] .stripRow { width: max-content; min-width: 100%; }
+/* Com mais colunas do que cabem (todos os tipos de artefato) o dedo rola a faixa de lado; a barra de rolagem nao aparece. */
+.strip[data-sizing="content"] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+.strip[data-sizing="content"]::-webkit-scrollbar { display: none; }
 .tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 9px; height: 52px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--foreground) calc(var(--a, 0) * 100%), var(--faint)); }
 .tab[aria-selected="true"] { --a: 1; }
 .tab[data-color="warning"] { --sc: var(--warning); }

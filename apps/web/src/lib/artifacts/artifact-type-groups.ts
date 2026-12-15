@@ -29,6 +29,16 @@ export function artifactTypeGroupsOf(artifacts: readonly ArtifactDto[]): Artifac
 }
 
 /**
+ * Todas as seções da faixa de Artefatos: um por tipo de `ARTIFACT_TYPE_ORDER`, ainda que nenhum artefato seja dele (a faixa mostra
+ * os tipos que existem, nao so os que ja tem artefato), e no fim os tipos presentes que a ordem nao conhece.
+ */
+export function allArtifactTypeGroupsOf(artifacts: readonly ArtifactDto[]): ArtifactTypeGroup[] {
+  const present = artifactTypeGroupsOf(artifacts);
+  const known = ARTIFACT_TYPE_ORDER.map((type) => present.find((group) => group.type === type) ?? { type, artifacts: [] });
+  return [...known, ...present.filter((group) => !ARTIFACT_TYPE_ORDER.includes(group.type))];
+}
+
+/**
  * O tipo aberto na faixa de glifos: o que a pessoa escolheu ou, se ela ainda não escolheu ou o tipo saiu do que está à vista
  * (uma ficha o esvaziou), o primeiro. `undefined` sem nenhuma seção.
  */
@@ -57,7 +67,7 @@ export function openPanelOf(groups: readonly ArtifactTypeGroup[], chosen: string
   return openTypeOf(groups, chosen) ?? SAVED_KEY;
 }
 
-/** Onde a tela abre pela primeira vez: Salvos se ha algo salvo, senao o primeiro tipo. */
+/** Onde a tela abre pela primeira vez: Salvos se ha algo salvo, senao o primeiro tipo que tem artefato. */
 export function initialPanelOf(artifacts: readonly ArtifactDto[]): string {
   return savedArtifactsOf(artifacts).length > 0 ? SAVED_KEY : (artifactTypeGroupsOf(artifacts)[0]?.type ?? SAVED_KEY);
 }
