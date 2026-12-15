@@ -228,6 +228,9 @@ const SAVED_LIST = [
   artifact({ id: "doc-sleep", name: "Noite de sono", type: "sleep", data: { trackedSleepTime: 450, score: 87 }, bookmarkedAt: "2026-09-13T10:00:00.000Z" }),
 ];
 
+/** A mesma lista de Salvos lida de novo depois que o servidor renomeou a refeição (a marca de Salvos segue como estava). */
+const SAVED_LIST_RENAMED = SAVED_LIST.map((item) => (item.id === "doc-food" ? artifact({ ...item, name: "Almoço renomeado" }) : item));
+
 function bookmarkCases(): unknown {
   const swipeInstant = new Date("2026-09-14T15:00:00.000Z");
   return {
@@ -248,6 +251,7 @@ export function documentsFixtures(): Record<string, unknown> {
   return {
     "documents-bookmark": bookmarkCases(),
     "documents-list-saved": SAVED_LIST,
+    "documents-list-saved-renamed": SAVED_LIST_RENAMED,
     "documents-rows": rowCases(now),
     "documents-list": documents,
     "documents-list-empty": [],
