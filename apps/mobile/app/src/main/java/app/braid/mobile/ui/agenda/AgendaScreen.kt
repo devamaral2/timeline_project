@@ -276,7 +276,8 @@ private fun DayPager(
     val pager = rememberPagerState(initialPage = pageOf(anchorDay, state.selectedDay)) { PAGE_COUNT }
     val currentOnSelectDay by rememberUpdatedState(onSelectDay)
     DaySwipeSync(pager, anchorDay, state.selectedDay) { currentOnSelectDay(it) }
-    HorizontalPager(state = pager, modifier = modifier, key = { it }) { page ->
+    // A borda da tela troca de dia mesmo sobre uma linha (as regras do seletor de status); o vazio do dia já é do carrossel.
+    HorizontalPager(state = pager, modifier = modifier.dayEdgeDrag(pager), key = { it }) { page ->
         val dayKey = dayKeyAt(anchorDay, page)
         val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
         Column(
