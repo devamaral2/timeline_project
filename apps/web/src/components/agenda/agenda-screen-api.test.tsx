@@ -262,6 +262,35 @@ test("um gesto recusado mostra a mensagem de nova tentativa e mantém a linha", 
   expect(within(dayOf(TODAY)).getByRole("link", { name: "Almoço no escritório" })).toBeInTheDocument();
 });
 
+test("o gesto recusado com a releitura também falhando devolve a linha reservada ao dia, sem mexer nas outras", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+  const hrefsBefore = taskHrefsOn(TODAY);
+
+  api.failNext("PATCH", "/api/tasks/ev-1", 500);
+  api.failNext("GET", "/api/tasks", 500);
+  drag(sliderOf("Revisar proposta"), -FAR);
+
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Não foi possível trocar o status. Tente novamente.");
+  expect(taskHrefsOn(TODAY)).toEqual(hrefsBefore);
+});
+
+test("o gesto Feito recusado com a releitura também falhando devolve o glifo de antes", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
+  const statusOf = () => within(within(dayOf(TODAY)).getByRole("link", { name: "Revisar proposta" }).closest("article") as HTMLElement).queryByRole("img", { name: "Feito" });
+  expect(statusOf()).toBeNull();
+
+  api.failNext("PATCH", "/api/tasks/ev-1", 500);
+  api.failNext("GET", "/api/tasks", 500);
+  drag(sliderOf("Revisar proposta"), FAR);
+
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Não foi possível trocar o status. Tente novamente.");
+  expect(statusOf()).toBeNull();
+});
+
 test("uma releitura que falha mantém a agenda na tela, sem o aviso de erro", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);

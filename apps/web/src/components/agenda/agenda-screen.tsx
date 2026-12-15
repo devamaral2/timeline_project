@@ -56,6 +56,27 @@ function monthName(dayKey: string, todayKey: string) {
   return dayKey.slice(0, 4) === todayKey.slice(0, 4) ? monthLabel(dayKey).replace(/ de \d{4}$/, "") : monthLabel(dayKey);
 }
 
+/**
+ * Devolve o cartão que o gesto antecipou, sem tocar no resto: onde ele sumiu, volta à posição que tinha; onde ficou com o
+ * estado antecipado, volta a ser o que era. Dia que a tela já não tem não ganha o cartão.
+ */
+function restoreCard(
+  current: Record<string, ExampleTask[]>,
+  cardId: string,
+  before: ReadonlyArray<{ dayKey: string; index: number; task: ExampleTask }>,
+): Record<string, ExampleTask[]> {
+  const next = { ...current };
+  for (const { dayKey, index, task } of before) {
+    const day = next[dayKey];
+    if (!day) continue;
+    const at = day.findIndex((candidate) => candidate.card?.id === cardId);
+    next[dayKey] = at >= 0
+      ? day.map((candidate, position) => (position === at ? task : candidate))
+      : [...day.slice(0, index), task, ...day.slice(index)];
+  }
+  return next;
+}
+
 export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: string; todayKey?: string }) {
   const { user, ready } = useSessionState();
   const realNow = useNow();
@@ -126,6 +147,10 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     setStatusNote(null);
     if (card.actor !== "human" || action.status === card.status) return;
     const leaves = action.status === "reserved" || action.status === "cancel";
+    // Onde o cartão estava e como era, para a recusa devolver só ele (o resto da tela pode ter mudado nesse meio-tempo).
+    const before = Object.entries(tasksRef.current).flatMap(([dayKey, tasks]) =>
+      tasks.flatMap((task, index) => (task.card?.id === card.id ? [{ dayKey, index, task }] : [])),
+    );
     setTasksByDay((current) => {
       const next: Record<string, ExampleTask[]> = {};
       for (const [dayKey, tasks] of Object.entries(current)) {
@@ -140,6 +165,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       await updateTask(card.id, statusPatch(card, action.status, new Date()));
       window.dispatchEvent(new Event(agendaRefreshEvent));
     } catch (cause) {
+      setTasksByDay((current) => restoreCard(current, card.id, before));
       window.dispatchEvent(new Event(agendaRefreshEvent));
       setSwipeEpoch((current) => current + 1);
       setStatusNote(cause instanceof ApiRequestError && cause.kind === "stale_revision" ? STALE_STATUS_MESSAGE : FAILED_STATUS_MESSAGE);
