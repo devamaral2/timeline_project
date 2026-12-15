@@ -1,0 +1,230 @@
+package app.braid.mobile.ui.tasks
+
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/*
+ * As contas do seletor de status (Tarefas e Execuções): a posição fracionária das páginas, a cor que segue o dedo, o ponto onde a
+ * página assenta e de onde um arrasto pode começar, mais o cabeçalho "D · Proporção" (título, barras em colunas iguais, tamanho e cor
+ * das barras). É o `paint`, o `follow`, o `settle` e o `down` do canvas `StatusATarefas.dc.html` e o
+ * `.dl`/`.sg` de `StatusDTarefas.dc.html`, em Kotlin e sem Compose, para a JVM testar. As larguras são em dp; a posição
+ * ("position") é em páginas (0 é a primeira, 1 a segunda...), fora de 0..count-1 quando o dedo estica além das pontas.
+ */
+
+/** A faixa de cada lado da tela onde um arrasto começa a trocar de status, em dp. */
+internal const val PAGE_EDGE_DP = 24f
+
+/**
+ * O que o arrasto que começou num ponto faz: na zona [Page] (a faixa e as bordas) ele troca de status assim que anda de lado, antes
+ * de qualquer filho; na zona [Content] (o resto do painel) ele é de quem estiver sob o dedo e quiser: a linha com gesto, uma
+ * rolagem, um botão. Só se ninguém tomar o arrasto de lado é que ele troca de status ([pageDragStep]). Na zona [Strip] (as barras da
+ * faixa de largura pelo conteúdo, que passa da tela) o seletor nem olha: o dedo rola a faixa de lado e tocar numa coluna a abre.
+ */
+internal enum class PageDragZone { Page, Content, Strip }
+
+/**
+ * De onde um arrasto horizontal troca de status sem esperar ninguém: a faixa de glifos ([y] acima de [stripHeight]) ou a menos de
+ * [edge] de uma borda da tela (a de largura [width]). Em qualquer outro ponto o arrasto é [PageDragZone.Content]: a linha com
+ * paradas fica com o do meio dela, e o vazio do painel (o "Nenhuma tarefa aqui.", o espaço abaixo de uma lista curta até a barra)
+ * troca de status. Com [scrollingStripTop] (o topo das barras, na faixa que rola de lado) o arrasto que começa nas barras, fora das
+ * bordas, é [PageDragZone.Strip]: não troca de status. As medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
+ */
+internal fun pageDragZone(
+    x: Float,
+    y: Float,
+    width: Float,
+    stripHeight: Float,
+    edge: Float,
+    scrollingStripTop: Float? = null,
+): PageDragZone =
+    when {
+        x < edge || x > width - edge -> PageDragZone.Page
+        scrollingStripTop != null && y >= scrollingStripTop && y < stripHeight -> PageDragZone.Strip
+        y < stripHeight -> PageDragZone.Page
+        else -> PageDragZone.Content
+    }
+
+/** O que fazer com o toque que anda: [Wait] ainda não decidiu, [Take] o arrasto troca de status, [Yield] é de outro (rolagem, linha, filho). */
+internal enum class PageDragStep { Wait, Take, Yield }
+
+/**
+ * Decide o arrasto a cada movimento. [consumed] é alguém já ter tomado o movimento (a linha com gesto, uma rolagem): o seletor
+ * larga. Senão o movimento tem de passar de [slop] e ser mais horizontal que vertical para trocar de status; mais vertical que
+ * horizontal deixa a rolagem e o puxar para recarregar inteiros. [dragX] e [dragY] são o que o dedo andou desde que desceu.
+ */
+internal fun pageDragStep(
+    dragX: Float,
+    dragY: Float,
+    slop: Float,
+    consumed: Boolean,
+): PageDragStep =
+    when {
+        consumed -> PageDragStep.Yield
+        abs(dragY) > slop && abs(dragY) > abs(dragX) -> PageDragStep.Yield
+        abs(dragX) > slop && abs(dragX) >= abs(dragY) -> PageDragStep.Take
+        else -> PageDragStep.Wait
+    }
+
+/** Até onde o dedo estica além da primeira e da última página: só esta fração do que andou (o elástico). */
+internal const val PAGE_RUBBER_BAND = 0.3f
+
+/** A posição que o elástico desenha para a posição crua [raw]: dentro das páginas, ela mesma; fora, só [PAGE_RUBBER_BAND] do excesso. */
+internal fun rubberBand(
+    raw: Float,
+    count: Int,
+): Float {
+    val last = (count - 1).toFloat()
+    return when {
+        raw < 0f -> raw * PAGE_RUBBER_BAND
+        raw > last -> last + (raw - last) * PAGE_RUBBER_BAND
+        else -> raw
+    }
+}
+
+/**
+ * Onde a lista está com o dedo andado [dragPx] (com sinal, para a direita é positivo) desde que o arrasto começou em [base], numa tela
+ * de [widthPx]: arrastar para a esquerda avança a página, com o elástico nas pontas.
+ */
+internal fun pageDragPosition(
+    base: Float,
+    dragPx: Float,
+    widthPx: Float,
+    count: Int,
+): Float = rubberBand(base - dragPx / widthPx, count)
+
+/** Um arremesso mais rápido que isto (dp por milissegundo, ou 300 dp/s) decide a página; abaixo, vale a mais próxima. */
+internal const val PAGE_FLING_DP_PER_MS = 0.3f
+
+/**
+ * A página onde a lista assenta ao soltar: a mais próxima de [position] ou, num arremesso para a esquerda ([velocity] menor que
+ * -0.3 dp/ms), a seguinte, e para a direita a anterior, nunca fora de 0..count-1. [velocity] é a do dedo, com sinal.
+ */
+internal fun settleTarget(
+    position: Float,
+    velocity: Float,
+    count: Int,
+): Int {
+    val target =
+        when {
+            velocity < -PAGE_FLING_DP_PER_MS -> floor(position).toInt() + 1
+            velocity > PAGE_FLING_DP_PER_MS -> ceil(position).toInt() - 1
+            else -> Math.round(position)
+        }
+    return target.coerceIn(0, count - 1)
+}
+
+/**
+ * O tempo da animação até a página [to] saindo de [from]: [baseMs] mais [stepMs] por página, no máximo [maxMs]. Os três são os
+ * tokens `pageSettle`, `pageSettleStep` e `pageSettleMax` de `Motion`, já na escala (300, 90 e 520 ms antes dela).
+ */
+internal fun settleMs(
+    from: Float,
+    to: Int,
+    baseMs: Int,
+    stepMs: Int,
+    maxMs: Int,
+): Int = min(maxMs.toFloat(), baseMs + abs(to - from) * stepMs).roundToInt()
+
+/** O quanto a coluna [index] está aberta: 1 com a lista nela, 0 a uma página ou mais de distância, linear no meio. */
+internal fun activeness(
+    position: Float,
+    index: Int,
+): Float = max(0f, 1f - abs(position - index))
+
+/** O quanto o título do status aparece: `clamp((a - 0,5) · 2)`; só o título mais perto da página aberta se vê, os outros somem antes da metade. */
+internal fun titleAlpha(activeness: Float): Float = ((activeness - 0.5f) * 2f).coerceIn(0f, 1f)
+
+/** O quanto o título ainda está abaixo do lugar dele, em dp: `(1 - a) · 10`; ele sobe até 0 conforme abre. */
+internal fun titleOffsetDp(activeness: Float): Float = (1f - activeness) * TITLE_RISE_DP
+
+internal const val TITLE_RISE_DP = 10f
+
+/** A barra do segmento tem 4 dp fechada e 8 dp aberta (`4 + 4a`), e a margem de cima (`2 - 2a`) a faz crescer em volta do centro. */
+internal fun barHeightDp(activeness: Float): Float = 4f + 4f * activeness
+
+internal fun barTopMarginDp(activeness: Float): Float = 2f - 2f * activeness
+
+/** O quanto da cor do status a barra leva sobre o fundo: `0,28 + 0,72 · a` (a fechada já aparece, a aberta é cheia). */
+internal fun barToneFraction(activeness: Float): Float = 0.28f + 0.72f * activeness
+
+/** O vão entre os segmentos, em dp. */
+internal const val SEGMENT_GAP_DP = 4f
+
+/**
+ * A largura de cada um dos [count] segmentos da barra em [totalDp]: colunas iguais ("D · Proporção" com colunas iguais), o que
+ * sobra depois dos [SEGMENT_GAP_DP] entre eles dividido por igual, seja qual for a contagem de cada status.
+ */
+internal fun segmentWidths(
+    count: Int,
+    totalDp: Float,
+): List<Float> {
+    if (count <= 0) return emptyList()
+    return List(count) { (totalDp - SEGMENT_GAP_DP * (count - 1)) / count }
+}
+
+/*
+ * A faixa de largura pelo conteúdo (Artefatos, ADR 0048): cada coluna parte da largura do que leva (o glifo, a contagem e o respiro
+ * dos lados) e cresce por igual com a sobra da vista (`flex: 1 0 auto` no web), então os segmentos preenchem a faixa toda, com
+ * [SEGMENT_GAP_DP] entre eles; sem sobra as colunas ficam na largura delas e a faixa, mais larga que a vista, o dedo rola de lado. O
+ * segmento marca a aberta; não há fio medido. As medidas vêm todas na mesma unidade.
+ */
+
+/** O respiro dos dois lados do conteúdo de uma coluna da faixa de conteúdo, em dp. */
+internal const val CONTENT_TAB_PADDING_DP = 14f
+
+/** A caixa de uma coluna na faixa: onde começa ([left]) e quanto ocupa ([width]). */
+internal data class StatusBox(
+    val left: Float,
+    val width: Float,
+)
+
+/** A largura que as colunas de [widths] ocupam com [gap] entre elas. */
+private fun contentRowWidth(
+    widths: List<Float>,
+    gap: Float,
+): Float = widths.sum() + gap * max(0, widths.size - 1)
+
+/**
+ * A largura de cada coluna: a natural ([naturals], o que ela leva) mais a mesma parte da sobra da vista de largura [viewport] (a
+ * vista menos as naturais e os vãos); sem sobra, a natural.
+ */
+internal fun contentColumnWidths(
+    naturals: List<Float>,
+    viewport: Float,
+    gap: Float,
+): List<Float> {
+    if (naturals.isEmpty()) return emptyList()
+    val extra = max(0f, viewport - contentRowWidth(naturals, gap)) / naturals.size
+    return naturals.map { it + extra }
+}
+
+/** A largura da faixa: a da vista, ou a do que as colunas ocupam se for maior (aí ela anda de lado). */
+internal fun contentStripWidth(
+    widths: List<Float>,
+    viewport: Float,
+    gap: Float,
+): Float = max(viewport, contentRowWidth(widths, gap))
+
+/** Onde cada coluna de [widths] começa dentro da faixa: coladas, só com [gap] entre elas. */
+internal fun contentTabBoxes(
+    widths: List<Float>,
+    gap: Float,
+): List<StatusBox> {
+    var cursor = 0f
+    return widths.map { width ->
+        val box = StatusBox(cursor, width)
+        cursor += width + gap
+        box
+    }
+}
+
+/** Onde a faixa de conteúdo para quando [box] fica no meio da vista: de 0 até o que sobra da faixa de largura [total] além da vista. */
+internal fun contentScrollOffset(
+    box: StatusBox,
+    viewport: Float,
+    total: Float,
+): Float = (box.left + box.width / 2f - viewport / 2f).coerceIn(0f, max(0f, total - viewport))

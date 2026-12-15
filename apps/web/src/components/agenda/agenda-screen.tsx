@@ -27,6 +27,7 @@ import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agenda.module.css";
+import { useDaySwipe } from "./agenda-day-swipe";
 import { agendaHeading, agendaTasksByDay } from "./agenda-data";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
@@ -252,11 +253,21 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // Enquanto a sessão carrega o carrossel não existe; ao aparecer, ele precisa abrir no dia selecionado.
   const stripMounted = !userId || (ready && Boolean(user));
 
+  // O deslizar troca de dia com as regras do seletor de status: a borda da tela e fora das linhas; o meio da linha e dela.
+  const daySwipe = useDaySwipe({ days: daysRef, enabled: mode === "day" && stripMounted, onStep: (direction) => selectDay(shiftDayKey(selectedDay, direction)) });
+
   // Só escolhas explícitas reposicionam o carrossel; um swipe apenas atualiza a seleção.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `glided` é um ref estável do deslizar, lido só quando a navegação muda.
   useLayoutEffect(() => {
     void stripMounted;
     const strip = daysRef.current;
     if (mode !== "day" || !strip) return;
+    // O deslizar dentro da semana ja levou a faixa ate o dia: aqui so se anota o dia mostrado.
+    if (daySwipe.glided.current) {
+      daySwipe.glided.current = false;
+      shownDay.current = navigation.dayKey;
+      return;
+    }
     strip.scrollLeft = weekOf(navigation.dayKey).indexOf(navigation.dayKey) * strip.clientWidth;
     // O dia escolhido entra no sentido do tempo: o seguinte pela direita, o anterior pela esquerda.
     const previous = shownDay.current;
@@ -480,8 +491,9 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
               selectDay(shiftDayKey(selectedDay, event.key === "ArrowLeft" ? -1 : 1));
             }
           }}
+          {...(mode === "day" ? daySwipe.handlers : {})}
           onScroll={(event) => {
-            if (mode !== "day") return;
+            if (mode !== "day" || daySwipe.busy.current) return;
             const strip = event.currentTarget;
             if (strip.scrollTop !== 0) strip.scrollTop = 0;
             const dayKey = pageDays[Math.round(strip.scrollLeft / strip.clientWidth)];

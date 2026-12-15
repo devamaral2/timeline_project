@@ -127,6 +127,12 @@ object BraidIcons {
     /** O `Bookmark` do lucide: Reservar / Reservadas. */
     val bookmark = listOf(SvgPart("m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"))
 
+    /** O `BookmarkPlus` do lucide: guardar o artefato em Salvos (o gesto da linha). */
+    val bookmarkPlus = bookmark + listOf(SvgPart("M12 7v6"), SvgPart("M9 10h6"))
+
+    /** O `BookmarkMinus` do lucide: tirar o artefato de Salvos. */
+    val bookmarkMinus = bookmark + listOf(SvgPart("M9 10h6"))
+
     /**
      * O círculo com ponto (`OpenMark` do web): Em aberto nas tarefas e Aguardando revisão nas threads, no glifo, nas abas e nas
      * paradas do gesto. Círculo de raio 9 com um ponto cheio de raio 2,4 no centro, na grade de 24.

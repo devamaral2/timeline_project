@@ -54,6 +54,7 @@ import { startModelRequestOperation } from "../features/start-model-request/star
 import { startRequestOperation } from "../features/start-request/start-request.route";
 import { startVoiceRequestOperation } from "../features/start-voice-request/start-voice-request.route";
 import { suggestTagsOperation } from "../features/suggest-tags/suggest-tags.route";
+import { setArtifactBookmarkOperation } from "../features/set-artifact-bookmark/set-artifact-bookmark.route";
 import { updateArtifactOperation } from "../features/update-artifact/update-artifact.route";
 import { updateRecurrenceOperation } from "../features/update-recurrence/update-recurrence.route";
 import { updateTaskOperation } from "../features/update-task/update-task.route";
@@ -105,6 +106,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   createArtifactOperation,
   getArtifactOperation,
   updateArtifactOperation,
+  setArtifactBookmarkOperation,
   deleteArtifactOperation,
   listRecurrencesOperation,
   createRecurrenceOperation,

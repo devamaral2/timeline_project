@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,27 +156,25 @@ class DocumentsViewModelTest {
         }
 
     @Test
-    fun `one section per type, in the order of the types, named in the singular`() =
+    fun `the list is one, in the order the API returned, with no grouping by type`() =
         runTest {
             backend.route("GET", path, fixture("documents-list"))
             val viewModel = newViewModel()
-            val groups = viewModel.loaded().groups
+            val state = viewModel.loaded()
 
-            assertEquals(ArtifactType.known.map { it.code }, groups.map { it.typeCode })
-            assertEquals("Nota", groups.first().title)
-            assertEquals(viewModel.state.value.shown, groups.flatMap { it.artifacts })
+            assertEquals(state.shown, state.placed)
+            assertEquals(state.artifacts, state.placed)
         }
 
     @Test
-    fun `a type the app does not know gets its own section, at the end, named Artefato`() =
+    fun `a type the app does not know stays in the same list, in its place`() =
         runTest {
             backend.route("GET", path, fixture("documents-list-unknown"))
             val viewModel = newViewModel()
-            val groups = viewModel.loaded().groups
+            val state = viewModel.loaded()
 
-            assertEquals(listOf("text", "news", "hologram"), groups.map { it.typeCode })
-            assertEquals("Artefato", groups.last().title)
-            assertEquals(2, groups.last().artifacts.size)
+            assertEquals(state.artifacts, state.placed)
+            assertEquals(2, state.placed.count { it.typeCode == "hologram" })
         }
 
     private val newTypes = listOf(ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.YoutubeTranscript)
@@ -276,19 +275,20 @@ class DocumentsViewModelTest {
             val loaded = viewModel.loaded()
             val all = loaded.shown!!.size
             assertFalse(loaded.facetsOn)
-            assertEquals(listOf("type", "tag", "updated", "other"), loaded.facetRows.map { it.id })
+            // O tipo não é ficha: o menu ainda não tem esse filtro.
+            assertEquals(listOf("tag", "updated", "other"), loaded.facetRows.map { it.id })
 
-            viewModel.toggleFacet("type", "text")
-            viewModel.toggleFacet("type", "news")
+            viewModel.toggleFacet("tag", "ideias")
+            viewModel.toggleFacet("tag", "leitura")
             val narrowed = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Text, ArtifactType.News), narrowed.shown!!.map { it.type })
             assertEquals(all, narrowed.owned!!.size)
             assertTrue(narrowed.filtered)
             assertEquals(1, narrowed.activeFilters)
-            // Nada foi lido de novo, e cada tipo que sobrou é uma seção.
+            // Nada foi lido de novo; a lista corrida mostra só o que sobrou.
             assertEquals(1, reads())
-            assertEquals(listOf("text", "news"), narrowed.groups.map { it.typeCode })
+            assertEquals(narrowed.shown, narrowed.placed)
 
             viewModel.clearFilters()
             val cleared = viewModel.state.value
@@ -305,18 +305,12 @@ class DocumentsViewModelTest {
             viewModel.loaded()
             chooseMode(viewModel, ViewMode.Human)
 
-            viewModel.toggleFacet("type", "food")
+            viewModel.toggleFacet("tag", "casa")
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
             assertEquals(12, state.owned!!.size)
-            // Com "Você" escolhido, as fichas de tipo são só as dos tipos da pessoa.
-            assertTrue(
-                state.facetRows
-                    .first { it.id == "type" }
-                    .options
-                    .none { it.id == "skill" },
-            )
+            assertEquals(state.shown, state.placed)
         }
 
     private suspend fun chooseMode(
@@ -611,5 +605,142 @@ class DocumentsViewModelTest {
 
             assertFalse(recovered.failed)
             assertTrue(recovered.artifacts!!.isNotEmpty())
+        }
+
+    private val bookmarkPath = "/api/artifacts/doc-news/bookmark"
+
+    /** Espera o servidor de teste receber a gravação, em tempo real: a rede não anda no relógio virtual. */
+    private suspend fun awaitBookmarkWrites(
+        count: Int,
+        route: String = bookmarkPath,
+    ) = withContext(Dispatchers.Default) {
+        withTimeout(5_000) {
+            while (backend.requestsTo("PUT", route).size <
+                count
+            ) {
+                delay(5)
+            }
+        }
+    }
+
+    @Test
+    fun `the saved ones stay in the one list, in the order the API returned, with the mark on them`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list-saved"))
+            val viewModel = newViewModel()
+
+            val state = viewModel.loaded()
+
+            assertEquals(listOf("doc-text", "doc-news", "doc-food", "doc-sleep"), state.placed.map { it.id })
+            assertEquals(listOf("doc-text", "doc-food", "doc-sleep"), state.placed.filter { it.bookmarkedAt != null }.map { it.id })
+        }
+
+    @Test
+    fun `a swipe writes at once but the row stays where it was until it shows the new state, and stays after it`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list-saved"))
+            backend.route("PUT", bookmarkPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.bookmarkCommit("doc-news", true)
+            awaitBookmarkWrites(1)
+
+            assertEquals(
+                """{"bookmarked":true}""",
+                backend
+                    .requestsTo("PUT", bookmarkPath)
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
+            val committed = viewModel.state.value
+            assertEquals(setOf("doc-news"), committed.leaving.keys)
+            assertNull(committed.latest.getValue("doc-news").bookmarkedAt)
+            assertNull(committed.notice)
+
+            viewModel.bookmarkChange("doc-news", true)
+            val shown = viewModel.state.value
+            // A linha já mostra o estado novo e não mudou de lugar.
+            assertEquals(listOf("doc-text", "doc-news", "doc-food", "doc-sleep"), shown.placed.map { it.id })
+            assertTrue(shown.latest.getValue("doc-news").bookmarkedAt != null)
+
+            viewModel.bookmarkLeave("doc-news")
+            val left = viewModel.state.value
+            assertTrue(left.leaving.isEmpty())
+            // A lista é uma só: o recém salvo fica onde estava.
+            assertEquals(listOf("doc-text", "doc-news", "doc-food", "doc-sleep"), left.placed.map { it.id })
+            assertTrue(left.placed.first { it.id == "doc-news" }.bookmarkedAt != null)
+            assertEquals(0, left.epoch)
+        }
+
+    @Test
+    fun `unsaving only takes the mark off, and the artifact stays in the list`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list-saved"))
+            backend.route("PUT", "/api/artifacts/doc-food/bookmark", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.bookmarkCommit("doc-food", false)
+            awaitBookmarkWrites(1, "/api/artifacts/doc-food/bookmark")
+            viewModel.bookmarkChange("doc-food", false)
+            viewModel.bookmarkLeave("doc-food")
+
+            val state = viewModel.state.value
+            assertEquals(listOf("doc-text", "doc-news", "doc-food", "doc-sleep"), state.placed.map { it.id })
+            assertEquals(listOf("doc-text", "doc-sleep"), state.placed.filter { it.bookmarkedAt != null }.map { it.id })
+            assertEquals(
+                """{"bookmarked":false}""",
+                backend
+                    .requestsTo("PUT", "/api/artifacts/doc-food/bookmark")
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
+        }
+
+    @Test
+    fun `a refused write brings the artifact back, bumps the round and says so`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list-saved"))
+            backend.route("PUT", bookmarkPath, status(500))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.bookmarkCommit("doc-news", true)
+            val failed = viewModel.state.first { it.notice != null }
+
+            assertEquals("Não foi possível guardar a mudança em Salvos. Tente novamente.", failed.notice)
+            assertEquals(1, failed.epoch)
+            assertTrue(failed.leaving.isEmpty())
+            assertNull(failed.artifacts!!.first { it.id == "doc-news" }.bookmarkedAt)
+        }
+
+    @Test
+    fun `a refused write after the row already showed the new state rolls it back`() =
+        runTest {
+            val gate = RequestGate()
+            gate.close()
+            backend.route("GET", path, fixture("documents-list-saved"))
+            backend.route("PUT", bookmarkPath) {
+                gate.pass()
+                status(500)
+            }
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.bookmarkCommit("doc-news", true)
+            viewModel.bookmarkChange("doc-news", true)
+            viewModel.bookmarkLeave("doc-news")
+            assertTrue(
+                viewModel.state.value.artifacts!!
+                    .first { it.id == "doc-news" }
+                    .bookmarkedAt != null,
+            )
+            gate.open()
+            val failed = viewModel.state.first { it.notice != null }
+
+            assertNull(failed.artifacts!!.first { it.id == "doc-news" }.bookmarkedAt)
         }
 }

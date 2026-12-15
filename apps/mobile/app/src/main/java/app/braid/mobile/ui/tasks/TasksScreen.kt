@@ -69,7 +69,7 @@ import java.time.Instant
 
 /**
  * A lista de Tarefas: só as tarefas de pessoa com status, numa faixa de abas por status (Em aberto, Reservadas, Feitas e
- * Canceladas, cada uma com o glifo e a contagem; uma aberta por vez, e a tela entra em Em aberto sem lembrar a escolha). A tarefa
+ * Canceladas, cada uma com o glifo e a contagem, sem nome, e as quatro listas lado a lado como páginas: arrastar a faixa ou uma borda da tela troca de aba; uma aberta por vez, e a tela entra em Em aberto sem lembrar a escolha). A tarefa
  * Sem status não aparece aqui: mora na Agenda. O status muda pelos gestos da linha, com paradas (ADR 0047, spec "Deslizar com
  * paradas"): a linha que mudou fecha no lugar, já com o glifo novo, e só então sai da aba. As conversas e as tarefas agendadas dos agentes não são tarefa e não estão aqui (ticket #354, critério 1):
  * moram em Execuções, e o que o agente ainda faz está na gaveta de execução do shell.
@@ -162,8 +162,6 @@ fun TasksContent(
     onOpenRuns: () -> Unit = {},
 ) {
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    // A aba aberta fica só na tela: entra em Em aberto e não é lembrada entre visitas.
-    var tab by remember { mutableStateOf(TaskTab.Open) }
     Column(
         Modifier
             .fillMaxSize()
@@ -192,75 +190,78 @@ fun TasksContent(
                 lineHeight = 18.sp,
             )
         }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset),
-        ) {
-            when {
-                state.failed -> LoadFailed(onRetry)
-                state.cards == null -> LoadingList()
-                state.isEmpty ->
-                    if (state.activeFilters > 0) {
+        if (state.failed || state.cards == null || state.isEmpty) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 120.dp + bottomInset),
+            ) {
+                when {
+                    state.failed -> LoadFailed(onRetry)
+                    state.cards == null -> LoadingList()
+                    state.activeFilters > 0 ->
                         EmptyList(
                             title = "Nenhuma tarefa passou no filtro",
                             text = "Nada combina com os filtros escolhidos.",
                             action = "Limpar filtros",
                             onAction = onClearFilters,
                         )
-                    } else {
+                    else ->
                         EmptyList(
                             title = "Nenhuma tarefa por aqui",
                             text = "Crie a primeira tarefa para começar a organizar o seu dia.",
                             action = "Nova tarefa",
                             onAction = onNewTask,
                         )
-                    }
-                else -> {
-                    StatusTabs(
-                        tabs =
-                            state.tabs.map {
-                                TASK_TAB_STRIP.getValue(it.tab).let { look ->
-                                    StatusTab(it.tab, it.tab.title, look.first, look.second, it.count)
-                                }
-                            },
-                        value = tab,
-                        onChange = { tab = it },
-                        landingKey = state.landing?.key,
-                        landingColor = state.landing?.let { swipeToneColor(it.tone) } ?: Color.Unspecified,
-                    )
-                    val panel = state.placedTabs.first { it.tab == tab }
-                    if (panel.cards.isEmpty()) {
-                        StatusTabEmpty("Nenhuma tarefa aqui.")
-                    } else {
-                        panel.cards.forEachIndexed { index, placed ->
-                            // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
-                            key(placed.id, state.epoch) {
-                                // A primeira linha não tem fio em cima: o da faixa já faz esse papel.
-                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                                TaskListRow(
-                                    placed = placed,
-                                    card = state.latest[placed.id] ?: placed,
-                                    tree = state.tree,
-                                    closedSubtasks = state.closedSubtasks,
-                                    now = state.now,
-                                    onSwipeCommit = onSwipeCommit,
-                                    onSwipeChange = onSwipeChange,
-                                    onSwipeLeave = onSwipeLeave,
-                                    onToggleSubtasks = onToggleSubtasks,
-                                    onStatusClick = onStatusClick,
-                                    onOpenTask = onOpenTask,
-                                    onOpenCard = onOpenCard,
-                                )
-                            }
+                }
+                // A gaveta de execução, quando há, ocupa o pé da tela: a última linha continua alcançável acima dela.
+                ExecutionReserveSpacer()
+            }
+        } else {
+            val look = TASK_TAB_STRIP
+            val tones = taskTabTones()
+            StatusPager(
+                tabs =
+                    state.tabs.map {
+                        val (icon, stroke) = look.getValue(it.tab)
+                        StatusTab(it.tab, it.tab.title, icon, stroke, it.count, tones.getValue(it.tab))
+                    },
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                landingKey = state.landing?.key,
+                landingColor = state.landing?.let { swipeToneColor(it.tone) } ?: Color.Unspecified,
+                bottomPadding = 120.dp + bottomInset,
+            ) { index ->
+                val panel = state.placedTabs.first { it.tab == TaskTab.entries[index] }
+                if (panel.cards.isEmpty()) {
+                    StatusTabEmpty("Nenhuma tarefa aqui.")
+                } else {
+                    panel.cards.forEachIndexed { rowIndex, placed ->
+                        // A chave é o id (e a rodada, que sobe quando um gesto não gravou): a linha que sai não passa o estado dela para a vizinha.
+                        key(placed.id, state.epoch) {
+                            // A primeira linha não tem fio em cima: o da faixa já faz esse papel.
+                            if (rowIndex > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                            TaskListRow(
+                                placed = placed,
+                                card = state.latest[placed.id] ?: placed,
+                                tree = state.tree,
+                                closedSubtasks = state.closedSubtasks,
+                                now = state.now,
+                                onSwipeCommit = onSwipeCommit,
+                                onSwipeChange = onSwipeChange,
+                                onSwipeLeave = onSwipeLeave,
+                                onToggleSubtasks = onToggleSubtasks,
+                                onStatusClick = onStatusClick,
+                                onOpenTask = onOpenTask,
+                                onOpenCard = onOpenCard,
+                            )
                         }
                     }
                 }
+                // A gaveta de execução, quando há, ocupa o pé da tela: a última linha continua alcançável acima dela.
+                ExecutionReserveSpacer()
             }
-            // A gaveta de execução, quando há, ocupa o pé da tela: a última linha continua alcançável acima dela.
-            ExecutionReserveSpacer()
         }
     }
 }
@@ -274,6 +275,18 @@ private val TASK_TAB_STRIP: Map<TaskTab, Pair<List<SvgPart>, Float>> =
         TaskTab.Cancelled to (BraidIcons.close to 2f),
     )
 
+/** A cor que cada coluna toma quando a lista chega nela: o status (Em aberto fica na cor do texto). */
+@Composable
+private fun taskTabTones(): Map<TaskTab, Color> {
+    val tokens = braidTokens()
+    return mapOf(
+        TaskTab.Open to MaterialTheme.colorScheme.onBackground,
+        TaskTab.Reserved to tokens.warning,
+        TaskTab.Done to tokens.success,
+        TaskTab.Cancelled to MaterialTheme.colorScheme.error,
+    )
+}
+
 /** A cor que a aba de destino toma enquanto a linha chega: a da ação do gesto. */
 @Composable
 internal fun swipeToneColor(tone: SwipeTone): Color =
@@ -282,6 +295,7 @@ internal fun swipeToneColor(tone: SwipeTone): Color =
         SwipeTone.Warning -> braidTokens().warning
         SwipeTone.Destructive -> MaterialTheme.colorScheme.error
         SwipeTone.Muted -> MaterialTheme.colorScheme.onBackground
+        SwipeTone.Accent -> braidTokens().brandAccent
     }
 
 /**

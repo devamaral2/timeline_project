@@ -1,21 +1,63 @@
 /*
- * A faixa de abas por status (`StatusTabs`): a mesma aba do sistema (`agent-runs` `PaneTabs`), com o fio embaixo da faixa e o
- * fio de 2 px sob a aberta. Sem pilula e sem fundo. Cores so por token.
+ * O cabecalho de status (`StatusPager`, a opcao "D · Proporcao" do canvas, sem o "N de M" e com colunas iguais): o nome do status
+ * aberto e, embaixo, uma barra com um segmento de largura igual por status, com o glifo e a contagem no centro, sob cada segmento. `--pos` (a
+ * posicao do trilho, em paineis) vive na raiz e `--a` (quanto cada status esta aberto, de 0 a 1) no nome e no segmento dele; o
+ * codigo os escreve enquanto o dedo arrasta. Cores so por token.
  */
-.tabs { display: flex; align-items: stretch; gap: 16px; border-bottom: 1px solid var(--hairline); }
-.tab { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: color var(--motion-swipe-snap) var(--ease-out); }
-.tab[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
-.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 6px; }
-.icon { display: inline-flex; }
-.icon svg { display: block; width: 18px; height: 18px; }
-.count { color: var(--faint); font-variant-numeric: tabular-nums; transition: color var(--motion-swipe-snap) var(--ease-out); }
+.pager { --pos: 0; --bleed: 20px; touch-action: pan-y; }
+
+/* Os nomes, um sobre o outro: o aberto aparece, os outros somem descendo um pouco. */
+.titles { display: grid; height: 28px; user-select: none; -webkit-user-select: none; }
+.title { grid-area: 1 / 1; font: 500 18px/26px var(--font-sans); color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: calc((var(--a, 0) - 0.5) * 2); transform: translateY(calc((1 - var(--a, 0)) * 10px)); pointer-events: none; }
+.title[data-open="true"] { --a: 1; }
+
+/* A faixa: com as colunas cabendo ela e a propria linha (a largura da tela); com mais do que cabem (so na medida `content`) a linha
+   interna cresce e a faixa anda de lado, so pelo codigo (o toque na faixa e do trilho): a coluna aberta fica a vista. */
+.strip { margin-top: 6px; overflow-x: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stripRow { display: flex; gap: 4px; }
+/* A medida `content` (Artefatos): cada coluna parte da largura do glifo e da contagem mais 14 px de cada lado e cresce por igual com a
+   sobra, e os segmentos preenchem a faixa toda (4 px entre eles); sem sobra a faixa rola de lado (o dedo, ou o codigo ate a aberta). */
+.strip[data-sizing="content"] .stripRow { width: max-content; min-width: 100%; }
+/* Com mais colunas do que cabem (todos os tipos de artefato) o dedo rola a faixa de lado; a barra de rolagem nao aparece. */
+.strip[data-sizing="content"] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+.strip[data-sizing="content"]::-webkit-scrollbar { display: none; }
+.tab { --sc: var(--foreground); flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 9px; height: 52px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer; font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--foreground) calc(var(--a, 0) * 100%), var(--faint)); }
+.tab[aria-selected="true"] { --a: 1; }
+.tab[data-color="warning"] { --sc: var(--warning); }
+.tab[data-color="success"] { --sc: var(--success); }
+.tab[data-color="destructive"] { --sc: var(--destructive); }
+.tab[data-color="routine"] { --sc: var(--routine); }
+.tab[data-color="accent"] { --sc: var(--brand-accent); }
+/* A cor de um tipo de artefato: a da capsula dele (luminosidade e croma do tema, so o matiz muda). */
+.tab[data-color="kind"] { --sc: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8)); }
+.strip[data-sizing="content"] .tab { flex: 1 0 auto; }
+.strip[data-sizing="content"] .glyph { padding-inline: 14px; }
+.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+/* O segmento: engrossa de 4 para 8 px em volta do proprio centro e toma a cor cheia do status quando abre. */
+.segment { display: block; align-self: stretch; height: calc(4px + 4px * var(--a, 0)); margin-top: calc(2px - 2px * var(--a, 0)); border-radius: 4px; background: color-mix(in oklab, var(--sc) calc(28% + 72% * var(--a, 0)), var(--background)); }
+.glyph { display: inline-flex; align-items: center; gap: 4px; }
+.glyph svg { display: block; flex: none; width: 16px; height: 16px; }
+.count { display: inline-block; }
+
 /* Uma linha esta chegando a esta aba: o glifo e a contagem tomam a cor da acao enquanto ela fecha. */
+.tab[data-landing] { transition: color var(--motion-swipe-snap) var(--ease-out); }
 .tab[data-landing="success"] { color: var(--success); }
 .tab[data-landing="warning"] { color: var(--warning); }
 .tab[data-landing="destructive"] { color: var(--destructive); }
 .tab[data-landing="muted"] { color: var(--foreground); }
-.tab[data-landing] .count { color: inherit; }
+.tab[data-landing="accent"] { color: var(--brand-accent); }
+
+/* O trilho: em repouso so o painel aberto existe e nada se desloca; enquanto anda, os paineis lado a lado e a janela corta. */
+.viewport { position: relative; }
+/* A pagina tem uma margem de `--bleed` de cada lado: enquanto anda, a janela sangra ate a borda da tela e cada painel volta a ter a
+   margem dele, para o conteudo sair pela borda da tela (e nao pelo fio da margem) e os paineis ficarem a duas margens um do outro. */
+.viewport[data-moving="true"] { overflow: hidden; margin-inline: calc(var(--bleed) * -1); }
+.viewport[data-moving="true"] .panel { box-sizing: border-box; padding-inline: var(--bleed); }
+.track { display: flex; align-items: flex-start; }
+.track[data-moving="true"] { transform: translate3d(calc(var(--pos, 0) * -100%), 0, 0); will-change: transform; }
+.panel { flex: 0 0 100%; min-width: 0; }
+
 .empty { margin: 0; padding: 18px 0; color: var(--muted-foreground); font: 400 14px/1.4 var(--font-sans); }
 @media (prefers-reduced-motion: reduce) {
-  .tab, .count { transition: none; }
+  .tab[data-landing] { transition: none; }
 }

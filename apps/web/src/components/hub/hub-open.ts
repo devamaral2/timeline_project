@@ -23,6 +23,8 @@ export interface HubOpenConversation {
 export interface HubOpenDetail {
   freeWindow?: FreeWindow;
   conversation?: HubOpenConversation;
+  /** O "Nova conversa" de uma tela: o painel abre no chat inicial, sem retomar a última conversa. */
+  fresh?: boolean;
 }
 
 /**

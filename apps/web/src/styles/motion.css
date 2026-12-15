@@ -51,5 +51,8 @@
   --motion-swipe-release: 85ms;
   --motion-swipe-rest: 108ms;
   --motion-swipe-collapse: 85ms;
+  --motion-page-settle: 75ms;
+  --motion-page-settle-step: 23ms;
+  --motion-page-settle-max: 130ms;
   --motion-change-flash: 400ms;
 }

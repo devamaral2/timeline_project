@@ -5,11 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
-import app.braid.mobile.domain.artifact.ArtifactTypeGroup
+import app.braid.mobile.domain.artifact.afterBookmark
 import app.braid.mobile.domain.artifact.artifactActor
 import app.braid.mobile.domain.artifact.artifactCountLabel
 import app.braid.mobile.domain.artifact.artifactFacetDefs
-import app.braid.mobile.domain.artifact.artifactTypeGroupsOf
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
@@ -17,6 +16,9 @@ import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
+import app.braid.mobile.domain.swipe.Leaving
+import app.braid.mobile.domain.swipe.placeLeaving
+import app.braid.mobile.domain.swipe.showLeaving
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -35,6 +37,9 @@ import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 const val SEARCH_DEBOUNCE_MS = 250L
 
 const val FAILED_DOCUMENTS_PULL_NOTICE = "Não foi possível atualizar os artefatos. Tente novamente."
+
+/** O aviso de um gesto que não gravou: o artefato volta ao que era. */
+const val FAILED_BOOKMARK_NOTICE = "Não foi possível guardar a mudança em Salvos. Tente novamente."
 
 /** Por que a lista está vazia: ainda não há artefato ou os filtros escondem todos. */
 enum class EmptyKind { NoneYet, NothingFound }
@@ -60,6 +65,13 @@ data class DocumentsUiState(
     val refreshing: Boolean = false,
     /** O aviso do puxar que falhou, com a lista mantida; some na próxima leitura que dá certo. */
     val notice: String? = null,
+    /**
+     * Os artefatos que um gesto está movendo, como eram ao soltar: ficam na posição de antes até a animação terminar, e a marca
+     * de Salvos só muda quando a linha passa a mostrar o estado novo (a tela segue a animação, não a rede).
+     */
+    val leaving: Map<String, Leaving<Artifact>> = emptyMap(),
+    /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
+    val epoch: Int = 0,
 ) {
     /** Há ficha escolhida na gaveta de filtros. */
     val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
@@ -79,8 +91,14 @@ data class DocumentsUiState(
     /** As fileiras da gaveta, calculadas sobre [owned]. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(owned.orEmpty(), facetDefs, selection) }
 
-    /** Uma seção por tipo do que está à vista, sempre aberta. */
-    val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { artifactTypeGroupsOf(shown.orEmpty()) }
+    /** O que está à vista como a lista o vê: o artefato de saída vale o que era até a linha passar a mostrar o estado novo. */
+    private val counted: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { showLeaving(shown.orEmpty(), leaving) { it.id } }
+
+    /** A lista corrida, na ordem da API (a mais recente primeiro): o artefato de saída ainda aparece na posição de antes do gesto. */
+    val placed: List<Artifact> by lazy(LazyThreadSafetyMode.NONE) { placeLeaving(shown.orEmpty(), leaving) { it.id } }
+
+    /** O artefato que a linha desenha, por id: o de antes até a linha passar a mostrar o estado novo, depois o de agora. */
+    val latest: Map<String, Artifact> by lazy(LazyThreadSafetyMode.NONE) { counted.associateBy { it.id } }
 
     /** A legenda no topo, como o de Tarefas: "Artefatos" até a lista chegar, depois a contagem ("0 artefatos", "1 artefato"). */
     val caption: String get() = shown?.let { artifactCountLabel(it.size) } ?: "Artefatos"
@@ -149,6 +167,71 @@ class DocumentsViewModel
         }
 
         fun retry() = load(silent = false)
+
+        /**
+         * Ao soltar o gesto da linha (ADR 0048): a gravação parte já, e o artefato fica guardado como era, na posição de antes,
+         * até a animação terminar ([bookmarkLeave]). Se o servidor recusa, o artefato volta ao que era e a tela avisa.
+         */
+        fun bookmarkCommit(
+            artifactId: String,
+            bookmarked: Boolean,
+        ) {
+            val before = mutableState.value.artifacts?.firstOrNull { it.id == artifactId } ?: return
+            mutableState.update {
+                it.copy(
+                    leaving = it.leaving + (artifactId to (it.leaving[artifactId] ?: Leaving(before))),
+                    notice = null,
+                )
+            }
+            viewModelScope.launch {
+                try {
+                    artifacts.setBookmark(artifactId, bookmarked)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { state ->
+                        state.copy(
+                            artifacts = state.artifacts?.map { if (it.id == artifactId) before else it },
+                            leaving = state.leaving - artifactId,
+                            epoch = state.epoch + 1,
+                            notice = FAILED_BOOKMARK_NOTICE,
+                        )
+                    }
+                }
+            }
+        }
+
+        /**
+         * A linha passou a mostrar o estado novo: a marca de Salvos passa a acompanhá-lo.
+         */
+        fun bookmarkChange(
+            artifactId: String,
+            bookmarked: Boolean,
+        ) {
+            if (mutableState.value.leaving[artifactId] == null) return
+            applyBookmark(artifactId, bookmarked)
+            mutableState.update {
+                val entry = it.leaving[artifactId]
+                it.copy(
+                    leaving = if (entry == null) it.leaving else it.leaving + (artifactId to entry.copy(shown = true)),
+                )
+            }
+        }
+
+        /** A linha terminou de sair: daqui em diante o artefato mora onde o estado novo o põe. */
+        fun bookmarkLeave(artifactId: String) {
+            mutableState.update { it.copy(leaving = it.leaving - artifactId) }
+        }
+
+        private fun applyBookmark(
+            artifactId: String,
+            bookmarked: Boolean,
+        ) {
+            val now = clock.now()
+            mutableState.update { state ->
+                state.copy(artifacts = state.artifacts?.map { if (it.id == artifactId) afterBookmark(it, bookmarked, now) else it })
+            }
+        }
 
         /**
          * O puxar para recarregar: relê a lista com a busca de agora sem o esqueleto, e o indicador gira até a leitura

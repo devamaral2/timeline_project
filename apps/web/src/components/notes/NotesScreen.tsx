@@ -2,17 +2,19 @@
 
 import type { ArtifactDto } from "@repo/contracts";
 import { FileText } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
-import { type ArtifactFilters, listArtifacts } from "@/lib/api/artifacts";
-import { artifactTypeGroupsOf } from "@/lib/artifacts/artifact-type-groups";
+import { type ArtifactFilters, listArtifacts, setArtifactBookmark } from "@/lib/api/artifacts";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
-import { artifactActor, artifactCountLabel, artifactTypeName } from "@/lib/artifacts/artifact-model";
+import { artifactActor, artifactCountLabel } from "@/lib/artifacts/artifact-model";
+import { type ArtifactSwipeAction, afterBookmark, artifactSwipe } from "@/lib/artifacts/artifact-swipe";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { useReadOnly } from "@/lib/session/read-only-store";
+import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { ArtifactRow } from "./ArtifactRow";
 import styles from "./notes.module.css";
@@ -20,13 +22,15 @@ import styles from "./notes.module.css";
 /** Espera depois da última tecla antes de consultar a API pelo texto. */
 const SEARCH_DEBOUNCE_MS = 250;
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar os artefatos. Tente novamente.";
+const BOOKMARK_FAILURE_MESSAGE = "Não foi possível guardar a mudança em Salvos. Tente novamente.";
 
 /**
- * Os artefatos do usuário, em uma seção por tipo (na ordem dos tipos) e, dentro
- * de cada uma, do mais recente para o mais antigo. O topo é o de Tarefas: só a
- * contagem em mono. O texto buscado é parâmetro da consulta à API; de quem é o
- * artefato, o tipo e as demais fichas estreitam na tela o que a consulta
- * devolveu. A busca e as fichas moram no menu da barra inferior.
+ * Os artefatos do usuário numa lista só, corrida: o mesmo card para todos os tipos, do atualizado mais recentemente para o mais
+ * antigo (a ordem da API), sem divisão por tipo nem por dia. Escolher o que ver é só no menu que abre ao tocar na aba Artefatos:
+ * a busca e as fichas (tag, atualizado, outros). A linha desliza para a direita e guarda o artefato em Salvos ou, no que já está
+ * salvo, o tira de lá (ADR 0048); ela fica onde está e só troca a marca. Nada na lista apaga: excluir só existe no detalhe. O
+ * topo é o de Tarefas: só a contagem em mono. O texto buscado é parâmetro da consulta à API; de quem é o artefato e as fichas
+ * estreitam na tela o que a consulta devolveu.
  */
 export function NotesScreen({ userId }: { userId: string }) {
   const [artifacts, setArtifacts] = useState<ArtifactDto[] | null>(null);
@@ -41,6 +45,11 @@ export function NotesScreen({ userId }: { userId: string }) {
   /** As fichas escolhidas na gaveta de filtros. */
   const [selection, setSelection] = useState<FacetSelection>({});
   const viewMode = useViewMode();
+  /** As linhas que um gesto está movendo: ficam onde estavam até a animação terminar (`useSwipeLeaving`). */
+  const { leaving, hold, reveal, drop } = useSwipeLeaving<ArtifactDto>();
+  /** Sobe quando um gesto não gravou: as linhas se refazem e a que ficou fechada volta. */
+  const [epoch, setEpoch] = useState(0);
+  const readOnly = useReadOnly();
 
   useEffect(() => {
     const refresh = () => setReloadKey((key) => key + 1);
@@ -92,6 +101,41 @@ export function NotesScreen({ userId }: { userId: string }) {
     setReloadKey((key) => key + 1);
   }, []);
 
+  /** Devolve a marca de Salvos de antes de um gesto que não gravou; o resto do artefato fica como a última leitura o trouxe. */
+  const restore = (before: ArtifactDto) =>
+    setArtifacts((current) =>
+      current?.map((item) => {
+        if (item.id !== before.id) return item;
+        const { bookmarkedAt: _optimistic, ...rest } = item;
+        return before.bookmarkedAt ? { ...rest, bookmarkedAt: before.bookmarkedAt } : rest;
+      }) ?? current);
+
+  // Ao soltar numa parada a gravação parte, e a linha fica guardada como era até a animação terminar. Se o servidor recusa, o
+  // artefato volta ao que era, a linha se refaz e a tela avisa.
+  async function swipe(artifact: ArtifactDto, action: ArtifactSwipeAction) {
+    setNotice(null);
+    hold(artifact);
+    try {
+      await setArtifactBookmark(artifact.id, action.bookmarked);
+    } catch {
+      restore(artifact);
+      drop(artifact.id);
+      setEpoch((current) => current + 1);
+      setNotice(BOOKMARK_FAILURE_MESSAGE);
+    }
+  }
+
+  // A linha passou a mostrar o estado novo: a tela antecipa o artefato (a marca de Salvos acompanha).
+  function swipeChanged(artifact: ArtifactDto, action: ArtifactSwipeAction) {
+    reveal(artifact.id);
+    setArtifacts((current) => current?.map((item) => (item.id === artifact.id ? afterBookmark(item, action.bookmarked, new Date()) : item)) ?? current);
+  }
+
+  // A linha terminou o gesto: daqui em diante ela mostra o estado novo.
+  function swipeLeft(artifact: ArtifactDto) {
+    drop(artifact.id);
+  }
+
   const facetsOn = facetSelectionCount(selection) > 0;
   const activeFilters = facetSelectionCount(selection) + (search ? 1 : 0);
 
@@ -106,7 +150,12 @@ export function NotesScreen({ userId }: { userId: string }) {
   const owned = artifacts && viewMode.actor ? artifacts.filter((artifact) => artifactActor(artifact.type) === viewMode.actor) : artifacts;
   const facetDefs = artifactFacetDefs(now);
   const shown = owned ? filterByFacets(owned, facetDefs, selection) : owned;
-  const groups = artifactTypeGroupsOf(shown ?? []);
+  // A linha de saída mostra e conta o artefato como era até fechar de volta, ainda que a gravação já tenha voltado: a tela segue a
+  // animação, não a rede. A linha fica no painel onde estava até a animação terminar.
+  const current = useMemo(() => (shown ? showLeaving(shown, leaving) : null), [shown, leaving]);
+  const placed = useMemo(() => (shown ? placeLeaving(shown, leaving) : null), [shown, leaving]);
+  const latest = useMemo(() => new Map((current ?? []).map((artifact) => [artifact.id, artifact])), [current]);
+  // A faixa leva todos os tipos, tambem os que ainda nao tem artefato: ela passa da tela e o dedo a rola de lado.
   usePublishSectionMenu("notes", {
     count: shown?.length,
     total: owned && facetsOn ? owned.length : undefined,
@@ -146,20 +195,22 @@ export function NotesScreen({ userId }: { userId: string }) {
             </div>
           )
         ) : (
-          <div className={styles.groups}>
-            {groups.map((group) => (
-              <section key={group.type} aria-labelledby={`artefatos-${group.type}`}>
-                <h2 id={`artefatos-${group.type}`} className={styles.groupHead}>
-                  {artifactTypeName(group.type)}<span>{group.artifacts.length}</span>
-                </h2>
-                <ul className={styles.artifactList}>
-                  {group.artifacts.map((artifact) => (
-                    <ArtifactRow key={artifact.id} artifact={artifact} userId={userId} now={now} />
-                  ))}
-                </ul>
-              </section>
+          <ul className={styles.artifactList} aria-label="Artefatos">
+            {(placed ?? []).map((placedArtifact) => (
+              <ArtifactRow
+                key={`${placedArtifact.id}:${epoch}`}
+                // A linha fica onde o artefato de antes do gesto a põe, mas mostra o artefato como ele é agora.
+                artifact={latest.get(placedArtifact.id) ?? placedArtifact}
+                userId={userId}
+                now={now}
+                showSaved
+                swipe={readOnly ? undefined : artifactSwipe(placedArtifact)}
+                onSwipe={(row, action) => void swipe(row, action)}
+                onSwipeChange={swipeChanged}
+                onSwipeLeave={swipeLeft}
+              />
             ))}
-          </div>
+          </ul>
         )}
       </section>
     </main>

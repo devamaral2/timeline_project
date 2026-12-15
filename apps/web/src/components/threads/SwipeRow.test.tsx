@@ -311,3 +311,10 @@ test("pelo teclado, a seta para a esquerda vale a acao da esquerda", () => {
   fireEvent.keyDown(link, { key: "ArrowLeft", altKey: true, shiftKey: true });
   expect(onCommit).toHaveBeenCalledWith(RESERVE);
 });
+
+test("o arrastar nativo de um link da linha fica bloqueado: com o mouse ele cancelaria o deslizar no primeiro passo", () => {
+  const { link } = setup();
+  const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+  link.dispatchEvent(drag);
+  expect(drag.defaultPrevented).toBe(true);
+});

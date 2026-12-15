@@ -1,4 +1,4 @@
-import type { ArtifactDto, ArtifactType, CreateArtifactRequest, UpdateArtifactRequest } from "@repo/contracts";
+import type { ArtifactDto, ArtifactType, CreateArtifactRequest, SetArtifactBookmarkInput, UpdateArtifactRequest } from "@repo/contracts";
 import { apiRequest, newIdempotencyKey } from "./client-request";
 
 /** Edição: a rota leva o `artifactId`, então o corpo não o repete. `expectedRevision` vem do artefato lido. */
@@ -11,6 +11,7 @@ export const artifactsRoutes = {
   getArtifact: "GET /api/artifacts/{artifactId}",
   createArtifact: "POST /api/artifacts",
   editArtifact: "PATCH /api/artifacts/{artifactId}",
+  setArtifactBookmark: "PUT /api/artifacts/{artifactId}/bookmark",
   deleteArtifact: "DELETE /api/artifacts/{artifactId}",
 } as const;
 
@@ -57,6 +58,12 @@ export async function createArtifact(
 
 export function editArtifact(artifactId: string, input: EditArtifactInput): Promise<void> {
   return apiRequest<void>("PATCH", `/api/artifacts/${encodeURIComponent(artifactId)}`, { body: input });
+}
+
+/** Guarda o artefato em Salvos (`true`) ou o tira de la (`false`). Nao e edicao: nao pede revisao e nao a muda. */
+export function setArtifactBookmark(artifactId: string, bookmarked: boolean): Promise<void> {
+  const body: SetArtifactBookmarkInput = { bookmarked };
+  return apiRequest<void>("PUT", `/api/artifacts/${encodeURIComponent(artifactId)}/bookmark`, { body });
 }
 
 export function deleteArtifact(artifactId: string): Promise<void> {

@@ -10,18 +10,21 @@ import { formatDecimal, formatMinutes } from "@/lib/tasks/task-detail-format";
  * componente para que o Android copie a regra, linha a linha.
  */
 
-/** Um trecho da linha de apoio. `mono` é número ou código, `fill` ocupa o que sobra e corta, `alert` é um aviso. */
+/** Um trecho do apoio (a terceira linha). `mono` é número ou código, `fill` ocupa o que sobra e corta, `alert` é um aviso. */
 export interface ArtifactRowPart {
   text: string;
   style?: "mono" | "fill" | "alert";
 }
 
 export interface ArtifactRowFacts {
+  /** O quando da segunda linha: "Hoje, 09:00". */
+  updated: string;
+  /** O apoio do tipo, sem o quando: a terceira linha. Vazio quando o tipo não tem o que dizer. */
   support: ArtifactRowPart[];
   tags: string[];
-  /** O número do tipo na ponta direita: calorias da refeição, duração do treino. */
+  /** O número do tipo no começo da terceira linha: calorias da refeição, duração do treino. */
   figure: string | null;
-  /** No lugar do número, enquanto o agente calcula a refeição ou quando o cálculo falhou. */
+  /** Enquanto o agente calcula a refeição ou quando o cálculo falhou: o ícone antes do nome do tipo. */
   agentStatus: AgentStatus | null;
 }
 
@@ -33,21 +36,42 @@ function updatedLabel(artifact: ArtifactDto, now: Date): string {
   return label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1);
 }
 
-/** A linha de apoio, as tags e a ponta direita de um artefato na lista. */
+/**
+ * A primeira linha com texto, sem os marcadores do markdown no começo (`#`, `>`, `-`, `*`): o começo do conteúdo para a
+ * terceira linha. Vazio quando não há texto.
+ */
+export function firstTextLine(body: string): string {
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.replace(/^[ \t#>*-]+/, "").trim();
+    if (line) return line;
+  }
+  return "";
+}
+
+const fill = (text: string): ArtifactRowPart[] => (text ? [{ text, style: "fill" }] : []);
+
+/** O quando, o apoio, as tags e a ponta do tipo de um artefato na lista. */
 export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowFacts {
-  const when: ArtifactRowPart = { text: updatedLabel(artifact, now) };
-  const plain: ArtifactRowFacts = { support: [when], tags: artifact.tags, figure: null, agentStatus: null };
+  const plain: ArtifactRowFacts = { updated: updatedLabel(artifact, now), support: [], tags: artifact.tags, figure: null, agentStatus: null };
   switch (artifact.type) {
+    case "text":
+    case "news":
+    case "email_summary":
+    case "whatsapp_summary":
+    case "youtube_transcript":
+    case "router":
+      return { ...plain, support: fill(firstTextLine(artifact.data.body)) };
     case "food": {
       const status = artifact.data.generation?.status;
-      if (status === "pending") return { ...plain, agentStatus: "running" };
-      if (status === "failed") return { ...plain, agentStatus: "failed" };
+      const support = fill(firstTextLine(artifact.data.description));
+      if (status === "pending") return { ...plain, support, agentStatus: "running" };
+      if (status === "failed") return { ...plain, support, agentStatus: "failed" };
       const kcal = Math.round(artifact.data.totals.totalCaloriesKcal);
-      return { ...plain, figure: kcal > 0 ? `${formatDecimal(kcal)} kcal` : null };
+      return { ...plain, support, figure: kcal > 0 ? `${formatDecimal(kcal)} kcal` : null };
     }
     case "sleep": {
-      // O título do sono já é longo: a linha leva a duração (na ponta direita) e, na segunda linha, a pontuação e o sono
-      // profundo ("Pontuação 41 · 48 min profundo"), este só quando informado e maior que zero.
+      // A terceira linha leva a duração, a pontuação e o sono profundo ("3 h 15 · Pontuação 41 · 48 min profundo"), este
+      // só quando informado e maior que zero.
       const slept: ArtifactRowPart[] = artifact.data.trackedSleepTime > 0 ? [{ text: formatMinutes(artifact.data.trackedSleepTime), style: "mono" }] : [];
       const deep = artifact.data.deepMinutes;
       const deepPart: ArtifactRowPart[] = deep !== undefined && deep > 0 ? [{ text: `${formatMinutes(deep)} profundo` }] : [];
@@ -56,16 +80,12 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
     case "training": {
       const names = [...new Set(artifact.data.workouts.map((workout) => workout.workoutName))].join(", ");
       const minutes = artifact.data.workouts.reduce((sum, workout) => sum + workout.duration, 0);
-      return {
-        ...plain,
-        support: names ? [when, { text: names, style: "fill" }] : [when],
-        figure: minutes > 0 ? formatMinutes(minutes) : null,
-      };
+      return { ...plain, support: fill(names), figure: minutes > 0 ? formatMinutes(minutes) : null };
     }
     case "walking_running":
     case "treadmill":
     case "free_training": {
-      // Com distância, a linha leva os km e, na segunda linha, o ritmo; sem ela, a duração e a frequência média.
+      // Com distância, a linha leva os km e o ritmo; sem ela, a duração e a frequência média.
       const distance = artifact.type === "free_training" ? undefined : artifact.data.distanceMeters;
       if (distance && distance > 0) {
         const pace = workoutPaceSeconds(distance, artifact.data.durationSeconds);
@@ -82,22 +102,22 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
     case "skill":
     case "agent": {
       if (artifact.data.missing) return { ...plain, support: [{ text: MISSING_AGENT_FILE_LINE, style: "alert" }], tags: [] };
-      const description = artifact.data.description?.trim();
-      return { ...plain, support: [description ? { text: description, style: "fill" } : when], tags: [] };
+      return { ...plain, support: fill(artifact.data.description?.trim() ?? ""), tags: [] };
     }
     default:
       return plain;
   }
 }
 
-/** O que a linha desenha a partir de [ArtifactRowFacts]: a ponta direita, a segunda linha e as tags que cabem. */
+/** O que a linha desenha a partir de [ArtifactRowFacts]: o quando, a terceira linha e as tags que cabem. */
 export interface ArtifactRowLayout {
-  /** O número do tipo ou, sem ele, o primeiro trecho do apoio (o quando, na maioria). */
-  rightMeta: string | null;
-  /** `rightMeta` é o número do tipo, que sai na cor do texto. */
-  figure: boolean;
-  /** O resto do apoio, com " · " entre os trechos; vazio quando não sobra nada. */
-  secondLine: string;
+  updated: string;
+  /** O número do tipo, que abre a terceira linha na cor do texto. */
+  figure: string | null;
+  /** O apoio, com " · " entre os trechos; vazio quando não há. */
+  description: string;
+  /** O apoio é um aviso (arquivo sumido): sai na cor de alerta. */
+  alert: boolean;
   /** As três primeiras tags; o resto conta em `hiddenTags`. */
   tags: string[];
   hiddenTags: number;
@@ -108,11 +128,11 @@ const ROW_TAG_LIMIT = 3;
 
 export function artifactRowLayout(facts: ArtifactRowFacts): ArtifactRowLayout {
   const { visible, hidden } = visibleRowTags(facts.tags, ROW_TAG_LIMIT);
-  const rest = facts.figure ? facts.support : facts.support.slice(1);
   return {
-    rightMeta: facts.figure ?? facts.support[0]?.text ?? null,
-    figure: facts.figure !== null,
-    secondLine: rest.map((part) => part.text).join(" · "),
+    updated: facts.updated,
+    figure: facts.figure,
+    description: facts.support.map((part) => part.text).join(" · "),
+    alert: facts.support.some((part) => part.style === "alert"),
     tags: visible,
     hiddenTags: hidden,
     agentStatus: facts.agentStatus,

@@ -6,36 +6,9 @@ import java.time.Instant
 import kotlin.math.floor
 
 /*
- * A lista de Artefatos: uma seção por tipo e o que a linha de cada artefato mostra. Porte de
- * `lib/artifacts/artifact-type-groups.ts` e de `artifactRowFacts` (`lib/artifacts/artifact-drawers.ts`), conferido
- * contra a fixture `documents-groups`.
+ * A lista de Artefatos: o que a linha de cada artefato mostra. Porte de `artifactRowFacts` e `artifactRowLayout`
+ * (`lib/artifacts/artifact-row.ts`), conferido contra a fixture `documents-rows`. A lista é uma só, corrida, na ordem da API.
  */
-
-/** Uma seção da lista: os artefatos de um tipo. [typeCode] é o código da API, então cada tipo desconhecido tem a sua. */
-data class ArtifactTypeGroup(
-    val typeCode: String,
-    /** O nome do tipo no singular ("Nota"); o tipo desconhecido é "Artefato". */
-    val title: String,
-    /** Na ordem recebida: a da API, do mais recente para o mais antigo. */
-    val artifacts: List<Artifact>,
-)
-
-/**
- * As seções, uma por tipo presente, na ordem dos tipos do contrato; os tipos que o app não conhece vão para o fim, na
- * ordem em que apareceram.
- */
-fun artifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
-    val byType = LinkedHashMap<String, MutableList<Artifact>>()
-    for (artifact in artifacts) byType.getOrPut(artifact.typeCode) { mutableListOf() } += artifact
-
-    fun rank(code: String): Int =
-        ArtifactType.known
-            .indexOfFirst { it.code == code }
-            .let { if (it == -1) ArtifactType.known.size else it }
-    return byType.entries
-        .sortedBy { rank(it.key) }
-        .map { (code, list) -> ArtifactTypeGroup(code, artifactTypeName(code), list) }
-}
 
 /** [Mono] é número ou código, [Fill] ocupa o que sobra e corta, [Alert] é um aviso. */
 enum class ArtifactRowPartStyle(
@@ -46,18 +19,21 @@ enum class ArtifactRowPartStyle(
     Alert("alert"),
 }
 
-/** Um trecho da linha de apoio. */
+/** Um trecho do apoio (a terceira linha). */
 data class ArtifactRowPart(
     val text: String,
     val style: ArtifactRowPartStyle? = null,
 )
 
 data class ArtifactRowFacts(
+    /** O quando da segunda linha: "Hoje, 09:00". */
+    val updated: String,
+    /** O apoio do tipo, sem o quando: a terceira linha. Vazio quando o tipo não tem o que dizer. */
     val support: List<ArtifactRowPart>,
     val tags: List<String>,
-    /** O número do tipo na ponta direita: calorias da refeição, duração do treino. */
+    /** O número do tipo no começo da terceira linha: calorias da refeição, duração do treino. */
     val figure: String? = null,
-    /** No lugar do número, enquanto o agente calcula a refeição ou quando o cálculo falhou. */
+    /** Enquanto o agente calcula a refeição ou quando o cálculo falhou: o ícone antes do nome do tipo. */
     val agentStatus: TaskStatus? = null,
 )
 
@@ -72,18 +48,34 @@ private fun updatedLabel(
 /** `Math.round` do JavaScript: a metade sobe. */
 private fun roundHalfUp(value: Double): Double = floor(value + 0.5)
 
-/** A linha de apoio, as tags e a ponta direita de um artefato na lista. */
+private val LINE_BREAK = Regex("\r?\n")
+
+/**
+ * A primeira linha com texto, sem os marcadores do markdown no começo (`#`, `>`, `-`, `*`): o começo do conteúdo para a
+ * terceira linha. Vazio quando não há texto.
+ */
+fun firstTextLine(body: String): String {
+    for (raw in body.split(LINE_BREAK)) {
+        val line = raw.trimStart(' ', '\t', '#', '>', '*', '-').trim()
+        if (line.isNotEmpty()) return line
+    }
+    return ""
+}
+
+private fun fill(text: String): List<ArtifactRowPart> =
+    if (text.isEmpty()) emptyList() else listOf(ArtifactRowPart(text, ArtifactRowPartStyle.Fill))
+
+/** O quando, o apoio, as tags e a ponta do tipo de um artefato na lista. */
 fun artifactRowFacts(
     artifact: Artifact,
     now: Instant,
 ): ArtifactRowFacts {
-    val updated = ArtifactRowPart(updatedLabel(artifact, now))
-    val plain = ArtifactRowFacts(support = listOf(updated), tags = artifact.tags)
+    val plain = ArtifactRowFacts(updated = updatedLabel(artifact, now), support = emptyList(), tags = artifact.tags)
     return when (val data = artifact.data) {
         is FoodData -> foodFacts(plain, data)
         is SleepData -> {
-            // O título do sono já é longo: a linha leva a duração (na ponta direita) e, na segunda linha, a pontuação e o
-            // sono profundo ("Pontuação 41 · 48 min profundo"), este só quando informado e maior que zero.
+            // A terceira linha leva a duração, a pontuação e o sono profundo ("3 h 15 · Pontuação 41 · 48 min profundo"),
+            // este só quando informado e maior que zero.
             val slept =
                 listOfNotNull(
                     data.trackedSleepTime
@@ -100,16 +92,15 @@ fun artifactRowFacts(
                     .distinct()
                     .joinToString(", ")
             val minutes = data.workouts.sumOf { it.duration }
-            plain.copy(
-                support = if (names.isEmpty()) listOf(updated) else listOf(updated, ArtifactRowPart(names, ArtifactRowPartStyle.Fill)),
-                figure = minutes.takeIf { it > 0 }?.let { formatMinutes(it) },
-            )
+            plain.copy(support = fill(names), figure = minutes.takeIf { it > 0 }?.let { formatMinutes(it) })
         }
         is WorkoutSessionData -> workoutSessionFacts(plain, artifact.type, data)
         is WorkoutCatalogData ->
             plain.copy(support = listOf(ArtifactRowPart(data.category.code, ArtifactRowPartStyle.Mono)), tags = emptyList())
-        is AgentFileData -> agentFileFacts(plain, data, updated)
-        is TextData, UnknownData -> plain
+        is AgentFileData -> agentFileFacts(plain, data)
+        // O tipo que o app não conhece não tem a primeira linha do conteúdo, como no web.
+        is TextData -> if (artifact.type == ArtifactType.Unknown) plain else plain.copy(support = fill(firstTextLine(data.body)))
+        UnknownData -> plain
     }
 }
 
@@ -137,34 +128,34 @@ private const val SECONDS_PER_MINUTE = 60.0
 private fun foodFacts(
     plain: ArtifactRowFacts,
     data: FoodData,
-): ArtifactRowFacts =
-    when (data.generation) {
-        FoodGeneration.Pending -> plain.copy(agentStatus = TaskStatus.Running)
-        FoodGeneration.Failed -> plain.copy(agentStatus = TaskStatus.Failed)
-        else -> plain.copy(figure = roundHalfUp(data.totals.calories).takeIf { it > 0 }?.let { "${formatDecimal(it)} kcal" })
+): ArtifactRowFacts {
+    val described = plain.copy(support = fill(firstTextLine(data.description)))
+    return when (data.generation) {
+        FoodGeneration.Pending -> described.copy(agentStatus = TaskStatus.Running)
+        FoodGeneration.Failed -> described.copy(agentStatus = TaskStatus.Failed)
+        else -> described.copy(figure = roundHalfUp(data.totals.calories).takeIf { it > 0 }?.let { "${formatDecimal(it)} kcal" })
     }
+}
 
 private fun agentFileFacts(
     plain: ArtifactRowFacts,
     data: AgentFileData,
-    updated: ArtifactRowPart,
 ): ArtifactRowFacts {
     if (data.missing) {
         return plain.copy(support = listOf(ArtifactRowPart(MISSING_AGENT_FILE_LINE, ArtifactRowPartStyle.Alert)), tags = emptyList())
     }
-    val description = data.description?.trim().orEmpty()
-    val line = if (description.isEmpty()) updated else ArtifactRowPart(description, ArtifactRowPartStyle.Fill)
-    return plain.copy(support = listOf(line), tags = emptyList())
+    return plain.copy(support = fill(data.description?.trim().orEmpty()), tags = emptyList())
 }
 
 /** O que a linha da lista desenha a partir de [ArtifactRowFacts], sem Compose: a regra de `ArtifactRow` do web. */
 data class ArtifactRowLayout(
-    /** A ponta direita: o número do tipo ou, sem ele, o primeiro trecho do apoio (o quando, na maioria). */
-    val rightMeta: String?,
-    /** [rightMeta] é o número do tipo, que sai na cor do texto. */
-    val figure: Boolean,
-    /** O resto do apoio, na segunda linha, com " · " entre os trechos; vazio quando não sobra nada. */
-    val secondLine: String,
+    val updated: String,
+    /** O número do tipo, que abre a terceira linha na cor do texto. */
+    val figure: String?,
+    /** O apoio, com " · " entre os trechos; vazio quando não há. */
+    val description: String,
+    /** O apoio é um aviso (arquivo sumido): sai na cor de alerta. */
+    val alert: Boolean,
     /** As três primeiras tags; o resto conta em [hiddenTags]. */
     val tags: List<String>,
     val hiddenTags: Int,
@@ -173,11 +164,11 @@ data class ArtifactRowLayout(
 
 fun artifactRowLayout(facts: ArtifactRowFacts): ArtifactRowLayout {
     val (visible, hidden) = visibleRowTags(facts.tags, ROW_TAG_LIMIT)
-    val figure = facts.figure
     return ArtifactRowLayout(
-        rightMeta = figure ?: facts.support.firstOrNull()?.text,
-        figure = figure != null,
-        secondLine = (if (figure != null) facts.support else facts.support.drop(1)).joinToString(" · ") { it.text },
+        updated = facts.updated,
+        figure = facts.figure,
+        description = facts.support.joinToString(" · ") { it.text },
+        alert = facts.support.any { it.style == ArtifactRowPartStyle.Alert },
         tags = visible,
         hiddenTags = hidden,
         agentStatus = facts.agentStatus,

@@ -10,7 +10,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
-import { type StatusTabTone, StatusTabs, statusPanelId, statusTabId } from "@/components/ui/status-tabs";
+import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listTrackedTasks, updateTask } from "@/lib/api/tasks";
@@ -46,6 +46,9 @@ const TAB_ICONS: Record<TaskTabKey, ReactNode> = {
   done: <Check strokeWidth={2} />,
   cancel: <X strokeWidth={2} />,
 };
+
+/** A cor do status de cada aba: a que o glifo toma quando ela está aberta. */
+const TAB_COLORS: Record<TaskTabKey, StatusTabColor> = { open: "foreground", reserved: "warning", done: "success", cancel: "destructive" };
 
 /** A cor que a aba de destino toma enquanto a linha chega: a da ação do gesto. */
 const LANDING_TONE: Record<TaskSwipeAction["kind"], StatusTabTone> = { done: "success", reserveTask: "warning", cancel: "destructive", reopen: "muted" };
@@ -262,52 +265,52 @@ export function TaskListScreen({ userId }: { userId: string }) {
           </div>
         ) : (
           <>
-            <StatusTabs
+            <StatusPager
               label="Tarefas por status"
               idPrefix="tarefas"
-              tabs={TASK_TABS.map((entry) => ({ key: entry.key, name: entry.name, icon: TAB_ICONS[entry.key], count: counts[entry.key].length }))}
+              tabs={TASK_TABS.map((entry) => ({ key: entry.key, name: entry.name, icon: TAB_ICONS[entry.key], count: counts[entry.key].length, color: TAB_COLORS[entry.key] }))}
               value={tab}
               onChange={setTab}
               landing={landing}
+              renderPanel={(key) =>
+                tabs[key].length === 0 ? (
+                  <p className={tabStyles.empty}>Nenhuma tarefa aqui.</p>
+                ) : (
+                  <ul className={styles.list}>
+                    {tabs[key].map((placedCard) => {
+                      // A linha fica onde o cartão de antes do gesto a põe, mas mostra o cartão como ele é agora.
+                      const card = latest.get(placedCard.id) ?? placedCard;
+                      const subtasks = tree.subtasksOf(card.id);
+                      return (
+                        <TaskRow
+                          key={`${card.id}:${epoch}`}
+                          card={card}
+                          userId={userId}
+                          now={now}
+                          ruleInPlaceOfTime={showsSeriesRule(card)}
+                          swipe={readOnly ? undefined : taskSwipe(placedCard, "list")}
+                          onSwipe={swipe}
+                          onSwipeChange={swipeChanged}
+                          onSwipeLeave={swipeLeft}
+                        >
+                          {subtasks.length > 0 ? (
+                            <SubtaskDrawer
+                              parent={card}
+                              tree={tree}
+                              userId={userId}
+                              now={now}
+                              closedIds={closedSubtasks}
+                              onToggle={toggleSubtasks}
+                              onStatusClick={openStatusPicker}
+                            />
+                          ) : null}
+                        </TaskRow>
+                      );
+                    })}
+                  </ul>
+                )
+              }
             />
-            <div role="tabpanel" id={statusPanelId("tarefas", tab)} aria-labelledby={statusTabId("tarefas", tab)}>
-              {tabs[tab].length === 0 ? (
-                <p className={tabStyles.empty}>Nenhuma tarefa aqui.</p>
-              ) : (
-                <ul className={styles.list}>
-                  {tabs[tab].map((placedCard) => {
-                    // A linha fica onde o cartão de antes do gesto a põe, mas mostra o cartão como ele é agora.
-                    const card = latest.get(placedCard.id) ?? placedCard;
-                    const subtasks = tree.subtasksOf(card.id);
-                    return (
-                      <TaskRow
-                        key={`${card.id}:${epoch}`}
-                        card={card}
-                        userId={userId}
-                        now={now}
-                        ruleInPlaceOfTime={showsSeriesRule(card)}
-                        swipe={readOnly ? undefined : taskSwipe(placedCard, "list")}
-                        onSwipe={swipe}
-                        onSwipeChange={swipeChanged}
-                        onSwipeLeave={swipeLeft}
-                      >
-                        {subtasks.length > 0 ? (
-                          <SubtaskDrawer
-                            parent={card}
-                            tree={tree}
-                            userId={userId}
-                            now={now}
-                            closedIds={closedSubtasks}
-                            onToggle={toggleSubtasks}
-                            onStatusClick={openStatusPicker}
-                          />
-                        ) : null}
-                      </TaskRow>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
           </>
         )}
       </section>

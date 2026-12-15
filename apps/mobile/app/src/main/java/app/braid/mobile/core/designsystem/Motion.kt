@@ -158,6 +158,15 @@ object Motion {
     /** 340 ms no desenho. */
     const val SWIPE_COLLAPSE_MS = 85
 
+    /** 300 ms no desenho. */
+    const val PAGE_SETTLE_MS = 75
+
+    /** 90 ms no desenho. */
+    const val PAGE_SETTLE_STEP_MS = 23
+
+    /** 520 ms no desenho. */
+    const val PAGE_SETTLE_MAX_MS = 130
+
     /** 1600 ms no desenho. */
     const val CHANGE_FLASH_MS = 400
 

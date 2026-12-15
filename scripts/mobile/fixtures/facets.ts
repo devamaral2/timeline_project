@@ -299,22 +299,20 @@ const artifactNows = [
 
 const artifactSelections: FacetSelection[] = [
   {},
-  { type: ["text"] },
-  { type: ["text", "news"], other: ["loose"] },
-  { type: ["hologram"] },
+  { other: ["loose"] },
+  { tag: ["ideias"], other: ["loose"] },
   { tag: ["casa"] },
   { tag: ["casa", "Casa"], updated: ["week"] },
   { updated: ["today"] },
   { updated: ["month"], other: ["task"] },
   { other: ["task"] },
-  { type: ["skill"] },
+  { tag: ["inexistente"] },
 ];
 
 function artifactsFixture() {
   return {
     artifacts,
     nows: artifactNows,
-    typeOrder: artifactFacetDefs(new Date(artifactNows[0])).find((def) => def.id === "type")?.order,
     values: artifactNows.map((now) => {
       const defs = artifactFacetDefs(new Date(now));
       return {

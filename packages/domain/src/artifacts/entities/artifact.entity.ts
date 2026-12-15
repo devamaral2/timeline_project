@@ -40,6 +40,8 @@ export interface ArtifactCreateProps {
    * existe. So o artefato com dono tem: a unicidade e por usuario.
    */
   idempotencyKey?: string;
+  /** Quando a pessoa salvou o artefato para ver depois (ADR 0048). Ausente, ele nao esta em Salvos. */
+  bookmarkedAt?: Date;
 }
 
 export interface ArtifactRehydrateProps extends ArtifactCreateProps {
@@ -74,6 +76,7 @@ interface ArtifactBuildProps {
   projectId: string | null | undefined;
   createdByRunId: string | undefined;
   idempotencyKey: string | undefined;
+  bookmarkedAt: Date | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -111,6 +114,8 @@ export class Artifact {
   readonly createdByRunId: string | undefined;
   /** A chave de idempotencia da criacao; ausente nos demais. */
   readonly idempotencyKey: string | undefined;
+  /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta la. Nao e edicao: nao muda a revisao nem `updatedAt`. */
+  readonly bookmarkedAt: Date | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -130,6 +135,7 @@ export class Artifact {
     this.projectId = props.projectId;
     this.createdByRunId = props.createdByRunId;
     this.idempotencyKey = props.idempotencyKey;
+    this.bookmarkedAt = props.bookmarkedAt;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -188,6 +194,7 @@ export class Artifact {
         projectId: props.projectId,
         createdByRunId: props.createdByRunId,
         idempotencyKey: props.idempotencyKey,
+        bookmarkedAt: undefined,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -214,6 +221,7 @@ export class Artifact {
         projectId: props.projectId,
         createdByRunId: props.createdByRunId,
         idempotencyKey: props.idempotencyKey,
+        bookmarkedAt: props.bookmarkedAt,
         revision: props.revision,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
@@ -277,13 +285,31 @@ export class Artifact {
     return this.rebuild({ ...changes, data, typeChanged });
   }
 
+  /**
+   * O mesmo artefato salvo em Salvos (`at` e o instante, que ordena a lista) ou tirado de la (`null`). Nao e edicao:
+   * a revisao e `updatedAt` ficam, e salvar de novo o que ja esta salvo nao muda o instante. O global nao se salva.
+   */
+  bookmarked(at: Date | null): Artifact {
+    if (this.isGlobal) throw new ArtifactValidationError("A global artifact cannot be bookmarked");
+    const bookmarkedAt = at === null ? undefined : (this.bookmarkedAt ?? at);
+    return new Artifact(
+      {
+        id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
+        data: this.data, tags: this.tags, derived: this.derived, model: this.model,
+        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey, bookmarkedAt,
+        revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
+      },
+      this.registry,
+    );
+  }
+
   /** A execucao que criou o artefato (proveniencia): o mesmo artefato, com `createdByRunId`. So vale para o que ainda nao foi gravado. */
   createdBy(runId: string): Artifact {
     return new Artifact(
       {
         id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
         data: this.data, tags: this.tags, derived: this.derived, model: this.model,
-        projectId: this.projectId, createdByRunId: runId, idempotencyKey: this.idempotencyKey,
+        projectId: this.projectId, createdByRunId: runId, idempotencyKey: this.idempotencyKey, bookmarkedAt: this.bookmarkedAt,
         revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
       },
       this.registry,
@@ -299,7 +325,7 @@ export class Artifact {
       {
         id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
         data: this.data, tags: this.tags, derived: this.derived, model: Object.freeze({ ...model }),
-        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey,
+        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey, bookmarkedAt: this.bookmarkedAt,
         revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
       },
       this.registry,
@@ -326,6 +352,7 @@ export class Artifact {
         projectId: changes.projectId === undefined ? this.projectId : changes.projectId,
         createdByRunId: this.createdByRunId,
         idempotencyKey: this.idempotencyKey,
+        bookmarkedAt: this.bookmarkedAt,
         revision: this.revision + 1,
         createdAt: this.createdAt,
         updatedAt: new Date(),

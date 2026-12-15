@@ -34,6 +34,16 @@ export class InMemoryArtifactRepository implements ArtifactRepository {
     this.artifacts[index] = artifact;
   }
 
+  async setBookmark(artifactId: string, actorUserId: string, at: Date | null): Promise<Artifact> {
+    const index = this.artifacts.findIndex((stored) => stored.id === artifactId);
+    if (index === -1) throw new ArtifactNotFoundError(`Artifact not found: ${artifactId}`);
+    const existing = this.artifacts[index] as Artifact;
+    if (existing.userId !== actorUserId) throw new ArtifactOwnershipError();
+    const bookmarked = existing.bookmarked(at);
+    this.artifacts[index] = bookmarked;
+    return bookmarked;
+  }
+
   async delete(artifactId: string, actorUserId: string): Promise<void> {
     const index = this.artifacts.findIndex((stored) => stored.id === artifactId);
     if (index === -1) throw new ArtifactNotFoundError(`Artifact not found: ${artifactId}`);

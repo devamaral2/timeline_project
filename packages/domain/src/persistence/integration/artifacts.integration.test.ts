@@ -454,6 +454,57 @@ describe("SqliteArtifactRepository (SQLite)", () => {
     });
   });
 
+  describe("Salvos (bookmarked_at)", () => {
+    test("salvar e tirar mexem so em bookmarked_at: a revisao e updatedAt ficam, e a edicao do conteudo nao tira de Salvos", async () => {
+      const note = await saved(textArtifact(USER, "Para ver depois"));
+      const before = await found(note.id);
+      expect(before.bookmarkedAt).toBeUndefined();
+
+      const at1 = new Date("2026-12-15T10:00:00.000Z");
+      const savedNote = await artifacts.setBookmark(note.id, USER, at1);
+      expect(savedNote.bookmarkedAt).toEqual(at1);
+      const read = await found(note.id);
+      expect(read.bookmarkedAt).toEqual(at1);
+      expect(read.revision).toBe(before.revision);
+      expect(read.updatedAt).toEqual(before.updatedAt);
+
+      await artifacts.update(read.revise({ name: "Outro nome" }), USER, read.revision);
+      expect((await found(note.id)).bookmarkedAt).toEqual(at1);
+
+      await artifacts.setBookmark(note.id, USER, null);
+      expect((await found(note.id)).bookmarkedAt).toBeUndefined();
+    });
+
+    test("salvar de novo o que ja esta salvo mantem o instante", async () => {
+      const note = await saved(textArtifact(USER, "Duas vezes"));
+      const first = new Date("2026-12-15T10:00:00.000Z");
+
+      await artifacts.setBookmark(note.id, USER, first);
+      await artifacts.setBookmark(note.id, USER, new Date("2026-12-15T11:00:00.000Z"));
+
+      expect((await found(note.id)).bookmarkedAt).toEqual(first);
+    });
+
+    test("a lista do usuario traz o instante de cada artefato salvo", async () => {
+      const saved1 = await saved(textArtifact(USER, "Salvo"));
+      await saved(textArtifact(USER, "Solto"));
+      await artifacts.setBookmark(saved1.id, USER, new Date("2026-12-15T10:00:00.000Z"));
+
+      const listed = await artifacts.listByUserId(USER);
+
+      expect(listed.filter((item) => item.bookmarkedAt).map((item) => item.id)).toEqual([saved1.id]);
+    });
+
+    test("recusa o artefato que nao existe, o de outro usuario e o global", async () => {
+      const theirs = await saved(textArtifact(OTHER_USER, "Dele"));
+
+      await expect(artifacts.setBookmark("nao-existe", USER, new Date())).rejects.toThrow(ArtifactNotFoundError);
+      await expect(artifacts.setBookmark(theirs.id, USER, new Date())).rejects.toThrow(ArtifactOwnershipError);
+      await expect(artifacts.setBookmark(GLOBAL_WORKOUT_ID, USER, new Date())).rejects.toThrow(ArtifactOwnershipError);
+      expect((await found(theirs.id)).bookmarkedAt).toBeUndefined();
+    });
+  });
+
   describe("SqliteWorkoutCatalog", () => {
     test("le os exercicios globais da migration pelo codigo, na ordem pedida", async () => {
       const catalog = new SqliteWorkoutCatalog(ctx.db);

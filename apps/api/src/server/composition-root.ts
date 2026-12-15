@@ -115,6 +115,8 @@ import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
 import { noStandaloneRunClient, type StandaloneRunClient } from "../api-core/agent-runs/standalone-run-client";
+import { setArtifactBookmarkRoute } from "../features/set-artifact-bookmark/set-artifact-bookmark.route";
+import { SetArtifactBookmarkUseCase } from "../features/set-artifact-bookmark/set-artifact-bookmark.usecase";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
 import { UpdateArtifactUseCase } from "../features/update-artifact/update-artifact.usecase";
 import { updateRecurrenceRoute } from "../features/update-recurrence/update-recurrence.route";
@@ -392,6 +394,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
       updateArtifactRoute(updateArtifact),
+      setArtifactBookmarkRoute(new SetArtifactBookmarkUseCase(artifactRepository)),
       deleteArtifactRoute(deleteArtifact),
       listRecurrencesRoute(listRecurrences),
       createRecurrenceRoute(createRecurrence),

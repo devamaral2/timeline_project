@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 
@@ -48,6 +49,8 @@ function seeded(): Seed {
 
 const list = () => screen.getByRole("region", { name: "Lista de artefatos" });
 const listedIds = () => within(list()).getAllByRole("link").map((link) => link.getAttribute("href")?.split("/").pop() ?? "");
+/** O artefato da linha: o link do titulo (o projeto nao e link). */
+const rowOf = (name: string) => within(within(list()).getByRole("link", { name }).closest("li") as HTMLElement);
 const lastQuery = () => api.calls.at(-1)?.query ?? {};
 
 function renderScreen() {
@@ -70,17 +73,17 @@ beforeEach(() => {
   install(seeded());
 });
 
-describe("lista por tipo", () => {
-  test("o topo é o de Tarefas (só a contagem) e a lista tem uma seção por tipo, sem as cópias derivadas", async () => {
+describe("lista corrida", () => {
+  test("o topo é o de Tarefas (só a contagem) e a lista é uma só, de todos os tipos, do mais recente ao mais antigo, sem as cópias derivadas", async () => {
     renderScreen();
 
     expect(await screen.findByRole("heading", { level: 1, name: "3 artefatos" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "Nota2",
-      "Refeição1",
-    ]);
-    expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]);
+    // Sem faixa de tipos nem Salvos, sem titulo de dia ou de data: a lista corrida.
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(within(list()).queryAllByRole("heading")).toHaveLength(0);
+    expect(within(list()).getAllByRole("list")).toHaveLength(1);
+    expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]);
     expect(screen.queryByText("Arroz (cópia)")).not.toBeInTheDocument();
     expect(api.calls[0]).toMatchObject({ method: "GET", pathname: "/api/artifacts" });
   });
@@ -92,17 +95,21 @@ describe("lista por tipo", () => {
     expect(within(list()).queryAllByRole("button")).toHaveLength(0);
   });
 
-  test("cada item mostra a cápsula do tipo, o título, o apoio, as tags e o projeto, e leva ao detalhe", async () => {
+  test("cada item mostra o título, o nome do tipo com a cápsula, o projeto, o quando, as tags e a descrição, e leva ao detalhe", async () => {
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
     const link = within(list()).getByRole("link", { name: "Almoço" });
     const row = link.closest("li") as HTMLElement;
     expect(link).toHaveAttribute("href", "/user-1/notas/art-ontem");
-    expect(within(row).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+    // O nome do tipo está escrito ao lado da cápsula, que só desenha (o leitor de tela ouve o nome uma vez).
+    expect(within(row).getByText("Refeição")).toBeInTheDocument();
+    expect(within(row).queryByRole("img", { name: "Refeição" })).not.toBeInTheDocument();
+    expect(row.querySelector("[aria-hidden='true'] [role='img']")).not.toBeNull();
     expect(within(row).getByText("420 kcal")).toBeInTheDocument();
     expect(within(row).getByText("#casa")).toBeInTheDocument();
-    expect(within(row).getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", "wave");
+    expect(within(row).getByText("diario")).toBeInTheDocument();
+    expect(row.querySelector("[data-project-glyph='wave']")).not.toBeNull();
   });
 
   test("as tags que não cabem viram +N", async () => {
@@ -137,19 +144,17 @@ describe("busca e filtros no menu da barra", () => {
 
     await waitFor(() => expect(lastQuery()).toEqual({}));
     expect(menu.getByRole("searchbox", { name: "Buscar nos artefatos" })).toHaveValue("");
-    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]));
+    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]));
   });
 
-  test("a ficha de Tipo do menu estreita a lista a uma seção", async () => {
+  test("o tipo ainda não é ficha do menu; uma ficha de tag estreita a lista corrida", async () => {
     const menu = renderWithMenu();
     const group = (name: string) => within(menu.getByRole("group", { name }));
-    await menu.findByRole("group", { name: "Tipo" });
+    await menu.findByRole("group", { name: "Tag" });
+    expect(menu.queryByRole("group", { name: "Tipo" })).not.toBeInTheDocument();
 
-    expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Nota", "Refeição"]);
-    fireEvent.click(group("Tipo").getByRole("button", { name: "Refeição" }));
-
-    await waitFor(() => expect(listedIds()).toEqual(["art-ontem"]));
-    expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Refeição1"]);
+    fireEvent.click(group("Tag").getByRole("button", { name: "#casa" }));
+    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-ontem"]));
   });
 });
 
@@ -196,19 +201,109 @@ describe("notícias, resumo de e-mail e transcrição", () => {
     ],
   });
 
-  test("cada tipo tem a sua cápsula, com o nome acessível, e leva ao detalhe", async () => {
+  test("cada tipo escreve o nome, mostra o começo do conteúdo e leva ao detalhe", async () => {
     install(freeText());
     renderScreen();
     await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
-    for (const [title, type, id] of [
-      ["Notícias da manhã", "Notícias", "art-noticias"],
-      ["Resumo da caixa de entrada", "Resumo de e-mail", "art-email"],
-      ["Aula de jardinagem", "Transcrição", "art-video"],
+    for (const [title, type, start, id] of [
+      ["Notícias da manhã", "Notícias", "Manchetes", "art-noticias"],
+      ["Resumo da caixa de entrada", "Resumo de e-mail", "A fatura vence amanhã.", "art-email"],
+      ["Aula de jardinagem", "Transcrição", "00:00 Como podar roseiras", "art-video"],
     ] as const) {
       const link = within(list()).getByRole("link", { name: title });
-      expect(within(link.closest("li") as HTMLElement).getByRole("img", { name: type })).toBeInTheDocument();
+      const row = within(link.closest("li") as HTMLElement);
+      expect(row.getByText(type)).toBeInTheDocument();
+      expect(row.getByText(start)).toBeInTheDocument();
       expect(link).toHaveAttribute("href", `/user-1/notas/${id}`);
     }
+  });
+});
+
+describe("Salvos", () => {
+  const savedSeed = (): Seed => ({
+    artifacts: [
+      artifactFixture({ id: "a-nota", name: "Lista de compras", data: { body: "Comprar leite" }, updatedAt: daysAgo(0), bookmarkedAt: "2026-12-10T10:00:00.000Z" }),
+      artifactFixture({ id: "a-refeicao", name: "Almoço", type: "food", data: FOOD, updatedAt: daysAgo(1), bookmarkedAt: "2026-12-12T10:00:00.000Z" }),
+      artifactFixture({ id: "a-solta", name: "Livros para ler", data: { body: "Torto arado." }, updatedAt: daysAgo(3) }),
+    ],
+  });
+  const pointer = (target: Element, type: "pointerdown" | "pointermove" | "pointerup", x: number) =>
+    fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10, button: 0 }));
+  /** O elemento que desliza da linha: o último filho do corpo, depois das paradas. */
+  const sliderOf = (name: string) => (within(list()).getByRole("link", { name }).closest("li") as HTMLElement).firstElementChild?.lastElementChild as HTMLElement;
+  const drag = (target: Element, dx: number) => {
+    pointer(target, "pointerdown", 200);
+    pointer(target, "pointermove", 200 + dx / 2);
+    pointer(target, "pointermove", 200 + dx);
+    pointer(target, "pointerup", 200 + dx);
+  };
+  const FAR = SWIPE_STOP_PX + 40;
+  const puts = () => api.calls.filter((call) => call.method === "PUT");
+
+  test("o artefato salvo traz a marca na lista corrida; o solto, não", async () => {
+    install(savedSeed());
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+
+    expect(listedIds()).toEqual(["a-nota", "a-refeicao", "a-solta"]);
+    expect(rowOf("Lista de compras").getByRole("img", { name: "Salvo" })).toBeInTheDocument();
+    expect(rowOf("Almoço").getByRole("img", { name: "Salvo" })).toBeInTheDocument();
+    expect(rowOf("Livros para ler").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument();
+  });
+
+  test("deslizar uma linha para a direita guarda em Salvos: o glifo é Salvar, a gravação parte ao soltar e a linha fica onde está, com a marca", async () => {
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+
+    const slider = sliderOf("Livros para ler");
+    pointer(slider, "pointerdown", 200);
+    pointer(slider, "pointermove", 240);
+    expect(screen.getByRole("img", { name: "Salvar" })).toHaveAttribute("data-armed", "false");
+    pointer(slider, "pointermove", 200 + FAR);
+    expect(screen.getByRole("img", { name: "Salvar" })).toHaveAttribute("data-armed", "true");
+    pointer(slider, "pointerup", 200 + FAR);
+
+    await waitFor(() => expect(puts()).toHaveLength(1), { timeout: 3000 });
+    expect(puts()[0]).toMatchObject({ pathname: "/api/artifacts/art-velho/bookmark", body: { bookmarked: true } });
+    await waitFor(() => expect(rowOf("Livros para ler").getByRole("img", { name: "Salvo" })).toBeInTheDocument(), { timeout: 3000 });
+    expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]);
+  });
+
+  test("no artefato salvo o mesmo gesto o tira de Salvos: o glifo é Tirar de Salvos e a linha continua na lista, sem a marca", async () => {
+    install(savedSeed());
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+
+    drag(sliderOf("Almoço"), FAR);
+    await waitFor(() => expect(puts()).toHaveLength(1), { timeout: 3000 });
+    expect(puts()[0]).toMatchObject({ pathname: "/api/artifacts/a-refeicao/bookmark", body: { bookmarked: false } });
+    await waitFor(() => expect(rowOf("Almoço").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(listedIds()).toEqual(["a-nota", "a-refeicao", "a-solta"]);
+  });
+
+  test("se a gravação falha o artefato volta ao que era e a tela avisa", async () => {
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+    api.failNext("PUT", "/api/artifacts/art-velho/bookmark", 500);
+
+    drag(sliderOf("Livros para ler"), FAR);
+
+    expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
+    expect(rowOf("Livros para ler").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument();
+  });
+
+  test("nada na lista apaga: nem botão, nem parada do gesto; o gesto só tem Salvar e Tirar de Salvos", async () => {
+    install(savedSeed());
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+    expect(screen.queryByRole("button", { name: /excluir|apagar|remover|delete/i })).not.toBeInTheDocument();
+
+    const slider = sliderOf("Almoço");
+    pointer(slider, "pointerdown", 200);
+    pointer(slider, "pointermove", 240);
+    pointer(slider, "pointermove", 200 + FAR);
+    expect(screen.getAllByRole("img").map((img) => img.getAttribute("aria-label")).filter((label) => /Salvar|Salvos|Excluir|Apagar|Cancelar/.test(label ?? ""))).toEqual(["Tirar de Salvos"]);
+    pointer(slider, "pointerup", 80);
   });
 });

@@ -92,8 +92,11 @@ test("as situacoes sao quatro abas, nesta ordem, com a contagem; entra em Aguard
   const tabs = within(screen.getByRole("tablist", { name: "Threads por situação" })).getAllByRole("tab");
   expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Aguardando revisão, 2", "Reservadas, 2", "Rotinas, 2", "Finalizadas, 1"]);
   expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
-  // So a aba aberta escreve o nome; as outras mostram o glifo e a contagem.
-  expect(tabs.map((entry) => entry.textContent)).toEqual(["Aguardando revisão2", "2", "2", "1"]);
+  // Nenhuma aba escreve o nome: cada uma mostra so o glifo e a contagem, e o nome vai no rotulo.
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["2", "2", "2", "1"]);
+  expect(tabs.every((entry) => entry.querySelector("svg"))).toBe(true);
+  expect(tabs.map((entry) => entry.getAttribute("data-color"))).toEqual(["foreground", "warning", "routine", "success"]);
+  expect(tabs.map((entry) => entry.style.getPropertyValue("--a"))).toEqual(["1.000", "0.000", "0.000", "0.000"]);
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(titles(group("Reservadas"))).toEqual(["Voos de março", "leia o relatório"]);
@@ -125,7 +128,13 @@ test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista 
   expect(within(nav).getByRole("link", { name: "Voltar à agenda" })).toHaveAttribute("href", "/user-1");
   expect(within(nav).getByText("Execuções")).toBeInTheDocument();
   expect(within(nav).getByRole("link", { name: "Nova tarefa agendada" })).toHaveAttribute("href", "/user-1/execucoes/agendadas/nova");
-  expect(within(nav).getByRole("link", { name: "Nova conversa" })).toHaveAttribute("href", "/user-1/assistente");
+  // Nova conversa abre o chat do robo da barra inferior numa conversa nova, sem sair da tela.
+  const requests: HubOpenDetail[] = [];
+  const listen = (request: object) => requests.push((request as CustomEvent<HubOpenDetail>).detail);
+  window.addEventListener(hubOpenEvent, listen);
+  fireEvent.click(within(nav).getByRole("button", { name: "Nova conversa" }));
+  window.removeEventListener(hubOpenEvent, listen);
+  expect(requests).toEqual([{ fresh: true }]);
   expect(within(nav).queryByRole("link", { name: "Tarefas agendadas" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Threads" })).toBeNull();
   expect(screen.queryByRole("searchbox")).toBeNull();
@@ -366,59 +375,6 @@ test("a situacao que o servidor recusa volta a linha ao grupo de antes e avisa",
   expect(within(group("Finalizadas")).queryByText("organize a semana")).toBeNull();
 });
 
-test("sem thread ativa nao ha faixa Em andamento", async () => {
-  render(<ThreadsScreen userId="user-1" />);
-  await loaded();
-
-  expect(screen.queryByRole("region", { name: "Em andamento" })).toBeNull();
-  expect(screen.queryByText("Em andamento")).toBeNull();
-});
-
-test("Em andamento aceita threads de qualquer tipo, pelo status da ultima execucao, e vem antes dos grupos", async () => {
-  install({
-    "agent-runs": [
-      agentRunFixture({ id: "a1", threadId: "t-fila", prompt: "na fila", status: "queued", projectId: "p-casa", createdAt: "2026-12-11T09:00:00.000Z" }),
-      agentRunFixture({ id: "a2", threadId: "t-roda", kind: "scheduled-run", prompt: "rodando", status: "running", projectId: "p-casa", createdAt: "2026-12-11T09:10:00.000Z" }),
-      agentRunFixture({ id: "a3", threadId: "t-pergunta", conversationId: "t-pergunta", prompt: "qual o dia?", status: "awaiting_user", projectId: "p-casa", createdAt: "2026-12-11T09:20:00.000Z" }),
-      agentRunFixture({ id: "a4", threadId: "t-pronta", prompt: "pronta", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T09:30:00.000Z" }),
-    ],
-    "agent-threads": [threadFixture({ id: "t-pergunta", kind: "chat" })],
-  });
-  render(<ThreadsScreen userId="user-1" />);
-
-  const strip = await screen.findByRole("region", { name: "Em andamento" });
-  expect(within(strip).getByRole("heading", { name: /Em andamento/ })).toHaveTextContent("3");
-  expect(titles(strip)).toEqual(["qual o dia?", "rodando", "na fila"]);
-  const waiting = within(strip).getByRole("link", { name: /^qual o dia\?/ });
-  expect(waiting).toHaveAttribute("href", "/user-1/execucoes/threads/t-pergunta");
-  expect(within(waiting).getByText("Aguardando resposta")).toBeInTheDocument();
-  expect(within(strip).getByRole("link", { name: /^rodando/ })).toHaveTextContent("Em andamento");
-  expect(within(strip).getByRole("link", { name: /^na fila/ })).toHaveTextContent("Na fila");
-  // A faixa vem antes dos grupos.
-  expect(strip.compareDocumentPosition(screen.getByRole("tablist", { name: "Threads por situação" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-});
-
-test("a seta da faixa abre a conversa no momento atual: o chat no turno, ou a leitura da thread", async () => {
-  install({
-    "agent-runs": [
-      agentRunFixture({ id: "a2", threadId: "t-roda", kind: "scheduled-run", prompt: "rodando", status: "running", createdAt: "2026-12-11T09:10:00.000Z" }),
-      agentRunFixture({ id: "a3", threadId: "t-pergunta", conversationId: "t-pergunta", prompt: "qual o dia?", status: "awaiting_user", createdAt: "2026-12-11T09:20:00.000Z" }),
-    ],
-    "agent-threads": [threadFixture({ id: "t-pergunta", kind: "chat" })],
-  });
-  render(<ThreadsScreen userId="user-1" />);
-  const strip = await screen.findByRole("region", { name: "Em andamento" });
-
-  expect(within(strip).getByRole("link", { name: "Abrir a conversa de “rodando”" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-roda/conversa#exec-a2");
-  const opened: unknown[] = [];
-  const onOpen = (event: Event) => opened.push((event as CustomEvent<HubOpenDetail>).detail);
-  window.addEventListener(hubOpenEvent, onOpen);
-  fireEvent.click(within(strip).getByRole("link", { name: "Abrir a conversa de “qual o dia?”" }));
-  window.removeEventListener(hubOpenEvent, onOpen);
-
-  expect(opened).toEqual([{ conversation: { id: "t-pergunta", runId: "a3" } }]);
-});
-
 /** A lista com a gaveta de filtros da barra aberta (a que Tarefas, Agenda e Artefatos usam): a busca e as fichas moram nela. */
 async function renderWithDrawer() {
   render(
@@ -501,26 +457,6 @@ test("sem resultado a lista diz que nada combina e oferece limpar", async () => 
   expect(drawer.getByRole("searchbox", { name: "Buscar nas execuções" })).toHaveValue("");
 });
 
-test("a faixa Em andamento continua mostrando o que anda, com filtro e ate quando nada combina", async () => {
-  install({
-    "agent-runs": [
-      agentRunFixture({ id: "a1", threadId: "t-roda", prompt: "rodando agora", status: "running", projectId: "p-trabalho", createdAt: "2026-12-11T09:10:00.000Z" }),
-      agentRunFixture({ id: "a2", threadId: "t-casa", prompt: "arrume a casa", status: "succeeded", projectId: "p-casa", createdAt: "2026-12-11T09:20:00.000Z" }),
-    ],
-    "agent-threads": [],
-  });
-  const drawer = await renderWithDrawer();
-  await screen.findByRole("region", { name: "Em andamento" });
-
-  fireEvent.click(chip(drawer, "Casa"));
-  expect(titles(screen.getByRole("region", { name: "Em andamento" }))).toEqual(["rodando agora"]);
-  expect(titles(group("Aguardando revisão"))).toEqual(["arrume a casa"]);
-
-  search(drawer, "nada disso existe");
-  expect(await screen.findByText("Nenhuma thread encontrada")).toBeInTheDocument();
-  expect(titles(screen.getByRole("region", { name: "Em andamento" }))).toEqual(["rodando agora"]);
-});
-
 test("sem nenhuma thread o aviso leva ao assistente; lista que nao carrega mostra o erro e Tentar de novo recarrega", async () => {
   install({ "agent-runs": [], "agent-threads": [] });
   const first = render(<ThreadsScreen userId="user-1" />);
@@ -536,4 +472,60 @@ test("sem nenhuma thread o aviso leva ao assistente; lista que nao carrega mostr
   await screen.findByRole("alert");
   fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+const withReducedMotion = <T,>(run: () => T): T => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = original;
+  }
+};
+
+test("arrastar na faixa de situacao troca de aba pelo trilho; a lista de baixo acompanha", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  withReducedMotion(() => {
+    const target = tab("Aguardando revisão");
+    pointer(target, "pointerdown", 700);
+    pointer(target, "pointermove", 600);
+    // Mais de meio painel (a janela do jsdom tem 1024): assenta no vizinho sem depender da velocidade do relogio.
+    pointer(target, "pointermove", 100);
+    pointer(target, "pointerup", 100);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["Voos de março", "leia o relatório"]);
+});
+
+test("arrastar a partir do meio da lista desliza a linha e nao troca de aba", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const target = slider(/^organize a semana/);
+  pointer(target, "pointerdown", 400);
+  pointer(target, "pointermove", 380);
+  pointer(target, "pointermove", 340);
+  expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "drag");
+  pointer(target, "pointerup", 340);
+  expect(tab("Aguardando revisão")).toHaveAttribute("aria-selected", "true");
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  expect(putCalls()).toHaveLength(0);
+});
+
+test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo nem comeca a deslizar", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const target = slider(/^organize a semana/);
+  withReducedMotion(() => {
+    pointer(target, "pointerdown", 6);
+    pointer(target, "pointermove", 6);
+    pointer(target, "pointermove", -600);
+    expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle");
+    pointer(target, "pointerup", -600);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
 });

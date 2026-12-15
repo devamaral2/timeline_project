@@ -7,9 +7,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
+import { requestHubOpen } from "@/components/hub/hub-open";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
-import { type StatusTabTone, StatusTabs, statusPanelId, statusTabId } from "@/components/ui/status-tabs";
+import { type StatusTabColor, type StatusTabTone, StatusPager } from "@/components/ui/status-tabs";
 import tabStyles from "@/components/ui/status-tabs.module.css";
 import { facetViews, toggleFacet } from "@/lib/filters/facets";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
@@ -19,9 +20,8 @@ import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { placeLeaving, showLeaving, useSwipeLeaving } from "@/lib/swipe/swipe-leaving";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { activeThreads, filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, type SwipeKind, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, type ThreadGroupId, threadFacetDefs } from "@/lib/threads/thread-groups";
+import { filterThreads, groupThreads, isFilteringThreads, isThreadRunning, NO_THREAD_FILTER, SITUATION_FAILURE, type SwipeAction, type SwipeKind, THREAD_GROUP_TITLES, THREAD_GROUPS, type ThreadFilter, type ThreadGroupId, threadFacetDefs } from "@/lib/threads/thread-groups";
 import { ThreadRow } from "./ThreadRow";
-import { ThreadsInProgress } from "./ThreadsInProgress";
 import styles from "./threads.module.css";
 
 /** De quanto em quanto tempo a lista relê enquanto alguma thread anda. */
@@ -36,6 +36,9 @@ const TAB_ICONS: Record<ThreadGroupId, ReactNode> = {
   routines: <Repeat strokeWidth={1.75} />,
   finished: <Archive strokeWidth={1.75} />,
 };
+
+/** A cor do status de cada aba: a que o glifo toma quando ela está aberta. */
+const TAB_COLORS: Record<ThreadGroupId, StatusTabColor> = { awaiting_review: "foreground", reserved: "warning", routines: "routine", finished: "success" };
 
 /** A cor que a aba de destino toma enquanto a linha chega: a da ação do gesto. */
 const LANDING_TONE: Record<SwipeKind, StatusTabTone> = { finish: "success", reserve: "warning", review: "muted" };
@@ -157,12 +160,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const counts = shown ? groupThreads(shown) : null;
   const groups = useMemo(() => (threads ? groupThreads(filterThreads(placeLeaving(threads, leaving), filter, projects)) : null), [threads, leaving, filter, projects]);
   const latest = useMemo(() => new Map((current ?? []).map((thread) => [thread.id, thread])), [current]);
-  const inProgress = useMemo(() => activeThreads(threads ?? []), [threads]);
   const projectOf = (thread: ThreadDto) => projects.find((project) => project.id === thread.projectId);
 
   // A gaveta de filtros da barra inferior (a mesma de Tarefas, Agenda e Artefatos): a busca por titulo e as fichas de projeto.
-  // As fichas contam as threads que a busca deixa; o titulo diz quantas passaram ("1 de 5"). A faixa Em andamento nao entra
-  // na conta: ela le sempre todas as threads.
+  // As fichas contam as threads que a busca deixa; o titulo diz quantas passaram ("1 de 5").
   const searched = useMemo(() => (threads ? filterThreads(threads, { ...filter, selection: {} }, projects) : []), [threads, filter, projects]);
   usePublishSectionMenu("threads", {
     count: threads ? (filtering && shown ? shown.length : threads.length) : undefined,
@@ -180,9 +181,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
         <Link href={`/${userId}/execucoes/agendadas/nova`} className={styles.navAction} aria-label="Nova tarefa agendada" title="Nova tarefa agendada">
           <CalendarPlus aria-hidden />
         </Link>
-        <Link href={`/${userId}/assistente`} className={styles.navAction} aria-label="Nova conversa" title="Nova conversa">
+        {/* Abre o mesmo chat do robo da barra inferior, numa conversa nova. */}
+        <button type="button" className={styles.navAction} aria-label="Nova conversa" title="Nova conversa" onClick={() => requestHubOpen({ fresh: true })}>
           <MessageSquarePlus aria-hidden />
-        </Link>
+        </button>
       </div>
     </DetailNav>
   );
@@ -195,9 +197,6 @@ export function ThreadsScreen({ userId }: { userId: string }) {
         ) : !shown || !groups || !counts ? (
           <ListSkeleton label="Carregando execuções…" />
         ) : shown.length === 0 ? (
-          <>
-          {/* A faixa Em andamento nao obedece ao filtro: o que anda aparece mesmo quando nada combina. */}
-          <ThreadsInProgress threads={inProgress} userId={userId} />
           <div className={agentRuns.empty}>
             <Bot aria-hidden />
             <h2 className={agentRuns.emptyTitle}>{filtering ? "Nenhuma thread encontrada" : "Nenhuma execução ainda"}</h2>
@@ -208,33 +207,31 @@ export function ThreadsScreen({ userId }: { userId: string }) {
               <Link href={`/${userId}/assistente`} className={agentRuns.retry}>Abrir o assistente</Link>
             )}
           </div>
-          </>
         ) : (
           <>
             {failed ? <p role="alert" className={agentRuns.message}>{LOAD_FAILURE}</p> : null}
             {notice ? <p role="alert" className={agentRuns.message}>{notice}</p> : null}
-            <ThreadsInProgress threads={inProgress} userId={userId} />
-            <StatusTabs
+            <StatusPager
               label="Threads por situação"
               idPrefix="threads"
-              tabs={THREAD_GROUPS.map((group) => ({ key: group, name: THREAD_GROUP_TITLES[group], icon: TAB_ICONS[group], count: counts[group].length }))}
+              tabs={THREAD_GROUPS.map((group) => ({ key: group, name: THREAD_GROUP_TITLES[group], icon: TAB_ICONS[group], count: counts[group].length, color: TAB_COLORS[group] }))}
               value={tab}
               onChange={setTab}
               landing={landing}
+              renderPanel={(key) =>
+                groups[key].length === 0 ? (
+                  <p className={tabStyles.empty}>Nenhuma thread aqui.</p>
+                ) : (
+                  <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[key]}`}>
+                    {groups[key].map((placed) => {
+                      // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
+                      const thread = latest.get(placed.id) ?? placed;
+                      return <ThreadRow key={`${thread.id}:${epoch}`} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
+                    })}
+                  </ul>
+                )
+              }
             />
-            <div role="tabpanel" id={statusPanelId("threads", tab)} aria-labelledby={statusTabId("threads", tab)}>
-              {groups[tab].length === 0 ? (
-                <p className={tabStyles.empty}>Nenhuma thread aqui.</p>
-              ) : (
-                <ul className={parts.drawerList} aria-label={`Threads: ${THREAD_GROUP_TITLES[tab]}`}>
-                  {groups[tab].map((placed) => {
-                    // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
-                    const thread = latest.get(placed.id) ?? placed;
-                    return <ThreadRow key={`${thread.id}:${epoch}`} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
-                  })}
-                </ul>
-              )}
-            </div>
             {nextCursor ? <button type="button" className={styles.loadMore} disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "Carregando…" : "Carregar mais"}</button> : null}
           </>
         )}

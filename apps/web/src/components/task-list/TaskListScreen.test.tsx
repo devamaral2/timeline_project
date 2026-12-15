@@ -97,8 +97,13 @@ test("os quatro status são abas, nesta ordem, com a contagem; entra em Em abert
   const tabs = within(screen.getByRole("tablist", { name: "Tarefas por status" })).getAllByRole("tab");
   expect(tabs.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Em aberto, 2", "Reservadas, 1", "Feitas, 1", "Canceladas, 1"]);
   expect(tabs.map((entry) => entry.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
-  // Só a aba aberta escreve o nome; as outras mostram o glifo e a contagem.
-  expect(tabs.map((entry) => entry.textContent)).toEqual(["Em aberto2", "1", "1", "1"]);
+  // Nenhuma aba escreve o nome: cada uma mostra só o glifo e a contagem, e o nome vai no rótulo.
+  expect(tabs.map((entry) => entry.textContent)).toEqual(["2", "1", "1", "1"]);
+  expect(tabs.every((entry) => entry.querySelector("svg"))).toBe(true);
+  // Cada coluna tem a cor do status dela, e só a aberta está aberta (`--a`); o fio está sob a primeira.
+  expect(tabs.map((entry) => entry.getAttribute("data-color"))).toEqual(["foreground", "warning", "success", "destructive"]);
+  expect(tabs.map((entry) => entry.style.getPropertyValue("--a"))).toEqual(["1.000", "0.000", "0.000", "0.000"]);
+  expect(screen.getByRole("tablist", { name: "Tarefas por status" }).parentElement?.style.getPropertyValue("--pos")).toBe("0.0000");
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   expect(screen.queryByRole("link", { name: /Enviar relatório/ })).not.toBeInTheDocument();
 
@@ -646,4 +651,66 @@ test("o puxão que falha mantém a lista na tela e avisa; o seguinte que dá cer
   await act(async () => { await vi.advanceTimersByTimeAsync(600); });
   pullDown();
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+});
+
+const withReducedMotion = <T,>(run: () => T): T => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = original;
+  }
+};
+
+test("arrastar na faixa de status troca de aba pelo trilho; a lista de baixo acompanha", async () => {
+  serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  withReducedMotion(() => {
+    const target = tab("Em aberto");
+    // Mais de meio painel (a janela do jsdom tem 1024): assenta no vizinho sem depender da velocidade do relogio.
+    pointer(target, "pointerdown", 700);
+    pointer(target, "pointermove", 600);
+    pointer(target, "pointermove", 100);
+    pointer(target, "pointerup", 100);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Trocar o pneu/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument();
+});
+
+test("arrastar a partir do meio da lista desliza a linha e nao troca de aba", async () => {
+  const api = serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  const slider = sliderOf(/Pagar conta de luz/);
+  pointer(slider, "pointerdown", 400);
+  pointer(slider, "pointermove", 380);
+  pointer(slider, "pointermove", 340);
+  expect((slider.closest("li") as HTMLElement)).toHaveAttribute("data-phase", "drag");
+  expect(screen.getByRole("img", { name: "Reservar" })).toBeInTheDocument();
+  pointer(slider, "pointerup", 340);
+  expect(tab("Em aberto")).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("link", { name: /Trocar o pneu/ })).not.toBeInTheDocument();
+  expect(patches(api)).toHaveLength(0);
+});
+
+test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo nem comeca a deslizar", async () => {
+  serve(tabTasks);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  const slider = sliderOf(/Pagar conta de luz/);
+  withReducedMotion(() => {
+    pointer(slider, "pointerdown", 6);
+    pointer(slider, "pointermove", 6);
+    pointer(slider, "pointermove", -600);
+    expect(slider.closest("li")).toHaveAttribute("data-phase", "idle");
+    pointer(slider, "pointerup", -600);
+  });
+  expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Trocar o pneu");
 });

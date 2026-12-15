@@ -45,4 +45,4 @@ data class SwipeLanding<K>(
 )
 
 /** A cor que a aba de destino toma: a da ação do gesto (Feito e Finalizar, Reservar, Cancelar, voltar a Em aberto). */
-enum class SwipeTone { Success, Warning, Destructive, Muted }
+enum class SwipeTone { Success, Warning, Destructive, Muted, Accent }

@@ -236,7 +236,12 @@ const artifactBase = {
   model: artifactModelSchema.optional(),
   /** A execucao de agente que criou o artefato; ausente no que uma pessoa ou o servidor criou. */
   createdByRunId: z.string().min(1).max(200).optional(),
+  /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta salvo. */
+  bookmarkedAt: z.string().optional(),
 };
+
+/** `PUT /api/artifacts/:artifactId/bookmark` (`SetArtifactBookmarkInput`). */
+export const setArtifactBookmarkInputSchema = z.object({ bookmarked: z.boolean() }).strict();
 
 export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("text"), data: textDataSchema }).strict(),
