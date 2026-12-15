@@ -176,46 +176,70 @@ class StatusPagerMathTest {
     }
 
     @Test
-    fun `content columns split what is left evenly, before the first, between and after the last`() {
-        // 3 colunas de 60, margem de 2 de cada lado: ocupam 3 * 64 = 192 de uma vista de 360, sobram 168 em 4 partes de 42.
-        val boxes = contentTabBoxes(listOf(60f, 60f, 60f), viewport = 360f, margin = 2f)
+    fun `content columns start at what they carry and grow by the same share of what is left`() {
+        // Naturais de 60, 80 e 100 numa vista de 360 com 4 entre elas: ocupam 240 + 8 = 248, sobram 112, 37,33 para cada.
+        val widths = contentColumnWidths(listOf(60f, 80f, 100f), viewport = 360f, gap = 4f)
 
-        assertEquals(listOf(44f, 150f, 256f), boxes.map { it.left })
-        assertEquals(listOf(60f, 60f, 60f), boxes.map { it.width })
-        assertEquals(360f, contentStripWidth(listOf(60f, 60f, 60f), 360f, 2f), delta)
+        assertEquals(listOf(97.333f, 117.333f, 137.333f), widths.map { Math.round(it * 1000f) / 1000f })
+        // O que cada uma cresce é igual, e a fileira preenche a vista inteira.
+        assertEquals(widths[0] - 60f, widths[2] - 100f, delta)
+        assertEquals(360f, widths.sum() + 2 * 4f, delta)
+        assertEquals(360f, contentStripWidth(widths, 360f, 4f), delta)
     }
 
     @Test
-    fun `content columns take the width of what they carry, not an equal share`() {
-        val boxes = contentTabBoxes(listOf(50f, 80f, 62f), viewport = 400f, margin = 2f)
+    fun `content columns that do not fit do not grow, sit 4 apart and the strip grows past the view`() {
+        val naturals = listOf(100f, 100f, 100f, 100f)
+        val widths = contentColumnWidths(naturals, viewport = 350f, gap = 4f)
+        val boxes = contentTabBoxes(widths, gap = 4f)
 
-        assertEquals(listOf(50f, 80f, 62f), boxes.map { it.width })
-        // Os intervalos entre as caixas são iguais (o espaço que sobra se reparte igual).
-        val gaps = boxes.zipWithNext { left, right -> right.left - (left.left + left.width) }
-        assertEquals(gaps[0], gaps[1], delta)
-        assertEquals(boxes[0].left - 2f, 400f - (boxes[2].left + boxes[2].width) - 2f, delta)
+        assertEquals(naturals, widths)
+        assertEquals(listOf(0f, 104f, 208f, 312f), boxes.map { it.left })
+        assertEquals(412f, contentStripWidth(widths, 350f, 4f), delta)
+        // Sem nenhuma coluna não há larguras.
+        assertEquals(emptyList<Float>(), contentColumnWidths(emptyList(), 350f, 4f))
     }
 
     @Test
-    fun `content columns that do not fit sit side by side with 4 between them and the strip grows past the view`() {
-        val widths = listOf(100f, 100f, 100f, 100f)
-        val boxes = contentTabBoxes(widths, viewport = 350f, margin = 2f)
+    fun `the segment spans the whole column, so the boxes touch the gaps and nothing is left over`() {
+        val widths = contentColumnWidths(listOf(50f, 80f, 62f), viewport = 400f, gap = 4f)
+        val boxes = contentTabBoxes(widths, gap = 4f)
 
-        assertEquals(listOf(2f, 106f, 210f, 314f), boxes.map { it.left })
-        assertEquals(416f, contentStripWidth(widths, 350f, 2f), delta)
+        assertEquals(0f, boxes.first().left, delta)
+        assertEquals(400f, boxes.last().left + boxes.last().width, delta)
+        assertEquals(listOf(4f, 4f), boxes.zipWithNext { left, right -> right.left - (left.left + left.width) })
     }
 
     @Test
     fun `the content strip keeps the open column in view and stops at both ends`() {
         val widths = listOf(100f, 100f, 100f, 100f, 100f, 100f)
-        val boxes = contentTabBoxes(widths, viewport = 350f, margin = 2f)
-        val total = contentStripWidth(widths, 350f, 2f)
+        val boxes = contentTabBoxes(widths, gap = 4f)
+        val total = contentStripWidth(widths, 350f, 4f)
 
         assertEquals(0f, contentScrollOffset(boxes[0], 350f, total), delta)
         assertEquals(boxes[3].left + 50f - 175f, contentScrollOffset(boxes[3], 350f, total), delta)
         assertEquals(total - 350f, contentScrollOffset(boxes[5], 350f, total), delta)
         // Cabendo, não há deslocamento.
-        val fitting = contentTabBoxes(listOf(60f, 60f), viewport = 350f, margin = 2f)
+        val fitting = contentTabBoxes(contentColumnWidths(listOf(60f, 60f), 350f, 4f), gap = 4f)
         assertEquals(0f, contentScrollOffset(fitting[1], 350f, 350f), delta)
+    }
+
+    @Test
+    fun `on a strip that scrolls sideways a drag on the bars is the strip's, but the edges and the title still page`() {
+        val top = 44f
+        fun zone(
+            x: Float,
+            y: Float,
+        ) = pageDragZone(x = x, y = y, width = width, stripHeight = strip + top, edge = PAGE_EDGE_DP, scrollingStripTop = top)
+
+        assertEquals(PageDragZone.Strip, zone(195f, top))
+        assertEquals(PageDragZone.Strip, zone(195f, top + 30f))
+        assertEquals(PageDragZone.Strip, zone(24f, top + 30f))
+        // A borda da tela e o título (acima das barras) seguem trocando de página; o painel é do conteúdo.
+        assertEquals(PageDragZone.Page, zone(10f, top + 30f))
+        assertEquals(PageDragZone.Page, zone(380f, top + 30f))
+        assertEquals(PageDragZone.Page, zone(195f, 20f))
+        assertEquals(PageDragZone.Content, zone(195f, strip + top))
+        assertEquals(PageDragZone.Content, zone(195f, 400f))
     }
 }

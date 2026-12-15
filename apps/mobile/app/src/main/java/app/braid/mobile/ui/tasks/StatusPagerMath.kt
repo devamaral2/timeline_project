@@ -21,15 +21,17 @@ internal const val PAGE_EDGE_DP = 24f
 /**
  * O que o arrasto que começou num ponto faz: na zona [Page] (a faixa e as bordas) ele troca de status assim que anda de lado, antes
  * de qualquer filho; na zona [Content] (o resto do painel) ele é de quem estiver sob o dedo e quiser: a linha com gesto, uma
- * rolagem, um botão. Só se ninguém tomar o arrasto de lado é que ele troca de status ([pageDragStep]).
+ * rolagem, um botão. Só se ninguém tomar o arrasto de lado é que ele troca de status ([pageDragStep]). Na zona [Strip] (as barras da
+ * faixa de largura pelo conteúdo, que passa da tela) o seletor nem olha: o dedo rola a faixa de lado e tocar numa coluna a abre.
  */
-internal enum class PageDragZone { Page, Content }
+internal enum class PageDragZone { Page, Content, Strip }
 
 /**
  * De onde um arrasto horizontal troca de status sem esperar ninguém: a faixa de glifos ([y] acima de [stripHeight]) ou a menos de
  * [edge] de uma borda da tela (a de largura [width]). Em qualquer outro ponto o arrasto é [PageDragZone.Content]: a linha com
  * paradas fica com o do meio dela, e o vazio do painel (o "Nenhuma tarefa aqui.", o espaço abaixo de uma lista curta até a barra)
- * troca de status. As medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
+ * troca de status. Com [scrollingStripTop] (o topo das barras, na faixa que rola de lado) o arrasto que começa nas barras, fora das
+ * bordas, é [PageDragZone.Strip]: não troca de status. As medidas e o ponto vêm todos na mesma unidade (pixels ou dp).
  */
 internal fun pageDragZone(
     x: Float,
@@ -37,7 +39,14 @@ internal fun pageDragZone(
     width: Float,
     stripHeight: Float,
     edge: Float,
-): PageDragZone = if (y < stripHeight || x < edge || x > width - edge) PageDragZone.Page else PageDragZone.Content
+    scrollingStripTop: Float? = null,
+): PageDragZone =
+    when {
+        x < edge || x > width - edge -> PageDragZone.Page
+        scrollingStripTop != null && y >= scrollingStripTop && y < stripHeight -> PageDragZone.Strip
+        y < stripHeight -> PageDragZone.Page
+        else -> PageDragZone.Content
+    }
 
 /** O que fazer com o toque que anda: [Wait] ainda não decidiu, [Take] o arrasto troca de status, [Yield] é de outro (rolagem, linha, filho). */
 internal enum class PageDragStep { Wait, Take, Yield }
@@ -158,14 +167,11 @@ internal fun segmentWidths(
 }
 
 /*
- * A faixa de largura pelo conteúdo (Artefatos, ADR 0048): cada coluna tem a largura do que leva (o glifo, a contagem e o respiro dos
- * lados) e o espaço que sobra se reparte igual entre as colunas e as pontas (`space-evenly`); sem sobra, a faixa é mais larga que a
- * vista e anda de lado, mantendo a coluna aberta à vista. O segmento marca a aberta; não há fio medido. As medidas vêm todas na
- * mesma unidade.
+ * A faixa de largura pelo conteúdo (Artefatos, ADR 0048): cada coluna parte da largura do que leva (o glifo, a contagem e o respiro
+ * dos lados) e cresce por igual com a sobra da vista (`flex: 1 0 auto` no web), então os segmentos preenchem a faixa toda, com
+ * [SEGMENT_GAP_DP] entre eles; sem sobra as colunas ficam na largura delas e a faixa, mais larga que a vista, o dedo rola de lado. O
+ * segmento marca a aberta; não há fio medido. As medidas vêm todas na mesma unidade.
  */
-
-/** A margem de cada lado de uma coluna da faixa de conteúdo: 2 dp de cada lado dão os 4 dp entre as colunas quando não sobra espaço. */
-internal const val CONTENT_TAB_MARGIN_DP = 2f
 
 /** O respiro dos dois lados do conteúdo de uma coluna da faixa de conteúdo, em dp. */
 internal const val CONTENT_TAB_PADDING_DP = 14f
@@ -176,34 +182,42 @@ internal data class StatusBox(
     val width: Float,
 )
 
-/** A largura que as colunas de [widths] ocupam, com [margin] de cada lado de cada uma, sem a sobra da vista. */
+/** A largura que as colunas de [widths] ocupam com [gap] entre elas. */
 private fun contentRowWidth(
     widths: List<Float>,
-    margin: Float,
-): Float = widths.sum() + 2f * margin * widths.size
+    gap: Float,
+): Float = widths.sum() + gap * max(0, widths.size - 1)
+
+/**
+ * A largura de cada coluna: a natural ([naturals], o que ela leva) mais a mesma parte da sobra da vista de largura [viewport] (a
+ * vista menos as naturais e os vãos); sem sobra, a natural.
+ */
+internal fun contentColumnWidths(
+    naturals: List<Float>,
+    viewport: Float,
+    gap: Float,
+): List<Float> {
+    if (naturals.isEmpty()) return emptyList()
+    val extra = max(0f, viewport - contentRowWidth(naturals, gap)) / naturals.size
+    return naturals.map { it + extra }
+}
 
 /** A largura da faixa: a da vista, ou a do que as colunas ocupam se for maior (aí ela anda de lado). */
 internal fun contentStripWidth(
     widths: List<Float>,
     viewport: Float,
-    margin: Float,
-): Float = max(viewport, contentRowWidth(widths, margin))
+    gap: Float,
+): Float = max(viewport, contentRowWidth(widths, gap))
 
-/**
- * Onde cada coluna de [widths] começa dentro da faixa de largura [viewport]: a sobra se divide em partes iguais antes da primeira, entre
- * as colunas e depois da última (`Arrangement.SpaceEvenly`); sem sobra, as colunas ficam coladas, só com as margens.
- */
+/** Onde cada coluna de [widths] começa dentro da faixa: coladas, só com [gap] entre elas. */
 internal fun contentTabBoxes(
     widths: List<Float>,
-    viewport: Float,
-    margin: Float,
+    gap: Float,
 ): List<StatusBox> {
-    if (widths.isEmpty()) return emptyList()
-    val gap = max(0f, (viewport - contentRowWidth(widths, margin)) / (widths.size + 1))
-    var cursor = gap
+    var cursor = 0f
     return widths.map { width ->
-        val box = StatusBox(cursor + margin, width)
-        cursor += margin + width + margin + gap
+        val box = StatusBox(cursor, width)
+        cursor += width + gap
         box
     }
 }
