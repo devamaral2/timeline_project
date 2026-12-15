@@ -991,6 +991,124 @@
       ]
     }
   ],
+  "allGroups": [
+    {
+      "type": "text",
+      "ids": [
+        "doc-text",
+        "doc-text-heading",
+        "doc-text-empty"
+      ]
+    },
+    {
+      "type": "news",
+      "ids": [
+        "doc-news"
+      ]
+    },
+    {
+      "type": "email_summary",
+      "ids": [
+        "doc-email",
+        "doc-email-rule"
+      ]
+    },
+    {
+      "type": "whatsapp_summary",
+      "ids": [
+        "doc-whatsapp"
+      ]
+    },
+    {
+      "type": "youtube_transcript",
+      "ids": [
+        "doc-youtube"
+      ]
+    },
+    {
+      "type": "food",
+      "ids": [
+        "doc-food",
+        "doc-food-calculating",
+        "doc-food-broken",
+        "doc-food-thousand",
+        "doc-food-empty",
+        "doc-food-multiline"
+      ]
+    },
+    {
+      "type": "sleep",
+      "ids": [
+        "doc-sleep",
+        "doc-sleep-empty",
+        "doc-sleep-deep",
+        "doc-sleep-deep-hours",
+        "doc-sleep-deep-zero"
+      ]
+    },
+    {
+      "type": "training",
+      "ids": [
+        "doc-training",
+        "doc-training-empty"
+      ]
+    },
+    {
+      "type": "walking_running",
+      "ids": [
+        "doc-walking-running"
+      ]
+    },
+    {
+      "type": "treadmill",
+      "ids": [
+        "doc-treadmill"
+      ]
+    },
+    {
+      "type": "free_training",
+      "ids": [
+        "doc-free-training"
+      ]
+    },
+    {
+      "type": "workout",
+      "ids": [
+        "doc-workout"
+      ]
+    },
+    {
+      "type": "skill",
+      "ids": [
+        "doc-skill",
+        "doc-skill-bare"
+      ]
+    },
+    {
+      "type": "agent",
+      "ids": [
+        "doc-agent"
+      ]
+    },
+    {
+      "type": "router",
+      "ids": [
+        "doc-router"
+      ]
+    },
+    {
+      "type": "hologram",
+      "ids": [
+        "doc-future"
+      ]
+    },
+    {
+      "type": "quasar",
+      "ids": [
+        "doc-future-other"
+      ]
+    }
+  ],
   "rows": [
     {
       "id": "doc-text",

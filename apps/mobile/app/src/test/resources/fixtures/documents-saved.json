@@ -147,6 +147,76 @@
     "food",
     "sleep"
   ],
+  "allGroups": [
+    {
+      "type": "text",
+      "ids": [
+        "doc-text"
+      ]
+    },
+    {
+      "type": "news",
+      "ids": [
+        "doc-news"
+      ]
+    },
+    {
+      "type": "email_summary",
+      "ids": []
+    },
+    {
+      "type": "whatsapp_summary",
+      "ids": []
+    },
+    {
+      "type": "youtube_transcript",
+      "ids": []
+    },
+    {
+      "type": "food",
+      "ids": [
+        "doc-food"
+      ]
+    },
+    {
+      "type": "sleep",
+      "ids": [
+        "doc-sleep"
+      ]
+    },
+    {
+      "type": "training",
+      "ids": []
+    },
+    {
+      "type": "walking_running",
+      "ids": []
+    },
+    {
+      "type": "treadmill",
+      "ids": []
+    },
+    {
+      "type": "free_training",
+      "ids": []
+    },
+    {
+      "type": "workout",
+      "ids": []
+    },
+    {
+      "type": "skill",
+      "ids": []
+    },
+    {
+      "type": "agent",
+      "ids": []
+    },
+    {
+      "type": "router",
+      "ids": []
+    }
+  ],
   "initialPanel": "saved",
   "initialPanelWithoutSaved": "news",
   "initialPanelEmpty": "saved",
