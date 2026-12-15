@@ -2,7 +2,10 @@
 
 import { motion } from "@repo/theme";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PAGE_FLING_PX_MS, PAGE_LOCK_PX, type PagePress as Press, pageDragZone } from "./page-drag";
 import styles from "./status-tabs.module.css";
+
+export { PAGE_EDGE_PX, PAGE_FLING_PX_MS, PAGE_LOCK_PX } from "./page-drag";
 
 /** A cor que a aba de destino toma enquanto uma linha chega a ela: a da acao do gesto. */
 export type StatusTabTone = "success" | "warning" | "destructive" | "muted";
@@ -22,24 +25,12 @@ export interface StatusTab<K extends string> {
 export const statusTabId = (idPrefix: string, key: string): string => `${idPrefix}-aba-${key}`;
 export const statusPanelId = (idPrefix: string, key: string): string => `${idPrefix}-painel-${key}`;
 
-/** Ate quantos pixels da borda da tela um arrasto ainda e do trilho, mesmo comecando em cima de uma linha. */
-export const PAGE_EDGE_PX = 24;
-/** Quantos pixels o dedo anda antes de o eixo se decidir: na vertical a lista rola, na horizontal o trilho anda. */
-export const PAGE_LOCK_PX = 8;
-/** A velocidade (px/ms) a partir da qual um arremesso vale o painel vizinho, ainda que o trilho nao tenha passado da metade. */
-export const PAGE_FLING_PX_MS = 0.3;
 /** A margem da pagina de cada lado: enquanto o trilho anda, a janela sangra por ela e cada painel a recupera (`--bleed`). */
 export const PAGE_BLEED_PX = 20;
 /** Alem das pontas o trilho anda so esta fracao do dedo. */
 const RUBBER_BAND = 0.3;
 /** So as amostras dos ultimos milissegundos contam para a velocidade do soltar. */
 const VELOCITY_WINDOW_MS = 100;
-
-/** O toque como o trilho o le: o do React (dentro do trilho) e o do documento (fora dele) tem os dois isto. */
-type Press = Pick<PointerEvent, "clientX" | "clientY" | "target" | "pointerType" | "button" | "pointerId" | "stopPropagation" | "preventDefault">;
-
-/** O que fica fora do trilho e e dono do proprio toque: a barra de baixo, o cabecalho, folhas e dialogos, os controles. */
-const OUTSIDE_CONTROLS = "a, button, input, textarea, select, label, nav, header, dialog, [role=dialog], [role=button], [contenteditable]";
 
 const reducedMotion = (): boolean => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
@@ -183,14 +174,8 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     if (!element || !target) return null;
     if (element.contains(target) && target.closest("[data-strip]")) return "strip";
     const strip = element.querySelector("[data-strip]");
-    if (!strip || press.clientY < strip.getBoundingClientRect().top) return null;
-    // Uma folha, um dialogo ou a barra de baixo por cima: o toque e deles.
-    if (target.closest(OUTSIDE_CONTROLS) && !element.contains(target)) return null;
-    if (document.querySelector('[aria-modal="true"], dialog[open]')) return null;
-    if (press.clientX < PAGE_EDGE_PX || press.clientX > window.innerWidth - PAGE_EDGE_PX) return "edge";
-    // No meio, a linha (e o que ela tem dentro) e os botoes do painel ficam com o toque.
-    if (target.closest("li, a, button, input, textarea, select, label, [role=button], [contenteditable]")) return null;
-    return "free";
+    if (!strip) return null;
+    return pageDragZone(press, element, strip.getBoundingClientRect().top);
   }
 
   /**
