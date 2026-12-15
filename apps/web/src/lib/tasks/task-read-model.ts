@@ -22,11 +22,12 @@ export const NO_STATUS_CHOICE = "none";
 export type StatusChoice = HumanTaskStatus | typeof NO_STATUS_CHOICE;
 
 /**
- * As cinco escolhas da lista de status (Em aberto, Reservada, Feito, Cancelada, Sem status). A tarefa longa nunca fica
- * sem status: para ela a última sai.
+ * As escolhas da lista de status: Em aberto, Reservada, Feito e Cancelada e, por último, Sem status. O domínio recusa
+ * a tarefa de referência (sem status) que não tem `startedAt`, e a tarefa longa sempre tem status: "Sem status" só
+ * aparece para a tarefa comum com data de início (toda reservada, que nunca tem data, fica de fora).
  */
-export function statusChoiceOptions(task: Pick<TaskDto, "longRunning">): StatusChoice[] {
-  return task.longRunning ? humanStatusOptions(task) : [...HUMAN_STATUS_ORDER, NO_STATUS_CHOICE];
+export function statusChoiceOptions(task: Pick<TaskDto, "longRunning" | "startedAt">): StatusChoice[] {
+  return task.longRunning || !task.startedAt ? humanStatusOptions(task) : [...HUMAN_STATUS_ORDER, NO_STATUS_CHOICE];
 }
 
 export const statusOfChoice = (choice: StatusChoice): HumanTaskStatus | null => (choice === NO_STATUS_CHOICE ? null : choice);

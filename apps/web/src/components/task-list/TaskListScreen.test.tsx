@@ -182,7 +182,7 @@ test("nenhuma tarefa de agente aparece na lista", async () => {
 const hierarchy = [
   taskFixture({ id: "proposta", name: "Revisar proposta", status: "todo", subtaskIds: ["ler", "anotar"] }),
   taskFixture({ id: "ler", name: "Ler a proposta", status: "done", parentTaskId: "proposta", revision: 4 }),
-  taskFixture({ id: "anotar", name: "Anotar as dúvidas", status: "todo", parentTaskId: "proposta", revision: 2 }),
+  taskFixture({ id: "anotar", name: "Anotar as dúvidas", status: "todo", parentTaskId: "proposta", revision: 2, startedAt: "2026-09-20T12:00:00.000Z" }),
   taskFixture({ id: "rascunho", name: "Escrever o rascunho", status: "todo", parentTaskId: "fora-da-lista" }),
 ];
 
@@ -247,6 +247,16 @@ test("o glifo da subtarefa abre a escolha dos cinco status e grava com a revisã
     body: { expectedRevision: 2, status: "done" },
   });
   await waitFor(() => expect(screen.getByRole("button", { name: /Subtarefas de “Revisar proposta”/ })).toHaveTextContent("2 de 2 feitas"));
+});
+
+test("a subtarefa sem data de início não oferece Sem status: o domínio recusaria a tarefa de referência sem início", async () => {
+  serve(hierarchy);
+  render(<TaskListScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: glyphOf("Ler a proposta") }));
+  const list = within(screen.getByRole("dialog", { name: "Status de “Ler a proposta”" })).getByRole("listbox", { name: "Status da tarefa" });
+
+  expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Em aberto", "Reservada", "Feito", "Cancelada"]);
 });
 
 test("escolher Sem status na subtarefa manda o status nulo", async () => {
