@@ -12,6 +12,12 @@
 -- `meta.noRetryRunId` do agendamento apontando para ela, ou um `entity.touched` no log dela (ela pode ter agido). A falha
 -- assentada sem nenhum desses motivos e a que armou nova tentativa: fica sem marca. Na duvida, sem marca: a thread no
 -- pior caso e promovida de novo a Aguardando revisao (mostra o resultado), enquanto a marca errada o esconderia.
+-- So conta o disparo da geracao atual do agendamento. Reagendar a de uma vez (`edit` em `schedules-repository.ts`) guarda as
+-- execucoes antigas e zera `threadPromoted`; um sucesso de antes do reagendamento nao pode marcar a nova geracao. O
+-- agendamento nao guarda quando foi reagendado (`updated_at` anda a cada disparo, assentamento e "Executar agora"), mas cada
+-- geracao dispara o horario marcado uma vez (`payload.trigger = 'schedule'`) e as novas tentativas (`'retry'`) vem depois
+-- dele: a geracao atual comeca na execucao `schedule` mais recente (por `created_at`), e so conta a execucao nao manual criada
+-- nela ou depois. Sem nenhuma execucao `schedule` o dado nao diz qual e a geracao, e o agendamento fica sem marca.
 -- Idempotente: so toca o agendamento que ainda nao tem a marca.
 UPDATE agent_schedules SET meta = json_set(meta, '$."threadPromoted"', json('true'))
 WHERE json_extract(schedule, '$.mode') = 'once' AND next_run_at IS NULL AND retry_at IS NULL AND last_run_id IS NOT NULL
@@ -21,6 +27,8 @@ WHERE json_extract(schedule, '$.mode') = 'once' AND next_run_at IS NULL AND retr
     AND coalesce(json_extract(r.payload, '$.trigger'), '') <> 'manual')
   AND EXISTS (SELECT 1 FROM agent_runs c WHERE c.agent_id = agent_schedules.agent_id AND c.kind = 'scheduled-run'
     AND coalesce(json_extract(c.payload, '$.trigger'), '') <> 'manual'
+    AND c.created_at >= (SELECT max(g.created_at) FROM agent_runs g WHERE g.agent_id = agent_schedules.agent_id
+      AND g.kind = 'scheduled-run' AND json_extract(g.payload, '$.trigger') = 'schedule')
     AND (c.status IN ('succeeded', 'cancelled')
       OR (c.status = 'failed' AND coalesce(json_extract(agent_schedules.meta, '$.settledRunId'), '') = c.id
         AND (coalesce(json_extract(c.payload, '$.attempt'), 1) >= 4

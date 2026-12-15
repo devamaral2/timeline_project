@@ -341,19 +341,22 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
     const path = join(dir, "agents.sqlite");
     try {
       const old = openMigratedDatabase(path, { migrations: agentsMigrations().slice(0, 5) as Migration[] });
-      const ids = ["rerun", "rerun-kept", "rerun-armed", "rerun-noretry", "rerun-acted", "rerun-failed", "retrying", "rerun-only", "marked"];
+      const ids = ["rerun", "rerun-kept", "rerun-armed", "rerun-noretry", "rerun-acted", "rerun-failed", "retrying", "rerun-only", "marked", "regen-failed", "regen-done"];
       for (const id of ids) {
         await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES (${id}, 'u1', ${id})`);
         await old.execute(sql`INSERT INTO agent_threads (id, user_id, kind, situation, routine_agent_id) VALUES (${id}, 'u1', 'routine', 'reserved', ${id})`);
       }
       // "Executar agora" (`payload.trigger = 'manual'`) toma o lugar de `last_run_id`; a agenda e a nova tentativa nao.
+      // `created_at` cresce a cada chamada: a geracao do agendamento sai da ordem em que as execucoes nasceram.
+      let tick = 0;
       const run = (id: string, agent: string, status: string, trigger: string, attempt = 1, meta: Record<string, unknown> = {}) =>
         old.execute(
-          sql`INSERT INTO agent_runs (id, user_id, agent_id, kind, status, thread_id, payload, meta) VALUES (${id}, 'u1', ${agent}, 'scheduled-run', ${status}, ${agent}, ${JSON.stringify({ trigger, attempt })}, ${JSON.stringify(meta)})`,
+          sql`INSERT INTO agent_runs (id, user_id, agent_id, kind, status, thread_id, payload, meta, created_at) VALUES (${id}, 'u1', ${agent}, 'scheduled-run', ${status}, ${agent}, ${JSON.stringify({ trigger, attempt })}, ${JSON.stringify(meta)}, ${new Date(Date.UTC(2026, 11, 1, 0, 0, tick++)).toISOString()})`,
         );
       await run("r-rerun-orig", "rerun", "succeeded", "schedule");
       await run("r-rerun-manual", "rerun", "running", "manual");
       // Desistiu: a ultima tentativa (a quarta) falhou, e o varredor assentou sem armar nada.
+      await run("r-kept-first", "rerun-kept", "failed", "schedule");
       await run("r-kept-orig", "rerun-kept", "failed", "retry", 4);
       await run("r-kept-manual", "rerun-kept", "queued", "manual");
       // Armou nova tentativa (primeira falha, nada a impedir) e o "Executar agora" tomou o lugar dela: a thread nunca foi promovida.
@@ -372,6 +375,15 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
       await run("r-only-manual", "rerun-only", "running", "manual");
       await run("r-marked-orig", "marked", "succeeded", "schedule");
       await run("r-marked-manual", "marked", "running", "manual");
+      // Reagendadas depois de um disparo que deu certo (as execucoes antigas ficam). Na primeira, o disparo novo falhou e armou
+      // nova tentativa, que o "Executar agora" apagou: so o sucesso de antes diz que acabou, e ele e de outra geracao. Na segunda, o
+      // disparo novo deu certo: acabou de verdade.
+      await run("r-regen-failed-old", "regen-failed", "succeeded", "schedule");
+      await run("r-regen-failed-orig", "regen-failed", "failed", "schedule");
+      await run("r-regen-failed-manual", "regen-failed", "running", "manual");
+      await run("r-regen-done-old", "regen-done", "succeeded", "schedule");
+      await run("r-regen-done-orig", "regen-done", "succeeded", "schedule");
+      await run("r-regen-done-manual", "regen-done", "running", "manual");
       const once = '{"mode":"once"}';
       const schedule = (agent: string, lastRunId: string, meta = "{}") =>
         old.execute(sql`INSERT INTO agent_schedules (agent_id, user_id, schedule, last_run_id, meta) VALUES (${agent}, 'u1', ${once}, ${lastRunId}, ${meta})`);
@@ -386,13 +398,15 @@ describe("a migration 0005 (Executar agora aberto sobre a de uma vez) sobre um a
       await schedule("retrying", "r-retrying-retry");
       await schedule("rerun-only", "r-only-manual");
       await schedule("marked", "r-marked-manual", '{"threadPromoted":true,"other":1}');
+      await schedule("regen-failed", "r-regen-failed-manual", '{"settledRunId":"r-regen-failed-orig","threadPromoted":false}');
+      await schedule("regen-done", "r-regen-done-manual", '{"threadPromoted":false}');
       old.close();
 
       const upgraded = openAgentsDatabase(path);
       try {
         const marked = await upgraded.all<{ agent_id: string }>(sql`SELECT agent_id FROM agent_schedules WHERE json_extract(meta, '$.threadPromoted') = 1 ORDER BY agent_id`);
-        // O disparo original acabou (certo, ou falha em que o varredor desistiu) e so o manual esta aberto: marca. Falha que armou nova tentativa, falha sem assentar, nova tentativa aberta e manual sem original: nao.
-        expect(marked.map((row) => row.agent_id)).toEqual(["marked", "rerun", "rerun-acted", "rerun-kept", "rerun-noretry"]);
+        // O disparo original acabou (certo, ou falha em que o varredor desistiu) e so o manual esta aberto: marca. Falha que armou nova tentativa, falha sem assentar, nova tentativa aberta e manual sem original: nao. O sucesso de uma geracao anterior (reagendada) nao conta, so o da atual.
+        expect(marked.map((row) => row.agent_id)).toEqual(["marked", "regen-done", "rerun", "rerun-acted", "rerun-kept", "rerun-noretry"]);
         expect(await upgraded.get(sql`SELECT json_extract(meta, '$.other') AS other FROM agent_schedules WHERE agent_id = 'marked'`)).toEqual({ other: 1 });
         const rows = await upgraded.all<{ situation: string }>(sql`SELECT situation FROM agent_threads`);
         expect(rows.every((row) => row.situation === "reserved")).toBe(true);
