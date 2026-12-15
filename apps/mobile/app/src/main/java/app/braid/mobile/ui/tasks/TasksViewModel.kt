@@ -383,7 +383,12 @@ class TasksViewModel
                             cards = list,
                             failed = false,
                             refreshing = false,
-                            notice = it.notice.takeUnless { notice -> notice == FAILED_TASK_PULL_NOTICE },
+                            // Uma leitura aplicada responde aos avisos de lista que não carregou; os outros ficam.
+                            notice =
+                                it.notice.takeUnless { notice ->
+                                    notice == FAILED_TASK_PULL_NOTICE ||
+                                        notice == STALE_TASK_NOT_RELOADED_NOTICE
+                                },
                             now = clock.now(),
                         ).unblock(settling)
                 }

@@ -615,7 +615,8 @@ class TasksViewModelTest {
     fun `a stale revision whose reread fails does not claim the list is current and takes the anticipated card back`() =
         runTest {
             var conflicted = false
-            backend.route("GET", listPath) { if (conflicted) status(503) else fixture("task-list-all") }
+            var recovered = false
+            backend.route("GET", listPath) { if (conflicted && !recovered) status(503) else fixture("task-list-all") }
             backend.route("PATCH", "/api/tasks/task-1") {
                 conflicted = true
                 MockResponse().setResponseCode(409).setBody("{}")
@@ -631,6 +632,12 @@ class TasksViewModelTest {
             assertEquals(original, card(after, "task-1"))
             assertTrue("task-1" in tabIds(after).getValue(TaskTab.Open))
             assertFalse(after.failed)
+
+            // A próxima leitura que dá certo responde ao aviso: a lista carregou.
+            recovered = true
+            viewModel.pull()
+            val reloaded = viewModel.state.first { !it.refreshing && it.notice == null }
+            assertEquals(null, reloaded.notice)
         }
 
     @Test
