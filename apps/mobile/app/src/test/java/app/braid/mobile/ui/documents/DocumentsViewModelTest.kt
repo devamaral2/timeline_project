@@ -6,7 +6,6 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeLabel
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.time.AppClock
-import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -826,11 +825,9 @@ class DocumentsViewModelTest {
         runTest {
             val gate = RequestGate()
             gate.close()
-            val renamed = Fixtures.text("documents-list-saved").replace("Almoço de ontem", "Almoço renomeado")
             val lists = AtomicInteger()
             backend.route("GET", path) {
-                val body = if (lists.incrementAndGet() == 1) Fixtures.text("documents-list-saved") else renamed
-                MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+                fixture(if (lists.incrementAndGet() == 1) "documents-list-saved" else "documents-list-saved-renamed")
             }
             backend.route("PUT", "/api/artifacts/doc-food/bookmark") {
                 gate.pass()
@@ -862,11 +859,14 @@ class DocumentsViewModelTest {
         }
 
     @Test
-    fun `a write that succeeds reconciles a list read that came in between with the old mark`() =
+    fun `a list read that arrives while the write is pending keeps the mark, and the write then confirms it`() =
         runTest {
             val gate = RequestGate()
             gate.close()
-            backend.route("GET", path, fixture("documents-list-saved"))
+            val lists = AtomicInteger()
+            backend.route("GET", path) {
+                fixture(if (lists.incrementAndGet() == 1) "documents-list-saved" else "documents-list-saved-renamed")
+            }
             backend.route("PUT", bookmarkPath) {
                 gate.pass()
                 MockResponse().setResponseCode(204)
@@ -882,16 +882,139 @@ class DocumentsViewModelTest {
                     .artifact("doc-news")
                     .bookmarkedAt != null,
             )
-            // A leitura chega com a marca velha e a desfaz na lista.
+            // A leitura chega com a marca velha (o servidor ainda não gravou), mas a gravação em curso é mais nova: a marca fica.
             viewModel.onResume()
-            awaitReads(2)
-            viewModel.state.first { it.artifact("doc-news").bookmarkedAt == null }
+            val read = viewModel.state.first { it.artifact("doc-food").name == "Almoço renomeado" }
+            assertTrue(read.artifact("doc-news").bookmarkedAt != null)
             gate.open()
-            val reconciled = viewModel.state.first { it.artifact("doc-news").bookmarkedAt != null }
+            val reconciled = viewModel.state.first { it.artifact("doc-news").bookmarkedAt == now }
 
             assertEquals(now, reconciled.artifact("doc-news").bookmarkedAt)
             assertNull(reconciled.notice)
             assertTrue(reconciled.retries.isEmpty())
+        }
+
+    @Test
+    fun `a failed unsave brings back the mark the server had confirmed, with no read in between`() =
+        runTest {
+            val gate = RequestGate()
+            gate.close()
+            backend.route("GET", path, fixture("documents-list-saved"))
+            backend.route("PUT", "/api/artifacts/doc-food/bookmark") {
+                gate.pass()
+                status(500)
+            }
+            val viewModel = newViewModel()
+            val confirmed = viewModel.loaded().artifact("doc-food").bookmarkedAt
+            assertTrue(confirmed != null)
+
+            viewModel.bookmarkCommit("doc-food", false)
+            viewModel.bookmarkChange("doc-food", false)
+            viewModel.bookmarkLeave("doc-food")
+            assertNull(
+                viewModel.state.value
+                    .artifact("doc-food")
+                    .bookmarkedAt,
+            )
+            gate.open()
+            val failed = viewModel.state.first { it.notice == FAILED_BOOKMARK_NOTICE }
+
+            assertEquals(1, reads())
+            assertEquals(confirmed, failed.artifact("doc-food").bookmarkedAt)
+            assertEquals(mapOf("doc-food" to 1), failed.retries)
+        }
+
+    @Test
+    fun `a list read that started before a write was confirmed does not undo the mark when it arrives later`() =
+        runTest {
+            val gate = RequestGate()
+            val lists = AtomicInteger()
+            backend.route("GET", path) {
+                gate.pass()
+                fixture(if (lists.incrementAndGet() == 1) "documents-list-saved" else "documents-list-saved-renamed")
+            }
+            backend.route("PUT", bookmarkPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            gate.close()
+
+            // A leitura parte com doc-news sem marca e fica presa no servidor.
+            viewModel.onResume()
+            awaitReads(2)
+            viewModel.bookmarkCommit("doc-news", true)
+            viewModel.bookmarkChange("doc-news", true)
+            viewModel.bookmarkLeave("doc-news")
+            awaitBookmarkWrites(1)
+            settleReal()
+            assertEquals(
+                now,
+                viewModel.state.value
+                    .artifact("doc-news")
+                    .bookmarkedAt,
+            )
+            gate.open()
+            val read = viewModel.state.first { it.artifact("doc-food").name == "Almoço renomeado" }
+
+            // O resto da leitura vale; a marca confirmada, não.
+            assertEquals(now, read.artifact("doc-news").bookmarkedAt)
+        }
+
+    @Test
+    fun `a list read that started after the write was confirmed updates the mark as usual`() =
+        runTest {
+            val lists = AtomicInteger()
+            backend.route("GET", path) {
+                fixture(if (lists.incrementAndGet() == 1) "documents-list-saved" else "documents-list-saved-renamed")
+            }
+            backend.route("PUT", bookmarkPath, MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.bookmarkCommit("doc-news", true)
+            viewModel.bookmarkChange("doc-news", true)
+            viewModel.bookmarkLeave("doc-news")
+            awaitBookmarkWrites(1)
+            settleReal()
+            assertEquals(
+                now,
+                viewModel.state.value
+                    .artifact("doc-news")
+                    .bookmarkedAt,
+            )
+            viewModel.onResume()
+            val read = viewModel.state.first { it.artifact("doc-food").name == "Almoço renomeado" }
+
+            // A leitura nova é a verdade do servidor (nesta fixture, sem marca): ela vale.
+            assertNull(read.artifact("doc-news").bookmarkedAt)
+        }
+
+    @Test
+    fun `a list read that succeeds keeps the bookmark notice, and the next gesture clears it`() =
+        runTest {
+            val gate = RequestGate()
+            val lists = AtomicInteger()
+            backend.route("GET", path) {
+                gate.pass()
+                fixture(if (lists.incrementAndGet() == 1) "documents-list-saved" else "documents-list-saved-renamed")
+            }
+            backend.route("PUT", bookmarkPath, status(500))
+            backend.route("PUT", "/api/artifacts/doc-food/bookmark", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            gate.close()
+
+            viewModel.onResume()
+            awaitReads(2)
+            viewModel.bookmarkCommit("doc-news", true)
+            viewModel.state.first { it.notice == FAILED_BOOKMARK_NOTICE }
+            gate.open()
+            val read = viewModel.state.first { it.artifact("doc-food").name == "Almoço renomeado" }
+
+            assertEquals(FAILED_BOOKMARK_NOTICE, read.notice)
+            assertNull(read.refreshNotice)
+
+            viewModel.bookmarkCommit("doc-food", false)
+            assertNull(viewModel.state.value.notice)
         }
 
     @Test
