@@ -112,6 +112,10 @@ _Avoid_: exercício (é o do catálogo), atividade
 Cada divisão da lista de Artefatos: uma por tipo presente, na ordem fixa dos tipos (o tipo que o app não conhece vai para o fim, uma seção cada). O cabeçalho é o nome do tipo em mono com a contagem e não abre nem fecha; seção vazia não é desenhada. Dentro dela fica a ordem da API, o mais recente primeiro. Substitui as gavetas que a lista de Artefatos tinha.
 _Avoid_: gaveta (na lista de Artefatos), grupo, categoria
 
+**Salvos**:
+A primeira coluna da faixa da lista de Artefatos: os artefatos que a pessoa guardou, do salvo mais recentemente para o mais antigo. Está sempre lá, mesmo vazia ("Nada salvo ainda."). O artefato salvo aparece em Salvos e na seção do tipo dele (com a marca "Salvo"). Salvar e tirar é deslizar a linha para a direita; não é uma edição (não muda revisão nem “atualizado”) e não vale para o artefato global. Excluir um artefato só existe no detalhe, nunca na lista. ADR 0048.
+_Avoid_: favoritos, marcados, fixados (que é prender), arquivados
+
 **Cápsula de tipo**:
 O quadrado de 20 com o desenho do tipo que abre cada linha de artefato, com fundo e borda na cor do tipo (o matiz do tipo na luminosidade e no croma de `kind`). O tipo que o app não conhece sai numa cápsula neutra, sem cor inventada; o leitor de tela anuncia o nome do tipo.
 _Avoid_: ícone do tipo (sozinho), selo, badge, chip
