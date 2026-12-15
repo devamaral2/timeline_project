@@ -30,9 +30,15 @@ private val HUMAN_STATUS_ORDER = listOf(TaskStatus.Todo, TaskStatus.Reserved, Ta
 @Suppress("UNUSED_PARAMETER")
 fun humanStatusOptions(longRunning: Boolean): List<TaskStatus> = HUMAN_STATUS_ORDER
 
-/** As opções da folha de status: os quatro e, por último, "Sem status" (`null`); a tarefa longa nunca fica sem status. */
-fun statusPickerOptions(longRunning: Boolean): List<TaskStatus?> =
-    humanStatusOptions(longRunning) + if (longRunning) emptyList() else listOf(null)
+/**
+ * As opções da folha de status: os quatro e, por último, "Sem status" (`null`). O domínio recusa a tarefa de referência
+ * sem data de início e a tarefa longa sempre tem status; por isso "Sem status" só aparece para a tarefa comum que tem
+ * início (toda reservada, que nunca tem data, fica sem ela).
+ */
+fun statusPickerOptions(
+    longRunning: Boolean,
+    hasStartDate: Boolean,
+): List<TaskStatus?> = humanStatusOptions(longRunning) + if (longRunning || !hasStartDate) emptyList() else listOf(null)
 
 /**
  * Concluir envia `finishedAt` com o instante atual e sair de `done` o envia nulo: a API não grava a conclusão

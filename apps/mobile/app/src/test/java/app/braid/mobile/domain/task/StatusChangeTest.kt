@@ -63,7 +63,7 @@ class StatusChangeTest {
     }
 
     @Test
-    fun `the picker offers the four person statuses, and Sem status unless the task is long`() {
+    fun `the picker offers the four person statuses`() {
         for (entry in fixture.getValue("options") as JsonArray) {
             val case = entry.jsonObject
             val expected = (case.getValue("statuses") as JsonArray).map { it.jsonPrimitive.content }
@@ -72,14 +72,22 @@ class StatusChangeTest {
 
             assertEquals(expected, options.map { it.code })
         }
-        assertEquals(
-            listOf(TaskStatus.Todo, TaskStatus.Reserved, TaskStatus.Done, TaskStatus.Cancel, null),
-            statusPickerOptions(longRunning = false),
-        )
-        assertEquals(
-            listOf(TaskStatus.Todo, TaskStatus.Reserved, TaskStatus.Done, TaskStatus.Cancel),
-            statusPickerOptions(longRunning = true),
-        )
+    }
+
+    @Test
+    fun `Sem status is offered only to a common task with a start date, as the web helper decides`() {
+        val picker = fixture.getValue("picker") as JsonArray
+        assertEquals(4, picker.size)
+        for (entry in picker) {
+            val case = entry.jsonObject
+            val longRunning = case.getValue("longRunning").jsonPrimitive.boolean
+            val hasStartDate = case.getValue("hasStartDate").jsonPrimitive.boolean
+            val expected = (case.getValue("statuses") as JsonArray).map { statusOf(it)?.code }
+
+            val options = statusPickerOptions(longRunning = longRunning, hasStartDate = hasStartDate)
+
+            assertEquals("long=$longRunning start=$hasStartDate", expected, options.map { it?.code })
+        }
     }
 
     @Test
