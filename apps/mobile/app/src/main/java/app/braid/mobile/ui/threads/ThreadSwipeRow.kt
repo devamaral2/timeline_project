@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,6 +104,41 @@ internal fun swipeVisual(target: ThreadSituation): SwipeVisual {
     }
 }
 
+/**
+ * A conta do gesto confirmado: qual ação ele levou e se a linha já avisou que mostra o estado novo ([change]) e que terminou
+ * ([leave]). Cada aviso sai uma vez só; [flush] cumpre os que faltam quando a linha sai da composição antes do fim.
+ */
+internal class UnfinishedSwipe<A> {
+    private var action: A? = null
+    private var changed = false
+
+    fun begin(value: A) {
+        action = value
+        changed = false
+    }
+
+    fun change(callback: (A) -> Unit) {
+        val value = action ?: return
+        if (changed) return
+        changed = true
+        callback(value)
+    }
+
+    fun leave(callback: (A) -> Unit) {
+        val value = action ?: return
+        action = null
+        callback(value)
+    }
+
+    fun flush(
+        onChange: (A) -> Unit,
+        onLeave: (A) -> Unit,
+    ) {
+        change(onChange)
+        leave(onLeave)
+    }
+}
+
 /** As fases do gesto, como as do `SwipeRow` do web. */
 private enum class Phase { Idle, Drag, Release, Confirm, Close, Rest, Collapse }
 
@@ -165,6 +201,9 @@ internal fun <A> SwipeableRow(
     var chosen by remember { mutableStateOf<SwipeStop<A>?>(null) }
     var frozen by remember { mutableStateOf<List<SwipeStop<A>>?>(null) }
 
+    /** O gesto confirmado que ainda não terminou: o que a linha deve à tela se sair da composição antes do fim. */
+    val unfinished = remember { UnfinishedSwipe<A>() }
+
     val enabled = right.isNotEmpty() || left.isNotEmpty()
     val busy = phase == Phase.Confirm || phase == Phase.Close || phase == Phase.Rest || phase == Phase.Collapse
 
@@ -188,12 +227,13 @@ internal fun <A> SwipeableRow(
         stage = at
         chosen = stop
         frozen = stopsOf(toRight)
+        unfinished.begin(stop.action)
         currentCommit(stop.action)
         scope.launch {
             if (reduced) {
                 offset.snapTo(0f)
-                currentChange(stop.action)
-                currentLeave(stop.action)
+                unfinished.change(currentChange)
+                unfinished.leave(currentLeave)
                 settle()
                 return@launch
             }
@@ -210,10 +250,10 @@ internal fun <A> SwipeableRow(
             )
             delay(Motion.SWIPE_CONFIRM_MS.toLong())
             phase = Phase.Close
-            currentChange(stop.action)
+            unfinished.change(currentChange)
             offset.animateTo(0f, tween(Motion.SWIPE_RELEASE_MS, easing = ReleaseEasing))
             if (stop.stays) {
-                currentLeave(stop.action)
+                unfinished.leave(currentLeave)
                 settle()
                 return@launch
             }
@@ -222,9 +262,15 @@ internal fun <A> SwipeableRow(
             phase = Phase.Collapse
             collapse.animateTo(0f, tween(Motion.SWIPE_COLLAPSE_MS, easing = FastOutSlowInEasing))
             // A tela tira a linha daqui; se ela ficar (a gravação falhou e a lista a devolveu), volta a ser uma linha comum.
-            currentLeave(stop.action)
+            unfinished.leave(currentLeave)
             settle()
         }
+    }
+
+    // A linha que sai da composição no meio do gesto (troca de aba ou de modo, rolagem) perde a corrotina que fecharia a conta: o
+    // que falta dos três momentos acontece aqui, uma vez, e a tela não fica com a linha de saída para sempre.
+    DisposableEffect(Unit) {
+        onDispose { unfinished.flush(currentChange, currentLeave) }
     }
 
     /** O leitor de tela escolhe a ação sem gesto: os três momentos acontecem de uma vez. */
