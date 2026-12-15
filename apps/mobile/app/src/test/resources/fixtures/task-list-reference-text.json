@@ -1,0 +1,78 @@
+[
+  {
+    "id": "ref-description",
+    "actor": "human",
+    "kind": "common",
+    "priority": "medium",
+    "name": "Planejar a semana",
+    "description": "Levar o Relatório impresso",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "startedAt": "2026-09-14T18:00:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-01T12:00:00.000Z",
+    "updatedAt": "2026-09-01T12:00:00.000Z"
+  },
+  {
+    "id": "ref-tag",
+    "actor": "human",
+    "kind": "common",
+    "priority": "medium",
+    "name": "Trocar a lâmpada",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "startedAt": "2026-09-14T19:00:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [
+      "Casa"
+    ],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-01T12:00:00.000Z",
+    "updatedAt": "2026-09-01T12:00:00.000Z"
+  },
+  {
+    "id": "ref-none",
+    "actor": "human",
+    "kind": "common",
+    "priority": "medium",
+    "name": "Dormir cedo",
+    "description": "Sem pauta",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "startedAt": "2026-09-14T22:00:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [
+      "saúde"
+    ],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-01T12:00:00.000Z",
+    "updatedAt": "2026-09-01T12:00:00.000Z"
+  }
+]

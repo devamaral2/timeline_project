@@ -187,11 +187,24 @@ export function taskListFixtures(): Record<string, unknown> {
       item.id === "conv-running" ? conversation({ ...item, status: "completed", situation: "to_review" }) : item,
     ),
     "task-list-tracked-with-chats": trackedWithChats,
-    /** Depois de "Reunião de planejamento" passar a "reserved" (revisão 4) e a "done" (revisão 4), pelo próprio servidor. */
-    "task-list-after-reserved": reread({ "task-1": { status: "reserved", revision: 4 } }),
+    /** Depois de "Reunião de planejamento" passar a "reserved" (revisão 4, sem datas nem lembretes, como o domínio) e a "done" (revisão 4), pelo próprio servidor. */
+    "task-list-after-reserved": reread({ "task-1": { status: "reserved", startedAt: undefined, estimatedFinishAt: undefined, notifyOffsetsMinutes: [], revision: 4 } }),
     "task-list-after-done": reread({ "task-1": { status: "done", revision: 4 } }),
     /** A releitura de um conflito: outra pessoa já tinha cancelado a tarefa (revisão 9). */
     "task-list-after-conflict": reread({ "task-1": { status: "cancel", revision: 9 } }),
+    /**
+     * A leitura de `reference` que chegou depois de "Reunião de planejamento" (revisão 3 na lista com status) perder o status em
+     * outro lugar (revisão 5): a tarefa vem nas duas leituras, e a mais nova é a que vale.
+     */
+    "task-list-reference-moved": [
+      card({ id: "task-1", name: "Reunião de planejamento", priority: "high", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"], revision: 5 }),
+    ],
+    /** A gaveta Sem status para a busca: o texto está só na descrição de uma tarefa e só na tag de outra. */
+    "task-list-reference-text": [
+      card({ id: "ref-description", name: "Planejar a semana", description: "Levar o Relatório impresso", startedAt: "2026-09-14T18:00:00.000Z" }),
+      card({ id: "ref-tag", name: "Trocar a lâmpada", tags: ["Casa"], startedAt: "2026-09-14T19:00:00.000Z" }),
+      card({ id: "ref-none", name: "Dormir cedo", description: "Sem pauta", tags: ["saúde"], startedAt: "2026-09-14T22:00:00.000Z" }),
+    ],
     "task-list-situations": situationCards,
     /** As três situações na ordem do menu e o nome de cada uma (`TASK_SITUATIONS` e `situationNames` do web). */
     "task-situation-names": TASK_SITUATIONS.map((situation) => ({ situation, name: situationNames[situation] })),

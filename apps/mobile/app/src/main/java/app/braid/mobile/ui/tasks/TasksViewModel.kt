@@ -40,6 +40,8 @@ import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 const val TASK_SEARCH_DEBOUNCE_MS = 250L
 
 const val STALE_TASK_LIST_NOTICE = "Esta tarefa mudou em outro lugar. Carregamos a lista atual; confira e tente de novo."
+const val STALE_TASK_NOT_RELOADED_NOTICE =
+    "Esta tarefa mudou em outro lugar e não foi possível carregar a lista. Puxe para atualizar e tente de novo."
 const val FAILED_TASK_LIST_NOTICE = "Não foi possível trocar o status. Tente novamente."
 const val FAILED_TASK_PULL_NOTICE = "Não foi possível atualizar as tarefas. Tente novamente."
 
@@ -69,6 +71,8 @@ data class TasksUiState(
     val arriving: Set<String> = emptySet(),
     val notice: String? = null,
     val saving: Boolean = false,
+    /** As tarefas com a gravação do status e a releitura em curso: outro gesto nelas espera, as demais seguem livres. */
+    val pending: Set<String> = emptySet(),
     /** O instante da última leitura: os textos calculados da linha ("hoje 18:30", "atrasada 1 dia") saem dele. */
     val now: Instant,
     /** Um puxar para recarregar está em curso: o indicador gira; as leituras automáticas não acendem isto. */
@@ -82,7 +86,7 @@ data class TasksUiState(
 
     /** Uma série vale uma linha só. É a lista antes das fichas: delas saem as fichas da gaveta e o "de 18" do título. */
     val listed: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) {
-        oneRowPerSeries((cards.orEmpty() + reference).filter { it.actor == TaskActor.Human })
+        oneRowPerSeries(latestPerTask(cards.orEmpty() + reference).filter { it.actor == TaskActor.Human })
     }
 
     private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(listed, now) }
@@ -201,19 +205,19 @@ class TasksViewModel
         fun chooseStatus(status: TaskStatus?) {
             val card = mutableState.value.statusPicker ?: return
             mutableState.update { it.copy(statusPicker = null) }
-            if (mutableState.value.saving || status == card.status) return
-            mutableState.update { it.copy(saving = true, notice = null) }
+            if (mutableState.value.saving || card.id in mutableState.value.pending || status == card.status) return
+            mutableState.update { it.copy(saving = true, pending = it.pending + card.id, notice = null) }
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, status, clock.now()))
-                    refresh(quiet = false)
+                    refresh(quiet = false, settling = card.id)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
-                    refresh(quiet = false)
-                    mutableState.update { it.copy(notice = STALE_TASK_LIST_NOTICE) }
+                    val reloaded = refresh(quiet = false, settling = card.id)
+                    mutableState.update { it.copy(notice = if (reloaded) STALE_TASK_LIST_NOTICE else STALE_TASK_NOT_RELOADED_NOTICE) }
                 } catch (failure: Exception) {
-                    mutableState.update { it.copy(notice = FAILED_TASK_LIST_NOTICE) }
+                    mutableState.update { it.copy(notice = FAILED_TASK_LIST_NOTICE).unblock(card.id) }
                 } finally {
                     mutableState.update { it.copy(saving = false) }
                 }
@@ -222,34 +226,37 @@ class TasksViewModel
 
         /**
          * O gesto da linha (ADR 0047): a tarefa muda de gaveta na hora, sem esperar o servidor, e a contagem das gavetas acompanha. A
-         * releitura que vem depois traz a revisão nova, para o próximo gesto não mandar a velha. Revisão velha relê e avisa;
-         * qualquer outra falha devolve a linha, que volta abrindo a altura, e avisa.
+         * releitura que vem depois traz a revisão nova, e até ela acabar a tarefa não aceita outro gesto (mandaria a revisão
+         * otimista e levaria 409); as outras seguem livres. Revisão velha relê e, só se a leitura veio, diz que a lista é a atual;
+         * sem a leitura, a linha otimista sai e o aviso pede para atualizar. Qualquer outra falha devolve a linha, que volta
+         * abrindo a altura, e avisa. A linha só é devolvida se ainda é a deste gesto: uma leitura mais nova (uma busca, por
+         * exemplo) já refez a lista e manda no que está nela.
          */
         fun swipe(
             card: TaskCard,
             target: TaskStatus?,
         ) {
-            if (card.actor != TaskActor.Human || card.status == target) return
+            if (card.actor != TaskActor.Human || card.status == target || card.id in mutableState.value.pending) return
             val now = clock.now()
             val moved = movedTo(card, target, now)
-            mutableState.update { it.withMoved(card, moved).copy(notice = null) }
+            mutableState.update { it.withMoved(card, moved).copy(pending = it.pending + card.id, notice = null) }
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, target, now))
-                    refresh(quiet = true)
+                    refresh(quiet = true, settling = card.id)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (stale: StaleRevisionException) {
-                    refresh(quiet = true)
-                    mutableState.update { it.copy(notice = STALE_TASK_LIST_NOTICE) }
-                } catch (failure: Exception) {
+                    val reloaded = refresh(quiet = true, settling = card.id)
                     mutableState.update {
-                        it
-                            .withMoved(
-                                moved,
-                                card,
-                            ).copy(arriving = it.arriving + card.id, notice = FAILED_TASK_LIST_NOTICE)
+                        if (reloaded) {
+                            it.copy(notice = STALE_TASK_LIST_NOTICE)
+                        } else {
+                            it.rolledBack(moved, card).copy(notice = STALE_TASK_NOT_RELOADED_NOTICE).unblock(card.id)
+                        }
                     }
+                } catch (failure: Exception) {
+                    mutableState.update { it.rolledBack(moved, card).copy(notice = FAILED_TASK_LIST_NOTICE).unblock(card.id) }
                 }
             }
         }
@@ -262,9 +269,14 @@ class TasksViewModel
         /**
          * Relê a lista com o texto buscado de agora. Falha vira o erro com "Tentar de novo"; uma releitura
          * silenciosa que falha mantém a lista que já está na tela (só o [pull] avisa). A leitura mais recente encerra o
-         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho.
+         * puxar em curso, mesmo que ele tenha sido trocada por outra no meio do caminho. Devolve `true` quando a leitura
+         * veio, mesmo que a leitura mais nova a tenha atropelado, e `false` quando falhou. [settling] é a tarefa cuja gravação
+         * esta leitura encerra: ela volta a aceitar gestos no mesmo instante em que a lista muda.
          */
-        private suspend fun refresh(quiet: Boolean) {
+        private suspend fun refresh(
+            quiet: Boolean,
+            settling: String? = null,
+        ): Boolean {
             val request = ++latestRequest
             val current = mutableState.value
             try {
@@ -280,18 +292,23 @@ class TasksViewModel
                     } catch (failure: Exception) {
                         emptyList()
                     }
-                if (request != latestRequest) return
-                mutableState.update {
-                    it.copy(
-                        cards = list,
-                        reference = reference,
-                        arriving = emptySet(),
-                        failed = false,
-                        refreshing = false,
-                        notice = it.notice.takeUnless { notice -> notice == FAILED_TASK_PULL_NOTICE },
-                        now = clock.now(),
-                    )
+                if (request != latestRequest) {
+                    mutableState.update { it.unblock(settling) }
+                    return true
                 }
+                mutableState.update {
+                    it
+                        .copy(
+                            cards = list,
+                            reference = reference,
+                            arriving = emptySet(),
+                            failed = false,
+                            refreshing = false,
+                            notice = it.notice.takeUnless { notice -> notice == FAILED_TASK_PULL_NOTICE },
+                            now = clock.now(),
+                        ).unblock(settling)
+                }
+                return true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -302,18 +319,39 @@ class TasksViewModel
                             // Um puxar que falha deixa a lista e avisa; no erro da primeira leitura o erro já está na tela.
                             it.refreshing && !it.failed -> it.copy(refreshing = false, notice = FAILED_TASK_PULL_NOTICE)
                             else -> it.copy(refreshing = false)
-                        }
+                        }.unblock(settling)
                     }
+                } else {
+                    mutableState.update { it.unblock(settling) }
                 }
+                return false
             }
         }
     }
 
-/** A busca por texto da gaveta Sem status, que a rota não faz: o nome contém o texto, sem diferenciar maiúsculas. */
-private fun matches(
+/**
+ * A busca por texto da gaveta Sem status, que a rota não faz: o nome, a descrição ou uma tag contém o texto, sem diferenciar
+ * maiúsculas, como a lista do web; texto vazio deixa tudo passar.
+ */
+internal fun matches(
     card: TaskCard,
     query: String,
-): Boolean = query.isEmpty() || card.name.contains(query, ignoreCase = true)
+): Boolean =
+    query.isEmpty() ||
+        (listOf(card.name, card.description) + card.tags).any { it.contains(query, ignoreCase = true) }
+
+/**
+ * Uma linha por tarefa: as duas leituras (com status e Sem status) não vêm do mesmo instante, e a tarefa que mudou de gaveta
+ * entre elas aparece nas duas. Fica a de revisão mais alta (a mais nova); empate fica a primeira lida.
+ */
+internal fun latestPerTask(cards: List<TaskCard>): List<TaskCard> {
+    val newest = HashMap<String, TaskCard>()
+    for (card in cards) {
+        val known = newest[card.id]
+        if (known == null || card.revision > known.revision) newest[card.id] = card
+    }
+    return cards.map { newest.getValue(it.id) }.distinctBy { it.id }
+}
 
 /**
  * O cartão como o servidor o deixa depois do gesto, para a lista mudar de gaveta antes da resposta: a reservada perde as datas e os
@@ -332,6 +370,18 @@ internal fun movedTo(
         notifyOffsetsMinutes = emptyList(),
         recurrence = card.recurrence?.copy(detached = true),
     )
+}
+
+/** A tarefa [id] volta a aceitar gestos. */
+private fun TasksUiState.unblock(id: String?): TasksUiState = if (id == null) this else copy(pending = pending - id)
+
+/** Devolve [original] no lugar de [optimistic], mas só se a linha otimista ainda está na tela: uma leitura mais nova a trocou. */
+private fun TasksUiState.rolledBack(
+    optimistic: TaskCard,
+    original: TaskCard,
+): TasksUiState {
+    val owned = cards.orEmpty().any { it == optimistic } || reference.any { it == optimistic }
+    return if (owned) withMoved(optimistic, original).copy(arriving = arriving + original.id) else this
 }
 
 /** Troca [from] por [to] na lista a que cada um pertence: com status, a de acompanhadas; sem status, a de referência. */
