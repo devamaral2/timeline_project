@@ -25,7 +25,9 @@
   color: var(--muted-foreground);
 }
 
-.glyph {
+/* `.mark .glyph` e nao so `.glyph`: o `.shell svg` (20 px para todo icone do app) pesa mais que uma classe so e esticava o
+   glifo para fora da marca, abaixo do nome. */
+.mark .glyph {
   display: block;
   width: 100%;
   height: 100%;
