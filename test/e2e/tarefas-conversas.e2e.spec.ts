@@ -46,7 +46,7 @@ test("the conversation shows in the Execuções threads list and its thread open
   await expect(row).toHaveAttribute("href", `/${owner.id}/execucoes/threads/${conversationId}`);
   await row.click();
 
-  await page.getByRole("button", { name: "Abrir a conversa" }).click();
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
   const log = page.getByRole("log");
   await expect(log.getByText(text)).toBeVisible();
   await expect(log.getByText("Foco em leitura.")).toBeVisible();

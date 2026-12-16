@@ -52,6 +52,7 @@ export function CancelRoutineSheet({ busy, error, onConfirm, onClose }: { busy: 
   }, [busy, onClose]);
 
   return createPortal(
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: o clique no fundo fecha; pelo teclado, o Esc fecha (o efeito acima).
     <div
       className={styles.sheetScrim}
       onClick={(click) => {

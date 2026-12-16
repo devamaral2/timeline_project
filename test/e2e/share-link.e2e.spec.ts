@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
-import { createTaskThroughApi } from "./task-api";
+import { createTaskThroughApi, readTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 import { todayInTimeline } from "./timeline-day";
@@ -11,9 +11,18 @@ const INVALID_LINK_MESSAGE = "Este link não vale mais. Peça um novo a quem o e
 
 /** Uma tarefa de hoje (12:00 em São Paulo), com título único que nunca pode vazar para quem não tem o link. */
 async function createTaskForToday(page: Page, label: string): Promise<string> {
+  return (await createTodayTask(page, label)).title;
+}
+
+async function createTodayTask(page: Page, label: string): Promise<{ title: string; id: string }> {
   const title = `${label} ${Date.now()}`;
-  await createTaskThroughApi(page, { name: title, startedAt: `${todayInTimeline()}T15:00:00Z`, estimatedFinishAt: `${todayInTimeline()}T16:00:00Z` });
-  return title;
+  const id = await createTaskThroughApi(page, { name: title, startedAt: `${todayInTimeline()}T15:00:00Z`, estimatedFinishAt: `${todayInTimeline()}T16:00:00Z` });
+  return { title, id };
+}
+
+/** A linha da agenda com a tarefa (o link do titulo mora no cabecalho dela). */
+function agendaRow(page: Page, title: string) {
+  return page.getByRole("article").filter({ has: page.getByRole("link", { name: title }) });
 }
 
 function settings(page: Page) {
@@ -59,15 +68,18 @@ async function openAsVisitor(browser: Browser, link: string) {
 }
 
 test("the generated link shows the agenda without a session and without any editing control", async ({ page, browser, owner }) => {
-  const title = await createTaskForToday(page, "Reunião do link");
+  const { title, id } = await createTodayTask(page, "Reunião do link");
   const link = await generateLinkThroughSettings(page, owner.id);
   expect(link).toContain("/compartilhado#");
 
   // Sanidade: o dono vê os controles de edição que o visitante não pode ter.
   await page.goto(webUrl(`/${owner.id}`));
   await expect(page.getByRole("link", { name: title })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`Mudar status de “${title}”`) })).toBeVisible();
+  // O status muda pelo gesto da linha: o link carrega os atalhos de teclado dele.
+  await expect(page.getByRole("link", { name: title })).toHaveAttribute("aria-keyshortcuts", /Alt\+Shift\+ArrowRight/);
   await expect(page.getByRole("button", { name: "Buscar e criar" })).toBeVisible();
+  const ownerGlyph = await agendaRow(page, title).locator("[data-project-mark]").first().getAttribute("data-project-glyph");
+  expect(ownerGlyph).toBeTruthy();
 
   const visitor = await openAsVisitor(browser, link);
   try {
@@ -75,9 +87,14 @@ test("the generated link shows the agenda without a session and without any edit
     await expect(visitor.page.getByRole("complementary", { name: "Visualização por link" })).toContainText("somente leitura");
     await expect(visitor.page.getByRole("link", { name: title })).toBeVisible();
     // A marca do projeto aparece como para o dono: o visitante também lê o catálogo (ADR 0034).
-    await expect(visitor.page.getByRole("img", { name: "diario" }).first().locator("svg path").first()).toBeAttached();
+    // A marca e decorativa na linha (o nome do projeto vem ao lado): confere o desenho dela na linha da tarefa.
+    const row = agendaRow(visitor.page, title);
+    await expect(row).toContainText("diario");
+    await expect(row.locator(`[data-project-mark][data-project-glyph="${ownerGlyph}"] svg path`).first()).toBeAttached();
 
-    await expect(visitor.page.getByRole("button", { name: /Mudar status/ })).toHaveCount(0);
+    await expect(visitor.page.getByRole("link", { name: title })).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(visitor.page.getByText(/Alt\+Shift\+seta/)).toHaveCount(0);
+    await expect(visitor.page.getByRole("button", { name: /Mudar status|Trocar status/ })).toHaveCount(0);
     await expect(visitor.page.getByRole("button", { name: "Buscar e criar" })).toHaveCount(0);
 
     // O servidor também recusa escrita do visitante, não só a tela.
@@ -90,6 +107,11 @@ test("the generated link shows the agenda without a session and without any edit
   } finally {
     await visitor.close();
   }
+
+  // O atalho do dono vale de verdade: Alt+Shift+seta para a direita marca a tarefa como feita, e o status fica gravado.
+  await page.getByRole("link", { name: title }).focus();
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await expect.poll(async () => (await readTaskThroughApi(page, id)).status).toBe("done");
 });
 
 test("an invalid link shows an error message and none of the owner's data", async ({ page, browser, owner }) => {

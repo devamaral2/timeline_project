@@ -28,6 +28,14 @@ async function pickStartTime(page: Page, hour: string, minute: string) {
   await page.getByRole("listbox", { name: "Minuto", exact: true }).getByRole("option", { name: minute, exact: true }).click();
 }
 
+/** A aba de um status na lista de tarefas e o painel dela: o nome traz a contagem ("Feitas, 1"). */
+function statusTab(page: Page, name: string) {
+  return page.getByRole("tab", { name: new RegExp(`^${name}, \\d+$`) });
+}
+function statusPanel(page: Page, name: string) {
+  return page.getByRole("tabpanel", { name: new RegExp(`^${name}, \\d+$`) });
+}
+
 async function openStatusChoice(page: Page, current: string, title: string) {
   await page.getByRole("button", { name: `Status: ${current}. Trocar status de ${title}` }).click();
 }
@@ -55,7 +63,7 @@ test("the task detail shows what was saved: title, times, tags, project and desc
   await expect(fact(page, "Término")).toContainText("Sáb, 15 mar · 15:30");
   await expect(fact(page, "Tags").getByRole("list", { name: "Tags da tarefa" }).getByRole("listitem")).toHaveText(["#compras", "#obra"]);
   await expect(page.getByText("Escolher o piso antes de chamar o pedreiro.")).toBeVisible();
-  await expect(page.getByRole("button", { name: `Status: A fazer. Trocar status de ${title}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Status: Em aberto. Trocar status de ${title}` })).toBeVisible();
   await expect(page.getByRole("button", { name: `Prioridade: Alta. Trocar prioridade de ${title}` })).toBeVisible();
 });
 
@@ -103,28 +111,25 @@ test("completing a task and undoing it changes its situation in the detail and i
   const detail = webUrl(`/${owner.id}/tarefas/${taskId}`);
 
   await page.goto(detail);
-  await openStatusChoice(page, "A fazer", title);
+  await openStatusChoice(page, "Em aberto", title);
   await page.getByRole("option", { name: "Feito" }).click();
   await expect(page.getByRole("button", { name: `Status: Feito. Trocar status de ${title}` })).toBeVisible();
   expect((await readTaskThroughApi(page, taskId)).status).toBe("done");
 
   await page.goto(webUrl(`/${owner.id}/tarefas`));
-  // Finalizadas vem fechada: a tarefa concluída só aparece depois de abrir a gaveta, e não está em Para agora.
-  await expect(page.getByRole("region", { name: /Para agora/ }).getByRole("link", { name: title })).toHaveCount(0);
-  await page.getByRole("button", { name: /Finalizadas/ }).click();
-  const ended = page.getByRole("region", { name: /Finalizadas/ });
-  await expect(ended.getByRole("button", { name: `Feito. Mudar status de “${title}”` })).toBeVisible();
+  // A lista abre em Em aberto: a tarefa concluída não está ali, só na aba Feitas, com o glifo de Feito.
+  await expect(statusPanel(page, "Em aberto").getByRole("link", { name: title })).toHaveCount(0);
+  await statusTab(page, "Feitas").click();
+  await expect(statusPanel(page, "Feitas").getByRole("link", { name: title }).getByRole("img", { name: "Feito" })).toBeVisible();
 
   await page.goto(detail);
   await openStatusChoice(page, "Feito", title);
-  await page.getByRole("option", { name: "A fazer" }).click();
-  await expect(page.getByRole("button", { name: `Status: A fazer. Trocar status de ${title}` })).toBeVisible();
+  await page.getByRole("option", { name: "Em aberto" }).click();
+  await expect(page.getByRole("button", { name: `Status: Em aberto. Trocar status de ${title}` })).toBeVisible();
   expect((await readTaskThroughApi(page, taskId)).status).toBe("todo");
 
   await page.goto(webUrl(`/${owner.id}/tarefas`));
-  await expect(
-    page.getByRole("region", { name: /Para agora/ }).getByRole("button", { name: `A fazer. Mudar status de “${title}”` }),
-  ).toBeVisible();
+  await expect(statusPanel(page, "Em aberto").getByRole("link", { name: title }).getByRole("img", { name: "Em aberto" })).toBeVisible();
 });
 
 test("saving an edit of a task that changed meanwhile shows the conflict message and does not overwrite", async ({ page, owner }) => {
@@ -172,13 +177,13 @@ test("changing the status on a detail that went stale shows the conflict message
 
   await editTaskThroughApi(page, taskId, { name: concurrentTitle });
 
-  await openStatusChoice(page, "A fazer", title);
+  await openStatusChoice(page, "Em aberto", title);
   await page.getByRole("option", { name: "Feito" }).click();
 
   await expect(page.getByRole("alert").filter({ hasText: STALE_ON_DETAIL })).toBeVisible();
   // A tela relê a versão atual e o status não foi trocado.
   await expect(page.getByRole("heading", { level: 1, name: concurrentTitle })).toBeVisible();
-  await expect(page.getByRole("button", { name: `Status: A fazer. Trocar status de ${concurrentTitle}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Status: Em aberto. Trocar status de ${concurrentTitle}` })).toBeVisible();
   const saved = await readTaskThroughApi(page, taskId);
   expect(saved.status).toBe("todo");
   expect(saved.name).toBe(concurrentTitle);

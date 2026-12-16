@@ -361,6 +361,7 @@ export function SwipeRow<A extends SwipeActionBase>({ toRight, toRightSecond = n
   const { "data-fresh": fresh, ...attributes } = rest;
   return (
     <li ref={root} className={styles.swipe} data-phase={phase} data-side={side} data-stage={stage} data-variant={variant} data-enabled={enabled ? "true" : undefined} data-leaving={leaving} data-fresh={fresh === true ? "true" : fresh || undefined} style={{ ...style, ...vars }} {...attributes}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: so escuta os atalhos Alt+Shift+seta que sobem dos controles focaveis da linha. */}
       <div className={styles.swipeBody} onKeyDown={onKeyDown}>
         {hint ? (
           <span id={hintId} className={styles.swipeHint}>

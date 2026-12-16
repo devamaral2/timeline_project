@@ -59,7 +59,7 @@ test("a task assigned to an existing project shows on that project page", async 
   await page.goto(webUrl(`/${owner.id}/tarefas/nova`));
   await page.getByRole("textbox", { name: "Título" }).fill(title);
   await page.getByRole("combobox", { name: "Status" }).click();
-  await page.getByRole("option", { name: "A fazer" }).click();
+  await page.getByRole("option", { name: "Em aberto" }).click();
   await page.getByRole("button", { name: `Projeto: ${DEFAULT_PROJECT}. Trocar` }).click();
   await page.getByRole("dialog", { name: "Projeto" }).getByRole("button", { name: `Escolher “${project}”` }).click();
   await page.getByRole("button", { name: "Salvar" }).click();
