@@ -1,0 +1,304 @@
+package app.braid.mobile.ui.connections
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionsRepository
+import app.braid.mobile.domain.connections.GuideStatus
+import app.braid.mobile.domain.connections.ToolAccess
+import app.braid.mobile.domain.connections.ToolkitDetail
+import app.braid.mobile.domain.connections.ToolkitNotFoundException
+import app.braid.mobile.domain.connections.ToolkitTool
+import app.braid.mobile.domain.polling.PollingLoop
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Intervalo de consulta enquanto o guia inicial da 1ª visita está em geração, igual ao web. */
+const val TOOLKIT_GUIDE_POLL_MS = 2_000L
+
+internal const val GUIDE_REFRESH_FAILURE = "Não foi possível atualizar o guia inicial. Tente novamente."
+internal const val PROMPT_COPIED_NOTICE = "Pedido copiado para colar no chat."
+internal const val PROMPT_COPY_FAILED_NOTICE = "Não foi possível copiar automaticamente. Selecione o texto do exemplo."
+
+enum class ConnectionDetailPhase { Loading, Ready, NotFound, Failed }
+
+enum class ToolFilter(
+    val label: String,
+) {
+    All("Todas"),
+    Read("Leitura"),
+    Write("Escrita"),
+    Send("Envio"),
+    Chat("No chat"),
+}
+
+@Immutable
+data class ConnectionDetailUiState(
+    val phase: ConnectionDetailPhase = ConnectionDetailPhase.Loading,
+    val detail: ToolkitDetail? = null,
+    val busy: String? = null,
+    val confirmingId: String? = null,
+    val notice: ConnectionsNotice? = null,
+    val refreshing: Boolean = false,
+    val refreshingGuide: Boolean = false,
+    val toolQuery: String = "",
+    val toolFilter: ToolFilter = ToolFilter.All,
+    val expandedToolSlugs: Set<String> = emptySet(),
+    val copiedPromptIndex: Int? = null,
+) {
+    val hasChatTools: Boolean
+        get() = detail?.tools?.any { it.enabledInChat } == true
+
+    val filteredTools: List<ToolkitTool>
+        get() {
+            val tools = detail?.tools.orEmpty()
+            val normalizedQuery = toolQuery.trim().lowercase()
+            return tools.filter { tool ->
+                val matchesFilter =
+                    when (toolFilter) {
+                        ToolFilter.All -> true
+                        ToolFilter.Read -> tool.access == ToolAccess.Read
+                        ToolFilter.Write -> tool.access == ToolAccess.Write
+                        ToolFilter.Send -> tool.access == ToolAccess.Send
+                        ToolFilter.Chat -> tool.enabledInChat
+                    }
+                if (!matchesFilter) return@filter false
+                if (normalizedQuery.isEmpty()) return@filter true
+                tool.slug.lowercase().contains(normalizedQuery) ||
+                    tool.name.lowercase().contains(normalizedQuery) ||
+                    tool.description.lowercase().contains(normalizedQuery)
+            }
+        }
+}
+
+/**
+ * Detalhe de um serviço do Composio (`GET /api/ai/connections/toolkits/{slug}`):
+ * contas ligadas, fatos, links oficiais do MCP e do toolkit, explorador de ferramentas disponíveis
+ * e guia inicial gerado na 1ª visita com polling automático enquanto `generating`.
+ */
+@HiltViewModel
+class ConnectionDetailViewModel
+    @Inject
+    constructor(
+        savedState: SavedStateHandle,
+        private val connections: ConnectionsRepository,
+    ) : ViewModel() {
+        private val slug: String = checkNotNull(savedState["slug"]) { "A rota do detalhe de conexão exige o slug." }
+
+        private val mutableState = MutableStateFlow(ConnectionDetailUiState())
+        val state: StateFlow<ConnectionDetailUiState> = mutableState.asStateFlow()
+
+        private val mutableLinks = Channel<String>(Channel.BUFFERED)
+
+        /** Os Connect Links do Composio a abrir no navegador externo. */
+        val links: Flow<String> = mutableLinks.receiveAsFlow()
+
+        private var visible = false
+        private var away = false
+        private val polling = PollingLoop(viewModelScope, TOOLKIT_GUIDE_POLL_MS)
+
+        init {
+            load()
+        }
+
+        fun retry() {
+            mutableState.value = ConnectionDetailUiState(phase = ConnectionDetailPhase.Loading)
+            load()
+        }
+
+        /** Puxar para recarregar sem apagar o conteúdo já carregado. */
+        fun refresh() {
+            val current = mutableState.value
+            if (current.phase != ConnectionDetailPhase.Ready || current.refreshing) return
+            mutableState.update { it.copy(refreshing = true) }
+            viewModelScope.launch {
+                try {
+                    val updated = connections.detail(slug)
+                    mutableState.update { it.copy(detail = updated, refreshing = false, notice = null) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: ToolkitNotFoundException) {
+                    mutableState.update { it.copy(phase = ConnectionDetailPhase.NotFound, detail = null, refreshing = false) }
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(refreshing = false, notice = ConnectionsNotice(CONNECTIONS_FAILURE, ok = false)) }
+                }
+                syncPolling()
+            }
+        }
+
+        /** A tela está à vista ou saiu dela: o polling do guia inicial só roda com a tela visível. */
+        fun setVisible(value: Boolean) {
+            visible = value
+            syncPolling()
+        }
+
+        fun onPause() {
+            away = true
+        }
+
+        /** Ao voltar do navegador externo (Connect Link), relê os detalhes para refletir a nova conta. */
+        fun onResume() {
+            if (!away) return
+            away = false
+            load()
+        }
+
+        private fun load() {
+            viewModelScope.launch {
+                try {
+                    val loaded = connections.detail(slug)
+                    mutableState.update {
+                        it.copy(
+                            phase = ConnectionDetailPhase.Ready,
+                            detail = loaded,
+                            notice = if (it.phase == ConnectionDetailPhase.Ready) it.notice else null,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: ToolkitNotFoundException) {
+                    mutableState.update { it.copy(phase = ConnectionDetailPhase.NotFound, detail = null) }
+                } catch (_: Exception) {
+                    mutableState.update { current ->
+                        current.copy(
+                            phase = if (current.phase == ConnectionDetailPhase.Ready) current.phase else ConnectionDetailPhase.Failed,
+                            notice = ConnectionsNotice(CONNECTIONS_FAILURE, ok = false),
+                        )
+                    }
+                }
+                syncPolling()
+            }
+        }
+
+        private fun isGenerating(): Boolean {
+            val current = mutableState.value
+            return current.phase == ConnectionDetailPhase.Ready &&
+                current.detail?.guide?.status == GuideStatus.Generating
+        }
+
+        private fun syncPolling() {
+            polling.sync(active = { visible && isGenerating() }) {
+                try {
+                    val updated = connections.detail(slug)
+                    mutableState.update { current ->
+                        if (current.phase != ConnectionDetailPhase.Ready) current else current.copy(detail = updated)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Falha transitória mantém o estado visível e continua tentando no próximo ciclo.
+                }
+            }
+        }
+
+        fun setToolQuery(query: String) {
+            mutableState.update { it.copy(toolQuery = query) }
+        }
+
+        fun setToolFilter(filter: ToolFilter) {
+            mutableState.update { it.copy(toolFilter = filter) }
+        }
+
+        fun toggleToolParams(toolSlug: String) {
+            mutableState.update { current ->
+                val updated =
+                    if (toolSlug in current.expandedToolSlugs) {
+                        current.expandedToolSlugs - toolSlug
+                    } else {
+                        current.expandedToolSlugs + toolSlug
+                    }
+                current.copy(expandedToolSlugs = updated)
+            }
+        }
+
+        fun refreshGuide() {
+            val current = mutableState.value
+            if (current.phase != ConnectionDetailPhase.Ready || current.refreshingGuide) return
+            mutableState.update { it.copy(refreshingGuide = true, notice = null, copiedPromptIndex = null) }
+            viewModelScope.launch {
+                try {
+                    val nextGuide = connections.refreshGuide(slug)
+                    mutableState.update { state ->
+                        val detail = state.detail ?: return@update state
+                        state.copy(detail = detail.copy(guide = nextGuide))
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_FAILURE, ok = false)) }
+                } finally {
+                    mutableState.update { it.copy(refreshingGuide = false) }
+                    syncPolling()
+                }
+            }
+        }
+
+        fun markPromptCopied(index: Int) {
+            mutableState.update {
+                it.copy(copiedPromptIndex = index, notice = ConnectionsNotice(PROMPT_COPIED_NOTICE, ok = true))
+            }
+        }
+
+        fun onPromptCopyFailed() {
+            mutableState.update {
+                it.copy(notice = ConnectionsNotice(PROMPT_COPY_FAILED_NOTICE, ok = false))
+            }
+        }
+
+        fun connect() {
+            if (mutableState.value.busy != null) return
+            val actionKey = "connect:$slug"
+            mutableState.update { it.copy(busy = actionKey, notice = null, confirmingId = null) }
+            viewModelScope.launch {
+                try {
+                    mutableLinks.send(connections.start(slug))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                } finally {
+                    mutableState.update { it.copy(busy = null) }
+                }
+            }
+        }
+
+        fun disconnect(account: Connection) {
+            val current = mutableState.value
+            if (current.busy != null) return
+            if (current.confirmingId != account.id) {
+                mutableState.update { it.copy(confirmingId = account.id) }
+                return
+            }
+            val toolkitName = current.detail?.name ?: account.toolkit.name
+            mutableState.update { it.copy(busy = account.id, notice = null) }
+            viewModelScope.launch {
+                try {
+                    connections.disconnect(account.id)
+                    mutableState.update { state ->
+                        val detail = state.detail ?: return@update state
+                        state.copy(
+                            detail = detail.copy(accounts = detail.accounts.filter { it.id != account.id }),
+                            notice = ConnectionsNotice("$toolkitName desconectado.", ok = true),
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_DISCONNECT_FAILURE, ok = false)) }
+                } finally {
+                    mutableState.update { it.copy(busy = null, confirmingId = null) }
+                }
+            }
+        }
+    }

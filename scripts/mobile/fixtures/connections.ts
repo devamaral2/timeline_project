@@ -1,10 +1,13 @@
 /**
- * Fixtures das Conexões do Composio: as respostas de `GET /api/ai/connections`, `GET /api/ai/connections/toolkits` e
+ * Fixtures das Conexões do Composio: as respostas de `GET /api/ai/connections`, `GET /api/ai/connections/toolkits`,
+ * `GET /api/ai/connections/toolkits/:slug`, `POST /api/ai/connections/toolkits/:slug/guide/refresh` e
  * `POST /api/ai/connections`, validadas pelos schemas do contrato. O app não manda `callbackUrl`: o Composio mostra a
  * própria página de fim e o app relê as contas quando volta ao primeiro plano.
  */
 import {
   composioConnectionsSchema,
+  composioToolkitDetailSchema,
+  composioToolkitGuideStateSchema,
   composioToolkitSchema,
   startComposioConnectionInputSchema,
   startComposioConnectionResultSchema,
@@ -16,7 +19,105 @@ const GITHUB = { slug: "github", name: "GitHub", logo: "https://logos.composio.d
 
 const GMAIL_ACCOUNT = { id: "ca_gmail", toolkit: GMAIL, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-01T10:00:00.000Z" } as const;
 const NOTION_ACCOUNT = { id: "ca_notion", toolkit: NOTION, status: "EXPIRED", alias: null, createdAt: "2026-12-02T10:00:00.000Z" } as const;
+const NOTION_ACTIVE_ACCOUNT = { id: "ca_notion_work", toolkit: NOTION, status: "ACTIVE", alias: "trabalho", createdAt: "2026-12-04T10:00:00.000Z" } as const;
 const GITHUB_ACCOUNT = { id: "ca_github", toolkit: GITHUB, status: "FAILED", alias: "trabalho", createdAt: "2026-12-03T10:00:00.000Z" } as const;
+
+const GMAIL_TOOLS = [
+  {
+    slug: "GMAIL_FETCH_EMAILS",
+    name: "Buscar e-mails",
+    description: "Lista mensagens da caixa de entrada com filtros de consulta.",
+    access: "read",
+    enabledInChat: true,
+    params: [
+      { name: "query", type: "string", required: false, description: "Consulta no formato de busca do Gmail." },
+      { name: "max_results", type: "integer", required: false, description: null },
+    ],
+  },
+  {
+    slug: "GMAIL_CREATE_EMAIL_DRAFT",
+    name: "Criar rascunho",
+    description: "Cria um rascunho de e-mail sem enviar.",
+    access: "write",
+    enabledInChat: true,
+    params: [
+      { name: "recipient_email", type: "string", required: true, description: "Endereço do destinatário." },
+      { name: "subject", type: "string", required: true, description: "Assunto do rascunho." },
+      { name: "body", type: "string", required: true, description: "Corpo da mensagem." },
+    ],
+  },
+  {
+    slug: "GMAIL_SEND_EMAIL",
+    name: "Enviar e-mail",
+    description: "Envia um e-mail diretamente pela conta conectada.",
+    access: "send",
+    enabledInChat: true,
+    params: [
+      { name: "recipient_email", type: "string", required: true, description: "Destinatário principal." },
+      { name: "subject", type: "string", required: true, description: "Assunto." },
+    ],
+  },
+  {
+    slug: "GMAIL_LIST_LABELS",
+    name: "Listar marcadores",
+    description: "Lista marcadores personalizados da conta.",
+    access: "read",
+    enabledInChat: false,
+    params: [],
+  },
+] as const;
+
+const GMAIL_GUIDE_CONTENT = {
+  overview: "Permite buscar mensagens, ler threads, montar rascunhos e enviar e-mails pela sua conta Google.",
+  capabilities: [
+    {
+      group: "Leitura e busca",
+      access: "read",
+      accessNote: null,
+      items: ["Pesquisar e-mails por remetente, assunto ou palavra-chave", "Listar marcadores da conta"],
+    },
+    {
+      group: "Escrita e rascunhos",
+      access: "write",
+      accessNote: "não envia sozinho",
+      items: ["Preparar rascunhos com destinatário, assunto e corpo"],
+    },
+    {
+      group: "Envio direto",
+      access: "send",
+      accessNote: "pede confirmação no chat",
+      items: ["Enviar mensagens quando você confirmar explicitamente"],
+    },
+  ],
+  examples: [
+    { command: "/email", prompt: "Veja os e-mails não lidos de hoje e resuma os que pedem resposta." },
+    { command: null, prompt: "Crie um rascunho para Ana confirmando a reunião de amanhã às 10h." },
+  ],
+  caveats: ["O envio de e-mail só acontece após confirmação explícita na conversa."],
+  officialMcpDocUrl: "https://docs.composio.dev/docs/mcp",
+} as const;
+
+const GMAIL_BASE_DETAIL = {
+  slug: "gmail",
+  name: "Gmail",
+  logo: "https://logos.composio.dev/api/gmail",
+  description: "E-mail do Google",
+  categories: ["Email", "Productivity"],
+  authSchemes: ["OAUTH2"],
+  toolsCount: 4,
+  docs: {
+    composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+    composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
+    serviceAppUrl: "https://mail.google.com",
+  },
+  accounts: [GMAIL_ACCOUNT],
+  chatSupport: {
+    status: "enabled",
+    command: "/email",
+    label: "Ativo no chat via /email",
+  },
+  tools: GMAIL_TOOLS,
+} as const;
 
 export function connectionsFixtures(): Record<string, unknown> {
   return {
@@ -32,5 +133,111 @@ export function connectionsFixtures(): Record<string, unknown> {
     "connections-toolkits-github": composioToolkitSchema.array().parse([GITHUB]),
     "connections-start-input": startComposioConnectionInputSchema.parse({ toolkit: "github" }),
     "connections-start-result": startComposioConnectionResultSchema.parse({ redirectUrl: "https://connect.composio.dev/link/lk_abc123" }),
+    "connections-detail-gmail-generating": composioToolkitDetailSchema.parse({
+      ...GMAIL_BASE_DETAIL,
+      guide: {
+        status: "generating",
+        content: null,
+        toolCount: null,
+        generatedAt: null,
+        error: null,
+      },
+    }),
+    "connections-detail-gmail-ready": composioToolkitDetailSchema.parse({
+      ...GMAIL_BASE_DETAIL,
+      guide: {
+        status: "ready",
+        content: GMAIL_GUIDE_CONTENT,
+        toolCount: 4,
+        generatedAt: "2026-12-16T12:00:00.000Z",
+        error: null,
+      },
+    }),
+    "connections-detail-github-failed": composioToolkitDetailSchema.parse({
+      slug: "github",
+      name: "GitHub",
+      logo: "https://logos.composio.dev/api/github",
+      description: "Código e issues",
+      categories: ["Developer Tools"],
+      authSchemes: ["OAUTH2"],
+      toolsCount: 1,
+      docs: {
+        composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+        composioToolkitUrl: "https://docs.composio.dev/toolkits/github",
+        serviceAppUrl: null,
+      },
+      accounts: [],
+      chatSupport: {
+        status: "planned",
+        command: null,
+        label: "Conta pronta · comando no chat em breve",
+      },
+      tools: [
+        {
+          slug: "GITHUB_LIST_ISSUES",
+          name: "Listar issues",
+          description: "Lista issues abertas de um repositório.",
+          access: "read",
+          enabledInChat: false,
+          params: [{ name: "repo", type: "string", required: true, description: "Repositório no formato dono/nome." }],
+        },
+      ],
+      guide: {
+        status: "failed",
+        content: null,
+        toolCount: null,
+        generatedAt: null,
+        error: "Não foi possível gerar o guia inicial deste serviço.",
+      },
+    }),
+    "connections-detail-notion-multi": composioToolkitDetailSchema.parse({
+      slug: "notion",
+      name: "Notion",
+      logo: null,
+      description: null,
+      categories: [],
+      authSchemes: [],
+      toolsCount: 0,
+      docs: {
+        composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+        composioToolkitUrl: "https://docs.composio.dev/toolkits/notion",
+        serviceAppUrl: null,
+      },
+      accounts: [NOTION_ACTIVE_ACCOUNT, NOTION_ACCOUNT],
+      chatSupport: {
+        status: "planned",
+        command: null,
+        label: "Conta pronta · comando no chat em breve",
+      },
+      tools: [],
+      guide: {
+        status: "unavailable",
+        content: null,
+        toolCount: null,
+        generatedAt: null,
+        error: null,
+      },
+    }),
+    "connections-guide-generating": composioToolkitGuideStateSchema.parse({
+      status: "generating",
+      content: null,
+      toolCount: null,
+      generatedAt: null,
+      error: null,
+    }),
+    "connections-guide-ready": composioToolkitGuideStateSchema.parse({
+      status: "ready",
+      content: GMAIL_GUIDE_CONTENT,
+      toolCount: 4,
+      generatedAt: "2026-12-16T12:00:00.000Z",
+      error: null,
+    }),
+    "connections-guide-failed": composioToolkitGuideStateSchema.parse({
+      status: "failed",
+      content: null,
+      toolCount: null,
+      generatedAt: null,
+      error: "Tempo esgotado ao gerar o guia.",
+    }),
   };
 }

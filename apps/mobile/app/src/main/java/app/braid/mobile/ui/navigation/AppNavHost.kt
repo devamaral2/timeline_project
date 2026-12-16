@@ -55,6 +55,7 @@ import app.braid.mobile.ui.chat.LocalEntitiesChanged
 import app.braid.mobile.ui.chat.LocalHermesFlight
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.rememberReducedMotion
+import app.braid.mobile.ui.connections.ConnectionDetailScreen
 import app.braid.mobile.ui.connections.ConnectionsScreen
 import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
@@ -485,6 +486,12 @@ fun AppNavHost(
                             chat.open()
                             settingsOpen = true
                         },
+                        onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
+                    )
+                }
+                composable<ConnectionDetailRoute> {
+                    ConnectionDetailScreen(
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable<NewDocumentRoute> {

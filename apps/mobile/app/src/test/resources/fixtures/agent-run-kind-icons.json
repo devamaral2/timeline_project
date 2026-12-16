@@ -48,6 +48,10 @@
     "icon": "food"
   },
   {
+    "kind": "toolkit-guide",
+    "icon": "file"
+  },
+  {
     "kind": "novo-tipo",
     "icon": "agent"
   }
