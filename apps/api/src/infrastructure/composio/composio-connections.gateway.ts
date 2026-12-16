@@ -90,13 +90,25 @@ export class ComposioSdkConnectionsGateway implements ComposioConnectionsGateway
     return request.redirectUrl;
   }
 
-  /** A configuracao de autenticacao do servico no projeto; sem nenhuma, cria a gerenciada pelo Composio (como `toolkits.authorize`). */
+  /**
+   * A configuracao de autenticacao do servico no projeto; sem nenhuma, cria a gerenciada pelo Composio (como `toolkits.authorize`).
+   * Sempre com o Tool Router ligado: sem ele, as sessoes do Composio (e o MCP delas) nao enxergam as contas conectadas aqui.
+   */
   private async authConfigFor(toolkit: string): Promise<string> {
     const composio = await this.composio();
     const existing = await composio.authConfigs.list({ toolkit });
     const enabled = existing.items.find((config) => config.status === "ENABLED") ?? existing.items[0];
-    if (enabled) return enabled.id;
-    const created = await composio.authConfigs.create(toolkit, { type: "use_composio_managed_auth", name: `${toolkit} (Braid)` });
+    if (enabled) {
+      if (enabled.isEnabledForToolRouter !== true) {
+        await composio.authConfigs.update(enabled.id, { type: enabled.isComposioManaged === false ? "custom" : "default", isEnabledForToolRouter: true });
+      }
+      return enabled.id;
+    }
+    const created = await composio.authConfigs.create(toolkit, {
+      type: "use_composio_managed_auth",
+      name: `${toolkit} (Braid)`,
+      isEnabledForToolRouter: true,
+    });
     return created.id;
   }
 
