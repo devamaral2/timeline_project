@@ -14,8 +14,25 @@ export function parseFallbackCommand(text: string): string | null {
 
 const LEAVE_PREFIX = /^\/(?:app|assistente)\s+(?=\S)/i;
 
+/** `/email <pedido>` (ou `/gmail`): liga o Gmail nesta conversa (ela guarda a escolha); sozinho, so liga. */
+const EMAIL_PREFIX = /^\s*\/(?:email|gmail)(?:\s+|$)/i;
+
+/** O que o turno diz quando a pessoa so ligou o Gmail, sem pedido. */
+export const EMAIL_ONLY_PROMPT = "Liguei o acesso ao meu Gmail nesta conversa. Confirme em uma frase e pergunte o que eu quero fazer com ele.";
+
+/** O texto traz o comando que liga o Gmail nesta conversa? */
+export function hasEmailCommand(text: string): boolean {
+  return EMAIL_PREFIX.test(text);
+}
+
+/** O texto sem o comando `/email`; o comando sozinho vira o aviso de que o Gmail foi ligado. */
+export function withoutEmailCommand(text: string): string {
+  if (!hasEmailCommand(text)) return text;
+  return text.replace(EMAIL_PREFIX, "").trim() || EMAIL_ONLY_PROMPT;
+}
+
 /** O que o usuario pediu, sem prefixo nenhum: e o texto que a roteadora le e o agente recebe. */
 export function promptOf(text: string): string {
-  const request = parseFallbackCommand(text) ?? text.trim();
+  const request = withoutEmailCommand(parseFallbackCommand(text) ?? text.trim());
   return request.replace(LEAVE_PREFIX, "");
 }

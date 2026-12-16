@@ -31,6 +31,7 @@ export const VISIBLE_STATUSES: readonly ComposioConnectionStatus[] = ["ACTIVE", 
 interface RawToolkit {
   slug: string;
   name: string;
+  no_auth?: boolean;
   meta?: { logo?: string | null; description?: string | null } | null;
 }
 
@@ -57,7 +58,8 @@ export class ComposioSdkConnectionsGateway implements ComposioConnectionsGateway
       sort_by: "usage",
       limit,
     });
-    return (page.items as RawToolkit[]).map(toToolkit);
+    // Servicos sem autenticacao (como o proprio `composio`) nao tem o que conectar: o Composio recusa criar a auth config.
+    return (page.items as RawToolkit[]).filter((raw) => raw.no_auth !== true).map(toToolkit);
   }
 
   async toolkitsBySlug(slugs: readonly string[]): Promise<ComposioToolkitDto[]> {

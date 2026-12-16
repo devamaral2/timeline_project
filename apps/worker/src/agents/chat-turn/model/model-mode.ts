@@ -1,4 +1,5 @@
 import { RunFailedError, type ModelChoice } from "@repo/agents";
+import { withoutEmailCommand } from "../commands";
 import { NO_MODEL_CONFIGURED } from "../../structured-completion/structured-completion";
 import type { ModelProvider, TurnContext, TurnOutcome } from "../destination";
 
@@ -20,5 +21,5 @@ export async function runModelMode(ctx: TurnContext, choice: ModelChoice | undef
   if (!choice) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
   const providerTurn = ctx.providers.require(providerOf(choice));
   const history = await ctx.history();
-  return providerTurn.run(ctx, { choice, prompt: ctx.turn.text, history });
+  return providerTurn.run(ctx, { choice, prompt: withoutEmailCommand(ctx.turn.text), history });
 }

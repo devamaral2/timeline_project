@@ -14,7 +14,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 ];
 
 /** A tela "Configurações" do painel: aparência, conexões e conta, as opções do antigo menu do cabeçalho. */
-export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onSignedOut: () => void }) {
+export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
   async function handleSignOut() {
@@ -35,7 +35,7 @@ export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: The
       </fieldset>
       {user && !user.readOnly ? <ShareLinkSetting /> : null}
       {user && !user.readOnly ? (
-        <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink}>
+        <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink} onClick={onNavigate}>
           <Plug aria-hidden />
           <span>Conexões<small>Contas ligadas no Composio para os agentes</small></span>
           <ChevronRight aria-hidden />

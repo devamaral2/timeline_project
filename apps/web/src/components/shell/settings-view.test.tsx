@@ -1,0 +1,28 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { SettingsView } from "./settings-view";
+
+vi.mock("@/lib/session/use-session", () => ({
+  signOut: vi.fn(),
+  useCurrentUser: () => ({ userId: "user-1", readOnly: false }),
+}));
+
+vi.mock("./share-link-setting", () => ({
+  ShareLinkSetting: () => null,
+}));
+
+afterEach(() => {
+  cleanup();
+});
+
+test("clicar em Conexões aponta para a rota do usuário e fecha o painel via onNavigate", () => {
+  const onNavigate = vi.fn();
+
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} onNavigate={onNavigate} />);
+
+  const link = screen.getByRole("link", { name: /Conexões/ });
+  expect(link).toHaveAttribute("href", "/user-1/conexoes");
+
+  fireEvent.click(link);
+  expect(onNavigate).toHaveBeenCalledTimes(1);
+});

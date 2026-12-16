@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { EMAIL_ONLY_PROMPT, hasEmailCommand, promptOf, withoutEmailCommand } from "../chat-turn/commands";
+import { createGmailCapability, GMAIL_NOT_CONFIGURED, GMAIL_NOT_CONNECTED, type GmailPort } from "./gmail-capability";
+
+function fixture(port: GmailPort | undefined) {
+  const meta: Record<string, unknown> = {};
+  const store = {
+    runs: {
+      get: async () => ({ meta }),
+      setMeta: async (_id: string, patch: Record<string, unknown>) => void Object.assign(meta, patch),
+    },
+  };
+  const capability = createGmailCapability({ port, store: store as never, run: { id: "run-1", userId: "user-1" } });
+  const tool = (name: string) => {
+    const found = (capability.tools ?? []).find((candidate) => candidate.name === name);
+    if (!found) throw new Error(name);
+    return (id: string, params: Record<string, unknown>) => found.execute(id, params as never, undefined as never, undefined as never) as Promise<{ content: { text: string }[] }>;
+  };
+  return { tool };
+}
+
+describe("comando /email", () => {
+  it("reconhece o prefixo e tira do pedido", () => {
+    expect(hasEmailCommand("/email resuma os nao lidos")).toBe(true);
+    expect(hasEmailCommand("  /Gmail")).toBe(true);
+    expect(hasEmailCommand("mande um email")).toBe(false);
+    expect(promptOf("/email resuma os nao lidos")).toBe("resuma os nao lidos");
+    expect(withoutEmailCommand("/email")).toBe(EMAIL_ONLY_PROMPT);
+  });
+});
+
+describe("capability do Gmail", () => {
+  it("busca como o usuario do turno, limitando o numero de emails", async () => {
+    const calls: unknown[][] = [];
+    const { tool } = fixture({ execute: async (...args) => (calls.push(args), { messages: [] }) });
+    await tool("search_emails")("c1", { query: "is:unread", maxResults: 999 });
+    expect(calls[0]).toEqual(["user-1", "GMAIL_FETCH_EMAILS", { query: "is:unread", max_results: 25 }]);
+  });
+
+  it("nao manda o mesmo email duas vezes na mesma chamada", async () => {
+    let sent = 0;
+    const { tool } = fixture({ execute: async () => (sent++, { ok: true }) });
+    const args = { to: "a@b.com", subject: "oi", body: "texto" };
+    await tool("send_email")("c1", args);
+    await tool("send_email")("c1", args);
+    expect(sent).toBe(1);
+  });
+
+  it("avisa quando nao ha chave ou conexao", async () => {
+    expect((await fixture(undefined).tool("search_emails")("c1", {})).content[0]?.text).toBe(GMAIL_NOT_CONFIGURED);
+    const refused = fixture({ execute: async () => Promise.reject(new Error("No connected account found")) });
+    expect((await refused.tool("read_email")("c1", { messageId: "m1" })).content[0]?.text).toBe(GMAIL_NOT_CONNECTED);
+  });
+});

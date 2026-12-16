@@ -1,6 +1,6 @@
 import { RunFailedError } from "@repo/agents";
 import { type Clock, decideRoute, forcedDecision, type RoutingDecision, type StructuredCompletion, toRunUpdate } from "@repo/routing";
-import { parseFallbackCommand, promptOf } from "./commands";
+import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
 import { createJevCompletion } from "./jev/jev-completion";
 import { formatNow } from "./time";
@@ -35,7 +35,7 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
 }
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
-  if (parseFallbackCommand(ctx.turn.text) !== null) return forcedDecision("agent");
+  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
 
   await ctx.setPhase("routing");
   const asked = ctx.run.createdAt;

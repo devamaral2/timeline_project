@@ -41,3 +41,8 @@ app para fazer essas conexões.
 - Sem `COMPOSIO_API_KEY` no ambiente a tela diz que o Composio não está configurado; nada quebra.
 - Remover a conexão no Composio não revoga todas as permissões no serviço; isso fica na conta do próprio serviço.
 - Ligar os agentes (worker, Hermes) às ferramentas do Composio é um passo à parte: esta decisão só cria as contas.
+- **Gmail no chat (primeiro passo):** `/email <pedido>` (ou `/gmail`) liga, na conversa, as ferramentas `search_emails`,
+  `read_email`, `draft_email` e `send_email` (`apps/worker/src/agents/gmail-capability`), que rodam `GMAIL_*` do Composio como o
+  usuário do turno. A escolha fica em `agent_conversations.meta.gmailEnabled`; conversa sem ela não tem acesso ao e-mail. Vale
+  no agente geral e no modo modelo do pi, não no `claude_code`. Enviar exige pedido e confirmação explícitos, e repetir a mesma
+  chamada não manda outro e-mail. O worker precisa de `COMPOSIO_API_KEY`.
