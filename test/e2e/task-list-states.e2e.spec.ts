@@ -77,7 +77,8 @@ test("a list with many tasks stays navigable: it scrolls and the last task is re
   // O dono pode ter outras tarefas de cenários anteriores: a aba Em aberto conta pelo menos as 60.
   const openTab = page.getByRole("tab", { name: /^Em aberto, \d+$/ });
   await expect(openTab).toHaveAttribute("aria-selected", "true");
-  expect(Number((await openTab.getAttribute("aria-label"))?.split(", ")[1])).toBeGreaterThanOrEqual(total);
+  // A contagem que a aba mostra (o nome "Em aberto, N" ja foi conferido pelo papel acima).
+  expect(Number((await openTab.innerText()).match(/\d+/)?.[0])).toBeGreaterThanOrEqual(total);
 
   // A última linha, na ordem em que a tela a mostra, começa fora da janela; o primeiro continua à vista.
   const lastName = (await rows.last().getAttribute("aria-label")) ?? (await rows.last().innerText());

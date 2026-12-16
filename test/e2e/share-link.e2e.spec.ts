@@ -76,8 +76,9 @@ test("the generated link shows the agenda without a session and without any edit
     await expect(visitor.page.getByRole("complementary", { name: "Visualização por link" })).toContainText("somente leitura");
     await expect(visitor.page.getByRole("link", { name: title })).toBeVisible();
     // A marca do projeto aparece como para o dono: o visitante também lê o catálogo (ADR 0034).
-    // A marca e decorativa na linha (o nome do projeto vem ao lado): confere o desenho pelo atributo dela.
-    await expect(visitor.page.locator('[data-project-mark][data-project-glyph] svg path').first()).toBeAttached();
+    // A marca e decorativa na linha (o nome do projeto vem ao lado): confere o desenho dela na linha da tarefa.
+    const row = visitor.page.getByRole("article").filter({ has: visitor.page.getByRole("link", { name: title }) });
+    await expect(row.locator("[data-project-mark][data-project-glyph] svg path").first()).toBeAttached();
 
     await expect(visitor.page.getByRole("link", { name: title })).not.toHaveAttribute("aria-keyshortcuts");
     await expect(visitor.page.getByText(/Alt\+Shift\+seta/)).toHaveCount(0);
