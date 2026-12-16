@@ -61,12 +61,15 @@ test("sending from the assistant confirms at once, lists the run in the history 
   await expect(page.getByRole("link", { name: tied })).toBeVisible();
   await expect(page.getByRole("link", { name: loose })).toBeVisible();
 
-  // O filtro por projeto mora na propria tela (a dock nao tem mais a aba): escolher o projeto deixa so a thread dele.
-  await page.getByRole("combobox", { name: "Filtrar por projeto" }).selectOption({ label: projectName });
+  // O filtro por projeto mora na gaveta de filtros da barra inferior (tocar de novo na aba marcada, a Agenda, a abre): a ficha
+  // do projeto deixa so a thread dele.
+  await page.getByRole("navigation", { name: "Navegação inferior" }).getByRole("link", { name: "Agenda" }).click();
+  const menu = page.getByRole("region", { name: "Opções de execuções" });
+  await menu.getByRole("group", { name: "Projeto" }).getByRole("button", { name: projectName, exact: true }).click();
   await expect(page.getByRole("link", { name: tied })).toBeVisible();
   await expect(page.getByRole("link", { name: loose })).toHaveCount(0);
   await expect(page.getByRole("link", { name: waiting })).toHaveCount(0);
-  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  await menu.getByRole("button", { name: "Limpar filtros" }).click();
   await expect(page.getByRole("link", { name: loose })).toBeVisible();
 });
 

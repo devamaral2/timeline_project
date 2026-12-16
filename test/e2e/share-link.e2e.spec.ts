@@ -66,7 +66,8 @@ test("the generated link shows the agenda without a session and without any edit
   // Sanidade: o dono vê os controles de edição que o visitante não pode ter.
   await page.goto(webUrl(`/${owner.id}`));
   await expect(page.getByRole("link", { name: title })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`Mudar status de “${title}”`) })).toBeVisible();
+  // O status muda pelo gesto da linha: o link carrega os atalhos de teclado dele.
+  await expect(page.getByRole("link", { name: title })).toHaveAttribute("aria-keyshortcuts", /Alt\+Shift\+ArrowRight/);
   await expect(page.getByRole("button", { name: "Buscar e criar" })).toBeVisible();
 
   const visitor = await openAsVisitor(browser, link);
@@ -75,9 +76,11 @@ test("the generated link shows the agenda without a session and without any edit
     await expect(visitor.page.getByRole("complementary", { name: "Visualização por link" })).toContainText("somente leitura");
     await expect(visitor.page.getByRole("link", { name: title })).toBeVisible();
     // A marca do projeto aparece como para o dono: o visitante também lê o catálogo (ADR 0034).
-    await expect(visitor.page.getByRole("img", { name: "diario" }).first().locator("svg path").first()).toBeAttached();
+    // A marca e decorativa na linha (o nome do projeto vem ao lado): confere o desenho pelo atributo dela.
+    await expect(visitor.page.locator('[data-project-mark][data-project-glyph] svg path').first()).toBeAttached();
 
-    await expect(visitor.page.getByRole("button", { name: /Mudar status/ })).toHaveCount(0);
+    await expect(visitor.page.getByRole("link", { name: title })).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(visitor.page.getByText(/Alt\+Shift\+seta/)).toHaveCount(0);
     await expect(visitor.page.getByRole("button", { name: "Buscar e criar" })).toHaveCount(0);
 
     // O servidor também recusa escrita do visitante, não só a tela.

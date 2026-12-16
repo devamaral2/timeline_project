@@ -58,7 +58,7 @@ test("a user with no tasks sees the empty state with the invitation to create on
   // Distinto do erro: nada de aviso nem de "Tentar de novo".
   await expect(otherPage.getByText(LOAD_FAILURE)).toHaveCount(0);
   await expect(otherPage.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
-  await expect(otherPage.getByRole("heading", { level: 1, name: "Nenhuma tarefa para agora" })).toBeVisible();
+  await expect(otherPage.getByRole("heading", { level: 1, name: "Tarefas" })).toBeVisible();
 });
 
 test("a list with many tasks stays navigable: it scrolls and the last task is reachable", async ({ page, owner }) => {
@@ -74,8 +74,10 @@ test("a list with many tasks stays navigable: it scrolls and the last task is re
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   const rows = list(page).getByRole("link", { name: new RegExp(`Tarefa em massa \\d+ ${stamp}`) });
   await expect(rows).toHaveCount(total);
-  // O dono pode ter outras tarefas de cenários anteriores: o resumo conta pelo menos as 60.
-  await expect(page.getByRole("heading", { level: 1, name: /^\d+ tarefas para agora$/ })).toBeVisible();
+  // O dono pode ter outras tarefas de cenários anteriores: a aba Em aberto conta pelo menos as 60.
+  const openTab = page.getByRole("tab", { name: /^Em aberto, \d+$/ });
+  await expect(openTab).toHaveAttribute("aria-selected", "true");
+  expect(Number((await openTab.getAttribute("aria-label"))?.split(", ")[1])).toBeGreaterThanOrEqual(total);
 
   // A última linha, na ordem em que a tela a mostra, começa fora da janela; o primeiro continua à vista.
   const lastName = (await rows.last().getAttribute("aria-label")) ?? (await rows.last().innerText());

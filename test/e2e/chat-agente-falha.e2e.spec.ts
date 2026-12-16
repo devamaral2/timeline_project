@@ -37,8 +37,9 @@ test("the chat creates a conversation and its thread, opened from the Execuçõe
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
   await page.getByRole("list", { name: /^Threads:/ }).first().getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
-  await expect(page.getByRole("link", { name: "Abrir a conversa" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Abrir a conversa" }).click();
+  // O atalho e um link para a conversa da propria thread (que abre o chat), nunca para a antiga pagina de resumo `/conversas/`.
+  await expect(page.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", new RegExp(`/${owner.id}/execucoes/threads/[^/]+/conversa`));
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
   await expect(log.getByText("Planeje minha semana de estudos")).toBeVisible();
   await expect(log.getByText(AGENT_DEFAULT_ANSWER)).toBeVisible();
 
