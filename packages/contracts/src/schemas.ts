@@ -640,6 +640,30 @@ export const tagSuggestionSchema = z.object({ id: z.string(), name: z.string() }
 
 export const placeSuggestionSchema = z.object({ name: z.string(), address: z.string(), label: z.string() }).strict();
 
+/** Conexoes do Composio (`/api/ai/connections`): o servico do catalogo e a conta do usuario ligada a ele. */
+export const composioToolkitSchema = z.object({
+  slug: z.string(), name: z.string(), logo: z.string().nullable(), description: z.string().nullable(),
+}).strict();
+
+export const composioConnectionSchema = z.object({
+  id: z.string(),
+  toolkit: composioToolkitSchema,
+  status: z.enum(["ACTIVE", "EXPIRED", "FAILED", "INACTIVE"]),
+  alias: z.string().nullable(),
+  createdAt: z.string(),
+}).strict();
+
+export const composioConnectionsSchema = z.object({
+  configured: z.boolean(), connections: z.array(composioConnectionSchema),
+}).strict();
+
+export const startComposioConnectionInputSchema = z.object({
+  toolkit: z.string().trim().min(1).max(100).regex(/^[a-z0-9_-]+$/i),
+  callbackUrl: z.string().url().max(2000).refine((value) => /^https?:\/\//i.test(value), "callbackUrl precisa ser http(s)").optional(),
+}).strict();
+
+export const startComposioConnectionResultSchema = z.object({ redirectUrl: z.string() }).strict();
+
 export const recurrenceSchema = z.object({
   ...recurrenceRuleShape, id: z.string(), template: z.record(z.string(), z.unknown()), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
@@ -942,6 +966,11 @@ export const contractSchemas = {
   updateArtifactRequest: updateArtifactRequestSchema,
   tagSuggestion: tagSuggestionSchema,
   placeSuggestion: placeSuggestionSchema,
+  composioToolkit: composioToolkitSchema,
+  composioConnection: composioConnectionSchema,
+  composioConnections: composioConnectionsSchema,
+  startComposioConnectionInput: startComposioConnectionInputSchema,
+  startComposioConnectionResult: startComposioConnectionResultSchema,
   recurrence: recurrenceSchema,
   createRecurrenceInput: createRecurrenceInputSchema,
   updateRecurrenceInput: updateRecurrenceInputSchema,

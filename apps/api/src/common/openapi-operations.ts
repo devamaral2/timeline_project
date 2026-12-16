@@ -50,6 +50,10 @@ import {
   modelOptionsSchema,
   claudeCommandsSchema,
   placeSuggestionSchema,
+  composioConnectionsSchema,
+  composioToolkitSchema,
+  startComposioConnectionInputSchema,
+  startComposioConnectionResultSchema,
   tagSuggestionSchema,
   setArtifactBookmarkInputSchema,
   updateArtifactRequestSchema,
@@ -121,6 +125,10 @@ export const documentedSchemas = {
   DeployStepLogRead: deployStepLogReadSchema,
   TagSuggestion: tagSuggestionSchema,
   PlaceSuggestion: placeSuggestionSchema,
+  ComposioConnections: composioConnectionsSchema,
+  ComposioToolkit: composioToolkitSchema,
+  StartComposioConnectionInput: startComposioConnectionInputSchema,
+  StartComposioConnectionResult: startComposioConnectionResultSchema,
   Artifact: artifactSchema,
   CreateArtifactRequest: createArtifactRequestSchema,
   CreatedArtifact: createArtifactResponseSchema,
@@ -174,6 +182,7 @@ export const documentedTags = [
   { name: "Tarefas", description: "A agenda, a lista de tarefas e cada tarefa de pessoa." },
   { name: "Tags", description: "Sugestão de tags já usadas." },
   { name: "Locais", description: "Busca de locais para o campo de local da tarefa." },
+  { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
   { name: "Séries", description: "Regras de repetição e o que cada ocorrência copia." },
@@ -438,6 +447,41 @@ export const documentedOperations: Record<string, OperationDoc> = {
       limit: limit(10, 6),
     },
     success: { status: 200, description: "Os locais encontrados.", schema: "PlaceSuggestion", list: true },
+  },
+
+  "GET /api/ai/connections": {
+    tag: "Conexões",
+    summary: "Lista as contas conectadas no Composio",
+    description: "As contas de serviços externos que o usuário ligou no Composio, com o `user_id` igual ao id dele no app. Sem `COMPOSIO_API_KEY` no ambiente, `configured` é `false` e a lista vem vazia.",
+    success: { status: 200, description: "As contas do usuário.", schema: "ComposioConnections" },
+  },
+
+  "GET /api/ai/connections/toolkits": {
+    tag: "Conexões",
+    summary: "Busca serviços no catálogo do Composio",
+    query: {
+      query: { description: "O nome do serviço; vazio traz os mais usados." },
+      limit: limit(50, 24),
+    },
+    success: { status: 200, description: "Os serviços encontrados.", schema: "ComposioToolkit", list: true },
+    errors: { 404: "Composio não configurado neste ambiente." },
+  },
+
+  "POST /api/ai/connections": {
+    tag: "Conexões",
+    summary: "Abre o Connect Link de um serviço",
+    description: "Usa a configuração de autenticação do serviço no projeto Composio (cria a gerenciada pelo Composio se não houver) e devolve o endereço em que a pessoa autoriza a conta. Ao terminar, o Composio volta ao `callbackUrl` com `status=success` ou `status=failed`; sem `callbackUrl` (o Android), mostra a própria página de fim.",
+    body: "StartComposioConnectionInput",
+    success: { status: 200, description: "O Connect Link.", schema: "StartComposioConnectionResult" },
+    errors: { 400: invalid, 404: "Composio não configurado neste ambiente." },
+  },
+
+  "DELETE /api/ai/connections/{connectionId}": {
+    tag: "Conexões",
+    summary: "Desconecta uma conta do Composio",
+    description: "Só a conta do próprio usuário. Remover a conexão no Composio não revoga todas as permissões no serviço.",
+    success: { status: 204, description: "A conta foi desconectada." },
+    errors: { 404: "Conta não encontrada ou Composio não configurado." },
   },
 
   "GET /api/artifacts": {

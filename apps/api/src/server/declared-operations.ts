@@ -49,6 +49,12 @@ import { saveSleepNightOperation } from "../features/save-sleep-night/save-sleep
 import { saveWorkoutOperation } from "../features/save-workout/save-workout.route";
 import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
+import {
+  deleteComposioConnectionOperation,
+  listComposioConnectionsOperation,
+  searchComposioToolkitsOperation,
+  startComposioConnectionOperation,
+} from "../features/composio-connections/composio-connections.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
 import { startRequestOperation } from "../features/start-request/start-request.route";
@@ -102,6 +108,10 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   updateProjectOperation,
   suggestTagsOperation,
   searchPlacesOperation,
+  listComposioConnectionsOperation,
+  searchComposioToolkitsOperation,
+  startComposioConnectionOperation,
+  deleteComposioConnectionOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,

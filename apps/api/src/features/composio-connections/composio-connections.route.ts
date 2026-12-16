@@ -1,0 +1,86 @@
+import type { ComposioConnectionsDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
+import { startComposioConnectionInputSchema } from "@repo/contracts/schemas";
+import { BadRequestError } from "../../common/http-errors";
+import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import type {
+  DeleteComposioConnectionUseCase,
+  ListComposioConnectionsUseCase,
+  SearchComposioToolkitsUseCase,
+  StartComposioConnectionUseCase,
+} from "./composio-connections.usecase";
+
+export const listComposioConnectionsOperation = {
+  method: "GET",
+  path: "/api/ai/connections",
+  status: 200,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+export const searchComposioToolkitsOperation = {
+  method: "GET",
+  path: "/api/ai/connections/toolkits",
+  status: 200,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+export const startComposioConnectionOperation = {
+  method: "POST",
+  path: "/api/ai/connections",
+  status: 200,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+export const deleteComposioConnectionOperation = {
+  method: "DELETE",
+  path: "/api/ai/connections/:connectionId",
+  status: 204,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value.join(",") : value;
+}
+
+function positiveInteger(value: string | string[] | undefined): number | undefined {
+  const requested = Number(single(value));
+  return Number.isInteger(requested) && requested > 0 ? requested : undefined;
+}
+
+/** `GET /api/ai/connections`: as contas do usuario no Composio; sem a chave, `configured: false`. */
+export function listComposioConnectionsRoute(useCase: ListComposioConnectionsUseCase): ApiRoute {
+  return {
+    ...listComposioConnectionsOperation,
+    handler: ({ actor }): Promise<ComposioConnectionsDto> => useCase.execute(actor.userId),
+  };
+}
+
+/** `GET /api/ai/connections/toolkits`: o catalogo do Composio, filtrado pelo texto. */
+export function searchComposioToolkitsRoute(useCase: SearchComposioToolkitsUseCase): ApiRoute {
+  return {
+    ...searchComposioToolkitsOperation,
+    handler: ({ query }): Promise<ComposioToolkitDto[]> =>
+      useCase.execute({ query: single(query.query) ?? "", limit: positiveInteger(query.limit) }),
+  };
+}
+
+/** `POST /api/ai/connections`: abre o Connect Link do servico e devolve o endereco. */
+export function startComposioConnectionRoute(useCase: StartComposioConnectionUseCase): ApiRoute {
+  return {
+    ...startComposioConnectionOperation,
+    handler: ({ body, actor }): Promise<StartComposioConnectionResult> => {
+      const parsed = startComposioConnectionInputSchema.safeParse(body);
+      if (!parsed.success) throw new BadRequestError("Informe o serviço e um callbackUrl http(s)");
+      return useCase.execute(actor.userId, parsed.data);
+    },
+  };
+}
+
+/** `DELETE /api/ai/connections/:connectionId`: desconecta uma conta do usuario. */
+export function deleteComposioConnectionRoute(useCase: DeleteComposioConnectionUseCase): ApiRoute {
+  return {
+    ...deleteComposioConnectionOperation,
+    handler: async ({ params, actor }): Promise<void> => {
+      await useCase.execute(actor.userId, params.connectionId ?? "");
+    },
+  };
+}
