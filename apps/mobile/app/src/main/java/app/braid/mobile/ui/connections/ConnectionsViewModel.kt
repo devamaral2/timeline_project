@@ -1,0 +1,200 @@
+package app.braid.mobile.ui.connections
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionsRepository
+import app.braid.mobile.domain.connections.Toolkit
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Espera depois da última tecla antes de buscar no catálogo; a mesma pausa do web. */
+const val CONNECTIONS_SEARCH_DELAY_MILLIS = 300L
+
+internal const val CONNECTIONS_FAILURE = "Não foi possível falar com o servidor. Tente novamente."
+internal const val CONNECTIONS_START_FAILURE = "Não foi possível abrir a conexão. Tente novamente."
+internal const val CONNECTIONS_DISCONNECT_FAILURE = "Não foi possível desconectar. Tente novamente."
+
+/** Onde a leitura das contas está: o web chama de `LoadState`. */
+enum class ConnectionsPhase { Loading, Ready, Unconfigured, Failed }
+
+/** O aviso no topo da lista: o que deu certo (`ok`) ou o que falhou. */
+data class ConnectionsNotice(
+    val text: String,
+    val ok: Boolean,
+)
+
+@Immutable
+data class ConnectionsUiState(
+    val phase: ConnectionsPhase = ConnectionsPhase.Loading,
+    val connections: List<Connection> = emptyList(),
+    /** O texto do campo de busca do catálogo. */
+    val query: String = "",
+    /** O catálogo da última busca; `null` até a primeira resposta. */
+    val toolkits: List<Toolkit>? = null,
+    val searchFailed: Boolean = false,
+    /** O que está em andamento: o slug do serviço que abre o link ou o id da conta que desconecta. Trava os outros botões. */
+    val busy: String? = null,
+    /** A conta cujo "Desconectar" já virou "Confirmar". */
+    val confirming: String? = null,
+    val notice: ConnectionsNotice? = null,
+    /** Uma releitura pedida pelo puxar. */
+    val refreshing: Boolean = false,
+) {
+    /** Os serviços que já têm conta: o botão deles diz "Outra conta". */
+    val connectedSlugs: Set<String> = connections.mapTo(HashSet()) { it.toolkit.slug }
+}
+
+/**
+ * A tela "Conexões" (Configurações > Conexões): as contas ligadas no Composio e o catálogo para ligar outras, como a do
+ * web. Conectar pede o Connect Link e o entrega em [links], para a tela abri-lo fora do app; o app não manda `callbackUrl`,
+ * então ao voltar ao primeiro plano a tela chama [onResume] e as contas são lidas de novo. Desconectar pede confirmação no
+ * próprio botão.
+ */
+@HiltViewModel
+class ConnectionsViewModel
+    @Inject
+    constructor(
+        private val connections: ConnectionsRepository,
+    ) : ViewModel() {
+        private val mutableState = MutableStateFlow(ConnectionsUiState())
+        val state: StateFlow<ConnectionsUiState> = mutableState.asStateFlow()
+
+        private val mutableLinks = Channel<String>(Channel.BUFFERED)
+
+        /** Os endereços do Composio a abrir fora do app, um por "Conectar" ou "Reconectar" que deu certo. */
+        val links: Flow<String> = mutableLinks.receiveAsFlow()
+
+        private var searchJob: Job? = null
+        private var away = false
+
+        init {
+            load()
+        }
+
+        /** Puxar para recarregar. */
+        fun refresh() {
+            mutableState.update { it.copy(refreshing = true) }
+            load()
+        }
+
+        /** A tela saiu do primeiro plano (o Composio abriu por cima): ao voltar, as contas são lidas de novo. */
+        fun onPause() {
+            away = true
+        }
+
+        fun onResume() {
+            if (!away) return
+            away = false
+            load()
+        }
+
+        private fun load() {
+            viewModelScope.launch {
+                try {
+                    val overview = connections.list()
+                    val wasReady = mutableState.value.phase == ConnectionsPhase.Ready
+                    mutableState.update {
+                        it.copy(
+                            phase = if (overview.configured) ConnectionsPhase.Ready else ConnectionsPhase.Unconfigured,
+                            connections = overview.connections,
+                            refreshing = false,
+                        )
+                    }
+                    // O catálogo só existe com o Composio configurado; a primeira vez que a tela fica pronta ela o busca.
+                    if (overview.configured && !wasReady) search(debounce = false)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update {
+                        it.copy(
+                            phase = if (it.phase == ConnectionsPhase.Ready) it.phase else ConnectionsPhase.Failed,
+                            notice = ConnectionsNotice(CONNECTIONS_FAILURE, ok = false),
+                            refreshing = false,
+                        )
+                    }
+                }
+            }
+        }
+
+        /** O campo de busca mudou: o texto aparece na hora e o catálogo é buscado 300 ms depois da última tecla. */
+        fun setQuery(text: String) {
+            mutableState.update { it.copy(query = text, confirming = null) }
+            if (mutableState.value.phase == ConnectionsPhase.Ready) {
+                search(debounce = text.isNotEmpty())
+            }
+        }
+
+        private fun search(debounce: Boolean) {
+            searchJob?.cancel()
+            searchJob =
+                viewModelScope.launch {
+                    if (debounce) delay(CONNECTIONS_SEARCH_DELAY_MILLIS)
+                    try {
+                        val found = connections.searchToolkits(mutableState.value.query.trim())
+                        mutableState.update { it.copy(toolkits = found, searchFailed = false) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        mutableState.update { it.copy(searchFailed = true) }
+                    }
+                }
+        }
+
+        /** "Conectar", "Outra conta" ou "Reconectar": pede o Connect Link do serviço e o entrega em [links]. */
+        fun connect(slug: String) {
+            if (mutableState.value.busy != null) return
+            mutableState.update { it.copy(busy = slug, notice = null, confirming = null) }
+            viewModelScope.launch {
+                try {
+                    mutableLinks.send(connections.start(slug))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                } finally {
+                    mutableState.update { it.copy(busy = null) }
+                }
+            }
+        }
+
+        /** O primeiro toque pede a confirmação no próprio botão; o segundo desconecta e tira a linha. */
+        fun disconnect(connection: Connection) {
+            val current = mutableState.value
+            if (current.busy != null) return
+            if (current.confirming != connection.id) {
+                mutableState.update { it.copy(confirming = connection.id) }
+                return
+            }
+            mutableState.update { it.copy(busy = connection.id, notice = null) }
+            viewModelScope.launch {
+                try {
+                    connections.disconnect(connection.id)
+                    mutableState.update { state ->
+                        state.copy(
+                            connections = state.connections.filter { it.id != connection.id },
+                            notice = ConnectionsNotice("${connection.toolkit.name} desconectado.", ok = true),
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_DISCONNECT_FAILURE, ok = false)) }
+                } finally {
+                    mutableState.update { it.copy(busy = null, confirming = null) }
+                }
+            }
+        }
+    }

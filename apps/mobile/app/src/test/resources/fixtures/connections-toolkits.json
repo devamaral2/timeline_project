@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "gmail",
+    "name": "Gmail",
+    "logo": "https://logos.composio.dev/api/gmail",
+    "description": "E-mail do Google"
+  },
+  {
+    "slug": "notion",
+    "name": "Notion",
+    "logo": null,
+    "description": null
+  },
+  {
+    "slug": "github",
+    "name": "GitHub",
+    "logo": "https://logos.composio.dev/api/github",
+    "description": "Código e issues"
+  }
+]
