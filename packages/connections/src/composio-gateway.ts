@@ -1,32 +1,7 @@
-import type { Composio } from "@composio/core" with { "resolution-mode": "import" };
-import type { ComposioConnectionStatus, ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioAccount, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
 
-/** Uma conta conectada como o Composio a devolve, antes de juntar o nome e o logo do servico. */
-export interface ComposioAccount {
-  id: string;
-  toolkitSlug: string;
-  status: string;
-  alias: string | null;
-  createdAt: string;
-}
-
-/**
- * O Composio visto pela API: o catalogo de servicos, as contas de um usuario e o Connect Link. O `userId` e o id do
- * usuario no app; a chave do projeto Composio (`COMPOSIO_API_KEY`) nunca sai do servidor.
- */
-export interface ComposioConnectionsGateway {
-  /** O catalogo, filtrado pelo texto quando ha, mais usados primeiro. */
-  searchToolkits(query: string, limit: number): Promise<ComposioToolkitDto[]>;
-  /** Os servicos destes slugs, para dar nome e logo as contas. */
-  toolkitsBySlug(slugs: readonly string[]): Promise<ComposioToolkitDto[]>;
-  listAccounts(userId: string): Promise<ComposioAccount[]>;
-  /** Abre o Connect Link do servico para o usuario e devolve o endereco. */
-  startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<string>;
-  deleteAccount(accountId: string): Promise<void>;
-}
-
-/** Os status que os clientes veem; `INITIATED` (link aberto e abandonado) fica de fora. */
-export const VISIBLE_STATUSES: readonly ComposioConnectionStatus[] = ["ACTIVE", "EXPIRED", "FAILED", "INACTIVE"];
+type Composio = import("@composio/core", { with: { "resolution-mode": "import" } }).Composio;
 
 interface RawToolkit {
   slug: string;
@@ -39,15 +14,20 @@ function toToolkit(raw: RawToolkit): ComposioToolkitDto {
   return { slug: raw.slug, name: raw.name, logo: raw.meta?.logo || null, description: raw.meta?.description || null };
 }
 
-/** O adaptador sobre o SDK `@composio/core`, carregado so quando a chave existe. */
-export class ComposioSdkConnectionsGateway implements ComposioConnectionsGateway {
-  private sdk?: Promise<Composio>;
+function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
+  let sdk: Promise<Composio> | undefined;
+  return () => {
+    sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey }));
+    return sdk;
+  };
+}
 
-  constructor(private readonly apiKey: string) {}
+/** O adaptador de conexoes e catalogo sobre o SDK `@composio/core`, carregado so quando a chave existe. */
+export class ComposioConnectionsGateway implements ConnectionsGateway {
+  private readonly composio: () => Promise<Composio>;
 
-  private composio() {
-    this.sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey: this.apiKey }));
-    return this.sdk;
+  constructor(apiKey: string) {
+    this.composio = createLazyComposioClient(apiKey);
   }
 
   async searchToolkits(query: string, limit: number): Promise<ComposioToolkitDto[]> {
@@ -118,4 +98,26 @@ export class ComposioSdkConnectionsGateway implements ComposioConnectionsGateway
     const composio = await this.composio();
     await composio.connectedAccounts.delete(accountId);
   }
+}
+
+/** O executor de ferramentas externas sobre o SDK `@composio/core`, carregado so na primeira chamada. */
+export class ComposioToolExecutor implements ExternalToolExecutor {
+  private readonly composio: () => Promise<Composio>;
+
+  constructor(apiKey: string) {
+    this.composio = createLazyComposioClient(apiKey);
+  }
+
+  async execute(userId: string, tool: string, args: Record<string, unknown>): Promise<unknown> {
+    const composio = await this.composio();
+    const result = await composio.tools.execute(tool, { userId, arguments: args, dangerouslySkipVersionCheck: true });
+    if (result.successful === false) throw new Error(result.error ?? `${tool} failed`);
+    return result.data;
+  }
+}
+
+/** O executor do ambiente: so com `COMPOSIO_API_KEY`; sem ela as ferramentas dizem que o servico nao esta configurado. */
+export function composioToolExecutorFromEnv(env: Record<string, string | undefined> = process.env): ExternalToolExecutor | undefined {
+  const key = env.COMPOSIO_API_KEY;
+  return key ? new ComposioToolExecutor(key) : undefined;
 }

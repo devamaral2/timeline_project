@@ -19,6 +19,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
@@ -215,6 +216,99 @@ describe("regras de fronteira", () => {
     escrever("apps/worker/src/a.ts", `import { ClaudeCodeAgent } from "@repo/claude-code";`);
     escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
     escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe("packages/connections (so @repo/contracts e @composio/core)", () => {
+    const area = "packages/connections";
+
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "@repo/routing",
+      "@repo/voice",
+      "@repo/claude-code",
+      "@repo/agent-files",
+      "@repo/runtime",
+      "node:sqlite",
+      "better-sqlite3",
+      "sqlite3",
+      "@earendil-works/pi-ai",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["../../../apps/api/src/config/env", "../../domain/src/index", "../../agents/src/index", "../../sqlite/src/index"])(
+      "nao importa %s pelo caminho relativo",
+      (caminho) => {
+        escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+        expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+      },
+    );
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/domain": "workspace:*", "@repo/agents": "workspace:*", "@repo/sqlite": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([
+        `${area}/package.json -> @repo/domain`,
+        `${area}/package.json -> @repo/agents`,
+        `${area}/package.json -> @repo/sqlite`,
+      ]);
+    });
+
+    it("aceita o que e dele: @repo/contracts e @composio/core", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import type { Composio } from "@composio/core";\nimport type { ComposioToolkitDto } from "@repo/contracts";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@composio/core": "0.35.0", "@repo/contracts": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["packages/domain", "@repo/connections"],
+    ["packages/agents", "@repo/connections"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+    escrever(`${area}/src/b.ts`, `import { y } from "../../connections/src/index";`);
+
+    expect(atravessadas()).toEqual([
+      `${area}/src/a.ts -> ${proibido}`,
+      `${area}/src/b.ts -> ../../connections/src/index`,
+    ]);
+  });
+
+  it.each([
+    ["apps/api", "src/a.ts"],
+    ["apps/worker", "src/a.ts"],
+    ["packages/domain", "src/a.ts"],
+    ["packages/agents", "src/a.ts"],
+  ])("%s nao importa @composio/core direto nem declara no package.json", (area, arquivo) => {
+    escrever(`${area}/${arquivo}`, `import { Composio } from "@composio/core";`);
+    escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@composio/core": "0.35.0" } }));
+
+    expect(atravessadas()).toEqual([
+      `${area}/package.json -> @composio/core`,
+      `${area}/${arquivo} -> @composio/core`,
+    ]);
+  });
+
+  it("a API e o worker usam @repo/connections", () => {
+    escrever("apps/api/src/a.ts", `import { ComposioConnectionsGateway } from "@repo/connections";`);
+    escrever("apps/worker/src/a.ts", `import { composioToolExecutorFromEnv } from "@repo/connections";`);
+    escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/connections": "workspace:*" } }));
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/connections": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);
   });

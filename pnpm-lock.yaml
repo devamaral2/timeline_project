@@ -64,9 +64,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@composio/core':
-        specifier: 0.35.0
-        version: 0.35.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@8.1.1))(ws@8.21.3)(zod@4.4.3)
       '@repo/agent-files':
         specifier: workspace:*
         version: link:../../packages/agent-files
@@ -76,6 +73,9 @@ importers:
       '@repo/claude-code':
         specifier: workspace:*
         version: link:../../packages/claude-code
+      '@repo/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -297,9 +297,6 @@ importers:
 
   apps/worker:
     dependencies:
-      '@composio/core':
-        specifier: 0.35.0
-        version: 0.35.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@8.1.1))(ws@8.21.3)(zod@4.4.3)
       '@repo/agent-files':
         specifier: workspace:*
         version: link:../../packages/agent-files
@@ -309,6 +306,9 @@ importers:
       '@repo/claude-code':
         specifier: workspace:*
         version: link:../../packages/claude-code
+      '@repo/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -389,6 +389,22 @@ importers:
       '@repo/runtime':
         specifier: workspace:*
         version: link:../runtime
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/connections:
+    dependencies:
+      '@composio/core':
+        specifier: 0.35.0
+        version: 0.35.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@8.1.1))(ws@8.21.3)(zod@4.4.3)
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -6989,7 +7005,7 @@ snapshots:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.35.3
       '@img/sharp-darwin-x64': 0.35.3

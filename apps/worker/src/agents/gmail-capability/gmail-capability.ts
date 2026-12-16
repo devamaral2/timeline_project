@@ -1,5 +1,6 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
+import type { ExternalToolExecutor } from "@repo/connections";
 
 export const GMAIL_CAPABILITY = "gmail";
 export const SEARCH_EMAILS_TOOL = "search_emails";
@@ -15,11 +16,9 @@ export const GMAIL_NOT_CONNECTED = "O Gmail não está conectado. Diga ao dono p
 
 /**
  * A porta do Gmail: executa uma ferramenta do Composio (`GMAIL_FETCH_EMAILS`...) como o usuario do app (o `user_id` no Composio
- * e o id do usuario no app, ADR 0049). O adaptador real fica em `composio-gmail-port.ts`.
+ * e o id do usuario no app, ADR 0049). O adaptador real fica em `@repo/connections` (`ComposioToolExecutor`).
  */
-export interface GmailPort {
-  execute(userId: string, tool: string, args: Record<string, unknown>): Promise<unknown>;
-}
+export type GmailPort = ExternalToolExecutor;
 
 export interface GmailCapabilityOptions {
   port: GmailPort | undefined;

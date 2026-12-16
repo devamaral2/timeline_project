@@ -39,6 +39,8 @@ const packageAliases = {
   "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
   // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
   "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
+  // Conexoes externas e Composio (ADR 0049), usado pela API e pelo worker: so o SDK @composio/core e os contratos.
+  "@repo/connections": resolve("./packages/connections/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -236,6 +238,16 @@ export default defineWorkspace([
     test: {
       name: "agent-files",
       root: "./packages/agent-files",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "connections",
+      root: "./packages/connections",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],

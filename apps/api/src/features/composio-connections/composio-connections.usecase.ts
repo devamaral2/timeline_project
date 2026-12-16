@@ -1,3 +1,4 @@
+import { type ConnectionsGateway, VISIBLE_STATUSES } from "@repo/connections";
 import type {
   ComposioConnectionDto,
   ComposioConnectionStatus,
@@ -6,14 +7,13 @@ import type {
   StartComposioConnectionResult,
 } from "@repo/contracts";
 import { NotFoundError } from "../../common/http-errors";
-import { type ComposioConnectionsGateway, VISIBLE_STATUSES } from "../../infrastructure/composio/composio-connections.gateway";
 
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 
 /** Sem a chave do Composio no ambiente, as rotas que mudam ou buscam respondem 404: o recurso nao existe aqui. */
-function required(gateway: ComposioConnectionsGateway | undefined): ComposioConnectionsGateway {
+function required(gateway: ConnectionsGateway | undefined): ConnectionsGateway {
   if (!gateway) throw new NotFoundError("Composio não configurado neste ambiente");
   return gateway;
 }
@@ -24,7 +24,7 @@ function isVisible(status: string): status is ComposioConnectionStatus {
 
 /** As contas do usuario no Composio, com nome e logo do servico, as que funcionam primeiro e depois por nome. */
 export class ListComposioConnectionsUseCase {
-  constructor(private readonly gateway: ComposioConnectionsGateway | undefined) {}
+  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
 
   async execute(userId: string): Promise<ComposioConnectionsDto> {
     if (!this.gateway) return { configured: false, connections: [] };
@@ -45,7 +45,7 @@ export class ListComposioConnectionsUseCase {
 
 /** O catalogo do Composio filtrado pelo texto digitado. */
 export class SearchComposioToolkitsUseCase {
-  constructor(private readonly gateway: ComposioConnectionsGateway | undefined) {}
+  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
 
   execute(input: { query: string; limit?: number }): Promise<ComposioToolkitDto[]> {
     const gateway = required(this.gateway);
@@ -56,7 +56,7 @@ export class SearchComposioToolkitsUseCase {
 
 /** Abre o Connect Link de um servico para o usuario. */
 export class StartComposioConnectionUseCase {
-  constructor(private readonly gateway: ComposioConnectionsGateway | undefined) {}
+  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
 
   async execute(userId: string, input: { toolkit: string; callbackUrl?: string }): Promise<StartComposioConnectionResult> {
     const gateway = required(this.gateway);
@@ -66,7 +66,7 @@ export class StartComposioConnectionUseCase {
 
 /** Desconecta uma conta: so a que pertence ao usuario; a de outro responde como inexistente. */
 export class DeleteComposioConnectionUseCase {
-  constructor(private readonly gateway: ComposioConnectionsGateway | undefined) {}
+  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
 
   async execute(userId: string, connectionId: string): Promise<void> {
     const gateway = required(this.gateway);

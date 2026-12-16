@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import type { ComposioAccount, ConnectionsGateway } from "@repo/connections";
 import type { ComposioToolkitDto } from "@repo/contracts";
+import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import type { ComposioAccount, ComposioConnectionsGateway } from "../../infrastructure/composio/composio-connections.gateway";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
@@ -22,7 +22,7 @@ const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };
 
-class FakeComposio implements ComposioConnectionsGateway {
+class FakeComposio implements ConnectionsGateway {
   accounts = new Map<string, ComposioAccount[]>([
     ["auth-user-1", [
       { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
@@ -55,7 +55,7 @@ class FakeComposio implements ComposioConnectionsGateway {
   }
 }
 
-function appWith(gateway: ComposioConnectionsGateway | undefined) {
+function appWith(gateway: ConnectionsGateway | undefined) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [
     listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),

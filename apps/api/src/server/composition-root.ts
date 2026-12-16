@@ -174,8 +174,8 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { ComposioConnectionsGateway } from "@repo/connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { ComposioSdkConnectionsGateway } from "../infrastructure/composio/composio-connections.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
 import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
@@ -285,7 +285,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const suggestTags = new SuggestTagsUseCase(tagRepository);
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
     // Conexoes do Composio: sem `COMPOSIO_API_KEY`, nao ha gateway e as rotas dizem que o Composio nao esta configurado.
-    const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioSdkConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
+    const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);

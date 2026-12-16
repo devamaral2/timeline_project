@@ -38,19 +38,21 @@ const NOMES: Record<string, string> = {
   "packages/voice": "@repo/voice",
   "packages/agent-files": "@repo/agent-files",
   "packages/claude-code": "@repo/claude-code",
+  "packages/connections": "@repo/connections",
   "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
 };
 
 const PI = "@earendil-works";
+const COMPOSIO = "@composio/core";
 
 const REGRAS: readonly Regra[] = [
   // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
-  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
-  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
+  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"] },
+  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"], modulos: [COMPOSIO] },
   { area: "apps/api", areas: ["apps/worker"] },
-  { area: "apps/worker", areas: ["apps/api"] },
+  { area: "apps/worker", areas: ["apps/api"], modulos: [COMPOSIO] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
   { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
   // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
@@ -59,9 +61,9 @@ const REGRAS: readonly Regra[] = [
   { area: "apps/worker/src/domain", areas: ["apps/worker/src/agents", "packages/agents"], modulos: [PI] },
   { area: "apps/worker/src/agents", areas: ["apps/worker/src/domain"] },
   { area: "apps/worker/src/runtime", areas: ["apps/worker/src/agents", "apps/worker/src/domain"] },
-  // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
-  { area: "apps/api", areas: [], modulos: [PI] },
-  { area: "packages/domain", areas: [], modulos: [PI] },
+  // O pi e so ESM, o dominio e puro e o @composio/core fica isolado em `@repo/connections`: a API e o dominio nao os carregam.
+  { area: "apps/api", areas: [], modulos: [PI, COMPOSIO] },
+  { area: "packages/domain", areas: [], modulos: [PI, COMPOSIO] },
   // O roteamento (JEV) e a voz so conhecem portas injetadas pelo worker: nem o dominio, nem os agentes, nem banco algum
   // (o rastro deles e atualizacao de execucao no agents.db, escrita por quem os chama), nem o pi, e nenhum app.
   ...["packages/routing", "packages/voice"].map(
@@ -76,6 +78,23 @@ const REGRAS: readonly Regra[] = [
   {
     area: "packages/claude-code",
     areas: ["packages/domain", "packages/agents", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  // Conexoes externas (ADR 0049) isolam `@composio/core` atras de `@repo/connections`: so os contratos e o SDK do Composio.
+  {
+    area: "packages/connections",
+    areas: [
+      "packages/domain",
+      "packages/agents",
+      "packages/sqlite",
+      "packages/routing",
+      "packages/voice",
+      "packages/claude-code",
+      "packages/agent-files",
+      "packages/runtime",
+      "apps/api",
+      "apps/worker",
+    ],
     modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
   },
   // As skills e os agentes como arquivos (ADR 0005) sao so o sistema de arquivos: nem dominio, nem agentes, nem banco, nem

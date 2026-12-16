@@ -1,7 +1,6 @@
 import type { AgentCapability } from "@repo/agents";
-import { createGmailCapability } from "../gmail-capability/gmail-capability";
-import { gmailPortFromEnv } from "../gmail-capability/composio-gmail-port";
-import type { GmailPort } from "../gmail-capability/gmail-capability";
+import { composioToolExecutorFromEnv } from "@repo/connections";
+import { createGmailCapability, type GmailPort } from "../gmail-capability/gmail-capability";
 import { hasEmailCommand } from "./commands";
 import type { TurnContext } from "./destination";
 
@@ -13,7 +12,7 @@ export const GMAIL_META_KEY = "gmailEnabled";
  * turnos seguintes a mantem). Conversa sem a escolha, e execucao sem conversa, nao ganham o Gmail. O agente geral e o modo
  * modelo do pi a montam daqui; a execucao agendada nao.
  */
-export async function gmailCapabilities(ctx: TurnContext, port: GmailPort | undefined = gmailPortFromEnv()): Promise<AgentCapability[]> {
+export async function gmailCapabilities(ctx: TurnContext, port: GmailPort | undefined = composioToolExecutorFromEnv()): Promise<AgentCapability[]> {
   const conversationId = ctx.run.conversationId;
   if (!conversationId) return [];
   const asked = hasEmailCommand(ctx.turn.text);
