@@ -1,4 +1,4 @@
-import { type ConnectionsGateway, VISIBLE_STATUSES } from "@repo/connections";
+import { type ConnectionsGateway, sortComposioTools, VISIBLE_STATUSES } from "@repo/connections";
 import type {
   ComposioConnectionDto,
   ComposioConnectionStatus,
@@ -95,11 +95,13 @@ export class GetComposioToolkitDetailUseCase {
     const slug = rawSlug.trim().toLowerCase();
     if (!SLUG_PATTERN.test(slug)) throw new NotFoundError("Serviço não encontrado");
 
-    const [toolkit, allAccounts] = await Promise.all([
-      gateway.getToolkit(slug),
-      gateway.listAccounts(userId),
-    ]);
+    const toolkit = await gateway.getToolkit(slug);
     if (!toolkit) throw new NotFoundError("Serviço não encontrado");
+
+    const [allAccounts, rawTools] = await Promise.all([
+      gateway.listAccounts(userId),
+      gateway.listTools(toolkit.slug),
+    ]);
 
     const summary: ComposioToolkitDto = {
       slug: toolkit.slug,
@@ -130,7 +132,7 @@ export class GetComposioToolkitDetailUseCase {
       docs: toolkit.docs,
       accounts,
       chatSupport: chatSupportFor(toolkit.slug),
-      tools: [],
+      tools: sortComposioTools(rawTools),
       guide: {
         status: "unavailable",
         content: null,

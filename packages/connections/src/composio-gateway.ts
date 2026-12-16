@@ -1,6 +1,12 @@
-import type { ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
 import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
-import { toolkitDocLinksOf } from "./tool-metadata";
+import {
+  classifyToolAccess,
+  extractToolParams,
+  isToolEnabledInChat,
+  sortComposioTools,
+  toolkitDocLinksOf,
+} from "./tool-metadata";
 
 type Composio = import("@composio/core", { with: { "resolution-mode": "import" } }).Composio;
 
@@ -101,6 +107,37 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
       return toToolkitDetails(raw, normalized);
     } catch (error) {
       if (isToolkitNotFoundError(error)) return null;
+      throw error;
+    }
+  }
+
+  async listTools(slug: string): Promise<ComposioToolDto[]> {
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) return [];
+    const composio = await this.composio();
+    try {
+      const rawTools = await composio.tools.getRawComposioTools({ toolkits: [normalized], limit: 100 });
+      const mapped: ComposioToolDto[] = rawTools.map((raw) => {
+        const candidate = raw as typeof raw & {
+          annotations?: { readOnlyHint?: boolean | null; destructiveHint?: boolean | null } | null;
+        };
+        return {
+          slug: raw.slug,
+          name: raw.name?.trim() || raw.slug,
+          description: raw.description?.trim() ?? "",
+          access: classifyToolAccess({
+            slug: raw.slug,
+            name: raw.name,
+            tags: raw.tags,
+            annotations: candidate.annotations,
+          }),
+          enabledInChat: isToolEnabledInChat(raw.slug),
+          params: extractToolParams(raw.inputParameters),
+        };
+      });
+      return sortComposioTools(mapped);
+    } catch (error) {
+      if (isToolkitNotFoundError(error)) return [];
       throw error;
     }
   }

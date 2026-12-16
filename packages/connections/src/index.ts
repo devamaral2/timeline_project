@@ -11,7 +11,13 @@ export {
   VISIBLE_STATUSES,
 } from "./gateway";
 export {
+  CHAT_ENABLED_TOOL_SLUGS,
+  classifyToolAccess,
   COMPOSIO_MCP_DOC_URL,
   type ComposioToolkitDocLinks,
+  extractToolParams,
+  isToolEnabledInChat,
+  type RawToolClassificationInput,
+  sortComposioTools,
   toolkitDocLinksOf,
 } from "./tool-metadata";

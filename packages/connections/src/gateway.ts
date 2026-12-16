@@ -1,4 +1,9 @@
-import type { ComposioConnectionStatus, ComposioToolkitDocLinks, ComposioToolkitDto } from "@repo/contracts";
+import type {
+  ComposioConnectionStatus,
+  ComposioToolDto,
+  ComposioToolkitDocLinks,
+  ComposioToolkitDto,
+} from "@repo/contracts";
 
 /** Uma conta conectada como o Composio a devolve, antes de juntar o nome e o logo do servico. */
 export interface ComposioAccount {
@@ -32,6 +37,8 @@ export interface ConnectionsGateway {
   toolkitsBySlug(slugs: readonly string[]): Promise<ComposioToolkitDto[]>;
   /** Detalhes e links oficiais de um toolkit pelo slug; `null` quando nao existe. */
   getToolkit(slug: string): Promise<ComposioToolkitDetails | null>;
+  /** Lista as ferramentas disponiveis de um toolkit ordenadas por disponibilidade no chat, acesso e slug. */
+  listTools(slug: string): Promise<ComposioToolDto[]>;
   listAccounts(userId: string): Promise<ComposioAccount[]>;
   /** Abre o Connect Link do servico para o usuario e devolve o endereco. */
   startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<string>;

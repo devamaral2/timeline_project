@@ -1,5 +1,5 @@
-import type { ComposioToolkitDetailDto } from "@repo/contracts";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ComposioToolDto, ComposioToolkitDetailDto } from "@repo/contracts";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { setReadOnly } from "@/lib/session/read-only-store";
@@ -138,4 +138,139 @@ test("read-only visitor sees details and doc links without action buttons", asyn
   await screen.findByRole("heading", { name: "Gmail" });
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.getByRole("link", { name: /Documentação oficial do MCP/i })).toBeInTheDocument();
+});
+
+const sampleTools: ComposioToolDto[] = [
+  {
+    slug: "GMAIL_FETCH_EMAILS",
+    name: "Buscar e-mails",
+    description: "Pesquisa mensagens na caixa de entrada.",
+    access: "read",
+    enabledInChat: true,
+    params: [
+      { name: "query", type: "string", required: false, description: "Consulta no formato Gmail" },
+    ],
+  },
+  {
+    slug: "GMAIL_CREATE_EMAIL_DRAFT",
+    name: "Criar rascunho",
+    description: "Salva um rascunho de mensagem.",
+    access: "write",
+    enabledInChat: true,
+    params: [
+      { name: "recipient_email", type: "string", required: true, description: "Endereço de destino" },
+      { name: "cc", type: "string[]", required: false, description: null },
+    ],
+  },
+  {
+    slug: "GMAIL_SEND_EMAIL",
+    name: "Enviar e-mail",
+    description: "Envia uma mensagem pela conta conectada.",
+    access: "send",
+    enabledInChat: true,
+    params: [
+      { name: "recipient_email", type: "string", required: true, description: "Endereço de destino" },
+    ],
+  },
+  {
+    slug: "GMAIL_LIST_LABELS",
+    name: "Listar marcadores",
+    description: "Lista todas as etiquetas da caixa.",
+    access: "read",
+    enabledInChat: false,
+    params: [],
+  },
+];
+
+test("renders dedicated Tools Explorer with real count, badges, search, access filters, chat filter, and parameter inspection", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    tools: sampleTools,
+  });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  const section = await screen.findByRole("region", { name: /Ferramentas disponíveis/i });
+  expect(within(section).getByText("4")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_FETCH_EMAILS")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_SEND_EMAIL")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_LIST_LABELS")).toBeInTheDocument();
+  expect(within(section).getAllByText("Ativa no chat")).toHaveLength(3);
+
+  // Access filter: Leitura
+  fireEvent.click(within(section).getByRole("button", { name: "Leitura" }));
+  expect(within(section).getByText("GMAIL_FETCH_EMAILS")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_LIST_LABELS")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeNull();
+  expect(within(section).queryByText("GMAIL_SEND_EMAIL")).toBeNull();
+
+  // Access filter: Escrita
+  fireEvent.click(within(section).getByRole("button", { name: "Escrita" }));
+  expect(within(section).getByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_FETCH_EMAILS")).toBeNull();
+
+  // Access filter: Envio
+  fireEvent.click(within(section).getByRole("button", { name: "Envio" }));
+  expect(within(section).getByText("GMAIL_SEND_EMAIL")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeNull();
+
+  // Chat filter: No chat
+  fireEvent.click(within(section).getByRole("button", { name: "No chat" }));
+  expect(within(section).getByText("GMAIL_FETCH_EMAILS")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeInTheDocument();
+  expect(within(section).getByText("GMAIL_SEND_EMAIL")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_LIST_LABELS")).toBeNull();
+
+  // Reset to Todas
+  fireEvent.click(within(section).getByRole("button", { name: "Todas" }));
+  expect(within(section).getByText("GMAIL_LIST_LABELS")).toBeInTheDocument();
+
+  // Search filter by slug/name/description
+  const searchInput = within(section).getByRole("searchbox", { name: /Filtrar ferramentas/i });
+  fireEvent.change(searchInput, { target: { value: "etiquetas" } });
+  expect(within(section).getByText("GMAIL_LIST_LABELS")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_FETCH_EMAILS")).toBeNull();
+
+  // Empty params inspection
+  fireEvent.click(within(section).getByRole("button", { name: /Parâmetros/i }));
+  expect(within(section).getByText("Sem parâmetros.")).toBeInTheDocument();
+
+  // Non-empty params inspection
+  fireEvent.change(searchInput, { target: { value: "GMAIL_CREATE_EMAIL_DRAFT" } });
+  fireEvent.click(within(section).getByRole("button", { name: /Parâmetros/i }));
+  expect(within(section).getByText("recipient_email")).toBeInTheDocument();
+  expect(within(section).getByText("obrigatório")).toBeInTheDocument();
+  expect(within(section).getByText("Endereço de destino")).toBeInTheDocument();
+  expect(within(section).getByText("string[]")).toBeInTheDocument();
+  expect(within(section).getByText("opcional")).toBeInTheDocument();
+
+  // Empty filter state
+  fireEvent.change(searchInput, { target: { value: "inexistente-xyz" } });
+  expect(within(section).getByText(/Nenhuma ferramenta corresponde ao filtro/i)).toBeInTheDocument();
+});
+
+test("hides 'No chat' filter button when no tools are enabled in chat", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    slug: "github",
+    name: "GitHub",
+    chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
+    tools: [
+      {
+        slug: "GITHUB_LIST_REPOS",
+        name: "List Repos",
+        description: "Lista repositórios.",
+        access: "read",
+        enabledInChat: false,
+        params: [],
+      },
+    ],
+  });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="github" />);
+
+  const section = await screen.findByRole("region", { name: /Ferramentas disponíveis/i });
+  expect(within(section).getByRole("button", { name: "Todas" })).toBeInTheDocument();
+  expect(within(section).queryByRole("button", { name: "No chat" })).toBeNull();
 });

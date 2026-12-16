@@ -1,8 +1,8 @@
 "use client";
 
-import type { ComposioConnectionDto, ComposioToolkitDetailDto } from "@repo/contracts";
-import { ExternalLink } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDto } from "@repo/contracts";
+import { ChevronDown, ExternalLink, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { deleteConnection, getConnectionToolkitDetail, startConnection } from "@/lib/api/connections";
@@ -17,6 +17,13 @@ import {
 } from "./connection-shared";
 
 type LoadState = "loading" | "ready" | "not_found" | "error";
+type ToolFilterKey = "all" | ComposioToolAccess | "chat";
+
+const TOOL_ACCESS_LABEL: Record<ComposioToolAccess, string> = {
+  read: "LEITURA",
+  write: "ESCRITA",
+  send: "ENVIO",
+};
 
 function accountStateLabel(accounts: readonly ComposioConnectionDto[]): {
   statusKey: "NONE" | "ACTIVE" | "EXPIRED";
@@ -51,6 +58,9 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [toolQuery, setToolQuery] = useState("");
+  const [toolFilter, setToolFilter] = useState<ToolFilterKey>("all");
+  const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     try {
@@ -68,6 +78,9 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   }, [slug]);
 
   useEffect(() => {
+    setToolQuery("");
+    setToolFilter("all");
+    setExpandedTools({});
     void load();
     const back = returnNotice(window.location.search);
     if (back) {
@@ -77,6 +90,31 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   }, [load]);
 
   usePullRefresh(load);
+
+  const tools = detail?.tools ?? [];
+  const hasChatTools = useMemo(() => tools.some((tool) => tool.enabledInChat), [tools]);
+  const filteredTools = useMemo(() => {
+    const normalizedQuery = toolQuery.trim().toLowerCase();
+    return tools.filter((tool) => {
+      const matchesFilter =
+        toolFilter === "all"
+          ? true
+          : toolFilter === "chat"
+            ? tool.enabledInChat
+            : tool.access === toolFilter;
+      if (!matchesFilter) return false;
+      if (!normalizedQuery) return true;
+      return (
+        tool.slug.toLowerCase().includes(normalizedQuery) ||
+        tool.name.toLowerCase().includes(normalizedQuery) ||
+        tool.description.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [tools, toolFilter, toolQuery]);
+
+  function toggleToolParams(toolSlug: string) {
+    setExpandedTools((current) => ({ ...current, [toolSlug]: !current[toolSlug] }));
+  }
 
   async function connect(toolkitSlug: string) {
     setBusy(`connect:${toolkitSlug}`);
@@ -241,6 +279,14 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     ...(detail.docs.serviceAppUrl ? [{ label: `Site oficial de ${detail.name}`, href: detail.docs.serviceAppUrl }] : []),
   ];
 
+  const filterButtons: Array<{ key: ToolFilterKey; label: string }> = [
+    { key: "all", label: "Todas" },
+    { key: "read", label: "Leitura" },
+    { key: "write", label: "Escrita" },
+    { key: "send", label: "Envio" },
+    ...(hasChatTools ? [{ key: "chat" as const, label: "No chat" }] : []),
+  ];
+
   return (
     <DetailFrame {...frame} lead={lead}>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
@@ -296,6 +342,102 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
             </li>
           ))}
         </ul>
+      </DetailSection>
+
+      <DetailSection title="Ferramentas disponíveis" count={tools.length} labelId="conexao-ferramentas">
+        {tools.length === 0 ? (
+          <p className={styles.emptyTools}>Nenhuma ferramenta disponível listada para este serviço.</p>
+        ) : (
+          <div className={styles.explorer}>
+            <label className={styles.underlineSearch}>
+              <Search {...detailIcon} />
+              <input
+                type="search"
+                value={toolQuery}
+                placeholder="Filtrar por nome, slug ou descrição…"
+                aria-label="Filtrar ferramentas disponíveis"
+                onChange={(event) => setToolQuery(event.target.value)}
+              />
+            </label>
+
+            <fieldset className={styles.filterBar} aria-label="Filtrar ferramentas por acesso">
+              {filterButtons.map((btn) => (
+                <button
+                  key={btn.key}
+                  type="button"
+                  className={styles.filterBtn}
+                  aria-pressed={toolFilter === btn.key}
+                  onClick={() => setToolFilter(btn.key)}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </fieldset>
+
+            {filteredTools.length === 0 ? (
+              <p className={styles.emptyTools}>Nenhuma ferramenta corresponde ao filtro.</p>
+            ) : (
+              <ul className={styles.list}>
+                {filteredTools.map((tool) => {
+                  const isExpanded = Boolean(expandedTools[tool.slug]);
+                  const panelId = `tool-params-${tool.slug}`;
+                  return (
+                    <li key={tool.slug} className={styles.toolRow}>
+                      <div className={styles.toolHeader}>
+                        <div className={styles.toolIdentity}>
+                          <span className={styles.toolName}>{tool.name}</span>
+                          <code className={styles.toolSlug}>{tool.slug}</code>
+                        </div>
+                        <div className={styles.toolBadges}>
+                          {tool.enabledInChat ? <span className={styles.chatTag}>Ativa no chat</span> : null}
+                          <span className={styles.permTag} data-access={tool.access}>
+                            {TOOL_ACCESS_LABEL[tool.access]}
+                          </span>
+                        </div>
+                      </div>
+
+                      {tool.description ? <p className={styles.toolDesc}>{tool.description}</p> : null}
+
+                      <button
+                        type="button"
+                        className={styles.paramToggle}
+                        aria-expanded={isExpanded}
+                        aria-controls={panelId}
+                        onClick={() => toggleToolParams(tool.slug)}
+                      >
+                        <span>{tool.params.length > 0 ? `Parâmetros (${tool.params.length})` : "Parâmetros"}</span>
+                        <ChevronDown className={styles.paramChevron} {...detailIcon} />
+                      </button>
+
+                      {isExpanded ? (
+                        <div id={panelId} className={styles.paramPanel}>
+                          {tool.params.length === 0 ? (
+                            <p className={styles.emptyParams}>Sem parâmetros.</p>
+                          ) : (
+                            <ul className={styles.paramList}>
+                              {tool.params.map((param) => (
+                                <li key={param.name} className={styles.paramItem}>
+                                  <div className={styles.paramMeta}>
+                                    <code className={styles.paramName}>{param.name}</code>
+                                    <span className={styles.paramType}>{param.type}</span>
+                                    <span className={styles.paramReq} data-required={param.required || undefined}>
+                                      {param.required ? "obrigatório" : "opcional"}
+                                    </span>
+                                  </div>
+                                  {param.description ? <p className={styles.paramDesc}>{param.description}</p> : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
       </DetailSection>
     </DetailFrame>
   );

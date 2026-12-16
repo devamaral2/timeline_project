@@ -5,6 +5,7 @@ const sdkMock = vi.hoisted(() => ({
   toolkitsGet: vi.fn(),
   toolkitsGetMany: vi.fn(),
   toolkitsList: vi.fn(),
+  toolsGetRawComposioTools: vi.fn(),
 }));
 
 vi.mock("@composio/core", () => ({
@@ -12,6 +13,9 @@ vi.mock("@composio/core", () => ({
     toolkits = {
       get: sdkMock.toolkitsGet,
       getMany: sdkMock.toolkitsGetMany,
+    };
+    tools = {
+      getRawComposioTools: sdkMock.toolsGetRawComposioTools,
     };
     getClient() {
       return { toolkits: { list: sdkMock.toolkitsList } };
@@ -84,5 +88,102 @@ describe("ComposioConnectionsGateway.getToolkit", () => {
 
     const gateway = new ComposioConnectionsGateway("test-key");
     await expect(gateway.getToolkit("gmail")).rejects.toThrow("Network timeout");
+  });
+});
+
+describe("ComposioConnectionsGateway.listTools", () => {
+  beforeEach(() => {
+    sdkMock.toolsGetRawComposioTools.mockReset();
+  });
+
+  it("busca ferramentas do toolkit, classifica acesso, extrai parâmetros e ordena chat -> read -> write -> send -> slug", async () => {
+    sdkMock.toolsGetRawComposioTools.mockResolvedValue([
+      {
+        slug: "GMAIL_REPLY_TO_THREAD",
+        name: "Reply to Thread",
+        description: "Responde a uma thread",
+        tags: [],
+        inputParameters: {
+          type: "object",
+          required: ["thread_id"],
+          properties: {
+            body: { type: "string" },
+            thread_id: { type: "string", description: "ID da thread" },
+          },
+        },
+      },
+      {
+        slug: "GMAIL_DELETE_DRAFT",
+        name: "Delete Draft",
+        description: "Apaga rascunho",
+        tags: ["destructiveHint"],
+      },
+      {
+        slug: "GMAIL_SEND_EMAIL",
+        name: "Send Email",
+        description: "Envia um e-mail",
+        tags: [],
+        inputParameters: {
+          type: "object",
+          required: ["recipient_email"],
+          properties: {
+            cc: { type: "array", items: { type: "string" } },
+            recipient_email: { type: "string", description: "Para" },
+          },
+        },
+      },
+      {
+        slug: "GMAIL_LIST_LABELS",
+        name: "List Labels",
+        description: "Lista marcadores",
+        tags: ["readOnlyHint"],
+      },
+      {
+        slug: "GMAIL_FETCH_EMAILS",
+        name: "Fetch Emails",
+        description: "Busca e-mails",
+        tags: ["readOnlyHint"],
+      },
+      {
+        slug: "GMAIL_CREATE_EMAIL_DRAFT",
+        name: "Create Draft",
+        description: "Cria rascunho",
+        tags: [],
+      },
+    ]);
+
+    const gateway = new ComposioConnectionsGateway("test-key");
+    const tools = await gateway.listTools("  Gmail ");
+
+    expect(sdkMock.toolsGetRawComposioTools).toHaveBeenCalledWith({ toolkits: ["gmail"], limit: 100 });
+    expect(tools.map((tool) => ({ slug: tool.slug, access: tool.access, enabledInChat: tool.enabledInChat }))).toEqual([
+      { slug: "GMAIL_FETCH_EMAILS", access: "read", enabledInChat: true },
+      { slug: "GMAIL_CREATE_EMAIL_DRAFT", access: "write", enabledInChat: true },
+      { slug: "GMAIL_SEND_EMAIL", access: "send", enabledInChat: true },
+      { slug: "GMAIL_LIST_LABELS", access: "read", enabledInChat: false },
+      { slug: "GMAIL_DELETE_DRAFT", access: "write", enabledInChat: false },
+      { slug: "GMAIL_REPLY_TO_THREAD", access: "send", enabledInChat: false },
+    ]);
+
+    expect(tools.find((tool) => tool.slug === "GMAIL_SEND_EMAIL")?.params).toEqual([
+      { name: "recipient_email", type: "string", required: true, description: "Para" },
+      { name: "cc", type: "string[]", required: false, description: null },
+    ]);
+  });
+
+  it("retorna [] quando toolkit não existe ou slug está vazio", async () => {
+    const gateway = new ComposioConnectionsGateway("test-key");
+    await expect(gateway.listTools("   ")).resolves.toEqual([]);
+    expect(sdkMock.toolsGetRawComposioTools).not.toHaveBeenCalled();
+
+    const notFound = Object.assign(new Error("Not found"), { status: 404 });
+    sdkMock.toolsGetRawComposioTools.mockRejectedValue(notFound);
+    await expect(gateway.listTools("unknown")).resolves.toEqual([]);
+  });
+
+  it("propaga erros inesperados do SDK", async () => {
+    sdkMock.toolsGetRawComposioTools.mockRejectedValue(new Error("Composio 500"));
+    const gateway = new ComposioConnectionsGateway("test-key");
+    await expect(gateway.listTools("gmail")).rejects.toThrow("Composio 500");
   });
 });

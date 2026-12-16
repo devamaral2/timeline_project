@@ -1,5 +1,5 @@
 import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
-import type { ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
@@ -62,6 +62,45 @@ class FakeComposio implements ConnectionsGateway {
   searches: Array<{ query: string; limit: number }> = [];
   started: Array<{ userId: string; toolkit: string; callbackUrl?: string }> = [];
   deleted: string[] = [];
+  toolsByToolkit = new Map<string, ComposioToolDto[]>([
+    ["gmail", [
+      {
+        slug: "GMAIL_SEND_EMAIL",
+        name: "Send Email",
+        description: "Envia e-mail",
+        access: "send",
+        enabledInChat: true,
+        params: [
+          { name: "recipient_email", type: "string", required: true, description: "Destinatário" },
+          { name: "cc", type: "string[]", required: false, description: null },
+        ],
+      },
+      {
+        slug: "GMAIL_LIST_LABELS",
+        name: "List Labels",
+        description: "Lista marcadores",
+        access: "read",
+        enabledInChat: false,
+        params: [],
+      },
+      {
+        slug: "GMAIL_FETCH_EMAILS",
+        name: "Fetch Emails",
+        description: "Busca e-mails",
+        access: "read",
+        enabledInChat: true,
+        params: [{ name: "query", type: "string", required: false, description: "Filtro Gmail" }],
+      },
+      {
+        slug: "GMAIL_CREATE_EMAIL_DRAFT",
+        name: "Create Draft",
+        description: "Cria rascunho",
+        access: "write",
+        enabledInChat: true,
+        params: [{ name: "subject", type: "string", required: true, description: "Assunto" }],
+      },
+    ]],
+  ]);
 
   searchToolkits(query: string, limit: number) {
     this.searches.push({ query, limit });
@@ -73,6 +112,9 @@ class FakeComposio implements ConnectionsGateway {
   getToolkit(slug: string) {
     const normalized = slug.trim().toLowerCase();
     return Promise.resolve([gmailDetail, githubDetail].find((toolkit) => toolkit.slug === normalized) ?? null);
+  }
+  listTools(slug: string) {
+    return Promise.resolve(this.toolsByToolkit.get(slug.trim().toLowerCase()) ?? []);
   }
   listAccounts(userId: string) {
     return Promise.resolve(this.accounts.get(userId) ?? []);
@@ -214,7 +256,43 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
       { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
     chatSupport: { status: "enabled", command: "/email", label: "Ativo no chat via /email" },
-    tools: [],
+    tools: [
+      {
+        slug: "GMAIL_FETCH_EMAILS",
+        name: "Fetch Emails",
+        description: "Busca e-mails",
+        access: "read",
+        enabledInChat: true,
+        params: [{ name: "query", type: "string", required: false, description: "Filtro Gmail" }],
+      },
+      {
+        slug: "GMAIL_CREATE_EMAIL_DRAFT",
+        name: "Create Draft",
+        description: "Cria rascunho",
+        access: "write",
+        enabledInChat: true,
+        params: [{ name: "subject", type: "string", required: true, description: "Assunto" }],
+      },
+      {
+        slug: "GMAIL_SEND_EMAIL",
+        name: "Send Email",
+        description: "Envia e-mail",
+        access: "send",
+        enabledInChat: true,
+        params: [
+          { name: "recipient_email", type: "string", required: true, description: "Destinatário" },
+          { name: "cc", type: "string[]", required: false, description: null },
+        ],
+      },
+      {
+        slug: "GMAIL_LIST_LABELS",
+        name: "List Labels",
+        description: "Lista marcadores",
+        access: "read",
+        enabledInChat: false,
+        params: [],
+      },
+    ],
     guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
   });
 
