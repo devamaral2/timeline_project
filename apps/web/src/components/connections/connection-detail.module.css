@@ -265,3 +265,165 @@
 .paramReq { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
 .paramReq[data-required="true"] { color: var(--brand-accent); }
 .paramDesc { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+/* Guia inicial gerado na 1ª visita — Editorial Caderno */
+.guideGen { display: flex; flex-direction: column; gap: 18px; }
+.guideBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hairline);
+  border-right: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  border-left: 2px solid var(--brand);
+  border-radius: 0;
+  background: var(--card);
+}
+.guideBanner[data-tone="danger"] {
+  border-left-color: var(--destructive);
+}
+.guideBannerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.guideIdentity { display: inline-flex; align-items: center; gap: 10px; }
+.guideMark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--brand);
+  color: var(--background);
+  flex: none;
+}
+.guideEyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.progressTrack { width: 100%; height: 2px; background: var(--hairline); overflow: hidden; }
+.progressFill { height: 100%; width: 58%; background: var(--brand); }
+.traceList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.traceStep {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.traceStep[data-state="active"] { color: var(--ink); font-weight: 500; }
+.traceDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  border: 1px solid var(--input);
+  background: transparent;
+}
+.traceStep[data-state="done"] .traceDot { border-color: var(--brand); background: var(--brand-soft); }
+.traceStep[data-state="active"] .traceDot { border-color: var(--brand); background: var(--brand); }
+
+/* Esqueletos lisos no estilo Braid (sem shimmer) */
+.skelGroup { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.skelBar { height: 12px; border-radius: 2px; background: var(--soft); }
+.skelTitle { height: 16px; width: 42%; }
+.skelWide { width: 92%; }
+.skelMid { width: 68%; }
+
+.guideErrorText { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+
+.overviewText { margin: 0; font-size: 15px; line-height: 1.62; color: var(--ink); }
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.linkSubtle {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkSubtle:hover:not(:disabled) { color: var(--ink); }
+.linkSubtle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+.linkSubtle:disabled { opacity: .6; cursor: wait; }
+
+.capList { border-top: 1px solid var(--hairline); }
+.capBlock {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.capHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.capTitle { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.capItems {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.exampleRow { border-bottom: 1px solid var(--hairline); }
+.exampleBtn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.exampleBtn:hover .examplePrompt { color: var(--brand-accent); }
+.exampleBtn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+.exampleText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.exampleCommand { font-family: var(--font-mono); font-size: 11px; color: var(--brand-accent); }
+.examplePrompt { font-size: 14.5px; line-height: 1.45; color: var(--ink); }
+.copyCue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.caveatList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.caveatItem {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}

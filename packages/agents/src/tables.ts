@@ -20,6 +20,9 @@ export type ThreadKind = (typeof THREAD_KINDS)[number];
 export const THREAD_SITUATIONS = ["awaiting_review", "reserved", "routines", "finished"] as const;
 export type ThreadSituation = (typeof THREAD_SITUATIONS)[number];
 
+export const TOOLKIT_GUIDE_STATUSES = ["generating", "ready", "failed"] as const;
+export type ToolkitGuideStatus = (typeof TOOLKIT_GUIDE_STATUSES)[number];
+
 export const agentsTable = defineTable("agents", {
   id: c.text,
   userId: c.text,
@@ -136,5 +139,16 @@ export const threadsTable = defineTable("agent_threads", {
   situation: c.oneOf(THREAD_SITUATIONS).nullable(),
   routineAgentId: c.text.nullable(),
   createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+export const composioToolkitGuidesTable = defineTable("composio_toolkit_guides", {
+  toolkitSlug: c.text,
+  status: c.oneOf(TOOLKIT_GUIDE_STATUSES),
+  guideJson: c.json<Record<string, unknown>>().nullable(),
+  toolCount: c.integer.nullable(),
+  runId: c.text.nullable(),
+  error: c.text.nullable(),
+  generatedAt: c.text.nullable(),
   updatedAt: c.timestamp,
 });

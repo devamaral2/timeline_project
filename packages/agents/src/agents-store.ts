@@ -1,5 +1,6 @@
 import { rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
+import { SqliteComposioToolkitGuideRepository } from "./composio-toolkit-guides-repository";
 import { ConversationsRepository } from "./conversations-repository";
 import { ThreadsRepository } from "./threads-repository";
 import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
@@ -54,6 +55,8 @@ export class AgentsStore {
   readonly runLogs: RunLogsRepository;
   /** As tarefas agendadas: o agendamento de um agente e a execucao de cada vez. */
   readonly schedules: SchedulesRepository;
+  /** Cache compartilhado dos guias iniciais de conexoes do Composio. */
+  readonly toolkitGuides: SqliteComposioToolkitGuideRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -72,6 +75,7 @@ export class AgentsStore {
     this.threads = new ThreadsRepository(this.context);
     this.runLogs = new RunLogsRepository(this.context);
     this.schedules = new SchedulesRepository(this.context);
+    this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
   }
 
   /**

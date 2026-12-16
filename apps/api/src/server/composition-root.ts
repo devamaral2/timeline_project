@@ -109,6 +109,7 @@ import {
   deleteComposioConnectionRoute,
   getComposioToolkitDetailRoute,
   listComposioConnectionsRoute,
+  refreshComposioToolkitGuideRoute,
   searchComposioToolkitsRoute,
   startComposioConnectionRoute,
 } from "../features/composio-connections/composio-connections.route";
@@ -116,6 +117,7 @@ import {
   DeleteComposioConnectionUseCase,
   GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
+  RefreshComposioToolkitGuideUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
@@ -410,7 +412,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listComposioConnectionsRoute(new ListComposioConnectionsUseCase(composio)),
       // Estatica antes de `/api/ai/connections/toolkits/:slug` e `/api/ai/connections/:connectionId`.
       searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(composio)),
-      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio)),
+      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio, agents)),
+      refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents)),
       startComposioConnectionRoute(new StartComposioConnectionUseCase(composio)),
       deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(composio)),
       listArtifactsRoute(listArtifacts),

@@ -1041,6 +1041,7 @@ export const contractSchemas = {
   placeSuggestion: placeSuggestionSchema,
   composioToolkit: composioToolkitSchema,
   composioToolkitDetail: composioToolkitDetailSchema,
+  composioToolkitGuideState: composioToolkitGuideStateSchema,
   composioConnection: composioConnectionSchema,
   composioConnections: composioConnectionsSchema,
   startComposioConnectionInput: startComposioConnectionInputSchema,

@@ -1,4 +1,10 @@
-import type { ComposioConnectionsDto, ComposioToolkitDetailDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
+import type {
+  ComposioConnectionsDto,
+  ComposioToolkitDetailDto,
+  ComposioToolkitDto,
+  ComposioToolkitGuideStateDto,
+  StartComposioConnectionResult,
+} from "@repo/contracts";
 import { startComposioConnectionInputSchema } from "@repo/contracts/schemas";
 import { BadRequestError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
@@ -6,6 +12,7 @@ import type {
   DeleteComposioConnectionUseCase,
   GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
+  RefreshComposioToolkitGuideUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
@@ -27,6 +34,13 @@ export const searchComposioToolkitsOperation = {
 export const getComposioToolkitDetailOperation = {
   method: "GET",
   path: "/api/ai/connections/toolkits/:slug",
+  status: 200,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+export const refreshComposioToolkitGuideOperation = {
+  method: "POST",
+  path: "/api/ai/connections/toolkits/:slug/guide/refresh",
   status: 200,
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
@@ -76,6 +90,15 @@ export function getComposioToolkitDetailRoute(useCase: GetComposioToolkitDetailU
   return {
     ...getComposioToolkitDetailOperation,
     handler: ({ params, actor }): Promise<ComposioToolkitDetailDto> =>
+      useCase.execute(actor.userId, params.slug ?? ""),
+  };
+}
+
+/** `POST /api/ai/connections/toolkits/:slug/guide/refresh`: solicita regeneracao do guia inicial em portugues. */
+export function refreshComposioToolkitGuideRoute(useCase: RefreshComposioToolkitGuideUseCase): ApiRoute {
+  return {
+    ...refreshComposioToolkitGuideOperation,
+    handler: ({ params, actor }): Promise<ComposioToolkitGuideStateDto> =>
       useCase.execute(actor.userId, params.slug ?? ""),
   };
 }

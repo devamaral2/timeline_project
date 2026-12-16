@@ -52,6 +52,7 @@ import {
   placeSuggestionSchema,
   composioConnectionsSchema,
   composioToolkitDetailSchema,
+  composioToolkitGuideStateSchema,
   composioToolkitSchema,
   startComposioConnectionInputSchema,
   startComposioConnectionResultSchema,
@@ -129,6 +130,7 @@ export const documentedSchemas = {
   ComposioConnections: composioConnectionsSchema,
   ComposioToolkit: composioToolkitSchema,
   ComposioToolkitDetail: composioToolkitDetailSchema,
+  ComposioToolkitGuideState: composioToolkitGuideStateSchema,
   StartComposioConnectionInput: startComposioConnectionInputSchema,
   StartComposioConnectionResult: startComposioConnectionResultSchema,
   Artifact: artifactSchema,
@@ -472,8 +474,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/connections/toolkits/{slug}": {
     tag: "Conexões",
     summary: "Detalha um serviço do Composio",
-    description: "Metadados do serviço, contas do usuário ligadas a ele, links oficiais da documentação (MCP e toolkit) e situação do suporte no chat.",
+    description: "Metadados do serviço, contas do usuário ligadas a ele, links oficiais da documentação (MCP e toolkit), ferramentas disponíveis, situação do suporte no chat e estado do guia inicial.",
     success: { status: 200, description: "Os detalhes do serviço.", schema: "ComposioToolkitDetail" },
+    errors: { 404: "Serviço não encontrado ou Composio não configurado neste ambiente." },
+  },
+
+  "POST /api/ai/connections/toolkits/{slug}/guide/refresh": {
+    tag: "Conexões",
+    summary: "Atualiza o guia inicial de um serviço do Composio",
+    description: "Enfileira uma nova geração do guia inicial em português no `agents.db` quando não há geração ativa em andamento.",
+    success: { status: 200, description: "O estado atual do guia após solicitar a atualização.", schema: "ComposioToolkitGuideState" },
     errors: { 404: "Serviço não encontrado ou Composio não configurado neste ambiente." },
   },
 

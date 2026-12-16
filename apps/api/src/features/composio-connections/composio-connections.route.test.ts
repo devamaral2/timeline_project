@@ -1,12 +1,15 @@
+import type { AgentsStore } from "@repo/agents/store";
+import { openTempAgentsStore, type TempAgentsStore } from "@repo/agents/store/testing";
 import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
-import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
-import { expect, test } from "vitest";
+import type { ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
+import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
   getComposioToolkitDetailRoute,
   listComposioConnectionsRoute,
+  refreshComposioToolkitGuideRoute,
   searchComposioToolkitsRoute,
   startComposioConnectionRoute,
 } from "./composio-connections.route";
@@ -14,6 +17,7 @@ import {
   DeleteComposioConnectionUseCase,
   GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
+  RefreshComposioToolkitGuideUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
@@ -129,12 +133,19 @@ class FakeComposio implements ConnectionsGateway {
   }
 }
 
-function appWith(gateway: ConnectionsGateway | undefined) {
+let tempAgents: TempAgentsStore | undefined;
+afterEach(() => {
+  tempAgents?.cleanup();
+  tempAgents = undefined;
+});
+
+function appWith(gateway: ConnectionsGateway | undefined, agents?: AgentsStore) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [
     listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),
     searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(gateway)),
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents)),
     startComposioConnectionRoute(new StartComposioConnectionUseCase(gateway)),
     deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(gateway)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
@@ -323,4 +334,135 @@ test("GET /api/ai/connections/toolkits/:slug returns 404 when toolkit does not e
 
   expect(missing.statusCode).toBe(404);
   await app.close();
+});
+
+const sampleGuide: ComposioToolkitGuideContentDto = {
+  overview: "Permite buscar, ler e enviar e-mails na sua caixa do Gmail.",
+  capabilities: [
+    { group: "Leitura", access: "read", accessNote: "somente leitura", items: ["Buscar e-mails"] },
+  ],
+  examples: [{ command: "/email", prompt: "Resuma meus e-mails não lidos." }],
+  caveats: ["O envio envia imediatamente."],
+  officialMcpDocUrl: "https://docs.composio.dev/docs/mcp",
+};
+
+test("first visit enqueues toolkit-guide idempotently, serves cached ready guide on revisit, and refresh creates a new run", async () => {
+  tempAgents = openTempAgentsStore();
+  const agents = tempAgents.store;
+  const app = appWith(new FakeComposio(), agents);
+
+  // 1st visit -> generates run + marks generating
+  const first = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
+  expect(first.statusCode).toBe(200);
+  expect(JSON.parse(first.body).guide).toEqual({
+    status: "generating",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: null,
+  });
+
+  const runsAfterFirst = await agents.runs.list("auth-user-1", { kind: "toolkit-guide" });
+  expect(runsAfterFirst).toHaveLength(1);
+  expect(runsAfterFirst[0]?.payload).toEqual({ toolkitSlug: "gmail" });
+
+  // 2nd visit while generating (even by another user) -> does not duplicate run
+  const second = await app.inject({
+    method: "GET",
+    url: "/api/ai/connections/toolkits/gmail",
+    headers: { ...session, "x-auth-user-id": "other-user" },
+  });
+  expect(second.statusCode).toBe(200);
+  expect(JSON.parse(second.body).guide.status).toBe("generating");
+  expect(await agents.runs.list("other-user", { kind: "toolkit-guide" })).toHaveLength(0);
+
+  // Refresh while actively generating returns current generating without duplicating run
+  const refreshWhileActive = await app.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/gmail/guide/refresh",
+    headers: session,
+  });
+  expect(refreshWhileActive.statusCode).toBe(200);
+  expect(JSON.parse(refreshWhileActive.body).status).toBe("generating");
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(1);
+
+  // Worker marks guide ready
+  await agents.toolkitGuides.markReady("gmail", {
+    guide: sampleGuide,
+    toolCount: 4,
+    generatedAt: "2026-12-16T12:00:00.000Z",
+    runId: runsAfterFirst[0]?.id,
+  });
+
+  // Subsequent visit returns cached ready guide immediately
+  const cached = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
+  expect(cached.statusCode).toBe(200);
+  expect(JSON.parse(cached.body).guide).toEqual({
+    status: "ready",
+    content: sampleGuide,
+    toolCount: 4,
+    generatedAt: "2026-12-16T12:00:00.000Z",
+    error: null,
+  });
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(1);
+
+  // Refresh after ready creates a new run and resets status to generating
+  const refreshed = await app.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/gmail/guide/refresh",
+    headers: session,
+  });
+  expect(refreshed.statusCode).toBe(200);
+  expect(JSON.parse(refreshed.body)).toEqual({
+    status: "generating",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: null,
+  });
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(2);
+  await app.close();
+});
+
+test("failed guide returns error and recovers on refresh; missing toolkit or unconfigured Composio returns 404", async () => {
+  tempAgents = openTempAgentsStore();
+  const agents = tempAgents.store;
+  const app = appWith(new FakeComposio(), agents);
+
+  await agents.toolkitGuides.markFailed("github", { error: "Falha ao consultar o modelo." });
+
+  const detail = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/github", headers: session });
+  expect(detail.statusCode).toBe(200);
+  expect(JSON.parse(detail.body).guide).toEqual({
+    status: "failed",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: "Falha ao consultar o modelo.",
+  });
+
+  const retry = await app.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/github/guide/refresh",
+    headers: session,
+  });
+  expect(retry.statusCode).toBe(200);
+  expect(JSON.parse(retry.body).status).toBe("generating");
+
+  const missing = await app.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/unknown/guide/refresh",
+    headers: session,
+  });
+  expect(missing.statusCode).toBe(404);
+  await app.close();
+
+  const unconfiguredApp = appWith(undefined, agents);
+  const unconfigured = await unconfiguredApp.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/gmail/guide/refresh",
+    headers: session,
+  });
+  expect(unconfigured.statusCode).toBe(404);
+  await unconfiguredApp.close();
 });

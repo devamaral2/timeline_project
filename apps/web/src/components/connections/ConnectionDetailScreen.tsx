@@ -1,11 +1,16 @@
 "use client";
 
 import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDto } from "@repo/contracts";
-import { ChevronDown, ExternalLink, Search } from "lucide-react";
+import { ChevronDown, ExternalLink, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { deleteConnection, getConnectionToolkitDetail, startConnection } from "@/lib/api/connections";
+import {
+  deleteConnection,
+  getConnectionToolkitDetail,
+  refreshConnectionToolkitGuide,
+  startConnection,
+} from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./connection-detail.module.css";
@@ -19,11 +24,39 @@ import {
 type LoadState = "loading" | "ready" | "not_found" | "error";
 type ToolFilterKey = "all" | ComposioToolAccess | "chat";
 
+const GUIDE_POLL_INTERVAL_MS = 2000;
+
 const TOOL_ACCESS_LABEL: Record<ComposioToolAccess, string> = {
   read: "LEITURA",
   write: "ESCRITA",
   send: "ENVIO",
 };
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Continua para o fallback por textarea.
+    }
+  }
+  if (typeof document === "undefined") return false;
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return typeof document.execCommand === "function" ? document.execCommand("copy") : false;
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+  }
+}
 
 function accountStateLabel(accounts: readonly ComposioConnectionDto[]): {
   statusKey: "NONE" | "ACTIVE" | "EXPIRED";
@@ -61,6 +94,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [toolQuery, setToolQuery] = useState("");
   const [toolFilter, setToolFilter] = useState<ToolFilterKey>("all");
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
+  const [refreshingGuide, setRefreshingGuide] = useState(false);
+  const [copiedPromptIndex, setCopiedPromptIndex] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -81,6 +116,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setToolQuery("");
     setToolFilter("all");
     setExpandedTools({});
+    setCopiedPromptIndex(null);
     void load();
     const back = returnNotice(window.location.search);
     if (back) {
@@ -88,6 +124,33 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, [load]);
+
+  const guideStatus = detail?.guide.status;
+  useEffect(() => {
+    if (state !== "ready" || guideStatus !== "generating") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const poll = async () => {
+      try {
+        const updated = await getConnectionToolkitDetail(slug);
+        if (cancelled) return;
+        setDetail(updated);
+        if (updated.guide.status === "generating") {
+          timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
+        }
+      } catch {
+        if (cancelled) return;
+        timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
+      }
+    };
+
+    timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [slug, state, guideStatus]);
 
   usePullRefresh(load);
 
@@ -114,6 +177,30 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
 
   function toggleToolParams(toolSlug: string) {
     setExpandedTools((current) => ({ ...current, [toolSlug]: !current[toolSlug] }));
+  }
+
+  async function refreshGuide() {
+    setRefreshingGuide(true);
+    setNotice(null);
+    setCopiedPromptIndex(null);
+    try {
+      const nextGuide = await refreshConnectionToolkitGuide(slug);
+      setDetail((current) => (current ? { ...current, guide: nextGuide } : current));
+    } catch {
+      setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
+    } finally {
+      setRefreshingGuide(false);
+    }
+  }
+
+  async function copyPrompt(prompt: string, index: number) {
+    const copied = await copyTextToClipboard(prompt);
+    if (copied) {
+      setCopiedPromptIndex(index);
+      setNotice({ ok: true, text: "Pedido copiado para colar no chat." });
+      return;
+    }
+    setNotice({ ok: false, text: "Não foi possível copiar automaticamente. Selecione o texto do exemplo." });
   }
 
   async function connect(toolkitSlug: string) {
@@ -273,8 +360,11 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     </div>
   );
 
+  const mcpDocUrl = detail.guide.status === "ready" && detail.guide.content?.officialMcpDocUrl
+    ? detail.guide.content.officialMcpDocUrl
+    : detail.docs.composioMcpUrl;
   const docEntries = [
-    { label: "Documentação oficial do MCP", href: detail.docs.composioMcpUrl },
+    { label: "Documentação oficial do MCP", href: mcpDocUrl },
     { label: "Documentação do serviço no Composio", href: detail.docs.composioToolkitUrl },
     ...(detail.docs.serviceAppUrl ? [{ label: `Site oficial de ${detail.name}`, href: detail.docs.serviceAppUrl }] : []),
   ];
@@ -343,6 +433,158 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
           ))}
         </ul>
       </DetailSection>
+
+      {detail.guide.status === "generating" ? (
+        <DetailSection title="Guia inicial" labelId="conexao-guia-gerando">
+          <div className={styles.guideGen} aria-live="polite">
+            <div className={styles.guideBanner}>
+              <div className={styles.guideBannerHead}>
+                <div className={styles.guideIdentity}>
+                  <span className={styles.guideMark} aria-hidden="true">
+                    <Sparkles {...detailIcon} />
+                  </span>
+                  <span className={styles.guideEyebrow}>Consultando documentação · 1ª visita</span>
+                </div>
+              </div>
+              <div className={styles.progressTrack} aria-hidden="true">
+                <div className={styles.progressFill} />
+              </div>
+              <ol className={styles.traceList}>
+                <li className={styles.traceStep} data-state="done">
+                  <span className={styles.traceDot} aria-hidden="true" />
+                  <span>Metadados de {detail.name} lidos no Composio</span>
+                </li>
+                <li className={styles.traceStep} data-state="active">
+                  <span className={styles.traceDot} aria-hidden="true" />
+                  <span>
+                    {tools.length > 0
+                      ? `Inspecionando ${tools.length} ferramentas e parâmetros reais`
+                      : "Inspecionando ferramentas e parâmetros reais"}
+                  </span>
+                </li>
+                <li className={styles.traceStep} data-state="pending">
+                  <span className={styles.traceDot} aria-hidden="true" />
+                  <span>Escrevendo guia inicial em português e salvando em cache</span>
+                </li>
+              </ol>
+            </div>
+            <div className={styles.skelGroup} aria-hidden="true">
+              <div className={`${styles.skelBar} ${styles.skelTitle}`} />
+              <div className={`${styles.skelBar} ${styles.skelWide}`} />
+              <div className={`${styles.skelBar} ${styles.skelMid}`} />
+            </div>
+            <div className={styles.skelGroup} aria-hidden="true">
+              <div className={`${styles.skelBar} ${styles.skelTitle}`} />
+              <div className={`${styles.skelBar} ${styles.skelWide}`} />
+              <div className={`${styles.skelBar} ${styles.skelMid}`} />
+            </div>
+          </div>
+        </DetailSection>
+      ) : null}
+
+      {detail.guide.status === "failed" ? (
+        <DetailSection title="Guia inicial" labelId="conexao-guia-falha">
+          <div className={styles.guideBanner} data-tone="danger" role="alert">
+            <span className={styles.guideEyebrow}>Não foi possível gerar o guia inicial</span>
+            <p className={styles.guideErrorText}>
+              {detail.guide.error ?? "Não foi possível gerar o guia inicial deste serviço."}
+            </p>
+            {readOnly ? null : (
+              <div className={styles.actionRow}>
+                <button
+                  type="button"
+                  className={styles.btnFlat}
+                  disabled={refreshingGuide}
+                  onClick={() => void refreshGuide()}
+                >
+                  {refreshingGuide ? "Gerando…" : "Tentar gerar novamente"}
+                </button>
+              </div>
+            )}
+          </div>
+        </DetailSection>
+      ) : null}
+
+      {detail.guide.status === "ready" && detail.guide.content ? (
+        <>
+          <DetailSection title="Guia inicial" labelId="conexao-guia">
+            <p className={styles.overviewText}>{detail.guide.content.overview}</p>
+            <div className={styles.provenance}>
+              <span>
+                Gerado pelo agente · {detail.guide.toolCount ?? tools.length} ferramentas reais lidas · salvo em cache
+              </span>
+              {readOnly ? null : (
+                <button
+                  type="button"
+                  className={styles.linkSubtle}
+                  disabled={refreshingGuide}
+                  onClick={() => void refreshGuide()}
+                >
+                  {refreshingGuide ? "Atualizando…" : "Atualizar guia"}
+                </button>
+              )}
+            </div>
+          </DetailSection>
+
+          {detail.guide.content.capabilities.length > 0 ? (
+            <DetailSection title="O que o agente consegue fazer" labelId="conexao-capacidades">
+              <div className={styles.capList}>
+                {detail.guide.content.capabilities.map((cap) => (
+                  <article key={`${cap.group}-${cap.access}`} className={styles.capBlock}>
+                    <div className={styles.capHead}>
+                      <h3 className={styles.capTitle}>{cap.group}</h3>
+                      <span className={styles.permTag} data-access={cap.access}>
+                        {cap.accessNote
+                          ? `${TOOL_ACCESS_LABEL[cap.access]} · ${cap.accessNote}`
+                          : TOOL_ACCESS_LABEL[cap.access]}
+                      </span>
+                    </div>
+                    <ul className={styles.capItems}>
+                      {cap.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </article>
+                ))}
+              </div>
+            </DetailSection>
+          ) : null}
+
+          {detail.guide.content.examples.length > 0 ? (
+            <DetailSection title="Exemplos para pedir no chat" labelId="conexao-exemplos">
+              <ul className={styles.list}>
+                {detail.guide.content.examples.map((example, idx) => (
+                  <li key={`${example.command ?? "none"}-${example.prompt}`} className={styles.exampleRow}>
+                    <button
+                      type="button"
+                      className={styles.exampleBtn}
+                      onClick={() => void copyPrompt(example.prompt, idx)}
+                    >
+                      <span className={styles.exampleText}>
+                        {example.command ? <code className={styles.exampleCommand}>{example.command}</code> : null}
+                        <span className={styles.examplePrompt}>{example.prompt}</span>
+                      </span>
+                      <span className={styles.copyCue}>{copiedPromptIndex === idx ? "Copiado" : "Copiar"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </DetailSection>
+          ) : null}
+
+          {detail.guide.content.caveats.length > 0 ? (
+            <DetailSection title="Cuidados e limites" labelId="conexao-cuidados">
+              <ul className={styles.caveatList}>
+                {detail.guide.content.caveats.map((caveat) => (
+                  <li key={caveat} className={styles.caveatItem}>
+                    {caveat}
+                  </li>
+                ))}
+              </ul>
+            </DetailSection>
+          ) : null}
+        </>
+      ) : null}
 
       <DetailSection title="Ferramentas disponíveis" count={tools.length} labelId="conexao-ferramentas">
         {tools.length === 0 ? (

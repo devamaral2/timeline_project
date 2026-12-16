@@ -1,5 +1,5 @@
-import type { ComposioToolDto, ComposioToolkitDetailDto } from "@repo/contracts";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ComposioToolDto, ComposioToolkitDetailDto, ComposioToolkitGuideStateDto } from "@repo/contracts";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { setReadOnly } from "@/lib/session/read-only-store";
@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
 
 const api = vi.hoisted(() => ({
   getConnectionToolkitDetail: vi.fn(),
+  refreshConnectionToolkitGuide: vi.fn(),
   startConnection: vi.fn(),
   deleteConnection: vi.fn(),
 }));
@@ -55,6 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   setReadOnly(false);
   vi.unstubAllGlobals();
 });
@@ -273,4 +275,179 @@ test("hides 'No chat' filter button when no tools are enabled in chat", async ()
   const section = await screen.findByRole("region", { name: /Ferramentas disponíveis/i });
   expect(within(section).getByRole("button", { name: "Todas" })).toBeInTheDocument();
   expect(within(section).queryByRole("button", { name: "No chat" })).toBeNull();
+});
+
+const readyGuideContent = {
+  overview: "Permite buscar, ler, rascunhar e enviar e-mails na sua conta Gmail conectada.",
+  capabilities: [
+    {
+      group: "Leitura e busca",
+      access: "read" as const,
+      accessNote: "não altera sua caixa",
+      items: ["Buscar e-mails por remetente, assunto ou marcador."],
+    },
+    {
+      group: "Rascunhos",
+      access: "write" as const,
+      items: ["Criar rascunho para você revisar antes de enviar."],
+    },
+    {
+      group: "Envio direto",
+      access: "send" as const,
+      accessNote: "ação irreversível",
+      items: ["Enviar mensagens diretamente pela sua conta."],
+    },
+  ],
+  examples: [
+    { command: "/email", prompt: "Resuma meus e-mails não lidos de hoje." },
+    { command: null, prompt: "Crie um rascunho de resposta para a última mensagem da Maria." },
+  ],
+  caveats: ["O envio direto entrega imediatamente ao destinatário."],
+  officialMcpDocUrl: "https://docs.composio.dev/docs/mcp#gmail",
+};
+
+const readyGuideState: ComposioToolkitGuideStateDto = {
+  status: "ready",
+  toolCount: 4,
+  generatedAt: "2026-12-16T12:00:00.000Z",
+  error: null,
+  content: readyGuideContent,
+};
+
+test("1st visit shows non-blocking generating progress, keeps top/tools interactive, polls until ready, and cleans up on unmount", async () => {
+  api.getConnectionToolkitDetail
+    .mockResolvedValueOnce({
+      ...baseDetail,
+      tools: sampleTools,
+      guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null },
+    })
+    .mockResolvedValueOnce({
+      ...baseDetail,
+      tools: sampleTools,
+      guide: readyGuideState,
+    });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByText(/Consultando documentação · 1ª visita/i)).toBeInTheDocument();
+  // Top actions, facts, docs, and tools explorer are immediately interactive while generating
+  expect(screen.getByRole("button", { name: "Outra conta" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Documentação oficial do MCP/i })).toBeInTheDocument();
+  expect(screen.getByText("GMAIL_FETCH_EMAILS")).toBeInTheDocument();
+
+  // Polling fires after 2s and updates to ready
+  await waitFor(
+    () => {
+      expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(2);
+    },
+    { timeout: 4000 },
+  );
+  expect(await screen.findByText(readyGuideContent.overview)).toBeInTheDocument();
+
+  // Does not poll again after ready
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+  });
+  expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(2);
+});
+
+test("cleans up polling timer on unmount while generating", async () => {
+  vi.useFakeTimers();
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null },
+  });
+
+  const { unmount } = render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(1);
+
+  unmount();
+  await act(async () => {
+    vi.advanceTimersByTime(5000);
+    await Promise.resolve();
+  });
+  expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(1);
+});
+
+test("cached ready guide renders sections, copies examples with clipboard and fallback, uses officialMcpDocUrl, and supports refresh", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    tools: sampleTools,
+    guide: readyGuideState,
+  });
+  api.refreshConnectionToolkitGuide.mockResolvedValue({
+    status: "generating",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: null,
+  });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByText(readyGuideContent.overview)).toBeInTheDocument();
+  expect(screen.getByText(/4 ferramentas reais lidas · salvo em cache/i)).toBeInTheDocument();
+
+  const capabilities = screen.getByRole("region", { name: /O que o agente consegue fazer/i });
+  expect(within(capabilities).getByText("Leitura e busca")).toBeInTheDocument();
+  expect(within(capabilities).getByText(/LEITURA · não altera sua caixa/)).toBeInTheDocument();
+  expect(within(capabilities).getByText("ESCRITA")).toBeInTheDocument();
+  expect(within(capabilities).getByText(/ENVIO · ação irreversível/)).toBeInTheDocument();
+
+  expect(screen.getByText("O envio direto entrega imediatamente ao destinatário.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Documentação oficial do MCP/i })).toHaveAttribute(
+    "href",
+    "https://docs.composio.dev/docs/mcp#gmail",
+  );
+
+  // Copy example via navigator.clipboard
+  fireEvent.click(screen.getByRole("button", { name: /Resuma meus e-mails não lidos de hoje/i }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("Resuma meus e-mails não lidos de hoje."));
+  expect(screen.getByRole("status")).toHaveTextContent("Pedido copiado para colar no chat.");
+
+  // Fallback when navigator.clipboard is unavailable
+  Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  const execCommand = vi.fn().mockReturnValue(true);
+  Object.defineProperty(document, "execCommand", { value: execCommand, configurable: true });
+  fireEvent.click(screen.getByRole("button", { name: /Crie um rascunho de resposta/i }));
+  await waitFor(() => expect(execCommand).toHaveBeenCalledWith("copy"));
+
+  // Manual refresh triggers POST refresh and switches to generating
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar guia" }));
+  await waitFor(() => expect(api.refreshConnectionToolkitGuide).toHaveBeenCalledWith("gmail"));
+  expect(await screen.findByText(/Consultando documentação · 1ª visita/i)).toBeInTheDocument();
+});
+
+test("failed guide renders error and retry button calls refreshConnectionToolkitGuide", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    guide: {
+      status: "failed",
+      content: null,
+      toolCount: null,
+      generatedAt: null,
+      error: "Não foi possível consultar o Composio.",
+    },
+  });
+  api.refreshConnectionToolkitGuide.mockResolvedValue({
+    status: "generating",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: null,
+  });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByText("Não foi possível consultar o Composio.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Tentar gerar novamente" }));
+
+  await waitFor(() => expect(api.refreshConnectionToolkitGuide).toHaveBeenCalledWith("gmail"));
+  expect(await screen.findByText(/Consultando documentação · 1ª visita/i)).toBeInTheDocument();
 });

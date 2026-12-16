@@ -53,6 +53,7 @@ import {
   deleteComposioConnectionOperation,
   getComposioToolkitDetailOperation,
   listComposioConnectionsOperation,
+  refreshComposioToolkitGuideOperation,
   searchComposioToolkitsOperation,
   startComposioConnectionOperation,
 } from "../features/composio-connections/composio-connections.route";
@@ -112,6 +113,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listComposioConnectionsOperation,
   searchComposioToolkitsOperation,
   getComposioToolkitDetailOperation,
+  refreshComposioToolkitGuideOperation,
   startComposioConnectionOperation,
   deleteComposioConnectionOperation,
   listArtifactsOperation,
