@@ -466,3 +466,66 @@ test("failed guide returns error and recovers on refresh; missing toolkit or unc
   expect(unconfigured.statusCode).toBe(404);
   await unconfiguredApp.close();
 });
+
+test("atomic enqueue sets run_id before job claim and GET reconciles stale generating rows (missing or succeeded run)", async () => {
+  tempAgents = openTempAgentsStore();
+  const agents = tempAgents.store;
+  const app = appWith(new FakeComposio(), agents);
+
+  // 1st visit atomically creates run + job + composio_toolkit_guides.run_id
+  const first = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
+  expect(first.statusCode).toBe(200);
+  const [claimedFirst] = await agents.jobs.claim(["toolkit-guide"], 1);
+  expect(claimedFirst).toBeDefined();
+  expect((await agents.toolkitGuides.get("gmail"))?.runId).toBe(claimedFirst.runId);
+
+  // Simulate run completing as succeeded WITHOUT updating composio_toolkit_guides (stale generating)
+  await agents.jobs.complete(
+    { jobId: claimedFirst.id, fencingToken: claimedFirst.fencingToken },
+    { status: "succeeded", result: { outcome: "skipped" } },
+  );
+  const afterSucceededWithoutGuide = await app.inject({
+    method: "GET",
+    url: "/api/ai/connections/toolkits/gmail",
+    headers: session,
+  });
+  expect(afterSucceededWithoutGuide.statusCode).toBe(200);
+  expect(JSON.parse(afterSucceededWithoutGuide.body).guide).toEqual({
+    status: "failed",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: "Não foi possível gerar o guia inicial deste serviço.",
+  });
+
+  // Simulate generating row pointing to a missing run -> GET reconciles to failed
+  await agents.toolkitGuides.beginGeneration("github", "missing-run-id");
+  const afterMissingRun = await app.inject({
+    method: "GET",
+    url: "/api/ai/connections/toolkits/github",
+    headers: session,
+  });
+  expect(afterMissingRun.statusCode).toBe(200);
+  expect(JSON.parse(afterMissingRun.body).guide).toEqual({
+    status: "failed",
+    content: null,
+    toolCount: null,
+    generatedAt: null,
+    error: "Não foi possível gerar o guia inicial deste serviço.",
+  });
+
+  // Refresh after stale failure enqueues a new run and updates run_id before worker can claim it
+  const refreshed = await app.inject({
+    method: "POST",
+    url: "/api/ai/connections/toolkits/gmail/guide/refresh",
+    headers: session,
+  });
+  expect(refreshed.statusCode).toBe(200);
+  expect(JSON.parse(refreshed.body).status).toBe("generating");
+  const [claimedRefresh] = await agents.jobs.claim(["toolkit-guide"], 1);
+  expect(claimedRefresh).toBeDefined();
+  expect(claimedRefresh.runId).not.toBe(claimedFirst.runId);
+  expect((await agents.toolkitGuides.get("gmail"))?.runId).toBe(claimedRefresh.runId);
+
+  await app.close();
+});

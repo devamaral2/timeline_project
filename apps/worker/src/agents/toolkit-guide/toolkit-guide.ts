@@ -8,7 +8,7 @@ import {
   RunFailedError,
   WorkerShutdownError,
 } from "@repo/agents";
-import type { ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
+import { type ComposioToolkitDetails, type ConnectionsGateway, sanitizeHttpUrl } from "@repo/connections";
 import type { ComposioToolDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { z } from "zod";
@@ -65,18 +65,6 @@ export interface ToolkitGuideResult {
   outcome: "completed" | "skipped";
   toolkitSlug: string;
   toolCount?: number;
-}
-
-/** Valida URL apenas com protocolo `http:` ou `https:`; devolve `null` para qualquer outro valor. */
-export function sanitizeHttpUrl(rawUrl: string | null | undefined): string | null {
-  const trimmed = rawUrl?.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
 }
 
 function isFinalFailure(error: unknown, context: JobContext): boolean {

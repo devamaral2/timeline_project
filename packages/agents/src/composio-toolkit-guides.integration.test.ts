@@ -91,4 +91,100 @@ describe("SqliteComposioToolkitGuideRepository", () => {
       error: "Falha ao consultar Composio",
     });
   });
+
+  it("enqueueToolkitGuide persiste run, job e composio_toolkit_guides.run_id atomicamente e markFailedIfGenerating protege contra sobrescrita", async () => {
+    temp = openTempAgentsStore();
+    const { store } = temp;
+
+    const first = await store.enqueueToolkitGuide({
+      userId: "u1",
+      toolkitSlug: "Gmail",
+      mode: "first-visit",
+    });
+    expect(first.created).toBe(true);
+    expect(first.run).toBeDefined();
+    expect(first.guide).toMatchObject({
+      toolkitSlug: "gmail",
+      status: "generating",
+      runId: first.run?.id,
+    });
+
+    // Um segundo pedido first-visit (mesmo de outro usuario) reaproveita a linha sem criar novo run.
+    const second = await store.enqueueToolkitGuide({
+      userId: "u2",
+      toolkitSlug: "gmail",
+      mode: "first-visit",
+    });
+    expect(second.created).toBe(false);
+    expect(second.run).toBeUndefined();
+    expect(second.guide.runId).toBe(first.run?.id);
+
+    // Refresh enquanto o run ainda esta queued/running nao cria novo run.
+    const refreshWhileActive = await store.enqueueToolkitGuide({
+      userId: "u1",
+      toolkitSlug: "gmail",
+      mode: "refresh",
+    });
+    expect(refreshWhileActive.created).toBe(false);
+    expect(refreshWhileActive.guide.runId).toBe(first.run?.id);
+
+    // Job reivindicado ja enxerga o mesmo runId na tabela de guias.
+    const [job1] = await store.jobs.claim(["toolkit-guide"], 1);
+    expect(job1?.runId).toBe(first.run?.id);
+    await store.jobs.complete(
+      { jobId: job1.id, fencingToken: job1.fencingToken },
+      { status: "succeeded", result: { outcome: "completed" } },
+    );
+    await store.toolkitGuides.markReady("gmail", {
+      guide: sampleGuide,
+      toolCount: 4,
+      generatedAt: "2026-12-16T12:00:00.000Z",
+      runId: first.run?.id,
+    });
+
+    // markFailedIfGenerating nao sobrescreve um guia que ja ficou ready.
+    expect(
+      await store.toolkitGuides.markFailedIfGenerating("gmail", {
+        error: "Nao deveria sobrescrever",
+        runId: first.run?.id,
+      }),
+    ).toBe(false);
+    expect((await store.toolkitGuides.get("gmail"))?.status).toBe("ready");
+
+    // Refresh apos ready cria novo run e ja grava o novo run_id antes do claim.
+    const refreshed = await store.enqueueToolkitGuide({
+      userId: "u1",
+      toolkitSlug: "gmail",
+      mode: "refresh",
+    });
+    expect(refreshed.created).toBe(true);
+    expect(refreshed.run?.id).not.toBe(first.run?.id);
+    expect(refreshed.guide).toMatchObject({
+      status: "generating",
+      runId: refreshed.run?.id,
+    });
+
+    const [job2] = await store.jobs.claim(["toolkit-guide"], 1);
+    expect(job2?.runId).toBe(refreshed.run?.id);
+    expect((await store.toolkitGuides.get("gmail"))?.runId).toBe(job2?.runId);
+
+    // Reconciliacao condicional marca failed apenas se ainda estiver generating com aquele runId.
+    expect(
+      await store.toolkitGuides.markFailedIfGenerating("gmail", {
+        error: "Run antigo ignorado",
+        runId: first.run?.id,
+      }),
+    ).toBe(false);
+    expect(
+      await store.toolkitGuides.markFailedIfGenerating("gmail", {
+        error: "Execucao sumiu",
+        runId: refreshed.run?.id,
+      }),
+    ).toBe(true);
+    expect(await store.toolkitGuides.get("gmail")).toMatchObject({
+      status: "failed",
+      runId: refreshed.run?.id,
+      error: "Execucao sumiu",
+    });
+  });
 });

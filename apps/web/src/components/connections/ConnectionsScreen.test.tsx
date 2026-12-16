@@ -134,3 +134,14 @@ test("the return from Composio turns into a notice", () => {
   expect(returnNotice("?status=failed")?.ok).toBe(false);
   expect(returnNotice("")).toBeNull();
 });
+
+test("refuses non-http(s) redirectUrl and displays an error notice instead of navigating", async () => {
+  api.startConnection.mockResolvedValue({ redirectUrl: "javascript:alert(1)" });
+  api.searchConnectionToolkits.mockResolvedValue([{ slug: "github", name: "GitHub", logo: null, description: null }]);
+  render(<ConnectionsScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: /Conectar/ }));
+
+  await waitFor(() => expect(screen.getByText("Não foi possível abrir a conexão. Tente novamente.")).toBeInTheDocument());
+  expect(assign).not.toHaveBeenCalled();
+});

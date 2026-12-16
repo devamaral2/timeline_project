@@ -267,4 +267,17 @@ class ConnectionsViewModelTest {
             assertEquals(ConnectionsPhase.Ready, state.phase)
             assertEquals(2, state.connections.size)
         }
+
+    @Test
+    fun `an unsafe redirectUrl does not emit link and warns`() =
+        runTest {
+            backend.route("POST", LIST, MockResponse().setBody("""{"redirectUrl":"javascript:alert(1)"}"""))
+            val viewModel = newViewModel()
+            viewModel.ready()
+
+            viewModel.connect("github")
+
+            val state = viewModel.state.first { it.notice != null && it.busy == null }
+            assertEquals(ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false), state.notice)
+        }
 }

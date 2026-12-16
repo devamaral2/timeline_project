@@ -12,6 +12,7 @@ import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
   returnNotice,
+  safeHttpUrl,
   ToolkitLogo,
 } from "./connection-shared";
 import styles from "./connections.module.css";
@@ -38,13 +39,25 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
+  const loadIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const loadId = ++loadIdRef.current;
     try {
       const result = await listConnections();
+      if (!mountedRef.current || loadId !== loadIdRef.current) return;
       setConnections(result.connections);
       setState(result.configured ? "ready" : "unconfigured");
     } catch {
+      if (!mountedRef.current || loadId !== loadIdRef.current) return;
       setState((current) => (current === "ready" ? current : "error"));
       setNotice({ ok: false, text: CONNECTION_FAILURE });
     }
@@ -96,7 +109,13 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     setNotice(null);
     try {
       const { redirectUrl } = await startConnection(slug, `${window.location.origin}/${userId}/conexoes`);
-      window.location.assign(redirectUrl);
+      const targetUrl = safeHttpUrl(redirectUrl);
+      if (!targetUrl) {
+        setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
+        setBusy(null);
+        return;
+      }
+      window.location.assign(targetUrl);
     } catch {
       setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
       setBusy(null);

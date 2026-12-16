@@ -78,7 +78,11 @@ fun ConnectionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(viewModel) { viewModel.links.collect { openOutside(context, it) } }
+    LaunchedEffect(viewModel) {
+        viewModel.links.collect { url ->
+            safeHttpUrl(url)?.let { openOutside(context, it) }
+        }
+    }
     // O Composio abre fora do app e o usuário também pode voltar do detalhe: relê as contas ao retornar.
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()

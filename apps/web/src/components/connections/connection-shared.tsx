@@ -19,6 +19,18 @@ export function returnNotice(search: string): { ok: boolean; text: string } | nu
   return null;
 }
 
+/** Aceita apenas URLs `http:` ou `https:`; devolve `null` para esquemas inseguros ou valores inválidos. */
+export function safeHttpUrl(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** O logo do serviço, ou a inicial quando o Composio não tem um. */
 export function ToolkitLogo({
   toolkit,

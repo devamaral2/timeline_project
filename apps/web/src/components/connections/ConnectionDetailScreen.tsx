@@ -2,7 +2,7 @@
 
 import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDto } from "@repo/contracts";
 import { ChevronDown, ExternalLink, Search, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
 import { ApiRequestError } from "@/lib/api/client-request";
 import {
@@ -18,6 +18,7 @@ import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
   returnNotice,
+  safeHttpUrl,
   ToolkitLogo,
 } from "./connection-shared";
 
@@ -31,6 +32,16 @@ const TOOL_ACCESS_LABEL: Record<ComposioToolAccess, string> = {
   write: "ESCRITA",
   send: "ENVIO",
 };
+
+function withOccurrenceKeys<T>(items: readonly T[], baseKeyOf: (item: T) => string): Array<{ key: string; item: T }> {
+  const counts = new Map<string, number>();
+  return items.map((item) => {
+    const base = baseKeyOf(item);
+    const seen = counts.get(base) ?? 0;
+    counts.set(base, seen + 1);
+    return { key: seen === 0 ? base : `${base}#${seen}`, item };
+  });
+}
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -96,13 +107,25 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
   const [refreshingGuide, setRefreshingGuide] = useState(false);
   const [copiedPromptIndex, setCopiedPromptIndex] = useState<number | null>(null);
+  const mountedRef = useRef(true);
+  const loadIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const loadId = ++loadIdRef.current;
     try {
       const result = await getConnectionToolkitDetail(slug);
+      if (!mountedRef.current || loadId !== loadIdRef.current) return;
       setDetail(result);
       setState("ready");
     } catch (error) {
+      if (!mountedRef.current || loadId !== loadIdRef.current) return;
       if (error instanceof ApiRequestError && error.kind === "not_found") {
         setState("not_found");
         return;
@@ -113,6 +136,10 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   }, [slug]);
 
   useEffect(() => {
+    setState("loading");
+    setDetail(null);
+    setConfirmingId(null);
+    setNotice(null);
     setToolQuery("");
     setToolFilter("all");
     setExpandedTools({});
@@ -209,7 +236,13 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     try {
       const callbackUrl = `${window.location.origin}/${userId}/conexoes/${encodeURIComponent(toolkitSlug)}`;
       const { redirectUrl } = await startConnection(toolkitSlug, callbackUrl);
-      window.location.assign(redirectUrl);
+      const targetUrl = safeHttpUrl(redirectUrl);
+      if (!targetUrl) {
+        setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
+        setBusy(null);
+        return;
+      }
+      window.location.assign(targetUrl);
     } catch {
       setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
       setBusy(null);
@@ -360,14 +393,16 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     </div>
   );
 
-  const mcpDocUrl = detail.guide.status === "ready" && detail.guide.content?.officialMcpDocUrl
-    ? detail.guide.content.officialMcpDocUrl
-    : detail.docs.composioMcpUrl;
+  const guideMcpUrl = detail.guide.status === "ready" ? safeHttpUrl(detail.guide.content?.officialMcpDocUrl) : null;
+  const mcpDocUrl = guideMcpUrl ?? detail.docs.composioMcpUrl;
   const docEntries = [
-    { label: "Documentação oficial do MCP", href: mcpDocUrl },
-    { label: "Documentação do serviço no Composio", href: detail.docs.composioToolkitUrl },
-    ...(detail.docs.serviceAppUrl ? [{ label: `Site oficial de ${detail.name}`, href: detail.docs.serviceAppUrl }] : []),
-  ];
+    { label: "Documentação oficial do MCP", rawHref: mcpDocUrl },
+    { label: "Documentação do serviço no Composio", rawHref: detail.docs.composioToolkitUrl },
+    ...(detail.docs.serviceAppUrl ? [{ label: `Site oficial de ${detail.name}`, rawHref: detail.docs.serviceAppUrl }] : []),
+  ].flatMap((entry) => {
+    const href = safeHttpUrl(entry.rawHref);
+    return href ? [{ label: entry.label, href }] : [];
+  });
 
   const filterButtons: Array<{ key: ToolFilterKey; label: string }> = [
     { key: "all", label: "Todas" },
@@ -413,26 +448,28 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         </DetailSection>
       ) : null}
 
-      <DetailSection title="Documentação oficial" labelId="conexao-docs">
-        <ul className={styles.list}>
-          {docEntries.map((entry) => (
-            <li key={entry.href} className={styles.docRow}>
-              <a
-                href={entry.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.docLink}
-              >
-                <span className={styles.docText}>
-                  <span className={styles.docTitle}>{entry.label}</span>
-                  <span className={styles.docUrl}>{entry.href}</span>
-                </span>
-                <ExternalLink className={styles.docIcon} {...detailIcon} />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </DetailSection>
+      {docEntries.length > 0 ? (
+        <DetailSection title="Documentação oficial" labelId="conexao-docs">
+          <ul className={styles.list}>
+            {docEntries.map((entry) => (
+              <li key={entry.label} className={styles.docRow}>
+                <a
+                  href={entry.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.docLink}
+                >
+                  <span className={styles.docText}>
+                    <span className={styles.docTitle}>{entry.label}</span>
+                    <span className={styles.docUrl}>{entry.href}</span>
+                  </span>
+                  <ExternalLink className={styles.docIcon} {...detailIcon} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      ) : null}
 
       {detail.guide.status === "generating" ? (
         <DetailSection title="Guia inicial" labelId="conexao-guia-gerando">
@@ -529,8 +566,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
           {detail.guide.content.capabilities.length > 0 ? (
             <DetailSection title="O que o agente consegue fazer" labelId="conexao-capacidades">
               <div className={styles.capList}>
-                {detail.guide.content.capabilities.map((cap) => (
-                  <article key={`${cap.group}-${cap.access}`} className={styles.capBlock}>
+                {withOccurrenceKeys(detail.guide.content.capabilities, (cap) => `${cap.group}-${cap.access}`).map(({ key, item: cap }) => (
+                  <article key={key} className={styles.capBlock}>
                     <div className={styles.capHead}>
                       <h3 className={styles.capTitle}>{cap.group}</h3>
                       <span className={styles.permTag} data-access={cap.access}>
@@ -540,8 +577,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
                       </span>
                     </div>
                     <ul className={styles.capItems}>
-                      {cap.items.map((item) => (
-                        <li key={item}>{item}</li>
+                      {withOccurrenceKeys(cap.items, (entry) => entry).map(({ key: itemKey, item }) => (
+                        <li key={itemKey}>{item}</li>
                       ))}
                     </ul>
                   </article>
@@ -553,8 +590,11 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
           {detail.guide.content.examples.length > 0 ? (
             <DetailSection title="Exemplos para pedir no chat" labelId="conexao-exemplos">
               <ul className={styles.list}>
-                {detail.guide.content.examples.map((example, idx) => (
-                  <li key={`${example.command ?? "none"}-${example.prompt}`} className={styles.exampleRow}>
+                {withOccurrenceKeys(
+                  detail.guide.content.examples,
+                  (example) => `${example.command ?? "none"}-${example.prompt}`,
+                ).map(({ key, item: example }, idx) => (
+                  <li key={key} className={styles.exampleRow}>
                     <button
                       type="button"
                       className={styles.exampleBtn}
@@ -575,8 +615,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
           {detail.guide.content.caveats.length > 0 ? (
             <DetailSection title="Cuidados e limites" labelId="conexao-cuidados">
               <ul className={styles.caveatList}>
-                {detail.guide.content.caveats.map((caveat) => (
-                  <li key={caveat} className={styles.caveatItem}>
+                {withOccurrenceKeys(detail.guide.content.caveats, (caveat) => caveat).map(({ key, item: caveat }) => (
+                  <li key={key} className={styles.caveatItem}>
                     {caveat}
                   </li>
                 ))}

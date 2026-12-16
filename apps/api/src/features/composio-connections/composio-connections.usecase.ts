@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { AgentsStore, ComposioToolkitGuideRecord } from "@repo/agents/store";
 import { type ConnectionsGateway, sortComposioTools, VISIBLE_STATUSES } from "@repo/connections";
 import type {
@@ -17,7 +16,7 @@ const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 const SLUG_PATTERN = /^[a-z0-9_-]{1,100}$/;
-const TOOLKIT_GUIDE_KIND = "toolkit-guide";
+const DEFAULT_GUIDE_FAILURE = "Não foi possível gerar o guia inicial deste serviço.";
 
 const UNAVAILABLE_GUIDE: ComposioToolkitGuideStateDto = {
   status: "unavailable",
@@ -43,7 +42,7 @@ function guideStateFromRecord(record: ComposioToolkitGuideRecord): ComposioToolk
       content: null,
       toolCount: null,
       generatedAt: null,
-      error: record.error ?? "Não foi possível gerar o guia inicial deste serviço.",
+      error: record.error ?? DEFAULT_GUIDE_FAILURE,
     };
   }
   return {
@@ -186,37 +185,35 @@ export class GetComposioToolkitDetailUseCase {
 
     const existing = await this.agents.toolkitGuides.get(toolkitSlug);
     if (existing) {
-      if (existing.status === "generating" && existing.runId) {
-        const run = await this.agents.runs.get(existing.runId);
-        if (run && (run.status === "failed" || run.status === "cancelled")) {
+      if (existing.status === "generating") {
+        const run = existing.runId ? await this.agents.runs.get(existing.runId) : undefined;
+        const stillActive = run !== undefined && (run.status === "queued" || run.status === "running");
+        if (!stillActive) {
           const error =
-            run.error ??
-            (run.status === "cancelled"
+            run?.error ??
+            (run?.status === "cancelled"
               ? "Geração do guia cancelada."
-              : "Não foi possível gerar o guia inicial deste serviço.");
-          await this.agents.toolkitGuides.markFailed(toolkitSlug, { error, runId: existing.runId });
+              : DEFAULT_GUIDE_FAILURE);
+          const reconciled = await this.agents.toolkitGuides.markFailedIfGenerating(toolkitSlug, {
+            error,
+            runId: existing.runId,
+          });
+          if (!reconciled) {
+            const latest = await this.agents.toolkitGuides.get(toolkitSlug);
+            if (latest) return guideStateFromRecord(latest);
+          }
           return { status: "failed", content: null, toolCount: null, generatedAt: null, error };
         }
       }
       return guideStateFromRecord(existing);
     }
 
-    const { run } = await this.agents.enqueueRun({
+    const { guide } = await this.agents.enqueueToolkitGuide({
       userId,
-      kind: TOOLKIT_GUIDE_KIND,
-      payload: { toolkitSlug },
-      dedupeKey: `toolkit-guide:${toolkitSlug}`,
+      toolkitSlug,
+      mode: "first-visit",
     });
-    if (run.status === "failed" || run.status === "cancelled") {
-      const fresh = await this.agents.enqueueRun({
-        userId,
-        kind: TOOLKIT_GUIDE_KIND,
-        payload: { toolkitSlug },
-        dedupeKey: `toolkit-guide:${toolkitSlug}:${randomUUID()}`,
-      });
-      return guideStateFromRecord(await this.agents.toolkitGuides.beginFirstVisitGeneration(toolkitSlug, fresh.run.id));
-    }
-    return guideStateFromRecord(await this.agents.toolkitGuides.beginFirstVisitGeneration(toolkitSlug, run.id));
+    return guideStateFromRecord(guide);
   }
 }
 
@@ -237,20 +234,11 @@ export class RefreshComposioToolkitGuideUseCase {
 
     if (!this.agents) return UNAVAILABLE_GUIDE;
 
-    const existing = await this.agents.toolkitGuides.get(toolkit.slug);
-    if (existing?.status === "generating" && existing.runId) {
-      const activeRun = await this.agents.runs.get(existing.runId);
-      if (activeRun && (activeRun.status === "queued" || activeRun.status === "running")) {
-        return guideStateFromRecord(existing);
-      }
-    }
-
-    const { run } = await this.agents.enqueueRun({
+    const { guide } = await this.agents.enqueueToolkitGuide({
       userId,
-      kind: TOOLKIT_GUIDE_KIND,
-      payload: { toolkitSlug: toolkit.slug },
-      dedupeKey: `toolkit-guide:${toolkit.slug}:refresh:${randomUUID()}`,
+      toolkitSlug: toolkit.slug,
+      mode: "refresh",
     });
-    return guideStateFromRecord(await this.agents.toolkitGuides.beginGeneration(toolkit.slug, run.id));
+    return guideStateFromRecord(guide);
   }
 }

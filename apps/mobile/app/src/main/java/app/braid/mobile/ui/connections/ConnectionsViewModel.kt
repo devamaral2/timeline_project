@@ -159,7 +159,12 @@ class ConnectionsViewModel
             mutableState.update { it.copy(busy = slug, notice = null, confirming = null) }
             viewModelScope.launch {
                 try {
-                    mutableLinks.send(connections.start(slug))
+                    val targetUrl = safeHttpUrl(connections.start(slug))
+                    if (targetUrl != null) {
+                        mutableLinks.send(targetUrl)
+                    } else {
+                        mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

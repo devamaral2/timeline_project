@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import { DEFAULT_AGENT_RUN_KIND } from "./agent-run-status";
 import {
   AGENT_RUN_KINDS,
-  agentRunPayloadSchemas,
   isAgentRunKind,
   parseAgentRunPayload,
   type AgentRunKind,

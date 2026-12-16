@@ -18,6 +18,7 @@ export {
   extractToolParams,
   isToolEnabledInChat,
   type RawToolClassificationInput,
+  sanitizeHttpUrl,
   sortComposioTools,
   toolkitDocLinksOf,
 } from "./tool-metadata";

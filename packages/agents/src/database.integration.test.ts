@@ -271,57 +271,6 @@ describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a
   });
 });
 
-describe("a migration 0006 (guias das conexoes composio) sobre um agents.db que ja tem a 0005", () => {
-  it("cria a tabela composio_toolkit_guides com as restricoes de status e json mantendo os dados anteriores", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
-    try {
-      const path = join(dir, "agents.sqlite");
-      const until0005 = agentsMigrations().slice(0, 6);
-      expect(until0005.map((m) => m.name).at(-1)).toBe("0005_executar_agora_sobre_de_uma_vez.sql");
-
-      const old = openMigratedDatabase(path, { migrations: until0005 });
-      await old.execute(sql`INSERT INTO agent_threads (id, user_id) VALUES ('t1', 'u1')`);
-      await old.execute(sql`INSERT INTO agent_runs (id, thread_id, user_id, kind) VALUES ('r1', 't1', 'u1', 'general-agent')`);
-      const hasTableBefore = await old.get(
-        sql`SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'composio_toolkit_guides'`,
-      );
-      expect(hasTableBefore).toBeUndefined();
-      old.close();
-
-      const upgraded = openAgentsDatabase(path);
-      try {
-        expect(await upgraded.get(sql`SELECT id FROM agent_runs WHERE id = 'r1'`)).toEqual({ id: "r1" });
-        const columns = (upgraded.handle.prepare("PRAGMA table_info(composio_toolkit_guides)").all() as { name: string }[]).map((c) => c.name);
-        expect(columns).toEqual([
-          "toolkit_slug",
-          "status",
-          "guide_json",
-          "tool_count",
-          "run_id",
-          "error",
-          "generated_at",
-          "updated_at",
-        ]);
-        await expect(
-          upgraded.execute(
-            sql`INSERT INTO composio_toolkit_guides (toolkit_slug, status, updated_at) VALUES ('gmail', 'invalid', '2026-12-16T00:00:00.000Z')`,
-          ),
-        ).rejects.toThrow(/CHECK/);
-        await expect(
-          upgraded.execute(
-            sql`INSERT INTO composio_toolkit_guides (toolkit_slug, status, guide_json, updated_at) VALUES ('gmail', 'ready', '[]', '2026-12-16T00:00:00.000Z')`,
-          ),
-        ).rejects.toThrow(/CHECK/);
-      } finally {
-        upgraded.close();
-      }
-      openUpToDateAgentsDatabase(path).close();
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("a migration 0004 (thread da tarefa de uma vez) sobre um agents.db que ja tem a 0003", () => {
   it("poe a de uma vez em Reservadas (espera) ou Aguardando revisao (terminou) e deixa a recorrente e o decidido como estao", async () => {
     const dir = mkdtempSync(join(tmpdir(), "agents-db-"));

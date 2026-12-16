@@ -1,4 +1,4 @@
-import { rowDecoder, sql } from "@repo/sqlite";
+import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import type { StoreContext } from "./store-context";
 import { composioToolkitGuidesTable, type ToolkitGuideStatus } from "./tables";
 
@@ -47,6 +47,11 @@ export interface MarkToolkitGuideFailedInput {
   runId?: string;
 }
 
+export interface MarkStaleGeneratingFailedInput {
+  error: string;
+  runId?: string | null;
+}
+
 const projection = composioToolkitGuidesTable.select();
 const rowCodec = rowDecoder(composioToolkitGuidesTable.columns);
 
@@ -65,6 +70,66 @@ function toRecord(row: ReturnType<typeof rowCodec.decode>): ComposioToolkitGuide
     generatedAt: row.generatedAt,
     updatedAt: row.updatedAt,
   };
+}
+
+/** Le a linha atual do guia dentro de uma transacao aberta. */
+export async function getToolkitGuideIn(tx: Tx, slug: string): Promise<ComposioToolkitGuideRecord | undefined> {
+  const normalized = normalizeSlug(slug);
+  if (!normalized) return undefined;
+  const row = await tx.get(
+    sql`SELECT ${projection} FROM composio_toolkit_guides WHERE toolkit_slug = ${normalized}`,
+    rowCodec,
+  );
+  return row ? toRecord(row) : undefined;
+}
+
+/** Cria ou reinicia a linha de geracao do guia dentro de uma transacao aberta (ex.: junto de `enqueueInTransaction`). */
+export async function upsertGeneratingGuideIn(
+  tx: Tx,
+  slug: string,
+  runId: string,
+  at: Date,
+): Promise<ComposioToolkitGuideRecord> {
+  const normalized = normalizeSlug(slug);
+  await tx.execute(
+    sql`INSERT INTO composio_toolkit_guides (
+          toolkit_slug, status, guide_json, tool_count, run_id, error, generated_at, updated_at
+        ) VALUES (
+          ${normalized}, 'generating', NULL, NULL, ${runId}, NULL, NULL, ${at}
+        )
+        ON CONFLICT(toolkit_slug) DO UPDATE SET
+          status = 'generating',
+          guide_json = NULL,
+          tool_count = NULL,
+          run_id = excluded.run_id,
+          error = NULL,
+          generated_at = NULL,
+          updated_at = excluded.updated_at`,
+  );
+  const row = await getToolkitGuideIn(tx, normalized);
+  if (!row) throw new Error(`Toolkit guide ${normalized} vanished after upsert`);
+  return row;
+}
+
+/** Registra a primeira geracao dentro de uma transacao aberta apenas se ainda nao existir linha para o servico. */
+export async function insertFirstVisitGuideIn(
+  tx: Tx,
+  slug: string,
+  runId: string,
+  at: Date,
+): Promise<ComposioToolkitGuideRecord> {
+  const normalized = normalizeSlug(slug);
+  await tx.execute(
+    sql`INSERT INTO composio_toolkit_guides (
+          toolkit_slug, status, guide_json, tool_count, run_id, error, generated_at, updated_at
+        ) VALUES (
+          ${normalized}, 'generating', NULL, NULL, ${runId}, NULL, NULL, ${at}
+        )
+        ON CONFLICT(toolkit_slug) DO NOTHING`,
+  );
+  const row = await getToolkitGuideIn(tx, normalized);
+  if (!row) throw new Error(`Toolkit guide ${normalized} vanished after insert`);
+  return row;
 }
 
 /**
@@ -87,57 +152,16 @@ export class SqliteComposioToolkitGuideRepository {
    * Marca ou reinicia a geracao do guia para `toolkit_slug` com o `runId` informado de forma atomica.
    */
   async beginGeneration(slug: string, runId: string): Promise<ComposioToolkitGuideRecord> {
-    const normalized = normalizeSlug(slug);
     const { database, now } = this.context;
-    return database.transaction(async (tx) => {
-      const at = now();
-      await tx.execute(
-        sql`INSERT INTO composio_toolkit_guides (
-              toolkit_slug, status, guide_json, tool_count, run_id, error, generated_at, updated_at
-            ) VALUES (
-              ${normalized}, 'generating', NULL, NULL, ${runId}, NULL, NULL, ${at}
-            )
-            ON CONFLICT(toolkit_slug) DO UPDATE SET
-              status = 'generating',
-              guide_json = NULL,
-              tool_count = NULL,
-              run_id = excluded.run_id,
-              error = NULL,
-              generated_at = NULL,
-              updated_at = excluded.updated_at`,
-      );
-      const row = await tx.get(
-        sql`SELECT ${projection} FROM composio_toolkit_guides WHERE toolkit_slug = ${normalized}`,
-        rowCodec,
-      );
-      if (!row) throw new Error(`Toolkit guide ${normalized} vanished after upsert`);
-      return toRecord(row);
-    });
+    return database.transaction((tx) => upsertGeneratingGuideIn(tx, slug, runId, now()));
   }
 
   /**
    * Registra a primeira geracao apenas se ainda nao houver linha para o servico (evita corrida entre visitas paralelas).
    */
   async beginFirstVisitGeneration(slug: string, runId: string): Promise<ComposioToolkitGuideRecord> {
-    const normalized = normalizeSlug(slug);
     const { database, now } = this.context;
-    return database.transaction(async (tx) => {
-      const at = now();
-      await tx.execute(
-        sql`INSERT INTO composio_toolkit_guides (
-              toolkit_slug, status, guide_json, tool_count, run_id, error, generated_at, updated_at
-            ) VALUES (
-              ${normalized}, 'generating', NULL, NULL, ${runId}, NULL, NULL, ${at}
-            )
-            ON CONFLICT(toolkit_slug) DO NOTHING`,
-      );
-      const row = await tx.get(
-        sql`SELECT ${projection} FROM composio_toolkit_guides WHERE toolkit_slug = ${normalized}`,
-        rowCodec,
-      );
-      if (!row) throw new Error(`Toolkit guide ${normalized} vanished after insert`);
-      return toRecord(row);
-    });
+    return database.transaction((tx) => insertFirstVisitGuideIn(tx, slug, runId, now()));
   }
 
   /**
@@ -194,6 +218,38 @@ export class SqliteComposioToolkitGuideRepository {
               generated_at = NULL,
               updated_at = excluded.updated_at
             WHERE ${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`}
+            RETURNING toolkit_slug AS "toolkitSlug"`,
+      );
+      return result.rows.length > 0;
+    });
+  }
+
+  /**
+   * Reconcilia uma linha presa em `generating` para `failed` somente se ela ainda estiver em `generating`
+   * (com o mesmo `runId`), evitando sobrescrever um guia que acabou de ficar `ready` ou foi reiniciado.
+   */
+  async markFailedIfGenerating(slug: string, input: MarkStaleGeneratingFailedInput): Promise<boolean> {
+    const normalized = normalizeSlug(slug);
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const at = now();
+      const runFilter =
+        input.runId === undefined
+          ? sql`1 = 1`
+          : input.runId === null
+            ? sql`run_id IS NULL`
+            : sql`run_id = ${input.runId}`;
+      const result = await tx.execute(
+        sql`UPDATE composio_toolkit_guides
+            SET status = 'failed',
+                guide_json = NULL,
+                tool_count = NULL,
+                error = ${input.error},
+                generated_at = NULL,
+                updated_at = ${at}
+            WHERE toolkit_slug = ${normalized}
+              AND status = 'generating'
+              AND ${runFilter}
             RETURNING toolkit_slug AS "toolkitSlug"`,
       );
       return result.rows.length > 0;

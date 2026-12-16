@@ -145,7 +145,11 @@ fun ConnectionDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(viewModel) { viewModel.links.collect { openOutside(context, it) } }
+    LaunchedEffect(viewModel) {
+        viewModel.links.collect { url ->
+            safeHttpUrl(url)?.let { openOutside(context, it) }
+        }
+    }
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
         viewModel.onResume()
@@ -161,7 +165,7 @@ fun ConnectionDetailScreen(
         onRefresh = viewModel::refresh,
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
-        onOpenUrl = { href -> openOutside(context, href) },
+        onOpenUrl = { href -> safeHttpUrl(href)?.let { openOutside(context, it) } },
         onRefreshGuide = viewModel::refreshGuide,
         onCopyPrompt = { prompt, index ->
             val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -399,7 +403,7 @@ private fun FactsSection(detail: ToolkitDetail) {
         if (detail.accounts.isEmpty()) {
             "—"
         } else {
-            detail.accounts.joinToString(", ") { it.alias ?: it.id }
+            detail.accounts.joinToString(", ") { it.alias?.takeIf { alias -> alias.isNotBlank() } ?: it.id }
         }
     val schemesText = if (detail.authSchemes.isEmpty()) "—" else detail.authSchemes.joinToString(", ")
     Column {
@@ -465,7 +469,7 @@ private fun LinkedAccountsSection(
         Column {
             HorizontalDivider(color = hairlineColor())
             detail.accounts.forEach { account ->
-                val accountName = account.alias ?: account.id
+                val accountName = account.alias?.takeIf { it.isNotBlank() } ?: account.id
                 val confirming = confirmingId == account.id
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -518,13 +522,19 @@ private fun OfficialDocsSection(
         detail.guide.content
             ?.takeIf { detail.guide.status == GuideStatus.Ready }
             ?.officialMcpDocUrl
-            ?: detail.docs.composioMcpUrl
+            ?.let(::safeHttpUrl)
+            ?: safeHttpUrl(detail.docs.composioMcpUrl)
     val entries =
         buildList {
-            add(DocLinkEntry("Documentação oficial do MCP", mcpDocUrl))
-            add(DocLinkEntry("Documentação do serviço no Composio", detail.docs.composioToolkitUrl))
-            detail.docs.serviceAppUrl?.let { add(DocLinkEntry("Site oficial de ${detail.name}", it)) }
+            mcpDocUrl?.let { add(DocLinkEntry("Documentação oficial do MCP", it)) }
+            safeHttpUrl(detail.docs.composioToolkitUrl)?.let {
+                add(DocLinkEntry("Documentação do serviço no Composio", it))
+            }
+            safeHttpUrl(detail.docs.serviceAppUrl)?.let {
+                add(DocLinkEntry("Site oficial de ${detail.name}", it))
+            }
         }
+    if (entries.isEmpty()) return
     Section("Documentação oficial") {
         Column {
             HorizontalDivider(color = hairlineColor())

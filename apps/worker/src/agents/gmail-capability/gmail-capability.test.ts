@@ -32,14 +32,24 @@ describe("comando /email", () => {
 describe("capability do Gmail", () => {
   it("busca como o usuario do turno, limitando o numero de emails", async () => {
     const calls: unknown[][] = [];
-    const { tool } = fixture({ execute: async (...args) => (calls.push(args), { messages: [] }) });
+    const { tool } = fixture({
+      execute: async (...args) => {
+        calls.push(args);
+        return { messages: [] };
+      },
+    });
     await tool("search_emails")("c1", { query: "is:unread", maxResults: 999 });
     expect(calls[0]).toEqual(["user-1", "GMAIL_FETCH_EMAILS", { query: "is:unread", max_results: 25 }]);
   });
 
   it("nao manda o mesmo email duas vezes na mesma chamada", async () => {
     let sent = 0;
-    const { tool } = fixture({ execute: async () => (sent++, { ok: true }) });
+    const { tool } = fixture({
+      execute: async () => {
+        sent++;
+        return { ok: true };
+      },
+    });
     const args = { to: "a@b.com", subject: "oi", body: "texto" };
     await tool("send_email")("c1", args);
     await tool("send_email")("c1", args);

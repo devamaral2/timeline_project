@@ -121,7 +121,7 @@ class ConnectionDetailViewModel
         fun refresh() {
             val current = mutableState.value
             if (current.phase != ConnectionDetailPhase.Ready || current.refreshing) return
-            mutableState.update { it.copy(refreshing = true) }
+            mutableState.update { it.copy(refreshing = true, confirmingId = null) }
             viewModelScope.launch {
                 try {
                     val updated = connections.detail(slug)
@@ -155,6 +155,7 @@ class ConnectionDetailViewModel
         }
 
         private fun load() {
+            mutableState.update { it.copy(confirmingId = null) }
             viewModelScope.launch {
                 try {
                     val loaded = connections.detail(slug)
@@ -162,6 +163,7 @@ class ConnectionDetailViewModel
                         it.copy(
                             phase = ConnectionDetailPhase.Ready,
                             detail = loaded,
+                            confirmingId = null,
                             notice = if (it.phase == ConnectionDetailPhase.Ready) it.notice else null,
                         )
                     }
@@ -225,7 +227,9 @@ class ConnectionDetailViewModel
         fun refreshGuide() {
             val current = mutableState.value
             if (current.phase != ConnectionDetailPhase.Ready || current.refreshingGuide) return
-            mutableState.update { it.copy(refreshingGuide = true, notice = null, copiedPromptIndex = null) }
+            mutableState.update {
+                it.copy(refreshingGuide = true, confirmingId = null, notice = null, copiedPromptIndex = null)
+            }
             viewModelScope.launch {
                 try {
                     val nextGuide = connections.refreshGuide(slug)
@@ -262,7 +266,12 @@ class ConnectionDetailViewModel
             mutableState.update { it.copy(busy = actionKey, notice = null, confirmingId = null) }
             viewModelScope.launch {
                 try {
-                    mutableLinks.send(connections.start(slug))
+                    val targetUrl = safeHttpUrl(connections.start(slug))
+                    if (targetUrl != null) {
+                        mutableLinks.send(targetUrl)
+                    } else {
+                        mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

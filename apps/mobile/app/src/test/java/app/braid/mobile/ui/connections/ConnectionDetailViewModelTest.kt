@@ -398,4 +398,52 @@ class ConnectionDetailViewModelTest {
             assertEquals(ToolAccess.Write, detail.tools[1].access)
             assertEquals(ToolAccess.Send, detail.tools[2].access)
         }
+
+    @Test
+    fun `clears confirmingId on refresh, refreshGuide, and resume reload, and validates redirectUrl scheme`() =
+        runTest {
+            backend.route(
+                "GET",
+                DETAIL_GMAIL_PATH,
+                fixture("connections-detail-gmail-ready"),
+                fixture("connections-detail-gmail-ready"),
+                fixture("connections-detail-gmail-ready"),
+            )
+            backend.route("POST", REFRESH_GMAIL_PATH, fixture("connections-guide-generating"))
+            backend.route(
+                "POST",
+                CONNECTIONS_PATH,
+                MockResponse().setBody("""{"redirectUrl":"javascript:alert(1)"}"""),
+            )
+            val viewModel = newViewModel("gmail")
+            val ready = viewModel.settled()
+            val account = requireNotNull(ready.detail?.accounts?.single())
+
+            viewModel.disconnect(account)
+            assertEquals("ca_gmail", viewModel.state.value.confirmingId)
+
+            viewModel.refresh()
+            assertNull(viewModel.state.first { !it.refreshing }.confirmingId)
+
+            viewModel.disconnect(account)
+            assertEquals("ca_gmail", viewModel.state.value.confirmingId)
+
+            viewModel.refreshGuide()
+            assertNull(viewModel.state.first { !it.refreshingGuide }.confirmingId)
+
+            viewModel.disconnect(account)
+            assertEquals("ca_gmail", viewModel.state.value.confirmingId)
+
+            viewModel.onPause()
+            viewModel.onResume()
+            awaitReads(DETAIL_GMAIL_PATH, 3)
+            assertNull(viewModel.state.value.confirmingId)
+
+            viewModel.connect()
+            val afterUnsafe = viewModel.state.first { it.notice != null && it.busy == null }
+            assertEquals(ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false), afterUnsafe.notice)
+            assertNull(safeHttpUrl("javascript:alert(1)"))
+            assertNull(safeHttpUrl("data:text/html,<script>"))
+            assertEquals("https://connect.composio.dev/link/x", safeHttpUrl("https://connect.composio.dev/link/x"))
+        }
 }

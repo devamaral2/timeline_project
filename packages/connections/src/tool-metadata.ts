@@ -39,7 +39,8 @@ const ACCESS_ORDER: Record<ComposioToolAccess, number> = {
   send: 2,
 };
 
-function sanitizeHttpUrl(rawUrl: string | null | undefined): string | null {
+/** Valida URL apenas com protocolo `http:` ou `https:`; devolve `null` para qualquer outro valor. */
+export function sanitizeHttpUrl(rawUrl: string | null | undefined): string | null {
   const trimmed = rawUrl?.trim();
   if (!trimmed) return null;
   try {

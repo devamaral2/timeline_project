@@ -60,6 +60,7 @@ import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.label
 import app.braid.mobile.ui.settings.SettingsIcons
 import coil3.compose.SubcomposeAsyncImage
+import java.net.URL
 
 internal val EditorialCorner = RoundedCornerShape(4.dp)
 internal val EditorialTagCorner = RoundedCornerShape(2.dp)
@@ -70,6 +71,15 @@ internal val LogoDetailSize = 40.dp
 private const val DISABLED_ALPHA = 0.6f
 private const val DANGER_FILL_ALPHA = 0.12f
 private const val CONFIRMING_FILL_ALPHA = 0.14f
+
+/** Aceita apenas URLs `http:` ou `https:` com host válido; devolve `null` para qualquer outro esquema. */
+internal fun safeHttpUrl(raw: String?): String? {
+    val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val parsed = runCatching { URL(trimmed) }.getOrNull() ?: return null
+    val protocol = parsed.protocol.lowercase()
+    if ((protocol != "http" && protocol != "https") || parsed.host.isNullOrBlank()) return null
+    return trimmed
+}
 
 internal object ConnectionIcons {
     val externalLink =
