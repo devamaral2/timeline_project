@@ -7,7 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
-import { connectionsRoutes, deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "./connections";
+import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
@@ -155,6 +155,7 @@ const cases: Case[] = [
   ...casesOf("conexões", connectionsRoutes, {
     listConnections: () => listConnections(),
     searchConnectionToolkits: () => searchConnectionToolkits("gmail"),
+    getConnectionToolkitDetail: () => getConnectionToolkitDetail("ID"),
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
     deleteConnection: () => deleteConnection("ID"),
   }),

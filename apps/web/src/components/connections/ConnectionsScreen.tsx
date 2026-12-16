@@ -1,47 +1,31 @@
 "use client";
 
-import type { ComposioConnectionDto, ComposioConnectionStatus, ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioConnectionDto, ComposioToolkitDto } from "@repo/contracts";
 import { Plug, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import {
+  CONNECTION_FAILURE,
+  CONNECTION_STATUS_LABEL,
+  returnNotice,
+  ToolkitLogo,
+} from "./connection-shared";
 import styles from "./connections.module.css";
+
+export { returnNotice };
 
 type LoadState = "loading" | "ready" | "unconfigured" | "error";
 
 const SEARCH_DELAY_MS = 300;
-const FAILURE = "Não foi possível falar com o servidor. Tente novamente.";
-
-const STATUS_LABEL: Record<ComposioConnectionStatus, string> = {
-  ACTIVE: "Conectada",
-  EXPIRED: "Expirada — reconecte",
-  FAILED: "Falhou — reconecte",
-  INACTIVE: "Desativada — reconecte",
-};
-
-/** O que o Composio manda de volta no `callbackUrl`: `status=success` ou `status=failed`. */
-export function returnNotice(search: string): { ok: boolean; text: string } | null {
-  const status = new URLSearchParams(search).get("status");
-  if (status === "success") return { ok: true, text: "Conta conectada." };
-  if (status === "failed") return { ok: false, text: "A conexão não foi concluída. Tente de novo." };
-  return null;
-}
-
-/** O logo do serviço, ou a inicial quando o Composio não tem um. */
-function ToolkitLogo({ toolkit }: { toolkit: ComposioToolkitDto }) {
-  if (toolkit.logo) {
-    // biome-ignore lint/performance/noImgElement: logo externo do Composio, sem passar pelo otimizador do Next.
-    return <img className={styles.logo} src={toolkit.logo} alt="" width={32} height={32} loading="lazy" />;
-  }
-  return <span className={styles.logo} data-initial aria-hidden>{toolkit.name.slice(0, 1).toUpperCase()}</span>;
-}
 
 /**
  * "Conexões" (Configurações > Conexões): as contas de serviços externos que a pessoa liga no Composio para os agentes
- * usarem. Conectar leva ao Connect Link do Composio, que devolve a pessoa a esta tela com `status=success|failed`.
- * Desconectar pede confirmação no próprio botão.
+ * usarem. Segue a gramática Editorial Caderno: raios secos (0–4px), fios de 1px, busca por traço inferior e linhas
+ * clicáveis para a tela de detalhe sem disparar os botões de ação.
  */
 export function ConnectionsScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
@@ -53,6 +37,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -61,7 +46,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       setState(result.configured ? "ready" : "unconfigured");
     } catch {
       setState((current) => (current === "ready" ? current : "error"));
-      setNotice({ ok: false, text: FAILURE });
+      setNotice({ ok: false, text: CONNECTION_FAILURE });
     }
   }, []);
 
@@ -89,7 +74,22 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [query, state]);
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (!searchInputRef.current) return;
+      event.preventDefault();
+      searchInputRef.current.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const connectedSlugs = useMemo(() => new Set(connections.map((connection) => connection.toolkit.slug)), [connections]);
+  const activeCount = useMemo(() => connections.filter((connection) => connection.status === "ACTIVE").length, [connections]);
+  const expiredConnections = useMemo(() => connections.filter((connection) => connection.status !== "ACTIVE"), [connections]);
 
   async function connect(slug: string) {
     setBusy(slug);
@@ -124,11 +124,26 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
 
   const frame = { leadLabel: "Resumo das conexões", bodyLabel: "Contas conectadas e serviços" };
   const lead = (
-    <>
+    <div className={styles.headBlock}>
       <DetailNav label="Navegação das conexões" back={<BackLink href={`/${userId}`} label="Voltar" />} title="Configurações" />
-      <DetailHeading eyebrow="Composio">Conexões</DetailHeading>
-      <p className={styles.intro}>Ligue suas contas de serviços externos para os agentes usarem. A autorização acontece no Composio; o app nunca vê a sua senha.</p>
-    </>
+      <div className={styles.headRow}>
+        <DetailHeading eyebrow="Composio">Conexões</DetailHeading>
+        {state === "ready" ? (
+          <span className={styles.ledger}>
+            <strong>{activeCount} {activeCount === 1 ? "ativa" : "ativas"}</strong>
+            {expiredConnections.length > 0 ? (
+              <>
+                {" · "}
+                <span className={styles.warn}>
+                  {expiredConnections.length} {expiredConnections.length === 1 ? "expirada" : "expiradas"}
+                </span>
+              </>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
+      <p className={styles.intro}>Contas externas autorizadas para o agente usar quando você pedir. A autorização acontece no Composio; o app nunca vê a sua senha.</p>
+    </div>
   );
 
   if (state !== "ready") {
@@ -141,31 +156,72 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     );
   }
 
+  const firstExpired = expiredConnections[0];
+
   return (
     <DetailFrame {...frame} lead={lead}>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
 
+      {firstExpired ? (
+        <div className={styles.alertStrip} role="alert">
+          <p>
+            <strong>{firstExpired.toolkit.name}</strong> precisa de nova autorização para voltar a funcionar no chat.
+          </p>
+          {readOnly ? null : (
+            <button
+              type="button"
+              className={styles.action}
+              data-danger
+              disabled={busy !== null}
+              onClick={() => void connect(firstExpired.toolkit.slug)}
+            >
+              {busy === firstExpired.toolkit.slug ? "Abrindo…" : "Reconectar"}
+            </button>
+          )}
+        </div>
+      ) : null}
+
       <DetailSection title="Conectadas" count={connections.length} labelId="conexoes-conectadas">
-        {connections.length === 0 ? <p className={styles.empty}>Nenhuma conta conectada ainda.</p> : (
+        {connections.length === 0 ? <p className={styles.empty}>Nenhuma conta ligada ainda.</p> : (
           <ul className={styles.list}>
             {connections.map((connection) => (
               <li key={connection.id} className={styles.row}>
-                <ToolkitLogo toolkit={connection.toolkit} />
-                <span className={styles.text}>
-                  <span className={styles.name}>{connection.toolkit.name}</span>
-                  <span className={styles.sub} data-status={connection.status}>
-                    {connection.alias ? `${connection.alias} · ` : ""}{STATUS_LABEL[connection.status]}
+                <Link
+                  href={`/${userId}/conexoes/${encodeURIComponent(connection.toolkit.slug)}`}
+                  className={styles.rowLink}
+                  aria-label={`Ver detalhes de ${connection.toolkit.name}`}
+                >
+                  <ToolkitLogo toolkit={connection.toolkit} className={styles.logo} />
+                  <span className={styles.text}>
+                    <span className={styles.titleLine}>
+                      <span className={styles.name}>{connection.toolkit.name}</span>
+                      {connection.alias ? <span className={styles.alias}>{connection.alias}</span> : null}
+                    </span>
+                    <span className={styles.statusInline} data-status={connection.status}>
+                      <span className={styles.statusMark} aria-hidden="true" />
+                      {CONNECTION_STATUS_LABEL[connection.status]}
+                    </span>
                   </span>
-                </span>
+                  <span className={styles.cue} aria-hidden="true">›</span>
+                </Link>
                 {readOnly ? null : (
                   <span className={styles.actions}>
                     {connection.status === "ACTIVE" ? null : (
-                      <button type="button" className={styles.action} disabled={busy !== null} onClick={() => void connect(connection.toolkit.slug)}>Reconectar</button>
+                      <button
+                        type="button"
+                        className={styles.action}
+                        data-primary
+                        disabled={busy !== null}
+                        onClick={() => void connect(connection.toolkit.slug)}
+                      >
+                        {busy === connection.toolkit.slug ? "Abrindo…" : "Reconectar"}
+                      </button>
                     )}
                     <button
                       type="button"
                       className={styles.action}
                       data-danger
+                      data-confirming={confirming === connection.id || undefined}
                       disabled={busy !== null}
                       aria-label={confirming === connection.id ? `Confirmar desconexão de ${connection.toolkit.name}` : `Desconectar ${connection.toolkit.name}`}
                       onClick={() => void disconnect(connection)}
@@ -182,31 +238,46 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       </DetailSection>
 
       {readOnly ? null : (
-        <DetailSection title="Adicionar conexão" labelId="conexoes-adicionar">
-          <label className={styles.field}>
+        <DetailSection title="Adicionar serviço" labelId="conexoes-adicionar">
+          <label className={styles.underlineSearch}>
             <Search {...detailIcon} />
             <input
+              ref={searchInputRef}
               type="search"
               value={query}
-              placeholder="Buscar serviço (Gmail, GitHub, Notion…)"
-              aria-label="Buscar serviço"
+              placeholder="Filtrar serviço (Gmail, Notion, Calendar…)"
+              aria-label="Filtrar serviço"
               onChange={(event) => setQuery(event.target.value)}
             />
+            <span className={styles.keyHint} aria-hidden="true">/</span>
           </label>
-          {searchFailed ? <p className={styles.empty} role="alert">{FAILURE}</p>
+          {searchFailed ? <p className={styles.empty} role="alert">{CONNECTION_FAILURE}</p>
             : toolkits === null ? <p className={styles.empty}>Carregando serviços…</p>
             : toolkits.length === 0 ? <p className={styles.empty}>Nenhum serviço encontrado.</p>
             : (
               <ul className={styles.list}>
                 {toolkits.map((toolkit) => (
                   <li key={toolkit.slug} className={styles.row}>
-                    <ToolkitLogo toolkit={toolkit} />
-                    <span className={styles.text}>
-                      <span className={styles.name}>{toolkit.name}</span>
-                      {toolkit.description ? <span className={styles.sub}>{toolkit.description}</span> : null}
-                    </span>
+                    <Link
+                      href={`/${userId}/conexoes/${encodeURIComponent(toolkit.slug)}`}
+                      className={styles.rowLink}
+                      aria-label={`Ver detalhes de ${toolkit.name}`}
+                    >
+                      <ToolkitLogo toolkit={toolkit} className={styles.logo} />
+                      <span className={styles.text}>
+                        <span className={styles.name}>{toolkit.name}</span>
+                        {toolkit.description ? <span className={styles.sub}>{toolkit.description}</span> : null}
+                      </span>
+                      <span className={styles.cue} aria-hidden="true">›</span>
+                    </Link>
                     <span className={styles.actions}>
-                      <button type="button" className={styles.action} data-primary disabled={busy !== null} onClick={() => void connect(toolkit.slug)}>
+                      <button
+                        type="button"
+                        className={styles.action}
+                        data-primary
+                        disabled={busy !== null}
+                        onClick={() => void connect(toolkit.slug)}
+                      >
                         <Plug {...detailIcon} />
                         {busy === toolkit.slug ? "Abrindo…" : connectedSlugs.has(toolkit.slug) ? "Outra conta" : "Conectar"}
                       </button>

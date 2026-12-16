@@ -51,6 +51,7 @@ import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
 import {
   deleteComposioConnectionOperation,
+  getComposioToolkitDetailOperation,
   listComposioConnectionsOperation,
   searchComposioToolkitsOperation,
   startComposioConnectionOperation,
@@ -110,6 +111,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   searchPlacesOperation,
   listComposioConnectionsOperation,
   searchComposioToolkitsOperation,
+  getComposioToolkitDetailOperation,
   startComposioConnectionOperation,
   deleteComposioConnectionOperation,
   listArtifactsOperation,

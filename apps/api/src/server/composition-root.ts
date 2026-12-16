@@ -107,12 +107,14 @@ import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/sa
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
 import {
   deleteComposioConnectionRoute,
+  getComposioToolkitDetailRoute,
   listComposioConnectionsRoute,
   searchComposioToolkitsRoute,
   startComposioConnectionRoute,
 } from "../features/composio-connections/composio-connections.route";
 import {
   DeleteComposioConnectionUseCase,
+  GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
@@ -406,8 +408,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       suggestTagsRoute(suggestTags),
       searchPlacesRoute(searchPlaces),
       listComposioConnectionsRoute(new ListComposioConnectionsUseCase(composio)),
-      // Estatica antes de `/api/ai/connections/:connectionId` (so o DELETE usa o parametro).
+      // Estatica antes de `/api/ai/connections/toolkits/:slug` e `/api/ai/connections/:connectionId`.
       searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(composio)),
+      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio)),
       startComposioConnectionRoute(new StartComposioConnectionUseCase(composio)),
       deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(composio)),
       listArtifactsRoute(listArtifacts),

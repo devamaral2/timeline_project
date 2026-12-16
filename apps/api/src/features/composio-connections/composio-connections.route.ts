@@ -1,9 +1,10 @@
-import type { ComposioConnectionsDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
+import type { ComposioConnectionsDto, ComposioToolkitDetailDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
 import { startComposioConnectionInputSchema } from "@repo/contracts/schemas";
 import { BadRequestError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type {
   DeleteComposioConnectionUseCase,
+  GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
@@ -19,6 +20,13 @@ export const listComposioConnectionsOperation = {
 export const searchComposioToolkitsOperation = {
   method: "GET",
   path: "/api/ai/connections/toolkits",
+  status: 200,
+  authentication: "gateway-session",
+} as const satisfies ApiRouteOperation;
+
+export const getComposioToolkitDetailOperation = {
+  method: "GET",
+  path: "/api/ai/connections/toolkits/:slug",
   status: 200,
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
@@ -60,6 +68,15 @@ export function searchComposioToolkitsRoute(useCase: SearchComposioToolkitsUseCa
     ...searchComposioToolkitsOperation,
     handler: ({ query }): Promise<ComposioToolkitDto[]> =>
       useCase.execute({ query: single(query.query) ?? "", limit: positiveInteger(query.limit) }),
+  };
+}
+
+/** `GET /api/ai/connections/toolkits/:slug`: detalhes do servico, contas do usuario e links oficiais. */
+export function getComposioToolkitDetailRoute(useCase: GetComposioToolkitDetailUseCase): ApiRoute {
+  return {
+    ...getComposioToolkitDetailOperation,
+    handler: ({ params, actor }): Promise<ComposioToolkitDetailDto> =>
+      useCase.execute(actor.userId, params.slug ?? ""),
   };
 }
 

@@ -1,5 +1,6 @@
 import type {
   ComposioConnectionsDto,
+  ComposioToolkitDetailDto,
   ComposioToolkitDto,
   StartComposioConnectionResult,
 } from "@repo/contracts";
@@ -9,6 +10,7 @@ import { apiRequest } from "./client-request";
 export const connectionsRoutes = {
   listConnections: "GET /api/ai/connections",
   searchConnectionToolkits: "GET /api/ai/connections/toolkits",
+  getConnectionToolkitDetail: "GET /api/ai/connections/toolkits/{slug}",
   startConnection: "POST /api/ai/connections",
   deleteConnection: "DELETE /api/ai/connections/{connectionId}",
 } as const;
@@ -21,6 +23,11 @@ export function listConnections(): Promise<ComposioConnectionsDto> {
 /** O catalogo do Composio filtrado pelo texto; vazio traz os mais usados. */
 export function searchConnectionToolkits(query: string, limit?: number): Promise<ComposioToolkitDto[]> {
   return apiRequest<ComposioToolkitDto[]>("GET", "/api/ai/connections/toolkits", { query: { query, limit } });
+}
+
+/** Os detalhes completos de um servico no Composio: contas, links oficiais e suporte no chat. */
+export function getConnectionToolkitDetail(slug: string): Promise<ComposioToolkitDetailDto> {
+  return apiRequest<ComposioToolkitDetailDto>("GET", `/api/ai/connections/toolkits/${encodeURIComponent(slug)}`);
 }
 
 /** O Connect Link do servico: a tela leva a pessoa ate ele, e o Composio a devolve ao `callbackUrl`. */

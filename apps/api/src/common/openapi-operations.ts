@@ -51,6 +51,7 @@ import {
   claudeCommandsSchema,
   placeSuggestionSchema,
   composioConnectionsSchema,
+  composioToolkitDetailSchema,
   composioToolkitSchema,
   startComposioConnectionInputSchema,
   startComposioConnectionResultSchema,
@@ -127,6 +128,7 @@ export const documentedSchemas = {
   PlaceSuggestion: placeSuggestionSchema,
   ComposioConnections: composioConnectionsSchema,
   ComposioToolkit: composioToolkitSchema,
+  ComposioToolkitDetail: composioToolkitDetailSchema,
   StartComposioConnectionInput: startComposioConnectionInputSchema,
   StartComposioConnectionResult: startComposioConnectionResultSchema,
   Artifact: artifactSchema,
@@ -465,6 +467,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     },
     success: { status: 200, description: "Os serviços encontrados.", schema: "ComposioToolkit", list: true },
     errors: { 404: "Composio não configurado neste ambiente." },
+  },
+
+  "GET /api/ai/connections/toolkits/{slug}": {
+    tag: "Conexões",
+    summary: "Detalha um serviço do Composio",
+    description: "Metadados do serviço, contas do usuário ligadas a ele, links oficiais da documentação (MCP e toolkit) e situação do suporte no chat.",
+    success: { status: 200, description: "Os detalhes do serviço.", schema: "ComposioToolkitDetail" },
+    errors: { 404: "Serviço não encontrado ou Composio não configurado neste ambiente." },
   },
 
   "POST /api/ai/connections": {

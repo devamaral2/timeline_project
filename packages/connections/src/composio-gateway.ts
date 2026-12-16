@@ -1,5 +1,6 @@
 import type { ComposioToolkitDto } from "@repo/contracts";
-import type { ComposioAccount, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
+import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
+import { toolkitDocLinksOf } from "./tool-metadata";
 
 type Composio = import("@composio/core", { with: { "resolution-mode": "import" } }).Composio;
 
@@ -7,11 +8,52 @@ interface RawToolkit {
   slug: string;
   name: string;
   no_auth?: boolean;
-  meta?: { logo?: string | null; description?: string | null } | null;
+  meta?: {
+    logo?: string | null;
+    description?: string | null;
+    appUrl?: string | null;
+    toolsCount?: number | null;
+    categories?: Array<{ slug?: string | null; name?: string | null }> | null;
+  } | null;
+  composioManagedAuthSchemes?: string[] | null;
+  authConfigDetails?: Array<{ mode?: string | null }> | null;
 }
 
 function toToolkit(raw: RawToolkit): ComposioToolkitDto {
   return { slug: raw.slug, name: raw.name, logo: raw.meta?.logo || null, description: raw.meta?.description || null };
+}
+
+function toToolkitDetails(raw: RawToolkit, fallbackSlug: string): ComposioToolkitDetails {
+  const slug = raw.slug || fallbackSlug;
+  const categories = (raw.meta?.categories ?? [])
+    .map((category) => category.name?.trim() || category.slug?.trim() || "")
+    .filter(Boolean);
+  const authSchemes = [...new Set([
+    ...(raw.authConfigDetails?.map((detail) => detail.mode?.trim() ?? "") ?? []),
+    ...(raw.composioManagedAuthSchemes?.map((scheme) => scheme.trim()) ?? []),
+  ])].filter((scheme) => scheme.length > 0 && scheme.toUpperCase() !== "NO_AUTH");
+
+  return {
+    slug,
+    name: raw.name,
+    logo: raw.meta?.logo || null,
+    description: raw.meta?.description || null,
+    categories,
+    authSchemes,
+    toolsCount: typeof raw.meta?.toolsCount === "number" ? raw.meta.toolsCount : null,
+    docs: toolkitDocLinksOf(slug, raw.meta?.appUrl),
+  };
+}
+
+function isToolkitNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: unknown; code?: unknown; status?: unknown; cause?: unknown };
+  if (candidate.name === "ComposioToolkitNotFoundError" || candidate.code === "TOOLKIT_NOT_FOUND") return true;
+  if (candidate.status === 404) return true;
+  if (candidate.cause && typeof candidate.cause === "object") {
+    return (candidate.cause as { status?: unknown }).status === 404;
+  }
+  return false;
 }
 
 function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
@@ -47,6 +89,20 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     const composio = await this.composio();
     const found = await composio.toolkits.getMany([...slugs]);
     return (found as RawToolkit[]).map(toToolkit);
+  }
+
+  async getToolkit(slug: string): Promise<ComposioToolkitDetails | null> {
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) return null;
+    const composio = await this.composio();
+    try {
+      const raw = (await composio.toolkits.get(normalized)) as RawToolkit;
+      if (raw.no_auth === true) return null;
+      return toToolkitDetails(raw, normalized);
+    } catch (error) {
+      if (isToolkitNotFoundError(error)) return null;
+      throw error;
+    }
   }
 
   async listAccounts(userId: string): Promise<ComposioAccount[]> {

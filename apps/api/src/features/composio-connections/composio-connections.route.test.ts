@@ -1,16 +1,18 @@
-import type { ComposioAccount, ConnectionsGateway } from "@repo/connections";
+import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
 import type { ComposioToolkitDto } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
+  getComposioToolkitDetailRoute,
   listComposioConnectionsRoute,
   searchComposioToolkitsRoute,
   startComposioConnectionRoute,
 } from "./composio-connections.route";
 import {
   DeleteComposioConnectionUseCase,
+  GetComposioToolkitDetailUseCase,
   ListComposioConnectionsUseCase,
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
@@ -22,12 +24,38 @@ const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };
 
+const gmailDetail: ComposioToolkitDetails = {
+  ...gmail,
+  categories: ["Communication"],
+  authSchemes: ["OAUTH2"],
+  toolsCount: 14,
+  docs: {
+    composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+    composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
+    serviceAppUrl: "https://mail.google.com/",
+  },
+};
+
+const githubDetail: ComposioToolkitDetails = {
+  ...github,
+  categories: ["Developer Tools"],
+  authSchemes: ["OAUTH2"],
+  toolsCount: 28,
+  docs: {
+    composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+    composioToolkitUrl: "https://docs.composio.dev/toolkits/github",
+    serviceAppUrl: "https://github.com/",
+  },
+};
+
 class FakeComposio implements ConnectionsGateway {
   accounts = new Map<string, ComposioAccount[]>([
     ["auth-user-1", [
       { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+      { id: "ca_gmail_old", toolkitSlug: "gmail", status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
       { id: "ca_gmail", toolkitSlug: "gmail", status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
       { id: "ca_abandoned", toolkitSlug: "notion", status: "INITIATED", alias: null, createdAt: "2026-12-03T00:00:00Z" },
+      { id: "ca_gmail_abandoned", toolkitSlug: "gmail", status: "INITIATED", alias: null, createdAt: "2026-12-04T00:00:00Z" },
     ]],
     ["other-user", [{ id: "ca_other", toolkitSlug: "gmail", status: "ACTIVE", alias: null, createdAt: "2026-12-02T00:00:00Z" }]],
   ]);
@@ -41,6 +69,10 @@ class FakeComposio implements ConnectionsGateway {
   }
   toolkitsBySlug(slugs: readonly string[]) {
     return Promise.resolve([gmail, github].filter((toolkit) => slugs.includes(toolkit.slug)));
+  }
+  getToolkit(slug: string) {
+    const normalized = slug.trim().toLowerCase();
+    return Promise.resolve([gmailDetail, githubDetail].find((toolkit) => toolkit.slug === normalized) ?? null);
   }
   listAccounts(userId: string) {
     return Promise.resolve(this.accounts.get(userId) ?? []);
@@ -60,6 +92,7 @@ function appWith(gateway: ConnectionsGateway | undefined) {
   registerApiRoutes(app, [
     listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),
     searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(gateway)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway)),
     startComposioConnectionRoute(new StartComposioConnectionUseCase(gateway)),
     deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(gateway)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
@@ -77,6 +110,7 @@ test("GET /api/ai/connections lists the user's accounts with the service name, w
     connections: [
       { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
       { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
   });
   await app.close();
@@ -87,11 +121,12 @@ test("without the Composio key the list says it is not configured and the other 
 
   const list = await app.inject({ method: "GET", url: "/api/ai/connections", headers: session });
   const search = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits?query=gm", headers: session });
+  const detail = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
   const start = await app.inject({ method: "POST", url: "/api/ai/connections", headers: session, payload: { toolkit: "gmail", callbackUrl: "http://localhost:3000/u/conexoes" } });
   const remove = await app.inject({ method: "DELETE", url: "/api/ai/connections/ca_gmail", headers: session });
 
   expect(JSON.parse(list.body)).toEqual({ configured: false, connections: [] });
-  expect([search.statusCode, start.statusCode, remove.statusCode]).toEqual([404, 404, 404]);
+  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([404, 404, 404, 404]);
   await app.close();
 });
 
@@ -155,5 +190,59 @@ test("DELETE /api/ai/connections/:id removes only the user's own account", async
   expect(own.statusCode).toBe(204);
   expect(other.statusCode).toBe(404);
   expect(composio.deleted).toEqual(["ca_gmail"]);
+  await app.close();
+});
+
+test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted visible accounts, docs, and chat support", async () => {
+  const app = appWith(new FakeComposio());
+
+  const gmailRes = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/Gmail", headers: session });
+  const githubRes = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/github", headers: session });
+
+  expect(gmailRes.statusCode).toBe(200);
+  expect(JSON.parse(gmailRes.body)).toEqual({
+    slug: "gmail",
+    name: "Gmail",
+    logo: "https://logo/gmail.svg",
+    description: "E-mail",
+    categories: ["Communication"],
+    authSchemes: ["OAUTH2"],
+    toolsCount: 14,
+    docs: gmailDetail.docs,
+    accounts: [
+      { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    ],
+    chatSupport: { status: "enabled", command: "/email", label: "Ativo no chat via /email" },
+    tools: [],
+    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
+  });
+
+  expect(githubRes.statusCode).toBe(200);
+  expect(JSON.parse(githubRes.body)).toEqual({
+    slug: "github",
+    name: "GitHub",
+    logo: null,
+    description: null,
+    categories: ["Developer Tools"],
+    authSchemes: ["OAUTH2"],
+    toolsCount: 28,
+    docs: githubDetail.docs,
+    accounts: [
+      { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    ],
+    chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
+    tools: [],
+    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
+  });
+  await app.close();
+});
+
+test("GET /api/ai/connections/toolkits/:slug returns 404 when toolkit does not exist", async () => {
+  const app = appWith(new FakeComposio());
+
+  const missing = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/unknown", headers: session });
+
+  expect(missing.statusCode).toBe(404);
   await app.close();
 });

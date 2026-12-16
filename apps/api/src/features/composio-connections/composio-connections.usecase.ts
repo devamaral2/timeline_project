@@ -3,6 +3,8 @@ import type {
   ComposioConnectionDto,
   ComposioConnectionStatus,
   ComposioConnectionsDto,
+  ComposioToolkitChatSupportDto,
+  ComposioToolkitDetailDto,
   ComposioToolkitDto,
   StartComposioConnectionResult,
 } from "@repo/contracts";
@@ -11,6 +13,14 @@ import { NotFoundError } from "../../common/http-errors";
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
+const SLUG_PATTERN = /^[a-z0-9_-]{1,100}$/;
+
+function chatSupportFor(slug: string): ComposioToolkitChatSupportDto {
+  if (slug === "gmail") {
+    return { status: "enabled", command: "/email", label: "Ativo no chat via /email" };
+  }
+  return { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" };
+}
 
 /** Sem a chave do Composio no ambiente, as rotas que mudam ou buscam respondem 404: o recurso nao existe aqui. */
 function required(gateway: ConnectionsGateway | undefined): ConnectionsGateway {
@@ -73,5 +83,61 @@ export class DeleteComposioConnectionUseCase {
     const owned = (await gateway.listAccounts(userId)).some((account) => account.id === connectionId);
     if (!owned) throw new NotFoundError("Conexão não encontrada");
     await gateway.deleteAccount(connectionId);
+  }
+}
+
+/** Detalhes de um servico do Composio, contas do usuario, links oficiais e situacao no chat. */
+export class GetComposioToolkitDetailUseCase {
+  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
+
+  async execute(userId: string, rawSlug: string): Promise<ComposioToolkitDetailDto> {
+    const gateway = required(this.gateway);
+    const slug = rawSlug.trim().toLowerCase();
+    if (!SLUG_PATTERN.test(slug)) throw new NotFoundError("Serviço não encontrado");
+
+    const [toolkit, allAccounts] = await Promise.all([
+      gateway.getToolkit(slug),
+      gateway.listAccounts(userId),
+    ]);
+    if (!toolkit) throw new NotFoundError("Serviço não encontrado");
+
+    const summary: ComposioToolkitDto = {
+      slug: toolkit.slug,
+      name: toolkit.name,
+      logo: toolkit.logo,
+      description: toolkit.description,
+    };
+
+    const accounts: ComposioConnectionDto[] = allAccounts
+      .filter((account) => isVisible(account.status) && account.toolkitSlug.toLowerCase() === toolkit.slug.toLowerCase())
+      .map((account) => ({
+        id: account.id,
+        toolkit: summary,
+        status: account.status as ComposioConnectionStatus,
+        alias: account.alias,
+        createdAt: account.createdAt,
+      }))
+      .sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE") || b.createdAt.localeCompare(a.createdAt));
+
+    return {
+      slug: toolkit.slug,
+      name: toolkit.name,
+      logo: toolkit.logo,
+      description: toolkit.description,
+      categories: toolkit.categories,
+      authSchemes: toolkit.authSchemes,
+      toolsCount: toolkit.toolsCount,
+      docs: toolkit.docs,
+      accounts,
+      chatSupport: chatSupportFor(toolkit.slug),
+      tools: [],
+      guide: {
+        status: "unavailable",
+        content: null,
+        toolCount: null,
+        generatedAt: null,
+        error: null,
+      },
+    };
   }
 }

@@ -5,6 +5,7 @@ export {
 } from "./composio-gateway";
 export {
   type ComposioAccount,
+  type ComposioToolkitDetails,
   type ConnectionsGateway,
   type ExternalToolExecutor,
   VISIBLE_STATUSES,

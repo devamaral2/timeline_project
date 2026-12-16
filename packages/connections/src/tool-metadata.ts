@@ -1,10 +1,8 @@
+import type { ComposioToolkitDocLinks } from "@repo/contracts";
+
 export const COMPOSIO_MCP_DOC_URL = "https://docs.composio.dev/docs/mcp";
 
-export interface ComposioToolkitDocLinks {
-  composioMcpUrl: string;
-  composioToolkitUrl: string;
-  serviceAppUrl: string | null;
-}
+export type { ComposioToolkitDocLinks };
 
 function sanitizeHttpUrl(rawUrl: string | null | undefined): string | null {
   const trimmed = rawUrl?.trim();

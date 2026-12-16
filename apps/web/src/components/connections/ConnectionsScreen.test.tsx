@@ -44,15 +44,34 @@ afterEach(() => {
 
 const section = (name: string) => screen.getByRole("region", { name });
 
-test("lists the connected accounts with their situation and the catalog to add", async () => {
+test("lists connected accounts with status, expired alert strip, detail links, and catalog rows", async () => {
   render(<ConnectionsScreen userId="user-1" />);
 
   const list = await screen.findByRole("region", { name: "Conectadas" });
   expect(within(list).getByText("Gmail")).toBeInTheDocument();
-  expect(within(list).getByText("pessoal · Conectada")).toBeInTheDocument();
+  expect(within(list).getByText("pessoal")).toBeInTheDocument();
+  expect(within(list).getByText("Conectada")).toBeInTheDocument();
   expect(within(list).getByText("Expirada — reconecte")).toBeInTheDocument();
-  expect(within(list).getAllByRole("button", { name: "Reconectar" })).toHaveLength(1);
-  await waitFor(() => expect(within(section("Adicionar conexão")).getAllByRole("button", { name: /Outra conta/ })).toHaveLength(2));
+
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent(/Notion precisa de nova autorização/i);
+  expect(within(alert).getByRole("button", { name: /Reconectar/i })).toBeInTheDocument();
+
+  const gmailLink = within(list).getByRole("link", { name: /Gmail/i });
+  expect(gmailLink).toHaveAttribute("href", "/user-1/conexoes/gmail");
+  const notionLink = within(list).getByRole("link", { name: /Notion/i });
+  expect(notionLink).toHaveAttribute("href", "/user-1/conexoes/notion");
+
+  const rowReconnect = within(list).getByRole("button", { name: /Reconectar/i });
+  expect(rowReconnect.closest("a")).toBeNull();
+  const rowDisconnect = within(list).getByRole("button", { name: "Desconectar Gmail" });
+  expect(rowDisconnect.closest("a")).toBeNull();
+
+  const catalog = section("Adicionar serviço");
+  await waitFor(() => expect(within(catalog).getAllByRole("button", { name: /Outra conta/ })).toHaveLength(2));
+  const catalogGmailLink = within(catalog).getByRole("link", { name: /Gmail/i });
+  expect(catalogGmailLink).toHaveAttribute("href", "/user-1/conexoes/gmail");
+  expect(within(catalog).getAllByRole("button", { name: /Outra conta/ })[0].closest("a")).toBeNull();
   expect(api.searchConnectionToolkits).toHaveBeenCalledWith("");
 });
 
@@ -65,6 +84,17 @@ test("connecting sends the person to the Connect Link with this page as the call
 
   await waitFor(() => expect(assign).toHaveBeenCalledWith("https://connect.composio.dev/link/x"));
   expect(api.startConnection).toHaveBeenCalledWith("github", "http://localhost:3000/user-1/conexoes");
+});
+
+test("reconnecting from the expired alert strip starts the Connect Link", async () => {
+  api.startConnection.mockResolvedValue({ redirectUrl: "https://connect.composio.dev/link/notion" });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  const alert = await screen.findByRole("alert");
+  fireEvent.click(within(alert).getByRole("button", { name: /Reconectar/i }));
+
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("https://connect.composio.dev/link/notion"));
+  expect(api.startConnection).toHaveBeenCalledWith("notion", "http://localhost:3000/user-1/conexoes");
 });
 
 test("disconnecting asks for confirmation on the button and then removes the row", async () => {
@@ -89,13 +119,14 @@ test("without the Composio key the page says so and offers nothing to connect", 
   expect(api.searchConnectionToolkits).not.toHaveBeenCalled();
 });
 
-test("the read-only visitor sees the accounts but cannot connect or disconnect", async () => {
+test("the read-only visitor sees the accounts and links but cannot connect, reconnect, or disconnect", async () => {
   setReadOnly(true);
   render(<ConnectionsScreen userId="user-1" />);
 
-  await screen.findByRole("region", { name: "Conectadas" });
+  const list = await screen.findByRole("region", { name: "Conectadas" });
+  expect(within(list).getByRole("link", { name: /Gmail/i })).toHaveAttribute("href", "/user-1/conexoes/gmail");
   expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.queryByRole("region", { name: "Adicionar conexão" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
 });
 
 test("the return from Composio turns into a notice", () => {

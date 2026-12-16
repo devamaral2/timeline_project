@@ -50,3 +50,86 @@ export interface StartComposioConnectionInput {
 export interface StartComposioConnectionResult {
   redirectUrl: string;
 }
+
+/** Nivel de acesso de uma ferramenta do Composio. */
+export type ComposioToolAccess = "read" | "write" | "send";
+
+/** Links oficiais de documentacao de um servico no Composio e do proprio servico. */
+export interface ComposioToolkitDocLinks {
+  composioMcpUrl: string;
+  composioToolkitUrl: string;
+  serviceAppUrl: string | null;
+}
+
+/** Parametro de entrada de uma ferramenta do Composio. */
+export interface ComposioToolParamDto {
+  name: string;
+  type: string;
+  required: boolean;
+  description: string | null;
+}
+
+/** Ferramenta disponivel em um toolkit do Composio. */
+export interface ComposioToolDto {
+  slug: string;
+  name: string;
+  description: string;
+  access: ComposioToolAccess;
+  enabledInChat: boolean;
+  params: ComposioToolParamDto[];
+}
+
+/** Grupo de capacidades do guia em portugues gerado para um toolkit. */
+export interface ComposioToolkitGuideCapabilityDto {
+  group: string;
+  access: ComposioToolAccess;
+  accessNote?: string | null;
+  items: string[];
+}
+
+/** Exemplo de uso no chat para o guia de um toolkit. */
+export interface ComposioToolkitGuideExampleDto {
+  command: string | null;
+  prompt: string;
+}
+
+/** Conteudo do guia em portugues gerado pelo agente para um toolkit. */
+export interface ComposioToolkitGuideContentDto {
+  overview: string;
+  capabilities: ComposioToolkitGuideCapabilityDto[];
+  examples: ComposioToolkitGuideExampleDto[];
+  caveats: string[];
+  officialMcpDocUrl: string;
+}
+
+/** Estado atual do guia inicial de um toolkit. */
+export interface ComposioToolkitGuideStateDto {
+  status: "generating" | "ready" | "failed" | "unavailable";
+  content: ComposioToolkitGuideContentDto | null;
+  toolCount: number | null;
+  generatedAt: string | null;
+  error: string | null;
+}
+
+/** Situacao de suporte do toolkit no chat do Braid. */
+export interface ComposioToolkitChatSupportDto {
+  status: "enabled" | "planned";
+  command: string | null;
+  label: string;
+}
+
+/** `GET /api/ai/connections/toolkits/:slug`: detalhe completo do servico, contas, docs, tools e guia. */
+export interface ComposioToolkitDetailDto {
+  slug: string;
+  name: string;
+  logo: string | null;
+  description: string | null;
+  categories: string[];
+  authSchemes: string[];
+  toolsCount: number | null;
+  docs: ComposioToolkitDocLinks;
+  accounts: ComposioConnectionDto[];
+  chatSupport: ComposioToolkitChatSupportDto;
+  tools: ComposioToolDto[];
+  guide: ComposioToolkitGuideStateDto;
+}
