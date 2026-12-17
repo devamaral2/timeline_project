@@ -71,6 +71,7 @@ import {
 import {
   conversationSkipReviewResultSchema, setConversationSkipReviewBody,
 } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
+import { applyAgentChangesBody, applyAgentChangesResult } from "../features/apply-agent-changes/apply-agent-changes.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -100,6 +101,8 @@ export const documentedSchemas = {
   UpdateTaskInput: updateTaskInputSchema.omit({ taskId: true }),
   SetTaskSituationInput: setTaskSituationInputSchema,
   CreatedTask: z.object({ taskId: z.string() }),
+  ApplyAgentChangesInput: applyAgentChangesBody,
+  ApplyAgentChangesResult: applyAgentChangesResult,
   StartedScheduledRun: z.object({ runId: z.string() }),
   CreateScheduledTaskInput: createScheduledTaskInputSchema,
   UpdateScheduledTaskInput: updateScheduledTaskInputSchema,
@@ -300,6 +303,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
     idempotent: true,
   },
+  "POST /api/agent/changes": {
+    tag: "Tarefas",
+    summary: "Grava um lote de tarefas e artefatos, tudo ou nada",
+    description:
+      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). `x-braid-run-id` (só do MCP) diz a execução do agente que escreve.",
+    body: "ApplyAgentChangesInput",
+    success: { status: 200, description: "O lote está gravado; a resposta diz os ids e a frase pronta.", schema: "ApplyAgentChangesResult" },
+    errors: { 400: invalid, 404: "Tarefa, artefato, série ou projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
+    idempotent: true,
+  },
   "POST /api/tasks/daily-reading": {
     tag: "Tarefas",
     summary: "Guarda uma página lida na Leitura diária do dia",
@@ -420,10 +433,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PATCH /api/tasks/{taskId}": {
     tag: "Tarefas",
     summary: "Edita uma tarefa",
-    description: "Envie só os campos que mudam, mais o `expectedRevision` lida da tarefa. `null` em `status` ou numa data apaga o valor; `null` em `projectId` devolve a tarefa a `diario`.",
+    description: "Envie só os campos que mudam, mais o `expectedRevision` lida da tarefa. `null` em `status` ou numa data apaga o valor; `null` em `projectId` devolve a tarefa a `diario`. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateTaskInput",
     success: { status: 204, description: "A tarefa foi editada." },
-    errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -543,10 +557,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PATCH /api/artifacts/{artifactId}": {
     tag: "Artefatos",
     summary: "Edita um artefato",
-    description: "Envie `expectedRevision` e o que muda. `data` só vem junto com `type` e substitui o conteúdo inteiro.",
+    description: "Envie `expectedRevision` e o que muda. `data` só vem junto com `type` e substitui o conteúdo inteiro. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateArtifactRequest",
     success: { status: 204, description: "O artefato foi editado." },
-    errors: { 400: invalid, 404: "Artefato não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Artefato não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "PUT /api/artifacts/{artifactId}/bookmark": {
     tag: "Artefatos",
@@ -629,10 +644,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PATCH /api/recurrences/{recurrenceId}": {
     tag: "Séries",
     summary: "Edita uma série",
-    description: "Envie `expectedRevision` e os campos da regra que mudam. `template`, se vier, substitui o template inteiro.",
+    description: "Envie `expectedRevision` e os campos da regra que mudam. `template`, se vier, substitui o template inteiro. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateRecurrenceInput",
     success: { status: 204, description: "A série foi editada." },
-    errors: { 400: invalid, 404: "Série ou projeto do modelo não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Série ou projeto do modelo não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "DELETE /api/recurrences/{recurrenceId}": {
     tag: "Séries",

@@ -23,7 +23,7 @@ export interface CatalogContext {
 
 /**
  * As capabilities do servico que nao dependem do dominio (a fase 2 do TDD): `web-access`, `sub-agent` (so com `web-access`) e
- * `ask-user`. As de dominio chegam pelo MCP do app (fase 3). Devolve todas; a execucao ativa as que o worker pediu.
+ * `ask-user`. As de dominio chegam pelo MCP do app (`app.ts`, ADR 0053). Devolve todas; a execucao ativa as que o worker pediu.
  */
 export function createCapabilityCatalog(context: CatalogContext): AgentCapability[] {
   const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });

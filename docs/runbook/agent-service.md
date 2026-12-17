@@ -15,9 +15,17 @@ worker keeps the transcript in `agents.db`, the job lease, cancellation and resu
 
 `AGENT_SERVICE_URL` is `http://host:port` (or `https`, `ws`, `wss`). With the URL but no token the worker refuses to start.
 
-**Do not set it where the agent needs the task and artifact tools yet.** Until the MCP of the app reaches the service
-(phase 3 of the TDD), the service has only the capabilities with no domain: `web-access`, `sub-agent` and `ask-user`. The
-other destinations (`query`, `write`, `config`), the model mode, `claude_code` and scheduled runs never go to the service.
+**The app tools (ADR 0053).** The service has the capabilities with no domain (`web-access`, `sub-agent`, `ask-user`) and, when the
+worker has `AGENT_RUN_TOKEN_SECRET` and the service has `APP_MCP_URL`, the `app` capability: the tools of `apps/mcp` (tasks, artifacts,
+projects, series, `apply_changes`, sleep and workouts), without prefix. The worker signs one token per run
+(`{userId, runId, projectId, role, exp}`, HMAC-SHA256 with `AGENT_RUN_TOKEN_SECRET`, valid for one hour, a new one on each `start`) and sends it in
+`start.mcpToken`; `apps/mcp` (which has the same secret) acts as that user and nobody else. Every tool call carries
+`idempotency-key: <runId>:<toolCallId>`, which the MCP forwards to the API: a call repeated by a resumption (the same `toolCallId`)
+returns the first result and creates nothing. Without the secret in the worker the service has only the capabilities with no
+domain: **do not set `AGENT_SERVICE_URL` where the agent needs the task and artifact tools unless the secret and `APP_MCP_URL`
+are set too.** If the service has the MCP configured but cannot reach it, the run ends with a retryable error (it never runs
+without the tools it was promised). The other destinations (`query`, `write`, `config`), the model mode, `claude_code` and
+scheduled runs never go to the service.
 
 ## Running it
 
@@ -25,7 +33,8 @@ other destinations (`query`, `write`, `config`), the model mode, `claude_code` a
   3800-3899 (`pnpm worktree:new` writes one into the `.env.local` of each worktree; the main checkout uses 3800).
   Without `AGENT_SERVICE_TOKEN` it does not start, and `pnpm dev` goes on without it.
 - To try it in a worktree, put `AGENT_SERVICE_URL=http://127.0.0.1:<AGENT_SERVICE_PORT>` in the `.env.local` and the same
-  `AGENT_SERVICE_TOKEN` (32 characters or more) in the environment of both. The service calls the model with its own provider
+  `AGENT_SERVICE_TOKEN` (32 characters or more) in the environment of both. For the app tools add `AGENT_RUN_TOKEN_SECRET`
+  (32 or more, the same in the worker and in `apps/mcp`) and `APP_MCP_URL=http://127.0.0.1:<MCP_PORT>/mcp` for the service. The service calls the model with its own provider
   keys (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`: scope `agent-service-runtime`, see
   [onepassword.md](./onepassword.md)); the worker only sends the model choice.
 - `GET /health` answers `{"ok":true}` with no credential. The runs are on the WebSocket `GET /v1/runs`, with

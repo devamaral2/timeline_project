@@ -59,7 +59,7 @@ export interface TranscriptionRequestPlan {
 export interface TranscriptionRequestPlanner {
   plan(input: {
     userId: string;
-    runId: string;
+    runId?: string;
     /** O endereco do video, ja canonico (`youtubeSaveOf`). */
     url: string;
     requestKey: string;

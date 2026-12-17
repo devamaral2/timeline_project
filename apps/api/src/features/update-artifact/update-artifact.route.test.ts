@@ -154,3 +154,18 @@ test("PATCH /api/artifacts/:artifactId recusa editar artefato de skill ou rotead
   });
   await app.close();
 });
+
+test("PATCH /api/artifacts/:artifactId aceita a chave: repetir a chamada que ja deu certo responde 204 sem editar de novo", async () => {
+  const { app, kit } = setup([note()]);
+  const edit = (headers: Record<string, string>) =>
+    app.inject({ method: "PATCH", url: "/api/artifacts/note-1", headers: { ...session, ...headers }, payload: { expectedRevision: 1, name: "Pauta nova" } });
+
+  const first = await edit({ "idempotency-key": "run-1:call-1" });
+  const replay = await edit({ "idempotency-key": "run-1:call-1" });
+
+  expect([first.statusCode, replay.statusCode]).toEqual([204, 204]);
+  expect(replay.headers["idempotent-replayed"]).toBe("true");
+  expect(await kit.artifactRepository.findById("note-1")).toMatchObject({ name: "Pauta nova", revision: 2 });
+  expect((await edit({})).statusCode).toBe(409);
+  await app.close();
+});

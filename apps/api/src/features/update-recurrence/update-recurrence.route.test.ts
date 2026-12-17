@@ -121,3 +121,19 @@ test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async 
   expect(JSON.parse(invalidTemplate.body)).toEqual({ error: "Invalid template" });
   await app.close();
 });
+
+test("PATCH /api/recurrences/:recurrenceId aceita a chave: repetir a chamada que ja deu certo responde 204 sem editar de novo", async () => {
+  const stored = recurrence();
+  const { app, repository } = await setup([stored]);
+  const edit = (headers: Record<string, string>) =>
+    app.inject({ method: "PATCH", url: `/api/recurrences/${stored.id}`, headers: { ...session, ...headers }, payload: { expectedRevision: 1, interval: 2 } });
+
+  const first = await edit({ "idempotency-key": "run-1:call-1" });
+  const replay = await edit({ "idempotency-key": "run-1:call-1" });
+
+  expect([first.statusCode, replay.statusCode]).toEqual([204, 204]);
+  expect(replay.headers["idempotent-replayed"]).toBe("true");
+  expect(await repository.findById(stored.id)).toMatchObject({ rule: { interval: 2 }, revision: 2 });
+  expect((await edit({})).statusCode).toBe(409);
+  await app.close();
+});

@@ -28,6 +28,8 @@ const child = spawn(process.execPath, [loader, "tsx", "watch", "src/main.ts"], {
     ...process.env,
     ONEPASSWORD_SCOPE: "agent-service-runtime",
     AGENT_SERVICE_PORT: String(port),
+    // O MCP da mesma worktree (ADR 0053): de onde vem a capability `app`. So e usada quando o worker tem o AGENT_RUN_TOKEN_SECRET.
+    APP_MCP_URL: process.env.APP_MCP_URL || `http://127.0.0.1:${process.env.MCP_PORT || 3900}/mcp`,
   },
 });
 

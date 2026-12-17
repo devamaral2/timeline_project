@@ -24,6 +24,7 @@ import {
   type WorkerMessage,
 } from "@repo/agents/service-protocol";
 import { WebSocket } from "ws";
+import { type RunTokenRole, signRunToken } from "./run-token";
 
 /** Onde esta o servico do agente e como o worker se apresenta a ele. */
 export interface AgentServiceConfig {
@@ -31,6 +32,11 @@ export interface AgentServiceConfig {
   url: string;
   /** O Bearer (`AGENT_SERVICE_TOKEN`). */
   token: string;
+  /**
+   * O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`). Com ele o `start` leva o `mcpToken` e a capability `app`: as
+   * ferramentas de dominio do app, pelo MCP, agindo como o usuario da execucao (ADR 0053). Sem ele o servico so tem as sem dominio.
+   */
+  runTokenSecret?: string;
   /** A classe do WebSocket; nos testes, uma que derruba a conexao em pontos escolhidos. */
   WebSocketImpl?: typeof WebSocket;
   /** De quanto em quanto tempo o worker confere que o servico responde; sem resposta, a conexao cai. Padrao: 15 s. */
@@ -45,8 +51,10 @@ export interface RemoteAgentSetup {
   model: ModelChoice;
   prompt: string;
   instructions?: string;
-  /** As capabilities que o servico ativa, por nome. */
+  /** As capabilities que o servico ativa, por nome (a `app` entra sozinha quando o worker tem o segredo dos tokens). */
   capabilities: readonly string[];
+  /** O papel que o token da execucao leva ao MCP. Na duvida, `researcher` (sem papel definido, o mais restrito dos tres que ja existem). */
+  role?: RunTokenRole;
   maxTurns?: number;
   sessionId?: string;
   /** Como em `runAgent`: um texto devolvido vira a ultima fala do agente. */
@@ -58,6 +66,9 @@ export interface RemoteAgentSetup {
   deltaFlushChars?: number;
   log?: (message: string, error?: unknown) => void;
 }
+
+/** A capability do servico que traz as ferramentas do app pelo MCP. */
+export const APP_CAPABILITY = "app";
 
 export interface RemoteAgentRunOptions extends RemoteAgentSetup {
   store: AgentsStore;
@@ -217,6 +228,7 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
     };
 
     socket.on("open", () => {
+      const withApp = config.runTokenSecret !== undefined;
       const start: StartMessage = {
         type: "start",
         runId,
@@ -226,7 +238,19 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
         messages: transcript as unknown as StartMessage["messages"],
         prompt: options.prompt,
         instructions: options.instructions,
-        capabilities: [...options.capabilities],
+        capabilities: withApp && !options.capabilities.includes(APP_CAPABILITY) ? [...options.capabilities, APP_CAPABILITY] : [...options.capabilities],
+        // Um token por `start`: a retomada depois de uma queda assina outro, com a validade contada de novo.
+        ...(config.runTokenSecret
+          ? {
+              mcpToken: signRunToken({
+                secret: config.runTokenSecret,
+                userId: options.userId,
+                runId,
+                projectId: options.projectId,
+                role: options.role ?? "researcher",
+              }),
+            }
+          : {}),
         maxTurns: options.maxTurns,
         sessionId: options.sessionId,
       };

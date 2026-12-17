@@ -8,6 +8,8 @@ export const updateArtifactOperation = {
   path: "/api/artifacts/:artifactId",
   status: 204,
   authentication: "gateway-session",
+  // A retomada de uma execucao do agente repete a chamada com a mesma revisao: a chave devolve o primeiro resultado (ADR 0053).
+  idempotent: true,
 } as const satisfies ApiRouteOperation;
 
 /** `PATCH /api/artifacts/:artifactId`: conteudo e tarefas em que aparece mudam numa transacao so. */

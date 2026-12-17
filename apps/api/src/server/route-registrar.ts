@@ -214,6 +214,11 @@ async function handleRoute(
   return reply.code(status).send(result);
 }
 
+/** O que o store guarda quando a operacao concluiu sem corpo (um 204): a edicao tambem repete como o primeiro resultado. */
+const NO_CONTENT = { noContent: true };
+/** Estrutural: depois de ir e voltar do banco, a resposta guardada e outro objeto. */
+const isNoContent = (response: unknown): boolean => JSON.stringify(response) === JSON.stringify(NO_CONTENT);
+
 async function runIdempotent(
   route: ApiRoute,
   request: FastifyRequest,
@@ -231,7 +236,7 @@ async function runIdempotent(
   switch (claim.kind) {
     case "replay":
       reply.header("Idempotent-Replayed", "true");
-      return claim.response;
+      return isNoContent(claim.response) ? undefined : claim.response;
     case "in_progress":
       throw new ConflictError("A request with this Idempotency-Key is in progress");
     case "mismatch":
@@ -244,7 +249,8 @@ async function runIdempotent(
         await store.release(ref).catch(() => undefined);
         throw error;
       }
-      await store.complete({ ...ref, response: result });
+      // A resposta guardada nunca e `undefined`: o store trata a ausencia dela como "em andamento".
+      await store.complete({ ...ref, response: result === undefined ? NO_CONTENT : result });
       return result;
     }
   }

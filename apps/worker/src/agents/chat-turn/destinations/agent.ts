@@ -51,9 +51,10 @@ const resolveAddresses = async (hostname: string): Promise<string[]> => (await l
 
 /**
  * O agente no servico do agente (ADR 0050), quando o worker tem `AGENT_SERVICE_URL` e a conversa nao usa o Gmail: o laco roda do
- * outro lado do WebSocket e o worker so grava. Por enquanto o servico so tem as capabilities sem dominio (`web-access`,
- * `sub-agent`, `ask-user`): as de dominio chegam pelo MCP do app (fase 3 do TDD), e ate la nao se liga `AGENT_SERVICE_URL`
- * onde o agente precisa delas.
+ * outro lado do WebSocket e o worker so grava. As capabilities sem dominio (`web-access`, `sub-agent`, `ask-user`) sao as que este
+ * destino pede; as de dominio chegam pelo MCP do app (capability `app`, ADR 0053), que `runRemoteAgent` liga sozinho quando o
+ * worker tem o segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`). Sem o segredo, o agente do servico nao tem
+ * ferramentas de dominio.
  */
 async function runInService(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
   if (!choice) throw new RunFailedError(NO_MODEL_CONFIGURED, false);

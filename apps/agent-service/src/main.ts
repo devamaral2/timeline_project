@@ -11,6 +11,7 @@ async function bootstrap(): Promise<void> {
     token: config.token,
     host: config.host,
     port: config.port,
+    appMcpUrl: config.appMcpUrl,
     log: (message, error) => console.error(`[agent-service] ${message}`, error ?? ""),
   });
   const port = await service.listen();
