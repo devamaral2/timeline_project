@@ -1,5 +1,10 @@
 # The agent service (`apps/agent-service`)
 
+> **Superseded in part (spec #412, option B).** `apps/agent-service` became `apps/agent-box`, and it is no longer a service that
+> runs the loop: it is an MCP server of tools. For the box see [agent-box.md](./agent-box.md). The worker side of this page
+> (`AGENT_SERVICE_URL`, `RemoteAgentRunner`, the WebSocket protocol) is the old design and goes away with the ticket that gives the
+> worker a client for the box.
+
 Design: [`docs/tdd/servico-do-agente.md`](../tdd/servico-do-agente.md), [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md).
 This page is what you need to run it and to read its logs.
 

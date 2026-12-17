@@ -21,7 +21,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
-    expect(codigoDe(repositorio, "apps/agent-service").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/agent-box").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
@@ -54,9 +54,8 @@ describe("regras de fronteira", () => {
     ["packages/agents", "@repo/domain"],
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],
-    ["apps/worker", "@repo/agent-service"],
     ["apps/worker", "@repo/agent-box"],
-    ["packages/agents", "@repo/agent-service"],
+    ["packages/agents", "@repo/agent-box"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
@@ -224,8 +223,8 @@ describe("regras de fronteira", () => {
     expect(violacoes(raiz)).toEqual([]);
   });
 
-  describe("apps/agent-service (so @repo/agents/runtime e @repo/agents/service-protocol)", () => {
-    const area = "apps/agent-service";
+  describe("apps/agent-box (so executa ferramentas: nada de @repo/agents, do dominio, do pi nem de outro app)", () => {
+    const area = "apps/agent-box";
 
     it.each([
       "@repo/agents",
@@ -233,6 +232,12 @@ describe("regras de fronteira", () => {
       "@repo/agents/store/testing",
       "@repo/agents/testing",
       "@repo/agents/catalog",
+      "@repo/agents/runtime",
+      "@repo/agents/runtime/testing",
+      "@repo/agents/service-protocol",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-agent-core",
+      "@earendil-works/pi-codemode",
       "@repo/domain",
       "@repo/domain/persistence",
       "@repo/sqlite",
@@ -260,28 +265,29 @@ describe("regras de fronteira", () => {
       expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
     });
 
-    it("aceita o que e dele: o runtime e o protocolo (e o que sai dele), o ws, o zod e o node", () => {
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/agents": "workspace:*", "@repo/domain": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/agents`, `${area}/package.json -> @repo/domain`]);
+    });
+
+    it("aceita o que e dele: o SDK do MCP, o token por execucao de @repo/runtime, o zod e o node", () => {
       escrever(
         `${area}/src/a.ts`,
-        `import { runLoop } from "@repo/agents/runtime";\nimport { createFauxModel } from "@repo/agents/runtime/testing";\nimport { parseWorkerMessage } from "@repo/agents/service-protocol";\nimport { WebSocketServer } from "ws";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
+        `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyRunToken } from "@repo/runtime/run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
       );
-      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/agents": "workspace:*", ws: "^8.21.3", zod: "4.4.3" } }));
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.4.3" } }));
 
       expect(violacoes(raiz)).toEqual([]);
     });
 
-    it("o worker e o servico de fora (os testes de costura) falam pelo protocolo, nao pelo codigo um do outro", () => {
-      escrever("apps/worker/src/a.ts", `import { x } from "../../agent-service/src/server";`);
-
-      expect(atravessadas()).toEqual(["apps/worker/src/a.ts -> ../../agent-service/src/server"]);
-    });
-
-    it("o worker tambem nao alcanca o box por caminho relativo, nem de dentro do agente com papel", () => {
-      escrever("apps/worker/src/agents/general-agent/a.ts", `import { x } from "../../../../agent-box/src/tools";\nimport { y } from "../../../../agent-service/src/workspace/bash";`);
+    it("o worker e o box (os testes de costura) falam por HTTP e MCP, nao pelo codigo um do outro", () => {
+      escrever("apps/worker/src/a.ts", `import { x } from "../../agent-box/src/server";`);
+      escrever("apps/worker/src/agents/general-agent/a.ts", `import { y } from "../../../../agent-box/src/workspace/bash";`);
 
       expect(atravessadas()).toEqual([
-        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-box/src/tools",
-        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-service/src/workspace/bash",
+        "apps/worker/src/a.ts -> ../../agent-box/src/server",
+        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-box/src/workspace/bash",
       ]);
     });
   });

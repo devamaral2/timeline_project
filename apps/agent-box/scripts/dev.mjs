@@ -1,35 +1,43 @@
-// `dev` do servico do agente dentro do `pnpm dev` (turbo). O processo pai ja carregou o escopo padrao do 1Password; o servico
-// precisa do escopo `agent-service-runtime` (AGENT_SERVICE_TOKEN e as chaves dos provedores), entao ele passa pelo carregador
-// de novo, como o MCP.
+// `dev` do box do coder dentro do `pnpm dev` (turbo). O processo pai ja carregou o escopo padrao do 1Password; o box precisa do
+// escopo `agent-box-runtime` (so o AGENT_RUN_TOKEN_SECRET, com que ele confere o token por execucao do worker), entao ele passa pelo
+// carregador de novo, como o MCP.
 //
-// Sem o token, ou fora da faixa de portas, o servico nao sobe, mas este processo sai com 0 para o turbo nao derrubar web, API,
-// auth e worker por causa de um servico opcional: sem AGENT_SERVICE_URL o worker roda o agente nele mesmo.
+// Sem o segredo, ou fora da faixa de portas, o box nao sobe, mas este processo sai com 0 para o turbo nao derrubar web, API, auth e
+// worker por causa de um servico opcional: sem o box o papel coder roda como researcher.
+//
+// O box roda no host (nao ha container no `pnpm dev`): AGENT_BOX_ALLOW_HOST=1 liga as ferramentas, e o workspace fica numa pasta de
+// `.data/` da worktree, longe do codigo. Um WORKSPACE_ROOT do ambiente vale mais.
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const loader = resolve(appDir, "../../scripts/onepassword/exec.mjs");
+const repoRoot = resolve(appDir, "../..");
+const loader = resolve(repoRoot, "scripts/onepassword/exec.mjs");
 
-// A mesma faixa de `scripts/worktree/lib.sh`: o servico de cada worktree escuta numa porta desta faixa.
-const port = Number(process.env.AGENT_SERVICE_PORT || 3800);
+// A mesma faixa de `scripts/worktree/lib.sh`: o box de cada worktree escuta numa porta desta faixa.
+const port = Number(process.env.AGENT_BOX_PORT || 3800);
 if (!(port >= 3800 && port <= 3899)) {
   console.warn(
-    `[agent-service] nao iniciou: AGENT_SERVICE_PORT=${process.env.AGENT_SERVICE_PORT} esta fora da faixa 3800-3899. Em uma worktree, rode ` +
-      "pnpm worktree:provision; na principal, tire o AGENT_SERVICE_PORT do .env.local.",
+    `[agent-box] nao iniciou: AGENT_BOX_PORT=${process.env.AGENT_BOX_PORT} esta fora da faixa 3800-3899. Em uma worktree, rode ` +
+      "pnpm worktree:provision; na principal, tire o AGENT_BOX_PORT do .env.local.",
   );
   process.exit(0);
 }
+
+const workspaceRoot = process.env.WORKSPACE_ROOT || resolve(repoRoot, ".data/agent-box-workspace");
+mkdirSync(workspaceRoot, { recursive: true });
 
 const child = spawn(process.execPath, [loader, "tsx", "watch", "src/main.ts"], {
   cwd: appDir,
   stdio: "inherit",
   env: {
     ...process.env,
-    ONEPASSWORD_SCOPE: "agent-service-runtime",
-    AGENT_SERVICE_PORT: String(port),
-    // O MCP da mesma worktree (ADR 0053): de onde vem a capability `app`. So e usada quando o worker tem o AGENT_RUN_TOKEN_SECRET.
-    BRAID_MCP_URL: process.env.BRAID_MCP_URL || `http://127.0.0.1:${process.env.MCP_PORT || 3900}/mcp`,
+    ONEPASSWORD_SCOPE: "agent-box-runtime",
+    AGENT_BOX_PORT: String(port),
+    AGENT_BOX_ALLOW_HOST: process.env.AGENT_BOX_ALLOW_HOST || "1",
+    WORKSPACE_ROOT: workspaceRoot,
   },
 });
 
@@ -40,7 +48,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 child.on("exit", (code, signal) => {
   if (signal || code === 0) process.exit(code ?? 0);
   console.warn(
-    "[agent-service] nao iniciou (sem AGENT_SERVICE_TOKEN, talvez); web, API, auth e worker seguem, e o worker roda o agente nele mesmo. Veja o erro acima e o `pnpm secrets:check` com o escopo agent-service-runtime (docs/runbook/onepassword.md).",
+    "[agent-box] nao iniciou (sem AGENT_RUN_TOKEN_SECRET, talvez); web, API, auth e worker seguem, e o papel coder roda como researcher. Veja o erro acima e o `pnpm secrets:check` com o escopo agent-box-runtime (docs/runbook/onepassword.md).",
   );
   process.exit(0);
 });

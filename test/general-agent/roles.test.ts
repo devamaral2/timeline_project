@@ -16,8 +16,10 @@ import { loadPiMcp } from "../../apps/worker/src/agents/general-agent/mcp/pi-mcp
 import { loadRoleCatalog, ROLE_NAMES } from "../../apps/worker/src/agents/general-agent/roles/catalog";
 import { createSkillsCapability } from "../../apps/worker/src/agents/general-agent/skills/capability";
 import { loadSkillCatalog, type Skill } from "../../apps/worker/src/agents/general-agent/skills/skills";
-// O workspace do coder fica no box (apps/agent-service, tickets seguintes): o invariante de nomes o conta ate la.
-import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
+// O workspace do coder fica no box (apps/agent-box): as sete tools dele entram na conta de nomes do papel (o worker as chama pelo MCP do box).
+import { createWorkspaceTools } from "../../apps/agent-box/src/workspace/workspace-tools";
+
+const WORKSPACE_CAPABILITY = "workspace";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { signRunToken } from "@repo/runtime/run-token";
@@ -71,7 +73,9 @@ describe("o invariante de nomes de tool de cada papel", () => {
     const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
     // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.
     const workspaceRoot = await mkdtemp(join(tmpdir(), "roles-workspace-"));
-    const workspace = role.capabilities.includes(WORKSPACE_CAPABILITY) ? [await createWorkspaceCapability({ root: workspaceRoot })] : [];
+    const workspace: AgentCapability[] = role.capabilities.includes(WORKSPACE_CAPABILITY)
+      ? [{ name: WORKSPACE_CAPABILITY, tools: (await createWorkspaceTools({ root: workspaceRoot })).tools.map(({ name }) => ({ name })) } as unknown as AgentCapability]
+      : [];
     // O codemode se monta sobre as outras e acrescenta a tool `codemode`: o nome dela tambem nao pode colidir.
     const codemode = role.capabilities.includes(CODEMODE_CAPABILITY) ? [await createCodemodeCapability({ capabilities: service })] : [];
     const names = [

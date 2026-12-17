@@ -41,18 +41,17 @@ Os scopes de produção são:
   também serve as execuções do serviço do agente (ADR 0053), agindo como o usuário do
   token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
 
-- `agent-service-runtime`: `AGENT_SERVICE_TOKEN` (o Bearer que o worker apresenta, o mesmo
-  valor nos dois), `BRAID_MCP_URL` (o endereço do `apps/mcp`, de onde vêm as ferramentas do
-  app, com o token por execução no lugar de `BRAID_MCP_TOKEN`) e as chaves dos provedores de modelo (`OPENROUTER_API_KEY`,
-  `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`): o serviço do agente chama o modelo com as
-  dele. Todas opcionais para o carregador; sem o token o serviço não sobe. O worker lê
-  `AGENT_SERVICE_URL`, `AGENT_SERVICE_TOKEN` e `AGENT_RUN_TOKEN_SECRET` do escopo padrão: sem a URL, o agente
-  dele. Os MCPs externos dele (`apps/agent-service/config/mcp.json`) leem `EXA_API_KEY`,
-  `FIRECRAWL_API_KEY` (e `FIRECRAWL_API_URL`, opcional), `GITHUB_MCP_TOKEN` (token pessoal),
-  `AI_MEMORY_URL` e, do MCP do app, `BRAID_MCP_URL` e `BRAID_MCP_TOKEN`: nenhuma é obrigatória,
-  e o servidor sem a variável fica de fora da execução (`capability.unavailable`). Todas opcionais para o carregador; sem o token o serviço não sobe. O worker lê
-  `AGENT_SERVICE_URL` e `AGENT_SERVICE_TOKEN` do escopo padrão: sem a URL, o agente
-  roda no worker como sempre. Ver [o runbook do serviço do agente](./agent-service.md).
+- `agent-box-runtime`: só `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker
+  e do MCP), com que o box do coder (`apps/agent-box`) confere o token por execução que o
+  worker assina. Opcional para o carregador; sem o segredo o box não sobe, e `pnpm dev`
+  segue sem ele. O laço, o modelo, as chaves dos provedores e os MCPs externos são do worker
+  (escopo padrão), não do box. Ver [o runbook do box](./agent-box.md).
+- O worker ainda lê `AGENT_SERVICE_URL` e `AGENT_SERVICE_TOKEN` do escopo padrão (o
+  desenho antigo do serviço do agente, em extinção: [runbook](./agent-service.md)); sem a
+  URL, o agente roda no worker como sempre. Os MCPs externos (`EXA_API_KEY`,
+  `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`,
+  `BRAID_MCP_URL` e `BRAID_MCP_TOKEN`) também vêm do escopo padrão: nenhuma é obrigatória, e o
+  servidor sem a variável fica de fora da execução (`capability.unavailable`).
 - `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
   `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
   ajustes opcionais. É do serviço local de transcrição, que roda no computador de

@@ -142,8 +142,8 @@ export class Box {
     const controller = new AbortController();
     const onClientGone = () => controller.abort();
     clientSignal?.addEventListener("abort", onClientGone, { once: true });
-    let calls = this.active.get(runId);
-    if (!calls) this.active.set(runId, (calls = new Set()));
+    const calls = this.active.get(runId) ?? new Set<AbortController>();
+    this.active.set(runId, calls);
     calls.add(controller);
 
     const startedAt = this.now();

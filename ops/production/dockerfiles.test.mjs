@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SERVICES = ["api", "auth", "mcp", "web", "agent-service"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-box"];
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
 
@@ -63,7 +63,15 @@ test("a imagem da API leva as tres pastas que o agente com papel do worker le do
   assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/worker/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
 });
 
-test("a imagem do servico do agente ja nao leva os papeis, a config dos MCPs nem as skills: eles moraram no worker", () => {
-  const dockerfile = dockerfiles["agent-service"];
-  for (const folder of ["roles", "config", "skills"]) assert.doesNotMatch(dockerfile, new RegExp(`apps/agent-service/${folder}`), folder);
+test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (moram no worker), nem o runtime e o banco dos agentes", () => {
+  const dockerfile = dockerfiles["agent-box"];
+  for (const folder of ["roles", "config", "skills"]) assert.doesNotMatch(dockerfile, new RegExp(`apps/agent-box/${folder}`), folder);
+  assert.doesNotMatch(dockerfile, /packages\/agents/, "o box nao carrega @repo/agents");
+  // O token por execucao vem de @repo/runtime: o dist do pacote tem de ir para o runner.
+  assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=agent-box-runtime$/m);
+});
+
+test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {
+  assert.match(dockerfiles.mcp, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
 });

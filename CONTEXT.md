@@ -50,16 +50,24 @@ _Avoid_: Hermes, fallback, agente padrão
 Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). No **Serviço do agente** as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
 _Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
 
-**Serviço do agente** (`apps/agent-service`):
-O processo que roda o laço do **Agente geral** para o worker: chama o modelo, executa as ferramentas e devolve cada mensagem por um WebSocket por execução. Não guarda estado: a transcrição, a retomada, o cancelamento e a posse do job continuam no worker, que grava tudo no `agents.db`. Roda no host e, para o papel `coder`, no container do desktop (ADR 0050).
-_Avoid_: box (que é o container), runtime, sidecar
+**Serviço do agente** (o desenho antigo da ADR 0050, em extinção):
+O processo que rodava o laço do **Agente geral** para o worker por um WebSocket por execução. O laço volta ao worker (opção B); o que resta do serviço no worker (`RemoteAgentRunner`) sai com o cliente do **Box do coder**, e a pasta `apps/agent-service` virou o box.
+_Avoid_: runtime, sidecar
+
+**Box do coder** (`apps/agent-box`):
+O servidor MCP por HTTP, num container, que só executa as ferramentas que precisam de isolamento (`read`, `write`, `edit`, `bash`, `grep`, `find`, `ls`). O laço do agente fica no worker, que o chama uma requisição por chamada com o **token por execução**. Um workspace por projeto (`WORKSPACE_ROOT/<projectId>`), uma execução por projeto de cada vez (a **posse** do workspace) e um **diário** por chamada que faz a repetição devolver o resultado da primeira (ADR 0050).
+_Avoid_: serviço do agente, sandbox, runtime
+
+**Token por execução**:
+O `Bearer` que o worker assina com `AGENT_RUN_TOKEN_SECRET` para cada execução (`userId`, `runId`, `projectId`, `role`, `exp`). O `apps/mcp` e o **Box do coder** o conferem com o mesmo módulo (`@repo/runtime/run-token`); o projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento.
+_Avoid_: chave da API, sessão
 
 **Papel** (`role`):
 O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). O **Roteamento (JEV)** o escolhe; na dúvida, `researcher` (ADR 0051).
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:
-Um `SKILL.md` versionado no **Serviço do agente** (`apps/agent-service/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+Um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
 _Avoid_: skill solta, arquivo do agente
 
 **Compactação**:

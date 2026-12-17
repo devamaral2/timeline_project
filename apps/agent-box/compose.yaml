@@ -1,37 +1,32 @@
-# O servico do agente no box, para rodar e provar a imagem na maquina do dono (a producao e o Deployment de
-# ops/production/agent-service.yaml). Contexto de build: a raiz do monorepo.
+# O box do coder, para rodar e provar a imagem na maquina do dono (a producao e o Deployment de ops/production/agent-box.yaml).
+# Contexto de build: a raiz do monorepo.
 #
-#   AGENT_SERVICE_TOKEN=$(openssl rand -hex 24) docker compose -f apps/agent-service/compose.yaml up --build
+#   AGENT_RUN_TOKEN_SECRET=$(openssl rand -hex 24) docker compose -f apps/agent-box/compose.yaml up --build
 #   curl http://127.0.0.1:3800/health
-#   docker compose -f apps/agent-service/compose.yaml down        # sem -v: o volume do workspace fica
+#   docker compose -f apps/agent-box/compose.yaml down        # sem -v: o volume do workspace (e o diario das chamadas) fica
 #
-# So a porta do servico e publicada, e so em 127.0.0.1. Os segredos entram por variavel de ambiente do compose (nada na imagem): aqui
-# vao so o token do worker e, se quiser, as chaves dos provedores; o loader do 1Password do CMD da imagem nao roda (command abaixo).
-name: braid-agent-service
+# So a porta do box e publicada, e so em 127.0.0.1. O segredo entra por variavel de ambiente do compose (nada na imagem): o mesmo
+# AGENT_RUN_TOKEN_SECRET do worker, com que o box confere o token por execucao; o loader do 1Password do CMD da imagem nao roda
+# (command abaixo).
+name: braid-agent-box
 
 services:
-  agent-service:
+  agent-box:
     build:
       context: ../..
-      dockerfile: apps/agent-service/Dockerfile
-    image: braid-agent-service:dev
+      dockerfile: apps/agent-box/Dockerfile
+    image: braid-agent-box:dev
     # Sem o loader do 1Password: as variaveis vem do ambiente deste compose.
-    command: ["node", "/app/apps/agent-service/dist/main.js"]
+    command: ["node", "/app/apps/agent-box/dist/main.js"]
     environment:
-      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?defina AGENT_SERVICE_TOKEN (32 caracteres ou mais), o mesmo do worker}
-      # So as que existem no ambiente de quem sobe (sem valor aqui, o compose repassa a variavel ou a omite: uma string vazia nao serve).
-      BRAID_MCP_URL:
-      OPENROUTER_API_KEY:
-      ANTHROPIC_API_KEY:
-      OPENAI_API_KEY:
-      EXA_API_KEY:
-      FIRECRAWL_API_KEY:
-      GITHUB_MCP_TOKEN:
-      AI_MEMORY_URL:
+      AGENT_RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?defina AGENT_RUN_TOKEN_SECRET (32 caracteres ou mais), o mesmo do worker}
+      # Uma execucao por projeto: a posse vence depois deste tempo sem chamada (ms), e este e o teto de execucoes com posse.
+      AGENT_BOX_IDLE_MS: ${AGENT_BOX_IDLE_MS:-1800000}
+      AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}
     ports:
-      - "127.0.0.1:${AGENT_SERVICE_PORT:-3800}:3800"
+      - "127.0.0.1:${AGENT_BOX_PORT:-3800}:3800"
     volumes:
-      # O unico lugar onde o coder escreve (WORKSPACE_ROOT=/workspace).
+      # Uma pasta por projeto, e o estado do box (`.box/`: diario e posses) fora delas (WORKSPACE_ROOT=/workspace).
       - workspace:/workspace
     # O Chromium precisa de mais /dev/shm que os 64 MB padrao.
     shm_size: 1gb
