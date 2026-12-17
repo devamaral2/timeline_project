@@ -111,7 +111,9 @@ describe("capability do Gmail", () => {
 
   it("o cancelamento que chega enquanto o lease e renovado impede o rascunho e o envio", async () => {
     let calls = 0;
-    const controller = new AbortController();
+    let renewals = 0;
+    // Um controlador por operacao: cada uma entra com o signal ativo e so e cancelada durante a renovacao.
+    let controller = new AbortController();
     const cancelled = new Error("cancelado");
     const { tool } = fixture(
       {
@@ -121,12 +123,15 @@ describe("capability do Gmail", () => {
         },
       },
       async () => {
+        renewals++;
         controller.abort(cancelled);
       },
     );
     const args = { to: "a@b.com", subject: "oi", body: "texto" };
     await expect(tool("draft_email")("c1", args, controller.signal)).rejects.toBe(cancelled);
+    controller = new AbortController();
     await expect(tool("send_email")("c2", args, controller.signal)).rejects.toBe(cancelled);
+    expect(renewals).toBe(2);
     expect(calls).toBe(0);
   });
 
