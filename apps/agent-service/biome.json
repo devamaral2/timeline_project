@@ -1,4 +1,15 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
-	"extends": "//"
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": ["src/mcp/**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"suspicious": { "noTemplateCurlyInString": "off" },
+					"style": { "noNonNullAssertion": "off" }
+				}
+			}
+		}
+	]
 }
