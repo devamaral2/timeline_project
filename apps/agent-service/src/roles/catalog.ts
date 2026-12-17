@@ -64,7 +64,9 @@ const RESEARCHER: RoleSpec = {
 };
 
 const CODER: RoleSpec = {
-  capabilities: RESEARCHER.capabilities,
+  // `workspace` (as tools de arquivo e shell, so no box). O AGENTS.md do repositorio nao e uma capability do papel: a sessao o poe por
+  // ultimo no prompt, depois das skills, quando o `workspace` esta ativo.
+  capabilities: [...RESEARCHER.capabilities, "workspace"],
   mcpServers: [...RESEARCHER_MCP, "playwright", "github", "ai-memory"],
   // A memoria do dono e dele: o coder a consulta, nunca grava, apaga nem manda mensagem a outro projeto.
   mcpAllowTools: {

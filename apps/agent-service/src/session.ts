@@ -27,9 +27,14 @@ import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/ca
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
+import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "./workspace/capability";
+import { loadRepositoryInstructions } from "./workspace/repository-instructions";
+import { createWorkspacePaths } from "./workspace/paths";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
 import { loadSkillCatalog, type Skill, type SkillCatalog } from "./skills/skills";
 import { applyRole, type AppliedRole, loadRoleCatalog, resolveRoleCompaction, type RoleCatalog, type RoleEnvironment } from "./roles/catalog";
+
+const REPOSITORY_INSTRUCTIONS_CAPABILITY = "repository-instructions";
 
 export interface SessionOptions {
   /** Como o modelo sai do catalogo; nos testes, o provedor roteirizado. */
@@ -50,6 +55,11 @@ export interface SessionOptions {
   skills?: SkillCatalog;
   /** O que o servico oferece ao papel; sem o box (`workspace: false`, o padrao) o coder roda como researcher. */
   roleEnvironment?: RoleEnvironment;
+  /**
+   * `WORKSPACE_ROOT` e o diretorio de trabalho do coder (TDD item 8). Obrigatorio quando `roleEnvironment.workspace` e verdadeiro: so
+   * com os dois o servico oferece a capability `workspace`.
+   */
+  workspace?: { root: string; cwd?: string; env?: Readonly<Record<string, string | undefined>> };
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
   mcp?: McpRuntime;
   log?: (message: string, error?: unknown) => void;
@@ -183,7 +193,8 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         }
       }
       const extras = options.extraCapabilities?.(start) ?? [];
-      const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : [])] as string[];
+      const hasWorkspace = roleEnvironment.workspace && options.workspace !== undefined;
+      const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : []), ...(hasWorkspace ? [WORKSPACE_CAPABILITY] : [])] as string[];
       const unknown = names.filter((name) => !known.includes(name) && !extras.some((extra) => extra.name === name));
       if (unknown.length > 0) {
         return finish({ reason: "error", message: `The agent service has no capability "${unknown.join('", "')}"`, retryable: false });
@@ -228,14 +239,22 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         role && role.definition.skills.length > 0
           ? createSkillsCapability({ skills: role.definition.skills.map((name) => skills.get(name) as Skill) })
           : undefined;
+      // O workspace (so no box) e, depois das skills, o AGENTS.md do repositorio: e o fim do prompt (TDD item 3.2).
+      let workspace: AgentCapability | undefined;
+      let repository: AgentCapability | undefined;
+      if (names.includes(WORKSPACE_CAPABILITY) && options.workspace) {
+        workspace = await createWorkspaceCapability(options.workspace);
+        const instructions = await loadRepositoryInstructions(await createWorkspacePaths(options.workspace));
+        if (instructions) repository = { name: REPOSITORY_INSTRUCTIONS_CAPABILITY, instruction: instructions.text };
+      }
       let rounds = 0;
       const outcome = await runLoop({
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: role ? role.instructions : start.instructions,
-        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(skillsCapability ? [skillsCapability] : [])],
+        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(skillsCapability ? [skillsCapability] : []), ...(workspace ? [workspace] : []), ...(repository ? [repository] : [])],
         // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
-        active: skillsCapability ? [...names, SKILLS_CAPABILITY] : names,
+        active: [...names, ...(skillsCapability ? [SKILLS_CAPABILITY] : []), ...(repository ? [REPOSITORY_INSTRUCTIONS_CAPABILITY] : [])],
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
         maxTurns: role ? role.definition.maxTurns : start.maxTurns,

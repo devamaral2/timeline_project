@@ -5,6 +5,7 @@ import { APP_CAPABILITY } from "../capabilities/app";
 import { readMcpConfigFile } from "../mcp/config";
 import { loadPiMcp } from "../mcp/pi-mcp";
 import { APP_MCP_SERVER } from "../mcp/runtime";
+import { WORKSPACE_CAPABILITY } from "../workspace/capability";
 import { applyRole, createRoleCatalog, loadRoleCatalog, ROLE_NAMES, type RoleCatalog } from "./catalog";
 
 const catalog = loadRoleCatalog();
@@ -43,7 +44,8 @@ describe("o catalogo de papeis", () => {
   });
 
   it("so lista capabilities que o servico tem (as de fases seguintes entram no catalogo quando existirem)", () => {
-    const known: string[] = [...SERVICE_CAPABILITIES, APP_CAPABILITY];
+    // `workspace` so existe no box (a sessao so a oferece com AGENT_SERVICE_SANDBOX=container), mas o catalogo pode lista-la.
+    const known: string[] = [...SERVICE_CAPABILITIES, APP_CAPABILITY, WORKSPACE_CAPABILITY];
     for (const name of ROLE_NAMES) {
       for (const capability of catalog.get(name).capabilities) expect(known, `${name}: ${capability}`).toContain(capability);
     }
@@ -134,5 +136,14 @@ describe("aplicar o papel pedido ao ambiente", () => {
       coder: catalog.get("coder"),
     });
     expect(custom.get("organizador").maxTurns).toBe(1);
+  });
+});
+
+describe("o workspace do coder", () => {
+  it("so o coder tem a capability workspace, e depois de todas as outras (o que o worker nunca pede)", () => {
+    expect(catalog.get("organizador").capabilities).not.toContain("workspace");
+    expect(catalog.get("researcher").capabilities).not.toContain("workspace");
+    expect(catalog.get("coder").capabilities.at(-1)).toBe("workspace");
+    expect(catalog.get("coder").requires).toEqual(["workspace"]);
   });
 });

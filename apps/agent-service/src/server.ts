@@ -55,6 +55,9 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
   const roles = options.roles ?? loadRoleCatalog();
   const skills = options.skills ?? loadSkillCatalog();
   assertRoleSkills(roles, skills);
+  if (options.roleEnvironment?.workspace && !options.workspace) {
+    throw new Error("The service runs in the box (AGENT_SERVICE_SANDBOX=container) but has no workspace configured (WORKSPACE_ROOT)");
+  }
   const session: SessionOptions = { ...options, roles, skills };
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
 

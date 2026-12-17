@@ -1,12 +1,15 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { createFauxModel } from "@repo/agents/runtime/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAppCapability, APP_CAPABILITY } from "../../apps/agent-service/src/capabilities/app";
 import { createCapabilityCatalog } from "../../apps/agent-service/src/capabilities/catalog";
 import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
 import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
+import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
 import { loadRoleCatalog, ROLE_NAMES } from "../../apps/agent-service/src/roles/catalog";
 import { createSkillsCapability } from "../../apps/agent-service/src/skills/capability";
 import { loadSkillCatalog, type Skill } from "../../apps/agent-service/src/skills/skills";
@@ -57,12 +60,17 @@ describe("o invariante de nomes de tool de cada papel", () => {
     const service = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn, onAsk: () => undefined }).filter((capability) => role.capabilities.includes(capability.name));
     // As skills do papel entram como capability a mais, por ultimo (a lista delas fica no fim do prompt).
     const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
+    // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.
+    const workspaceRoot = await mkdtemp(join(tmpdir(), "roles-workspace-"));
+    const workspace = role.capabilities.includes(WORKSPACE_CAPABILITY) ? [await createWorkspaceCapability({ root: workspaceRoot })] : [];
     const names = [
-      ...[...service, ...skills].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+      ...[...service, ...skills, ...workspace].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
       ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : []),
     ];
 
+    await rm(workspaceRoot, { recursive: true, force: true });
     expect(names.length).toBeGreaterThan(0);
+    expect(names.includes("bash"), name).toBe(name === "coder");
     expect(duplicates(names), name).toEqual([]);
     expect(names.includes("read_skill"), name).toBe(role.skills.length > 0);
     // As tools do servico e do app nunca tomam o prefixo dos MCPs externos.

@@ -4,6 +4,7 @@ import { readMcpConfigFile } from "./mcp/config";
 import { loadPiMcp } from "./mcp/pi-mcp";
 import { ToolListCache } from "./mcp/tool-list-cache";
 import { createAgentService } from "./server";
+import { createWorkspacePaths } from "./workspace/paths";
 
 /** `config/mcp.json` fica ao lado de `src` e de `dist`: o mesmo caminho serve ao `tsx` e ao servico compilado. */
 const MCP_CONFIG_FILE = resolve(__dirname, "../config/mcp.json");
@@ -14,6 +15,8 @@ const MCP_CONFIG_FILE = resolve(__dirname, "../config/mcp.json");
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
+  // Dentro do box a raiz do workspace tem de existir: o servico nao sobe a meio caminho de uma execucao do coder.
+  if (config.sandbox === "container") await createWorkspacePaths(config.workspace);
   const { validateMcpServerConfig } = await loadPiMcp();
   const mcp = { specs: readMcpConfigFile(MCP_CONFIG_FILE, validateMcpServerConfig), env: process.env, cache: new ToolListCache() };
   const service = createAgentService({
@@ -22,6 +25,9 @@ async function bootstrap(): Promise<void> {
     port: config.port,
     appMcpUrl: config.appMcpUrl,
     mcp,
+    // O coder so tem arquivos e shell no box (TDD item 8); fora dele roda como researcher.
+    roleEnvironment: { workspace: config.sandbox === "container" },
+    ...(config.sandbox === "container" ? { workspace: config.workspace } : {}),
     log: (message, error) => console.error(`[agent-service] ${message}`, error ?? ""),
   });
   const port = await service.listen();
