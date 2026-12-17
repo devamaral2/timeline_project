@@ -1,11 +1,23 @@
 import { rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
+import {
+  type ComposioToolkitGuideRecord,
+  getToolkitGuideIn,
+  insertFirstVisitGuideIn,
+  SqliteComposioToolkitGuideRepository,
+  ToolkitGuideRefreshLimitError,
+  toolkitGuideRefreshAvailableAtIn,
+  toolkitGuideRefreshKeyPrefix,
+  upsertGeneratingGuideIn,
+} from "./composio-toolkit-guides-repository";
 import { ConversationsRepository } from "./conversations-repository";
 import { ThreadsRepository } from "./threads-repository";
 import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
+import type { AgentRun } from "./records";
+import { getRunIn } from "./run-insert";
 import { RunLogsRepository } from "./run-logs-repository";
 import { SchedulesRepository } from "./schedules-repository";
 import {
@@ -37,6 +49,24 @@ export interface EnqueueTurnInput {
   maxAttempts?: number;
 }
 
+/** O pedido atomico de geracao do guia inicial de um servico do Composio. */
+export interface EnqueueToolkitGuideInput {
+  userId: string;
+  toolkitSlug: string;
+  /**
+   * `"first-visit"`: so abre a geracao se ainda nao existir linha em `composio_toolkit_guides`; `"refresh"`: reinicia se nao
+   * houver run ativo, dentro do limite da semana (`ToolkitGuideRefreshLimitError` quando passa).
+   */
+  mode: "first-visit" | "refresh";
+}
+
+export interface EnqueuedToolkitGuide {
+  guide: ComposioToolkitGuideRecord;
+  /** Presente quando esta chamada criou a execucao e o job; ausente quando reaproveitou geracao/cache existente. */
+  run?: AgentRun;
+  created: boolean;
+}
+
 /** O banco dos agentes: os repositorios sobre um `SqliteDatabase` (o escritor unico do `agents.db`). */
 export class AgentsStore {
   readonly agents: AgentsRepository;
@@ -54,6 +84,8 @@ export class AgentsStore {
   readonly runLogs: RunLogsRepository;
   /** As tarefas agendadas: o agendamento de um agente e a execucao de cada vez. */
   readonly schedules: SchedulesRepository;
+  /** Cache compartilhado dos guias iniciais de conexoes do Composio. */
+  readonly toolkitGuides: SqliteComposioToolkitGuideRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -72,6 +104,7 @@ export class AgentsStore {
     this.threads = new ThreadsRepository(this.context);
     this.runLogs = new RunLogsRepository(this.context);
     this.schedules = new SchedulesRepository(this.context);
+    this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
   }
 
   /**
@@ -140,5 +173,50 @@ export class AgentsStore {
   /** Fecha uma execucao sem job, uma vez (ver `RunsRepository.settle`). */
   settleRun(runId: string, input: SettleRunInput, options: { userId?: string } = {}): Promise<SettledRun | undefined> {
     return this.runs.settle(runId, input, options);
+  }
+
+  /**
+   * Cria a execucao + job `toolkit-guide` e grava `composio_toolkit_guides` (`status = 'generating'`, `run_id = run.id`)
+   * na mesma transacao SQLite, impedindo que o worker em outro processo reserve o job antes do `run_id` estar persistido.
+   */
+  async enqueueToolkitGuide(input: EnqueueToolkitGuideInput): Promise<EnqueuedToolkitGuide> {
+    const slug = input.toolkitSlug.trim().toLowerCase();
+    if (!slug) throw new Error("Toolkit slug is required");
+    const fallbackProjectId = await this.fallbackProject({ userId: input.userId });
+    const { now, newId } = this.context;
+    return this.database.transaction(async (tx) => {
+      const existing = await getToolkitGuideIn(tx, slug);
+      if (input.mode === "first-visit") {
+        if (existing) return { guide: existing, created: false };
+      } else if (existing?.status === "generating" && existing.runId) {
+        const activeRun = await getRunIn(tx, existing.runId);
+        if (activeRun && (activeRun.status === "queued" || activeRun.status === "running")) {
+          return { guide: existing, created: false };
+        }
+      }
+      if (input.mode === "refresh") {
+        // Dentro da transacao que enfileira: dois pedidos ao mesmo tempo nao passam os dois do limite.
+        const availableAt = await toolkitGuideRefreshAvailableAtIn(tx, slug, now());
+        if (availableAt) throw new ToolkitGuideRefreshLimitError(availableAt);
+      }
+
+      const dedupeKey =
+        input.mode === "first-visit"
+          ? `toolkit-guide:${slug}:${newId()}`
+          : `${toolkitGuideRefreshKeyPrefix(slug)}${newId()}`;
+      const enqueued = await enqueueInTransaction(tx, this.context, {
+        userId: input.userId,
+        kind: "toolkit-guide",
+        payload: { toolkitSlug: slug },
+        dedupeKey,
+        fallbackProjectId,
+      });
+      const at = now();
+      const guide =
+        input.mode === "first-visit"
+          ? await insertFirstVisitGuideIn(tx, slug, enqueued.run.id, at)
+          : await upsertGeneratingGuideIn(tx, slug, enqueued.run.id, at);
+      return { guide, run: enqueued.run, created: true };
+    });
   }
 }

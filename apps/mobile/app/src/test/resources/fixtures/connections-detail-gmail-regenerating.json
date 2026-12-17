@@ -1,0 +1,168 @@
+{
+  "slug": "gmail",
+  "name": "Gmail",
+  "logo": "https://logos.composio.dev/api/gmail",
+  "description": "E-mail do Google",
+  "categories": [
+    "Email",
+    "Productivity"
+  ],
+  "authSchemes": [
+    "OAUTH2"
+  ],
+  "toolsCount": 4,
+  "docs": {
+    "composioMcpUrl": "https://docs.composio.dev/docs/mcp",
+    "composioToolkitUrl": "https://docs.composio.dev/toolkits/gmail",
+    "serviceAppUrl": "https://mail.google.com"
+  },
+  "accounts": [
+    {
+      "id": "ca_gmail",
+      "toolkit": {
+        "slug": "gmail",
+        "name": "Gmail",
+        "logo": "https://logos.composio.dev/api/gmail",
+        "description": "E-mail do Google"
+      },
+      "status": "ACTIVE",
+      "alias": "pessoal",
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    }
+  ],
+  "chatSupport": {
+    "status": "enabled",
+    "command": "/email",
+    "label": "Ativo no chat via /email"
+  },
+  "tools": [
+    {
+      "slug": "GMAIL_FETCH_EMAILS",
+      "name": "Buscar e-mails",
+      "description": "Lista mensagens da caixa de entrada com filtros de consulta.",
+      "access": "read",
+      "enabledInChat": true,
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Consulta no formato de busca do Gmail."
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false,
+          "description": null
+        }
+      ]
+    },
+    {
+      "slug": "GMAIL_CREATE_EMAIL_DRAFT",
+      "name": "Criar rascunho",
+      "description": "Cria um rascunho de e-mail sem enviar.",
+      "access": "write",
+      "enabledInChat": true,
+      "params": [
+        {
+          "name": "recipient_email",
+          "type": "string",
+          "required": true,
+          "description": "Endereço do destinatário."
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": true,
+          "description": "Assunto do rascunho."
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": true,
+          "description": "Corpo da mensagem."
+        }
+      ]
+    },
+    {
+      "slug": "GMAIL_SEND_EMAIL",
+      "name": "Enviar e-mail",
+      "description": "Envia um e-mail diretamente pela conta conectada.",
+      "access": "send",
+      "enabledInChat": false,
+      "params": [
+        {
+          "name": "recipient_email",
+          "type": "string",
+          "required": true,
+          "description": "Destinatário principal."
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": true,
+          "description": "Assunto."
+        }
+      ]
+    },
+    {
+      "slug": "GMAIL_LIST_LABELS",
+      "name": "Listar marcadores",
+      "description": "Lista marcadores personalizados da conta.",
+      "access": "read",
+      "enabledInChat": false,
+      "params": []
+    }
+  ],
+  "guide": {
+    "status": "generating",
+    "content": {
+      "overview": "Permite buscar mensagens, ler threads, montar rascunhos e enviar e-mails pela sua conta Google.",
+      "capabilities": [
+        {
+          "group": "Leitura e busca",
+          "access": "read",
+          "accessNote": null,
+          "items": [
+            "Pesquisar e-mails por remetente, assunto ou palavra-chave",
+            "Listar marcadores da conta"
+          ]
+        },
+        {
+          "group": "Escrita e rascunhos",
+          "access": "write",
+          "accessNote": "não envia sozinho",
+          "items": [
+            "Preparar rascunhos com destinatário, assunto e corpo"
+          ]
+        },
+        {
+          "group": "Envio direto",
+          "access": "send",
+          "accessNote": "pede confirmação no chat",
+          "items": [
+            "Enviar mensagens quando você confirmar explicitamente"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "command": "/email",
+          "prompt": "Veja os e-mails não lidos de hoje e resuma os que pedem resposta."
+        },
+        {
+          "command": null,
+          "prompt": "Crie um rascunho para Ana confirmando a reunião de amanhã às 10h."
+        }
+      ],
+      "caveats": [
+        "O envio de e-mail só acontece após confirmação explícita na conversa."
+      ],
+      "officialMcpDocUrl": "https://docs.composio.dev/docs/mcp"
+    },
+    "toolCount": 4,
+    "generatedAt": "2026-12-16T12:00:00.000Z",
+    "error": null,
+    "refreshAvailableAt": null
+  }
+}

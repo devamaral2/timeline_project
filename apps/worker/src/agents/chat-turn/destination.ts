@@ -176,6 +176,11 @@ export interface TurnContext {
   history(): Promise<readonly HistoryEntry[]>;
   /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
   setPhase(phase: string | null): Promise<void>;
+  /**
+   * Renova o lease e confirma que o job ainda e deste turno, antes de uma escrita fora do banco (enviar um email): lanca
+   * `LeaseLostError` se outra tentativa o assumiu e `RunCancelledError` se pediram o cancelamento.
+   */
+  confirmLease(): Promise<void>;
   /** Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). */
   runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */

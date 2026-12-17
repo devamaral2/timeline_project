@@ -89,6 +89,7 @@ COPY --link --from=builder /app/packages/domain/dist ./packages/domain/dist
 COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/packages/agents/dist ./packages/agents/dist
 COPY --link --from=builder /app/packages/claude-code/dist ./packages/claude-code/dist
+COPY --link --from=builder /app/packages/connections/dist ./packages/connections/dist
 COPY --link --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --link --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --link --from=builder /app/packages/agent-files/dist ./packages/agent-files/dist

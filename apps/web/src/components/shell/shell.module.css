@@ -67,6 +67,11 @@
 .settingsView button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-align: left; cursor: pointer; }
 .settingsView button:hover { background: var(--soft); }
 .settingsView svg { width: 18px; height: 18px; color: var(--muted); }
+.settingsLink { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-decoration: none; }
+.settingsLink:hover { background: var(--soft); }
+.settingsLink:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.settingsLink > span { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.settingsLink small { color: var(--muted); font-size: 12px; }
 .themeChoice { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .themeChoice button { justify-content: center; gap: 8px; padding: 0 8px; }
 .themeChoice button[aria-pressed="true"] { border-color: var(--brand); background: var(--soft); }

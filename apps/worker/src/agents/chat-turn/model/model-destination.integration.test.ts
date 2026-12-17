@@ -12,6 +12,7 @@ import { modelDestination } from "../destinations/model";
 import { createFauxProvider } from "./faux-providers";
 import { runPiTurn } from "./pi-turn";
 import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
+import { EMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
 
 /**
  * O modo modelo (`route: "model"`) e a configuracao rodados pelo laco de verdade do worker, sobre `agents.db` e `app.db` de
@@ -297,6 +298,31 @@ describe("a escolha do provedor", () => {
     expect(run.status).toBe("succeeded");
     expect(run.result).toEqual({ text: "resposta do claude code" });
     expect(received).toEqual([{ provider: "claude_code", prompt: "liste meus commits", effort: "low" }]);
+  });
+
+  test("/email no claude_code falha sem nova tentativa e sem chamar o provedor: o Gmail so liga nos modelos do pi", async () => {
+    const faux = await createFauxProvider("anthropic");
+    let called = 0;
+    const providers = [
+      {
+        providers: ["claude_code" as const],
+        async run() {
+          called++;
+          return { text: "nao devia" };
+        },
+      },
+    ];
+
+    const run = await runTurn(
+      faux,
+      { text: "/email resuma os nao lidos", route: "model", model: { provider: "claude_code", model: "default", effort: "low" } },
+      { providers: providers as never },
+    );
+
+    expect(run.status).toBe("failed");
+    expect(run.error).toBe(EMAIL_NOT_IN_CLAUDE_CODE);
+    expect(called).toBe(0);
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
   });
 
   test("um provedor que nenhum turno serve falha sem nova tentativa", async () => {

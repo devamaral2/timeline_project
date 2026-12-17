@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import { DEFAULT_AGENT_RUN_KIND } from "./agent-run-status";
 import {
   AGENT_RUN_KINDS,
-  agentRunPayloadSchemas,
   isAgentRunKind,
   parseAgentRunPayload,
   type AgentRunKind,
@@ -53,6 +52,7 @@ const examples: { [K in AgentRunKind]: AgentRunPayload<K> } = {
     effort: "high",
     usage: { inputTokens: 10, outputTokens: 2, costUsd: 0.01 },
   },
+  "toolkit-guide": { toolkitSlug: "gmail" },
 };
 
 test("every run kind round-trips its payload, and the list covers them all", () => {

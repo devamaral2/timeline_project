@@ -264,6 +264,7 @@ describe("retomada depois de uma queda", () => {
 
     expect(runs).toBe(1);
     expect(seen).toMatch(/^true:The call to charge was interrupted by a restart/);
+    expect(seen).toContain("may have already taken effect");
     hang.resolve();
   });
 
@@ -378,6 +379,23 @@ describe("cancelamento", () => {
     expect(toolSignal?.aborted).toBe(true);
     const types = (await store.log.read(run.id)).slice(before.length).map((event) => event.type);
     expect(types).not.toContain("message");
+  });
+
+  it("o cancelamento que chega enquanto a transcricao e lida nao deixa o modelo nem as ferramentas rodarem", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn } = await createFauxModel();
+    const controller = new AbortController();
+    const transcript = store.log.transcript.bind(store.log);
+    store.log.transcript = async (runId) => {
+      const messages = await transcript(runId);
+      controller.abort(new RunCancelledError());
+      return messages;
+    };
+
+    await expect(
+      runAgent({ store, runId: run.id, fence, signal: controller.signal, prompt: "oi", model, streamFn }),
+    ).rejects.toBeInstanceOf(RunCancelledError);
+    expect(faux.state.callCount).toBe(0);
   });
 
   it("um signal ja abortado nem chama o modelo", async () => {

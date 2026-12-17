@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, isCatalogProvider, type ModelChoice } from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { chatCapabilities } from "../capabilities";
+import { gmailCapabilities } from "../gmail";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { streamAtEffort } from "../model/reasoning";
@@ -51,7 +52,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
   const history = await ctx.history();
-  const extras = chatCapabilities(ctx);
+  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
   const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
   const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
   if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);

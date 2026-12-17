@@ -100,12 +100,13 @@ private val KIND_LABELS =
         "entity-edit" to "Edição",
         "agent-file-edit" to "Arquivo do agente",
         "food-generation" to "Alimento",
+        "toolkit-guide" to "Guia de conexão",
     )
 
 /** `false` é o registro automático (conteúdo salvo, chat local): não tem situação. Um tipo que o app não conhece vale como revisável (`runKindMeta`). */
 fun runKindReviewable(kind: String): Boolean = kind !in NOT_REVIEWABLE_KINDS
 
-private val NOT_REVIEWABLE_KINDS = setOf("save-content", "local-chat-turn")
+private val NOT_REVIEWABLE_KINDS = setOf("save-content", "local-chat-turn", "toolkit-guide")
 
 /**
  * As três opções do seletor de situação do detalhe da execução, na ordem do web (`RUN_SITUATION_OPTIONS`): Para revisar espera
@@ -152,6 +153,7 @@ private val KIND_ICONS =
         "entity-edit" to "edit",
         "agent-file-edit" to "file",
         "food-generation" to "food",
+        "toolkit-guide" to "file",
     )
 
 /** O desenho do tipo (`runKindMeta().icon` do web, o `RunKindMark`); o tipo que o app não conhece desenha o agente. */

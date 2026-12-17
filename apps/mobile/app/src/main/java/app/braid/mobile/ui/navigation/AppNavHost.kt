@@ -55,6 +55,8 @@ import app.braid.mobile.ui.chat.LocalEntitiesChanged
 import app.braid.mobile.ui.chat.LocalHermesFlight
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.rememberReducedMotion
+import app.braid.mobile.ui.connections.ConnectionDetailScreen
+import app.braid.mobile.ui.connections.ConnectionsScreen
 import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
@@ -476,6 +478,22 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                     )
                 }
+                composable<ConnectionsRoute> {
+                    ConnectionsScreen(
+                        onBack = {
+                            navController.popBackStack()
+                            // Volta onde a pessoa estava: as Configurações dentro do chat.
+                            chat.open()
+                            settingsOpen = true
+                        },
+                        onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
+                    )
+                }
+                composable<ConnectionDetailRoute> {
+                    ConnectionDetailScreen(
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable<NewDocumentRoute> {
                     DocumentEditPage(
                         // Criado, abre a leitura no lugar do formulário; descartar volta para a lista.
@@ -497,7 +515,17 @@ fun AppNavHost(
             }
             if (chatShown) {
                 ChatOverlay(chat, commands, links, Modifier.graphicsLayer { alpha = panelAlpha.value })
-                if (settingsOpen) SettingsScreen(settings, onBack = { settingsOpen = false })
+                if (settingsOpen) {
+                    SettingsScreen(
+                        settings,
+                        onBack = { settingsOpen = false },
+                        // A tela das Conexões troca o chat; o voltar dela reabre as Configurações.
+                        onConnections = {
+                            chat.close()
+                            navController.navigate(ConnectionsRoute)
+                        },
+                    )
+                }
                 searchArgument?.let { argument ->
                     SearchScreen(
                         search,

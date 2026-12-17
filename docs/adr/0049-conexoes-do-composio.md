@@ -1,0 +1,47 @@
+---
+status: accepted
+date: 2026-12-15
+---
+
+# Conexões do Composio: contas ligadas pela API, com o id do usuário do app
+
+Acrescenta a tela **Conexões** (Configurações → Conexões, `/{userId}/conexoes` no web e a tela equivalente no Android),
+onde a pessoa liga e desliga contas de serviços externos (Gmail, GitHub, Notion…) no [Composio](https://composio.dev) para
+os agentes usarem.
+
+## Contexto
+
+O Composio guarda as credenciais de mais de 2000 serviços por usuário e entrega as ferramentas aos agentes. Até aqui nada no
+Braid falava com ele: a ligação de uma conta exigiria o painel do Composio ou a CLI dele. O dono pediu uma página no próprio
+app para fazer essas conexões.
+
+## Decisão
+
+1. **Toda a integração externa fica isolada no pacote `@repo/connections`.** O SDK `@composio/core` (carregado sob demanda) e os gateways/portas de serviços externos vivem em `packages/connections` (`ComposioConnectionsGateway`, catálogo, metadados de toolkit, classificação de ferramentas `read`/`write`/`send` e execução), dependendo apenas de `@repo/contracts` e `@composio/core`. Testes de fronteira arquitetural proíbem importar `@composio/core` fora de `@repo/connections` e impedem que `packages/domain` e `packages/agents` dependam de `@repo/connections`. A chave do projeto Composio em `COMPOSIO_API_KEY` vem do 1Password (opcional nos escopos padrão e `api-runtime`) e nunca chega aos clientes.
+2. **O `user_id` no Composio é o id do usuário no app.** Um agente que queira usar a conta pede ao Composio as ferramentas desse mesmo id. Nenhum agente usava o Composio antes, então não há outro id a preservar.
+3. **Seis rotas em `/api/ai/connections`** (recurso `agent`, exigindo sessão autenticada e deixando o visitante do link da agenda de fora):
+   - `GET /api/ai/connections`: contas ligadas do usuário (`configured: false` sem a chave).
+   - `GET /api/ai/connections/toolkits?query=`: busca no catálogo.
+   - `GET /api/ai/connections/toolkits/:slug`: detalhe completo do serviço (`ComposioToolkitDetailDto`), com contas do usuário, tabela de fatos (autenticação e suporte no chat), links oficiais (`composioMcpUrl`, `composioToolkitUrl`, `serviceAppUrl`), lista real e classificada de ferramentas disponíveis (`tools` com `access` e `params`) e o estado do guia inicial (`guide`). O detalhe e as ferramentas do serviço são do catálogo, iguais para todo usuário: o `ComposioConnectionsGateway` os guarda em memória por 1 hora, divide uma busca só entre pedidos simultâneos e, se o Composio falha depois de vencer, serve o que tinha. As contas do usuário e o guia são lidos a cada abertura. Sem isso, cada abertura do detalhe do GitHub buscava 1.332 ferramentas (2 a 3 s, até 25 s quando o Composio demorava).
+   - `POST /api/ai/connections/toolkits/:slug/guide/refresh`: solicita regeneração idempotente do guia inicial em português.
+   - `POST /api/ai/connections`: abre o Connect Link (`redirectUrl`).
+   - `DELETE /api/ai/connections/:connectionId`: desconecta uma conta do próprio usuário (a de outro responde 404).
+4. **Conectar usa o Connect Link** (`connectedAccounts.link`), não o `initiate`, que o Composio aposentou para OAuth gerenciado em 2026-07-03. A configuração de autenticação do serviço é a primeira ativa do projeto; sem nenhuma, a API cria a gerenciada pelo Composio, como faz o `toolkits.authorize` do SDK. Reconectar uma conta vencida abre outra (`allowMultiple`); a antiga sai pelo "Desconectar". A configuração usada sai sempre com o Tool Router ligado (`isEnabledForToolRouter`, na criação ou ligado antes de abrir o link): sem ele, as sessões do Composio, e o MCP delas, não enxergam as contas conectadas por aqui (`ToolRouterV2_NoActiveConnection`), porque a configuração criada pela API, e não por uma sessão, nasce com ele desligado.
+5. **A volta do Composio:** o web manda `callbackUrl` para a própria tela, que lê `status=success|failed` e mostra o aviso. O Android não manda `callbackUrl` (os endereços do app são os do auth e da API, não os do web): o Composio mostra a página de fim dele e a tela relê as contas quando volta ao primeiro plano.
+6. **A lista não mostra `INITIATED`** (link aberto e abandonado); `EXPIRED`, `FAILED` e `INACTIVE` aparecem com "reconecte".
+7. **Interface Editorial Caderno e Detalhe da Conexão (Web e Android):** a lista (`/{userId}/conexoes` e `ConnectionsScreen`) e o detalhe (`/{userId}/conexoes/{slug}` e `ConnectionDetailScreen` / `ConnectionDetailRoute`) seguem a gramática Editorial Caderno (cantos secos de `0–4px`/`0–4dp`, fios horizontais de `1px`/`1dp`, busca por traço inferior, faixas planas com acento esquerdo de `2px`/`2dp` e esqueletos lisos sem shimmer). Na lista, cada linha navega para o detalhe sem acionar os botões de ação; no detalhe, ficam disponíveis o estado imediato, as ações de conectar/reconectar/desconectar em dois passos, os links externos para a documentação oficial do MCP e do toolkit e o explorador completo das ferramentas disponíveis com busca, filtros (`Todas`, `Leitura`, `Escrita`, `Envio`, `No chat`) e parâmetros expansíveis.
+8. **Guia inicial na 1ª visita com cache no `agents.db` (ADR 0039):** a tabela `composio_toolkit_guides` em `agents.db` (exposta via `@repo/agents/store` em CJS, sem importar `pi` em `apps/api`) guarda por `toolkit_slug` o estado (`generating` | `ready` | `failed`), o JSON do guia, `tool_count`, `run_id`, `error` e timestamps. Na primeira visita sem cache, `GET /api/ai/connections/toolkits/:slug` cria o registro em `generating` e enfileira de forma idempotente o job `toolkit-guide` no worker (`apps/worker/src/agents/toolkit-guide`), que lê metadados e ferramentas reais via `@repo/connections`, gera o guia em português com `completeStructured` validando `officialMcpDocUrl` (`http(s)`) e grava `ready` (ou `failed` em erro/cancelamento). Visitas seguintes leem direto do cache, o cliente faz polling a cada 2 s apenas enquanto `generating` sem bloquear topo, links ou ferramentas, e `POST .../guide/refresh` permite regenerar sob demanda. Ao regenerar, o guia anterior (JSON, `tool_count` e data) fica na linha e na resposta até o novo ficar pronto; se a tentativa nova falha, o status vira `failed` com o erro e o guia anterior continua à vista (o status não volta a `ready`, para a retomada do worker não confundir as execuções). Como o guia é compartilhado entre usuários, cada serviço aceita até 3 regenerações em 7 dias (janela móvel, contada pelos jobs `toolkit-guide` de refresh no `agents.db`, a primeira visita não conta); a quarta responde 429 com `refreshAvailableAt`, e o estado do guia traz `refreshAvailableAt` para a tela trocar o botão pela data em que libera.
+
+## Consequências
+
+- Sem `COMPOSIO_API_KEY` no ambiente a tela diz que o Composio não está configurado; nada quebra.
+- Remover a conexão no Composio não revoga todas as permissões no serviço; isso fica na conta do próprio serviço.
+- Ligar os agentes (worker, Hermes) às ferramentas do Composio é um passo à parte: esta decisão só cria as contas.
+- **Gmail no chat (primeiro passo):** `/email <pedido>` (ou `/gmail`) liga, na conversa, as ferramentas `search_emails`,
+  `read_email` e `draft_email` (`apps/worker/src/agents/gmail-capability`), que rodam `GMAIL_*` do Composio como o
+  usuário do turno. A escolha fica em `agent_conversations.meta.gmailEnabled`; conversa sem ela não tem acesso ao e-mail. Vale
+  no agente geral e no modo modelo do pi, não no `claude_code`. O agente não envia e-mail: ele
+  rascunha, e o dono envia pelo próprio Gmail. O conteúdo dos e-mails lidos chega ao modelo e pode induzi-lo a um envio, e um
+  e-mail enviado não volta; a confirmação só no texto da instrução não basta. O envio pelo agente só volta com uma aprovação do
+  destinatário, assunto e texto exatos feita fora do alcance do modelo e cobrada no código. Repetir a mesma chamada não cria
+  outro rascunho. O worker precisa de `COMPOSIO_API_KEY`.

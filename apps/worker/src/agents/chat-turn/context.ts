@@ -2,11 +2,13 @@ import {
   completeStructured,
   DEFAULT_EFFORT,
   type JobContext,
+  LeaseLostError,
   type ModelChoice,
   type ModelSelection,
   ModelUnavailableError,
   resolveBuiltinModel,
   type ResolvedModel,
+  RunCancelledError,
   RunFailedError,
   runAgent,
 } from "@repo/agents";
@@ -129,6 +131,11 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     },
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
+    },
+    async confirmLease() {
+      const heartbeat = await store.jobs.heartbeat(fence);
+      if (!heartbeat.held) throw new LeaseLostError(fence.jobId);
+      if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
     runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),

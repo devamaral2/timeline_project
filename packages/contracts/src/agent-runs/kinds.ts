@@ -92,6 +92,11 @@ const localChatTurnPayload = localChatTurnReportSchema.pick({
   usage: true,
 });
 
+/** Geracao do guia inicial em portugues de um servico do Composio (`toolkit-guide`). */
+const toolkitGuidePayload = z.object({
+  toolkitSlug: z.string().trim().min(1).max(100),
+}).strict();
+
 export const agentRunPayloadSchemas = {
   "general-agent": generalAgentPayload,
   "chat-turn": chatTurnPayload,
@@ -107,6 +112,7 @@ export const agentRunPayloadSchemas = {
   /** O video do YouTube a transcrever (o pedido que o servico local reserva). */
   transcription: transcriptionRequestInputSchema,
   "local-chat-turn": localChatTurnPayload,
+  "toolkit-guide": toolkitGuidePayload,
 } as const;
 
 export type AgentRunKind = keyof typeof agentRunPayloadSchemas;

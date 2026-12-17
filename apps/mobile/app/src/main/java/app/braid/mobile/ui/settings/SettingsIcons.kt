@@ -36,4 +36,11 @@ internal object SettingsIcons {
             SvgPart("M19 10v2a7 7 0 0 1-14 0v-2"),
             SvgPart("M12 19v3"),
         )
+    val plug =
+        listOf(
+            SvgPart("M12 22v-5"),
+            SvgPart("M9 8V2"),
+            SvgPart("M15 8V2"),
+            SvgPart("M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"),
+        )
 }

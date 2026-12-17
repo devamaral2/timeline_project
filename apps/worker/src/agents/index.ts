@@ -1,5 +1,6 @@
 import type { JobHandler, ModelSelection, ResolvedModel } from "@repo/agents";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
+import { ComposioConnectionsGateway, type ConnectionsGateway } from "@repo/connections";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
@@ -34,6 +35,7 @@ import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
 import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
+import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND } from "./toolkit-guide/toolkit-guide";
 
 export interface AgentsContextOptions {
   /** O `agents.db`, aberto ja migrado. */
@@ -53,6 +55,8 @@ export interface AgentsContextOptions {
   chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
   /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
   scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
+  /** Gateway do Composio para gerar guias de conexoes (`toolkit-guide`); padrao usa `COMPOSIO_API_KEY`. */
+  connections?: ConnectionsGateway;
 }
 
 /**
@@ -81,6 +85,9 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
   if (!options.agent?.provider || !options.agent.model) {
     options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
   }
+  const connections =
+    options.connections ??
+    (process.env.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(process.env.COMPOSIO_API_KEY) : undefined);
   return {
     name: "agents",
     features: [
@@ -98,6 +105,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent }),
+          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, agent: options.agent }),
           ...options.handlers,
         },
         logger: options.logger,

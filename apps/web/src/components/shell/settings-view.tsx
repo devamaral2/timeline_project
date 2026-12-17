@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, Moon, Sun, SunMoon } from "lucide-react";
+import { ChevronRight, LogOut, Moon, Plug, Sun, SunMoon } from "lucide-react";
+import Link from "next/link";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
@@ -12,8 +13,8 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência e conta, as opções do antigo menu do cabeçalho. */
-export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onSignedOut: () => void }) {
+/** A tela "Configurações" do painel: aparência, conexões e conta, as opções do antigo menu do cabeçalho. */
+export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
   async function handleSignOut() {
@@ -33,6 +34,13 @@ export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: The
         ))}
       </fieldset>
       {user && !user.readOnly ? <ShareLinkSetting /> : null}
+      {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink} onClick={onNavigate}>
+          <Plug aria-hidden />
+          <span>Conexões<small>Contas ligadas no Composio para os agentes</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
       {user && (
         <button type="button" onClick={() => void handleSignOut()}>
           <LogOut aria-hidden />

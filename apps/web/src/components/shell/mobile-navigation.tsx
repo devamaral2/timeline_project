@@ -489,7 +489,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
             </button>)}
           </div>}
         </div> : panel === "hub" && hubView === "notifications" ? (userId ? <NotificationsView userId={userId} /> : <p className={styles.notificationEmpty}>Entre na sua conta para ver os avisos.</p>)
-          : panel === "hub" && hubView === "settings" ? <SettingsView theme={theme} onThemeChange={onThemeChange} onSignedOut={() => { closePanel(); router.replace("/"); }} />
+          : panel === "hub" && hubView === "settings" ? <SettingsView theme={theme} onThemeChange={onThemeChange} onNavigate={closePanel} onSignedOut={() => { closePanel(); router.replace("/"); }} />
           : panel === "hub" && hubView === "create" ? <div className={styles.entityForm}>
             {kind === "Tarefa" ? <div className={styles.entityTaskHeading}>
               <span className={styles.entityTaskTypeName}>{taskVisual.label}</span>

@@ -1,0 +1,54 @@
+{
+  "slug": "notion",
+  "name": "Notion",
+  "logo": null,
+  "description": null,
+  "categories": [],
+  "authSchemes": [],
+  "toolsCount": 0,
+  "docs": {
+    "composioMcpUrl": "https://docs.composio.dev/docs/mcp",
+    "composioToolkitUrl": "https://docs.composio.dev/toolkits/notion",
+    "serviceAppUrl": null
+  },
+  "accounts": [
+    {
+      "id": "ca_notion_work",
+      "toolkit": {
+        "slug": "notion",
+        "name": "Notion",
+        "logo": null,
+        "description": null
+      },
+      "status": "ACTIVE",
+      "alias": "trabalho",
+      "createdAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "ca_notion",
+      "toolkit": {
+        "slug": "notion",
+        "name": "Notion",
+        "logo": null,
+        "description": null
+      },
+      "status": "EXPIRED",
+      "alias": null,
+      "createdAt": "2026-12-02T10:00:00.000Z"
+    }
+  ],
+  "chatSupport": {
+    "status": "planned",
+    "command": null,
+    "label": "Conta pronta · comando no chat em breve"
+  },
+  "tools": [],
+  "guide": {
+    "status": "unavailable",
+    "content": null,
+    "toolCount": null,
+    "generatedAt": null,
+    "error": null,
+    "refreshAvailableAt": null
+  }
+}

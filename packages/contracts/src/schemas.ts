@@ -640,6 +640,104 @@ export const tagSuggestionSchema = z.object({ id: z.string(), name: z.string() }
 
 export const placeSuggestionSchema = z.object({ name: z.string(), address: z.string(), label: z.string() }).strict();
 
+/** Conexoes do Composio (`/api/ai/connections`): o servico do catalogo e a conta do usuario ligada a ele. */
+export const composioToolkitSchema = z.object({
+  slug: z.string(), name: z.string(), logo: z.string().nullable(), description: z.string().nullable(),
+}).strict();
+
+export const composioConnectionSchema = z.object({
+  id: z.string(),
+  toolkit: composioToolkitSchema,
+  status: z.enum(["ACTIVE", "EXPIRED", "FAILED", "INACTIVE"]),
+  alias: z.string().nullable(),
+  createdAt: z.string(),
+}).strict();
+
+export const composioConnectionsSchema = z.object({
+  configured: z.boolean(), connections: z.array(composioConnectionSchema),
+}).strict();
+
+export const startComposioConnectionInputSchema = z.object({
+  toolkit: z.string().trim().min(1).max(100).regex(/^[a-z0-9_-]+$/i),
+  callbackUrl: z.string().url().max(2000).refine((value) => /^https?:\/\//i.test(value), "callbackUrl precisa ser http(s)").optional(),
+}).strict();
+
+export const startComposioConnectionResultSchema = z.object({ redirectUrl: z.string() }).strict();
+
+export const composioToolAccessSchema = z.enum(["read", "write", "send"]);
+
+export const composioToolkitDocLinksSchema = z.object({
+  composioMcpUrl: z.string(),
+  composioToolkitUrl: z.string(),
+  serviceAppUrl: z.string().nullable(),
+}).strict();
+
+export const composioToolParamSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  required: z.boolean(),
+  description: z.string().nullable(),
+}).strict();
+
+export const composioToolSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  access: composioToolAccessSchema,
+  enabledInChat: z.boolean(),
+  params: z.array(composioToolParamSchema),
+}).strict();
+
+export const composioToolkitGuideCapabilitySchema = z.object({
+  group: z.string(),
+  access: composioToolAccessSchema,
+  accessNote: z.string().nullable().optional(),
+  items: z.array(z.string()),
+}).strict();
+
+export const composioToolkitGuideExampleSchema = z.object({
+  command: z.string().nullable(),
+  prompt: z.string(),
+}).strict();
+
+export const composioToolkitGuideContentSchema = z.object({
+  overview: z.string(),
+  capabilities: z.array(composioToolkitGuideCapabilitySchema),
+  examples: z.array(composioToolkitGuideExampleSchema),
+  caveats: z.array(z.string()),
+  officialMcpDocUrl: z.string(),
+}).strict();
+
+export const composioToolkitGuideStateSchema = z.object({
+  status: z.enum(["generating", "ready", "failed", "unavailable"]),
+  content: composioToolkitGuideContentSchema.nullable(),
+  toolCount: z.number().int().nullable(),
+  generatedAt: z.string().nullable(),
+  error: z.string().nullable(),
+  refreshAvailableAt: z.string().nullable(),
+}).strict();
+
+export const composioToolkitChatSupportSchema = z.object({
+  status: z.enum(["enabled", "planned"]),
+  command: z.string().nullable(),
+  label: z.string(),
+}).strict();
+
+export const composioToolkitDetailSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  logo: z.string().nullable(),
+  description: z.string().nullable(),
+  categories: z.array(z.string()),
+  authSchemes: z.array(z.string()),
+  toolsCount: z.number().int().nullable(),
+  docs: composioToolkitDocLinksSchema,
+  accounts: z.array(composioConnectionSchema),
+  chatSupport: composioToolkitChatSupportSchema,
+  tools: z.array(composioToolSchema),
+  guide: composioToolkitGuideStateSchema,
+}).strict();
+
 export const recurrenceSchema = z.object({
   ...recurrenceRuleShape, id: z.string(), template: z.record(z.string(), z.unknown()), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
@@ -965,6 +1063,13 @@ export const contractSchemas = {
   updateArtifactRequest: updateArtifactRequestSchema,
   tagSuggestion: tagSuggestionSchema,
   placeSuggestion: placeSuggestionSchema,
+  composioToolkit: composioToolkitSchema,
+  composioToolkitDetail: composioToolkitDetailSchema,
+  composioToolkitGuideState: composioToolkitGuideStateSchema,
+  composioConnection: composioConnectionSchema,
+  composioConnections: composioConnectionsSchema,
+  startComposioConnectionInput: startComposioConnectionInputSchema,
+  startComposioConnectionResult: startComposioConnectionResultSchema,
   recurrence: recurrenceSchema,
   createRecurrenceInput: createRecurrenceInputSchema,
   updateRecurrenceInput: updateRecurrenceInputSchema,

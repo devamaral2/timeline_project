@@ -13,6 +13,7 @@
     "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
+    "@repo/connections": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
     "@repo/routing": "workspace:*",

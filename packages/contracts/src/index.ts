@@ -35,6 +35,7 @@ export type * from "./recurrences/recurrence.dto";
 export type * from "./agent/agent-trace.dto";
 export type * from "./agent/request.dto";
 export type * from "./agent/model.dto";
+export type * from "./agent/composio-connection.dto";
 export type * from "./agent-runs/agent-run.dto";
 export * from "./agent-runs/agent-run-status";
 export * from "./agent-runs/thread-situation";

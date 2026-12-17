@@ -24,6 +24,7 @@ const KINDS: Record<string, RunKindMeta> = {
   "entity-edit": { label: "Edição", icon: "edit", reviewable: true },
   "agent-file-edit": { label: "Arquivo do agente", icon: "file", reviewable: true },
   "food-generation": { label: "Alimento", icon: "food", reviewable: true },
+  "toolkit-guide": { label: "Guia de conexão", icon: "file", reviewable: false },
 };
 
 const UNKNOWN: RunKindMeta = { label: "", icon: "agent", reviewable: true };
