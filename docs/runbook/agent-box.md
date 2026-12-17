@@ -105,6 +105,22 @@ only and logs why. Production is `ops/production/agent-box.yaml` (applied by han
 Variables: `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `AGENT_RUN_TOKEN_SECRET`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`,
 `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`, `AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
 
+**The box has one secret: `AGENT_RUN_TOKEN_SECRET`** (the `agent-box-runtime` scope of 1Password, the same value as the worker's and
+the MCP's). It has no model key, no MCP key and no database: those are the worker's. Each worktree has its own port
+(`AGENT_BOX_PORT`, 3800-3899, written by `pnpm worktree:new`), and `pnpm dev` starts the box when the secret is there.
+
+### Production
+
+`ops/production/agent-box.yaml` (applied by hand after review; the release does not build or apply it): a Deployment of one replica
+(`Recreate`, the volume is RWO), a 5 Gi workspace volume, the Service `agent-box` on 3800 and the NetworkPolicy
+`agent-box-from-api-only`, which lets in only pods labelled `app: api`, port 3800. The worker lives in the API pod, so that is the one
+door; the box calls nobody, so it needs no egress rule. The API pod gets `AGENT_BOX_URL=http://agent-box.braid.svc.cluster.local:3800`
+and `BRAID_MCP_URL` from `ops/production/apps.template.yaml`; `AGENT_RUN_TOKEN_SECRET` comes from 1Password in the three scopes
+(`api-runtime`, `mcp-runtime`, `agent-box-runtime`). Until the box is applied, `AGENT_BOX_URL` points at nothing and the `coder`
+runs as `researcher` (`box_unavailable`). Order: set the secret in the three scopes, build and import `braid-agent-box:<sha>`, replace
+`REPLACE_SHA`, `kubectl apply -f ops/production/agent-box.yaml`, then check `GET /health` from the API pod.
+`ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the address, the port and the policy.
+
 ## The worker side (`coder`)
 
 The worker reaches the box with `AGENT_BOX_URL` (the address only, no path: `http://127.0.0.1:3800`) and signs the token with

@@ -2,15 +2,13 @@ import type { AgentsStore } from "./agents-store";
 import type { AgentMessage } from "./pi";
 import type { JobFence, NewRunEvent } from "./records";
 import type { CompactionSeed } from "./context-compactor";
-import type { CompactionTrigger } from "./context-compactor";
-import type { LoopUpdate } from "./service-protocol";
+import type { CompactionTrigger, LoopUpdate } from "./loop-update";
 
 export const DEFAULT_DELTA_FLUSH_CHARS = 400;
 
 /**
  * A metade de persistencia de uma execucao de agente: grava no log do `agents.db` o que o laco produz (`message`, `text`,
- * `tool.*`...), com a posse do job (`fence`) conferida em toda escrita. `runAgent` (laco no proprio worker) e o
- * `RemoteAgentRunner` (laco no servico do agente) gravam pelo mesmo escritor, entao o log e igual nos dois caminhos.
+ * `tool.*`...), com a posse do job (`fence`) conferida em toda escrita. `runAgent` grava por ele.
  */
 export interface RunLogWriter {
   /** Grava a atualizacao do laco; o texto e juntado e gravado a cada tanto de caracteres, ou antes de qualquer outra linha. */

@@ -55,8 +55,8 @@ const idempotencyKey = z
 const ownerOnly = (api: ApiClient, advice: string): string => (api.run ? "" : advice);
 
 /**
- * O campo `idempotencyKey` das ferramentas de criacao. A execucao do servico do agente (ADR 0053) nao o tem: a chave de cada
- * chamada vem do cabecalho `idempotency-key` (`<runId>:<toolCallId>`), que o servico poe e o `ApiClient` repassa, e o modelo nao
+ * O campo `idempotencyKey` das ferramentas de criacao. A execucao do agente geral (ADR 0053) nao o tem: a chave de cada
+ * chamada vem do cabecalho `idempotency-key` (`<runId>:<toolCallId>`), que o worker poe e o `ApiClient` repassa, e o modelo nao
  * escreve chave nenhuma. Nesse caso `key` chega `undefined` as ferramentas; o tipo diz sempre `string`, como para o dono.
  */
 const keyField = (api: ApiClient): { idempotencyKey: typeof idempotencyKey } => (api.run ? ({} as never) : { idempotencyKey });

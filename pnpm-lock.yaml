@@ -373,9 +373,6 @@ importers:
       '@repo/voice':
         specifier: workspace:*
         version: link:../../packages/voice
-      ws:
-        specifier: ^8.21.3
-        version: 8.21.3
       zod:
         specifier: ^4.0.0
         version: 4.4.3
@@ -383,9 +380,6 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.3
-      '@types/ws':
-        specifier: ^8.18.1
-        version: 8.18.2
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

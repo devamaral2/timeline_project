@@ -11,8 +11,8 @@ export class ApiError extends Error {
 }
 
 /**
- * A execucao do servico do agente que chama (ADR 0053): quem o token por execucao afirma, mais a chave da chamada de ferramenta
- * em curso (`idempotency-key: <runId>:<toolCallId>`, posta pelo servico a cada chamada).
+ * A execucao do agente geral que chama (ADR 0053): quem o token por execucao afirma, mais a chave da chamada de ferramenta
+ * em curso (`idempotency-key: <runId>:<toolCallId>`, posta pelo worker a cada chamada).
  */
 export interface RunCaller {
   userId: string;
@@ -32,7 +32,7 @@ export class ApiClient {
     private readonly fetchImpl: typeof fetch = fetch,
     /** Cabecalhos a mais em toda chamada: quem e o modelo que esta usando as ferramentas. */
     private readonly extraHeaders: Readonly<Record<string, string>> = {},
-    /** Presente quando quem chama e uma execucao do servico do agente; ausente, e o dono. */
+    /** Presente quando quem chama e uma execucao do agente geral; ausente, e o dono. */
     readonly run?: RunCaller,
   ) {}
 

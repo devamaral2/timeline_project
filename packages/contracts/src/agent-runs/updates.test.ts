@@ -20,11 +20,11 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "run.finished": { status: "failed", error: "The run reached the limit of 25 turns" },
   // jobs-repository.ts `recover`
   "job.lease_expired": { attempt: 2 },
-  // apps/agent-service `mcp/capability.ts`: uma capability que o papel pediu e o servico nao montou (servidor MCP sem variavel ou fora do ar)
+  // apps/worker `general-agent/mcp/capability.ts`: uma capability que o papel pediu e o worker nao montou (servidor MCP sem variavel ou fora do ar)
   "capability.unavailable": { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" },
-  // apps/agent-service `mcp/capability.ts`: um servidor MCP conectou, com quantas tools
+  // apps/worker `general-agent/mcp/capability.ts`: um servidor MCP conectou, com quantas tools
   "mcp.connected": { server: "exa", tools: 2 },
-  // apps/agent-service `roles/catalog.ts`: o papel pedido nao pode rodar aqui, e a execucao segue com outro
+  // apps/worker `general-agent/roles/catalog.ts`: o papel pedido nao pode rodar aqui, e a execucao segue com outro
   "role.applied": { requested: "coder", applied: "researcher", reason: "no_workspace" },
   // agents-store.runtime-client.ts `toUpdate`
   message: {

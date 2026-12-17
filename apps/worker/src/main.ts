@@ -48,7 +48,6 @@ async function bootstrap(): Promise<void> {
         concurrency: env.agentsConcurrency,
         reportedRunsSweepMs: env.deploySweepMs,
         agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
-        agentService: env.agentService,
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
       }),

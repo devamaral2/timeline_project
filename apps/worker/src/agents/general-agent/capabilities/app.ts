@@ -54,7 +54,7 @@ type Json = Record<string, unknown>;
 
 /** Um cliente MCP novo para uma chamada: a chave de idempotencia e um cabecalho da requisicao, e muda a cada chamada de ferramenta. */
 async function withClient<T>(options: AppCapabilityOptions, key: string | undefined, use: (client: Client) => Promise<T>, timeoutMs?: number): Promise<T> {
-  const client = new Client({ name: "braid-agent-service", version: "0.1.0" });
+  const client = new Client({ name: "braid-worker", version: "0.1.0" });
   const transport = transportFor(options, key);
   try {
     await client.connect(transport, timeoutMs === undefined ? undefined : { timeout: timeoutMs });

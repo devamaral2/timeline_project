@@ -39,15 +39,6 @@ find_agent_box_port() {
   printf '%s' "$port"
 }
 
-# Tira KEY=... de um arquivo de env (sem erro se a chave nao existe).
-unset_env_var() {
-  local file="$1" key="$2" tmp
-  [ -f "$file" ] || return 0
-  tmp="$(mktemp "${file}.XXXXXX")"
-  { grep -v -E "^${key}=" "$file" || true; } > "$tmp"
-  mv "$tmp" "$file"
-}
-
 # Grava KEY=value num arquivo de env, trocando a linha que ja houver.
 set_env_var() {
   local file="$1" key="$2" value="$3" tmp
@@ -114,8 +105,7 @@ worktree_slugs() {
 reserved_ports() {
   local path
   while read -r path; do
-    # AGENT_SERVICE_PORT e o nome antigo da porta do box: worktrees ainda nao reprovisionadas a mantem reservada.
-    for key in WEB_PORT API_PORT AUTH_PORT MCP_PORT AGENT_BOX_PORT AGENT_SERVICE_PORT; do
+    for key in WEB_PORT API_PORT AUTH_PORT MCP_PORT AGENT_BOX_PORT; do
       read_env_var "$path/.env.local" "$key"
     done
   done < <(git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}')

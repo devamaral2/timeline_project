@@ -54,9 +54,8 @@ export interface RoutingDeps {
   clock: Clock;
   signal?: AbortSignal;
   /**
-   * Faz as perguntas de papel (`web`, `code`) e poe `role` na decisao do destino `agent`. So o servico do agente usa o papel
-   * (ADR 0051): quem nao o tem (o worker sem `AGENT_SERVICE_URL`) deixa isto desligado e a roteadora faz as tres perguntas de
-   * antes, sem `role`. Padrao: desligado.
+   * Faz as perguntas de papel (`web`, `code`) e poe `role` na decisao do destino `agent`. O agente geral do worker usa o papel
+   * (ADR 0051); quem nao o usa deixa isto desligado e a roteadora faz as tres perguntas de antes, sem `role`. Padrao: desligado.
    */
   withRole?: boolean;
   /** As perguntas de papel numa segunda chamada, so no destino `agent`; sem valor, `ROLE_QUESTIONS_SEPARATE_CALL`. */
@@ -163,6 +162,6 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
  */
 export function forcedDecision(destination: RoutingDestination = "agent", options: { withRole?: boolean } = {}): RoutingDecision {
   const decision: RoutingDecision = { destination, confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };
-  // Sem as perguntas, o `fallback:` pede o agente geral e, com o servico do agente (`withRole`), fica com o papel da duvida: researcher (ADR 0051).
+  // Sem as perguntas, o `fallback:` pede o agente geral e, com os papeis do worker (`withRole`), fica com o papel da duvida: researcher (ADR 0051).
   return destination === "agent" && options.withRole ? { ...decision, role: FALLBACK_ROLE, roleSource: "forced" } : decision;
 }
