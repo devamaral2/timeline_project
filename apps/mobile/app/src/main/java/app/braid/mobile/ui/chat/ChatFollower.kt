@@ -139,6 +139,7 @@ internal class ChatFollower(
                                 route = agent?.route ?: RequestRoute.Steps,
                                 running = isOpenAgentStatus(view.status),
                                 trace = view.trace,
+                                cache = view.cache ?: it.cache,
                             )
                         } else {
                             it

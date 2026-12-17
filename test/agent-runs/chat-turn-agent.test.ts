@@ -150,11 +150,13 @@ test("a conversa de dois turnos: o segundo ve o primeiro, e o titulo nasce uma v
   const { store, conversation, runs } = await chat(user, ["qual a capital da Franca?", "e a da Italia?"]);
   const { faux, ai, model, streamFn } = await createFauxModel();
   let system = "";
+  let userMessage = "";
   faux.setResponses([
     ai.fauxAssistantMessage('{"title":"Capitais europeias"}'),
     ai.fauxAssistantMessage("Paris."),
-    (context: never) => {
-      system = systemSeenBy(context).text;
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      system = systemSeenBy(context as never).text;
+      userMessage = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
       return ai.fauxAssistantMessage("Roma.");
     },
   ] as never);
@@ -164,8 +166,9 @@ test("a conversa de dois turnos: o segundo ve o primeiro, e o titulo nasce uma v
 
   expect(second.status).toBe("succeeded");
   expect((await store.runs.get(runs[1]?.id ?? ""))?.result).toMatchObject({ text: "Roma." });
-  expect(system).toContain("qual a capital da Franca?");
-  expect(system).toContain("Paris.");
+  expect(system).not.toContain("qual a capital da Franca?");
+  expect(userMessage).toContain("qual a capital da Franca?");
+  expect(userMessage).toContain("Paris.");
   expect((await store.conversations.get(conversation.id, user))?.title).toBe("Capitais europeias");
   expect((await updatesOf(user, runs[1]?.id ?? "")).some((update) => update.type === "title")).toBe(false);
 });

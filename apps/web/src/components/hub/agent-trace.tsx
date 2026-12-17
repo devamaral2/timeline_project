@@ -5,6 +5,7 @@ import {
   Brain,
   ChevronRight,
   CornerDownLeft,
+  Layers,
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
@@ -12,10 +13,23 @@ import {
   Wrench,
 } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
+import type { CacheMetricRow } from "@/lib/agent-chat/cache-format";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import type { AgentChatTrace, AgentTraceView } from "@/lib/agent-chat/use-agent-chat";
 import type { AgentTraceEntryDto, AgentTraceKind, AgentTraceStatus } from "@repo/contracts";
+import { CacheDetails, MetricCard } from "./cache-summary";
 import styles from "./agent-trace.module.css";
+
+const CACHE_TRACE_FIELD_LABELS = new Set([
+  "Entrada sem cache",
+  "Cache lido",
+  "Cache gravado",
+  "Em cache (última)",
+  "Economia (leitura)",
+  "Sobretaxa (escrita)",
+  "Economia líquida",
+  "Cache expira",
+]);
 
 const KIND_ICONS: Record<AgentTraceKind, typeof Bot> = {
   request: MessageSquare,
@@ -24,6 +38,7 @@ const KIND_ICONS: Record<AgentTraceKind, typeof Bot> = {
   agent: Bot,
   tool: Wrench,
   message: MessageSquareText,
+  round: Layers,
   answer: CornerDownLeft,
 };
 
@@ -35,6 +50,7 @@ export const KIND_NAMES: Record<AgentTraceKind, string> = {
   agent: "Agente",
   tool: "Ferramenta",
   message: "Comentário",
+  round: "Rodada do PI",
   answer: "Resposta",
 };
 
@@ -58,6 +74,7 @@ const KIND_LANES: Record<AgentTraceKind, Lane> = {
   thought: "model",
   agent: "model",
   message: "model",
+  round: "model",
   tool: "tool",
 };
 
@@ -151,6 +168,7 @@ export function AgentTrace({ traces }: AgentTraceProps) {
           key={turn.id}
           ref={index === traces.length - 1 ? lastRef : undefined}
           turn={turn}
+          isLast={index === traces.length - 1}
           openEntry={open?.startsWith(`${turn.id}:`) ? open.slice(turn.id.length + 1) : null}
           onToggle={(entryId) => setOpen((current) => (current === `${turn.id}:${entryId}` ? null : `${turn.id}:${entryId}`))}
         />
@@ -162,15 +180,26 @@ export function AgentTrace({ traces }: AgentTraceProps) {
 interface TraceTurnProps {
   ref?: Ref<HTMLElement>;
   turn: AgentChatTrace;
+  isLast: boolean;
   openEntry: string | null;
   onToggle: (entryId: string) => void;
 }
 
-function TraceTurn({ ref, turn, openEntry, onToggle }: TraceTurnProps) {
+function TraceTurn({ ref, turn, isLast, openEntry, onToggle }: TraceTurnProps) {
   const { trace } = turn;
   const status = turn.running ? "running" : trace?.status === "failed" ? "failed" : trace ? "done" : "failed";
   const stateText = turn.running ? "em andamento" : status === "failed" ? "não concluído" : "concluído";
   const entries = trace?.entries ?? [];
+  const generalRows: CacheMetricRow[] = [];
+  if (trace) {
+    if (trace.durationMs !== undefined) generalRows.push({ label: "Duração", value: traceDuration(trace.durationMs) });
+    generalRows.push({ label: "Passos", value: String(entries.length) });
+    for (const field of trace.fields) {
+      if (turn.cache !== undefined && CACHE_TRACE_FIELD_LABELS.has(field.label)) continue;
+      generalRows.push({ label: field.label, value: field.value });
+    }
+  }
+
   return (
     <article ref={ref} className={styles.turn} data-status={status} aria-label={`Pedido: ${turn.request}`}>
       <header className={styles.turnHeader}>
@@ -178,13 +207,8 @@ function TraceTurn({ ref, turn, openEntry, onToggle }: TraceTurnProps) {
           {ROUTE_NAMES[turn.route]} · {stateText}
         </p>
         <h3 className={styles.request}>{turn.request}</h3>
-        {trace ? (
-          <dl className={styles.totals}>
-            {trace.durationMs !== undefined ? <Total label="Duração" value={traceDuration(trace.durationMs)} /> : null}
-            <Total label="Passos" value={String(entries.length)} />
-            {trace.fields.map((field) => <Total key={field.label} label={field.label} value={field.value} />)}
-          </dl>
-        ) : null}
+        {trace ? <MetricCard title="Dados gerais" ariaLabel="Dados gerais do pedido" rows={generalRows} /> : null}
+        {turn.cache ? <CacheDetails cache={turn.cache} live={isLast} /> : null}
       </header>
       {trace ? <TraceTimeline trace={trace} openEntry={openEntry} onToggle={onToggle} /> : null}
       {entries.length === 0 ? (
@@ -204,15 +228,6 @@ function TraceTurn({ ref, turn, openEntry, onToggle }: TraceTurnProps) {
         </ol>
       )}
     </article>
-  );
-}
-
-function Total({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
   );
 }
 

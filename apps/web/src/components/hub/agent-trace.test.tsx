@@ -161,3 +161,50 @@ test("the text of a step is shown as text, never as markup", () => {
   expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
   expect(document.querySelector("img")).toBeNull();
 });
+
+test("processo exibe os cards Dados gerais e Cache da consulta sem duplicar campos de cache", () => {
+  const trace: AgentTraceDto = {
+    ...modelTrace,
+    fields: [
+      { label: "Modelo", value: "claude-sonnet-5-5" },
+      { label: "Provedor", value: "Anthropic" },
+      { label: "Cache lido", value: "10.000 (80%)" },
+      { label: "Economia líquida", value: "+US$ 0,0200" },
+    ],
+  };
+  const cache = {
+    rounds: 1,
+    inputTokens: 12_500,
+    uncachedInputTokens: 2_500,
+    outputTokens: 120,
+    cacheReadTokens: 10_000,
+    cacheWriteTokens: 0,
+    cacheWrite1hTokens: 0,
+    cachedTokens: 10_000,
+    hitRate: 0.8,
+    costUsd: 0.012,
+    savingsUsd: 0.02,
+    readSavingsUsd: 0.02,
+    writePremiumUsd: 0,
+    ttlSeconds: 300,
+    expiresAt: "2026-12-16T18:05:00.000Z",
+    ttlKind: "guaranteed" as const,
+  };
+  render(<AgentTrace traces={[turn({ trace, cache })]} />);
+
+  const general = within(screen.getByRole("region", { name: "Dados gerais do pedido" }));
+  expect(general.getByText("Dados gerais")).toBeInTheDocument();
+  expect(general.getByText("claude-sonnet-5-5")).toBeInTheDocument();
+  expect(general.queryByText("Economia líquida")).not.toBeInTheDocument();
+
+  const cacheRegion = within(screen.getByRole("region", { name: "Detalhes do cache da consulta" }));
+  expect(cacheRegion.getByText("Cache da consulta")).toBeInTheDocument();
+  // A gaveta vem fechada: so o resumo; a grade aparece ao abrir.
+  const toggle = cacheRegion.getByRole("button", { name: /Cache da consulta/ });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(cacheRegion.queryByText("10,0k (80%)")).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(cacheRegion.getByText("10,0k (80%)")).toBeInTheDocument();
+  expect(cacheRegion.getByText("+US$ 0,0200")).toBeInTheDocument();
+});

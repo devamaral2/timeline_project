@@ -6,6 +6,7 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.CacheTtlKind
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOption
@@ -25,6 +26,7 @@ import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.request.TraceRunStatus
 import app.braid.mobile.domain.request.TraceSection
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.TurnCacheSummary
 import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
@@ -62,6 +64,8 @@ data class RequestDto(
     val trace: RequestTraceDto? = null,
     /** O provedor, o modelo e o esforço escolhidos para o pedido; ausente quando ele não levou escolha. */
     val model: ModelSelectionDto? = null,
+    /** Consumo, cache e economia acumulados no pedido. */
+    val cache: TurnCacheSummaryDto? = null,
     /** Só na conversa (`kind: "chat"`): os turnos em ordem; o topo do pedido espelha o último. */
     val turns: List<RequestTurnDto> = emptyList(),
     /** Só na conversa (`kind: "chat"`): "Pular revisão"; ausente vale ligada. */
@@ -112,6 +116,27 @@ data class RequestTurnDto(
     val progress: String? = null,
     val trace: RequestTraceDto? = null,
     val answeredBy: TurnResponderDto? = null,
+    val cache: TurnCacheSummaryDto? = null,
+)
+
+@Serializable
+data class TurnCacheSummaryDto(
+    val rounds: Int,
+    val inputTokens: Int,
+    val uncachedInputTokens: Int,
+    val outputTokens: Int,
+    val cacheReadTokens: Int,
+    val cacheWriteTokens: Int,
+    val cacheWrite1hTokens: Int,
+    val cachedTokens: Int,
+    val hitRate: Double? = null,
+    val costUsd: Double,
+    val savingsUsd: Double? = null,
+    val readSavingsUsd: Double? = null,
+    val writePremiumUsd: Double? = null,
+    val ttlSeconds: Int? = null,
+    val expiresAt: String? = null,
+    val ttlKind: String? = null,
 )
 
 @Serializable
@@ -299,6 +324,7 @@ fun RequestDto.toDomain(): AgentRequest =
         text = text,
         trace = trace?.toDomain(),
         model = model?.toDomain(),
+        cache = cache?.toDomain(),
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         turns = turns.map { it.toDomain() },
@@ -366,6 +392,27 @@ private fun RequestTurnDto.toDomain() =
         progress = progress,
         trace = trace?.toDomain(),
         answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model) } },
+        cache = cache?.toDomain(),
+    )
+
+fun TurnCacheSummaryDto.toDomain(): TurnCacheSummary =
+    TurnCacheSummary(
+        rounds = rounds,
+        inputTokens = inputTokens,
+        uncachedInputTokens = uncachedInputTokens,
+        outputTokens = outputTokens,
+        cacheReadTokens = cacheReadTokens,
+        cacheWriteTokens = cacheWriteTokens,
+        cacheWrite1hTokens = cacheWrite1hTokens,
+        cachedTokens = cachedTokens,
+        hitRate = hitRate,
+        costUsd = costUsd,
+        savingsUsd = savingsUsd,
+        readSavingsUsd = readSavingsUsd,
+        writePremiumUsd = writePremiumUsd,
+        ttlSeconds = ttlSeconds,
+        expiresAt = expiresAt,
+        ttlKind = CacheTtlKind.fromCodeOrNull(ttlKind),
     )
 
 private fun RequestEntityDto.toDomain() =

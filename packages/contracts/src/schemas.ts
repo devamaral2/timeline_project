@@ -759,6 +759,27 @@ export const updateRecurrenceInputSchema = z.object(recurrenceRuleShape).partial
 
 const agentTraceFieldSchema = z.object({ label: z.string(), value: z.string() }).strict();
 
+export const cacheTtlKindSchema = z.enum(["guaranteed", "estimated", "provider_managed"]);
+
+export const turnCacheSummarySchema = z.object({
+  rounds: z.number().int().min(1),
+  inputTokens: z.number().int().min(0),
+  uncachedInputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  cacheReadTokens: z.number().int().min(0),
+  cacheWriteTokens: z.number().int().min(0),
+  cacheWrite1hTokens: z.number().int().min(0),
+  cachedTokens: z.number().int().min(0),
+  hitRate: z.number().min(0).max(1).optional(),
+  costUsd: z.number().min(0),
+  savingsUsd: z.number().finite().optional(),
+  readSavingsUsd: z.number().min(0).optional(),
+  writePremiumUsd: z.number().min(0).optional(),
+  ttlSeconds: z.number().int().min(1).optional(),
+  expiresAt: z.string().optional(),
+  ttlKind: cacheTtlKindSchema.optional(),
+}).strict();
+
 export const agentTraceSchema = z.object({
   route: z.enum(["steps", "model", "local"]),
   status: z.enum(["running", "done", "failed"]),
@@ -767,7 +788,7 @@ export const agentTraceSchema = z.object({
   fields: z.array(agentTraceFieldSchema),
   entries: z.array(z.object({
     id: z.string(),
-    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "answer"]),
+    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "answer"]),
     label: z.string(),
     source: z.string().optional(),
     summary: z.string().optional(),
@@ -847,6 +868,7 @@ const requestTurnSchema = z.object({
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
   answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
+  cache: turnCacheSummarySchema.optional(),
 }).strict();
 
 export const requestSchema = z.object({
@@ -867,6 +889,7 @@ export const requestSchema = z.object({
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
+  cache: turnCacheSummarySchema.optional(),
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   localSessionId: z.string().optional(),

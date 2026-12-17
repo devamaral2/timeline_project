@@ -158,6 +158,34 @@ describe("model", () => {
     expect((failure as RunFailedError).retryable).toBe(false);
     expect((failure as RunFailedError).message).toBe("sem credencial");
   });
+
+  test("resolver padrao aceita modelo do OpenRouter fora do catalogo do pi e recusa desconhecido de outro provedor", async () => {
+    const previousOpenRouter = process.env.OPENROUTER_API_KEY;
+    const previousAnthropic = process.env.ANTHROPIC_API_KEY;
+    process.env.OPENROUTER_API_KEY = "sk-or-test";
+    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+    try {
+      const { ctx } = await turnContext(
+        undefined,
+        payload("oi", { route: "model", model: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash-1214", effort: "medium" } }),
+        "unlisted-openrouter",
+      );
+
+      const resolved = await ctx.model.resolve();
+      expect(resolved.model.provider).toBe("openrouter");
+      expect(resolved.model.id).toBe("deepseek/deepseek-v4.1-flash-1214");
+
+      const rejected = await ctx.model.resolve({ provider: "anthropic", model: "claude-inexistente", effort: "medium" }).catch((error: unknown) => error);
+      expect(rejected).toBeInstanceOf(RunFailedError);
+      expect((rejected as RunFailedError).retryable).toBe(false);
+      expect((rejected as RunFailedError).message).toMatch(/not in the catalog/);
+    } finally {
+      if (previousOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = previousOpenRouter;
+      if (previousAnthropic === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = previousAnthropic;
+    }
+  });
 });
 
 describe("providers", () => {

@@ -1,3 +1,4 @@
+import { formatCacheExpiry, formatCachePercent, formatCacheTokens, formatUsd } from "@/lib/agent-chat/cache-format";
 import type { Timeline, TimelineEntry } from "@/lib/agent-runs/timeline";
 import styles from "./agent-runs.module.css";
 
@@ -57,6 +58,38 @@ function Row({ entry }: { entry: Exclude<TimelineEntry, { kind: "message" }> }) 
           <span className={styles.stepDetail}>{[entry.command, entry.model].filter(Boolean).join(" · ")}</span>
         </span>
         <span className={styles.stepState}>{seconds(entry.latencyMs)}</span>
+      </li>
+    );
+  }
+  if (entry.kind === "round") {
+    const hit = entry.inputTokens > 0 ? formatCachePercent(entry.cacheReadTokens / entry.inputTokens) : "0%";
+    const uncached = Math.max(0, entry.inputTokens - entry.cacheReadTokens - entry.cacheWriteTokens);
+    const expiry = formatCacheExpiry(
+      {
+        expiresAt: entry.cacheExpiresAt ?? undefined,
+        ttlSeconds: entry.cacheTtlSeconds ?? undefined,
+        ttlKind: entry.cacheTtlKind ?? undefined,
+      },
+      Date.now(),
+      false,
+    );
+    const details = [
+      entry.model,
+      entry.cacheReadTokens > 0 ? `cache ${formatCacheTokens(entry.cacheReadTokens)} (${hit})` : null,
+      entry.cacheWriteTokens > 0 ? `gravado ${formatCacheTokens(entry.cacheWriteTokens)}${entry.cacheWrite1hTokens > 0 ? " (1h)" : ""}` : null,
+      `${formatCacheTokens(uncached)} novos`,
+      `${formatCacheTokens(entry.outputTokens)} saída`,
+      entry.cacheSavingsUsd !== null ? `economia ${formatUsd(entry.cacheSavingsUsd, true)}` : null,
+      entry.cacheTtlKind ? expiry.text : null,
+    ].filter(Boolean).join(" · ");
+    return (
+      <li className={styles.step} data-state="done">
+        <span className={styles.stepDot} aria-hidden />
+        <span className={styles.stepBody}>
+          <span className={styles.stepName}>Rodada {entry.round}</span>
+          <span className={styles.stepDetail}>{details}</span>
+        </span>
+        {entry.costUsd !== null && entry.costUsd > 0 ? <span className={styles.stepState}>{formatUsd(entry.costUsd)}</span> : null}
       </li>
     );
   }

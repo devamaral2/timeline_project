@@ -126,7 +126,24 @@ test("titulo, progresso, uso e quem respondeu entram no estado; o progresso some
   ]);
   expect(midway.title).toBe("Treino da semana");
   expect(midway.progress).toBe("Lendo a agenda");
-  expect(midway.usage).toEqual({ provider: "openrouter", model: "m1", inputTokens: 150, outputTokens: 25, costUsd: 0.015 });
+  expect(midway.usage).toEqual({
+    provider: "openrouter",
+    model: "m1",
+    rounds: 2,
+    inputTokens: 150,
+    outputTokens: 25,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheWrite1hTokens: 0,
+    cachedTokens: 0,
+    costUsd: 0.015,
+    savingsUsd: null,
+    readSavingsUsd: null,
+    writePremiumUsd: null,
+    ttlSeconds: null,
+    expiresAt: null,
+    ttlKind: null,
+  });
   expect(midway.answeredBy).toEqual({ provider: "openrouter", model: "m1", effort: "medium" });
   expect(applyUpdates(midway, [update("run.finished", { status: "succeeded" })]).progress).toBe("");
 });
@@ -191,5 +208,42 @@ test("o reducer le as formas que o contrato das atualizacoes define (o mesmo voc
   expect(state.touched).toHaveLength(1);
   expect(state.usage).toMatchObject({ inputTokens: 10, outputTokens: 5 });
   expect(state.answeredBy).toMatchObject({ model: "m", effort: "low" });
-  expect(state.entries.map((entry) => entry.kind)).toEqual(["step", "routing", "voice"]);
+  expect(state.entries.map((entry) => entry.kind)).toEqual(["step", "routing", "voice", "round"]);
+});
+
+test("cada registro usage com cache vira uma rodada na timeline e acumula economia e expiracao", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [
+    update("usage", {
+      provider: "anthropic",
+      model: "claude-sonnet-5-5",
+      round: 1,
+      inputTokens: 12000,
+      outputTokens: 200,
+      cacheReadTokens: 10000,
+      cacheWriteTokens: 1500,
+      cacheWrite1hTokens: 1500,
+      costUsd: 0.02,
+      cacheSavingsUsd: 0.015,
+      cacheReadSavingsUsd: 0.019,
+      cacheWritePremiumUsd: 0.004,
+      cacheTtlSeconds: 3600,
+      cacheExpiresAt: "2026-12-11T13:00:00.000Z",
+      cacheTtlKind: "guaranteed",
+    }),
+  ]);
+
+  expect(state.usage).toMatchObject({
+    rounds: 1,
+    cacheReadTokens: 10000,
+    cacheWriteTokens: 1500,
+    cacheWrite1hTokens: 1500,
+    cachedTokens: 11500,
+    savingsUsd: 0.015,
+    ttlSeconds: 3600,
+    expiresAt: "2026-12-11T13:00:00.000Z",
+    ttlKind: "guaranteed",
+  });
+  expect(state.entries).toHaveLength(1);
+  expect(state.entries[0]).toMatchObject({ kind: "round", round: 1, cacheReadTokens: 10000 });
 });

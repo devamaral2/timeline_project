@@ -1,4 +1,5 @@
 import { RunFailedError } from "@repo/agents";
+import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { type Clock, decideRoute, forcedDecision, type RoutingDecision, type StructuredCompletion, toRunUpdate } from "@repo/routing";
 import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
@@ -50,16 +51,34 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   return decision;
 }
 
+const DECISION_LOG_PAGE = 500;
+
+async function recordedDestination(ctx: TurnContext): Promise<string | undefined> {
+  for (let afterSeq = 0; ; ) {
+    const page = await ctx.store.log.read(ctx.run.id, { afterSeq, limit: DECISION_LOG_PAGE });
+    for (const entry of page) {
+      if (entry.type !== "routing.decision") continue;
+      const parsed = parseAgentRunUpdateData("routing.decision", entry.payload);
+      if (parsed?.success && "destination" in parsed.data) return parsed.data.destination;
+    }
+    if (page.length < DECISION_LOG_PAGE) return undefined;
+    afterSeq = page[page.length - 1]?.seq ?? afterSeq;
+  }
+}
+
 /**
  * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
  * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
  * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao. O titulo
- * da conversa (`ensureChatTitle`) e gerado junto, para qualquer destino.
+ * da conversa (`ensureChatTitle`) e gerado junto, para qualquer destino. Em novas tentativas da mesma execucao, o destino
+ * ja gravado em `routing.decision` e reaproveitado sem chamar a roteadora outra vez.
  */
 export function createResolveDestination(deps: ResolveDestinationDeps): ResolveDestination {
   const resolved = { complete: deps.complete, clock: deps.clock ?? Date.now };
   async function route(ctx: TurnContext): Promise<string> {
     if (ctx.turn.route === "model") return "model";
+    const existing = await recordedDestination(ctx);
+    if (existing) return existing;
     const decision = await decide(ctx, resolved);
     await ctx.updates.write("routing.decision", toRunUpdate(decision).payload);
     await ctx.setPhase(null);

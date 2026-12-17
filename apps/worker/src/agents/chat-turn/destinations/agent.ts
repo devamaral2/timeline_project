@@ -5,6 +5,8 @@ import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities } from "../gmail";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
+import { streamAtEffort } from "../model/reasoning";
+import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -16,18 +18,19 @@ function agentChoice(ctx: TurnContext): ModelChoice | undefined {
   return requested && requested.provider !== "claude_code" ? requested : fallback;
 }
 
-/** As trocas anteriores da conversa como texto do prompt de sistema: so o texto, da mais antiga a mais nova (ADR 0019, item 8). */
+/** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
 export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
   if (history.length === 0) return undefined;
   const lines = history.map((entry) => `${entry.role === "user" ? "User" : "Assistant"}: ${entry.text}`);
   return ["# Conversa anterior", "Estas sao as trocas anteriores desta conversa (so o texto). A mensagem do usuario agora e a ultima, a que voce deve responder.", "", ...lines].join("\n");
 }
 
-function instructionsOf(now: Date, history: readonly HistoryEntry[]): string {
+function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): string {
   return [
-    GENERAL_AGENT_INSTRUCTIONS,
-    `Now: ${formatNow(now)} (${isoNow(now)}), time zone ${TIME_ZONE}.`,
-    historyBlock(history),
+    historyBlock(input.history),
+    `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.`,
+    "",
+    input.text,
   ]
     .filter((part): part is string => part !== undefined)
     .join("\n\n");
@@ -40,6 +43,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const choice = agentChoice(ctx);
   const resolved = await ctx.model.resolve(choice);
+  // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
+  const streamFn = await streamAtEffort(resolved);
 
   const domain = ctx.domain.capability();
   const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
@@ -48,27 +53,28 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   const history = await ctx.history();
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
-  const result = await ctx.runAgent({
-    model: resolved.model,
-    streamFn: resolved.streamFn,
-    instructions: instructionsOf(ctx.run.createdAt, history),
-    capabilities: [domain, web, subAgent, ...extras],
-    active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
-    prompt: promptOf(ctx.turn.text),
-  });
+  const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
+  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
+  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
 
-  // Quem respondeu e quanto custou, para o rastro do pedido (so provedores do catalogo: o modelo roteirizado dos testes fica de fora).
-  if (choice && isCatalogProvider(choice.provider)) {
-    await ctx.updates.write("answered.by", { provider: choice.provider, model: choice.model, effort: choice.effort });
-    await ctx.updates.write("usage", {
-      provider: choice.provider,
-      model: choice.model,
-      inputTokens: result.usage.input,
-      outputTokens: result.usage.output,
-      costUsd: result.usage.cost,
+  try {
+    const result = await ctx.runAgent({
+      model: resolved.model,
+      streamFn,
+      // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
+      instructions: GENERAL_AGENT_INSTRUCTIONS,
+      capabilities: [domain, web, subAgent, ...extras],
+      active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
+      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+      sessionId: ctx.run.conversationId ?? ctx.run.id,
+      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
     });
+    await usageRecorder?.flush();
+    return { text: result.text };
+  } catch (error) {
+    await usageRecorder?.flush().catch(() => undefined);
+    throw error;
   }
-  return { text: result.text };
 }
 
 /**

@@ -10,10 +10,6 @@
 .turn[data-status="running"] .eyebrow { color: var(--brand-accent); }
 .turn[data-status="failed"] .eyebrow { color: var(--destructive); }
 .request { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
-.totals { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
-.totals div { display: flex; gap: 6px; min-width: 0; }
-.totals dt { color: var(--muted-foreground); }
-.totals dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* A linha do tempo: uma raia por tipo de trabalho, cada passo uma barra do tamanho do que durou. */
 .timeline { display: grid; gap: 4px; padding: 10px 0 6px; border-block: 1px solid var(--hairline); }
@@ -38,7 +34,7 @@
 .row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 0; color: inherit; text-align: left; cursor: pointer; }
 .mark { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--muted-foreground); }
 .entry[data-kind="tool"] .mark { color: var(--trace-tool); }
-.entry[data-kind="thought"] .mark, .entry[data-kind="routing"] .mark, .entry[data-kind="agent"] .mark, .entry[data-kind="message"] .mark { color: var(--trace-model); }
+.entry[data-kind="thought"] .mark, .entry[data-kind="routing"] .mark, .entry[data-kind="agent"] .mark, .entry[data-kind="round"] .mark, .entry[data-kind="message"] .mark { color: var(--trace-model); }
 .entry[data-kind="request"] .mark, .entry[data-kind="answer"] .mark { color: var(--trace-talk); }
 .entry[data-status="failed"] .mark { color: var(--destructive); }
 .entry[data-status="pending"] .mark { color: var(--faint); }

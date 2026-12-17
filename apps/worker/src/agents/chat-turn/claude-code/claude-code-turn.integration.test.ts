@@ -114,7 +114,16 @@ describe("o turno", () => {
     expect(entries[2]?.payload).toEqual({ toolCallId: "toolu_1", name: "mcp__braid__list_agenda_tasks", args: { day: "amanhã" } });
     expect(entries[3]?.payload).toEqual({ toolCallId: "toolu_1", name: "mcp__braid__list_agenda_tasks", isError: false });
     expect(entries[4]?.payload).toMatchObject({ message: { role: "assistant", content: [{ type: "text", text: "Nada amanhã." }] } });
-    expect(entries[5]?.payload).toEqual({ provider: "claude_code", model: "claude-haiku-5-5", inputTokens: 120, outputTokens: 30, costUsd: 0.0123 });
+    expect(entries[5]?.payload).toEqual({
+      provider: "claude_code",
+      model: "claude-haiku-5-5",
+      inputTokens: 120,
+      outputTokens: 30,
+      costUsd: 0.0123,
+      round: 1,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    });
     // O modelo que o `claude` diz ter usado fecha o log como quem respondeu.
     expect(entries[6]?.payload).toEqual({ provider: "claude_code", model: "claude-haiku-5-5", effort: "low" });
   });
@@ -182,7 +191,14 @@ test("a entrada do consumo soma o cache lido e gravado, como no ramo do pi", asy
   await claude.provider().run(ctx, REQUEST("oi"));
 
   const usage = (await log(run.id)).find((entry) => entry.type === "usage");
-  expect(usage?.payload).toMatchObject({ inputTokens: 157, outputTokens: 20 });
+  expect(usage?.payload).toMatchObject({
+    inputTokens: 157,
+    outputTokens: 20,
+    round: 1,
+    cacheReadTokens: 50,
+    cacheWriteTokens: 7,
+    cacheTtlKind: "provider_managed",
+  });
 });
 
 describe("a agenda (MCP)", () => {

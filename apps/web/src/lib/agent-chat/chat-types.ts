@@ -1,4 +1,4 @@
-import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus } from "@repo/contracts";
+import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus, TurnCacheSummaryDto } from "@repo/contracts";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
 
@@ -50,6 +50,7 @@ export interface AgentChatTrace {
   route: "steps" | AnswerAgent;
   running: boolean;
   trace: AgentTraceView | null;
+  cache?: TurnCacheSummaryDto;
 }
 
 export interface AgentChatPending {

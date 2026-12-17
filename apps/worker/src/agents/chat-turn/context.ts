@@ -53,7 +53,8 @@ function textField(value: unknown): string | undefined {
 }
 
 function createTurnModel(input: TurnContextInput): TurnModel {
-  const resolveModel = input.resolveModel ?? resolveBuiltinModel;
+  const resolveModel =
+    input.resolveModel ?? ((selection: ModelSelection) => resolveBuiltinModel(selection, { unlistedOpenRouter: true }));
   const requested: ModelChoice | undefined = input.turn.model;
   const fallback: ModelChoice | undefined = input.fallback ? { ...input.fallback, effort: DEFAULT_EFFORT } : undefined;
   const choice = requested ?? fallback;

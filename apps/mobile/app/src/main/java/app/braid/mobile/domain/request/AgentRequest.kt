@@ -15,6 +15,7 @@ enum class TraceKind(
     Routing("routing"),
     Thought("thought"),
     Agent("agent"),
+    Round("round"),
     Tool("tool"),
     Message("message"),
     Answer("answer"),
@@ -173,6 +174,8 @@ data class AgentRequest(
     val trace: AgentTrace? = null,
     /** O provedor, o modelo e o esforço escolhidos para o pedido; ausente quando ele não levou escolha. */
     val model: ModelSelection? = null,
+    /** Consumo, cache e economia acumulados no pedido. */
+    val cache: TurnCacheSummary? = null,
     /** O projeto do pedido e da tarefa dele; só leitura. */
     val project: Project = Project.Personal,
     /** A situação do pedido que terminou, que o usuário muda; ausente enquanto o pedido está aberto. */
@@ -222,6 +225,40 @@ data class RequestTurn(
     val trace: AgentTrace? = null,
     /** Quem respondeu o turno; nulo quando nenhum modelo respondeu ou o turno ainda não tem destino. */
     val answeredBy: TurnResponder? = null,
+    /** Consumo, cache e economia acumulados no turno. */
+    val cache: TurnCacheSummary? = null,
+)
+
+enum class CacheTtlKind(
+    val code: String,
+) {
+    Guaranteed("guaranteed"),
+    Estimated("estimated"),
+    ProviderManaged("provider_managed"),
+    ;
+
+    companion object {
+        fun fromCodeOrNull(code: String?): CacheTtlKind? = entries.firstOrNull { it.code == code }
+    }
+}
+
+data class TurnCacheSummary(
+    val rounds: Int,
+    val inputTokens: Int,
+    val uncachedInputTokens: Int,
+    val outputTokens: Int,
+    val cacheReadTokens: Int,
+    val cacheWriteTokens: Int,
+    val cacheWrite1hTokens: Int,
+    val cachedTokens: Int,
+    val hitRate: Double? = null,
+    val costUsd: Double,
+    val savingsUsd: Double? = null,
+    val readSavingsUsd: Double? = null,
+    val writePremiumUsd: Double? = null,
+    val ttlSeconds: Int? = null,
+    val expiresAt: String? = null,
+    val ttlKind: CacheTtlKind? = null,
 )
 
 /** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */

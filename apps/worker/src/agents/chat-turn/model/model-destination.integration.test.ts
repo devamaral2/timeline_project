@@ -170,7 +170,10 @@ describe("o modo modelo", () => {
     expect(rows[0]).toMatchObject({ name: "Ligar para o dentista", created_by_run_id: run.id, user_id: "user-a" });
     expect(await updatesOf(run.id, "entity.touched")).toEqual([{ kind: "task", id: rows[0]?.id, operation: "create", linkedTo: [] }]);
     // A chamada que pediu a ferramenta e a que respondeu: duas idas ao modelo, duas atualizacoes de uso.
-    expect(await updatesOf(run.id, "usage")).toHaveLength(2);
+    const usages = await updatesOf(run.id, "usage");
+    expect(usages).toHaveLength(2);
+    expect(usages[0]).toMatchObject({ round: 1, cacheReadTokens: expect.any(Number), cacheWriteTokens: expect.any(Number) });
+    expect(usages[1]).toMatchObject({ round: 2, cacheReadTokens: expect.any(Number), cacheWriteTokens: expect.any(Number) });
     const tools = (await store.log.read(run.id)).filter((entry) => entry.type === "tool.started" || entry.type === "tool.finished");
     expect(tools.map((entry) => [entry.type, (entry.payload as { name: string }).name])).toEqual([["tool.started", "create_task"], ["tool.finished", "create_task"]]);
   });

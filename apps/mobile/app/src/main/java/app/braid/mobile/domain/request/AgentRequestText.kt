@@ -48,6 +48,7 @@ fun traceKindName(kind: TraceKind): String =
         TraceKind.Routing -> "Roteamento"
         TraceKind.Thought -> "Raciocínio"
         TraceKind.Agent -> "Agente"
+        TraceKind.Round -> "Rodada do PI"
         TraceKind.Tool -> "Ferramenta"
         TraceKind.Message -> "Comentário"
         TraceKind.Answer -> "Resposta"

@@ -1,4 +1,14 @@
-import type { AgentRunUpdateData, AgentRunUpdateType, ArtifactType, ModelEffort, ModelProvider, RequestQueryResult, RequestStatus } from "@repo/contracts";
+import type {
+  AgentRunUpdateData,
+  AgentRunUpdateType,
+  ArtifactType,
+  CacheTtlKind,
+  ModelEffort,
+  ModelProvider,
+  RequestQueryResult,
+  RequestStatus,
+  TurnCacheSummaryDto,
+} from "@repo/contracts";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { CompatUpdate } from "./ports";
 
@@ -49,11 +59,38 @@ export interface FoldedRouting {
   data: AgentRunUpdateData<"routing.decision">;
 }
 
+export interface FoldedUsageRound {
+  seq: number;
+  at: Date;
+  round: number;
+  provider: ModelProvider;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheWrite1hTokens: number;
+  costUsd: number;
+  cacheSavingsUsd?: number;
+  cacheReadSavingsUsd?: number;
+  cacheWritePremiumUsd?: number;
+  cacheTtlSeconds?: number;
+  cacheExpiresAt?: string;
+  cacheTtlKind?: CacheTtlKind;
+}
+
 export interface FoldedUsage {
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheWrite1hTokens: number;
   costUsd: number;
+  savingsUsd?: number;
+  readSavingsUsd?: number;
+  writePremiumUsd?: number;
   calls: number;
+  rounds: FoldedUsageRound[];
   /** O provedor e o modelo da ultima chamada. */
   last?: { provider: ModelProvider; model: string };
 }
@@ -62,6 +99,8 @@ export interface FoldedUpdates {
   steps: FoldedStep[];
   tools: FoldedTool[];
   comments: FoldedComment[];
+  /** O raciocinio de cada mensagem do assistente que pensou, na ordem do log (a mesma forma de um comentario). */
+  thoughts: FoldedComment[];
   touched: FoldedTouch[];
   routing?: FoldedRouting;
   usage: FoldedUsage;
@@ -93,8 +132,17 @@ function mergeTouch(into: FoldedTouch, next: FoldedTouch): void {
 
 export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
   const folded: FoldedUpdates = {
-    steps: [], tools: [], comments: [], touched: [],
-    usage: { inputTokens: 0, outputTokens: 0, costUsd: 0, calls: 0 },
+    steps: [], tools: [], comments: [], thoughts: [], touched: [],
+    usage: {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheWrite1hTokens: 0,
+      costUsd: 0,
+      calls: 0,
+      rounds: [],
+    },
   };
   let streamed = "";
   for (const update of updates) {
@@ -137,6 +185,8 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
         const data = typed(update, "message");
         if (data?.role !== "assistant") break;
         streamed = "";
+        // Antes do texto: uma rodada que so pensa e chama uma ferramenta vem sem texto, e o raciocinio dela conta.
+        if (data.thinking?.trim()) folded.thoughts.push({ seq: update.seq, at: update.at, text: data.thinking });
         if (!data.text.trim()) break;
         if (data.toolCalls?.length) folded.comments.push({ seq: update.seq, at: update.at, text: data.text });
         else folded.answer = data.text;
@@ -168,11 +218,45 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
       case "usage": {
         const data = typed(update, "usage");
         if (!data) break;
+        const cacheRead = data.cacheReadTokens ?? 0;
+        const cacheWrite = data.cacheWriteTokens ?? 0;
+        const cacheWrite1h = data.cacheWrite1hTokens ?? 0;
         folded.usage.inputTokens += data.inputTokens;
         folded.usage.outputTokens += data.outputTokens;
+        folded.usage.cacheReadTokens += cacheRead;
+        folded.usage.cacheWriteTokens += cacheWrite;
+        folded.usage.cacheWrite1hTokens += cacheWrite1h;
         folded.usage.costUsd += data.costUsd;
+        if (data.cacheSavingsUsd !== undefined) {
+          folded.usage.savingsUsd = (folded.usage.savingsUsd ?? 0) + data.cacheSavingsUsd;
+        }
+        if (data.cacheReadSavingsUsd !== undefined) {
+          folded.usage.readSavingsUsd = (folded.usage.readSavingsUsd ?? 0) + data.cacheReadSavingsUsd;
+        }
+        if (data.cacheWritePremiumUsd !== undefined) {
+          folded.usage.writePremiumUsd = (folded.usage.writePremiumUsd ?? 0) + data.cacheWritePremiumUsd;
+        }
         folded.usage.calls += 1;
         folded.usage.last = { provider: data.provider, model: data.model };
+        folded.usage.rounds.push({
+          seq: update.seq,
+          at: update.at,
+          round: data.round ?? folded.usage.calls,
+          provider: data.provider,
+          model: data.model,
+          inputTokens: data.inputTokens,
+          outputTokens: data.outputTokens,
+          cacheReadTokens: cacheRead,
+          cacheWriteTokens: cacheWrite,
+          cacheWrite1hTokens: cacheWrite1h,
+          costUsd: data.costUsd,
+          ...(data.cacheSavingsUsd !== undefined ? { cacheSavingsUsd: data.cacheSavingsUsd } : {}),
+          ...(data.cacheReadSavingsUsd !== undefined ? { cacheReadSavingsUsd: data.cacheReadSavingsUsd } : {}),
+          ...(data.cacheWritePremiumUsd !== undefined ? { cacheWritePremiumUsd: data.cacheWritePremiumUsd } : {}),
+          ...(data.cacheTtlSeconds !== undefined ? { cacheTtlSeconds: data.cacheTtlSeconds } : {}),
+          ...(data.cacheExpiresAt !== undefined ? { cacheExpiresAt: data.cacheExpiresAt } : {}),
+          ...(data.cacheTtlKind !== undefined ? { cacheTtlKind: data.cacheTtlKind } : {}),
+        });
         break;
       }
       case "answered.by": {
@@ -197,4 +281,35 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
   // A resposta que so chegou como texto transmitido (nenhuma mensagem fechou depois dele).
   if (folded.answer === undefined && streamed.trim()) folded.answer = streamed;
   return folded;
+}
+
+/** Agrega o resumo de cache do turno a partir das rodadas acumuladas no log. */
+export function cacheSummaryOf(usage: FoldedUsage): TurnCacheSummaryDto | undefined {
+  if (usage.calls === 0 || usage.inputTokens + usage.outputTokens === 0) return undefined;
+  const lastRound = usage.rounds.at(-1);
+  const lastCached = [...usage.rounds]
+    .reverse()
+    .find((round) => round.cacheReadTokens > 0 || round.cacheWriteTokens > 0 || round.cacheTtlKind !== undefined);
+  const cachedTokens = lastRound ? lastRound.cacheReadTokens + lastRound.cacheWriteTokens : 0;
+  const uncachedInputTokens = Math.max(0, usage.inputTokens - usage.cacheReadTokens - usage.cacheWriteTokens);
+  const hitRate = usage.inputTokens > 0 ? usage.cacheReadTokens / usage.inputTokens : undefined;
+
+  return {
+    rounds: usage.calls,
+    inputTokens: usage.inputTokens,
+    uncachedInputTokens,
+    outputTokens: usage.outputTokens,
+    cacheReadTokens: usage.cacheReadTokens,
+    cacheWriteTokens: usage.cacheWriteTokens,
+    cacheWrite1hTokens: usage.cacheWrite1hTokens,
+    cachedTokens,
+    ...(hitRate !== undefined ? { hitRate } : {}),
+    costUsd: usage.costUsd,
+    ...(usage.savingsUsd !== undefined ? { savingsUsd: usage.savingsUsd } : {}),
+    ...(usage.readSavingsUsd !== undefined ? { readSavingsUsd: usage.readSavingsUsd } : {}),
+    ...(usage.writePremiumUsd !== undefined ? { writePremiumUsd: usage.writePremiumUsd } : {}),
+    ...(lastCached?.cacheTtlSeconds !== undefined ? { ttlSeconds: lastCached.cacheTtlSeconds } : {}),
+    ...(lastCached?.cacheExpiresAt !== undefined ? { expiresAt: lastCached.cacheExpiresAt } : {}),
+    ...(lastCached?.cacheTtlKind !== undefined ? { ttlKind: lastCached.cacheTtlKind } : {}),
+  };
 }

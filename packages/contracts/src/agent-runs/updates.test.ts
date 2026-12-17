@@ -21,7 +21,12 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   // jobs-repository.ts `recover`
   "job.lease_expired": { attempt: 2 },
   // agents-store.runtime-client.ts `toUpdate`
-  message: { role: "assistant", text: "Criei a tarefa.", toolCalls: [{ id: "call-1", name: "create_task" }] },
+  message: {
+    role: "assistant",
+    text: "Criei a tarefa.",
+    thinking: "Respondo em portugues e crio a tarefa sem data.",
+    toolCalls: [{ id: "call-1", name: "create_task" }],
+  },
   // run-agent.ts `sync`
   "message.discarded": { stopReason: "error", error: "rate limited" },
   // run-agent.ts `emit`
@@ -97,4 +102,28 @@ test("a step takes the request statuses only, and an entity may come without its
 
 test("the registry has one schema per type of the list", () => {
   expect(Object.keys(agentRunUpdateDataSchemas).sort()).toEqual([...AGENT_RUN_UPDATE_TYPES].sort());
+});
+
+test("usage accepts legacy payloads and per-round cache metrics including negative net warming savings", () => {
+  const enriched = {
+    provider: "anthropic",
+    model: "claude-sonnet-5-5",
+    inputTokens: 15000,
+    outputTokens: 250,
+    costUsd: 0.032,
+    round: 1,
+    cacheReadTokens: 10000,
+    cacheWriteTokens: 4000,
+    cacheWrite1hTokens: 4000,
+    cacheSavingsUsd: -0.004,
+    cacheReadSavingsUsd: 0.019,
+    cacheWritePremiumUsd: 0.023,
+    cacheTtlSeconds: 3600,
+    cacheExpiresAt: "2026-12-16T15:00:00.000Z",
+    cacheTtlKind: "guaranteed",
+  };
+  expect(parseAgentRunUpdateData("usage", enriched)).toEqual({ success: true, data: enriched });
+  expect(parseAgentRunUpdateData("usage", { ...enriched, round: 0 })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("usage", { ...enriched, cacheReadSavingsUsd: -0.1 })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("usage", { ...enriched, cacheTtlKind: "unknown" })?.success).toBe(false);
 });

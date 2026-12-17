@@ -43,10 +43,20 @@ describe("completeStructured com uma execucao", () => {
     const usages = (await store.log.read(run.id)).filter((entry) => entry.type === "usage");
     expect(usages).toHaveLength(2);
     const payloads = usages.map((entry) => entry.payload as Record<string, unknown>);
-    for (const payload of payloads) {
-      expect(Object.keys(payload).sort()).toEqual(["costUsd", "inputTokens", "model", "outputTokens", "provider"]);
+    for (const [index, payload] of payloads.entries()) {
+      expect(Object.keys(payload).sort()).toEqual([
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "costUsd",
+        "inputTokens",
+        "model",
+        "outputTokens",
+        "provider",
+        "round",
+      ]);
       expect(payload.provider).toBe(priced.provider);
       expect(payload.model).toBe(priced.id);
+      expect(payload.round).toBe(index + 1);
     }
     const inputTokens = payloads.reduce((sum, payload) => sum + (payload.inputTokens as number), 0);
     const outputTokens = payloads.reduce((sum, payload) => sum + (payload.outputTokens as number), 0);

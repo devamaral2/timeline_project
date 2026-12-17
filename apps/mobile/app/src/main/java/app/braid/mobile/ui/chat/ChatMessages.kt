@@ -325,7 +325,7 @@ internal fun pendingStepLabel(
 
 /**
  * O que um pedido por passos terminado deixa na conversa (canvas "Chat com o Hermes — conversa limpa", opção B): a resposta
- * em texto solto, só o texto (sem o robô e o nome sobre ela), com as linhas da consulta quando houve uma, e a prévia de cada registro criado
+ * lida como markdown, como a fala do agente (`ChatAnswer`), só o texto (sem o robô e o nome sobre ela), com as linhas da consulta quando houve uma, e a prévia de cada registro criado
  * ou alterado. Sem título, sem lista de passos e sem cancelar: o cancelar é o quadrado no lugar da seta do campo.
  */
 @Composable
@@ -333,13 +333,13 @@ internal fun ProcessAnswer(
     request: AgentRequest,
     links: ChatEntityLinks,
     onOpenEntity: () -> Unit,
+    onChoose: ((String) -> Unit)? = null,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val query = request.steps.firstOrNull { it.result != null }?.result
     val text = processText(request)
     Column(Modifier.fillMaxWidth()) {
         if (text != null || query != null) {
-            if (text != null) Text(text = text, fontSize = 15.sp, lineHeight = 24.sp, color = scheme.onBackground)
+            if (text != null) ChatAnswer(text, onChoose = onChoose)
             if (query != null) QueryRows(query, Modifier.padding(top = if (text != null) 8.dp else 0.dp))
         }
         EntityRows(request.entities, links, onOpenEntity)
