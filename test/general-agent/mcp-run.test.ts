@@ -28,8 +28,21 @@ describe("a retomada depois de uma queda, com as tools do MCP externo (P8)", () 
   async function crashAfter(tool: string) {
     const executed: string[] = [];
     fake = await startFakeHttpMcp([
-      { name: "lookup", annotations: { readOnlyHint: true }, call: () => (executed.push("lookup"), { content: [{ type: "text", text: "achou" }] }) },
-      { name: "send", call: () => (executed.push("send"), { content: [{ type: "text", text: "enviado" }] }) },
+      {
+        name: "lookup",
+        annotations: { readOnlyHint: true },
+        call: () => {
+          executed.push("lookup");
+          return { content: [{ type: "text", text: "achou" }] };
+        },
+      },
+      {
+        name: "send",
+        call: () => {
+          executed.push("send");
+          return { content: [{ type: "text", text: "enviado" }] };
+        },
+      },
     ]);
     // O worker A chama a tool, o servidor age e a resposta nunca volta (o processo caiu); o B assume.
     proxy = await startHoldingProxy(fake.url, tool.replace("mcp__ext__", ""));

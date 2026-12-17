@@ -9,6 +9,7 @@ import { startFakeHttpMcp, type FakeHttpServer } from "./mcp/testing/fake-http-s
 import { ToolListCache } from "./mcp/tool-list-cache";
 import { enqueueRoleTurn, roleTurnOptions } from "./testing";
 import { createRoleCatalog, loadRoleCatalog, resolveRoleCompaction } from "./roles/catalog";
+import { assertRoleSkills } from "./skills/role-skills";
 import { createSkillCatalog, type Skill } from "./skills/skills";
 
 /**
@@ -340,7 +341,6 @@ describe("as skills do papel", () => {
   });
 
   it("um papel que lista uma skill com scripts/ sem exigir o workspace derruba a partida", async () => {
-    const { assertRoleSkills } = await import("./skills/role-skills");
     const pesada: Skill = { name: "pesada", description: "Com codigo.", dir: "/skills/pesada", hasScripts: true };
     const real = loadRoleCatalog();
     const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });

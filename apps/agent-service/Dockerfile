@@ -66,10 +66,6 @@ COPY --link --from=prod-deps /app/ ./
 # So o runtime e o protocolo de @repo/agents (sem banco): o dist do pacote e o do servico.
 COPY --link --from=builder /app/packages/agents/dist ./packages/agents/dist
 COPY --link --from=builder /app/apps/agent-service/dist ./apps/agent-service/dist
-# O que o servico le do disco ao lado do `dist` (o papel, a config dos MCPs e as skills): sem estas tres pastas ele nao sobe.
-COPY --link --from=pruner /app/apps/agent-service/roles ./apps/agent-service/roles
-COPY --link --from=pruner /app/apps/agent-service/config ./apps/agent-service/config
-COPY --link --from=pruner /app/apps/agent-service/skills ./apps/agent-service/skills
 COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
 COPY --link --from=pruner /app/.env.example ./.env.example
 

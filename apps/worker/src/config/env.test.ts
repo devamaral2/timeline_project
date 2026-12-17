@@ -15,6 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
+      agentRun: {},
     });
   });
 

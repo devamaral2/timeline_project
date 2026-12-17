@@ -7,7 +7,7 @@ import { openTurnHost, type TurnHost } from "./test-host";
 /**
  * O `/compact [instrucao]` no handler do `chat-turn` (item 6.2 do TDD do servico do agente): resume a conversa e responde com
  * uma linha. Vale para os dois caminhos do agente porque o resumo mora na conversa e o historico sai dela; o caminho do servico
- * esta em `test/agent-service/chat-turn-agent.test.ts`.
+ * esta em `apps/worker/src/agents/general-agent/role-run.integration.test.ts`.
  */
 let host: TurnHost;
 beforeAll(async () => {

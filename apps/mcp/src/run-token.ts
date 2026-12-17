@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Os papeis do agente geral (`ROLES` de `@repo/contracts/agent-runs`). O MCP e uma imagem sem dependencia de workspace (como o seu
- * `vocabulary.ts`), entao repete a lista, e `test/agent-service` confere que e a mesma.
+ * `vocabulary.ts`), entao repete a lista, e `test/general-agent` confere que e a mesma.
  */
 export const ROLES = ["organizador", "researcher", "coder"] as const;
 
@@ -19,7 +19,7 @@ const VERSION = "v1";
 
 /**
  * Confere o token por execucao: `v1.<claims em base64url>.<HMAC-SHA256 em base64url>`, assinado pelo worker com o
- * `AGENT_RUN_TOKEN_SECRET`. O formato e o de `apps/worker/src/agents/agent-service/run-token.ts`; um teste de `test/agent-service`
+ * `AGENT_RUN_TOKEN_SECRET`. O formato e o de `apps/worker/src/agents/agent-service/run-token.ts`; um teste de `test/general-agent`
  * assina de um lado e confere do outro. Devolve as afirmacoes, ou `undefined` para qualquer coisa que nao vale: assinatura que
  * nao fecha (inclusive afirmacoes trocadas depois de assinar), formato estranho, vencido ou sem usuario ou execucao.
  */

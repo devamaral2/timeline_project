@@ -95,6 +95,11 @@ COPY --link --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --link --from=builder /app/packages/agent-files/dist ./packages/agent-files/dist
 COPY --link --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --link --from=builder /app/apps/worker/dist ./apps/worker/dist
+# O que o agente com papel do worker le do disco ao lado do `dist` (as instrucoes dos papeis, a config dos MCPs e as skills,
+# ADR 0050): sem estas tres pastas o worker nao sobe (o supervisor derruba a API junto).
+COPY --link --from=pruner /app/apps/worker/roles ./apps/worker/roles
+COPY --link --from=pruner /app/apps/worker/config ./apps/worker/config
+COPY --link --from=pruner /app/apps/worker/skills ./apps/worker/skills
 # As migrations rodam no entrypoint, uma vez, antes dos processos (ADR 0024): o migrador as le de
 # packages/domain/migrations e packages/agents/migrations (a pasta fica ao lado do dist do pacote, que a resolve por
 # caminho relativo a __dirname).
