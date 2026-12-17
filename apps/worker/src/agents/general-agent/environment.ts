@@ -27,6 +27,12 @@ export interface GeneralAgentEnvironment {
   appMcpUrl?: string;
   /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
   runToken?: { secret: string; ttlMs?: number };
+  /**
+   * O box do `coder` (`AGENT_BOX_URL`, ADR 0050): com ele e o segredo dos tokens o `coder` ganha a capability `workspace`; sem um dos
+   * dois, ou com o box fora do ar ao abrir a execucao, roda como `researcher`. `retryMs` e quanto uma chamada espera o box voltar
+   * (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao abrir; so os testes os mudam.
+   */
+  box?: { url: string; retryMs?: number; connectTimeoutMs?: number };
   /** Prazo para conectar ao MCP do app e listar as tools. */
   appConnectTimeoutMs?: number;
   /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */
@@ -35,6 +41,8 @@ export interface GeneralAgentEnvironment {
 
 export interface LoadGeneralAgentEnvironmentOptions {
   appMcpUrl?: string;
+  /** O endereco do box do coder (`AGENT_BOX_URL`). */
+  boxUrl?: string;
   runTokenSecret?: string;
   runTokenTtlMs?: number;
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
@@ -77,6 +85,7 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
     ...base,
     mcp,
     ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
+    ...(options.boxUrl ? { box: { url: options.boxUrl } } : {}),
     ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
   };
 }

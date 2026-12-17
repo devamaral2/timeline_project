@@ -52,6 +52,13 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
   });
 
+  test("AGENT_BOX_URL e o box do coder: lido como esta, recusado se nao for http(s)", () => {
+    expect(getWorkerEnv({ AGENT_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ boxUrl: "http://127.0.0.1:3800" });
+    expect(getWorkerEnv({ AGENT_BOX_URL: " " }).agentRun).toEqual({});
+    expect(() => getWorkerEnv({ AGENT_BOX_URL: "ws://box" })).toThrow("AGENT_BOX_URL");
+    expect(() => getWorkerEnv({ AGENT_BOX_URL: "nao-e-url" })).toThrow("AGENT_BOX_URL");
+  });
+
   test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s), mesmo sem o servico do agente", () => {
     expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
     expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");

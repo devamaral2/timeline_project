@@ -7,7 +7,7 @@ import { ROLES } from "@repo/contracts/agent-runs";
 export const ROLE_NAMES = ROLES;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
-/** O que um papel pode exigir do ambiente. Hoje so o `workspace`: o coder so roda com o box (`AGENT_SERVICE_SANDBOX=container`, fase 9). */
+/** O que um papel pode exigir do ambiente. Hoje so o `workspace`: o coder so roda com o box (`AGENT_BOX_URL`, ADR 0050). */
 export type RoleRequirement = "workspace";
 
 /**
@@ -111,9 +111,14 @@ export function loadRoleCatalog(dir: string = ROLES_DIR): RoleCatalog {
 
 /** O que o ambiente do servico oferece a um papel. */
 export interface RoleEnvironment {
-  /** O servico roda no container do box, com a capability `workspace` (fase 9). */
+  /** O box abriu para esta execucao: o worker tem a capability `workspace` (arquivos e shell no box, ADR 0050). */
   workspace: boolean;
+  /** Sem `workspace`, por que: o box nao esta configurado (padrao) ou nao respondeu ao abrir a execucao. */
+  missing?: DowngradeReason;
 }
+
+/** Por que o papel que exige o `workspace` rodou como `researcher`. */
+export type DowngradeReason = "no_workspace" | "box_unavailable";
 
 /** O papel que de fato roda: o pedido, ou o que o ambiente deixou no lugar dele (`downgrade` diz por que). */
 export interface AppliedRole {
@@ -122,7 +127,7 @@ export interface AppliedRole {
   definition: RoleDefinition;
   /** O prompt de papel desta execucao: as instrucoes do papel aplicado, mais o aviso quando o papel pedido nao coube. */
   instructions: string;
-  downgrade?: { reason: "no_workspace" };
+  downgrade?: { reason: DowngradeReason };
 }
 
 const NO_WORKSPACE_NOTE =
@@ -141,7 +146,7 @@ export function applyRole(catalog: RoleCatalog, requested: RoleName, environment
       applied: "researcher",
       definition,
       instructions: `${definition.instructions}\n\n${NO_WORKSPACE_NOTE}`,
-      downgrade: { reason: "no_workspace" },
+      downgrade: { reason: environment.missing ?? "no_workspace" },
     };
   }
   return { requested, applied: requested, definition: wanted, instructions: wanted.instructions };
