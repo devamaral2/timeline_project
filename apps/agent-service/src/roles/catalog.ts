@@ -27,8 +27,9 @@ export interface RoleDefinition {
   /** Por servidor, as tools que o papel usa (o nome do servidor, antes do prefixo). Sem entrada, todas as tools do servidor. */
   mcpAllowTools?: Readonly<Record<string, readonly string[]>>;
   /**
-   * Os nomes das skills de `skills/` que o papel lista no prompt (fase 6, `read_skill`). Ainda nao lidos por ninguem: o servico
-   * so os valida contra a pasta quando a fase 6 a criar.
+   * Os nomes das skills de `skills/` que o papel lista no prompt e carrega por `read_skill` (fase 6). Nao entram em `capabilities`:
+   * o servico monta a capability `skills` por ultimo, depois das demais, quando a lista nao esta vazia. Na partida, `assertRoleSkills`
+   * confere que existem e que uma com `scripts/` so esta num papel com `requires: ["workspace"]`.
    */
   skills: readonly string[];
   /** O limite de turnos da execucao (um turno e uma chamada ao modelo e as tools dela). */

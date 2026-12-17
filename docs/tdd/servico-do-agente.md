@@ -267,6 +267,10 @@ A sub-issue da fase 3 começa por uma tabela que compara as tools e o comportame
 - **Skill com scripts** (pasta `scripts/`) só entra em papel com `workspace`. Um teste de invariante cobra isso.
 - Não confundir com as skills do `AGENT_FILES_DIR` (ADR 0005), que o dono edita pelo app. Ligá-las aos papéis é uma questão
   aberta.
+- **Como ficou na fase 6:** `src/skills/` (o catálogo, `read_skill` e o invariante `assertRoleSkills`, conferido na partida). A
+  capability `skills` não está na lista `capabilities` dos papéis: o serviço a acrescenta por último a `active` quando o papel tem
+  skills. Só `web-research` foi escolhida (reescrita para as tools dos papéis); `normalization`, `obscura` e `impeccable` ficaram
+  de fora. O invariante dos `scripts/` lê o campo `requires` do catálogo, não o código da fase 9.
 
 ### 6. Compactação
 

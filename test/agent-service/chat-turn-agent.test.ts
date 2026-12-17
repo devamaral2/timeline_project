@@ -67,7 +67,7 @@ test("o agente roda no servico: o texto final e o resultado do turno e o log tra
   expect(run.result).toMatchObject({ text: "Resposta do servico." });
   expect(local.faux.state.callCount).toBe(0);
   // Sem o AGENT_RUN_TOKEN_SECRET no worker, so as capabilities sem dominio (as de dominio chegam pelo MCP do app, com o token por execucao: app-mcp.test.ts).
-  expect(seen?.tools).toEqual(["run_sub_agent", "web_read"]);
+  expect(seen?.tools).toEqual(["read_skill", "run_sub_agent", "web_read"]);
   const types = (await host.log(id)).map((entry) => entry.type);
   expect(types).toEqual(expect.arrayContaining(["progress", "message"]));
   expect(await host.store.log.transcript(id)).toHaveLength(3);
