@@ -136,4 +136,7 @@ confinement, the journal (once, wait, restart, client gone), cancellation, owner
 `apps/agent-box/src/server.browser.test.ts` does the same with a real Chromium (`AGENT_BOX_TEST_CHROMIUM`, `/usr/bin/chromium` or the
 one `pnpm exec playwright install chromium` left in `~/.cache/ms-playwright`): a local page, the screenshot read back as an image, no
 shared cookies between runs, and the browser (Chromium included) dying at release, cancel, expired ownership and shutdown. The same
-test runs inside the image with `docker run` (see the ticket 417 report for the commands).
+checks run inside the image with `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
+`docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built): it starts the container, opens the
+`/health` of the box with `browser_navigate`, takes the screenshot, reads it with `read`, checks the cookies between two runs and that
+`release` leaves no Chromium running.
