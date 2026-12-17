@@ -11,6 +11,7 @@ import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { RemoteAgentSetup } from "../agent-service/remote-agent-runner";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
@@ -183,6 +184,11 @@ export interface TurnContext {
   confirmLease(): Promise<void>;
   /** Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). */
   runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
+  /**
+   * Roda o agente no servico do agente (ADR 0050), com a posse do job e o cancelamento deste turno ja ligados e o
+   * `ask_user` guardado na execucao, como `runAgent`. So existe com `AGENT_SERVICE_URL`; sem ele, `undefined`.
+   */
+  readonly runRemoteAgent?: (setup: Omit<RemoteAgentSetup, "userId" | "projectId">) => Promise<RunAgentResult>;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
   completeStructured<S extends z.ZodType>(
     input: Omit<CompleteStructuredInput<S>, "run">,

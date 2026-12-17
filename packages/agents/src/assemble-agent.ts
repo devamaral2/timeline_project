@@ -15,6 +15,8 @@ export interface AssembleAgentOptions {
   messages?: AgentMessage[];
   /** No maximo tantos turnos (uma chamada ao modelo e as ferramentas dela); o laco para ao atingir. */
   maxTurns?: number;
+  /** Os turnos que as tentativas anteriores ja gastaram. Sem valor, as chamadas ao modelo que a transcricao tem. */
+  turnsUsed?: number;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
   beforeToolCall?: AgentOptions["beforeToolCall"];
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
@@ -68,7 +70,8 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     seen.add(tool.name);
   }
 
-  const completedTurns = (options.messages ?? []).filter((message) => message.role === "assistant").length;
+  const completedTurns =
+    options.turnsUsed ?? (options.messages ?? []).filter((message) => message.role === "assistant").length;
   let turns = completedTurns;
   let limitReached = false;
   const { maxTurns } = options;

@@ -61,4 +61,21 @@ describe("o ambiente do worker", () => {
       agentLlmModel: "anthropic/claude",
     });
   });
+  test("sem AGENT_SERVICE_URL o servico do agente fica ausente", () => {
+    expect(getWorkerEnv({}).agentService).toBeUndefined();
+    expect(getWorkerEnv({ AGENT_SERVICE_URL: " ", AGENT_SERVICE_TOKEN: "x" }).agentService).toBeUndefined();
+  });
+
+  test("com AGENT_SERVICE_URL e o token, le o servico do agente", () => {
+    expect(getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32) }).agentService).toEqual({
+      url: "http://127.0.0.1:3800",
+      token: "t".repeat(32),
+    });
+    expect(getWorkerEnv({ AGENT_SERVICE_URL: "wss://agente.exemplo", AGENT_SERVICE_TOKEN: "t".repeat(32) }).agentService?.url).toBe("wss://agente.exemplo");
+  });
+
+  test("recusa AGENT_SERVICE_URL com protocolo estranho ou sem o token", () => {
+    expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "ftp://x", AGENT_SERVICE_TOKEN: "t".repeat(32) })).toThrow("AGENT_SERVICE_URL");
+    expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800" })).toThrow("AGENT_SERVICE_TOKEN");
+  });
 });

@@ -246,3 +246,19 @@ test("the default scope loads the deploy report keys when present but does not r
 test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
+
+test("the agent service scope loads the token and the provider keys and requires nothing", () => {
+  assert.deepEqual(scopeKeys("agent-service-runtime").required, []);
+  for (const key of ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) {
+    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key));
+  }
+});
+
+test("the default scope loads the agent service pair when present but does not require it", () => {
+  const scope = defaultScope();
+
+  for (const key of ["AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN"]) {
+    assert.ok(scope.optional.includes(key));
+    assert.ok(!scope.required.includes(key));
+  }
+});

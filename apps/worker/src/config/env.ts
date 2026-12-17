@@ -24,6 +24,11 @@ export interface WorkerEnv {
    */
   agentLlmProvider?: string;
   agentLlmModel?: string;
+  /**
+   * O servico do agente (ADR 0050): `AGENT_SERVICE_URL` e o Bearer `AGENT_SERVICE_TOKEN`. Sem a URL o destino `agent` roda no
+   * proprio worker, como sempre; com ela, o laco roda no servico (ainda sem as ferramentas de dominio, ate a fase 3 do TDD).
+   */
+  agentService?: { url: string; token: string };
 }
 
 type Source = Record<string, string | undefined>;
@@ -41,6 +46,20 @@ function text(source: Source, key: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
+/** A URL do servico do agente (http, https, ws ou wss) e o token dele; a URL sem o token, ou uma URL que nao e uma, derruba a subida. */
+function agentService(source: Source): WorkerEnv["agentService"] {
+  const url = text(source, "AGENT_SERVICE_URL");
+  if (url === undefined) return undefined;
+  try {
+    if (!/^(https?|wss?):$/.test(new URL(url).protocol)) throw new Error("protocolo");
+  } catch {
+    throw new Error(`AGENT_SERVICE_URL precisa ser uma URL http(s) ou ws(s) (recebi "${url}")`);
+  }
+  const token = text(source, "AGENT_SERVICE_TOKEN");
+  if (token === undefined) throw new Error("AGENT_SERVICE_TOKEN e obrigatorio quando AGENT_SERVICE_URL esta definido");
+  return { url, token };
+}
+
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */
 export function getWorkerEnv(source: Source = process.env): WorkerEnv {
   return {
@@ -54,5 +73,6 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
+    agentService: agentService(source),
   };
 }

@@ -1,8 +1,18 @@
 import { lookup } from "node:dns/promises";
-import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, isCatalogProvider, type ModelChoice } from "@repo/agents";
+import {
+  createNodeHttpPort,
+  createSubAgentCapability,
+  createWebAccessCapability,
+  isCatalogProvider,
+  type ModelChoice,
+  RunFailedError,
+  SUB_AGENT_CAPABILITY,
+} from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { chatCapabilities } from "../capabilities";
-import { gmailCapabilities } from "../gmail";
+import { gmailCapabilities, usesGmail } from "../gmail";
+import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
+import { NO_MODEL_CONFIGURED } from "../../structured-completion/structured-completion";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { streamAtEffort } from "../model/reasoning";
@@ -39,9 +49,42 @@ function agentMessage(input: { text: string; history: readonly HistoryEntry[]; n
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
 const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
+/**
+ * O agente no servico do agente (ADR 0050), quando o worker tem `AGENT_SERVICE_URL` e a conversa nao usa o Gmail: o laco roda do
+ * outro lado do WebSocket e o worker so grava. Por enquanto o servico so tem as capabilities sem dominio (`web-access`,
+ * `sub-agent`, `ask-user`): as de dominio chegam pelo MCP do app (fase 3 do TDD), e ate la nao se liga `AGENT_SERVICE_URL`
+ * onde o agente precisa delas.
+ */
+async function runInService(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
+  if (!choice) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
+  const history = await ctx.history();
+  const catalogChoice = isCatalogProvider(choice.provider) ? choice : undefined;
+  // O modelo so entra na conta de cache do `usage`; quem o resolve de verdade e o servico, com as chaves dele.
+  const priced = catalogChoice ? await ctx.model.resolve(choice).then((resolved) => resolved.model, () => undefined) : undefined;
+  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, priced) : undefined;
+  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+
+  try {
+    const result = await (ctx.runRemoteAgent as NonNullable<TurnContext["runRemoteAgent"]>)({
+      model: choice,
+      instructions: GENERAL_AGENT_INSTRUCTIONS,
+      capabilities: ["web-access", SUB_AGENT_CAPABILITY, ...(ctx.run.conversationId ? [ASK_USER_CAPABILITY] : [])],
+      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+      sessionId: ctx.run.conversationId ?? ctx.run.id,
+      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
+    });
+    await usageRecorder?.flush();
+    return { text: result.text };
+  } catch (error) {
+    await usageRecorder?.flush().catch(() => undefined);
+    throw error;
+  }
+}
+
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const choice = agentChoice(ctx);
+  if (ctx.runRemoteAgent && !(await usesGmail(ctx))) return runInService(ctx, choice);
   const resolved = await ctx.model.resolve(choice);
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);

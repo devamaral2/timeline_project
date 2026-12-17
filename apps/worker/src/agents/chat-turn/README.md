@@ -98,6 +98,18 @@ configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolh
 primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
 
+## O agente geral no servico do agente (ADR 0050)
+
+Com `AGENT_SERVICE_URL` no ambiente do worker (`getWorkerEnv().agentService`, passado a `createChatTurnHandler({ agentService })`),
+o `TurnContext` ganha `runRemoteAgent`, e o destino `agent` roda o laco no servico (`apps/agent-service`) em vez de `ctx.runAgent`:
+o worker so grava (`agent-service/remote-agent-runner.ts`, com o mesmo escritor de log do `runAgent`) e continua dono da posse do
+job, do cancelamento e da retomada. Sem a variavel, `runRemoteAgent` e `undefined` e nada muda. **A conversa com o Gmail ligado
+(`meta.gmailEnabled`, ou um turno `/email`) nunca vai ao servico** (`usesGmail` em `gmail.ts`): o Composio so existe no worker.
+Por enquanto o servico so tem `web-access`, `sub-agent` e `ask-user`: as ferramentas de dominio, de agendamento e das acoes da
+conversa so chegam depois (MCP do app), entao nao se liga a variavel onde o agente precisa delas. O `ask_user` do servico chega
+como `awaiting_user`; o worker o guarda em `run.meta.askUser` (`recordAskedQuestion`) e o resto e igual (`askedQuestion`).
+Ver `docs/runbook/agent-service.md`.
+
 ## Capabilities do chat e as acoes da conversa (S26b)
 
 `capabilities.ts` (`chatCapabilities(ctx)`) e a **lista unica** das capabilities do turno que nao sao a de dominio: o agente geral
