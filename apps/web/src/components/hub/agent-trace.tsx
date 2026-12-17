@@ -5,6 +5,7 @@ import {
   Brain,
   ChevronRight,
   CornerDownLeft,
+  FoldVertical,
   Layers,
   LoaderCircle,
   MessageSquare,
@@ -39,6 +40,7 @@ const KIND_ICONS: Record<AgentTraceKind, typeof Bot> = {
   tool: Wrench,
   message: MessageSquareText,
   round: Layers,
+  compaction: FoldVertical,
   answer: CornerDownLeft,
 };
 
@@ -51,6 +53,7 @@ export const KIND_NAMES: Record<AgentTraceKind, string> = {
   tool: "Ferramenta",
   message: "Comentário",
   round: "Rodada do PI",
+  compaction: "Contexto resumido",
   answer: "Resposta",
 };
 
@@ -75,6 +78,7 @@ const KIND_LANES: Record<AgentTraceKind, Lane> = {
   agent: "model",
   message: "model",
   round: "model",
+  compaction: "model",
   tool: "tool",
 };
 

@@ -1,3 +1,4 @@
+import { COMPACTION_TRIGGER_LABELS, compactionLine } from "@repo/contracts/agent-runs";
 import { formatCacheExpiry, formatCachePercent, formatCacheTokens, formatUsd } from "@/lib/agent-chat/cache-format";
 import type { Timeline, TimelineEntry } from "@/lib/agent-runs/timeline";
 import styles from "./agent-runs.module.css";
@@ -61,6 +62,17 @@ function Row({ entry }: { entry: Exclude<TimelineEntry, { kind: "message" }> }) 
       </li>
     );
   }
+  if (entry.kind === "compaction") {
+    return (
+      <li className={styles.step} data-state="done">
+        <span className={styles.stepDot} aria-hidden />
+        <span className={styles.stepBody}>
+          <span className={styles.stepName}>{compactionLine(entry.tokensBefore, entry.tokensAfter)}</span>
+          <span className={styles.stepDetail}>{COMPACTION_TRIGGER_LABELS[entry.trigger]}</span>
+        </span>
+      </li>
+    );
+  }
   if (entry.kind === "round") {
     const hit = entry.inputTokens > 0 ? formatCachePercent(entry.cacheReadTokens / entry.inputTokens) : "0%";
     const uncached = Math.max(0, entry.inputTokens - entry.cacheReadTokens - entry.cacheWriteTokens);
@@ -81,6 +93,7 @@ function Row({ entry }: { entry: Exclude<TimelineEntry, { kind: "message" }> }) 
       `${formatCacheTokens(entry.outputTokens)} saída`,
       entry.cacheSavingsUsd !== null ? `economia ${formatUsd(entry.cacheSavingsUsd, true)}` : null,
       entry.cacheTtlKind ? expiry.text : null,
+      entry.afterCompaction ? "após compactação" : null,
     ].filter(Boolean).join(" · ");
     return (
       <li className={styles.step} data-state="done">
