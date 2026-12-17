@@ -71,7 +71,7 @@ async function runInService(ctx: TurnContext, choice: ModelChoice | undefined): 
       capabilities: ["web-access", SUB_AGENT_CAPABILITY, ...(ctx.run.conversationId ? [ASK_USER_CAPABILITY] : [])],
       prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
-      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
+      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });
     await usageRecorder?.flush();
     return { text: result.text };
@@ -110,7 +110,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
       prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
-      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
+      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });
     await usageRecorder?.flush();
     return { text: result.text };

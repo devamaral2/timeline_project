@@ -104,6 +104,19 @@ export const agentRunUpdateDataSchemas = {
     cacheTtlSeconds: z.number().int().min(1).optional(),
     cacheExpiresAt: z.string().optional(),
     cacheTtlKind: cacheTtlKindSchema.optional(),
+    /** A chamada do resumo de uma compactacao: soma nos totais, mas nao e uma rodada do agente. */
+    purpose: z.literal("compaction").optional(),
+    /** A primeira chamada depois de uma compactacao: o cache do prompt recomeca, entao a taxa de acerto cai sem ser defeito. */
+    afterCompaction: z.literal(true).optional(),
+  }).strict(),
+  /**
+   * O contexto da execucao foi trocado por um resumo (item 6.1 do TDD de #390): "Contexto resumido (X -> Y tokens)". So os
+   * tamanhos saem para o cliente; o resumo fica no log do runtime, que e de onde a retomada o le.
+   */
+  compaction: z.object({
+    tokensBefore: count,
+    tokensAfter: count,
+    trigger: z.enum(["auto", "overflow", "manual"]),
   }).strict(),
   progress: z.object({ text: z.string().min(1) }).strict(),
   title: z.object({ text: z.string().min(1) }).strict(),

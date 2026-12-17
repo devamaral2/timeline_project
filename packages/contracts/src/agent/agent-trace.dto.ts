@@ -16,7 +16,7 @@
  * - `round`: uma rodada do modelo (PI), com tokens, cache e economia;
  * - `answer`: a resposta que fechou o pedido.
  */
-export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "answer";
+export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "compaction" | "answer";
 
 export type AgentTraceStatus = "pending" | "running" | "done" | "failed";
 

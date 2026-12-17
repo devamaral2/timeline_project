@@ -5,3 +5,4 @@
  */
 export * from "./updates";
 export * from "./kinds";
+export * from "./compaction";

@@ -19,6 +19,7 @@ enum class TraceKind(
     Tool("tool"),
     Message("message"),
     Answer("answer"),
+    Compaction("compaction"),
     ;
 
     companion object {

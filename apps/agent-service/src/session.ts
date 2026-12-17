@@ -2,6 +2,7 @@ import {
   type AgentCapability,
   type AgentMessage,
   type AssistantMessage,
+  type CompactionSettings,
   hasSpentTokens,
   ModelUnavailableError,
   RunCancelledError,
@@ -14,6 +15,7 @@ import {
   type EndMessage,
   PERSISTED_TIMEOUT_MS,
   parseWorkerMessage,
+  type PersistedMessage,
   type ServiceMessage,
   type StartMessage,
   type TranscriptMessage,
@@ -31,6 +33,8 @@ export interface SessionOptions {
   extraCapabilities?: (start: StartMessage) => readonly AgentCapability[];
   /** Quanto se espera o `persisted` de uma mensagem do assistente antes de encerrar com erro. */
   persistedTimeoutMs?: number;
+  /** A compactacao das execucoes; o que falta vale o padrao do TDD. A de cada papel entra com os papeis (fase 4). */
+  compaction?: Partial<CompactionSettings>;
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
   mcp?: McpRuntime;
   log?: (message: string, error?: unknown) => void;
@@ -38,8 +42,8 @@ export interface SessionOptions {
 
 /** O worker nao confirmou a gravacao da mensagem a tempo: sem ela a retomada nao saberia que as ferramentas rodaram. */
 export class PersistedTimeoutError extends Error {
-  constructor(seq: number, timeoutMs: number) {
-    super(`The worker did not confirm that message ${seq} was persisted within ${timeoutMs} ms`);
+  constructor(what: string, timeoutMs: number) {
+    super(`The worker did not confirm that ${what} was persisted within ${timeoutMs} ms`);
     this.name = "PersistedTimeoutError";
   }
 }
@@ -66,8 +70,9 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
   const timeoutMs = options.persistedTimeoutMs ?? PERSISTED_TIMEOUT_MS;
   const resolveModel = options.resolveModel ?? resolveModelFromEnvironment;
   const controller = new AbortController();
-  const persisted = new Set<number>();
-  const waiters = new Map<number, Waiter[]>();
+  /** O que o worker ja confirmou gravado: `m<seq>` (mensagem) e `c<seq>` (compactacao), que contam separado. */
+  const persisted = new Set<string>();
+  const waiters = new Map<string, Waiter[]>();
   let started = false;
   let ended = false;
 
@@ -85,30 +90,33 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
     }
   };
 
-  /** Espera o `persisted` de `seq`; recusa passado o prazo, no cancelamento e se o socket fechar. */
-  const awaitPersisted = (seq: number, signal: AbortSignal): Promise<void> => {
-    if (persisted.has(seq)) return Promise.resolve();
+  /** Espera o `persisted` de `key`; recusa passado o prazo, no cancelamento e se o socket fechar. */
+  const awaitAck = (key: string, what: string, signal: AbortSignal): Promise<void> => {
+    if (persisted.has(key)) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => settle(() => reject(new PersistedTimeoutError(seq, timeoutMs))), timeoutMs);
+      const timer = setTimeout(() => settle(() => reject(new PersistedTimeoutError(what, timeoutMs))), timeoutMs);
       const onAbort = () => settle(() => reject(signal.reason));
       const settle = (action: () => void) => {
         clearTimeout(timer);
         signal.removeEventListener("abort", onAbort);
-        const list = waiters.get(seq)?.filter((waiter) => waiter !== waiter0);
-        if (list && list.length > 0) waiters.set(seq, list);
-        else waiters.delete(seq);
+        const list = waiters.get(key)?.filter((waiter) => waiter !== waiter0);
+        if (list && list.length > 0) waiters.set(key, list);
+        else waiters.delete(key);
         action();
       };
       const waiter0: Waiter = { resolve: () => settle(resolve), reject: (error) => settle(() => reject(error)) };
-      waiters.set(seq, [...(waiters.get(seq) ?? []), waiter0]);
+      waiters.set(key, [...(waiters.get(key) ?? []), waiter0]);
       if (signal.aborted) onAbort();
       else signal.addEventListener("abort", onAbort, { once: true });
     });
   };
+  const awaitPersisted = (seq: number, signal: AbortSignal) => awaitAck(`m${seq}`, `message ${seq}`, signal);
+  const awaitCompactionPersisted = (seq: number, signal: AbortSignal) => awaitAck(`c${seq}`, `compaction ${seq}`, signal);
 
-  const onPersisted = (seq: number) => {
-    persisted.add(seq);
-    for (const waiter of waiters.get(seq) ?? []) waiter.resolve();
+  const onPersisted = (message: PersistedMessage) => {
+    const key = `${message.target === "compaction" ? "c" : "m"}${message.seq}`;
+    persisted.add(key);
+    for (const waiter of waiters.get(key) ?? []) waiter.resolve();
   };
 
   const onCancel = (message: CancelMessage) => {
@@ -171,6 +179,8 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         sessionId: start.sessionId,
         signal: controller.signal,
         log: options.log,
+        compaction: options.compaction,
+        compactionSeed: start.compaction,
         sink: {
           message(seq, message) {
             send({ type: "message", seq, message: message as TranscriptMessage });
@@ -194,6 +204,11 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
           },
           update: (update) => send({ type: "update", update }),
           awaitPersisted,
+          async compaction({ usage, ...entry }) {
+            send({ type: "compaction", ...entry });
+            send({ type: "usage", purpose: "compaction", usage: { input: usage.input, output: usage.output, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite, totalTokens: usage.totalTokens, cost: usage.cost.total } });
+            await awaitCompactionPersisted(entry.seq, controller.signal);
+          },
         },
       }).finally(() => mcp?.dispose?.());
       finish({ reason: outcome.turnLimitReached ? "turn_limit" : "done" });
@@ -216,7 +231,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         void run(message);
         return;
       case "persisted":
-        return onPersisted(message.seq);
+        return onPersisted(message);
       case "cancel":
         return onCancel(message);
       case "answer":

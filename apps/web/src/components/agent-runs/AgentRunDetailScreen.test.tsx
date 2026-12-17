@@ -180,6 +180,32 @@ test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento 
   expect(screen.getByText("Cache")).toBeInTheDocument();
 });
 
+test("o processo mostra \"Contexto resumido\" quando a execucao compactou, e a rodada seguinte avisa que o cache recomecou", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "pesquise", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-4", 1, "usage", { provider: "openrouter", model: "m1", round: 1, inputTokens: 120000, outputTokens: 100, costUsd: 0.3 }),
+      runUpdate("run-4", 2, "compaction", { tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" }),
+      runUpdate("run-4", 3, "usage", { provider: "openrouter", model: "m1", purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }),
+      runUpdate("run-4", 4, "usage", { provider: "openrouter", model: "m1", round: 2, inputTokens: 25000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }),
+      runUpdate("run-4", 5, "message", { role: "assistant", text: "Pronto." }),
+      runUpdate("run-4", 6, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+
+  await screen.findByRole("tab", { name: /Processo/ });
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getByText("Contexto resumido (120 mil → 24 mil tokens)")).toBeInTheDocument();
+  expect(within(process).getByText("Automático (80% da janela)")).toBeInTheDocument();
+  expect(within(process).getByText(/após compactação/)).toBeInTheDocument();
+  // O resumo nao e rodada: as duas rodadas do agente seguem Rodada 1 e Rodada 2.
+  expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
+  expect(within(process).getByText("Rodada 2")).toBeInTheDocument();
+  expect(within(process).queryByText("Rodada 3")).not.toBeInTheDocument();
+});
+
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];
 const situationChoice = () => screen.getByRole("button", { name: /Trocar a situação de/ });
 const situationOfThread = (threadId: string) => (api.store.table("agent-threads").get(threadId) as { situation?: string | null } | undefined)?.situation;

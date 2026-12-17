@@ -29,6 +29,14 @@ export const modelChoiceSchema = z.object({
 /** Os papeis do agente geral (fase 4 do TDD): o servico ainda nao os aplica, mas o `start` ja os reserva. */
 export const roleSchema = z.enum(["organizador", "researcher", "coder"]);
 
+/** O ponto de retomada de uma compactacao: `seq` e quantas mensagens a transcricao tinha quando ela foi feita. */
+export const compactionSeedSchema = z.object({
+  seq: z.number().int().nonnegative(),
+  summary: z.string(),
+  firstKeptSeq: z.number().int().nonnegative(),
+});
+export type CompactionSeedMessage = z.infer<typeof compactionSeedSchema>;
+
 export const startMessageSchema = z.object({
   type: z.literal("start"),
   runId: z.string().min(1),
@@ -45,6 +53,12 @@ export const startMessageSchema = z.object({
   instructions: z.string().optional(),
   /** As capabilities ativas nesta execucao, por nome. Um nome que o servico nao tem encerra a execucao com erro. */
   capabilities: z.array(z.string()).default([]),
+  /**
+   * A ultima compactacao que o worker gravou no log da execucao (item 6.1 do TDD). `messages` segue sendo a transcricao
+   * inteira (a posicao de cada uma e o `seq` dela): o servico monta o contexto do modelo do resumo e da primeira mensagem
+   * guardada em diante, igual na execucao e na retomada.
+   */
+  compaction: compactionSeedSchema.optional(),
   /** Reservado: o token por execucao do MCP do app (fase 3). */
   mcpToken: z.string().optional(),
   /** Os turnos que as tentativas anteriores ja gastaram; sem valor, as chamadas ao modelo que a transcricao tem. */
@@ -55,8 +69,16 @@ export const startMessageSchema = z.object({
 });
 export type StartMessage = z.infer<typeof startMessageSchema>;
 
-/** O worker gravou a mensagem `seq` (a posicao dela na transcricao) no `agents.db`. */
-export const persistedMessageSchema = z.object({ type: z.literal("persisted"), seq: z.number().int().nonnegative() });
+/**
+ * O worker gravou a mensagem `seq` (a posicao dela na transcricao) no `agents.db`; com `target: "compaction"`, gravou a
+ * compactacao de `seq` (o numero de mensagens que a transcricao tinha quando ela foi feita). Os dois contam separado: a
+ * compactacao `n` e a mensagem `n` compartilham o numero.
+ */
+export const persistedMessageSchema = z.object({
+  type: z.literal("persisted"),
+  seq: z.number().int().nonnegative(),
+  target: z.enum(["message", "compaction"]).optional(),
+});
 export type PersistedMessage = z.infer<typeof persistedMessageSchema>;
 
 /** O dono cancelou, ou o worker perdeu a posse do job. */
@@ -106,7 +128,11 @@ export const serviceMessageMessageSchema = z.object({
 });
 export type ServiceMessageMessage = z.infer<typeof serviceMessageMessageSchema>;
 
-/** Reservada para a compactacao (fase 7): o servico troca o comeco da transcricao por um resumo. */
+/**
+ * O servico trocou o comeco do contexto por um resumo (item 6.1 do TDD). `seq` e quantas mensagens a transcricao tinha
+ * (a compactacao vem entre a mensagem `seq - 1` e a `seq`); `firstKeptSeq`, a primeira mensagem que fica fora do resumo.
+ * O worker grava no log, sem mexer na transcricao, e responde `persisted` com `target: "compaction"`.
+ */
 export const compactionMessageSchema = z.object({
   type: z.literal("compaction"),
   seq: z.number().int().nonnegative(),
@@ -125,8 +151,8 @@ export type UpdateMessage = z.infer<typeof updateMessageSchema>;
 export const usageMessageSchema = z.object({
   type: z.literal("usage"),
   purpose: z.enum(["turn", "compaction"]).default("turn"),
-  /** A rodada (1-based) das chamadas que gastaram token. */
-  round: z.number().int().positive(),
+  /** A rodada (1-based) das chamadas que gastaram token; a chamada do resumo (`purpose: "compaction"`) nao e rodada. */
+  round: z.number().int().positive().optional(),
   usage: z.object({
     input: z.number(),
     output: z.number(),
