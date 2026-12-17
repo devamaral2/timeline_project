@@ -49,7 +49,13 @@ describe("capability do Gmail", () => {
     expect(calls[0]).toEqual(["user-1", "GMAIL_FETCH_EMAILS", { query: "is:unread", max_results: 25 }]);
   });
 
-  it("nao manda o mesmo email duas vezes na mesma chamada", async () => {
+  it("nao tem ferramenta de envio: o dono envia o rascunho pelo Gmail", () => {
+    const capability = createGmailCapability({ port: undefined, store: {} as never, run: { id: "run-1", userId: "user-1" } });
+    expect((capability.tools ?? []).map((tool) => tool.name)).toEqual(["search_emails", "read_email", "draft_email"]);
+    expect(capability.instruction).not.toContain("send_email");
+  });
+
+  it("nao cria o mesmo rascunho duas vezes na mesma chamada", async () => {
     let sent = 0;
     const { tool } = fixture({
       execute: async () => {
@@ -58,12 +64,12 @@ describe("capability do Gmail", () => {
       },
     });
     const args = { to: "a@b.com", subject: "oi", body: "texto" };
-    await tool("send_email")("c1", args);
-    await tool("send_email")("c1", args);
+    await tool("draft_email")("c1", args);
+    await tool("draft_email")("c1", args);
     expect(sent).toBe(1);
   });
 
-  it("a tentativa que perdeu o lease ou foi cancelada nao rascunha nem envia", async () => {
+  it("a tentativa que perdeu o lease ou foi cancelada nao rascunha", async () => {
     let calls = 0;
     const { tool } = fixture({
       execute: async () => {
@@ -75,7 +81,7 @@ describe("capability do Gmail", () => {
     const controller = new AbortController();
     controller.abort(lost);
     const args = { to: "a@b.com", subject: "oi", body: "texto" };
-    await expect(tool("send_email")("c1", args, controller.signal)).rejects.toBe(lost);
+    await expect(tool("draft_email")("c1", args, controller.signal)).rejects.toBe(lost);
     await expect(tool("draft_email")("c2", args, controller.signal)).rejects.toBe(lost);
     expect(calls).toBe(0);
   });
@@ -104,7 +110,7 @@ describe("capability do Gmail", () => {
     expect(confirmed).toBe(1);
 
     held = false;
-    await expect(tool("send_email")("c3", args)).rejects.toBe(lost);
+    await expect(tool("draft_email")("c3", args)).rejects.toBe(lost);
     await expect(tool("draft_email")("c4", args)).rejects.toBe(lost);
     expect(calls).toBe(2);
   });
@@ -130,15 +136,14 @@ describe("capability do Gmail", () => {
     const args = { to: "a@b.com", subject: "oi", body: "texto" };
     await expect(tool("draft_email")("c1", args, controller.signal)).rejects.toBe(cancelled);
     controller = new AbortController();
-    await expect(tool("send_email")("c2", args, controller.signal)).rejects.toBe(cancelled);
+    await expect(tool("draft_email")("c2", args, controller.signal)).rejects.toBe(cancelled);
     expect(renewals).toBe(2);
     expect(calls).toBe(0);
   });
 
-  it("rascunhar e enviar nao sao repetidos na retomada: o resultado de uma chamada interrompida e incerto", () => {
+  it("rascunhar nao se repete na retomada: o resultado de uma chamada interrompida e incerto", () => {
     const capability = createGmailCapability({ port: undefined, store: {} as never, run: { id: "run-1", userId: "user-1" } });
     const replayOf = (name: string) => (capability.tools ?? []).find((tool) => tool.name === name)?.replay;
-    expect(replayOf("send_email")).toBe("never");
     expect(replayOf("draft_email")).toBe("never");
     expect(replayOf("search_emails")).toBeUndefined();
   });

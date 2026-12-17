@@ -175,7 +175,7 @@ const sampleTools: ComposioToolDto[] = [
     name: "Enviar e-mail",
     description: "Envia uma mensagem pela conta conectada.",
     access: "send",
-    enabledInChat: true,
+    enabledInChat: false,
     params: [
       { name: "recipient_email", type: "string", required: true, description: "Endereço de destino" },
     ],
@@ -204,7 +204,7 @@ test("renders dedicated Tools Explorer with real count, badges, search, access f
   expect(within(section).getByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeInTheDocument();
   expect(within(section).getByText("GMAIL_SEND_EMAIL")).toBeInTheDocument();
   expect(within(section).getByText("GMAIL_LIST_LABELS")).toBeInTheDocument();
-  expect(within(section).getAllByText("Ativa no chat")).toHaveLength(3);
+  expect(within(section).getAllByText("Ativa no chat")).toHaveLength(2);
 
   // Access filter: Leitura
   fireEvent.click(within(section).getByRole("button", { name: "Leitura" }));
@@ -227,7 +227,7 @@ test("renders dedicated Tools Explorer with real count, badges, search, access f
   fireEvent.click(within(section).getByRole("button", { name: "No chat" }));
   expect(within(section).getByText("GMAIL_FETCH_EMAILS")).toBeInTheDocument();
   expect(within(section).getByText("GMAIL_CREATE_EMAIL_DRAFT")).toBeInTheDocument();
-  expect(within(section).getByText("GMAIL_SEND_EMAIL")).toBeInTheDocument();
+  expect(within(section).queryByText("GMAIL_SEND_EMAIL")).toBeNull();
   expect(within(section).queryByText("GMAIL_LIST_LABELS")).toBeNull();
 
   // Reset to Todas

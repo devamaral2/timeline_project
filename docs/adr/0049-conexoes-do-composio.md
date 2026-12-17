@@ -38,7 +38,10 @@ app para fazer essas conexões.
 - Remover a conexão no Composio não revoga todas as permissões no serviço; isso fica na conta do próprio serviço.
 - Ligar os agentes (worker, Hermes) às ferramentas do Composio é um passo à parte: esta decisão só cria as contas.
 - **Gmail no chat (primeiro passo):** `/email <pedido>` (ou `/gmail`) liga, na conversa, as ferramentas `search_emails`,
-  `read_email`, `draft_email` e `send_email` (`apps/worker/src/agents/gmail-capability`), que rodam `GMAIL_*` do Composio como o
+  `read_email` e `draft_email` (`apps/worker/src/agents/gmail-capability`), que rodam `GMAIL_*` do Composio como o
   usuário do turno. A escolha fica em `agent_conversations.meta.gmailEnabled`; conversa sem ela não tem acesso ao e-mail. Vale
-  no agente geral e no modo modelo do pi, não no `claude_code`. Enviar exige pedido e confirmação explícitos, e repetir a mesma
-  chamada não manda outro e-mail. O worker precisa de `COMPOSIO_API_KEY`.
+  no agente geral e no modo modelo do pi, não no `claude_code`. O agente não envia e-mail: ele
+  rascunha, e o dono envia pelo próprio Gmail. O conteúdo dos e-mails lidos chega ao modelo e pode induzi-lo a um envio, e um
+  e-mail enviado não volta; a confirmação só no texto da instrução não basta. O envio pelo agente só volta com uma aprovação do
+  destinatário, assunto e texto exatos feita fora do alcance do modelo e cobrada no código. Repetir a mesma chamada não cria
+  outro rascunho. O worker precisa de `COMPOSIO_API_KEY`.

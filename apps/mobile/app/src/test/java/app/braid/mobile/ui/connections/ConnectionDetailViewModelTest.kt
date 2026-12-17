@@ -304,7 +304,7 @@ class ConnectionDetailViewModelTest {
 
             viewModel.setToolFilter(ToolFilter.Chat)
             assertEquals(
-                listOf("GMAIL_FETCH_EMAILS", "GMAIL_CREATE_EMAIL_DRAFT", "GMAIL_SEND_EMAIL"),
+                listOf("GMAIL_FETCH_EMAILS", "GMAIL_CREATE_EMAIL_DRAFT"),
                 viewModel.state.value.filteredTools
                     .map { it.slug },
             )

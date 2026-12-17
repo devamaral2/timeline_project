@@ -51,7 +51,7 @@ const GMAIL_TOOLS = [
     name: "Enviar e-mail",
     description: "Envia um e-mail diretamente pela conta conectada.",
     access: "send",
-    enabledInChat: true,
+    enabledInChat: false,
     params: [
       { name: "recipient_email", type: "string", required: true, description: "Destinatário principal." },
       { name: "subject", type: "string", required: true, description: "Assunto." },

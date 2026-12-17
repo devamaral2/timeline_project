@@ -14,7 +14,6 @@ export const CHAT_ENABLED_TOOL_SLUGS: ReadonlySet<string> = new Set([
   "GMAIL_FETCH_EMAILS",
   "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
   "GMAIL_CREATE_EMAIL_DRAFT",
-  "GMAIL_SEND_EMAIL",
 ]);
 
 export interface RawToolClassificationInput {

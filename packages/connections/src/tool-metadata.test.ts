@@ -47,16 +47,16 @@ describe("toolkitDocLinksOf", () => {
 });
 
 describe("CHAT_ENABLED_TOOL_SLUGS e isToolEnabledInChat", () => {
-  it("contém exatamente as 4 tools de Gmail conectadas no chat", () => {
+  it("contém exatamente as 3 tools de Gmail conectadas no chat, sem o envio", () => {
     expect([...CHAT_ENABLED_TOOL_SLUGS].sort()).toEqual([
       "GMAIL_CREATE_EMAIL_DRAFT",
       "GMAIL_FETCH_EMAILS",
       "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
-      "GMAIL_SEND_EMAIL",
     ]);
 
     expect(isToolEnabledInChat("GMAIL_FETCH_EMAILS")).toBe(true);
-    expect(isToolEnabledInChat("gmail_send_email")).toBe(true);
+    expect(isToolEnabledInChat("gmail_fetch_emails")).toBe(true);
+    expect(isToolEnabledInChat("GMAIL_SEND_EMAIL")).toBe(false);
     expect(isToolEnabledInChat("GMAIL_LIST_THREADS")).toBe(false);
     expect(isToolEnabledInChat("GITHUB_CREATE_ISSUE")).toBe(false);
   });

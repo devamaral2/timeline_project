@@ -89,7 +89,7 @@
       "name": "Enviar e-mail",
       "description": "Envia um e-mail diretamente pela conta conectada.",
       "access": "send",
-      "enabledInChat": true,
+      "enabledInChat": false,
       "params": [
         {
           "name": "recipient_email",

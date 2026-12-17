@@ -165,10 +165,10 @@ describe("ComposioConnectionsGateway.listTools", () => {
     expect(tools.map((tool) => ({ slug: tool.slug, access: tool.access, enabledInChat: tool.enabledInChat }))).toEqual([
       { slug: "GMAIL_FETCH_EMAILS", access: "read", enabledInChat: true },
       { slug: "GMAIL_CREATE_EMAIL_DRAFT", access: "write", enabledInChat: true },
-      { slug: "GMAIL_SEND_EMAIL", access: "send", enabledInChat: true },
       { slug: "GMAIL_LIST_LABELS", access: "read", enabledInChat: false },
       { slug: "GMAIL_DELETE_DRAFT", access: "write", enabledInChat: false },
       { slug: "GMAIL_REPLY_TO_THREAD", access: "send", enabledInChat: false },
+      { slug: "GMAIL_SEND_EMAIL", access: "send", enabledInChat: false },
     ]);
 
     expect(tools.find((tool) => tool.slug === "GMAIL_SEND_EMAIL")?.params).toEqual([
