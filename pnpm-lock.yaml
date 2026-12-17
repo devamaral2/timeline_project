@@ -70,6 +70,9 @@ importers:
 
   apps/agent-service:
     dependencies:
+      '@earendil-works/pi-mcp':
+        specifier: 1.9.1
+        version: 1.9.1
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
@@ -863,6 +866,10 @@ packages:
     resolution: {integrity: sha512-FggSmghKAXQ6eV+Miyh92BND/T8/4ovgffeQfdylMNHtu9Rfw06ziRUtPhByNKPGKnOphytIyrHzFZZl6pkLdQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
+
+  '@earendil-works/pi-mcp@1.9.1':
+    resolution: {integrity: sha512-Qn0CeWLMIGk6OZwZMiQQ7VOdZH81NkMvqVrHCmSVhmmZERbBTgc8xbSKQI/5Kb2/zbkjvRbn+yNReKP7Sr9/Kw==}
+    engines: {node: '>=22.19.0'}
 
   '@earendil-works/pi-schema@1.9.1':
     resolution: {integrity: sha512-ytlBmE+JpuitEl0Hx41mMIt1h5T9yqBd89uF8Q4KLpvibXOa58VSGEBV6X6b3WNQ2lcLZ9fENT7Yt0upiTpzCg==}
@@ -2369,6 +2376,10 @@ packages:
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+    engines: {node: '>= 8'}
+
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   css.escape@1.5.1:
@@ -4449,6 +4460,11 @@ snapshots:
       - ws
       - zod
 
+  '@earendil-works/pi-mcp@1.9.1':
+    dependencies:
+      '@earendil-works/pi-schema': 1.9.1
+      cross-spawn: 7.1.2
+
   '@earendil-works/pi-schema@1.9.1': {}
 
   '@earendil-works/pi-telemetry@1.9.1': {}
@@ -5547,6 +5563,12 @@ snapshots:
       cross-spawn: 7.0.6
 
   cross-spawn@7.0.6:
+    dependencies:
+      path-key: 3.1.1
+      shebang-command: 2.0.0
+      which: 2.0.2
+
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0

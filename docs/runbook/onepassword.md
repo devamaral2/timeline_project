@@ -41,7 +41,10 @@ Os scopes de produção são:
 - `agent-service-runtime`: `AGENT_SERVICE_TOKEN` (o Bearer que o worker apresenta, o mesmo
   valor nos dois) e as chaves dos provedores de modelo (`OPENROUTER_API_KEY`,
   `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`): o serviço do agente chama o modelo com as
-  dele. Todas opcionais para o carregador; sem o token o serviço não sobe. O worker lê
+  dele. Os MCPs externos dele (`apps/agent-service/config/mcp.json`) leem `EXA_API_KEY`,
+  `FIRECRAWL_API_KEY` (e `FIRECRAWL_API_URL`, opcional), `GITHUB_MCP_TOKEN` (token pessoal),
+  `AI_MEMORY_URL` e, do MCP do app, `BRAID_MCP_URL` e `BRAID_MCP_TOKEN`: nenhuma é obrigatória,
+  e o servidor sem a variável fica de fora da execução (`capability.unavailable`). Todas opcionais para o carregador; sem o token o serviço não sobe. O worker lê
   `AGENT_SERVICE_URL` e `AGENT_SERVICE_TOKEN` do escopo padrão: sem a URL, o agente
   roda no worker como sempre. Ver [o runbook do serviço do agente](./agent-service.md).
 - `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e

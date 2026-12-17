@@ -91,8 +91,26 @@
       "data": {
         "delta": "Mais um detalhe"
       }
+    },
+    {
+      "seq": 12,
+      "type": "capability.unavailable",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "name": "mcp:exa",
+        "reason": "missing_env: EXA_API_KEY"
+      }
+    },
+    {
+      "seq": 13,
+      "type": "mcp.connected",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "server": "context7",
+        "tools": 2
+      }
     }
   ],
-  "cursor": 11,
+  "cursor": 13,
   "finished": true
 }

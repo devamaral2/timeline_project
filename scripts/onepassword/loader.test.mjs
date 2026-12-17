@@ -254,6 +254,15 @@ test("the agent service scope loads the token and the provider keys and requires
   }
 });
 
+test("the agent service scope and the default one load the external MCP keys when present but require none", () => {
+  const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
+  for (const key of keys) {
+    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key), key);
+    assert.ok(defaultScope().optional.includes(key), key);
+    assert.ok(!defaultScope().required.includes(key), key);
+  }
+});
+
 test("the default scope loads the agent service pair when present but does not require it", () => {
   const scope = defaultScope();
 
