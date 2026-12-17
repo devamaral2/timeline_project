@@ -20,7 +20,7 @@ import { loadSkillCatalog, type Skill } from "../../apps/worker/src/agents/gener
 import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
-import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
+import { signRunToken } from "@repo/runtime/run-token";
 
 /**
  * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o

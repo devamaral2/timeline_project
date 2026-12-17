@@ -14,9 +14,8 @@ import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { readConfig } from "../../apps/mcp/src/config";
 import { COMPACTION_TRIGGERS, COMPACTION_TRIGGER_LABELS, ROLES as contractRoles } from "@repo/contracts/agent-runs";
 import { COMPACTION_TRIGGERS as protocolTriggers, ROLES as protocolRoles, roleSchema } from "@repo/agents/service-protocol";
-import { ROLES as mcpRoles, verifyRunToken } from "../../apps/mcp/src/run-token";
+import { ROLES as runTokenRoles, signRunToken, verifyRunToken } from "@repo/runtime/run-token";
 import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
-import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
 import { openRoleHarness, startHoldingProxy, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
 import { createFauxModel } from "@repo/agents/testing";
 
@@ -120,7 +119,7 @@ describe("o token que o worker assina e o MCP confere", () => {
 describe("as listas fechadas que ficam repetidas (S4/S9): uma so nos contratos, as copias conferidas aqui", () => {
   it("os papeis: o protocolo do servico e o MCP repetem a lista dos contratos, na mesma ordem", () => {
     expect([...protocolRoles]).toEqual([...contractRoles]);
-    expect([...mcpRoles]).toEqual([...contractRoles]);
+    expect([...runTokenRoles]).toEqual([...contractRoles]);
     expect(roleSchema.options).toEqual([...contractRoles]);
   });
 

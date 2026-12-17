@@ -1,5 +1,5 @@
 {
-  "name": "@repo/agent-service",
+  "name": "@repo/agent-box",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,16 +10,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@earendil-works/pi-codemode": "1.9.1",
-    "@earendil-works/pi-mcp": "1.9.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@repo/agents": "workspace:*",
-    "ws": "^8.21.3",
+    "@repo/runtime": "workspace:*",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "@types/ws": "^8.18.1",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0"
   }
