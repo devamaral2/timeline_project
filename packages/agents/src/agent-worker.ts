@@ -106,7 +106,7 @@ export class AgentWorker {
     return result;
   }
 
-  /** Desliga: aborta o que roda sem fechar os jobs (o lease vence e outro worker os retoma) e espera parar. */
+  /** Desliga: aborta o que roda, devolve os jobs a fila na hora (sem gastar tentativa) e espera parar. */
   async shutdown(): Promise<void> {
     this.stopCancelPoll();
     for (const entry of this.running.values()) entry.controller.abort(new WorkerShutdownError());
@@ -200,13 +200,23 @@ export class AgentWorker {
     const reason = signal.aborted ? signal.reason : undefined;
     const cause = (type: new (...args: never[]) => Error) => error instanceof type || reason instanceof type;
     if (cause(LeaseLostError)) return this.options.log?.(`Job ${fence.jobId} lost its lease; its writes were dropped`);
-    // Desligando, o job fica como esta: o lease vence e outro worker o retoma de onde parou.
-    if (cause(WorkerShutdownError)) return;
+    // Desligando, o job volta a fila na hora, sem gastar tentativa: outro worker o retoma de onde parou, sem esperar o lease.
+    if (cause(WorkerShutdownError)) return this.release(fence);
     if (cause(RunCancelledError)) return this.close(fence, { status: "cancelled" });
     const retryable = error instanceof RunFailedError ? error.retryable : true;
     const message = error instanceof Error ? error.message : String(error);
     this.options.log?.(`Job ${fence.jobId} failed`, error);
     await this.close(fence, { status: "failed", error: message, retryable });
+  }
+
+  private async release(fence: JobFence): Promise<void> {
+    try {
+      await this.options.store.jobs.release(fence, "shutdown");
+    } catch (error) {
+      if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before it could be released`);
+      // O banco indisponivel: o job fica `running`, o lease vence e o `recover` o devolve a fila, tambem sem gastar tentativa.
+      else this.options.log?.(`Job ${fence.jobId} could not be released`, error);
+    }
   }
 
   private async close(fence: JobFence, outcome: Parameters<AgentsStore["jobs"]["complete"]>[1]): Promise<void> {

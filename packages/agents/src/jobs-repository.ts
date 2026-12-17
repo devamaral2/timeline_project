@@ -202,8 +202,27 @@ export class JobsRepository {
   }
 
   /**
-   * Devolve a fila os jobs cujo worker sumiu (lease vencido); um sem tentativa sobrando falha, e um com cancelamento
-   * pedido termina cancelado. Devolve os jobs tocados.
+   * O worker que desliga devolve o job a fila na hora, sem esperar o lease vencer: a tentativa e devolvida e soma uma
+   * interrupcao (`interruptedIn`). `LeaseLostError` se o job nao e mais dele.
+   */
+  async release(fence: JobFence, reason: "shutdown"): Promise<AgentJob> {
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const at = now();
+      const current = await tx.get(
+        sql`SELECT ${projection} FROM agent_jobs
+          WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken} AND status = 'running'`,
+        decoder,
+      );
+      if (!current) throw new LeaseLostError(fence.jobId);
+      return interruptedIn(tx, current, at, { type: "job.released", payload: { reason }, error: "Worker shutting down" });
+    });
+  }
+
+  /**
+   * Devolve a fila os jobs cujo worker sumiu (lease vencido). E uma interrupcao de infraestrutura, nao uma falha do job:
+   * a tentativa e devolvida e soma uma interrupcao; passou do teto, o job falha, e um com cancelamento pedido termina
+   * cancelado. Devolve os jobs tocados.
    */
   async recover(options: RecoverOptions = {}): Promise<AgentJob[]> {
     const { database, now } = this.context;
@@ -220,26 +239,7 @@ export class JobsRepository {
       );
       const touched: AgentJob[] = [];
       for (const job of expired) {
-        const cancelled = job.cancelRequested;
-        const exhausted = job.attempts >= job.maxAttempts;
-        const status = cancelled ? "cancelled" : exhausted ? "failed" : "queued";
-        const error = cancelled ? null : "Worker lease expired";
-        const finished = status === "queued" ? null : at;
-        await tx.execute(
-          sql`UPDATE agent_jobs SET status = ${status}, error = ${error}, lease_until = NULL, available_at = ${at},
-              updated_at = ${at}, finished_at = ${finished}
-            WHERE id = ${job.id}`,
-        );
-        const events: NewRunEvent[] = [{ type: "job.lease_expired", payload: { attempt: job.attempts } }];
-        if (status !== "queued") events.push({ type: "run.finished", payload: { status, error } });
-        await tx.execute(
-          sql`UPDATE agent_runs SET status = ${status}, error = ${status === "failed" ? error : null},
-              updated_at = ${at}, finished_at = ${finished}
-            WHERE id = ${job.runId}`,
-        );
-        await appendInTransaction(tx, job.runId, events, at);
-        if (status !== "queued") await promoteFinishedOnceOfRunIn(tx, job.runId, at);
-        touched.push({ ...job, status, error, leaseUntil: null, updatedAt: at, finishedAt: finished });
+        touched.push(await interruptedIn(tx, job, at, { type: "job.lease_expired", payload: {}, error: "Worker lease expired" }));
       }
       return touched;
     });
@@ -280,6 +280,41 @@ export async function requestCancelIn(tx: Tx, runId: string, userId: string, at:
     return "requested";
   }
   return "finished";
+}
+
+/**
+ * O job `running` que a infraestrutura interrompeu (o worker desligou, o lease venceu) sai do worker sem culpa dele: volta
+ * para a fila com a tentativa devolvida e uma interrupcao somada, e a execucao volta junto. Passou do teto de interrupcoes,
+ * falha ("Too many interruptions"); com cancelamento pedido, termina cancelado (o pedido vence e nao soma interrupcao).
+ */
+async function interruptedIn(
+  tx: Tx,
+  job: AgentJob,
+  at: Date,
+  cause: { type: string; payload: Record<string, unknown>; error: string },
+): Promise<AgentJob> {
+  const cancelled = job.cancelRequested;
+  const interruptions = cancelled ? job.interruptions : job.interruptions + 1;
+  const exhausted = !cancelled && interruptions > job.maxInterruptions;
+  const status = cancelled ? "cancelled" : exhausted ? "failed" : "queued";
+  const error = cancelled ? null : exhausted ? `Too many interruptions (limit ${job.maxInterruptions})` : cause.error;
+  const attempts = status === "queued" ? Math.max(0, job.attempts - 1) : job.attempts;
+  const finished = status === "queued" ? null : at;
+  await tx.execute(
+    sql`UPDATE agent_jobs SET status = ${status}, error = ${error}, attempts = ${attempts}, interruptions = ${interruptions},
+        lease_until = NULL, available_at = ${at}, updated_at = ${at}, finished_at = ${finished}
+      WHERE id = ${job.id}`,
+  );
+  const events: NewRunEvent[] = [{ type: cause.type, payload: { ...cause.payload, attempt: job.attempts, interruptions } }];
+  if (status !== "queued") events.push({ type: "run.finished", payload: { status, error } });
+  await tx.execute(
+    sql`UPDATE agent_runs SET status = ${status}, error = ${status === "failed" ? error : null},
+        updated_at = ${at}, finished_at = ${finished}
+      WHERE id = ${job.runId}`,
+  );
+  await appendInTransaction(tx, job.runId, events, at);
+  if (status !== "queued") await promoteFinishedOnceOfRunIn(tx, job.runId, at);
+  return { ...job, status, error, attempts, interruptions, leaseUntil: null, availableAt: at, updatedAt: at, finishedAt: finished };
 }
 
 /** A execucao acompanha o job: quem o fecha, fecha as duas coisas na mesma transacao. */

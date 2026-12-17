@@ -62,7 +62,7 @@ describe("reservar por usuario, fase e lease proprio", () => {
 
 describe("recuperar so os tipos pedidos", () => {
   it("o worker nao mexe no job vencido de outro tipo, e quem o reserva o recupera com as tentativas do job", async () => {
-    const mine = await enqueue({ maxAttempts: 2 });
+    const mine = await enqueue({ maxAttempts: 2, maxInterruptions: 1 });
     const handled = await enqueue({ kind: "agent" });
     await store.jobs.claim(["external"], 1, { leaseMs: OWN_LEASE_MS });
     await store.jobs.claim(["agent"], 1);
@@ -75,14 +75,15 @@ describe("recuperar so os tipos pedidos", () => {
 
     const byOwner = await store.jobs.recover({ kinds: ["external"] });
     expect(byOwner.map((job) => job.id)).toEqual([mine.job.id]);
-    expect(await store.jobs.get(mine.job.id)).toMatchObject({ status: "queued", attempts: 1 });
+    // O lease vencido e interrupcao de infraestrutura: a tentativa volta e soma uma interrupcao.
+    expect(await store.jobs.get(mine.job.id)).toMatchObject({ status: "queued", attempts: 0, interruptions: 1 });
     expect((await store.runs.get(mine.run.id))?.status).toBe("queued");
 
-    // Segunda reserva vencida: acabaram as tentativas (2), o job e a execucao falham.
+    // Segunda reserva vencida: passou do teto de interrupcoes (1), o job e a execucao falham.
     await store.jobs.claim(["external"], 1, { leaseMs: OWN_LEASE_MS });
     advance(OWN_LEASE_MS + 1);
     await store.jobs.recover({ kinds: ["external"] });
-    expect(await store.jobs.get(mine.job.id)).toMatchObject({ status: "failed", error: "Worker lease expired" });
+    expect(await store.jobs.get(mine.job.id)).toMatchObject({ status: "failed", error: "Too many interruptions (limit 1)" });
     expect(await store.runs.get(mine.run.id)).toMatchObject({ status: "failed" });
   });
 });

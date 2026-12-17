@@ -68,6 +68,10 @@ export interface AgentJob {
   status: JobStatus;
   attempts: number;
   maxAttempts: number;
+  /** Quantas vezes o job voltou a fila por infraestrutura (desligamento, lease vencido); nao gasta `attempts`. */
+  interruptions: number;
+  /** Acima disto o job falha com "Too many interruptions". */
+  maxInterruptions: number;
   /** Cresce a cada claim; toda escrita da execucao o confere. */
   fencingToken: number;
   leaseUntil: Date | null;
