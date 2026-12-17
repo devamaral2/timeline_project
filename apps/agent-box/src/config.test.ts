@@ -25,6 +25,11 @@ describe("a configuracao do box", () => {
     ).toMatchObject({ port: 3851, host: "0.0.0.0", workspaceRoot: "/work", idleMs: 60000, maxRuns: 2 });
   });
 
+  it("o Chromium do navegador do coder vem de AGENT_BOX_CHROMIUM_PATH, e sem ele o Playwright procura o proprio", () => {
+    expect(readConfig(base, inContainer).chromiumPath).toBeUndefined();
+    expect(readConfig({ ...base, AGENT_BOX_CHROMIUM_PATH: "/usr/bin/chromium" }, inContainer).chromiumPath).toBe("/usr/bin/chromium");
+  });
+
   it("dentro de um container as ferramentas ficam ligadas", () => {
     expect(readConfig(base, inContainer).tools).toEqual({ enabled: true });
   });

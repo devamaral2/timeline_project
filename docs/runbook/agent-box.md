@@ -8,6 +8,8 @@ that only runs the tools that need isolation: `read` (text and images), `write`,
 the agent (model calls, roles, skills, external MCPs, codemode, compaction) runs in the worker, which calls the box once per tool
 call.
 
+The box also carries **the browser of the `coder`**: the `browser_*` tools (see "The browser" below). The worker never runs a browser.
+
 ## Credential
 
 `Authorization: Bearer <per-run token>`: the token the worker signs with `AGENT_RUN_TOKEN_SECRET` (claims `userId`, `runId`,
@@ -33,6 +35,36 @@ never from a tool argument; a token without a project (or with an id that is not
 elsewhere). The state of the box is in `WORKSPACE_ROOT/.box/` (journal, leases, long outputs), outside every project, so the file
 tools do not reach it. **`bash` is not confined**: a command can `cd ..` into another project or into `.box`; the container is the
 boundary, and the destructive-command gate (`rm -rf` outside `/tmp`, `sudo`, `git push --force`...) still applies.
+
+## The browser
+
+The `tools/list` of the box also has the `browser_*` tools (`browser_navigate`, `browser_snapshot`, `browser_take_screenshot`,
+`browser_click`, `browser_type`, `browser_evaluate`, `browser_tabs`...), from `@playwright/mcp`, **pinned to an exact version in
+`apps/agent-box/package.json`** (nothing is fetched with `npx` at run time). The box wraps it; it does not expose the Playwright MCP
+over HTTP. 0.0.87 can serve streamable HTTP (`--port`, one browser context per HTTP client, default `localhost` bind), but that port
+would have no token, no project, no journal, no ownership and no cap: wrapping gets all of them from the box.
+
+- One `@playwright/mcp` process (stdio, `--headless --isolated --no-sandbox`, `--executable-path` = `AGENT_BOX_CHROMIUM_PATH`) **per
+  run that owns the workspace**, started at the first call of a `browser_*` tool. `--isolated` keeps the profile in memory: tabs,
+  cookies and storage belong to that run, and the next run of the same project starts clean.
+- It works in the project folder (its `cwd` is the workspace root; it reads and writes nowhere else) and writes what it saves in
+  `WORKSPACE_ROOT/<projectId>/.browser/`: screenshots (`page-<timestamp>.png`) and page snapshots (`.yml`). The result text names the
+  file with a path relative to the project, and `--image-responses omit` keeps the image out of the result: the model looks at a
+  screenshot with `read` (it returns the image), not twice.
+- Only `http(s)` pages. `file://` and paths outside the project are blocked by the Playwright MCP. `browser_run_code_unsafe` (it runs
+  code in the Playwright process) is not offered; `bash` is the tool for that.
+- The process dies at `release`, at `cancel`, when the ownership expires (`startSweeper`: every minute the box checks the ownership
+  of each browser, so a run that went quiet does not keep Chromium forever) and when the box shuts down (`SIGTERM`). Chromium and its
+  children go with it (the box kills what is left of the process tree).
+- A call goes through the same path as the others: token, `idempotency-key` and journal (a repeated key returns the stored result),
+  ownership, the cap of runs. A text longer than 2000 lines / 50 KB comes cut, with the file that has the whole text.
+- If the list of tools cannot be read (the Playwright process does not start), the box offers only the seven workspace tools and
+  tries again at the next run; the log has `[agent-box] sem as tools do navegador: ...`.
+- Without a box the `coder` runs as `researcher`: no `browser_*` tool, and `config/mcp.json` of the worker has no `playwright`.
+
+`AGENT_BOX_CHROMIUM_PATH`: the Chromium the browser uses. The image sets `/usr/bin/chromium` (Debian package). In `pnpm dev` on the
+host set it to yours (`/usr/bin/chromium`); without it the Playwright looks for its own build, which `playwright install` of another
+version may not have.
 
 ## The journal
 
@@ -71,7 +103,7 @@ The tools exist only inside a container (`/.dockerenv`, `/run/.containerenv`, th
 only and logs why. Production is `ops/production/agent-box.yaml` (applied by hand, like `ai-memory.yaml`).
 
 Variables: `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `AGENT_RUN_TOKEN_SECRET`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`,
-`AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`, `AGENT_BOX_JOURNAL_TTL_MS` (see `.env.example`).
+`AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`, `AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
 
 ## The worker side (`coder`)
 
@@ -101,3 +133,10 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_BOX_URL` comes from
 writing and `bash`, the box dying in the middle of a `bash`, the worker shutting down in the middle of a long `bash` (the command runs
 once), the owner's cancellation, the codemode. `apps/agent-box/src/server.test.ts` starts a real box over a temporary folder and talks to it over HTTP: the token, each tool, the
 confinement, the journal (once, wait, restart, client gone), cancellation, ownership and the cap.
+`apps/agent-box/src/server.browser.test.ts` does the same with a real Chromium (`AGENT_BOX_TEST_CHROMIUM`, `/usr/bin/chromium` or the
+one `pnpm exec playwright install chromium` left in `~/.cache/ms-playwright`): a local page, the screenshot read back as an image, no
+shared cookies between runs, and the browser (Chromium included) dying at release, cancel, expired ownership and shutdown. The same
+checks run inside the image with `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
+`docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built): it starts the container, opens the
+`/health` of the box with `browser_navigate`, takes the screenshot, reads it with `read`, checks the cookies between two runs and that
+`release` leaves no Chromium running.

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { signRunToken } from "@repo/runtime/run-token";
 
@@ -53,7 +53,20 @@ async function waitHealthy(url: string, child: ChildProcess, output: () => strin
   throw new Error(`o box nao respondeu /health: ${output()}`);
 }
 
-export async function startBox(options: { idleMs?: number; maxRuns?: number } = {}): Promise<BoxProcess> {
+/** O Chromium do navegador do coder nos testes: `AGENT_BOX_TEST_CHROMIUM`, o do sistema ou o que o `playwright install` deixou no cache. */
+export function findChromium(): string {
+  const cache = join(homedir(), ".cache", "ms-playwright");
+  const installed = existsSync(cache)
+    ? readdirSync(cache)
+        .filter((name) => /^chromium-\d+$/.test(name))
+        .flatMap((folder) => ["chrome-linux64", "chrome-linux"].map((arch) => join(cache, folder, arch, "chrome")))
+    : [];
+  const found = [process.env.AGENT_BOX_TEST_CHROMIUM, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", ...installed].find((path) => path !== undefined && existsSync(path));
+  if (!found) throw new Error("Nenhum Chromium para o teste do navegador: instale o do sistema, defina AGENT_BOX_TEST_CHROMIUM ou rode `pnpm exec playwright install chromium`.");
+  return found;
+}
+
+export async function startBox(options: { idleMs?: number; maxRuns?: number; chromium?: string } = {}): Promise<BoxProcess> {
   const root = mkdtempSync(join(tmpdir(), "box-e2e-"));
   const port = await freePort();
   let log = "";
@@ -70,6 +83,7 @@ export async function startBox(options: { idleMs?: number; maxRuns?: number } = 
       AGENT_BOX_ALLOW_HOST: "1",
       ...(options.idleMs ? { AGENT_BOX_IDLE_MS: String(options.idleMs) } : {}),
       ...(options.maxRuns ? { AGENT_BOX_MAX_RUNS: String(options.maxRuns) } : {}),
+      ...(options.chromium ? { AGENT_BOX_CHROMIUM_PATH: options.chromium } : {}),
     },
   });
   child.stdout?.on("data", (chunk: Buffer) => {

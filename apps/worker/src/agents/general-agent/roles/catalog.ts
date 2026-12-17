@@ -68,7 +68,8 @@ const CODER: RoleSpec = {
   // `workspace` (as tools de arquivo e shell, so no box). O AGENTS.md do repositorio nao e uma capability do papel: a sessao o poe por
   // ultimo no prompt, depois das skills, quando o `workspace` esta ativo.
   capabilities: [...RESEARCHER.capabilities, "workspace"],
-  mcpServers: [...RESEARCHER_MCP, "playwright", "github", "ai-memory"],
+  // Sem `playwright`: o navegador do coder roda no box (as tools `browser_*` chegam pela capability `workspace`, ticket 417).
+  mcpServers: [...RESEARCHER_MCP, "github", "ai-memory"],
   // A memoria do dono e dele: o coder a consulta, nunca grava, apaga nem manda mensagem a outro projeto.
   mcpAllowTools: {
     "ai-memory": ["memory_query", "memory_read_page", "memory_recent", "memory_briefing", "memory_explore", "memory_status"],

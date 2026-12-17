@@ -21,11 +21,6 @@
       },
       "description": "Firecrawl: search, scrape, map and crawl of web pages."
     },
-    "playwright": {
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"],
-      "description": "Browser automation (Playwright): navigate, click, fill forms, snapshots and screenshots."
-    },
     "github": {
       "url": "https://api.githubcopilot.com/mcp/",
       "headers": {

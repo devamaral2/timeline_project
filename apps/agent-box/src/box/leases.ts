@@ -78,6 +78,14 @@ export class Leases {
     });
   }
 
+  /** A execucao ainda tem a posse do projeto (nao venceu, nao foi liberada nem passou a outra execucao)? Nao renova nada. */
+  holds(projectId: string, runId: string): Promise<boolean> {
+    return this.serialize(async () => {
+      const current = await readJson<LeaseFile>(this.pathOf(projectId));
+      return current !== undefined && current.runId === runId && this.alive(current);
+    });
+  }
+
   /** Larga a posse, se for desta execucao. */
   release(projectId: string, runId: string): Promise<boolean> {
     return this.serialize(async () => {

@@ -13,7 +13,7 @@ Complementa as regras de pesquisa do seu papel. Siga-o em qualquer tarefa de pes
 - **Leitura de uma página estática:** `web_read` (texto de uma URL pública) ou `mcp__exa__web_fetch_exa`. Não passe `maxAgeHours` ao `web_fetch_exa` (o schema dele não aceita) e use `maxCharacters` realista (6000 a 8000 para um artigo), agrupando as URLs numa chamada só. Ele pode devolver uma cópia em cache.
 - **Leitura ao vivo, páginas que bloqueiam e PDFs:** `mcp__firecrawl__firecrawl_scrape` com `onlyMainContent: true` (sem ele só quando precisar do HTML bruto). É a ferramenta para PDFs, porque o `web_read` só lê texto, e para auditar se uma página de terceiro (tabela, ranking, página de versões) está desatualizada: o `web_fetch_exa` nunca prova defasagem de um site, porque pode estar em cache.
 - **Documentação de biblioteca:** Context7 (`mcp__context7__*`: resolva a biblioteca e consulte-a), em vez de responder de memória.
-- **Navegador (`mcp__playwright__*`), só se o seu papel o tiver:** último recurso, para o que exige interação de tela, com teto de 2 a 3 turnos por site.
+- **Navegador (tools `browser_*`, do workspace do box), só se o seu papel o tiver:** último recurso, para o que exige interação de tela, com teto de 2 a 3 turnos por site.
 - **Pesquisa grande e independente do resto da conversa:** delegue a `run_sub_agent`; ele tem contexto próprio e devolve só a resposta final.
 
 ## 2. Páginas dinâmicas (tabelas de preço, controles deslizantes, seletores de região)

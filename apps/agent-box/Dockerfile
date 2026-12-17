@@ -3,7 +3,7 @@
 # Imagem do box do coder (apps/agent-box, TDD item 8, ADR 0050): o servidor MCP das ferramentas de arquivo e shell. Mesmo molde do
 # MCP: contexto de build na raiz do monorepo; nenhum segredo entra na imagem (o loader do 1Password, scope agent-box-runtime, o
 # AGENT_RUN_TOKEN_SECRET em runtime). Diferente das outras quatro, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
-# bash, o Chromium do Debian (o navegador do coder) e o `npx`. So a porta do box e exposta.
+# bash e o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`). So a porta do box e exposta.
 #
 #   docker build -f apps/agent-box/Dockerfile -t braid-agent-box .
 #   docker compose -f apps/agent-box/compose.yaml up --build
@@ -71,16 +71,15 @@ COPY --link --from=pruner /app/.env.example ./.env.example
 
 # O volume do workspace: uma pasta por projeto, o unico lugar onde as tools de arquivo escrevem, e o estado do box (diario das
 # chamadas e posses) em `.box/`. O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so verifica uid numerico. O HOME
-# dele guarda o cache do npx.
+# dele guarda o cache do que o `bash` do coder baixar e a pasta de configuracao do Chromium.
 RUN mkdir -p /workspace && chown 1000:1000 /workspace
 ENV WORKSPACE_ROOT=/workspace
 # Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a rede (so o worker chega), alem do token por execucao.
 ENV AGENT_BOX_HOST=0.0.0.0
 ENV AGENT_BOX_PORT=3800
-# O navegador do coder usa o Chromium da imagem: sem sandbox do Chromium (o container e o sandbox) e sem baixar navegador.
-ENV PLAYWRIGHT_MCP_BROWSER=chromium
-ENV PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium
-ENV PLAYWRIGHT_MCP_SANDBOX=false
+# O navegador do coder (as tools `browser_*`, o @playwright/mcp na versao fixada do package.json, um processo por execucao) usa o
+# Chromium da imagem, sem sandbox do Chromium (o container e o sandbox) e sem baixar navegador: o box passa --executable-path.
+ENV AGENT_BOX_CHROMIUM_PATH=/usr/bin/chromium
 ENV HOME=/home/node
 VOLUME ["/workspace"]
 EXPOSE 3800

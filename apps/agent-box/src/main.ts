@@ -12,8 +12,10 @@ async function bootstrap(): Promise<void> {
   const config = readConfig();
   let box: Box | undefined;
   if (config.tools.enabled) {
-    box = new Box({ workspaceRoot: config.workspaceRoot, idleMs: config.idleMs, maxRuns: config.maxRuns });
+    box = new Box({ workspaceRoot: config.workspaceRoot, idleMs: config.idleMs, maxRuns: config.maxRuns, browser: { executablePath: config.chromiumPath } });
     await box.init();
+    // O navegador de uma execucao cuja posse venceu parada morre aqui: a posse so e conferida quando alguem chama o box.
+    box.startSweeper(60_000);
     const removed = await sweepState(statePaths(config.workspaceRoot), config.journalTtlMs, Date.now());
     if (removed > 0) console.log(`[agent-box] ${removed} pasta(s) antigas do diario e das saidas longas removidas`);
   } else {
@@ -28,6 +30,7 @@ async function bootstrap(): Promise<void> {
     if (closing) return;
     closing = true;
     await service.close();
+    await box?.close();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown());

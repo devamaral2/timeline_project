@@ -169,7 +169,7 @@ describe("a credencial", () => {
 });
 
 describe("o MCP do box", () => {
-  it("um cliente MCP de verdade lista as sete ferramentas e chama uma", async () => {
+  it("um cliente MCP de verdade lista as sete ferramentas do workspace (e as do navegador, `browser_*`) e chama uma", async () => {
     const { url } = await start();
     const client = new Client({ name: "teste", version: "0.0.0" });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token()}` } } }));
@@ -177,7 +177,9 @@ describe("o MCP do box", () => {
     const { tools } = await client.listTools();
     const written = await client.callTool({ name: "write", arguments: { path: "a.txt", content: "oi" } });
 
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["bash", "edit", "find", "grep", "ls", "read", "write"]);
+    const names = tools.map((tool) => tool.name);
+    expect(names.filter((name) => !name.startsWith("browser_")).sort()).toEqual(["bash", "edit", "find", "grep", "ls", "read", "write"]);
+    expect(names).toContain("browser_navigate");
     expect(tools.find((tool) => tool.name === "bash")?.inputSchema).toMatchObject({ type: "object", required: ["command"] });
     expect(client.getInstructions()).toMatch(/Workspace tools/);
     expect(written.isError).toBeUndefined();

@@ -1,10 +1,13 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { type BoxProcess, callBoxTool, startBox } from "./box-process";
+import { type BoxProcess, callBoxTool, findChromium, startBox } from "./box-process";
 import { BOX_SECRET } from "./box-process";
 import { openRoleHarness, waitFor, type RoleHarness } from "./harness";
 
@@ -54,9 +57,12 @@ const alive = (pid: number) => {
   }
 };
 const pidOf = (file: string) => Number(readFileSync(file, "utf8").trim());
+/** As linhas de comando de todos os processos da maquina: o navegador do box leva a pasta do projeto no `--output-dir`. */
+const psLines = () => execFileSync("ps", ["-eo", "args="], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).split("\n");
 
 type Faux = Awaited<ReturnType<typeof createFauxModel>>;
 type Context = Parameters<typeof systemSeenBy>[0] & { messages: { role: string; isError?: boolean; content: { type: string; text?: string }[] }[] };
+type Message = Context["messages"][number];
 const resultsOf = (context: Context) =>
   context.messages
     .filter((message) => message.role === "toolResult")
@@ -204,6 +210,57 @@ describe("o coder com o box", () => {
     const other = await callBoxTool(box, box.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
     expect(other.isError).toBe(false);
   });
+
+  it("o navegador e do box: o coder abre uma pagina local, tira o print, le o print com `read` e o modelo recebe a imagem; o fim da execucao fecha o navegador", async () => {
+    await box.stop();
+    box = await startBox({ chromium: findChromium() });
+    const page = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><h1>Ola do navegador do box</h1>"));
+    await new Promise<void>((done) => page.listen(0, "127.0.0.1", done));
+    const url = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;
+    const model = await createFauxModel();
+    let seen: ReturnType<typeof systemSeenBy> | undefined;
+    let shot = "";
+    let last: Message | undefined;
+    let duringRun: string[] = [];
+    model.faux.setResponses([
+      ((context: Context) => {
+        seen = systemSeenBy(context);
+        return toolTurn(model, ["browser_navigate", { url }, "c1"]);
+      }) as never,
+      toolTurn(model, ["browser_take_screenshot", {}, "c2"]),
+      ((context: Context) => {
+        shot = /\((\.browser\/page-[^)]+\.png)\)/.exec(resultsOf(context).at(-1)?.text ?? "")?.[1] ?? "";
+        return toolTurn(model, ["read", { path: shot }, "c3"]);
+      }) as never,
+      ((context: Context) => {
+        last = context.messages.at(-1);
+        duringRun = psLines().filter((line) => line.includes(join(box.root, PROJECT, ".browser")));
+        return model.ai.fauxAssistantMessage("vi a pagina");
+      }) as never,
+    ]);
+    const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+
+    try {
+      const finished = await harness.settle(runId, harness.options(model, { ...coder, environment: environment() }));
+
+      expect(finished.status).toBe("succeeded");
+      // As tools do navegador chegam pelo workspace (o box); o worker nao tem servidor `playwright`.
+      expect(seen?.tools).toEqual(expect.arrayContaining(["browser_navigate", "browser_take_screenshot", "browser_snapshot", "read"]));
+      expect(seen?.tools.filter((name) => name.includes("playwright"))).toEqual([]);
+      expect(shot).toMatch(/^\.browser\/page-.+\.png$/);
+      expect(existsSync(join(box.root, PROJECT, shot))).toBe(true);
+      expect(last?.role).toBe("toolResult");
+      expect(last?.content.some((block) => block.type === "image")).toBe(true);
+      // O navegador roda no box, na pasta do projeto, enquanto a execucao esta no ar, e acaba com ela (o release do worker).
+      expect(duringRun.length).toBeGreaterThan(0);
+      await waitFor(() => psLines().every((line) => !line.includes(join(box.root, PROJECT, ".browser"))));
+    } finally {
+      await new Promise<void>((done) => {
+        page.close(() => done());
+        page.closeAllConnections();
+      });
+    }
+  }, 60_000);
 
   it("o codemode chama as tools do box: bash passa pela trava do box e `$keep` grava no workspace", async () => {
     const model = await createFauxModel();
