@@ -147,6 +147,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         toolCount: null,
         generatedAt: null,
         error: null,
+        refreshAvailableAt: null,
       },
     }),
     "connections-detail-gmail-ready": composioToolkitDetailSchema.parse({
@@ -157,6 +158,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         toolCount: 4,
         generatedAt: "2026-12-16T12:00:00.000Z",
         error: null,
+        refreshAvailableAt: null,
       },
     }),
     // Depois da desconexão: sem a conta e com o guia gerado mais tarde, para o teste distinguir a releitura da remoção
@@ -170,6 +172,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         toolCount: 4,
         generatedAt: "2026-12-16T13:00:00.000Z",
         error: null,
+        refreshAvailableAt: null,
       },
     }),
     "connections-detail-github-failed": composioToolkitDetailSchema.parse({
@@ -207,6 +210,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         toolCount: null,
         generatedAt: null,
         error: "Não foi possível gerar o guia inicial deste serviço.",
+        refreshAvailableAt: null,
       },
     }),
     "connections-detail-notion-multi": composioToolkitDetailSchema.parse({
@@ -235,6 +239,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         toolCount: null,
         generatedAt: null,
         error: null,
+        refreshAvailableAt: null,
       },
     }),
     "connections-guide-generating": composioToolkitGuideStateSchema.parse({
@@ -243,6 +248,7 @@ export function connectionsFixtures(): Record<string, unknown> {
       toolCount: null,
       generatedAt: null,
       error: null,
+      refreshAvailableAt: null,
     }),
     "connections-guide-ready": composioToolkitGuideStateSchema.parse({
       status: "ready",
@@ -250,6 +256,7 @@ export function connectionsFixtures(): Record<string, unknown> {
       toolCount: 4,
       generatedAt: "2026-12-16T12:00:00.000Z",
       error: null,
+      refreshAvailableAt: null,
     }),
     "connections-guide-failed": composioToolkitGuideStateSchema.parse({
       status: "failed",
@@ -257,6 +264,7 @@ export function connectionsFixtures(): Record<string, unknown> {
       toolCount: null,
       generatedAt: null,
       error: "Tempo esgotado ao gerar o guia.",
+      refreshAvailableAt: null,
     }),
   };
   // O GitHub depois de um guia novo: a releitura que vem depois do pedido o traz pronto (com outra contagem, para o
@@ -269,7 +277,35 @@ export function connectionsFixtures(): Record<string, unknown> {
       toolCount: 5,
       generatedAt: "2026-12-16T12:00:00.000Z",
       error: null,
+      refreshAvailableAt: null,
     },
   });
+  // Atualizacao do guia com um guia anterior: ele vem junto enquanto o novo e gerado e continua se a tentativa falhar.
+  const regenerating = {
+    status: "generating",
+    content: GMAIL_GUIDE_CONTENT,
+    toolCount: 4,
+    generatedAt: "2026-12-16T12:00:00.000Z",
+    error: null,
+    refreshAvailableAt: null,
+  } as const;
+  fixtures["connections-guide-regenerating"] = composioToolkitGuideStateSchema.parse(regenerating);
+  fixtures["connections-detail-gmail-regenerating"] = composioToolkitDetailSchema.parse({
+    ...GMAIL_BASE_DETAIL,
+    guide: regenerating,
+  });
+  fixtures["connections-detail-gmail-refresh-failed"] = composioToolkitDetailSchema.parse({
+    ...GMAIL_BASE_DETAIL,
+    guide: { ...regenerating, status: "failed", error: "Sem modelo configurado." },
+  });
+  // Limite da semana (3 atualizacoes por servico): o detalhe diz quando a proxima cabe; o 429 da recusa traz a mesma data.
+  fixtures["connections-detail-gmail-refresh-locked"] = composioToolkitDetailSchema.parse({
+    ...GMAIL_BASE_DETAIL,
+    guide: { ...regenerating, status: "ready", refreshAvailableAt: "2026-12-23T12:00:00.000Z" },
+  });
+  fixtures["connections-guide-refresh-limit"] = {
+    error: "O guia deste serviço já foi atualizado 3 vezes nesta semana.",
+    refreshAvailableAt: "2026-12-23T12:00:00.000Z",
+  };
   return fixtures;
 }

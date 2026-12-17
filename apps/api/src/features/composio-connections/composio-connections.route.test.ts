@@ -304,7 +304,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
         params: [],
       },
     ],
-    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
+    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
   });
 
   expect(githubRes.statusCode).toBe(200);
@@ -322,7 +322,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     ],
     chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
     tools: [],
-    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
+    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
   });
   await app.close();
 });
@@ -360,6 +360,7 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
     toolCount: null,
     generatedAt: null,
     error: null,
+    refreshAvailableAt: null,
   });
 
   const runsAfterFirst = await agents.runs.list("auth-user-1", { kind: "toolkit-guide" });
@@ -403,6 +404,7 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
     toolCount: 4,
     generatedAt: "2026-12-16T12:00:00.000Z",
     error: null,
+    refreshAvailableAt: null,
   });
   expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(1);
 
@@ -413,14 +415,63 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
     headers: session,
   });
   expect(refreshed.statusCode).toBe(200);
+  // O guia anterior vem junto enquanto o novo e gerado.
   expect(JSON.parse(refreshed.body)).toEqual({
     status: "generating",
-    content: null,
-    toolCount: null,
-    generatedAt: null,
+    content: sampleGuide,
+    toolCount: 4,
+    generatedAt: "2026-12-16T12:00:00.000Z",
     error: null,
+    refreshAvailableAt: null,
   });
   expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(2);
+
+  // Se a geracao nova falha, o guia anterior continua visivel, com o erro da tentativa.
+  const refreshRunId = (await agents.toolkitGuides.get("gmail"))?.runId ?? undefined;
+  await agents.toolkitGuides.markFailed("gmail", { error: "Sem modelo configurado.", runId: refreshRunId });
+  const afterFailure = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
+  expect(JSON.parse(afterFailure.body).guide).toEqual({
+    status: "failed",
+    content: sampleGuide,
+    toolCount: 4,
+    generatedAt: "2026-12-16T12:00:00.000Z",
+    error: "Sem modelo configurado.",
+    refreshAvailableAt: null,
+  });
+  await app.close();
+});
+
+test("refresh accepts 3 per service in 7 days and answers 429 with the next date after that", async () => {
+  let now = new Date("2026-12-16T12:00:00.000Z");
+  tempAgents = openTempAgentsStore({ now: () => now });
+  const agents = tempAgents.store;
+  const app = appWith(new FakeComposio(), agents);
+  const refresh = () =>
+    app.inject({ method: "POST", url: "/api/ai/connections/toolkits/gmail/guide/refresh", headers: session });
+
+  for (const at of ["2026-12-16T12:00:00.000Z", "2026-12-17T12:00:00.000Z", "2026-12-18T12:00:00.000Z"]) {
+    now = new Date(at);
+    const accepted = await refresh();
+    expect(accepted.statusCode).toBe(200);
+    // Termina a geracao: com uma ativa, o pedido reaproveita a execucao e nao conta.
+    const [job] = await agents.jobs.claim(["toolkit-guide"], 1);
+    await agents.jobs.complete(
+      { jobId: job.id, fencingToken: job.fencingToken },
+      { status: "failed", error: "falhou", retryable: false },
+    );
+  }
+  // A terceira ja diz quando cabe a proxima.
+  const detail = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers: session });
+  expect(JSON.parse(detail.body).guide.refreshAvailableAt).toBe("2026-12-23T12:00:00.000Z");
+
+  now = new Date("2026-12-19T12:00:00.000Z");
+  const refused = await refresh();
+  expect(refused.statusCode).toBe(429);
+  expect(JSON.parse(refused.body)).toMatchObject({
+    error: "O guia deste serviço já foi atualizado 3 vezes nesta semana.",
+    refreshAvailableAt: "2026-12-23T12:00:00.000Z",
+  });
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(3);
   await app.close();
 });
 
@@ -439,6 +490,7 @@ test("failed guide returns error and recovers on refresh; missing toolkit or unc
     toolCount: null,
     generatedAt: null,
     error: "Falha ao consultar o modelo.",
+    refreshAvailableAt: null,
   });
 
   const retry = await app.inject({
@@ -496,6 +548,7 @@ test("atomic enqueue sets run_id before job claim and GET reconciles stale gener
     toolCount: null,
     generatedAt: null,
     error: "Não foi possível gerar o guia inicial deste serviço.",
+    refreshAvailableAt: null,
   });
 
   // Simulate generating row pointing to a missing run -> GET reconciles to failed
@@ -512,6 +565,7 @@ test("atomic enqueue sets run_id before job claim and GET reconciles stale gener
     toolCount: null,
     generatedAt: null,
     error: "Não foi possível gerar o guia inicial deste serviço.",
+    refreshAvailableAt: null,
   });
 
   // Refresh after stale failure enqueues a new run and updates run_id before worker can claim it

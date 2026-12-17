@@ -526,7 +526,6 @@ private fun OfficialDocsSection(
     val tokens = braidTokens()
     val mcpDocUrl =
         detail.guide.content
-            ?.takeIf { detail.guide.status == GuideStatus.Ready }
             ?.officialMcpDocUrl
             ?.let(::safeHttpUrl)
             ?: safeHttpUrl(detail.docs.composioMcpUrl)
@@ -594,21 +593,25 @@ private fun GuideSection(
     onRefreshGuide: () -> Unit,
     onCopyPrompt: (String, Int) -> Unit,
 ) {
-    when (guide.status) {
-        GuideStatus.Generating -> GuideGeneratingSection(detail.name, detail.tools.size)
-        GuideStatus.Failed -> GuideFailedSection(guide.error, refreshingGuide, onRefreshGuide)
-        GuideStatus.Ready ->
-            guide.content?.let { content ->
-                GuideReadySections(
-                    content = content,
-                    toolCount = guide.toolCount ?: detail.tools.size,
-                    refreshingGuide = refreshingGuide,
-                    copiedPromptIndex = copiedPromptIndex,
-                    onRefreshGuide = onRefreshGuide,
-                    onCopyPrompt = onCopyPrompt,
-                )
-            }
-        GuideStatus.Unavailable -> Unit
+    val content = guide.content
+    val lockLabel = guide.refreshAvailableAt?.let(::guideRefreshLockLabel)
+    when {
+        // Com um guia na mão (pronto, ou o anterior enquanto o novo é gerado ou depois de a tentativa falhar), ele fica à vista.
+        content != null ->
+            GuideReadySections(
+                content = content,
+                status = guide.status,
+                error = guide.error,
+                lockLabel = lockLabel,
+                toolCount = guide.toolCount ?: detail.tools.size,
+                refreshingGuide = refreshingGuide,
+                copiedPromptIndex = copiedPromptIndex,
+                onRefreshGuide = onRefreshGuide,
+                onCopyPrompt = onCopyPrompt,
+            )
+        guide.status == GuideStatus.Generating -> GuideGeneratingSection(detail.name, detail.tools.size)
+        guide.status == GuideStatus.Failed -> GuideFailedSection(guide.error, lockLabel, refreshingGuide, onRefreshGuide)
+        else -> Unit
     }
 }
 
@@ -761,6 +764,7 @@ private fun GuideSkeletonGroup() {
 @Composable
 private fun GuideFailedSection(
     error: String?,
+    lockLabel: String?,
     refreshingGuide: Boolean,
     onRefreshGuide: () -> Unit,
 ) {
@@ -793,20 +797,69 @@ private fun GuideFailedSection(
                     fontSize = 13.5.sp,
                     lineHeight = 20.sp,
                 )
-                EditorialActionButton(
-                    label = if (refreshingGuide) "Gerando…" else "Tentar gerar novamente",
-                    enabled = !refreshingGuide,
-                    onClick = onRefreshGuide,
-                )
+                if (lockLabel != null) {
+                    GuideLockText(lockLabel)
+                } else {
+                    EditorialActionButton(
+                        label = if (refreshingGuide) "Gerando…" else "Tentar gerar novamente",
+                        enabled = !refreshingGuide,
+                        onClick = onRefreshGuide,
+                    )
+                }
             }
         }
     }
+}
+
+/** O link de atualizar o guia (ou tentar de novo, se a geração nova falhou), no rodapé do guia. */
+@Composable
+private fun GuideRefreshLink(
+    status: GuideStatus,
+    refreshingGuide: Boolean,
+    onRefreshGuide: () -> Unit,
+) {
+    val label =
+        when {
+            refreshingGuide -> "ATUALIZANDO…"
+            status == GuideStatus.Failed -> "TENTAR DE NOVO"
+            else -> "ATUALIZAR GUIA"
+        }
+    Text(
+        text = label,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontFamily = BraidMonoFont,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.06.em,
+        textDecoration = TextDecoration.Underline,
+        modifier =
+            Modifier
+                .clip(EditorialTagCorner)
+                .clickable(enabled = !refreshingGuide, role = Role.Button, onClick = onRefreshGuide)
+                .padding(vertical = 2.dp),
+    )
+}
+
+/** No lugar do botão de atualizar enquanto o limite da semana não libera. */
+@Composable
+private fun GuideLockText(label: String) {
+    Text(
+        text = label,
+        color = braidTokens().faint,
+        fontFamily = BraidMonoFont,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.06.em,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuideReadySections(
     content: GuideContent,
+    status: GuideStatus,
+    error: String?,
+    lockLabel: String?,
     toolCount: Int,
     refreshingGuide: Boolean,
     copiedPromptIndex: Int?,
@@ -823,32 +876,39 @@ private fun GuideReadySections(
                 fontSize = 15.sp,
                 lineHeight = 24.sp,
             )
+            if (status == GuideStatus.Failed) {
+                EditorialNotice(
+                    ConnectionsNotice("Não foi possível gerar um guia novo; este é o anterior. ${error.orEmpty()}".trim(), ok = false),
+                )
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = "Gerado pelo agente · $toolCount ferramentas reais lidas · salvo em cache",
-                    color = tokens.faint,
-                    fontFamily = BraidMonoFont,
-                    fontSize = 11.5.sp,
-                    lineHeight = 16.sp,
-                )
-                Text(
-                    text = if (refreshingGuide) "ATUALIZANDO…" else "ATUALIZAR GUIA",
-                    color = scheme.onSurfaceVariant,
-                    fontFamily = BraidMonoFont,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    letterSpacing = 0.06.em,
-                    textDecoration = TextDecoration.Underline,
-                    modifier =
-                        Modifier
-                            .clip(EditorialTagCorner)
-                            .clickable(enabled = !refreshingGuide, role = Role.Button, onClick = onRefreshGuide)
-                            .padding(vertical = 2.dp),
-                )
+                if (status == GuideStatus.Generating) {
+                    Text(
+                        text = "Gerando um guia novo · este fica até ele ficar pronto",
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = tokens.faint,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                    )
+                } else {
+                    Text(
+                        text = "Gerado pelo agente · $toolCount ferramentas reais lidas · salvo em cache",
+                        color = tokens.faint,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                    )
+                }
+                when {
+                    status == GuideStatus.Generating -> Unit
+                    lockLabel != null -> GuideLockText(lockLabel)
+                    else -> GuideRefreshLink(status, refreshingGuide, onRefreshGuide)
+                }
             }
         }
     }

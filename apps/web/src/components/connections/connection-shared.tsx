@@ -20,6 +20,16 @@ export function returnNotice(search: string): { ok: boolean; text: string } | nu
 }
 
 /** Aceita apenas URLs `http:` ou `https:`; devolve `null` para esquemas inseguros ou valores inválidos. */
+/** O aviso de quando a atualizacao do guia passa do limite (3 por servico em 7 dias, contado na API). */
+export const GUIDE_REFRESH_LIMIT_NOTICE = "O guia deste serviço já foi atualizado 3 vezes nesta semana.";
+
+const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+
+/** No lugar do botao de atualizar o guia, enquanto o limite da semana nao libera: "… · libera em 23/12". */
+export function guideRefreshLockLabel(refreshAvailableAt: string): string {
+  return `Limite de 3 atualizações por semana · libera em ${SHORT_DATE.format(new Date(refreshAvailableAt))}`;
+}
+
 export function safeHttpUrl(raw: string | null | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;

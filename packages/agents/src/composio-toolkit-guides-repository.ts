@@ -1,7 +1,7 @@
-import { rowDecoder, sql, type Tx } from "@repo/sqlite";
+import { rowDecoder, type SqlExecutor, sql, type Tx } from "@repo/sqlite";
 import type { JobFence } from "./records";
 import type { StoreContext } from "./store-context";
-import { composioToolkitGuidesTable, type ToolkitGuideStatus } from "./tables";
+import { composioToolkitGuidesTable, jobsTable, type ToolkitGuideStatus } from "./tables";
 
 export type ToolkitGuideAccess = "read" | "write" | "send";
 
@@ -68,6 +68,48 @@ export interface MarkStaleGeneratingFailedInput {
   runId?: string | null;
 }
 
+/** Quantas atualizacoes do guia de um servico cabem na janela: o guia e compartilhado, entao o limite e do servico. */
+export const TOOLKIT_GUIDE_REFRESH_LIMIT = 3;
+/** A janela movel do limite de atualizacoes: uma semana. */
+export const TOOLKIT_GUIDE_REFRESH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** O comeco do `dedupe_key` de toda atualizacao pedida do guia do servico (a primeira visita nao conta). */
+export function toolkitGuideRefreshKeyPrefix(slug: string): string {
+  return `toolkit-guide:${normalizeSlug(slug)}:refresh:`;
+}
+
+/** A atualizacao passou do limite da semana: `availableAt` diz quando a proxima cabe. */
+export class ToolkitGuideRefreshLimitError extends Error {
+  constructor(readonly availableAt: Date) {
+    super(`Toolkit guide refresh limit reached; next refresh at ${availableAt.toISOString()}`);
+    this.name = "ToolkitGuideRefreshLimitError";
+  }
+}
+
+const createdAtCodec = rowDecoder({ createdAt: jobsTable.columns.createdAt });
+
+/**
+ * Quando a proxima atualizacao do guia cabe no limite; `null` quando cabe agora. Conta os jobs de atualizacao do servico
+ * criados na janela (o `_` dos slugs e curinga do LIKE: a comparacao e pelo prefixo exato).
+ */
+export async function toolkitGuideRefreshAvailableAtIn(
+  executor: SqlExecutor,
+  slug: string,
+  at: Date,
+): Promise<Date | null> {
+  const prefix = toolkitGuideRefreshKeyPrefix(slug);
+  const since = new Date(at.getTime() - TOOLKIT_GUIDE_REFRESH_WINDOW_MS);
+  const rows = await executor.all(
+    sql`SELECT created_at AS "createdAt" FROM agent_jobs
+        WHERE kind = 'toolkit-guide' AND substr(dedupe_key, 1, ${prefix.length}) = ${prefix} AND created_at > ${since}
+        ORDER BY created_at DESC LIMIT ${TOOLKIT_GUIDE_REFRESH_LIMIT}`,
+    createdAtCodec,
+  );
+  if (rows.length < TOOLKIT_GUIDE_REFRESH_LIMIT) return null;
+  const oldest = rows[rows.length - 1].createdAt;
+  return new Date(oldest.getTime() + TOOLKIT_GUIDE_REFRESH_WINDOW_MS);
+}
+
 const projection = composioToolkitGuidesTable.select();
 const rowCodec = rowDecoder(composioToolkitGuidesTable.columns);
 
@@ -99,7 +141,10 @@ export async function getToolkitGuideIn(tx: Tx, slug: string): Promise<ComposioT
   return row ? toRecord(row) : undefined;
 }
 
-/** Cria ou reinicia a linha de geracao do guia dentro de uma transacao aberta (ex.: junto de `enqueueInTransaction`). */
+/**
+ * Cria ou reinicia a linha de geracao do guia dentro de uma transacao aberta (ex.: junto de `enqueueInTransaction`).
+ * O guia anterior (JSON, contagem e data) fica na linha: a tela o mostra ate o novo ficar pronto.
+ */
 export async function upsertGeneratingGuideIn(
   tx: Tx,
   slug: string,
@@ -115,11 +160,8 @@ export async function upsertGeneratingGuideIn(
         )
         ON CONFLICT(toolkit_slug) DO UPDATE SET
           status = 'generating',
-          guide_json = NULL,
-          tool_count = NULL,
           run_id = excluded.run_id,
           error = NULL,
-          generated_at = NULL,
           updated_at = excluded.updated_at`,
   );
   const row = await getToolkitGuideIn(tx, normalized);
@@ -153,6 +195,12 @@ export async function insertFirstVisitGuideIn(
  */
 export class SqliteComposioToolkitGuideRepository {
   constructor(private readonly context: StoreContext) {}
+
+  /** Quando a proxima atualizacao do guia do servico cabe no limite da semana; `null` quando cabe agora. */
+  async refreshAvailableAt(slug: string): Promise<Date | null> {
+    const { database, now } = this.context;
+    return toolkitGuideRefreshAvailableAtIn(database, slug, now());
+  }
 
   async get(slug: string): Promise<ComposioToolkitGuideRecord | undefined> {
     const normalized = normalizeSlug(slug);
@@ -212,7 +260,9 @@ export class SqliteComposioToolkitGuideRepository {
   }
 
   /**
-   * Marca a geracao como falha para o servico nao ficar preso em `generating`.
+   * Marca a geracao como falha para o servico nao ficar preso em `generating`. Um guia anterior continua na linha: a falha
+   * e so da tentativa nova (o status nao volta a `ready`, para a retomada do worker nao confundir a run que falhou com a que
+   * gerou o guia).
    */
   async markFailed(slug: string, input: MarkToolkitGuideFailedInput): Promise<boolean> {
     const normalized = normalizeSlug(slug);
@@ -228,11 +278,8 @@ export class SqliteComposioToolkitGuideRepository {
             )
             ON CONFLICT(toolkit_slug) DO UPDATE SET
               status = 'failed',
-              guide_json = NULL,
-              tool_count = NULL,
               run_id = coalesce(excluded.run_id, composio_toolkit_guides.run_id),
               error = excluded.error,
-              generated_at = NULL,
               updated_at = excluded.updated_at
             WHERE (${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`})
               AND ${holdsLease(input.fence, at)}
@@ -260,10 +307,7 @@ export class SqliteComposioToolkitGuideRepository {
       const result = await tx.execute(
         sql`UPDATE composio_toolkit_guides
             SET status = 'failed',
-                guide_json = NULL,
-                tool_count = NULL,
                 error = ${input.error},
-                generated_at = NULL,
                 updated_at = ${at}
             WHERE toolkit_slug = ${normalized}
               AND status = 'generating'

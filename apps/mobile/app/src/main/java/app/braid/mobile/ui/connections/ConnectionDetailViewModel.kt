@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionsRepository
+import app.braid.mobile.domain.connections.GuideRefreshLimitException
 import app.braid.mobile.domain.connections.GuideStatus
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.ToolkitDetail
@@ -28,6 +29,7 @@ import javax.inject.Inject
 const val TOOLKIT_GUIDE_POLL_MS = 2_000L
 
 internal const val GUIDE_REFRESH_FAILURE = "Não foi possível atualizar o guia inicial. Tente novamente."
+internal const val GUIDE_REFRESH_LIMIT_NOTICE = "O guia deste serviço já foi atualizado 3 vezes nesta semana."
 internal const val PROMPT_COPIED_NOTICE = "Pedido copiado para colar no chat."
 internal const val PROMPT_COPY_FAILED_NOTICE = "Não foi possível copiar automaticamente. Selecione o texto do exemplo."
 
@@ -315,6 +317,10 @@ class ConnectionDetailViewModel
                     load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: GuideRefreshLimitException) {
+                    // Passou do limite da semana: a releitura traz a data em que a próxima cabe.
+                    mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_LIMIT_NOTICE, ok = false)) }
+                    load()
                 } catch (_: Exception) {
                     mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_FAILURE, ok = false)) }
                 } finally {

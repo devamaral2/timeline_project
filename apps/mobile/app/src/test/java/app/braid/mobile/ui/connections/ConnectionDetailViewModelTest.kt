@@ -34,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -591,5 +592,62 @@ class ConnectionDetailViewModelTest {
             // O mesmo texto do `moreToolsLabel` do web.
             assertEquals("Mostrar mais 100 · 100 de 250", moreToolsLabel(100, 250))
             assertEquals("Mostrar mais 50 · 200 de 250", moreToolsLabel(200, 250))
+        }
+
+    @Test
+    fun `refreshing keeps the previous guide while the new one is generated and after it fails`() =
+        runTest {
+            val refreshed = AtomicBoolean(false)
+            backend.route("GET", DETAIL_GMAIL_PATH) {
+                fixture(if (refreshed.get()) "connections-detail-gmail-refresh-failed" else "connections-detail-gmail-ready")
+            }
+            backend.route("POST", REFRESH_GMAIL_PATH) {
+                refreshed.set(true)
+                fixture("connections-guide-regenerating")
+            }
+            val viewModel = newViewModel("gmail")
+            viewModel.settled()
+
+            viewModel.refreshGuide()
+            // A releitura chega com a geração nova falha: o guia anterior continua, com o erro da tentativa.
+            val failed = viewModel.state.first { it.detail?.guide?.status == GuideStatus.Failed && !it.refreshingGuide }
+            val guide = requireNotNull(failed.detail?.guide)
+            assertEquals("Sem modelo configurado.", guide.error)
+            assertEquals(4, guide.toolCount)
+            assertTrue(requireNotNull(guide.content).overview.isNotBlank())
+            assertNull(failed.notice)
+        }
+
+    @Test
+    fun `the weekly limit refusal shows the notice and rereads the detail with the date`() =
+        runTest {
+            val refused = AtomicBoolean(false)
+            backend.route("GET", DETAIL_GMAIL_PATH) {
+                fixture(if (refused.get()) "connections-detail-gmail-refresh-locked" else "connections-detail-gmail-ready")
+            }
+            backend.route("POST", REFRESH_GMAIL_PATH) {
+                refused.set(true)
+                fixture("connections-guide-refresh-limit", code = 429)
+            }
+            val viewModel = newViewModel("gmail")
+            assertNull(
+                viewModel
+                    .settled()
+                    .detail
+                    ?.guide
+                    ?.refreshAvailableAt,
+            )
+
+            viewModel.refreshGuide()
+            val locked = viewModel.state.first { it.detail?.guide?.refreshAvailableAt != null && !it.refreshingGuide }
+            assertEquals(ConnectionsNotice(GUIDE_REFRESH_LIMIT_NOTICE, ok = false), locked.notice)
+            assertEquals("2026-12-23T12:00:00.000Z", locked.detail?.guide?.refreshAvailableAt)
+            assertEquals(GuideStatus.Ready, locked.detail?.guide?.status)
+
+            // O mesmo texto do `guideRefreshLockLabel` do web.
+            assertEquals(
+                "Limite de 3 atualizações por semana · libera em 23/12",
+                guideRefreshLockLabel("2026-12-23T12:00:00.000Z", ZoneOffset.UTC),
+            )
         }
 }

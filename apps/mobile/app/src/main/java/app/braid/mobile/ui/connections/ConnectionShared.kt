@@ -61,6 +61,9 @@ import app.braid.mobile.domain.connections.label
 import app.braid.mobile.ui.settings.SettingsIcons
 import coil3.compose.SubcomposeAsyncImage
 import java.net.URL
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 internal val EditorialCorner = RoundedCornerShape(4.dp)
 internal val EditorialTagCorner = RoundedCornerShape(2.dp)
@@ -71,6 +74,17 @@ internal val LogoDetailSize = 40.dp
 private const val DISABLED_ALPHA = 0.6f
 private const val DANGER_FILL_ALPHA = 0.12f
 private const val CONFIRMING_FILL_ALPHA = 0.14f
+
+private val GUIDE_LOCK_DAY = DateTimeFormatter.ofPattern("dd/MM")
+
+/** No lugar do botão de atualizar o guia, enquanto o limite da semana não libera: "… · libera em 23/12" (igual ao web). */
+internal fun guideRefreshLockLabel(
+    refreshAvailableAt: String,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val day = runCatching { Instant.parse(refreshAvailableAt).atZone(zone).format(GUIDE_LOCK_DAY) }.getOrNull()
+    return if (day == null) "Limite de 3 atualizações por semana" else "Limite de 3 atualizações por semana · libera em $day"
+}
 
 /** Aceita apenas URLs `http:` ou `https:` com host válido; devolve `null` para qualquer outro esquema. */
 internal fun safeHttpUrl(raw: String?): String? {

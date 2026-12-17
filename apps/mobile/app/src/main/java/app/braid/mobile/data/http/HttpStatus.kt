@@ -7,6 +7,7 @@ internal const val HTTP_FORBIDDEN = 403
 internal const val HTTP_NOT_FOUND = 404
 internal const val HTTP_CONFLICT = 409
 internal const val HTTP_UNPROCESSABLE = 422
+internal const val HTTP_TOO_MANY_REQUESTS = 429
 internal const val HTTP_BAD_GATEWAY = 502
 internal const val HTTP_UNAVAILABLE = 503
 internal const val HTTP_GATEWAY_TIMEOUT = 504

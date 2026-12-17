@@ -482,9 +482,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/ai/connections/toolkits/{slug}/guide/refresh": {
     tag: "Conexões",
     summary: "Atualiza o guia inicial de um serviço do Composio",
-    description: "Enfileira uma nova geração do guia inicial em português no `agents.db` quando não há geração ativa em andamento.",
+    description: "Enfileira uma nova geração do guia inicial em português no `agents.db` quando não há geração ativa em andamento. O guia é compartilhado: cada serviço aceita até 3 atualizações em 7 dias (janela móvel); a primeira visita não conta. Enquanto a nova é gerada, ou se ela falhar, o estado traz o guia anterior.",
     success: { status: 200, description: "O estado atual do guia após solicitar a atualização.", schema: "ComposioToolkitGuideState" },
-    errors: { 404: "Serviço não encontrado ou Composio não configurado neste ambiente." },
+    errors: {
+      404: "Serviço não encontrado ou Composio não configurado neste ambiente.",
+      429: "O serviço já teve 3 atualizações do guia nos últimos 7 dias; `refreshAvailableAt` diz quando cabe a próxima.",
+    },
   },
 
   "POST /api/ai/connections": {

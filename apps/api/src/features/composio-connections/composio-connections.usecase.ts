@@ -1,4 +1,9 @@
-import type { AgentsStore, ComposioToolkitGuideRecord } from "@repo/agents/store";
+import {
+  type AgentsStore,
+  type ComposioToolkitGuideRecord,
+  TOOLKIT_GUIDE_REFRESH_LIMIT,
+  ToolkitGuideRefreshLimitError,
+} from "@repo/agents/store";
 import { type ConnectionsGateway, sortComposioTools, VISIBLE_STATUSES } from "@repo/connections";
 import type {
   ComposioConnectionDto,
@@ -10,7 +15,7 @@ import type {
   ComposioToolkitGuideStateDto,
   StartComposioConnectionResult,
 } from "@repo/contracts";
-import { NotFoundError } from "../../common/http-errors";
+import { NotFoundError, TooManyRequestsError } from "../../common/http-errors";
 
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
@@ -24,34 +29,30 @@ const UNAVAILABLE_GUIDE: ComposioToolkitGuideStateDto = {
   toolCount: null,
   generatedAt: null,
   error: null,
+  refreshAvailableAt: null,
 };
 
-function guideStateFromRecord(record: ComposioToolkitGuideRecord): ComposioToolkitGuideStateDto {
+/**
+ * O estado do guia para a tela. Gerando de novo ou com a tentativa nova falha, o guia anterior vai junto: a tela o mostra
+ * ate o novo ficar pronto.
+ */
+function guideStateFromRecord(
+  record: ComposioToolkitGuideRecord,
+  refreshAvailableAt: Date | null,
+): ComposioToolkitGuideStateDto {
+  const previous = {
+    content: record.guide,
+    toolCount: record.guide ? record.toolCount : null,
+    generatedAt: record.guide ? record.generatedAt : null,
+    refreshAvailableAt: refreshAvailableAt?.toISOString() ?? null,
+  };
   if (record.status === "ready" && record.guide) {
-    return {
-      status: "ready",
-      content: record.guide,
-      toolCount: record.toolCount,
-      generatedAt: record.generatedAt,
-      error: null,
-    };
+    return { status: "ready", ...previous, error: null };
   }
   if (record.status === "failed") {
-    return {
-      status: "failed",
-      content: null,
-      toolCount: null,
-      generatedAt: null,
-      error: record.error ?? DEFAULT_GUIDE_FAILURE,
-    };
+    return { status: "failed", ...previous, error: record.error ?? DEFAULT_GUIDE_FAILURE };
   }
-  return {
-    status: "generating",
-    content: null,
-    toolCount: null,
-    generatedAt: null,
-    error: null,
-  };
+  return { status: "generating", ...previous, error: null };
 }
 
 function chatSupportFor(slug: string): ComposioToolkitChatSupportDto {
@@ -184,6 +185,7 @@ export class GetComposioToolkitDetailUseCase {
     if (!this.agents) return UNAVAILABLE_GUIDE;
 
     const existing = await this.agents.toolkitGuides.get(toolkitSlug);
+    const refreshAvailableAt = await this.agents.toolkitGuides.refreshAvailableAt(toolkitSlug);
     if (existing) {
       if (existing.status === "generating") {
         const run = existing.runId ? await this.agents.runs.get(existing.runId) : undefined;
@@ -200,12 +202,12 @@ export class GetComposioToolkitDetailUseCase {
           });
           if (!reconciled) {
             const latest = await this.agents.toolkitGuides.get(toolkitSlug);
-            if (latest) return guideStateFromRecord(latest);
+            if (latest) return guideStateFromRecord(latest, refreshAvailableAt);
           }
-          return { status: "failed", content: null, toolCount: null, generatedAt: null, error };
+          return guideStateFromRecord({ ...existing, status: "failed", error }, refreshAvailableAt);
         }
       }
-      return guideStateFromRecord(existing);
+      return guideStateFromRecord(existing, refreshAvailableAt);
     }
 
     const { guide } = await this.agents.enqueueToolkitGuide({
@@ -213,11 +215,11 @@ export class GetComposioToolkitDetailUseCase {
       toolkitSlug,
       mode: "first-visit",
     });
-    return guideStateFromRecord(guide);
+    return guideStateFromRecord(guide, refreshAvailableAt);
   }
 }
 
-/** Forca a regeneracao idempotente do guia inicial de um servico do Composio. */
+/** Forca a regeneracao idempotente do guia inicial de um servico do Composio, ate 3 por servico em 7 dias (429 depois). */
 export class RefreshComposioToolkitGuideUseCase {
   constructor(
     private readonly gateway: ConnectionsGateway | undefined,
@@ -234,11 +236,19 @@ export class RefreshComposioToolkitGuideUseCase {
 
     if (!this.agents) return UNAVAILABLE_GUIDE;
 
-    const { guide } = await this.agents.enqueueToolkitGuide({
-      userId,
-      toolkitSlug: toolkit.slug,
-      mode: "refresh",
-    });
-    return guideStateFromRecord(guide);
+    try {
+      const { guide } = await this.agents.enqueueToolkitGuide({
+        userId,
+        toolkitSlug: toolkit.slug,
+        mode: "refresh",
+      });
+      return guideStateFromRecord(guide, await this.agents.toolkitGuides.refreshAvailableAt(toolkit.slug));
+    } catch (error) {
+      if (!(error instanceof ToolkitGuideRefreshLimitError)) throw error;
+      throw new TooManyRequestsError(
+        `O guia deste serviço já foi atualizado ${TOOLKIT_GUIDE_REFRESH_LIMIT} vezes nesta semana.`,
+        { refreshAvailableAt: error.availableAt.toISOString() },
+      );
+    }
   }
 }

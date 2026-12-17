@@ -157,6 +157,7 @@ data class ToolkitGuideStateDto(
     val toolCount: Int? = null,
     val generatedAt: String? = null,
     val error: String? = null,
+    val refreshAvailableAt: String? = null,
 )
 
 /** `composioToolkitChatSupportSchema`. */
@@ -258,6 +259,7 @@ internal fun ToolkitGuideStateDto.toDomain() =
         toolCount = toolCount,
         generatedAt = generatedAt,
         error = error,
+        refreshAvailableAt = refreshAvailableAt,
     )
 
 internal fun ToolkitChatSupportDto.toDomain() = ChatSupport(status = status.toChatSupportStatus(), command = command, label = label)

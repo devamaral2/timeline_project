@@ -36,6 +36,12 @@ export class NotFoundError extends HttpError {
   }
 }
 
+export class TooManyRequestsError extends HttpError {
+  constructor(message = "Too Many Requests", details?: Readonly<Record<string, unknown>>) {
+    super(429, message, details);
+  }
+}
+
 export class ConflictError extends HttpError {
   constructor(message = "Conflict", details?: Readonly<Record<string, unknown>>) {
     super(409, message, details);

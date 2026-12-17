@@ -4,6 +4,7 @@ import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDt
 import { ChevronDown, ExternalLink, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
+import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import {
   deleteConnection,
@@ -17,6 +18,8 @@ import styles from "./connection-detail.module.css";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
+  GUIDE_REFRESH_LIMIT_NOTICE,
+  guideRefreshLockLabel,
   returnNotice,
   safeHttpUrl,
   ToolkitLogo,
@@ -235,8 +238,14 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       setDetail((current) => (current ? { ...current, guide: nextGuide } : current));
       // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
       void load();
-    } catch {
-      setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        // Passou do limite da semana: a carga nova traz a data em que a proxima cabe.
+        setNotice({ ok: false, text: GUIDE_REFRESH_LIMIT_NOTICE });
+        void load();
+      } else {
+        setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
+      }
     } finally {
       setRefreshingGuide(false);
     }
@@ -417,7 +426,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     </div>
   );
 
-  const guideMcpUrl = detail.guide.status === "ready" ? safeHttpUrl(detail.guide.content?.officialMcpDocUrl) : null;
+  const guideMcpUrl = safeHttpUrl(detail.guide.content?.officialMcpDocUrl);
+  const guideRefreshLock = detail.guide.refreshAvailableAt ? guideRefreshLockLabel(detail.guide.refreshAvailableAt) : null;
   const mcpDocUrl = guideMcpUrl ?? detail.docs.composioMcpUrl;
   const docEntries = [
     { label: "Documentação oficial do MCP", rawHref: mcpDocUrl },
@@ -495,7 +505,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         </DetailSection>
       ) : null}
 
-      {detail.guide.status === "generating" ? (
+      {detail.guide.status === "generating" && !detail.guide.content ? (
         <DetailSection title="Guia inicial" labelId="conexao-guia-gerando">
           <div className={styles.guideGen} aria-live="polite">
             <div className={styles.guideBanner}>
@@ -543,7 +553,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         </DetailSection>
       ) : null}
 
-      {detail.guide.status === "failed" ? (
+      {detail.guide.status === "failed" && !detail.guide.content ? (
         <DetailSection title="Guia inicial" labelId="conexao-guia-falha">
           <div className={styles.guideBanner} data-tone="danger" role="alert">
             <span className={styles.guideEyebrow}>Não foi possível gerar o guia inicial</span>
@@ -552,36 +562,52 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
             </p>
             {readOnly ? null : (
               <div className={styles.actionRow}>
-                <button
-                  type="button"
-                  className={styles.btnFlat}
-                  disabled={refreshingGuide}
-                  onClick={() => void refreshGuide()}
-                >
-                  {refreshingGuide ? "Gerando…" : "Tentar gerar novamente"}
-                </button>
+                {guideRefreshLock ? (
+                  <span className={styles.guideLock}>{guideRefreshLock}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.btnFlat}
+                    disabled={refreshingGuide}
+                    onClick={() => void refreshGuide()}
+                  >
+                    {refreshingGuide ? "Gerando…" : "Tentar gerar novamente"}
+                  </button>
+                )}
               </div>
             )}
           </div>
         </DetailSection>
       ) : null}
 
-      {detail.guide.status === "ready" && detail.guide.content ? (
+      {/* Com um guia na mao (pronto, ou o anterior enquanto o novo e gerado ou depois de a tentativa falhar), ele fica a vista. */}
+      {detail.guide.content ? (
         <>
           <DetailSection title="Guia inicial" labelId="conexao-guia">
             <p className={styles.overviewText}>{detail.guide.content.overview}</p>
+            {detail.guide.status === "failed" ? (
+              <p role="alert" className={styles.notice}>
+                Não foi possível gerar um guia novo; este é o anterior. {detail.guide.error}
+              </p>
+            ) : null}
             <div className={styles.provenance}>
-              <span>
-                Gerado pelo agente · {detail.guide.toolCount ?? tools.length} ferramentas reais lidas · salvo em cache
-              </span>
-              {readOnly ? null : (
+              {detail.guide.status === "generating" ? (
+                <span aria-live="polite">Gerando um guia novo · este fica até ele ficar pronto</span>
+              ) : (
+                <span>
+                  Gerado pelo agente · {detail.guide.toolCount ?? tools.length} ferramentas reais lidas · salvo em cache
+                </span>
+              )}
+              {readOnly || detail.guide.status === "generating" ? null : guideRefreshLock ? (
+                <span className={styles.guideLock}>{guideRefreshLock}</span>
+              ) : (
                 <button
                   type="button"
                   className={styles.linkSubtle}
                   disabled={refreshingGuide}
                   onClick={() => void refreshGuide()}
                 >
-                  {refreshingGuide ? "Atualizando…" : "Atualizar guia"}
+                  {refreshingGuide ? "Atualizando…" : detail.guide.status === "failed" ? "Tentar de novo" : "Atualizar guia"}
                 </button>
               )}
             </div>

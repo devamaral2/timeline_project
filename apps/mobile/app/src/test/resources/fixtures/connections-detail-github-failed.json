@@ -43,6 +43,7 @@
     "content": null,
     "toolCount": null,
     "generatedAt": null,
-    "error": "Não foi possível gerar o guia inicial deste serviço."
+    "error": "Não foi possível gerar o guia inicial deste serviço.",
+    "refreshAvailableAt": null
   }
 }

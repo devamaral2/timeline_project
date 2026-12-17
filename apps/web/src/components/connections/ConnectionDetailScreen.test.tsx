@@ -1,6 +1,7 @@
 import type { ComposioToolDto, ComposioToolkitDetailDto, ComposioToolkitGuideStateDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { setReadOnly } from "@/lib/session/read-only-store";
@@ -44,7 +45,7 @@ const baseDetail: ComposioToolkitDetailDto = {
   ],
   chatSupport: { status: "enabled", command: "/email", label: "Ativo no chat via /email" },
   tools: [],
-  guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null },
+  guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
 };
 
 const assign = vi.fn();
@@ -316,6 +317,7 @@ const readyGuideState: ComposioToolkitGuideStateDto = {
   toolCount: 4,
   generatedAt: "2026-12-16T12:00:00.000Z",
   error: null,
+  refreshAvailableAt: null,
   content: readyGuideContent,
 };
 
@@ -324,7 +326,7 @@ test("1st visit shows non-blocking generating progress, keeps top/tools interact
     .mockResolvedValueOnce({
       ...baseDetail,
       tools: sampleTools,
-      guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null },
+      guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
     })
     .mockResolvedValueOnce({
       ...baseDetail,
@@ -360,7 +362,7 @@ test("cleans up polling timer on unmount while generating", async () => {
   vi.useFakeTimers();
   api.getConnectionToolkitDetail.mockResolvedValue({
     ...baseDetail,
-    guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null },
+    guide: { status: "generating", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
   });
 
   const { unmount } = render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
@@ -388,7 +390,7 @@ test("cached ready guide renders sections, copies examples with clipboard and fa
   });
   // O pedido marca o guia como gerando no servidor: a releitura que vem depois ja o ve assim.
   api.refreshConnectionToolkitGuide.mockImplementation(async () => {
-    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null };
     const before = await api.getConnectionToolkitDetail.getMockImplementation()?.("gmail");
     api.getConnectionToolkitDetail.mockResolvedValue({ ...(before ?? baseDetail), guide: generatingGuide });
     return generatingGuide;
@@ -480,11 +482,12 @@ test("failed guide renders error and retry button calls refreshConnectionToolkit
       toolCount: null,
       generatedAt: null,
       error: "Não foi possível consultar o Composio.",
+      refreshAvailableAt: null,
     },
   });
   // O pedido marca o guia como gerando no servidor: a releitura que vem depois ja o ve assim.
   api.refreshConnectionToolkitGuide.mockImplementation(async () => {
-    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null };
     const before = await api.getConnectionToolkitDetail.getMockImplementation()?.("gmail");
     api.getConnectionToolkitDetail.mockResolvedValue({ ...(before ?? baseDetail), guide: generatingGuide });
     return generatingGuide;
@@ -502,7 +505,7 @@ test("failed guide renders error and retry button calls refreshConnectionToolkit
 
 test("a leitura começada antes de atualizar o guia não devolve o guia antigo nem para o polling", async () => {
   const readyGuide = readyGuideState;
-  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null };
   api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuide });
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
   await screen.findByRole("button", { name: /Atualizar guia/i });
@@ -550,7 +553,7 @@ test("a lista de ferramentas mostra 100 de cada vez e volta ao começo quando o 
 });
 
 test("uma carga começada antes da leitura do polling não devolve o guia gerando por cima do pronto", async () => {
-  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null };
   api.getConnectionToolkitDetail.mockResolvedValueOnce({ ...baseDetail, tools: sampleTools, guide: generating });
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
   await screen.findByText(/Inspecionando/i);
@@ -570,3 +573,65 @@ test("uma carga começada antes da leitura do polling não devolve o guia gerand
   expect(screen.queryByText(/Inspecionando/i)).toBeNull();
 });
 
+test("atualizar o guia mantém o anterior à vista até o novo ficar pronto", async () => {
+  const regenerating: ComposioToolkitGuideStateDto = { ...readyGuideState, status: "generating" };
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
+  api.refreshConnectionToolkitGuide.mockImplementation(async () => {
+    api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: regenerating });
+    return regenerating;
+  });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Atualizar guia" }));
+  expect(await screen.findByText("Gerando um guia novo · este fica até ele ficar pronto")).toBeInTheDocument();
+  expect(screen.getByText(readyGuideContent.overview)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Rascunhos" })).toBeInTheDocument();
+  expect(screen.queryByText(/Consultando documentação/i)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Atualizar guia" })).toBeNull();
+});
+
+test("se a geração nova falha, o guia anterior continua com o erro e dá para tentar de novo", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    tools: sampleTools,
+    guide: { ...readyGuideState, status: "failed", error: "Sem modelo configurado." },
+  });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Não foi possível gerar um guia novo; este é o anterior. Sem modelo configurado.",
+  );
+  expect(screen.getByText(readyGuideContent.overview)).toBeInTheDocument();
+  expect(screen.queryByText("Não foi possível gerar o guia inicial")).toBeNull();
+  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+});
+
+test("com o limite da semana atingido, o botão de atualizar dá lugar à data em que libera", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...baseDetail,
+    tools: sampleTools,
+    guide: { ...readyGuideState, refreshAvailableAt: "2026-12-23T12:00:00.000Z" },
+  });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByText("Limite de 3 atualizações por semana · libera em 23/12")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Atualizar guia" })).toBeNull();
+});
+
+test("a recusa do limite mostra o aviso e relê o detalhe com a data", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
+  api.refreshConnectionToolkitGuide.mockImplementation(async () => {
+    api.getConnectionToolkitDetail.mockResolvedValue({
+      ...baseDetail,
+      tools: sampleTools,
+      guide: { ...readyGuideState, refreshAvailableAt: "2026-12-23T12:00:00.000Z" },
+    });
+    throw new ApiError(429, "O guia deste serviço já foi atualizado 3 vezes nesta semana.");
+  });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Atualizar guia" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("O guia deste serviço já foi atualizado 3 vezes nesta semana.");
+  expect(await screen.findByText("Limite de 3 atualizações por semana · libera em 23/12")).toBeInTheDocument();
+  expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(2);
+});

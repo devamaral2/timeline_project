@@ -119,6 +119,7 @@
     "content": null,
     "toolCount": null,
     "generatedAt": null,
-    "error": null
+    "error": null,
+    "refreshAvailableAt": null
   }
 }

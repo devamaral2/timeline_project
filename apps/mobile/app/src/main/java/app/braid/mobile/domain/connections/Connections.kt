@@ -95,13 +95,18 @@ enum class GuideStatus {
     Unavailable,
 }
 
-/** Estado completo do guia inicial de um toolkit. */
+/**
+ * Estado completo do guia inicial de um toolkit. Gerando de novo ou com a tentativa nova falha, `content` é o guia anterior
+ * quando houver: a tela o mostra até o novo ficar pronto.
+ */
 data class GuideState(
     val status: GuideStatus,
     val content: GuideContent?,
     val toolCount: Int?,
     val generatedAt: String?,
     val error: String?,
+    /** Quando a próxima atualização cabe no limite (3 por serviço em 7 dias); nulo quando cabe agora. */
+    val refreshAvailableAt: String? = null,
 )
 
 /** Situação de suporte do toolkit no chat do Braid. */
@@ -139,6 +144,11 @@ data class ToolkitDetail(
 class ToolkitNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Serviço não encontrado.", cause)
+
+/** A API recusou a atualização do guia (429): o serviço já teve 3 na semana. */
+class GuideRefreshLimitException(
+    cause: Throwable? = null,
+) : Exception("O guia deste serviço já foi atualizado 3 vezes nesta semana.", cause)
 
 /** As Conexões do Composio: as contas, o catálogo, os detalhes de cada serviço, o guia inicial e ligar/desligar contas. */
 interface ConnectionsRepository {

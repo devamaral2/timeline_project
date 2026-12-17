@@ -3,5 +3,6 @@
   "content": null,
   "toolCount": null,
   "generatedAt": null,
-  "error": "Tempo esgotado ao gerar o guia."
+  "error": "Tempo esgotado ao gerar o guia.",
+  "refreshAvailableAt": null
 }

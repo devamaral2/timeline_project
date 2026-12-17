@@ -86,6 +86,7 @@
     },
     "toolCount": 5,
     "generatedAt": "2026-12-16T12:00:00.000Z",
-    "error": null
+    "error": null,
+    "refreshAvailableAt": null
   }
 }

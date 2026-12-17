@@ -5,6 +5,9 @@ import {
   getToolkitGuideIn,
   insertFirstVisitGuideIn,
   SqliteComposioToolkitGuideRepository,
+  ToolkitGuideRefreshLimitError,
+  toolkitGuideRefreshAvailableAtIn,
+  toolkitGuideRefreshKeyPrefix,
   upsertGeneratingGuideIn,
 } from "./composio-toolkit-guides-repository";
 import { ConversationsRepository } from "./conversations-repository";
@@ -50,7 +53,10 @@ export interface EnqueueTurnInput {
 export interface EnqueueToolkitGuideInput {
   userId: string;
   toolkitSlug: string;
-  /** `"first-visit"`: so abre a geracao se ainda nao existir linha em `composio_toolkit_guides`; `"refresh"`: reinicia se nao houver run ativo. */
+  /**
+   * `"first-visit"`: so abre a geracao se ainda nao existir linha em `composio_toolkit_guides`; `"refresh"`: reinicia se nao
+   * houver run ativo, dentro do limite da semana (`ToolkitGuideRefreshLimitError` quando passa).
+   */
   mode: "first-visit" | "refresh";
 }
 
@@ -188,11 +194,16 @@ export class AgentsStore {
           return { guide: existing, created: false };
         }
       }
+      if (input.mode === "refresh") {
+        // Dentro da transacao que enfileira: dois pedidos ao mesmo tempo nao passam os dois do limite.
+        const availableAt = await toolkitGuideRefreshAvailableAtIn(tx, slug, now());
+        if (availableAt) throw new ToolkitGuideRefreshLimitError(availableAt);
+      }
 
       const dedupeKey =
         input.mode === "first-visit"
           ? `toolkit-guide:${slug}:${newId()}`
-          : `toolkit-guide:${slug}:refresh:${newId()}`;
+          : `${toolkitGuideRefreshKeyPrefix(slug)}${newId()}`;
       const enqueued = await enqueueInTransaction(tx, this.context, {
         userId: input.userId,
         kind: "toolkit-guide",

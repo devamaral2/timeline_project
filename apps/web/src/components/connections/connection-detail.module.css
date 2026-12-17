@@ -386,6 +386,8 @@
 .linkSubtle:hover:not(:disabled) { color: var(--ink); }
 .linkSubtle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
 .linkSubtle:disabled { opacity: .6; cursor: wait; }
+/* No lugar do botao de atualizar o guia enquanto o limite da semana nao libera. */
+.guideLock { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--faint); }
 
 .capList { border-top: 1px solid var(--hairline); }
 .capBlock {

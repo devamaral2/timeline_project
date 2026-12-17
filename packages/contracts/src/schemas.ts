@@ -714,6 +714,7 @@ export const composioToolkitGuideStateSchema = z.object({
   toolCount: z.number().int().nullable(),
   generatedAt: z.string().nullable(),
   error: z.string().nullable(),
+  refreshAvailableAt: z.string().nullable(),
 }).strict();
 
 export const composioToolkitChatSupportSchema = z.object({

@@ -102,13 +102,18 @@ export interface ComposioToolkitGuideContentDto {
   officialMcpDocUrl: string;
 }
 
-/** Estado atual do guia inicial de um toolkit. */
+/**
+ * Estado atual do guia inicial de um toolkit. Com `generating` ou `failed`, `content` (com `toolCount` e `generatedAt`) e o
+ * guia anterior quando houver: a tela o mostra ate o novo ficar pronto.
+ */
 export interface ComposioToolkitGuideStateDto {
   status: "generating" | "ready" | "failed" | "unavailable";
   content: ComposioToolkitGuideContentDto | null;
   toolCount: number | null;
   generatedAt: string | null;
   error: string | null;
+  /** Quando a proxima atualizacao cabe no limite (3 por servico em 7 dias); `null` quando cabe agora. */
+  refreshAvailableAt: string | null;
 }
 
 /** Situacao de suporte do toolkit no chat do Braid. */

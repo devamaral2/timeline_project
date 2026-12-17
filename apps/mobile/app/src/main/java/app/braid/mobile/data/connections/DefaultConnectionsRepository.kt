@@ -2,8 +2,10 @@ package app.braid.mobile.data.connections
 
 import app.braid.mobile.data.http.HTTP_FORBIDDEN
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
+import app.braid.mobile.data.http.HTTP_TOO_MANY_REQUESTS
 import app.braid.mobile.domain.connections.ConnectionsOverview
 import app.braid.mobile.domain.connections.ConnectionsRepository
+import app.braid.mobile.domain.connections.GuideRefreshLimitException
 import app.braid.mobile.domain.connections.GuideState
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.ToolkitDetail
@@ -39,6 +41,7 @@ class DefaultConnectionsRepository
                 if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) {
                     throw ToolkitNotFoundException(failure)
                 }
+                if (failure.code() == HTTP_TOO_MANY_REQUESTS) throw GuideRefreshLimitException(failure)
                 throw failure
             }
 
