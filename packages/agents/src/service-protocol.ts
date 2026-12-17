@@ -1,0 +1,195 @@
+import { z } from "zod";
+
+/**
+ * O protocolo worker <-> servico do agente (ADR 0050, `docs/tdd/servico-do-agente.md` item 2): um WebSocket por execucao,
+ * `GET /v1/runs` com `Authorization: Bearer <AGENT_SERVICE_TOKEN>`, mensagens JSON validadas por estes esquemas. O modulo
+ * nao importa o pi (so os tipos, apagados na compilacao): o worker e o servico usam os mesmos tipos.
+ */
+
+/** O caminho do WebSocket do servico. */
+export const SERVICE_RUNS_PATH = "/v1/runs";
+
+/** Quanto o servico espera o `persisted` de uma mensagem do assistente antes de encerrar com `end { reason: "error" }`. */
+export const PERSISTED_TIMEOUT_MS = 30_000;
+
+/**
+ * Uma mensagem da transcricao (`AgentMessage` do pi: `user`, `assistant`, `toolResult`, `system`). O protocolo so confere o
+ * `role`: o conteudo e do pi, e quem o le (o laco, o worker ao gravar) o trata como o pi o escreveu.
+ */
+export const transcriptMessageSchema = z.looseObject({ role: z.string() });
+export type TranscriptMessage = z.infer<typeof transcriptMessageSchema>;
+
+/** O modelo ja resolvido pelo worker: o servico o acha no catalogo do pi com as chaves que ele proprio tem. */
+export const modelChoiceSchema = z.object({
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  effort: z.enum(["low", "medium", "high", "max"]),
+});
+
+/** Os papeis do agente geral (fase 4 do TDD): o servico ainda nao os aplica, mas o `start` ja os reserva. */
+export const roleSchema = z.enum(["organizador", "researcher", "coder"]);
+
+export const startMessageSchema = z.object({
+  type: z.literal("start"),
+  runId: z.string().min(1),
+  userId: z.string().min(1),
+  projectId: z.string().nullish(),
+  /** Reservado para os papeis (fase 4). */
+  role: roleSchema.optional(),
+  model: modelChoiceSchema,
+  /** A transcricao a retomar, como o worker a gravou; vazia numa execucao nova. */
+  messages: z.array(transcriptMessageSchema).default([]),
+  /** A primeira mensagem do usuario; numa retomada a transcricao ja a tem e ela nao e usada. */
+  prompt: z.string(),
+  /** O prompt de sistema base; as instrucoes das capabilities ativas vem depois dele. */
+  instructions: z.string().optional(),
+  /** As capabilities ativas nesta execucao, por nome. Um nome que o servico nao tem encerra a execucao com erro. */
+  capabilities: z.array(z.string()).default([]),
+  /** Reservado: o token por execucao do MCP do app (fase 3). */
+  mcpToken: z.string().optional(),
+  /** Os turnos que as tentativas anteriores ja gastaram; sem valor, as chamadas ao modelo que a transcricao tem. */
+  turnsUsed: z.number().int().nonnegative().optional(),
+  maxTurns: z.number().int().positive().optional(),
+  /** O id da sessao (cache de prompt dos provedores). */
+  sessionId: z.string().optional(),
+});
+export type StartMessage = z.infer<typeof startMessageSchema>;
+
+/** O worker gravou a mensagem `seq` (a posicao dela na transcricao) no `agents.db`. */
+export const persistedMessageSchema = z.object({ type: z.literal("persisted"), seq: z.number().int().nonnegative() });
+export type PersistedMessage = z.infer<typeof persistedMessageSchema>;
+
+/** O dono cancelou, ou o worker perdeu a posse do job. */
+export const cancelMessageSchema = z.object({ type: z.literal("cancel"), reason: z.string().optional() });
+export type CancelMessage = z.infer<typeof cancelMessageSchema>;
+
+/** A resposta do dono a um `ask_user`. Reservada: a resposta de hoje abre a execucao seguinte, que e um `start` novo. */
+export const answerMessageSchema = z.object({ type: z.literal("answer"), text: z.string() });
+export type AnswerMessage = z.infer<typeof answerMessageSchema>;
+
+export const workerMessageSchema = z.discriminatedUnion("type", [
+  startMessageSchema,
+  persistedMessageSchema,
+  cancelMessageSchema,
+  answerMessageSchema,
+]);
+export type WorkerMessage = z.infer<typeof workerMessageSchema>;
+
+/**
+ * Uma atualizacao do laco, que o worker grava no log da execucao como `runAgent` grava hoje. `text`, `tool.*`,
+ * `message.discarded` e `run.resumed` sao a conversa do pi; `role.applied`, `capability.unavailable` e `mcp.connected` sao do
+ * produto e nascem no servico (fases 4 e 5): o worker as aceita, e so as grava quando o vocabulario do produto as tiver.
+ */
+export const loopUpdateSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), delta: z.string() }),
+  z.object({ type: z.literal("tool.started"), toolCallId: z.string(), name: z.string(), args: z.unknown() }),
+  z.object({
+    type: z.literal("tool.finished"),
+    toolCallId: z.string(),
+    name: z.string(),
+    isError: z.boolean(),
+    replayed: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("message.discarded"), stopReason: z.string(), error: z.string().optional() }),
+  z.object({ type: z.literal("run.resumed"), unansweredToolCalls: z.array(z.string()) }),
+  z.object({ type: z.literal("role.applied"), requested: roleSchema, applied: roleSchema, reason: z.string() }),
+  z.object({ type: z.literal("capability.unavailable"), name: z.string(), reason: z.string() }),
+  z.object({ type: z.literal("mcp.connected"), server: z.string(), tools: z.number().int().nonnegative() }),
+]);
+export type LoopUpdate = z.infer<typeof loopUpdateSchema>;
+
+/** Uma mensagem nova da transcricao; o worker a grava e responde `persisted`. */
+export const serviceMessageMessageSchema = z.object({
+  type: z.literal("message"),
+  seq: z.number().int().nonnegative(),
+  message: transcriptMessageSchema,
+});
+export type ServiceMessageMessage = z.infer<typeof serviceMessageMessageSchema>;
+
+/** Reservada para a compactacao (fase 7): o servico troca o comeco da transcricao por um resumo. */
+export const compactionMessageSchema = z.object({
+  type: z.literal("compaction"),
+  seq: z.number().int().nonnegative(),
+  summary: z.string(),
+  firstKeptSeq: z.number().int().nonnegative(),
+  tokensBefore: z.number().int().nonnegative(),
+  tokensAfter: z.number().int().nonnegative(),
+  trigger: z.enum(["auto", "overflow", "manual"]),
+});
+export type CompactionMessage = z.infer<typeof compactionMessageSchema>;
+
+export const updateMessageSchema = z.object({ type: z.literal("update"), update: loopUpdateSchema });
+export type UpdateMessage = z.infer<typeof updateMessageSchema>;
+
+/** O gasto de uma chamada ao modelo, como o `cache-metrics` o registra. */
+export const usageMessageSchema = z.object({
+  type: z.literal("usage"),
+  purpose: z.enum(["turn", "compaction"]).default("turn"),
+  /** A rodada (1-based) das chamadas que gastaram token. */
+  round: z.number().int().positive(),
+  usage: z.object({
+    input: z.number(),
+    output: z.number(),
+    cacheRead: z.number(),
+    cacheWrite: z.number(),
+    totalTokens: z.number().optional(),
+    cost: z.number().optional(),
+  }),
+});
+export type UsageMessage = z.infer<typeof usageMessageSchema>;
+
+/** O agente chamou `ask_user`: a pergunta que a pessoa le. O servico encerra em seguida com `end { reason: "done" }`. */
+export const awaitingUserMessageSchema = z.object({
+  type: z.literal("awaiting_user"),
+  question: z.string(),
+  toolCallId: z.string(),
+});
+export type AwaitingUserMessage = z.infer<typeof awaitingUserMessageSchema>;
+
+export const END_REASONS = ["done", "turn_limit", "cancelled", "error"] as const;
+export const endMessageSchema = z.object({
+  type: z.literal("end"),
+  reason: z.enum(END_REASONS),
+  /** O texto do erro, com `reason: "error"`. */
+  message: z.string().optional(),
+  /** Uma nova tentativa pode dar certo (erro do modelo). `false`: o worker falha a execucao sem tentar de novo. */
+  retryable: z.boolean().optional(),
+});
+export type EndMessage = z.infer<typeof endMessageSchema>;
+export type EndReason = (typeof END_REASONS)[number];
+
+export const serviceMessageSchema = z.discriminatedUnion("type", [
+  serviceMessageMessageSchema,
+  compactionMessageSchema,
+  updateMessageSchema,
+  usageMessageSchema,
+  awaitingUserMessageSchema,
+  endMessageSchema,
+]);
+export type ServiceMessage = z.infer<typeof serviceMessageSchema>;
+
+/** Le uma mensagem do worker; `undefined` se nao e JSON ou nao e do protocolo. */
+export function parseWorkerMessage(raw: string): WorkerMessage | undefined {
+  return parse(workerMessageSchema, raw);
+}
+
+/** Le uma mensagem do servico; `undefined` se nao e JSON ou nao e do protocolo. */
+export function parseServiceMessage(raw: string): ServiceMessage | undefined {
+  return parse(serviceMessageSchema, raw);
+}
+
+function parse<S extends z.ZodType>(schema: S, raw: string): z.output<S> | undefined {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  const parsed = schema.safeParse(json);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** A mensagem como vai no fio. */
+export function encodeMessage(message: WorkerMessage | ServiceMessage): string {
+  return JSON.stringify(message);
+}

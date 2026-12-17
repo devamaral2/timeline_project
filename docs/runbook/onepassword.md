@@ -38,6 +38,12 @@ Os scopes de produção são:
 - `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY`, `MCP_OWNER_USER_ID` e,
   em produção, `API_SERVICE_URL=http://api.braid.svc.cluster.local:3001`.
 
+- `agent-service-runtime`: `AGENT_SERVICE_TOKEN` (o Bearer que o worker apresenta, o mesmo
+  valor nos dois) e as chaves dos provedores de modelo (`OPENROUTER_API_KEY`,
+  `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`): o serviço do agente chama o modelo com as
+  dele. Todas opcionais para o carregador; sem o token o serviço não sobe. O worker lê
+  `AGENT_SERVICE_URL` e `AGENT_SERVICE_TOKEN` do escopo padrão: sem a URL, o agente
+  roda no worker como sempre. Ver [o runbook do serviço do agente](./agent-service.md).
 - `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
   `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
   ajustes opcionais. É do serviço local de transcrição, que roda no computador de

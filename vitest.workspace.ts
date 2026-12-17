@@ -31,6 +31,10 @@ const packageAliases = {
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
+  // O servico do agente (ADR 0050): o runtime sem banco e o protocolo do WebSocket, sem o pi.
+  "@repo/agents/runtime/testing": resolve("./packages/agents/src/runtime-testing.ts"),
+  "@repo/agents/runtime": resolve("./packages/agents/src/runtime.ts"),
+  "@repo/agents/service-protocol": resolve("./packages/agents/src/service-protocol.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
   // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
   "@repo/routing": resolve("./packages/routing/src/index.ts"),
@@ -115,6 +119,16 @@ export default defineWorkspace([
     test: {
       name: "mcp",
       root: "./apps/mcp",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    // O servico do agente (ADR 0050): so importa `@repo/agents/runtime` e `@repo/agents/service-protocol`.
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agent-service",
+      root: "./apps/agent-service",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },

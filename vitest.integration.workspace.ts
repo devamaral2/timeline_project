@@ -32,6 +32,10 @@ const packageAliases = {
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
+  // O servico do agente (ADR 0050): o runtime sem banco e o protocolo do WebSocket, sem o pi.
+  "@repo/agents/runtime/testing": resolve("./packages/agents/src/runtime-testing.ts"),
+  "@repo/agents/runtime": resolve("./packages/agents/src/runtime.ts"),
+  "@repo/agents/service-protocol": resolve("./packages/agents/src/service-protocol.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
   // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
   "@repo/routing": resolve("./packages/routing/src/index.ts"),
@@ -133,6 +137,21 @@ export default defineWorkspace([
       setupFiles: ["../../test/integration/network-guard.ts"],
       hookTimeout: 30_000,
       testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O worker (`RemoteAgentRunner`) e o servico do agente de verdade, no mesmo processo, ligados por um WebSocket de
+      // loopback, com o provedor roteirizado do pi e um `agents.db` temporario: os casos do `runAgent` pelo caminho remoto.
+      name: "agent-service",
+      root: "./test/agent-service",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+      fileParallelism: false,
     },
   },
   {

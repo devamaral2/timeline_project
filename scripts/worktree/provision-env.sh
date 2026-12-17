@@ -71,6 +71,9 @@ if [ -z "$(read_env_var "$ENV_FILE" WORKTREE_SLUG)" ]; then
   RESERVED_PORTS="$RESERVED_PORTS $AUTH_PORT"
   export RESERVED_PORTS
   MCP_PORT="$(find_mcp_port)"
+  RESERVED_PORTS="$RESERVED_PORTS $MCP_PORT"
+  export RESERVED_PORTS
+  AGENT_SERVICE_PORT="$(find_agent_service_port)"
   # Este arquivo guarda so configuracao local derivada; os segredos continuam
   # vindo do 1Password. Com WORKTREE_SLUG, o carregador deriva das portas as URLs
   # entre os servicos.
@@ -82,6 +85,7 @@ API_HOST=127.0.0.1
 AUTH_PORT=${AUTH_PORT}
 AUTH_HOST=127.0.0.1
 MCP_PORT=${MCP_PORT}
+AGENT_SERVICE_PORT=${AGENT_SERVICE_PORT}
 AUTH_WEB_APP_URL=${APP_URL}
 EOT
   echo "Escrevi $ENV_FILE."
@@ -97,6 +101,15 @@ else
     bash "$SCRIPT_DIR/stop-dev.sh"
     set_env_var "$ENV_FILE" MCP_PORT "$NEW_MCP_PORT"
     echo "MCP_PORT movido de '${OLD_MCP_PORT:-vazio}' para ${NEW_MCP_PORT} (faixa ${MCP_PORT_FIRST}-${MCP_PORT_LAST})."
+  fi
+  # Worktree criada antes do servico do agente: ganha a porta dele na faixa. O servico ainda nao rodava, entao nada cai.
+  OLD_AGENT_SERVICE_PORT="$(read_env_var "$ENV_FILE" AGENT_SERVICE_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! agent_service_port_in_range "$OLD_AGENT_SERVICE_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AGENT_SERVICE_PORT="$(find_agent_service_port)"
+    set_env_var "$ENV_FILE" AGENT_SERVICE_PORT "$NEW_AGENT_SERVICE_PORT"
+    echo "AGENT_SERVICE_PORT gravado: ${NEW_AGENT_SERVICE_PORT} (faixa ${AGENT_SERVICE_PORT_FIRST}-${AGENT_SERVICE_PORT_LAST})."
   fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
@@ -218,6 +231,7 @@ Worktree '$SLUG' pronta e rodando.
   login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
+  agente:    $(read_env_var "$ENV_FILE" AGENT_SERVICE_PORT) (servico do agente; o worker so o usa com AGENT_SERVICE_URL)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

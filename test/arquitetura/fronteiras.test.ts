@@ -21,6 +21,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/agent-service").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
@@ -53,6 +54,8 @@ describe("regras de fronteira", () => {
     ["packages/agents", "@repo/domain"],
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],
+    ["apps/worker", "@repo/agent-service"],
+    ["packages/agents", "@repo/agent-service"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
@@ -218,6 +221,59 @@ describe("regras de fronteira", () => {
     escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe("apps/agent-service (so @repo/agents/runtime e @repo/agents/service-protocol)", () => {
+    const area = "apps/agent-service";
+
+    it.each([
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/agents/store/testing",
+      "@repo/agents/testing",
+      "@repo/agents/catalog",
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@repo/api",
+      "@repo/worker",
+      "@repo/mcp",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each([
+      "../../worker/src/agents/index",
+      "../../api/src/main",
+      "../../mcp/src/main",
+      "../../../packages/domain/src/index",
+      "../../../packages/sqlite/src/index",
+      "../../../packages/agents/src/store",
+    ])("nao importa %s pelo caminho relativo", (caminho) => {
+      escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+    });
+
+    it("aceita o que e dele: o runtime e o protocolo (e o que sai dele), o ws, o zod e o node", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import { runLoop } from "@repo/agents/runtime";\nimport { createFauxModel } from "@repo/agents/runtime/testing";\nimport { parseWorkerMessage } from "@repo/agents/service-protocol";\nimport { WebSocketServer } from "ws";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/agents": "workspace:*", ws: "^8.21.3", zod: "4.4.3" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it("o worker e o servico de fora (os testes de costura) falam pelo protocolo, nao pelo codigo um do outro", () => {
+      escrever("apps/worker/src/a.ts", `import { x } from "../../agent-service/src/server";`);
+
+      expect(atravessadas()).toEqual(["apps/worker/src/a.ts -> ../../agent-service/src/server"]);
+    });
   });
 
   describe("packages/connections (so @repo/contracts e @composio/core)", () => {

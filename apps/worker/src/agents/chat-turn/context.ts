@@ -26,7 +26,8 @@ import {
   type TurnModel,
 } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
-import { askedQuestion } from "./ask-user/ask-user";
+import { type AgentServiceConfig, runRemoteAgent } from "../agent-service/remote-agent-runner";
+import { askedQuestion, recordAskedQuestion } from "./ask-user/ask-user";
 import { createTurnUpdates } from "./updates";
 
 export interface TurnContextInput {
@@ -42,6 +43,8 @@ export interface TurnContextInput {
   fallback?: ModelSelection;
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
   resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
+  /** O servico do agente (`AGENT_SERVICE_URL`). Sem ele, `ctx.runRemoteAgent` nao existe e o agente roda no worker. */
+  agentService?: AgentServiceConfig;
 }
 
 /** Quantas execucoes da conversa se olham para achar as `HISTORY_TURNS` trocas que terminaram. */
@@ -139,6 +142,21 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
     runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),
+    runRemoteAgent: input.agentService
+      ? (setup) =>
+          runRemoteAgent(input.agentService as AgentServiceConfig, {
+            ...setup,
+            store,
+            runId: run.id,
+            userId: run.userId,
+            projectId: run.projectId,
+            fence,
+            signal,
+            // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), onde quer que o laco rode.
+            onAwaitingUser: (question, toolCallId) => recordAskedQuestion(store, run, question, toolCallId),
+            finalAnswer: () => askedQuestion(store, run),
+          })
+      : undefined,
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
 }
