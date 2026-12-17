@@ -43,6 +43,15 @@ enum class ToolFilter(
     Chat("No chat"),
 }
 
+/** Quantas ferramentas a lista do detalhe mostra de cada vez (o `TOOLS_PAGE` do web). */
+const val TOOLS_PAGE = 100
+
+/** O botão do próximo bloco: quantas entram e quantas já estão à vista do total filtrado (o `moreToolsLabel` do web). */
+fun moreToolsLabel(
+    shown: Int,
+    total: Int,
+): String = "Mostrar mais ${minOf(TOOLS_PAGE, total - shown)} · $shown de $total"
+
 @Immutable
 data class ConnectionDetailUiState(
     val phase: ConnectionDetailPhase = ConnectionDetailPhase.Loading,
@@ -56,6 +65,8 @@ data class ConnectionDetailUiState(
     val toolFilter: ToolFilter = ToolFilter.All,
     val expandedToolSlugs: Set<String> = emptySet(),
     val copiedPromptIndex: Int? = null,
+    /** Quantas ferramentas filtradas a lista mostra: um serviço como o GitHub tem mais de 1300. */
+    val toolsShown: Int = TOOLS_PAGE,
 ) {
     val hasChatTools: Boolean
         get() = detail?.tools?.any { it.enabledInChat } == true
@@ -260,11 +271,16 @@ class ConnectionDetailViewModel
         }
 
         fun setToolQuery(query: String) {
-            mutableState.update { it.copy(toolQuery = query) }
+            mutableState.update { it.copy(toolQuery = query, toolsShown = TOOLS_PAGE) }
         }
 
         fun setToolFilter(filter: ToolFilter) {
-            mutableState.update { it.copy(toolFilter = filter) }
+            mutableState.update { it.copy(toolFilter = filter, toolsShown = TOOLS_PAGE) }
+        }
+
+        /** Mostra o próximo bloco de ferramentas. */
+        fun showMoreTools() {
+            mutableState.update { it.copy(toolsShown = it.toolsShown + TOOLS_PAGE) }
         }
 
         fun toggleToolParams(toolSlug: String) {

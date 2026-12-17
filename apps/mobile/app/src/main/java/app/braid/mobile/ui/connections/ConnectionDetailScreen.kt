@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -179,6 +180,7 @@ fun ConnectionDetailScreen(
         onToolQuery = viewModel::setToolQuery,
         onToolFilter = viewModel::setToolFilter,
         onToggleToolParams = viewModel::toggleToolParams,
+        onShowMoreTools = viewModel::showMoreTools,
     )
 }
 
@@ -196,6 +198,7 @@ fun ConnectionDetailContent(
     onToolQuery: (String) -> Unit,
     onToolFilter: (ToolFilter) -> Unit,
     onToggleToolParams: (String) -> Unit,
+    onShowMoreTools: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -242,6 +245,7 @@ fun ConnectionDetailContent(
                             onToolQuery = onToolQuery,
                             onToolFilter = onToolFilter,
                             onToggleToolParams = onToggleToolParams,
+                            onShowMoreTools = onShowMoreTools,
                         )
                     }
                 }
@@ -262,6 +266,7 @@ private fun DetailBody(
     onToolQuery: (String) -> Unit,
     onToolFilter: (ToolFilter) -> Unit,
     onToggleToolParams: (String) -> Unit,
+    onShowMoreTools: () -> Unit,
 ) {
     state.notice?.let { EditorialNotice(it) }
     DetailHeader(
@@ -295,6 +300,7 @@ private fun DetailBody(
         onToolQuery = onToolQuery,
         onToolFilter = onToolFilter,
         onToggleToolParams = onToggleToolParams,
+        onShowMoreTools = onShowMoreTools,
     )
 }
 
@@ -987,6 +993,7 @@ private fun ToolsExplorerSection(
     onToolQuery: (String) -> Unit,
     onToolFilter: (ToolFilter) -> Unit,
     onToggleToolParams: (String) -> Unit,
+    onShowMoreTools: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val filters =
@@ -1039,7 +1046,7 @@ private fun ToolsExplorerSection(
                 } else {
                     Column {
                         HorizontalDivider(color = hairlineColor())
-                        filtered.forEach { tool ->
+                        filtered.take(state.toolsShown).forEach { tool ->
                             ToolExplorerRow(
                                 tool = tool,
                                 expanded = tool.slug in state.expandedToolSlugs,
@@ -1047,6 +1054,14 @@ private fun ToolsExplorerSection(
                             )
                             HorizontalDivider(color = hairlineColor())
                         }
+                    }
+                    if (filtered.size > state.toolsShown) {
+                        Spacer(Modifier.height(8.dp))
+                        EditorialActionButton(
+                            label = moreToolsLabel(state.toolsShown, filtered.size),
+                            enabled = true,
+                            onClick = onShowMoreTools,
+                        )
                     }
                 }
             }

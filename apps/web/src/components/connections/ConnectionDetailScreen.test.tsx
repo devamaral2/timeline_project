@@ -519,3 +519,27 @@ test("a leitura começada antes de atualizar o guia não devolve o guia antigo n
   expect(screen.queryByRole("button", { name: /Atualizar guia/i })).toBeNull();
   expect(screen.getByText(/Inspecionando/i)).toBeInTheDocument();
 });
+
+test("a lista de ferramentas mostra 100 de cada vez e volta ao começo quando o filtro muda", async () => {
+  const many = Array.from({ length: 250 }, (_, index) => ({
+    slug: `GITHUB_TOOL_${String(index).padStart(3, "0")}`,
+    name: `Tool ${index}`,
+    description: "",
+    access: "read" as const,
+    enabledInChat: false,
+    params: [],
+  }));
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: many });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  const more = await screen.findByRole("button", { name: "Mostrar mais 100 · 100 de 250" });
+  expect(screen.getAllByText(/^GITHUB_TOOL_/)).toHaveLength(100);
+
+  fireEvent.click(more);
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar mais 50 · 200 de 250" }));
+  expect(screen.getAllByText(/^GITHUB_TOOL_/)).toHaveLength(250);
+  expect(screen.queryByRole("button", { name: /Mostrar mais/ })).toBeNull();
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Filtrar ferramentas disponíveis" }), { target: { value: "Tool" } });
+  expect(screen.getAllByText(/^GITHUB_TOOL_/)).toHaveLength(100);
+});

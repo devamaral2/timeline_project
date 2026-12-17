@@ -69,6 +69,14 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
+/** Quantas ferramentas a lista mostra de cada vez: um servico como o GitHub tem mais de 1300. */
+export const TOOLS_PAGE = 100;
+
+/** O botao que mostra o proximo bloco: quantas entram e quantas ja estao a vista do total filtrado. */
+export function moreToolsLabel(shown: number, total: number): string {
+  return `Mostrar mais ${Math.min(TOOLS_PAGE, total - shown)} · ${shown} de ${total}`;
+}
+
 function accountStateLabel(accounts: readonly ComposioConnectionDto[]): {
   statusKey: "NONE" | "ACTIVE" | "EXPIRED";
   inline: string;
@@ -105,6 +113,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [toolQuery, setToolQuery] = useState("");
   const [toolFilter, setToolFilter] = useState<ToolFilterKey>("all");
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
+  const [toolsShown, setToolsShown] = useState(TOOLS_PAGE);
   const [refreshingGuide, setRefreshingGuide] = useState(false);
   const [copiedPromptIndex, setCopiedPromptIndex] = useState<number | null>(null);
   const mountedRef = useRef(true);
@@ -145,6 +154,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setToolQuery("");
     setToolFilter("all");
     setExpandedTools({});
+    setToolsShown(TOOLS_PAGE);
     setCopiedPromptIndex(null);
     void load();
     const back = returnNotice(window.location.search);
@@ -648,7 +658,10 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
                 value={toolQuery}
                 placeholder="Filtrar por nome, slug ou descrição…"
                 aria-label="Filtrar ferramentas disponíveis"
-                onChange={(event) => setToolQuery(event.target.value)}
+                onChange={(event) => {
+                  setToolQuery(event.target.value);
+                  setToolsShown(TOOLS_PAGE);
+                }}
               />
             </label>
 
@@ -659,7 +672,10 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
                   type="button"
                   className={styles.filterBtn}
                   aria-pressed={toolFilter === btn.key}
-                  onClick={() => setToolFilter(btn.key)}
+                  onClick={() => {
+                    setToolFilter(btn.key);
+                    setToolsShown(TOOLS_PAGE);
+                  }}
                 >
                   {btn.label}
                 </button>
@@ -669,8 +685,9 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
             {filteredTools.length === 0 ? (
               <p className={styles.emptyTools}>Nenhuma ferramenta corresponde ao filtro.</p>
             ) : (
+              <>
               <ul className={styles.list}>
-                {filteredTools.map((tool) => {
+                {filteredTools.slice(0, toolsShown).map((tool) => {
                   const isExpanded = Boolean(expandedTools[tool.slug]);
                   const panelId = `tool-params-${tool.slug}`;
                   return (
@@ -727,6 +744,12 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
                   );
                 })}
               </ul>
+              {filteredTools.length > toolsShown ? (
+                <button type="button" className={styles.moreTools} onClick={() => setToolsShown((shown) => shown + TOOLS_PAGE)}>
+                  {moreToolsLabel(toolsShown, filteredTools.length)}
+                </button>
+              ) : null}
+              </>
             )}
           </div>
         )}

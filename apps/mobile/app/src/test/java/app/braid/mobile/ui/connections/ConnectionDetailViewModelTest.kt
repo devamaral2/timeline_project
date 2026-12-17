@@ -552,4 +552,26 @@ class ConnectionDetailViewModelTest {
             assertNull(safeHttpUrl("data:text/html,<script>"))
             assertEquals("https://connect.composio.dev/link/x", safeHttpUrl("https://connect.composio.dev/link/x"))
         }
+
+    @Test
+    fun `tools list shows blocks of 100 and starts over when the query or filter changes`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH, fixture("connections-detail-gmail-ready"))
+            val viewModel = newViewModel("gmail")
+            assertEquals(TOOLS_PAGE, viewModel.settled().toolsShown)
+
+            viewModel.showMoreTools()
+            viewModel.showMoreTools()
+            assertEquals(3 * TOOLS_PAGE, viewModel.state.value.toolsShown)
+
+            viewModel.setToolQuery("rascunho")
+            assertEquals(TOOLS_PAGE, viewModel.state.value.toolsShown)
+            viewModel.showMoreTools()
+            viewModel.setToolFilter(ToolFilter.Read)
+            assertEquals(TOOLS_PAGE, viewModel.state.value.toolsShown)
+
+            // O mesmo texto do `moreToolsLabel` do web.
+            assertEquals("Mostrar mais 100 · 100 de 250", moreToolsLabel(100, 250))
+            assertEquals("Mostrar mais 50 · 200 de 250", moreToolsLabel(200, 250))
+        }
 }

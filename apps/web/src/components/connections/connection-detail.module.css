@@ -230,6 +230,25 @@
 
 .toolDesc { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 
+.moreTools {
+  align-self: stretch;
+  min-height: 40px;
+  margin-top: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.moreTools:hover {
+  color: var(--ink);
+}
+
 .paramToggle {
   align-self: flex-start;
   display: inline-flex;
