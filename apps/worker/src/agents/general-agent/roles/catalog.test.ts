@@ -34,11 +34,19 @@ describe("o catalogo de papeis", () => {
     }
   });
 
+  it("nenhum papel liga um servidor `playwright` no worker, nem as instrucoes dos papeis o citam: o navegador e do box", () => {
+    for (const name of ROLE_NAMES) {
+      expect(catalog.get(name).mcpServers, name).not.toContain("playwright");
+      expect(catalog.get(name).instructions, name).not.toMatch(/playwright/i);
+    }
+  });
+
   it("o organizador so tem o app e a pergunta; a internet e do researcher; os MCPs seguem a tabela do TDD", () => {
     expect(catalog.get("organizador")).toMatchObject({ capabilities: ["app", "ask-user"], mcpServers: [] });
     expect(catalog.get("researcher").capabilities).toEqual(expect.arrayContaining(["web-access", "sub-agent", "mcp"]));
     expect(catalog.get("researcher").mcpServers).toEqual(["exa", "context7", "firecrawl"]);
-    expect(catalog.get("coder").mcpServers).toEqual(["exa", "context7", "firecrawl", "playwright", "github", "ai-memory"]);
+    // O navegador do coder nao e um servidor MCP do worker: chega pelo workspace, que e o box (ticket 417).
+    expect(catalog.get("coder").mcpServers).toEqual(["exa", "context7", "firecrawl", "github", "ai-memory"]);
     expect(catalog.get("coder").requires).toEqual(["workspace"]);
     // O codemode (ADR 0054) e do researcher e do coder; o organizador faz uma chamada por vez.
     expect(catalog.get("researcher").capabilities).toContain("codemode");

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBrowserTools } from "../browser/browser-tools";
 import { type BrowserOptions, BrowserProcess, type BrowserToolDefinition } from "../browser/playwright-mcp";
@@ -122,13 +123,14 @@ export class Box {
    */
   private browserDefinitions(): Promise<BrowserToolDefinition[]> {
     this.browserCatalog ??= (async () => {
-      const folder = join(this.options.workspaceRoot, STATE_FOLDER, "browser-catalog");
-      await mkdir(folder, { recursive: true, mode: 0o700 });
+      // Uma pasta de passagem fora do workspace (o processo precisa de um `cwd`, e nada dele fica no volume).
+      const folder = await mkdtemp(join(tmpdir(), "agent-box-browser-catalog-"));
       const probe = new BrowserProcess({ ...this.options.browser, folder, env: this.options.env ?? process.env });
       try {
         return await probe.listTools();
       } finally {
         await probe.close();
+        await rm(folder, { recursive: true, force: true });
       }
     })().catch((error: unknown) => {
       this.browserCatalog = undefined;

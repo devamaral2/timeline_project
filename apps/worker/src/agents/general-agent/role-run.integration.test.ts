@@ -69,9 +69,9 @@ const enqueue = (options: RunOptions) =>
   enqueueRoleTurn(host.store, { userId: USER, text: options.text, conversation: options.conversation, projectId: options.projectId });
 const handler = (model: Awaited<ReturnType<typeof createFauxModel>>, options: RunOptions) => roleTurnOptions(model, options);
 
-/** Os seis servidores do catalogo, cada um numa variavel de ambiente que falta: o worker os tenta e diz `missing_env`, sem rede nem processo. */
+/** Os servidores do catalogo, cada um numa variavel de ambiente que falta: o worker os tenta e diz `missing_env`, sem rede nem processo. */
 async function missingEnvRuntime(overrides: Record<string, unknown> = {}): Promise<McpRuntime> {
-  const names = ["exa", "context7", "firecrawl", "playwright", "github", "ai-memory"];
+  const names = ["exa", "context7", "firecrawl", "github", "ai-memory"];
   const servers = Object.fromEntries(names.map((name) => [name, { url: `\${${name.replace("-", "_").toUpperCase()}_URL}` }]));
   const specs: Map<string, McpServerSpec> = parseMcpConfig({ mcpServers: { ...servers, ...overrides } }, (await loadPiMcp()).validateMcpServerConfig);
   return { specs, env: {}, cache: new ToolListCache(), connectTimeoutMs: 1500, closeTimeoutMs: 500 };
@@ -116,6 +116,8 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     expect(seen.text).not.toContain("Workspace tools");
     expect(seen.tools).toEqual(expect.arrayContaining(["run_sub_agent", "web_read"]));
     for (const name of WORKSPACE_TOOLS) expect(seen.tools, name).not.toContain(name);
+    // O navegador e do box: sem box nao ha tool `browser_*` nem de um servidor `playwright` no worker.
+    expect(seen.tools.filter((name) => name.startsWith("browser_") || name.includes("playwright"))).toEqual([]);
   });
 
   it("coder com o box configurado mas sem o box no ar roda como researcher e o motivo e box_unavailable", async () => {
@@ -134,6 +136,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "box_unavailable" });
     expect(seen.text).toContain("não tem acesso a arquivos nem a um shell");
     for (const name of WORKSPACE_TOOLS) expect(seen.tools, name).not.toContain(name);
+    expect(seen.tools.filter((name) => name.startsWith("browser_") || name.includes("playwright"))).toEqual([]);
   });
 
   it("coder com o box e o segredo mas numa execucao sem projeto roda como researcher (no_workspace): nao ha workspace a abrir", async () => {

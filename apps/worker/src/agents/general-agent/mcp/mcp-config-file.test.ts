@@ -10,9 +10,9 @@ describe("config/mcp.json", () => {
   it("declara os servidores da spec e nenhum segredo: so ${VAR} ou texto publico", async () => {
     const specs = readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
 
-    expect([...specs.keys()].sort()).toEqual(["ai-memory", "braid", "context7", "exa", "firecrawl", "github", "playwright"]);
+    // Sem `playwright`: o navegador roda no box (ticket 417), nunca no worker.
+    expect([...specs.keys()].sort()).toEqual(["ai-memory", "braid", "context7", "exa", "firecrawl", "github"]);
     expect(specs.get("firecrawl")?.kind).toBe("stdio");
-    expect(specs.get("playwright")?.kind).toBe("stdio");
     expect(specs.get("exa")?.kind).toBe("http");
     expect(specs.get("braid")).toMatchObject({ prefixTools: false });
 
@@ -27,7 +27,7 @@ describe("config/mcp.json", () => {
     expect(readFileSync(FILE, "utf8")).not.toMatch(/(sk-|ghp_|github_pat_|fc-|[A-Fa-f0-9]{32,})/);
   });
 
-  it("marca de leitura so os servidores que so leem: exa, context7, firecrawl e ai-memory; github, playwright e braid ficam sem marca", async () => {
+  it("marca de leitura so os servidores que so leem: exa, context7, firecrawl e ai-memory; github e braid ficam sem marca", async () => {
     const specs = readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
 
     const readOnly = [...specs.values()].filter((spec) => spec.readOnly).map((spec) => spec.name).sort();
@@ -45,6 +45,5 @@ describe("config/mcp.json", () => {
     expect(missing("ai-memory")).toEqual({ ok: false, missing: ["AI_MEMORY_URL"] });
     expect(missing("braid")).toMatchObject({ ok: false, missing: expect.arrayContaining(["BRAID_MCP_URL", "BRAID_MCP_TOKEN"]) });
     expect(missing("context7")).toMatchObject({ ok: true });
-    expect(missing("playwright")).toMatchObject({ ok: true });
   });
 });

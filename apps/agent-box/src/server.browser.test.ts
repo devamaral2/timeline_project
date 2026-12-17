@@ -152,6 +152,20 @@ describe("as tools do navegador no MCP do box", () => {
     expect(names).not.toContain("browser_run_code_unsafe");
   });
 
+  it("o que o Playwright MCP declara obrigatorio mas tem valor padrao nao e obrigatorio para o modelo (o `scale` do print)", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await start();
+    const client = new Client({ name: "teste", version: "1" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token("run-1", "proj-a")}` } } }));
+
+    const { tools } = await client.listTools();
+    await client.close();
+
+    for (const tool of tools.filter((candidate) => candidate.name.startsWith("browser_"))) {
+      const properties = (tool.inputSchema.properties ?? {}) as Record<string, { default?: unknown }>;
+      for (const name of tool.inputSchema.required ?? []) expect("default" in (properties[name] ?? {}), `${tool.name}.${name}`).toBe(false);
+    }
+  });
+
   it("abre uma pagina local, tira o print na pasta do projeto e o `read` do box o devolve como imagem", { timeout: TEST_TIMEOUT_MS }, async () => {
     const { url } = await start();
 

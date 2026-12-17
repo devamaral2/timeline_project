@@ -41,7 +41,18 @@ function cliPath(): string {
   return join(dirname(require.resolve("@playwright/mcp/package.json")), "cli.js");
 }
 
-const contentOf = (blocks: unknown): BrowserContent[] => {
+/**
+ * O Playwright MCP lista como obrigatorio o argumento que tem valor padrao (o `scale` do print, o `level` do console): quem valida
+ * antes de chamar (o worker) recusaria a chamada sem ele. Quem tem padrao nao e obrigatorio.
+ */
+function optionalWithDefaults(schema: { required?: string[]; properties?: Record<string, unknown> } & Record<string, unknown>): Record<string, unknown> {
+  const properties = (schema.properties ?? {}) as Record<string, { default?: unknown } | undefined>;
+  const required = (schema.required ?? []).filter((name) => !(properties[name] && "default" in properties[name]));
+  const { required: _declared, ...rest } = schema;
+  return { ...rest, ...(required.length > 0 ? { required } : {}) };
+}
+
+const contentOf =(blocks: unknown): BrowserContent[] => {
   const content: BrowserContent[] = [];
   for (const block of Array.isArray(blocks) ? (blocks as { type?: string; text?: unknown; data?: unknown; mimeType?: unknown }[]) : []) {
     if (block.type === "text" && typeof block.text === "string") content.push({ type: "text", text: block.text });
@@ -128,7 +139,7 @@ export class BrowserProcess {
   async listTools(): Promise<BrowserToolDefinition[]> {
     const { tools } = await (await this.client()).listTools();
     return tools
-      .map((tool) => ({ name: browserToolName(tool.name), original: tool.name, description: tool.description ?? tool.name, parameters: { ...tool.inputSchema } as Record<string, unknown> }))
+      .map((tool) => ({ name: browserToolName(tool.name), original: tool.name, description: tool.description ?? tool.name, parameters: optionalWithDefaults(tool.inputSchema) }))
       .filter((tool) => !WITHHELD_TOOLS.has(tool.name));
   }
 

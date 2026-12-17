@@ -89,7 +89,7 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 | | `organizador` | `researcher` | `coder` |
 | --- | --- | --- | --- |
 | capabilities (prompt order) | `app`, `ask-user` | + `web-access`, `sub-agent`, `mcp` | the same as `researcher`, then `workspace` (only in the box, see below); `codemode` (phase 10) joins them |
-| MCP servers | none | `exa`, `context7`, `firecrawl` | + `playwright`, `github`, `ai-memory` (read tools only) |
+| MCP servers | none | `exa`, `context7`, `firecrawl` | + `github`, `ai-memory` (read tools only); the browser is not an MCP server of the worker: it is the `browser_*` tools of the box (`docs/runbook/agent-box.md`) |
 | `maxTurns` | 40 | 40 | 150 |
 | compaction | 80% of the window, keep 20k | the same | the same, keep 40k |
 
@@ -143,7 +143,7 @@ Code: `apps/agent-service/src/workspace/`. Tools: `read`, `edit`, `write`, `bash
 - **Write queue** per file (`file-mutation-queue.ts`): two tools on the same file (or on a symlink and its target) run one after the other.
 - **`bash`**: `timeout` in seconds (default 120, at most 3600). The shell runs in its own process group: a timeout or a cancellation of
   the run kills the whole tree (`SIGKILL` to the group), also what the command started in the background. The command gets a minimal
-  environment (`PATH`, `HOME`, `LANG`..., `PLAYWRIGHT_*`), **never** the keys of the service. A destructive command (`rm -rf` outside
+  environment (`PATH`, `HOME`, `LANG`...), **never** the keys of the service. A destructive command (`rm -rf` outside
   `/tmp`, `sudo`, `git push --force`, `git reset --hard`, `git clean -f`, `dd`, `mkfs`, `chmod -R`, `find -delete`, `xargs rm -rf`, inside `bash -c`
   or `eval` too) is refused with the reason as the error of the tool, and nothing runs. The list is ported from `permission-gate.ts` of
   the toolcraft. The gate runs **inside the tool**, not in the loop's `beforeToolCall`: a run resumed by `runLoop` and the codemode (phase
@@ -166,8 +166,7 @@ docker compose -f apps/agent-service/compose.yaml down    # keeps the workspace 
 The image (`ops/production/dockerfiles.test.mjs` keeps its Node base, pnpm and turbo in step with the other four): Node 24, the compiled
 service (`@repo/agents` and `apps/agent-service` `dist`), and next to it **the three folders the service reads from disk: `roles/`,
 `config/` and `skills/`** (without them it does not start), plus `git`, `ripgrep`, `fd` (`fdfind` linked as `fd`), `bash`, the Debian
-`chromium` and `npx` (the `playwright` MCP uses it through `PLAYWRIGHT_MCP_EXECUTABLE_PATH`, with no Chromium sandbox: the container is the
-sandbox). It runs as uid 1000, listens on `0.0.0.0:3800` and only that port is published (the compose binds it to `127.0.0.1`). The
+`chromium` and `npx` (the browser of the `coder` now lives in the box image, not here: see `docs/runbook/agent-box.md`). It runs as uid 1000, listens on `0.0.0.0:3800` and only that port is published (the compose binds it to `127.0.0.1`). The
 `CMD` goes through the 1Password loader (`ONEPASSWORD_SCOPE=agent-service-runtime`); the compose replaces it with the plain `node` command
 and takes the secrets from its environment.
 
@@ -200,7 +199,7 @@ description of each skill (never a path) and the tool `read_skill(name, path?)` 
 
 `apps/agent-service/config/mcp.json` (same shape as `~/.pi/agent/mcp.json`, **no secrets**: values are `${VAR}` or
 `${VAR:-default}` read from the service environment, scope `agent-service-runtime`). Servers: `exa`, `context7` (HTTP), `firecrawl`,
-`playwright` (stdio, `npx`), `github` (HTTP, personal token), `ai-memory` (HTTP, `AI_MEMORY_URL`) and `braid` (the `apps/mcp`:
+`github` (HTTP, personal token), `ai-memory` (HTTP, `AI_MEMORY_URL`) and `braid` (the `apps/mcp`:
 placeholder `BRAID_MCP_URL`/`BRAID_MCP_TOKEN`, owned by the `app` capability, never connected by `mcp`).
 
 - A run asks for it with `mcp` among the capabilities of its role. It connects only the servers of the role (`mcpServers` in `roles/catalog.ts`), in parallel, 10 s each
@@ -214,7 +213,7 @@ placeholder `BRAID_MCP_URL`/`BRAID_MCP_TOKEN`, owned by the `app` capability, ne
   name: "mcp:<server>", reason}` (`missing_env: VAR`, `timeout`, `connect_failed: ...`; never a value) and goes on without it. A connected one
   sends `update {mcp.connected, server, tools}`. The worker writes both to the run log; no screen shows them yet (the "Processo" tab and the
   Android app ignore update types they do not know).
-- stdio servers get a minimal environment (`PATH`, `HOME`, `PLAYWRIGHT_*`...) plus what the config declares, never the service keys. One
+- stdio servers get a minimal environment (`PATH`, `HOME`...) plus what the config declares, never the service keys. One
   process per server per run, in its own process group. At the end or the cancel of the run (and when the socket drops) the capability
   closes the stdin and, after 5 s, kills the whole tree (`npx` and what it started).
 
