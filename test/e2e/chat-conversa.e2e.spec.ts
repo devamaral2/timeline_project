@@ -22,7 +22,7 @@ test("the conversation of a chat created from the screen reopens in the chat thr
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
   await page.getByRole("list", { name: /^Threads:/ }).first().getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
-  await page.getByRole("button", { name: "Abrir a conversa" }).click();
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
 
   const log = page.getByRole("log");
   await expect(log.getByText("Planeje minha semana de leitura")).toBeVisible();
@@ -41,7 +41,7 @@ test("a conversation that only exists in agents.db opens in the chat from its th
   // A thread tem o id da conversa.
   await page.goto(webUrl(`/${owner.id}/execucoes/threads/${conversationId}`));
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await page.getByRole("button", { name: "Abrir a conversa" }).click();
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
 
   const log = page.getByRole("log");
   await expect(log.getByText("Qual e o plano da semana?")).toBeVisible();

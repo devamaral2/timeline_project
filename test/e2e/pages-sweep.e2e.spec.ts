@@ -134,8 +134,13 @@ const CASES: PageCase[] = [
     route: "/[userId]/execucoes/agendadas",
     as: "owner",
     open: ({ userId }) => `/${userId}/execucoes/agendadas`,
-    // A lista das agendadas saiu (ADR 0045): a rota redireciona para as execucoes, onde a tarefa agendada e uma thread.
-    ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.scheduledName })).toBeVisible(),
+    // A lista das agendadas saiu (ADR 0045): a rota redireciona para as execucoes, onde a tarefa agendada e uma thread da aba
+    // Rotinas (a lista abre em Aguardando revisao).
+    ready: async (page, { userId, seed }) => {
+      await expect(page).toHaveURL(new RegExp(`/${userId}/execucoes$`));
+      await page.getByRole("tab", { name: /^Rotinas, \d+$/ }).click();
+      await expect(page.getByRole("tabpanel", { name: /^Rotinas, \d+$/ }).getByRole("link", { name: seed.scheduledName })).toBeVisible();
+    },
   },
   {
     route: "/[userId]/execucoes/agendadas/nova",

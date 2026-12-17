@@ -64,19 +64,19 @@ test("the subtask count follows subtasks being added, completed and reopened", a
   await expect(drawerItems(page, parent).getByRole("link")).toHaveText([first, second]);
 
   // Concluir: marcar a primeira como feita muda a fração na mesma tela e depois de recarregar.
-  await page.getByRole("button", { name: `A fazer. Mudar status de “${first}”`, exact: true }).click();
+  await page.getByRole("button", { name: `Em aberto. Mudar status de “${first}”`, exact: true }).click();
   await page.getByRole("option", { name: "Feito", exact: true }).click();
   await expect(drawerToggle(page, parent, "1 de 2 feitas")).toBeVisible();
   await page.reload();
   await expect(drawerToggle(page, parent, "1 de 2 feitas")).toBeVisible();
 
   // Concluir a outra fecha a conta; reabrir uma devolve o número.
-  await page.getByRole("button", { name: `A fazer. Mudar status de “${second}”`, exact: true }).click();
+  await page.getByRole("button", { name: `Em aberto. Mudar status de “${second}”`, exact: true }).click();
   await page.getByRole("option", { name: "Feito", exact: true }).click();
   await expect(drawerToggle(page, parent, "2 de 2 feitas")).toBeVisible();
 
   await page.getByRole("button", { name: `Feito. Mudar status de “${first}”`, exact: true }).click();
-  await page.getByRole("option", { name: "A fazer", exact: true }).click();
+  await page.getByRole("option", { name: "Em aberto", exact: true }).click();
   await expect(drawerToggle(page, parent, "1 de 2 feitas")).toBeVisible();
   await page.reload();
   await expect(drawerToggle(page, parent, "1 de 2 feitas")).toBeVisible();
