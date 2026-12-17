@@ -4,7 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ApiClient, type RunCaller } from "./api-client";
 import type { McpConfig } from "./config";
-import { verifyRunToken } from "./run-token";
+import { verifyRunToken } from "@repo/runtime/run-token";
 import { registerTools } from "./tools";
 
 export const MCP_PATH = "/mcp";

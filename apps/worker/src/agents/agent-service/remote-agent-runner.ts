@@ -27,7 +27,7 @@ import {
 import { FALLBACK_ROLE } from "@repo/contracts/agent-runs";
 import { WebSocket } from "ws";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { type RunTokenRole, signRunToken } from "./run-token";
+import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
 
 /** Onde esta o servico do agente e como o worker se apresenta a ele. */
 export interface AgentServiceConfig {

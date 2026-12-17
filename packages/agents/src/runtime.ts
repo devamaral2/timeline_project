@@ -1,5 +1,5 @@
 /**
- * A entrada `@repo/agents/runtime`: o que o servico do agente (`apps/agent-service`) importa do pacote, sem o `agents.db`
+ * A entrada `@repo/agents/runtime`: o que o worker importa do pacote para o laco (o `apps/agent-box` nao importa nada daqui), sem o `agents.db`
  * (nem o `@repo/sqlite`): o montador, o laco, o pi, as capabilities sem dominio, o modelo e as metricas de cache. O protocolo
  * do WebSocket e a outra entrada do servico, `@repo/agents/service-protocol`.
  */

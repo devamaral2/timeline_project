@@ -68,23 +68,14 @@ importers:
         specifier: ^8.21.3
         version: 8.21.3
 
-  apps/agent-service:
+  apps/agent-box:
     dependencies:
-      '@earendil-works/pi-codemode':
-        specifier: 1.9.1
-        version: 1.9.1
-      '@earendil-works/pi-mcp':
-        specifier: 1.9.1
-        version: 1.9.1
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.4.3)
-      '@repo/agents':
+      '@repo/runtime':
         specifier: workspace:*
-        version: link:../../packages/agents
-      ws:
-        specifier: ^8.21.3
-        version: 8.21.3
+        version: link:../../packages/runtime
       zod:
         specifier: 4.4.3
         version: 4.4.3
@@ -92,9 +83,6 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.3
-      '@types/ws':
-        specifier: ^8.18.1
-        version: 8.18.2
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -230,6 +218,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.4.3)
+      '@repo/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       zod:
         specifier: ^4.0.0
         version: 4.4.3

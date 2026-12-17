@@ -5,11 +5,11 @@
  * command never sees the secrets of the service (`safe-env.ts`).
  */
 import { spawn } from "node:child_process";
-import type { AnyAgentTool } from "@repo/agents/runtime";
 import { inheritedEnv } from "../safe-env";
 import { OutputAccumulator, type OutputSpill } from "./output";
 import type { WorkspacePaths } from "./paths";
 import { evaluateBashCommand } from "./permission-gate";
+import type { BoxTool } from "./tool";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES } from "./truncate";
 
 export const DEFAULT_BASH_TIMEOUT_SECONDS = 120;
@@ -38,7 +38,7 @@ export function killProcessTree(pid: number): void {
 }
 
 export interface BashTool {
-  tool: AnyAgentTool;
+  tool: BoxTool;
   /** Kills the commands still running (a run that ended while one was in flight). */
   killRunning(): void;
 }
@@ -46,7 +46,7 @@ export interface BashTool {
 export function createBashTool({ paths, spill, env = process.env }: BashToolOptions): BashTool {
   const alive = new Set<number>();
   const childEnv = { ...inheritedEnv(env), TERM: "dumb", PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0" };
-  const tool: AnyAgentTool = {
+  const tool: BoxTool = {
     name: "bash",
     label: "bash",
     description: `Run a shell command in the working directory and return its output (stdout and stderr together). Output is cut to the last ${DEFAULT_MAX_LINES} lines or ${DEFAULT_MAX_BYTES / 1024}KB, with the path of a file that has the whole text. The command stops after \`timeout\` seconds (default ${DEFAULT_BASH_TIMEOUT_SECONDS}, at most ${MAX_BASH_TIMEOUT_SECONDS}); a long-running server does not belong here. Destructive commands (rm -rf outside /tmp, sudo, git push --force, git reset --hard, ...) are refused. Prefer read, grep, find, ls, edit and write for files.`,

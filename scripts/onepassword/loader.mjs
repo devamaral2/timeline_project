@@ -92,13 +92,12 @@ const SCOPES = Object.freeze({
     // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do servico do agente; sem ele, so o dono.
     optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
   },
-  // Servico do agente (apps/agent-service, ADR 0050): roda o laco do agente para o worker. O token e o mesmo do worker; as chaves
-  // dos provedores sao as do modo modelo, porque o servico chama o modelo com as proprias (o worker so manda a escolha).
-  // Sem o token o servico nao sobe, e `pnpm dev` segue sem ele.
-  "agent-service-runtime": {
+  // Box do coder (apps/agent-box, ADR 0050): servidor MCP das ferramentas de arquivo e shell. Confere o token por execucao que o
+  // worker assina, entao so precisa do `AGENT_RUN_TOKEN_SECRET`: o laco, o modelo e as chaves dos provedores sao do worker. Sem o
+  // segredo o box nao sobe, e `pnpm dev` segue sem ele.
+  "agent-box-runtime": {
     required: [],
-    // BRAID_MCP_URL (ADR 0053) e o `apps/mcp` de onde vem a capability `app`; sem ele o servico nao a oferece.
-    optional: ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", ...MCP_SERVER_KEYS],
+    optional: ["AGENT_RUN_TOKEN_SECRET"],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
   // dispositivo formam o destino de producao; sem eles o servico atende so as worktrees desta maquina, que ele
@@ -140,7 +139,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
-  // Por worktree: a porta do servico do agente (faixa 3800-3899) e, se o dono quiser o agente nele, o endereco dessa porta.
+  // Por worktree: a porta do box do coder (faixa 3800-3899; `AGENT_SERVICE_PORT` e o nome antigo dela, que o provision troca) e,
+  // se o dono quiser o agente nele, o endereco do servico do agente.
+  "AGENT_BOX_PORT",
   "AGENT_SERVICE_PORT",
   "AGENT_SERVICE_URL",
   // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o servico do agente traz as ferramentas do app.

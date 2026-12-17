@@ -1,7 +1,7 @@
 import type { AgentCapability, AgentRunSetup, ResolvedModel } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
-import { signRunToken } from "../agent-service/run-token";
+import { signRunToken } from "@repo/runtime/run-token";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
 import { createCapabilityCatalog } from "./capabilities/catalog";
 import type { TouchedEntity } from "./capabilities/touched";
