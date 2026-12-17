@@ -3,8 +3,12 @@ import { createHmac } from "node:crypto";
 /** Os papeis do agente geral (`roleSchema` do protocolo); o token os leva para o MCP saber com que papel a execucao age. */
 export type RunTokenRole = "organizador" | "researcher" | "coder";
 
-/** A duracao maxima de uma execucao: depois disso o token deixa de valer. Cada `start` (inclusive a retomada) leva um token novo. */
-export const RUN_TOKEN_TTL_MS = 60 * 60 * 1000;
+/**
+ * A validade padrao do token: 6 h. O worker nao tem um limite de duracao para o job (o batimento renova o lease enquanto a execucao
+ * vive), entao o que cobre uma execucao longa (um coder, uma espera por rede) e este valor, que `AGENT_RUN_TOKEN_TTL_MS` troca. Cada
+ * `start` (inclusive a retomada) leva um token novo, com a validade contada de novo.
+ */
+export const RUN_TOKEN_TTL_MS = 6 * 60 * 60 * 1000;
 
 export interface RunTokenInput {
   /** O `AGENT_RUN_TOKEN_SECRET`, o mesmo do `apps/mcp`. */

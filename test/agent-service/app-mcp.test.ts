@@ -107,7 +107,7 @@ describe("o token que o worker assina e o MCP confere", () => {
       runId: "run-9",
       projectId: "p-1",
       role: "organizador",
-      exp: Math.floor((1_000_000 + 60 * 60 * 1000) / 1000),
+      exp: Math.floor((1_000_000 + 6 * 60 * 60 * 1000) / 1000),
     });
     expect(verifyRunToken(signed, "x".repeat(40), 1_000_000)).toBeUndefined();
   });
@@ -201,6 +201,42 @@ describe("o token so age sobre os dados do proprio usuario", () => {
 
     expect(await tracked("u-ana")).toHaveLength(1);
     expect(await tracked("u-beto")).toHaveLength(0);
+  });
+});
+
+describe("a validade do token que o worker manda no start (P5)", () => {
+  let harness: Harness;
+  afterEach(() => harness.close());
+
+  async function mcpTokenOfStart(config: { runTokenTtlMs?: number }) {
+    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET, ...config });
+    const { run } = await harness.store.enqueueRun({ userId: USER, kind: "agent", payload: { prompt: "oi" } });
+    harness.service.faux.faux.setResponses([harness.service.faux.ai.fauxAssistantMessage("ok")]);
+    let seen: string | undefined;
+    const spy = chaosSocket({
+      swallowOutgoing: (message) => {
+        if (message.type === "start") seen = message.mcpToken;
+        return false;
+      },
+    });
+    const before = Date.now();
+    await runUntilSettled(harness.store, harness.handler({ socket: () => spy, setup: { capabilities: [], userId: USER } }), run.id);
+    const claims = JSON.parse(Buffer.from((seen as string).split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
+    return { exp: claims.exp * 1000, before };
+  }
+
+  it("cobre 6 h de execucao por padrao, e nao a hora fixa de antes", async () => {
+    const { exp, before } = await mcpTokenOfStart({});
+
+    expect(exp - before).toBeGreaterThan(5.9 * 60 * 60 * 1000);
+    expect(exp - before).toBeLessThanOrEqual(6 * 60 * 60 * 1000 + 1000);
+  });
+
+  it("segue o valor configurado (AGENT_RUN_TOKEN_TTL_MS)", async () => {
+    const { exp, before } = await mcpTokenOfStart({ runTokenTtlMs: 12 * 60 * 60 * 1000 });
+
+    expect(exp - before).toBeGreaterThan(11.9 * 60 * 60 * 1000);
+    expect(exp - before).toBeLessThanOrEqual(12 * 60 * 60 * 1000 + 1000);
   });
 });
 

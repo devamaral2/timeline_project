@@ -39,6 +39,8 @@ export interface AgentServiceConfig {
    * ferramentas de dominio do app, pelo MCP, agindo como o usuario da execucao (ADR 0053). Sem ele o servico so tem as sem dominio.
    */
   runTokenSecret?: string;
+  /** A validade dos tokens por execucao, em ms (`AGENT_RUN_TOKEN_TTL_MS`); sem valor, `RUN_TOKEN_TTL_MS` (6 h). */
+  runTokenTtlMs?: number;
   /** A classe do WebSocket; nos testes, uma que derruba a conexao em pontos escolhidos. */
   WebSocketImpl?: typeof WebSocket;
   /** De quanto em quanto tempo o worker confere que o servico responde; sem resposta, a conexao cai. Padrao: 15 s. */
@@ -303,6 +305,7 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           ? {
               mcpToken: signRunToken({
                 secret: config.runTokenSecret,
+                ttlMs: config.runTokenTtlMs,
                 userId: options.userId,
                 runId,
                 projectId: options.projectId,

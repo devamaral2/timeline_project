@@ -18,7 +18,7 @@ worker keeps the transcript in `agents.db`, the job lease, cancellation and resu
 **The app tools (ADR 0053).** The service has the capabilities with no domain (`web-access`, `sub-agent`, `ask-user`) and, when the
 worker has `AGENT_RUN_TOKEN_SECRET` and the service has `BRAID_MCP_URL`, the `app` capability: the tools of `apps/mcp` (tasks, artifacts,
 projects, series, `apply_changes`, sleep and workouts), without prefix. The worker signs one token per run
-(`{userId, runId, projectId, role, exp}`, HMAC-SHA256 with `AGENT_RUN_TOKEN_SECRET`, valid for one hour, a new one on each `start`) and sends it in
+(`{userId, runId, projectId, role, exp}`, HMAC-SHA256 with `AGENT_RUN_TOKEN_SECRET`, valid for 6 hours by default (`AGENT_RUN_TOKEN_TTL_MS`), a new one on each `start`) and sends it in
 `start.mcpToken`; `apps/mcp` (which has the same secret) acts as that user and nobody else. Every tool call carries
 `idempotency-key: <runId>:<toolCallId>`, which the MCP forwards to the API: a call repeated by a resumption (the same `toolCallId`)
 returns the first result and creates nothing. Without the secret in the worker the service has only the capabilities with no
@@ -27,7 +27,7 @@ are set too.**
 The rule is one-way and strict: **`AGENT_RUN_TOKEN_SECRET` in the worker requires `BRAID_MCP_URL` in the service** (and the same secret in `apps/mcp`).
 The worker then asks for `app` on every remote `start`; a service without the URL does not know the capability and ends each run with a
 non-retryable error (`The agent service has no capability "app"`), and an MCP with another secret answers 401 to every tool call.
-A token lasts one hour: a single attempt longer than that gets 401 on its later tool calls until the next `start`. If the service has the MCP configured but cannot reach it, the run ends with a retryable error (it never runs
+A token lasts 6 hours by default (`AGENT_RUN_TOKEN_TTL_MS` in the worker changes it; the worker has no duration limit for a job, so this is the cap on one attempt): a single attempt longer than that gets 401 on its later tool calls until the next `start`. If the service has the MCP configured but cannot reach it, the run ends with a retryable error (it never runs
 without the tools it was promised). The other destinations (`query`, `write`, `config`), the model mode, `claude_code` and
 scheduled runs never go to the service.
 

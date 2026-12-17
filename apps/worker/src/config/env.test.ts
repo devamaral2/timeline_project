@@ -81,6 +81,14 @@ describe("o ambiente do worker", () => {
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
   });
 
+  test("a validade dos tokens das execucoes (AGENT_RUN_TOKEN_TTL_MS) e opcional e precisa ser um inteiro positivo (P5)", () => {
+    const base = { AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32), AGENT_RUN_TOKEN_SECRET: "r".repeat(32) };
+    expect(getWorkerEnv(base).agentService?.runTokenTtlMs).toBeUndefined();
+    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentService?.runTokenTtlMs).toBe(7_200_000);
+    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "0" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
+    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
+  });
+
   test("recusa AGENT_SERVICE_URL com protocolo estranho ou sem o token", () => {
     expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "ftp://x", AGENT_SERVICE_TOKEN: "t".repeat(32) })).toThrow("AGENT_SERVICE_URL");
     expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800" })).toThrow("AGENT_SERVICE_TOKEN");

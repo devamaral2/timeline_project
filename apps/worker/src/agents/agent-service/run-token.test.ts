@@ -21,6 +21,12 @@ describe("signRunToken", () => {
     expect(mac).toBe(createHmac("sha256", SECRET).update(`v1.${payload}`).digest("base64url"));
   });
 
+  test("o padrao cobre a execucao inteira, nao so a primeira hora: 6 h (P5)", () => {
+    expect(RUN_TOKEN_TTL_MS).toBe(6 * 60 * 60 * 1000);
+    const token = signRunToken({ secret: SECRET, userId: "u", runId: "r", role: "researcher", now: NOW });
+    expect(JSON.parse(Buffer.from(token.split(".")[1] as string, "base64url").toString("utf8")).exp).toBe(Math.floor(NOW / 1000) + 6 * 60 * 60);
+  });
+
   test("o projeto e opcional e sem ele a afirmacao nao o traz", () => {
     const token = signRunToken({ secret: SECRET, userId: "u-1", runId: "run-1", projectId: null, role: "researcher", now: NOW });
 
