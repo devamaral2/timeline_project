@@ -38,7 +38,11 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   (`agent_schedules.meta.createdFrom`); o teto de 20 ativas e o intervalo de 15 minutos voltam como texto para o modelo explicar.
 - `ctx.model`: `requested` (`payload.model`), `fallback` (ambiente + esforco padrao), `choice` e `resolve(choice?)`, que
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
-- `ctx.history()`: a pergunta e a resposta dos ultimos 20 turnos que terminaram antes deste, na ordem.
+- `ctx.history()`: o historico da conversa por orcamento de tokens (`history.ts`, item 6.4 do TDD do servico do agente): as trocas
+  que terminaram antes deste, da mais nova para tras ate `historyBudgetTokens` (padrao 30.000), mais o resumo da conversa
+  (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`summary: true`). O resumo e gerado
+  quando as trocas de fora passam de `summaryTriggerTokens` (padrao 30.000) ou pelo `/compact [instrucao]`, que o handler atende
+  antes da roteadora e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
 - `ctx.providers`: o registro de `ProviderTurn` para o ramo de modelo. `ProviderTurn { providers; run(ctx, request) }`,
   com `request = { choice, prompt, history }`; quem roda o turno escreve `usage`, `answered.by` e o rastro pelo `ctx`.
 

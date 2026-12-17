@@ -117,6 +117,46 @@ test("o comando /email tambem fica no worker, mesmo na primeira vez", async () =
   expect(service.faux.faux.state.callCount).toBe(0);
 });
 
+/** 400 caracteres = 100 tokens: cada troca abaixo (pergunta e resposta de 200 caracteres) custa 100 tokens. */
+const cheap = (label: string) => `${label} `.padEnd(200, ".");
+
+test("a conversa longa chega ao servico como o resumo mais as trocas dentro do orcamento, e o /compact vale tambem", async () => {
+  const { local, options: opts } = await options();
+  const small = { ...opts, history: { historyBudgetTokens: 250, summaryTriggerTokens: 250 } };
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Longa" });
+  for (let index = 1; index <= 6; index += 1) {
+    service.faux.faux.setResponses([service.faux.ai.fauxAssistantMessage(cheap(`resposta ${index}`))]);
+    // No 6o turno as trocas 1 a 3 passam do gatilho: o worker as resume, com o modelo dele.
+    if (index === 6) local.faux.setResponses([local.ai.fauxAssistantMessage("RESUMO DO WORKER")]);
+    await host.runTurn(await turn(cheap(`pergunta ${index}`), conversation.id), small);
+  }
+  // O resumo e uma chamada do worker, com o modelo dele; o laco do agente roda no servico, com o outro.
+  expect(local.faux.state.callCount).toBe(1);
+  let user = "";
+  service.faux.faux.setResponses([
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      user = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+
+  const run = await host.runTurn(await turn("e agora?", conversation.id), small);
+
+  expect(run.status).toBe("succeeded");
+  expect(user).toContain("RESUMO DO WORKER");
+  expect(user).toContain("pergunta 6");
+  expect(user).not.toContain("pergunta 2");
+  expect(user).not.toContain("pergunta 4");
+  expect(local.faux.state.callCount).toBe(1);
+  expect(user).toContain("e agora?");
+
+  local.faux.setResponses([local.ai.fauxAssistantMessage("RESUMO MANUAL")]);
+  const compact = await host.runTurn(await turn("/compact foque em X", conversation.id), small);
+
+  expect(compact.result).toMatchObject({ text: expect.stringMatching(/^Conversa compactada: de ~\d+ para ~\d+ tokens\.$/) });
+  expect((await host.store.conversations.get(conversation.id, USER))?.meta.summary).toMatchObject({ text: "RESUMO MANUAL" });
+});
+
 test("o ask_user do servico deixa a execucao Aguardando resposta, com a pergunta como resposta", async () => {
   const { options: opts } = await options();
   const { conversation } = await host.store.conversations.create({ userId: USER, title: "Pergunta" });
