@@ -46,6 +46,8 @@ interface RunOptions {
   conversation?: boolean;
   environment?: Partial<GeneralAgentEnvironment>;
   text?: string;
+  /** O projeto da conversa: o `coder` so abre o workspace do box com ele. */
+  projectId?: string;
 }
 
 /** Roda uma execucao de uma resposta so e devolve o que o modelo viu (prompt e tools) e o log da execucao. */
@@ -63,7 +65,8 @@ async function run(options: RunOptions = {}) {
   return { id, run: finished, seen: seen as Seen, log: await host.log(id), model };
 }
 
-const enqueue = (options: RunOptions) => enqueueRoleTurn(host.store, { userId: USER, text: options.text, conversation: options.conversation });
+const enqueue = (options: RunOptions) =>
+  enqueueRoleTurn(host.store, { userId: USER, text: options.text, conversation: options.conversation, projectId: options.projectId });
 const handler = (model: Awaited<ReturnType<typeof createFauxModel>>, options: RunOptions) => roleTurnOptions(model, options);
 
 /** Os seis servidores do catalogo, cada um numa variavel de ambiente que falta: o worker os tenta e diz `missing_env`, sem rede nem processo. */
@@ -102,7 +105,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     expect(log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "mcp", reason: "not_configured" });
   });
 
-  it("coder roda como researcher (ainda sem box): role.applied diz por que, o prompt avisa que nao ha arquivos e nao ha tools de workspace", async () => {
+  it("coder roda como researcher (sem AGENT_BOX_URL): role.applied diz por que, o prompt avisa que nao ha arquivos e nao ha tools de workspace", async () => {
     const { run: finished, seen, log } = await run({ yes: { code: 0.99 } });
 
     expect(finished.status).toBe("succeeded");
@@ -113,6 +116,93 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     expect(seen.text).not.toContain("Workspace tools");
     expect(seen.tools).toEqual(expect.arrayContaining(["run_sub_agent", "web_read"]));
     for (const name of WORKSPACE_TOOLS) expect(seen.tools, name).not.toContain(name);
+  });
+
+  it("coder com o box configurado mas sem o box no ar roda como researcher e o motivo e box_unavailable", async () => {
+    // Um servidor que abriu e fechou: a porta existe e ninguem atende.
+    const gone = await startFakeHttpMcp([]);
+    const url = new URL(gone.url).origin;
+    await gone.close();
+
+    const { run: finished, seen, log } = await run({
+      yes: { code: 0.99 },
+      projectId: "proj-a",
+      environment: { box: { url, connectTimeoutMs: 1000 }, runToken: { secret: RUN_TOKEN_SECRET } },
+    });
+
+    expect(finished.status).toBe("succeeded");
+    expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "box_unavailable" });
+    expect(seen.text).toContain("não tem acesso a arquivos nem a um shell");
+    for (const name of WORKSPACE_TOOLS) expect(seen.tools, name).not.toContain(name);
+  });
+
+  it("coder com o box e o segredo mas numa execucao sem projeto roda como researcher (no_workspace): nao ha workspace a abrir", async () => {
+    const box = await startFakeHttpMcp([]);
+    fakes.push(box);
+
+    const { log } = await run({ yes: { code: 0.99 }, environment: { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } } });
+
+    expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
+    expect(box.headers).toEqual([]);
+  });
+
+  it("coder com o box e sem o segredo dos tokens roda como researcher (no_workspace)", async () => {
+    const box = await startFakeHttpMcp([]);
+    fakes.push(box);
+
+    const { log } = await run({ yes: { code: 0.99 }, projectId: "proj-a", environment: { box: { url: new URL(box.url).origin } } });
+
+    expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
+    expect(box.headers).toEqual([]);
+  });
+
+  it("o organizador e o researcher nunca falam com o box, mesmo configurado", async () => {
+    const box = await startFakeHttpMcp([]);
+    fakes.push(box);
+    const environment = { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } };
+
+    await run({ projectId: "proj-a", environment });
+    await run({ projectId: "proj-a", environment, yes: { web: 0.99 } });
+
+    expect(box.headers).toEqual([]);
+  });
+
+  it("as tools do box chegam ao modelo como as do `tools/list` dele, e uma imagem do box passa ao modelo como imagem", async () => {
+    const png = "iVBORw0KGgo=";
+    const box = await startFakeHttpMcp([
+      { name: "read", description: "Read a file", call: () => ({ content: [{ type: "text", text: "Read image file" }, { type: "image", data: png, mimeType: "image/png" }] }) },
+      { name: "bash", description: "Run a command", call: () => ({ content: [{ type: "text", text: "falhou" }], isError: true }) },
+    ]);
+    fakes.push(box);
+    const model = await createFauxModel();
+    let seen: Seen | undefined;
+    let results: { isError?: boolean; content: { type: string; text?: string; data?: string }[] }[] = [];
+    model.faux.setResponses([
+      ((context: Parameters<typeof systemSeenBy>[0]) => {
+        seen = systemSeenBy(context);
+        return model.ai.fauxAssistantMessage(
+          [model.ai.fauxToolCall("read", { path: "print.png" }, { id: "r-1" }), model.ai.fauxToolCall("bash", { command: "false" }, { id: "r-2" })],
+          { stopReason: "toolUse" },
+        );
+      }) as never,
+      ((context: { messages: { role: string; isError?: boolean; content: { type: string; text?: string; data?: string }[] }[] }) => {
+        results = context.messages.filter((message) => message.role === "toolResult");
+        return model.ai.fauxAssistantMessage("pronto");
+      }) as never,
+    ]);
+    const id = await enqueue({ projectId: "proj-a" });
+
+    const finished = await host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment: { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } } }));
+
+    expect(finished.status).toBe("succeeded");
+    expect(seen?.tools).toEqual(expect.arrayContaining(["read", "bash", "codemode"]));
+    expect(results[0]?.content).toContainEqual({ type: "image", data: png, mimeType: "image/png" });
+    // O box responde `isError`: o modelo recebe um erro de ferramenta com o texto dele.
+    expect(results[1]).toMatchObject({ isError: true });
+    expect(results[1]?.content.map((block) => block.text).join("")).toContain("falhou");
+    // Cada chamada leva o token do coder do projeto e a chave `<runId>:<toolCallId>`; a abertura nao leva chave.
+    const keys = box.headers.map((headers) => headers["idempotency-key"]).filter(Boolean);
+    expect([...new Set(keys)]).toEqual([`${id}:r-1`, `${id}:r-2`]);
   });
 
   it("as capabilities do turno (agendar, ferramentas da conversa) entram depois das do papel", async () => {

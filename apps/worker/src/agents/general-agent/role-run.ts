@@ -1,15 +1,16 @@
-import type { AgentCapability, AgentRunSetup, ResolvedModel } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { signRunToken } from "@repo/runtime/run-token";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
-import { createCapabilityCatalog } from "./capabilities/catalog";
+import { createCapabilityCatalog, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
+import { type BoxSession, openBox } from "./capabilities/workspace";
 import type { TouchedEntity } from "./capabilities/touched";
 import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
-import { type AppliedRole, applyRole, resolveRoleCompaction } from "./roles/catalog";
+import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
 import type { Skill } from "./skills/skills";
 
@@ -45,6 +46,24 @@ export interface MountedRole {
   readonly setup: RoleSetup;
   /** Fecha o que a montagem abriu (os processos stdio dos MCPs, as conexoes). Idempotente; o laco ja a chama ao fim, e quem monta a chama se o laco nao chegou a rodar. */
   dispose(): Promise<void>;
+  /**
+   * Diz ao box como a execucao acabou (ADR 0050); sem box, nao faz nada. `error` e o que o laco lancou, ou nada quando ele
+   * terminou. O cancelamento do dono mata o comando no box e libera a posse do workspace; o desligamento do worker e a perda do
+   * lease nao pedem nada (a retomada reencontra a posse e o diario); qualquer outro fim so libera a posse. Nunca lanca; idempotente.
+   */
+  finish(error?: unknown): Promise<void>;
+}
+
+/** Onde o `$keep` do codemode grava no box: uma pasta por chamada do codemode, relativa a raiz do workspace do projeto. */
+const KEEP_FOLDER = ".codemode";
+const keepDirOf = (toolCallId: string): string => `${KEEP_FOLDER}/${toolCallId.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 100) || "call"}`;
+
+/** O fim da execucao como o `AgentWorker` o le: o erro lancado ou a razao do abort do sinal. */
+function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted" | "ended" {
+  const cause = (type: new (...args: never[]) => Error) => error instanceof type || (signal.aborted && signal.reason instanceof type);
+  if (cause(RunCancelledError)) return "cancelled";
+  if (cause(WorkerShutdownError) || cause(LeaseLostError)) return "interrupted";
+  return "ended";
 }
 
 /**
@@ -53,11 +72,55 @@ export interface MountedRole {
  * codemode com as tools das capabilities ativas e, por ultimo, a lista de skills. A capability `app` e o MCP do app (ADR 0053) com o
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
- * Sem box neste worker: um papel que exige o `workspace` (o `coder`) roda como `researcher`, com `role.applied` e um aviso no prompt.
+ * O `coder` ganha as maos no box (`AGENT_BOX_URL`, ADR 0050): a capability `workspace` e o `AGENTS.md` do repositorio, que fecha o prompt
+ * depois das skills. Sem o endereco do box, sem o segredo dos tokens ou sem projeto, ou com o box fora do ar ao abrir a execucao, o
+ * papel que exige o `workspace` roda como `researcher`, com `role.applied` (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
  */
 export async function mountRole(options: MountRoleOptions): Promise<MountedRole> {
   const { environment: env, run, signal } = options;
-  const role = applyRole(env.roles, options.requested, { workspace: false });
+
+  // O box so abre para o papel que o exige: o organizador e o researcher nunca dependem dele.
+  let box: BoxSession | undefined;
+  let missing: DowngradeReason | undefined;
+  if (env.roles.get(options.requested).requires?.includes("workspace")) {
+    if (!env.box || !env.runToken || !run.projectId) missing = "no_workspace";
+    else {
+      try {
+        box = await openBox({
+          url: env.box.url,
+          // O box confere o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
+          token: signRunToken({ secret: env.runToken.secret, ttlMs: env.runToken.ttlMs, userId: run.userId, runId: run.id, projectId: run.projectId, role: "coder" }),
+          runId: run.id,
+          connectTimeoutMs: env.box.connectTimeoutMs,
+          retryMs: env.box.retryMs,
+        });
+      } catch {
+        missing = "box_unavailable";
+      }
+    }
+  }
+  const finish = async (error?: unknown) => {
+    if (!box) return;
+    const session = box;
+    box = undefined;
+    const end = endOf(error, signal);
+    if (end === "cancelled") await session.cancel();
+    else if (end === "ended") await session.release();
+  };
+
+  try {
+    return { ...(await assembleRole(options, box, missing)), finish };
+  } catch (error) {
+    // A montagem falhou depois de o box abrir: a execucao vai acabar, e o workspace nao fica preso ate a posse vencer.
+    await finish(error);
+    throw error;
+  }
+}
+
+/** O resto da montagem do papel, com o box ja aberto (ou o motivo de nao ter): capabilities, MCPs, codemode, skills e instrucoes do repositorio. */
+async function assembleRole(options: MountRoleOptions, box: BoxSession | undefined, missing: DowngradeReason | undefined): Promise<Omit<MountedRole, "finish">> {
+  const { environment: env, run, signal } = options;
+  const role = applyRole(env.roles, options.requested, { workspace: box !== undefined, ...(missing ? { missing } : {}) });
   if (role.downgrade) {
     await options.record({ type: "role.applied", requested: role.requested, applied: role.applied, reason: role.downgrade.reason });
   }
@@ -132,12 +195,17 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
       for (const update of updates) await options.record(update);
     }
 
-    // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. Sem box
-    // ainda nao ha `guard` nem `$keep`: o script nao chama `bash` nem grava arquivo.
+    // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
+    // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
+    // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
+    const workspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
-      const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : [])];
-      codemode = await createCodemodeCapability({ capabilities: others.filter((capability) => names.includes(capability.name)) });
+      const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];
+      codemode = await createCodemodeCapability({
+        capabilities: others.filter((capability) => names.includes(capability.name)),
+        ...(workspace ? { keepDir: keepDirOf } : {}),
+      });
       opened.push(codemode);
     }
 
@@ -147,13 +215,30 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
         ? createSkillsCapability({ skills: role.definition.skills.map((name) => env.skills.get(name) as Skill) })
         : undefined;
 
+    // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
+    const repository = workspace ? box?.repository : undefined;
+
     const setup: RoleSetup = {
       model: options.model.model,
       streamFn: options.model.streamFn,
       instructions: role.instructions,
-      capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(codemode ? [codemode] : []), ...(skills ? [skills] : [])],
+      capabilities: [
+        ...catalog,
+        ...(app ? [app] : []),
+        ...extras,
+        ...(mcp ? [mcp] : []),
+        ...(workspace ? [workspace] : []),
+        ...(codemode ? [codemode] : []),
+        ...(skills ? [skills] : []),
+        ...(repository ? [repository] : []),
+      ],
       // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
-      active: [...names, ...extras.map((capability) => capability.name), ...(skills ? [SKILLS_CAPABILITY] : [])],
+      active: [
+        ...names,
+        ...extras.map((capability) => capability.name),
+        ...(skills ? [SKILLS_CAPABILITY] : []),
+        ...(repository ? [repository.name] : []),
+      ],
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
