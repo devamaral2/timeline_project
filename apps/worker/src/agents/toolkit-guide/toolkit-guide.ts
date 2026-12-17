@@ -3,7 +3,6 @@ import {
   type JobContext,
   type JobHandler,
   LeaseLostError,
-  type ResolvedModel,
   RunCancelledError,
   RunFailedError,
   WorkerShutdownError,
@@ -199,10 +198,7 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
       const tools = await options.gateway.listTools(toolkit.slug);
       throwIfAborted(signal);
 
-      const model =
-        options.completeStructured && !options.agent?.model
-          ? (undefined as unknown as ResolvedModel)
-          : await resolveConfiguredModel(options.agent ?? {});
+      const model = await resolveConfiguredModel(options.agent ?? {});
 
       let generated: Awaited<ReturnType<typeof completeStructured<typeof toolkitGuideOutputSchema>>>;
       try {
