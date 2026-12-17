@@ -151,12 +151,13 @@ function declared(tool: AnyAgentTool): CodemodeTool["inputSchema"] {
 
 /**
  * A capability `codemode`. Monta-se depois das outras: as tools que o script chama sao as das capabilities que recebe. Nao guarda
- * estado entre execucoes do agente (o servico nao guarda, ADR 0050); so o `store()` do script vive ate o fim desta execucao.
+ * estado entre scripts nem entre execucoes (o servico nao guarda, ADR 0050): o `store()` de um script comeca vazio e o que ele
+ * grava morre com ele. Um store que passasse de um script ao outro faria o script da retomada divergir do original, e a retomada
+ * repete o script para devolver as mesmas chaves.
  */
 export async function createCodemodeCapability(options: CodemodeCapabilityOptions): Promise<AgentCapability> {
   const codemode = await loadPiCodemode();
   const { ai } = await loadPi();
-  const store = new Map<string, unknown>();
   const maxCallLines = options.manifest?.maxCallLines;
   const maxValueLines = options.manifest?.maxValueLines;
 
@@ -172,6 +173,9 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
       if (tool.name === CODEMODE_TOOL) continue;
       if (tool.name === ASK_USER_TOOL) {
         entries.push({ tool, refusal: `${tool.name} ends the turn with a question for the owner, so it cannot run inside a script: call it directly as a tool.` });
+      } else if (tool.replay === "never") {
+        // O laco nao repete uma tool assim depois de uma queda (o efeito pode ja ter acontecido); o script e repetido inteiro.
+        entries.push({ tool, refusal: `${tool.name} is never replayed after a restart, so it cannot run inside a script (a resumed run repeats the script): call it directly as a tool.` });
       } else if (capability.writeTools?.has(tool.name)) {
         entries.push({ tool, refusal: `${tool.name} writes to the app's domain, so it cannot run inside a script: call it directly as a tool (one call at a time, visible and idempotent).` });
       } else entries.push({ tool });
@@ -249,7 +253,7 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
     });
     let result: Awaited<ReturnType<typeof sandbox.execute>>;
     try {
-      result = await sandbox.execute(injection.code, { signal, timeoutMs: parsed.options.timeoutMs, store: Object.fromEntries(store) });
+      result = await sandbox.execute(injection.code, { signal, timeoutMs: parsed.options.timeoutMs, store: {} });
     } finally {
       await sandbox.close();
     }
@@ -258,8 +262,6 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
 
     const output: CodemodeOutputItem[] = [...result.output];
     if (result.ok) {
-      for (const [key, value] of Object.entries(result.storeWrites.set)) store.set(key, value);
-      for (const key of result.storeWrites.delete) store.delete(key);
       if (result.value !== undefined) output.push({ type: "text", text: valueText(result.value) });
     }
     const stripped = stripClipMarkers(output);

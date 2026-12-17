@@ -116,6 +116,21 @@ describe("escritas e ask_user dentro do script", () => {
     expect(output).toMatch(/ask_user ends the turn.*call it directly/is);
   });
 
+  it("recusa uma tool que o laco nao repete depois de uma queda (`replay: never`): o script e repetido inteiro na retomada", async () => {
+    let ran = 0;
+    const send = fake("send_mail", () => {
+      ran += 1;
+      return "sent";
+    });
+    (send as { replay?: string }).replay = "never";
+    const { run } = await open([capabilityOf("web-access", [send])]);
+
+    const output = await run(`try { return await tools.send_mail({}); } catch (error) { return error.message; }`);
+
+    expect(output).toMatch(/send_mail is never replayed after a restart.*call it directly/s);
+    expect(ran).toBe(0);
+  });
+
   it("deixa o gancho da execucao (a lista de comandos barrados do coder, fase 9) recusar uma chamada de dentro", async () => {
     const bash = fake("bash", () => "ran");
     const { run } = await open([capabilityOf("workspace", [bash])], {
@@ -305,13 +320,11 @@ text("START" + "a".repeat(5000) + "END"); return "ok";`);
     expect(message).toMatch(/store\("big"\) value has \d+ characters of JSON, more than the limit of 262144/);
   });
 
-  it("o store vale numa execucao do script e a seguinte le o que a anterior gravou, ate o fim da execucao do agente", async () => {
+  it("o store vale dentro de um script so: o seguinte comeca vazio, para a retomada repetir o script e chegar as mesmas chamadas", async () => {
     const { run } = await open([capabilityOf("web-access", [fake("echo", () => "x")])]);
 
-    await run(`store("n", 41); return 0;`, "tc1");
-    const output = await run(`return load("n") + 1;`, "tc2");
-
-    expect(output).toContain("42");
+    expect(await run(`store("n", 41); return load("n") + 1;`, "tc1")).toContain("42");
+    expect(await run(`return String(load("n"));`, "tc2")).toContain("undefined");
   });
 
   it("respeita o prazo do script: `timeout_ms` estoura enquanto a tool ainda espera", async () => {

@@ -341,8 +341,8 @@ A sub-issue da fase 3 começa por uma tabela que compara as tools e o comportame
   A retomada repete o script inteiro, e as chamadas repetidas devolvem o mesmo resultado.
 - **Como ficou na fase 10:** `src/codemode/`. A escrita é recusada com um erro que manda chamar a tool direto (a tool existe na VM só para
   isso; as escritas do `app` são as que não têm `readOnlyHint`). O manifesto diz de qual chamada veio cada valor do resultado, além de
-  listar as chamadas. Sem disco no serviço, o corte da saída só avisa (não há arquivo com o texto inteiro), o `store()` vale só na
-  execução e o `$keep` espera o `workspace` (fase 9). A chave de dentro é o `toolCallId` composto `<toolCallId>:<n>`.
+  listar as chamadas. Sem disco no serviço, o corte da saída só avisa (não há arquivo com o texto inteiro), o `store()` vale só dentro de um
+  script (a retomada repete o script, e um store que atravessasse scripts o faria divergir) e o `$keep` espera o `workspace` (fase 9). A chave de dentro é o `toolCallId` composto `<toolCallId>:<n>`.
 
 ### 8. O coder e o box
 

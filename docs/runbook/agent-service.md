@@ -162,7 +162,7 @@ the names, and the script reads `ALL_TOOLS`).
 - **Limits**: the package's own (`MAX_OUTPUT_CHARS`, `MAX_OUTPUT_ITEMS`, `MAX_STORE_VALUE_CHARS`, `MAX_STORE_TOTAL_CHARS`) fail the script with
   its own error; the output budget (10,000 tokens) keeps the head and the tail and says `Warning: truncated output`. There is no file with
   the full text (the service has no disk).
-- **State**: `store()`/`load()` live for the run only. `$keep` needs `tools.write` (the `workspace` capability) and `keepDir`, which nobody wires yet.
+- **State**: `store()`/`load()` live inside one script only (each script starts empty, so a resumed script behaves like the original). `$keep` needs `tools.write` (the `workspace` capability) and `keepDir`, which nobody wires yet.
 
 ## Where the code is
 
