@@ -28,9 +28,15 @@ import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capabi
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
+import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "./workspace/capability";
+import { loadRepositoryInstructions } from "./workspace/repository-instructions";
+import { createKeepDir, createWorkspaceGuard } from "./workspace/codemode";
+import { createWorkspacePaths, type WorkspacePaths } from "./workspace/paths";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
 import { loadSkillCatalog, type Skill, type SkillCatalog } from "./skills/skills";
 import { applyRole, type AppliedRole, loadRoleCatalog, resolveRoleCompaction, type RoleCatalog, type RoleEnvironment } from "./roles/catalog";
+
+const REPOSITORY_INSTRUCTIONS_CAPABILITY = "repository-instructions";
 
 export interface SessionOptions {
   /** Como o modelo sai do catalogo; nos testes, o provedor roteirizado. */
@@ -51,6 +57,11 @@ export interface SessionOptions {
   skills?: SkillCatalog;
   /** O que o servico oferece ao papel; sem o box (`workspace: false`, o padrao) o coder roda como researcher. */
   roleEnvironment?: RoleEnvironment;
+  /**
+   * `WORKSPACE_ROOT` e o diretorio de trabalho do coder (TDD item 8). Obrigatorio quando `roleEnvironment.workspace` e verdadeiro: so
+   * com os dois o servico oferece a capability `workspace`.
+   */
+  workspace?: { root: string; cwd?: string; env?: Readonly<Record<string, string | undefined>> };
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
   mcp?: McpRuntime;
   log?: (message: string, error?: unknown) => void;
@@ -184,7 +195,8 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         }
       }
       const extras = options.extraCapabilities?.(start) ?? [];
-      const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : [])] as string[];
+      const hasWorkspace = roleEnvironment.workspace && options.workspace !== undefined;
+      const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : []), ...(hasWorkspace ? [WORKSPACE_CAPABILITY] : [])] as string[];
       const unknown = names.filter((name) => !known.includes(name) && !extras.some((extra) => extra.name === name));
       if (unknown.length > 0) {
         return finish({ reason: "error", message: `The agent service has no capability "${unknown.join('", "')}"`, retryable: false });
@@ -223,15 +235,33 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no `finally`, qualquer que seja o
       // fim: nem o cancelamento nem um erro do montador pode deixar um processo stdio para tras.
       const mcp = names.includes(MCP_CAPABILITY) ? await mountMcp(start, role) : undefined;
+      // O workspace (so no box) e, depois das skills, o AGENTS.md do repositorio: e o fim do prompt (TDD item 3.2). Monta-se antes do
+      // codemode: o script chama as tools dele (e o `$keep` grava por `tools.write`).
+      let workspace: AgentCapability | undefined;
+      let repository: AgentCapability | undefined;
+      let workspacePaths: WorkspacePaths | undefined;
+      if (names.includes(WORKSPACE_CAPABILITY) && options.workspace) {
+        workspace = await createWorkspaceCapability(options.workspace);
+        workspacePaths = await createWorkspacePaths(options.workspace);
+        const instructions = await loadRepositoryInstructions(workspacePaths);
+        if (instructions) repository = { name: REPOSITORY_INSTRUCTIONS_CAPABILITY, instruction: instructions.text };
+      }
       // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS (nao as do catalogo inteiro), e o
       // `mcp` ja esta de pe (processos stdio): se a montagem falhar, ele fecha aqui, porque o `finally` do laco ainda nao existe.
       let codemode: AgentCapability | undefined;
       if (names.includes(CODEMODE_CAPABILITY)) {
         try {
-          const others = [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])];
-          codemode = await createCodemodeCapability({ capabilities: others.filter((capability) => names.includes(capability.name)) });
+          const others = [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];
+          codemode = await createCodemodeCapability({
+            capabilities: others.filter((capability) => names.includes(capability.name)),
+            // O script chama `bash` por fora do `beforeToolCall`: a mesma trava do comando destrutivo vale para ele (fase 9).
+            guard: workspacePaths ? createWorkspaceGuard(workspacePaths) : undefined,
+            // O `$keep` grava no workspace, dentro da raiz, numa pasta por chamada do codemode.
+            keepDir: workspacePaths ? createKeepDir(workspacePaths) : undefined,
+          });
         } catch (error) {
           await mcp?.dispose?.();
+          await workspace?.dispose?.();
           throw error;
         }
       }
@@ -246,9 +276,9 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: role ? role.instructions : start.instructions,
-        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(codemode ? [codemode] : []), ...(skillsCapability ? [skillsCapability] : [])],
+        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(codemode ? [codemode] : []), ...(skillsCapability ? [skillsCapability] : []), ...(workspace ? [workspace] : []), ...(repository ? [repository] : [])],
         // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
-        active: skillsCapability ? [...names, SKILLS_CAPABILITY] : names,
+        active: [...names, ...(skillsCapability ? [SKILLS_CAPABILITY] : []), ...(repository ? [REPOSITORY_INSTRUCTIONS_CAPABILITY] : [])],
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
         maxTurns: role ? role.definition.maxTurns : start.maxTurns,

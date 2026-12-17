@@ -70,6 +70,8 @@ vpn
 docs
 test
 **/AGENTS.md
+# ...menos as instrucoes dos papeis do servico do agente: sao dado em runtime (roles/<papel>/AGENTS.md), sem elas ele nao sobe.
+!apps/agent-service/roles/**/AGENTS.md
 **/CLAUDE.md
 **/PLANO.md
 README.md

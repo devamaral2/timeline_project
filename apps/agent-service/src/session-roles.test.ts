@@ -1,3 +1,7 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { systemSeenBy } from "@repo/agents/runtime/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { startFakeHttpMcp, type FakeHttpServer } from "./mcp/testing/fake-http-server";
@@ -7,17 +11,64 @@ import type { McpRuntime } from "./mcp/runtime";
 import { ToolListCache } from "./mcp/tool-list-cache";
 import { createRoleCatalog, loadRoleCatalog, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillCatalog, type Skill } from "./skills/skills";
+import type { AgentServiceOptions } from "./server";
 import { RawClient, type RunningService, startOf, startTestService, text, tool } from "./testing";
 
 let running: RunningService | undefined;
 const fakes: FakeHttpServer[] = [];
+const workspaces: string[] = [];
 afterEach(async () => {
   await running?.close();
   running = undefined;
   for (const fake of fakes.splice(0)) await fake.close();
+  for (const dir of workspaces.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
+/** O servico no container do box: `AGENT_SERVICE_SANDBOX=container` e um `WORKSPACE_ROOT` (uma pasta temporaria, que o teste pode povoar). */
+function box(files: Record<string, string> = {}): Pick<Partial<AgentServiceOptions>, "roleEnvironment" | "workspace"> {
+  const root = mkdtempSync(join(tmpdir(), "agent-box-"));
+  workspaces.push(root);
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), content);
+  }
+  return { roleEnvironment: { workspace: true }, workspace: { root } };
+}
+
+const WORKSPACE_TOOLS = ["bash", "edit", "find", "grep", "ls", "read", "write"];
+
 type Seen = ReturnType<typeof systemSeenBy>;
+
+const isAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+async function waitUntil(check: () => boolean, ms = 8000): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("Timed out");
+}
+
+async function waitForPid(file: string): Promise<number> {
+  let pid = Number.NaN;
+  await waitUntil(() => {
+    try {
+      pid = Number(readFileSync(file, "utf8").trim());
+      return Number.isInteger(pid);
+    } catch {
+      return false;
+    }
+  });
+  return pid;
+}
 
 /** Roda uma execucao de uma resposta so e devolve o que o modelo viu (prompt e tools) e o que o servico mandou. */
 async function run(start: Parameters<typeof startOf>[0], options: Parameters<typeof startTestService>[0] = {}) {
@@ -91,8 +142,84 @@ describe("o papel do start: o que o modelo recebe", () => {
     expect(seen.tools).toEqual(expect.arrayContaining(["run_sub_agent", "web_read"]));
   });
 
+  it("fora do container o coder roda como researcher e as tools de workspace nao existem", async () => {
+    const { seen } = await run({ role: "coder" });
+
+    for (const name of WORKSPACE_TOOLS) expect(seen.tools, name).not.toContain(name);
+    expect(seen.text).not.toContain("Workspace tools");
+  });
+
+  it("no container o coder tem as sete tools de workspace e so ele: organizador e researcher nao as recebem", async () => {
+    const coder = await run({ role: "coder" }, box());
+    await running?.close();
+    const researcher = await run({ role: "researcher" }, box());
+    await running?.close();
+    const organizador = await run({ role: "organizador" }, box());
+
+    expect(coder.seen.tools).toEqual(expect.arrayContaining(WORKSPACE_TOOLS));
+    expect(coder.seen.text).toContain("Workspace tools");
+    for (const name of WORKSPACE_TOOLS) {
+      expect(researcher.seen.tools, name).not.toContain(name);
+      expect(organizador.seen.tools, name).not.toContain(name);
+    }
+  });
+
+  it("um start sem papel que pede `workspace` fora do container e recusado: a capability nao existe", async () => {
+    const { end } = await run({ capabilities: ["workspace"], instructions: "x" });
+
+    expect(end).toMatchObject({ reason: "error", retryable: false, message: expect.stringContaining('no capability "workspace"') });
+  });
+
+  it("o AGENTS.md do repositorio entra por ultimo no prompt, depois das instrucoes das capabilities e da lista de skills", async () => {
+    const { seen } = await run({ role: "coder" }, box({ "AGENTS.md": "REGRA DO REPOSITORIO: use tabs", "src/CLAUDE.md": "nao entra: o cwd e a raiz" }));
+
+    const repo = seen.text.indexOf("REGRA DO REPOSITORIO: use tabs");
+    expect(repo).toBeGreaterThan(seen.text.indexOf("Workspace tools"));
+    expect(repo).toBeGreaterThan(seen.text.indexOf("<name>web-research</name>"));
+    expect(seen.text).not.toContain("nao entra");
+    expect(seen.text.indexOf("Instructions of the repository")).toBeLessThan(repo);
+  });
+
+  it("o diretorio de trabalho do coder sobe as pastas ate a raiz: AGENTS.md da raiz e da pasta, o externo primeiro", async () => {
+    const options = box({ "AGENTS.md": "DA RAIZ", "app/AGENTS.md": "DO APP" });
+    const { seen } = await run({ role: "coder" }, { ...options, workspace: { root: (options.workspace as { root: string }).root, cwd: "app" } });
+
+    expect(seen.text.indexOf("DA RAIZ")).toBeGreaterThan(-1);
+    expect(seen.text.indexOf("DA RAIZ")).toBeLessThan(seen.text.indexOf("DO APP"));
+  });
+
+  it("sem AGENTS.md no repositorio, o prompt nao ganha a secao", async () => {
+    const { seen } = await run({ role: "coder" }, box());
+
+    expect(seen.text).not.toContain("Instructions of the repository");
+  });
+
+  it("uma execucao do coder cancelada durante um bash longo mata a arvore de processos", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+    running = await startTestService({ persistedTimeoutMs: 2000, ...options });
+    const { faux, ai } = running.faux;
+    const pidFile = join(root, "neto.pid");
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("bash", { command: `sleep 300 & echo $! > ${pidFile}; wait` })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("nunca chega"),
+    ]);
+    const client = await RawClient.connect(running.url);
+    client.send(startOf({ role: "coder" }));
+    // Espera o assistente ser entregue e confirma a gravacao: so entao a tool roda.
+    const assistant = await client.untilAssistant();
+    client.send({ type: "persisted", seq: assistant.seq });
+    const grandchild = await waitForPid(pidFile);
+    expect(isAlive(grandchild)).toBe(true);
+
+    client.send({ type: "cancel", reason: "cancelled" });
+
+    expect(await client.untilEnd()).toMatchObject({ reason: "cancelled" });
+    await waitUntil(() => !isAlive(grandchild));
+  });
+
   it("coder com o box roda como coder, sem role.applied", async () => {
-    const { seen, updates } = await run({ role: "coder" }, { roleEnvironment: { workspace: true } });
+    const { seen, updates } = await run({ role: "coder" }, { ...box() });
 
     expect(seen.text.startsWith(loadRoleCatalog().get("coder").instructions)).toBe(true);
     expect(updates.some((update) => update.type === "role.applied")).toBe(false);
@@ -139,7 +266,7 @@ describe("o papel do start: os servidores MCP", () => {
     await running?.close();
     const researcher = await run({ role: "researcher" }, { mcp });
     await running?.close();
-    const coder = await run({ role: "coder" }, { mcp, roleEnvironment: { workspace: true } });
+    const coder = await run({ role: "coder" }, { mcp, ...box() });
 
     expect(unavailableOf(organizador.updates).filter((name) => name?.startsWith("mcp"))).toEqual([]);
     expect(unavailableOf(researcher.updates).filter((name) => name?.startsWith("mcp")).sort()).toEqual(["mcp:context7", "mcp:exa", "mcp:firecrawl"]);
@@ -150,7 +277,7 @@ describe("o papel do start: os servidores MCP", () => {
 
   it("o `braid` nunca entra pela capability mcp, mesmo estando no arquivo", async () => {
     const mcp = await missingEnvRuntime({ braid: { url: `\${BRAID_URL}`, prefixTools: false } });
-    const { updates } = await run({ role: "coder" }, { mcp, roleEnvironment: { workspace: true } });
+    const { updates } = await run({ role: "coder" }, { mcp, ...box() });
     expect(unavailableOf(updates)).not.toContain("mcp:braid");
   });
 
@@ -170,10 +297,11 @@ describe("o papel do start: os servidores MCP", () => {
     fakes.push(memory);
     const mcp = await missingEnvRuntime({ "ai-memory": { url: memory.url } });
 
-    const { seen, updates } = await run({ role: "coder" }, { mcp, roleEnvironment: { workspace: true } });
+    const { seen, updates } = await run({ role: "coder" }, { mcp, ...box() });
 
     expect(seen.tools).toEqual(expect.arrayContaining(["mcp__ai_memory__memory_query", "mcp__ai_memory__memory_read_page"]));
-    expect(seen.tools.filter((name) => /write|delete/.test(name))).toEqual([]);
+    // (`write` e a tool de arquivo do workspace; so as da memoria contam aqui.)
+    expect(seen.tools.filter((name) => name.startsWith("mcp__ai_memory__") && /write|delete/.test(name))).toEqual([]);
     expect(updates).toContainEqual({ type: "mcp.connected", server: "ai-memory", tools: 2 });
   });
 });
@@ -242,7 +370,7 @@ describe("o papel do start: as skills do papel", () => {
   it("coder sem o box roda como researcher e so tem as skills dele; com o box, as do coder", async () => {
     const withoutBox = await run({ role: "coder" });
     await running?.close();
-    const withBox = await run({ role: "coder" }, { roleEnvironment: { workspace: true } });
+    const withBox = await run({ role: "coder" }, { ...box() });
 
     for (const { seen } of [withoutBox, withBox]) {
       expect(seen.tools).toContain("read_skill");
@@ -301,6 +429,72 @@ describe("o papel do start: as skills do papel", () => {
   });
 });
 
+/** Roda o `codemode` do coder no box com `code` e devolve o texto do resultado da tool que o modelo viu. */
+async function coderScript(code: string, options: ReturnType<typeof box>): Promise<string> {
+  running = await startTestService({ persistedTimeoutMs: 2000, ...options });
+  const { faux, ai } = running.faux;
+  let result = "";
+  faux.setResponses([
+    ai.fauxAssistantMessage([ai.fauxToolCall("codemode", { code }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ((context: { messages: { role: string; content: { type: string; text?: string }[] }[] }) => {
+      result = context.messages
+        .filter((message) => message.role === "toolResult")
+        .map((message) => message.content.map((block) => block.text ?? "").join("\n"))
+        .join("\n");
+      return ai.fauxAssistantMessage("pronto");
+    }) as never,
+  ]);
+  const client = await RawClient.connect(running.url);
+  client.send(startOf({ role: "coder" }));
+  const assistant = await client.untilAssistant();
+  for (let offset = 0; offset < 4; offset += 1) client.send({ type: "persisted", seq: assistant.seq + offset });
+  await client.untilEnd();
+  return result;
+}
+
+describe("o coder: o codemode dentro do box", () => {
+  it("um script que chama `bash` com comando destrutivo e barrado pela trava do codemode (chamada `blocked`, nada roda)", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+    const victim = join(root, "vitima.txt");
+    writeFileSync(victim, "intacto");
+
+    const result = await coderScript(`try { await tools.bash({ command: "rm -rf /var/nao-existe-xyz; touch ${victim}.novo" }); } catch (error) { text(error.message); }`, options);
+
+    expect(result).toContain("Blocked destructive bash command");
+    expect(result).toMatch(/- #1 bash .* blocked/);
+    expect(existsSync(`${victim}.novo`)).toBe(false);
+  });
+
+  it("um script que chama `write` num arquivo protegido (.git) e barrado do mesmo jeito", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+
+    const result = await coderScript('try { await tools.write({ path: ".env", content: "SEGREDO=1" }); } catch (error) { text(error.message); }', options);
+
+    expect(result).toMatch(/- #1 write .* blocked/);
+    expect(existsSync(join(root, ".env"))).toBe(false);
+  });
+
+  it("`$keep` grava num arquivo do workspace, dentro da raiz, e devolve o caminho", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+
+    const result = await coderScript('const path = await $keep("lista", { itens: [1, 2, 3] });\nreturn path;', options);
+
+    const kept = readdirSync(join(root, ".codemode", "call-1"));
+    expect(kept).toEqual(["lista-1.json"]);
+    expect(JSON.parse(readFileSync(join(root, ".codemode", "call-1", "lista-1.json"), "utf8"))).toEqual({ itens: [1, 2, 3] });
+    expect(result).toContain(join(root, ".codemode", "call-1", "lista-1.json"));
+  });
+
+  it("sem o box, `$keep` diz o que falta (o coder roda como researcher)", async () => {
+    const result = await coderScript('try { await $keep("x", "y"); } catch (error) { text(error.message); }', {} as ReturnType<typeof box>);
+
+    expect(result).toContain("$keep needs the workspace capability");
+  });
+});
+
 describe("o papel do start: o codemode", () => {
   it("researcher: a tool codemode entra, com as instrucoes depois das das capabilities e antes da lista de skills; o organizador nao a tem", async () => {
     const researcher = await run({ role: "researcher" });
@@ -319,7 +513,7 @@ describe("o papel do start: o codemode", () => {
   });
 
   it("coder: com o box tem a tool codemode; sem o box roda como researcher e a tem do mesmo jeito", async () => {
-    const withBox = await run({ role: "coder" }, { roleEnvironment: { workspace: true } });
+    const withBox = await run({ role: "coder" }, { ...box() });
     await running?.close();
     const withoutBox = await run({ role: "coder" });
 

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
 import type { LoopUpdate } from "@repo/agents/service-protocol";
+import { inheritedEnv } from "../safe-env";
 import { type McpServerSpec, type ResolvedMcpServer, resolveServer } from "./config";
 import { type McpClient, type McpTool, loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
@@ -10,10 +11,6 @@ export const MCP_CAPABILITY = "mcp";
 export const CONNECT_TIMEOUT_MS = 10_000;
 /** Depois de fechar o stdin, o servidor tem este tempo para sair antes de a arvore de processos ser morta. */
 export const CLOSE_TIMEOUT_MS = 5_000;
-
-/** O ambiente que um processo stdio recebe do servico: o minimo para achar o `npx` e o navegador, nunca as chaves do servico. */
-const INHERITED_ENV = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TZ", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"];
-const INHERITED_ENV_PREFIXES = ["PLAYWRIGHT_", "npm_config_", "NPM_CONFIG_"];
 
 export interface McpCapabilityOptions {
   /** Os servidores do papel; so estes conectam. */
@@ -50,12 +47,7 @@ function safeReason(error: unknown, env: Readonly<Record<string, string | undefi
 }
 
 function stdioEnv(server: Extract<ResolvedMcpServer, { kind: "stdio" }>, env: Readonly<Record<string, string | undefined>>): Record<string, string> {
-  const inherited: Record<string, string> = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (value === undefined) continue;
-    if (INHERITED_ENV.includes(name) || INHERITED_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) inherited[name] = value;
-  }
-  return { ...inherited, ...server.env };
+  return { ...inheritedEnv(env), ...server.env };
 }
 
 /**

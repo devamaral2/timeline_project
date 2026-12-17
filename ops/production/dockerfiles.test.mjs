@@ -1,4 +1,4 @@
-// Os quatro Dockerfiles de servico repetem a base do Node, a versao do pnpm e a do turbo. Este teste falha quando uma
+// Os cinco Dockerfiles de servico repetem a base do Node, a versao do pnpm e a do turbo. Este teste falha quando uma
 // delas muda num arquivo e nao nos outros, ou quando se afasta do package.json / pnpm-lock.yaml de verdade.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -7,14 +7,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SERVICES = ["api", "auth", "mcp", "web"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-service"];
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
 
 /** O valor padrao de um `ARG NAME=valor`. */
 const argDefault = (text, name) => text.match(new RegExp(`^ARG ${name}=(\\S+)\\s*$`, "m"))?.[1];
 
-test("os quatro Dockerfiles usam a mesma base do Node, fixada por digest", () => {
+test("os cinco Dockerfiles usam a mesma base do Node, fixada por digest", () => {
   const images = SERVICES.map((name) => argDefault(dockerfiles[name], "NODE_IMAGE"));
   for (const [index, image] of images.entries()) {
     assert.match(image ?? "", /^node:[\w.-]+@sha256:[0-9a-f]{64}$/, `${SERVICES[index]}: NODE_IMAGE sem digest`);
@@ -51,4 +51,14 @@ test("o estagio final de cada imagem termina com um USER numerico", () => {
     const finalStage = dockerfiles[name].slice(dockerfiles[name].lastIndexOf("AS runner"));
     assert.match(finalStage, /^USER \d+(:\d+)?\s*$/m, `${name}: o USER numerico precisa estar no estagio runner`);
   }
+});
+
+test("a imagem do servico do agente leva as tres pastas que ele le do disco, e o .dockerignore deixa passar o AGENTS.md dos papeis", () => {
+  const dockerfile = dockerfiles["agent-service"];
+  for (const folder of ["roles", "config", "skills"]) {
+    assert.match(dockerfile, new RegExp(`^COPY .*--from=pruner /app/apps/agent-service/${folder} \\./apps/agent-service/${folder}$`, "m"), folder);
+  }
+  // O .dockerignore tira todo AGENTS.md do contexto; sem a excecao a imagem sobe sem as instrucoes dos papeis e o servico nao parte.
+  const ignore = read(".dockerignore").split("\n");
+  assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/agent-service/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
 });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
+import { createAgentService } from "./server";
 import { RawClient, type RunningService, startOf, startTestService, TOKEN } from "./testing";
 
 let running: RunningService;
@@ -55,5 +56,11 @@ describe("o servico do agente", () => {
       reason: "error",
       retryable: false,
     });
+  });
+});
+
+describe("o box", () => {
+  it("o servico no container sem WORKSPACE_ROOT configurado nao sobe", async () => {
+    expect(() => createAgentService({ token: "t".repeat(32), roleEnvironment: { workspace: true } })).toThrow(/no workspace configured/);
   });
 });

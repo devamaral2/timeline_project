@@ -83,15 +83,15 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 
 | | `organizador` | `researcher` | `coder` |
 | --- | --- | --- | --- |
-| capabilities (prompt order) | `app`, `ask-user` | + `web-access`, `sub-agent`, `mcp` | the same as `researcher`; `workspace` (phase 9) and `codemode` (phase 10) join them |
+| capabilities (prompt order) | `app`, `ask-user` | + `web-access`, `sub-agent`, `mcp` | the same as `researcher`, then `workspace` (only in the box, see below); `codemode` (phase 10) joins them |
 | MCP servers | none | `exa`, `context7`, `firecrawl` | + `playwright`, `github`, `ai-memory` (read tools only) |
 | `maxTurns` | 40 | 40 | 150 |
 | compaction | 80% of the window, keep 20k | the same | the same, keep 40k |
 
 - **Instructions**: `apps/agent-service/roles/<role>/AGENTS.md`, read once at startup (a missing file stops the service). They
   open the system prompt; the instructions of the active capabilities follow, in the order above (fixed, for the prompt cache).
-  The skill list (phase 6, below) and the repository `AGENTS.md` (phase 9) come after them, as capabilities that are listed last.
-  Whoever builds the image (phase 9) must copy `roles/`, `config/` and `skills/` next to `dist/`.
+  The skill list (phase 6, below) and the repository `AGENTS.md` (phase 9, `repository-instructions`) come after them, as capabilities that are listed last.
+  The image (`apps/agent-service/Dockerfile`) copies `roles/`, `config/` and `skills/` next to `dist/`.
 - **No workspace, no coder**: a role that `requires` the `workspace` runs as `researcher` unless the service has the box
   (`SessionOptions.roleEnvironment.workspace`, set in phase 9 from `AGENT_SERVICE_SANDBOX=container`). The service sends
   `update {role.applied, requested: "coder", applied: "researcher", reason: "no_workspace"}` and adds a line to the prompt saying
@@ -105,6 +105,76 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 - The JEV asks `web` and `code` in the same call as `query`, `write` and `config` (`ROLE_QUESTIONS_SEPARATE_CALL = false` in
   `packages/routing/src/config.ts`). If the measurement of ADR 0051 says so, set it to `true`: the two questions go in a second call,
   made only when the destination is `agent`.
+
+## The box (coder): the `workspace` capability
+
+The `coder` role has files and a shell, **only when the service runs in the box** (`AGENT_SERVICE_SANDBOX=container`, the image of
+`apps/agent-service/Dockerfile`). Anywhere else (`pnpm dev`, the default `none`) the role runs as `researcher`, the service sends
+`role.applied {reason: "no_workspace"}` and the tools below do not exist; a start with no role that asks for `workspace` is refused
+(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service.
+
+| Variable | |
+| --- | --- |
+| `AGENT_SERVICE_SANDBOX` | `container` turns the capability on; `none` (default) leaves it off |
+| `WORKSPACE_ROOT` | the root of the workspace (`/workspace` in the image). It must exist when the service starts |
+| `WORKSPACE_CWD` | the working directory, relative to the root (default: the root). The `bash` starts here and the search for the repository's `AGENTS.md` goes up from here |
+
+Code: `apps/agent-service/src/workspace/`. Tools: `read`, `edit`, `write`, `bash`, `grep` (ripgrep), `find` (fd), `ls`.
+
+- **Confinement.** Every path of the file tools is resolved with `realpath` (the longest existing prefix, a dangling symlink followed to
+  its target) and must stay inside `WORKSPACE_ROOT`: `..`, an absolute path from outside and a symlink that leaves are refused with
+  `outside the workspace`. `grep` and `find` do not follow symlinks. **`bash` is not confined by path**: it is a shell, and the container
+  is its sandbox (no root, no capabilities, only the service port exposed, the workspace volume as the only place worth writing).
+- **Read before you edit.** `edit` and `write` on a file that exists need a `read` of it in this run (a partial read counts) and fail if
+  its size or hash changed since (the modification time alone does not count). The state lives as long as the run: **a resumed run
+  starts empty and must read again before editing.** Creating a new file needs nothing.
+- **`edit`** takes `path` and `edits: [{old_text, new_text}]` (also a single `old_text`/`new_text`), all matched against the original
+  file, each `old_text` once and without overlap. More than one place fails with the count (`Found 2 occurrences of old_text in ...`). The
+  tolerant match (curly quotes, dashes, trailing spaces) is ported from pi's `edit-diff.js`; CRLF and BOM are kept. `.git`, `.env*` (but
+  `.env.example`) and `node_modules` are refused by `edit` and `write`.
+- **Output cut** (ported from `truncate.js`): 2,000 lines or 50 KB. `read` keeps the beginning and says where to continue
+  (`offset=`); `bash` keeps the end and writes the whole text to a file (`Full output: <path>`) that `read`, `grep`, `find` and `ls` can open
+  but nothing can write (a per-run folder in the temporary directory, removed when the run ends, capped at 64 MB).
+- **Write queue** per file (`file-mutation-queue.ts`): two tools on the same file (or on a symlink and its target) run one after the other.
+- **`bash`**: `timeout` in seconds (default 120, at most 3600). The shell runs in its own process group: a timeout or a cancellation of
+  the run kills the whole tree (`SIGKILL` to the group), also what the command started in the background. The command gets a minimal
+  environment (`PATH`, `HOME`, `LANG`..., `PLAYWRIGHT_*`), **never** the keys of the service. A destructive command (`rm -rf` outside
+  `/tmp`, `sudo`, `git push --force`, `git reset --hard`, `git clean -f`, `dd`, `mkfs`, `chmod -R`, `find -delete`, `xargs rm -rf`, inside `bash -c`
+  or `eval` too) is refused with the reason as the error of the tool, and nothing runs. The list is ported from `permission-gate.ts` of
+  the toolcraft. The gate runs **inside the tool**, not in the loop's `beforeToolCall`: a run resumed by `runLoop` and the codemode (phase
+  10) call the tool itself, and a hook of the loop would not see those calls.
+- **The repository's instructions.** The `AGENTS.md` (or `CLAUDE.md`, one per folder) from the working directory up to the root, the
+  outermost first, ported from pi's `loadProjectContextFiles`. 32 KB at most in all; above that the beginning goes in with a notice. A file
+  that is a symlink to outside the workspace is ignored. They are the **last** thing in the prompt, after the capabilities and the skills.
+  With the box's default (`WORKSPACE_CWD` unset) only the root's file is read: set `WORKSPACE_CWD` to the repository folder.
+- **Not yet**: the output of a running `bash` is not streamed to the owner (the loop does not forward the update of a tool in progress; it
+  needs a new update type in `packages/contracts`), and there is no repository cloning (out of scope of the spec).
+
+### Running the image
+
+```bash
+AGENT_SERVICE_TOKEN=$(openssl rand -hex 24) docker compose -f apps/agent-service/compose.yaml up --build
+curl http://127.0.0.1:3800/health        # {"ok":true}
+docker compose -f apps/agent-service/compose.yaml down    # keeps the workspace volume; add -v to drop it
+```
+
+The image (`ops/production/dockerfiles.test.mjs` keeps its Node base, pnpm and turbo in step with the other four): Node 24, the compiled
+service (`@repo/agents` and `apps/agent-service` `dist`), and next to it **the three folders the service reads from disk: `roles/`,
+`config/` and `skills/`** (without them it does not start), plus `git`, `ripgrep`, `fd` (`fdfind` linked as `fd`), `bash`, the Debian
+`chromium` and `npx` (the `playwright` MCP uses it through `PLAYWRIGHT_MCP_EXECUTABLE_PATH`, with no Chromium sandbox: the container is the
+sandbox). It runs as uid 1000, listens on `0.0.0.0:3800` and only that port is published (the compose binds it to `127.0.0.1`). The
+`CMD` goes through the 1Password loader (`ONEPASSWORD_SCOPE=agent-service-runtime`); the compose replaces it with the plain `node` command
+and takes the secrets from its environment.
+
+### The box in production
+
+`ops/production/agent-service.yaml` is a Deployment, a Service, a 5 Gi workspace volume and two NetworkPolicies: `agent-service-from-api-only`
+(worker, which lives in the API pod, to the service on 3800) and `mcp-from-agent-service` (service to `apps/mcp` on 3003, in addition to
+`mcp-from-api-only`). **Nothing was applied and `deploy-release.sh` does not know it**: it still builds four images. To turn it on, after
+review: build `braid-agent-service:<sha>` and import it into the k3s containerd as the others, `sed` the `REPLACE_SHA`, `kubectl apply -f`
+it, put `AGENT_SERVICE_TOKEN`, the provider keys and the MCP keys in the `agent-service-runtime` scope of 1Password, and only then set
+`AGENT_SERVICE_URL=http://agent-service.braid.svc.cluster.local:3800` (and the same token) in the API pod, with `AGENT_RUN_TOKEN_SECRET`
+in the three of them as in "The app tools". Without the box in the cluster the `coder` role runs as `researcher`.
 
 ## Role skills
 
@@ -152,8 +222,9 @@ the names, and the script reads `ALL_TOOLS`).
 
 - **Left out**: `codemode`, `ask_user` and the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` (an unannotated
   one counts as a write). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
-  `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the `workspace` role
-  must pass its destructive-command gate there too**, or a script would go around it.
+  `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the box wires it** (`workspace/codemode.ts`)
+  with the same destructive-command gate of `bash` and the protected paths of `edit`/`write`: a script that calls them gets a `blocked` call in the
+  manifest, and nothing runs (the tools enforce the same rules too).
 - **Idempotency**: inner call number `n` (in the order the script issued it) runs the tool with the id `<toolCallId>:<n>`, so the app MCP gets
   `idempotency-key: <runId>:<toolCallId>:<n>`. A resume repeats the whole script and each call carries the same key.
 - **The result** ends with `<codemode_provenance>` (ported from the toolcraft): each inner call (`#n tool args status size`), and for each value
@@ -162,7 +233,7 @@ the names, and the script reads `ALL_TOOLS`).
 - **Limits**: the package's own (`MAX_OUTPUT_CHARS`, `MAX_OUTPUT_ITEMS`, `MAX_STORE_VALUE_CHARS`, `MAX_STORE_TOTAL_CHARS`) fail the script with
   its own error; the output budget (10,000 tokens) keeps the head and the tail and says `Warning: truncated output`. There is no file with
   the full text (the service has no disk).
-- **State**: `store()`/`load()` live inside one script only (each script starts empty, so a resumed script behaves like the original). `$keep` needs `tools.write` (the `workspace` capability) and `keepDir`, which nobody wires yet.
+- **State**: `store()`/`load()` live inside one script only (each script starts empty, so a resumed script behaves like the original). `$keep` needs `tools.write` (the `workspace` capability) and `keepDir`: in the box it writes to `<WORKSPACE_ROOT>/.codemode/<toolCallId>/<label>-<n>.json|txt` and returns the path (add `.codemode/` to the repository's `.gitignore`); outside the box it says what is missing.
 
 ## Where the code is
 
