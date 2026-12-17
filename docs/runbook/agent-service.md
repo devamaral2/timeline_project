@@ -220,8 +220,8 @@ capabilities as `async` functions, in the `InlineCodemodeSandbox` of `@earendil-
 `// @options: {"max_output_tokens", "timeout_ms"}`). The prompt carries the `renderDeclarations` of the tools (above 24,000 characters only
 the names, and the script reads `ALL_TOOLS`).
 
-- **Left out**: `codemode`, `ask_user` and the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` (an unannotated
-  one counts as a write). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
+- **Left out**: `codemode`, `ask_user`, the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` and the tools of an external `mcp` server
+  that are not `readOnlyHint: true` either (an unannotated one counts as a write; the loop never replays it after a restart, `replay: "never"`). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
   `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the box wires it** (`workspace/codemode.ts`)
   with the same destructive-command gate of `bash` and the protected paths of `edit`/`write`: a script that calls them gets a `blocked` call in the
   manifest, and nothing runs (the tools enforce the same rules too).

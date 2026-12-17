@@ -83,6 +83,21 @@ describe("o cliente MCP por HTTP", () => {
     expect(updates).toContainEqual({ type: "mcp.connected", server: "other", tools: 2 });
   });
 
+  it("a tool que o servidor nao declara so de leitura (`readOnlyHint`) nao se repete depois de uma queda e conta como escrita (P8)", async () => {
+    const server = await startFakeHttpMcp([
+      { name: "read", annotations: { readOnlyHint: true }, call: () => text("lido") },
+      { name: "send", call: () => text("enviado") },
+      { name: "wipe", annotations: { readOnlyHint: false, destructiveHint: true }, call: () => text("apagado") },
+    ]);
+    cleanup.push(() => server.close());
+    const { capability, tool } = await mount({ servers: await specsOf({ ext: { url: server.url } }) });
+
+    expect(tool("mcp__ext__read").replay).toBeUndefined();
+    expect(tool("mcp__ext__send").replay).toBe("never");
+    expect(tool("mcp__ext__wipe").replay).toBe("never");
+    expect([...(capability as { writeTools?: ReadonlySet<string> }).writeTools ?? []].sort()).toEqual(["mcp__ext__send", "mcp__ext__wipe"]);
+  });
+
   it("lista as tools do servidor com o nome mcp__<servidor>__<tool>, chama uma e anuncia a conexao", async () => {
     const { url } = await start();
     const { tool, call, updates } = await mount({ servers: await specsOf({ fake: { url, description: "Servidor falso." } }) });
