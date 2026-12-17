@@ -30,6 +30,10 @@ export interface UsageUpdatePayload<P extends string = string> {
   cacheTtlSeconds?: number;
   cacheExpiresAt?: string;
   cacheTtlKind?: CacheTtlKind;
+  /** A chamada do resumo de uma compactacao, e nao um turno do agente: conta nos totais, mas nao e uma rodada. */
+  purpose?: "compaction";
+  /** E a primeira chamada depois de uma compactacao: o prompt mudou, entao ela le menos do cache e escreve mais. */
+  afterCompaction?: boolean;
 }
 
 type CacheUsageInput = Pick<Usage, "input" | "output" | "cacheRead" | "cacheWrite" | "cacheWrite1h" | "cost">;
@@ -120,6 +124,8 @@ export interface BuildUsageUpdateInput<P extends string = string> {
   model?: Pick<Model<Api>, "id" | "api" | "provider" | "cost" | "promptCache" | "compat">;
   usage: CacheUsageInput;
   round?: number;
+  purpose?: "compaction";
+  afterCompaction?: boolean;
   at?: Date;
   cacheRetention?: CacheRetention;
   env?: Readonly<Record<string, string | undefined>>;
@@ -129,7 +135,7 @@ export interface BuildUsageUpdateInput<P extends string = string> {
 export function buildUsageUpdatePayload<P extends string = string>(
   input: BuildUsageUpdateInput<P>,
 ): UsageUpdatePayload<P> {
-  const { provider, modelId, model, usage, round, cacheRetention, env } = input;
+  const { provider, modelId, model, usage, round, cacheRetention, env, purpose, afterCompaction } = input;
   const at = input.at ?? new Date();
   const inputTokens = usage.input + usage.cacheRead + usage.cacheWrite;
   const ttl = resolveCacheTtl(model, usage, { cacheRetention, env });
@@ -144,6 +150,8 @@ export function buildUsageUpdatePayload<P extends string = string>(
     outputTokens: usage.output,
     costUsd: usage.cost.total,
     ...(round !== undefined ? { round } : {}),
+    ...(purpose ? { purpose } : {}),
+    ...(afterCompaction ? { afterCompaction: true } : {}),
     cacheReadTokens: usage.cacheRead,
     cacheWriteTokens: usage.cacheWrite,
     ...((usage.cacheWrite1h ?? 0) > 0 ? { cacheWrite1hTokens: usage.cacheWrite1h } : {}),

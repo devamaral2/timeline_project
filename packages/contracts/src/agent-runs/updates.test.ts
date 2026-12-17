@@ -58,6 +58,8 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
     linkedTo: [{ kind: "task", id: "t1" }],
   },
   usage: { provider: "openrouter", model: "google/gemini-4-neon", inputTokens: 1200, outputTokens: 80, costUsd: 0.0021 },
+  // context-compactor.ts, gravado por run-log-writer.ts `compaction` e reduzido por `toUpdate` da API
+  compaction: { tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" },
   progress: { text: "Lendo as notas" },
   title: { text: "Plano da semana" },
   "answered.by": { provider: "anthropic", model: "claude-opus-5-5", effort: "high" },
