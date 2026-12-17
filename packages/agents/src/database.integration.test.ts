@@ -84,6 +84,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0004_threads_de_uma_vez.sql",
         "0005_executar_agora_sobre_de_uma_vez.sql",
         "0006_guias_conexoes_composio.sql",
+        "0007_interrupcoes_de_jobs.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -108,6 +109,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0004_threads_de_uma_vez.sql",
           "0005_executar_agora_sobre_de_uma_vez.sql",
           "0006_guias_conexoes_composio.sql",
+          "0007_interrupcoes_de_jobs.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -462,6 +464,37 @@ describe("a migration 0006 (guias das conexoes composio) sobre um agents.db que 
             sql`INSERT INTO composio_toolkit_guides (toolkit_slug, status, guide_json, updated_at) VALUES ('gmail', 'ready', '[]', '2026-12-16T00:00:00.000Z')`,
           ),
         ).rejects.toThrow(/CHECK/);
+      } finally {
+        upgraded.close();
+      }
+      openUpToDateAgentsDatabase(path).close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a migration 0007 (interrupcoes de jobs) sobre um agents.db que ja tem a 0006", () => {
+  it("da a cada job, o que ja existia tambem, zero interrupcoes e o teto padrao de 10", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    try {
+      const path = join(dir, "agents.sqlite");
+      const until0006 = agentsMigrations().slice(0, 7);
+      expect(until0006.map((m) => m.name).at(-1)).toBe("0006_guias_conexoes_composio.sql");
+
+      const old = openMigratedDatabase(path, { migrations: until0006 });
+      await old.execute(sql`INSERT INTO agent_threads (id, user_id) VALUES ('t1', 'u1')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, thread_id, user_id, kind) VALUES ('r1', 't1', 'u1', 'general-agent')`);
+      await old.execute(sql`INSERT INTO agent_jobs (id, run_id, user_id, kind, attempts) VALUES ('j1', 'r1', 'u1', 'general-agent', 2)`);
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        expect(await upgraded.get(sql`SELECT attempts, interruptions, max_interruptions FROM agent_jobs WHERE id = 'j1'`)).toEqual({
+          attempts: 2,
+          interruptions: 0,
+          max_interruptions: 10,
+        });
       } finally {
         upgraded.close();
       }

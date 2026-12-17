@@ -416,7 +416,7 @@ The legacy build request and `app.db` job are no longer created.
   food whose run is already `failed` or `cancelled` gets that run back (same `dedupeKey`) and the sweep closes the food as `failed`
   (`finishFoodGeneration` with `failedFoodData`), because a `pending` food cannot be edited and the dedupe key would never open a
   second run. This is the design for a failed generation: the run ends terminal, the food ends `failed`, and the person edits the
-  food to try again. A run that ends `failed` with the food still `pending` (the lease expired on the last attempt, or the write
+  food to try again. A run that ends `failed` with the food still `pending` (the job went past its interruption limit, or the write
   of the end failed) is repaired by this sweep within one `reportedRunsSweepMs`.
 - D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
   when the artifact is not committed yet.
