@@ -358,7 +358,7 @@ describe("a retomada depois de uma queda, com as ferramentas do app", () => {
 
     const run = await harness.store.runs.get(runId);
     expect(run).toMatchObject({ status: "succeeded", result: { text: "Criei a tarefa." } });
-    expect((await harness.store.jobs.forRun(runId))?.attempts).toBe(2);
+    expect(await harness.store.jobs.forRun(runId)).toMatchObject({ attempts: 1, interruptions: 1 });
     expect((await tracked()).filter((task) => task.name === "Ligar para a escola")).toHaveLength(1);
     expect(((await harness.store.log.transcript(runId)) as { role: string }[]).map((message) => message.role)).toEqual([
       "system",

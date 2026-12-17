@@ -128,7 +128,8 @@ describe("a compactacao do researcher", () => {
 
     const run = await harness.store.runs.get(id);
     expect(run).toMatchObject({ status: "succeeded", result: { text: "pronto" } });
-    expect((await harness.store.jobs.forRun(id))?.attempts).toBe(2);
+    // A queda e uma interrupcao de infraestrutura: soma uma interrupcao e a tentativa e devolvida (#413).
+    expect(await harness.store.jobs.forRun(id)).toMatchObject({ attempts: 1, interruptions: 1 });
     // Uma unica chamada ao modelo na retomada: nada de compactar de novo.
     expect(faux.state.callCount - callsBefore).toBe(1);
     expect(await compactionsOf(id)).toHaveLength(1);

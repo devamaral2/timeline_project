@@ -56,7 +56,7 @@ describe("a retomada de um script do codemode", () => {
     await workerB.idle();
 
     expect(await harness.store.runs.get(id)).toMatchObject({ status: "succeeded", result: { text: "Li os dois itens." } });
-    expect((await harness.store.jobs.forRun(id))?.attempts).toBe(2);
+    expect(await harness.store.jobs.forRun(id)).toMatchObject({ attempts: 1, interruptions: 1 });
     // Cada tentativa fez as duas leituras (cada chamada MCP abre varias requisicoes com a mesma chave): as chaves sao as mesmas.
     const keys = keysOf(app);
     expect([...new Set(keys)].sort()).toEqual([`${id}:call-7:1`, `${id}:call-7:2`]);

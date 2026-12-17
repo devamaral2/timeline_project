@@ -79,7 +79,7 @@ describe("a retomada depois de uma queda, com as tools do MCP externo (P8)", () 
     const { executed, done, seenAfterResume, id } = await crashAfter("mcp__ext__send");
 
     expect(done).toMatchObject({ status: "succeeded", result: { text: "pronto" } });
-    expect((await harness?.store.jobs.forRun(id))?.attempts).toBe(2);
+    expect(await harness?.store.jobs.forRun(id)).toMatchObject({ attempts: 1, interruptions: 1 });
     expect(executed).toEqual(["send"]);
     expect(seenAfterResume()).toMatch(/^true:The call to mcp__ext__send was interrupted by a restart and is not replayed/);
     expect(seenAfterResume()).toContain("Do not call it again before checking");
