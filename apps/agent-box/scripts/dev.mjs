@@ -26,6 +26,13 @@ if (!(port >= 3800 && port <= 3899)) {
   process.exit(0);
 }
 
+// O escopo padrao do 1Password que o `pnpm dev` ja carregou traz o segredo quando ele existe. Sem ele, o `main.ts` sairia com erro,
+// mas sob `tsx watch` esse erro nao encerra o processo (ele espera a proxima edicao): o box nao sobe daqui.
+if (!process.env.AGENT_RUN_TOKEN_SECRET) {
+  console.warn("[agent-box] nao iniciou: sem AGENT_RUN_TOKEN_SECRET (o segredo com que o worker assina o token por execucao); o papel coder roda como researcher.");
+  process.exit(0);
+}
+
 const workspaceRoot = process.env.WORKSPACE_ROOT || resolve(repoRoot, ".data/agent-box-workspace");
 mkdirSync(workspaceRoot, { recursive: true });
 

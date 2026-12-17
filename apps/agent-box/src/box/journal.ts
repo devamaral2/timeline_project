@@ -12,7 +12,7 @@ export interface CallResult {
 export interface JournalEntry {
   key: string;
   state: "running" | "done";
-  /** O processo do box que comecou a chamada: um `running` de outro processo e de um box que reiniciou, e nao acaba mais. */
+  /** A vida do processo do box que gravou a entrada (um UUID por subida): diz, ao ler o arquivo, de que box ele e. */
   bootId: string;
   startedAt: number;
   finishedAt?: number;
@@ -49,10 +49,5 @@ export class Journal {
   async finish(runId: string, key: string, result: CallResult, startedAt?: number): Promise<void> {
     const entry: JournalEntry = { key, state: "done", bootId: this.bootId, startedAt: startedAt ?? this.now(), finishedAt: this.now(), result };
     await writeJsonAtomic(await this.pathOf(runId, key, true), entry);
-  }
-
-  /** O `running` de um box que ja nao existe: o processo foi embora com a chamada no ar. */
-  isOrphan(entry: JournalEntry): boolean {
-    return entry.state === "running" && entry.bootId !== this.bootId;
   }
 }

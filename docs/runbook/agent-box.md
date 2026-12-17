@@ -44,7 +44,8 @@ One file per `idempotency-key: <runId>:<toolCallId>` in `.box/journal`: `running
 - `running` from a process that no longer exists (the box restarted, each process has its own boot id): the tool error "A chamada
   foi interrompida por um reinício do box; o resultado é desconhecido: confira o estado antes de repetir."
 - The call does not depend on the HTTP request: if the client closes the connection, the command goes on and the result goes to the
-  journal. Without a key the call runs with no journal and is cancelled when the client leaves.
+  journal. Without a key the call runs with no journal (a repeat is another call), and it also goes on if the client leaves; only
+  `POST /v1/runs/self/cancel` stops a command.
 
 Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and `.box/spill` are removed when the box starts.
 

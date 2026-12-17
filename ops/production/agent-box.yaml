@@ -1,7 +1,6 @@
 # O box do coder (apps/agent-box) na VPS: o servidor MCP das ferramentas de arquivo e shell (ADR 0050, TDD item 8).
 # NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
-# constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-service.md,
-# secao "The box (coder) in production".
+# constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
 #
 # - Alcancavel so pelo pod da API (o worker mora nele) e so na porta 3800; sem Ingress. O box nao chama ninguem: o laco, o modelo e
 #   os MCPs ficam no worker, que chama o `/mcp` do box com o token por execucao.

@@ -102,20 +102,21 @@ export class Box {
    * Executa uma chamada. A mesma chave em andamento devolve a promessa da primeira; uma chave que ja acabou devolve o resultado do
    * diario; uma chave que ficou `running` de um box anterior devolve o erro de resultado desconhecido.
    */
-  callTool(call: ToolCall, clientSignal?: AbortSignal): Promise<CallResult> {
+  callTool(call: ToolCall): Promise<CallResult> {
     const { key } = call;
-    if (key === undefined) return this.execute(call, clientSignal);
+    // Nenhuma chamada depende do cliente: a conexao fechada nao aborta o comando (so `cancelRun` o faz). Sem chave a chamada
+    // roda sem diario, e uma repeticao dela e outra chamada.
+    if (key === undefined) return this.execute(call);
     const inFlight = this.byKey.get(key);
     if (inFlight) return inFlight;
-    // Com chave, a chamada nao depende do cliente: o sinal da requisicao nao entra.
-    const started = this.execute(call, undefined);
+    const started = this.execute(call);
     this.byKey.set(key, started);
     const forget = () => this.byKey.delete(key);
     started.then(forget, forget);
     return started;
   }
 
-  private async execute(call: ToolCall, clientSignal: AbortSignal | undefined): Promise<CallResult> {
+  private async execute(call: ToolCall): Promise<CallResult> {
     const { runId, key } = call;
     const folder = projectFolder(this.options.workspaceRoot, call.projectId);
     if ("error" in folder) return failure(folder.error);
@@ -124,7 +125,8 @@ export class Box {
     if (key !== undefined) {
       const entry = await this.journal.read(runId, key);
       if (entry?.state === "done" && entry.result) return entry.result;
-      // `running` e ninguem neste processo esperando por ela: so pode ser de um box que reiniciou (o `byKey` cobre o que vive aqui).
+      // `running` sem a chamada viva neste processo (o `byKey` cobre as que vivem aqui): ficou de um box que reiniciou (`bootId`
+      // diferente do deste), e o comando pode ter rodado sem deixar o resultado.
       if (entry?.state === "running") {
         const interrupted = failure(INTERRUPTED_MESSAGE);
         await this.journal.finish(runId, key, interrupted, entry.startedAt);
@@ -140,8 +142,6 @@ export class Box {
     if (!tool) return failure(`O box não tem a ferramenta "${call.name}".`);
 
     const controller = new AbortController();
-    const onClientGone = () => controller.abort();
-    clientSignal?.addEventListener("abort", onClientGone, { once: true });
     const calls = this.active.get(runId) ?? new Set<AbortController>();
     this.active.set(runId, calls);
     calls.add(controller);
@@ -153,7 +153,6 @@ export class Box {
       if (key !== undefined) await this.journal.finish(runId, key, result, startedAt);
       return result;
     } finally {
-      clientSignal?.removeEventListener("abort", onClientGone);
       calls.delete(controller);
       if (calls.size === 0) this.active.delete(runId);
       await this.leases.renew(projectId, runId);

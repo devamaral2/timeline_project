@@ -376,19 +376,25 @@ describe("o diario de chamadas", () => {
     expect(await lines(join(root, "proj-a/feito.txt"))).toHaveLength(1);
   });
 
-  it("sem chave a chamada roda sem diario, e a conexao fechada a cancela", async () => {
+  it("sem chave a chamada roda sem diario e tambem continua quando o cliente fecha a conexao; so o cancelamento a mata", async () => {
     const { url } = await start();
     await call(url, "bash", { command: "echo oi" });
     expect(await readdir(statePaths(root).journal)).toEqual([]);
 
     const abort = new AbortController();
-    const gone = call(url, "bash", { command: "echo comecou > comecou.txt; sleep 30; echo nao-devia > fim.txt" }, { signal: abort.signal }).catch(() => undefined);
+    const gone = call(url, "bash", { command: "echo comecou > comecou.txt; sleep 0.4; echo terminou > fim.txt" }, { signal: abort.signal }).catch(() => undefined);
     await waitFor(() => exists(join(root, "proj-a/comecou.txt")), "o comando comecar");
     abort.abort();
     await gone;
 
-    await sleep(300);
-    expect(await exists(join(root, "proj-a/fim.txt"))).toBe(false);
+    await waitFor(() => exists(join(root, "proj-a/fim.txt")), "o comando acabar sozinho");
+    expect(await readdir(statePaths(root).journal)).toEqual([]);
+
+    const forever = call(url, "bash", { command: "echo comecou2 > comecou2.txt; sleep 30; echo nao-devia > fim2.txt" });
+    await waitFor(() => exists(join(root, "proj-a/comecou2.txt")), "o segundo comando comecar");
+    await post(url, "/v1/runs/self/cancel", { token: token() });
+    expect((await forever).isError).toBe(true);
+    expect(await exists(join(root, "proj-a/fim2.txt"))).toBe(false);
   });
 
   it("uma chave que nao e do runId do token, um formato invalido e duas chamadas na mesma requisicao sao 400", async () => {

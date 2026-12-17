@@ -94,8 +94,9 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
       tools: (await box.toolDefinitions()).map(({ name, description, parameters }) => ({ name, description, inputSchema: { type: "object" as const, ...parameters } })),
     }));
-    server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
-      const result = await box.callTool({ runId: claims.runId, projectId: claims.projectId, name: request.params.name, args: request.params.arguments, ...(key ? { key } : {}) }, extra.signal);
+    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+      // O sinal da requisicao (`extra.signal`) nao entra: a chamada pertence ao box, e a conexao fechada nao a aborta.
+      const result = await box.callTool({ runId: claims.runId, projectId: claims.projectId, name: request.params.name, args: request.params.arguments, ...(key ? { key } : {}) });
       return result.isError ? { content: result.content, isError: true } : { content: result.content };
     });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
