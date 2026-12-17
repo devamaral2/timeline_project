@@ -20,6 +20,10 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "run.finished": { status: "failed", error: "The run reached the limit of 25 turns" },
   // jobs-repository.ts `recover`
   "job.lease_expired": { attempt: 2 },
+  // apps/agent-service `mcp/capability.ts`: uma capability que o papel pediu e o servico nao montou (servidor MCP sem variavel ou fora do ar)
+  "capability.unavailable": { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" },
+  // apps/agent-service `mcp/capability.ts`: um servidor MCP conectou, com quantas tools
+  "mcp.connected": { server: "exa", tools: 2 },
   // agents-store.runtime-client.ts `toUpdate`
   message: {
     role: "assistant",
