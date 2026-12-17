@@ -1,4 +1,4 @@
-import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
+import type { AgentCapability, AnyAgentTool } from "@repo/agents";
 import { readSkillFile } from "./read-skill";
 import type { Skill } from "./skills";
 

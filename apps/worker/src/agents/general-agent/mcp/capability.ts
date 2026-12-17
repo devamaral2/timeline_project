@@ -1,13 +1,17 @@
 import { createHash } from "node:crypto";
-import type { AnyAgentTool } from "@repo/agents/runtime";
-import type { LoopUpdate } from "@repo/agents/service-protocol";
-import { inheritedEnv } from "../safe-env";
+import type { AnyAgentTool } from "@repo/agents";
+import { inheritedEnv } from "./safe-env";
 import { type McpServerSpec, type ResolvedMcpServer, resolveServer } from "./config";
 import { type McpClient, type McpTool, loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 
 export const MCP_CAPABILITY = "mcp";
+
+/** O que a capability conta da conexao: o servidor que subiu (com as tools) ou o que ficou de fora e por que. Vai ao log da execucao. */
+export type McpUpdate =
+  | { type: "capability.unavailable"; name: string; reason: string }
+  | { type: "mcp.connected"; server: string; tools: number };
 /** Cada servidor tem este tempo para conectar e listar as tools; passado, ele vira `capability.unavailable`. */
 export const CONNECT_TIMEOUT_MS = 10_000;
 /** Depois de fechar o stdin, o servidor tem este tempo para sair antes de a arvore de processos ser morta. */
@@ -18,8 +22,8 @@ export interface McpCapabilityOptions {
   servers: readonly McpServerSpec[];
   /** O ambiente que os `${VAR}` leem (o do servico) e de onde o processo stdio herda o minimo. */
   env: Readonly<Record<string, string | undefined>>;
-  /** `capability.unavailable` e `mcp.connected`, que o servico manda ao worker. */
-  onUpdate(update: LoopUpdate): void;
+  /** `capability.unavailable` e `mcp.connected`, que o worker grava no log da execucao. */
+  onUpdate(update: McpUpdate): void;
   /** Cancelamento da execucao: a conexao em curso para e o que ja abriu fecha. */
   signal?: AbortSignal;
   /** Por servidor, as tools que o papel usa (o nome do servidor, antes do prefixo). Sem entrada, todas as tools do servidor. */

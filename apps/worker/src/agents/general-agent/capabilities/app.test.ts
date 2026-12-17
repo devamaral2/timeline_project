@@ -101,7 +101,7 @@ describe("a capability `app`", () => {
 
   it("avisa o que a chamada tocou (`onTouched`), depois de o MCP responder, e nao avisa de uma leitura nem de um erro", async () => {
     const touched: unknown[] = [];
-    const capability = await createAppCapability({ ...options(), onTouched: (entities) => touched.push(entities) });
+    const capability = await createAppCapability({ ...options(), onTouched: (entities) => void touched.push(entities) });
 
     await capability.tools?.[1]?.execute("call-1", {});
     await expect(capability.tools?.[2]?.execute("call-2", {})).rejects.toThrow();

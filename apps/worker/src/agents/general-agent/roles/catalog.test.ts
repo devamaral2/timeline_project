@@ -1,15 +1,15 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SERVICE_CAPABILITIES } from "../capabilities/catalog";
+import { ROLE_CAPABILITIES, WORKSPACE_CAPABILITY } from "../capabilities/catalog";
 import { APP_CAPABILITY } from "../capabilities/app";
+import { MCP_CONFIG_FILE } from "../environment";
 import { readMcpConfigFile } from "../mcp/config";
 import { loadPiMcp } from "../mcp/pi-mcp";
 import { APP_MCP_SERVER } from "../mcp/runtime";
-import { WORKSPACE_CAPABILITY } from "../workspace/capability";
-import { applyRole, createRoleCatalog, loadRoleCatalog, ROLE_NAMES, type RoleCatalog } from "./catalog";
+import { applyRole, createRoleCatalog, loadRoleCatalog, ROLE_NAMES, ROLES_DIR, type RoleCatalog } from "./catalog";
 
 const catalog = loadRoleCatalog();
-const MCP_CONFIG = resolve(__dirname, "../../config/mcp.json");
+const MCP_CONFIG = MCP_CONFIG_FILE;
 
 describe("o catalogo de papeis", () => {
   it("tem os tres papeis da ADR 0051, com as instrucoes lidas de roles/<papel>/AGENTS.md", () => {
@@ -47,9 +47,9 @@ describe("o catalogo de papeis", () => {
     expect(catalog.get("researcher").requires).toBeUndefined();
   });
 
-  it("so lista capabilities que o servico tem (as de fases seguintes entram no catalogo quando existirem)", () => {
-    // `workspace` so existe no box (a sessao so a oferece com AGENT_SERVICE_SANDBOX=container), mas o catalogo pode lista-la.
-    const known: string[] = [...SERVICE_CAPABILITIES, APP_CAPABILITY, WORKSPACE_CAPABILITY];
+  it("so lista capabilities que o worker sabe montar (as de fases seguintes entram no catalogo quando existirem)", () => {
+    // `workspace` so existe com o box (ainda sem box o coder roda como researcher), mas o catalogo pode lista-la.
+    const known: string[] = [...ROLE_CAPABILITIES, APP_CAPABILITY, WORKSPACE_CAPABILITY];
     for (const name of ROLE_NAMES) {
       for (const capability of catalog.get(name).capabilities) expect(known, `${name}: ${capability}`).toContain(capability);
     }
@@ -102,6 +102,11 @@ describe("o catalogo de papeis", () => {
     }
     expect(catalog.get("researcher").instructions).not.toContain("`edit`");
     expect(catalog.get("coder").instructions).toContain("Prefira as tools nativas");
+  });
+
+  it("as instrucoes dos papeis moram em apps/worker/roles, ao lado de src e de dist (a mesma profundidade nos dois)", () => {
+    expect(ROLES_DIR).toBe(resolve(__dirname, "../../../../roles"));
+    expect(MCP_CONFIG).toBe(resolve(ROLES_DIR, "../config/mcp.json"));
   });
 
   it("um arquivo de instrucoes que falta derruba a leitura na partida, dizendo qual", () => {

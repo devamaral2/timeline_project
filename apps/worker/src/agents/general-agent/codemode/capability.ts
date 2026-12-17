@@ -6,9 +6,9 @@
  *    servico nao usa o SDK do pi (ADR 0052): so a sandbox. Sem arquivo para derramar a saida inteira, o corte so avisa.
  *  - os helpers e o manifesto, do toolcraft (`helpers.ts` e `provenance.ts`).
  */
-import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
-import { loadPi } from "@repo/agents/runtime";
-import { ASK_USER_TOOL } from "../capabilities/ask-user";
+import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import { loadPi } from "@repo/agents";
+import { ASK_USER_TOOL } from "../../chat-turn/ask-user/ask-user";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 import { CODEMODE_HELPERS_PROMPT, formatClipsLine, formatHelperCollisionWarning, injectCodemodeHelpers, stripClipMarkers } from "./helpers";
 import { type CodemodeOutputItem, type CodemodeTool, loadPiCodemode } from "./pi-codemode";

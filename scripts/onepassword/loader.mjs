@@ -59,6 +59,10 @@ const SCOPES = Object.freeze({
       "MCP_OWNER_USER_ID",
       // Conexoes do Composio (`/api/ai/connections`).
       "COMPOSIO_API_KEY",
+      // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
+      // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
+      "AGENT_RUN_TOKEN_SECRET",
+      ...MCP_SERVER_KEYS,
     ],
   },
   "auth-runtime": {

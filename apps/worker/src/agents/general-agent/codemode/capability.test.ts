@@ -1,4 +1,4 @@
-import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
+import type { AgentCapability, AnyAgentTool } from "@repo/agents";
 import { describe, expect, it } from "vitest";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 import { createMcpCapability } from "../mcp/capability";

@@ -3,6 +3,7 @@ import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persis
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { createAgentsContext } from "./agents";
+import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
 
@@ -26,6 +27,17 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
+  // Os papeis, as skills e o `config/mcp.json` do agente geral sao lidos na partida: um arquivo que falta derruba a subida, e nao a
+  // primeira execucao. O ambiente do processo e de onde saem as chaves dos MCPs externos (`${VAR}`).
+  let generalAgent: Awaited<ReturnType<typeof loadGeneralAgentEnvironment>>;
+  try {
+    generalAgent = await loadGeneralAgentEnvironment({ ...env.agentRun, env: process.env });
+  } catch (error) {
+    agentsDatabase.close();
+    appDatabase.close();
+    throw error;
+  }
+
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
@@ -37,6 +49,7 @@ async function bootstrap(): Promise<void> {
         reportedRunsSweepMs: env.deploySweepMs,
         agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
         agentService: env.agentService,
+        generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
       }),
       createDomainContext({ database: appDatabase, logger }),

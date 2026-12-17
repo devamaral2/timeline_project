@@ -31,6 +31,13 @@ export interface WorkerEnv {
    * sem dominio.
    */
   agentService?: { url: string; token: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  /**
+   * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
+   * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
+   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. As chaves dos MCPs externos
+   * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
+   */
+  agentRun: { appMcpUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
 type Source = Record<string, string | undefined>;
@@ -69,6 +76,28 @@ function agentService(source: Source): WorkerEnv["agentService"] {
   return ttl === undefined ? { url, token, runTokenSecret } : { url, token, runTokenSecret, runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) };
 }
 
+/** O MCP do app e o segredo dos tokens por execucao; um valor que nao vale derruba a subida. */
+function agentRun(source: Source): WorkerEnv["agentRun"] {
+  const appMcpUrl = text(source, "BRAID_MCP_URL");
+  if (appMcpUrl !== undefined) {
+    try {
+      if (!/^https?:$/.test(new URL(appMcpUrl).protocol)) throw new Error("protocolo");
+    } catch {
+      throw new Error(`BRAID_MCP_URL precisa ser uma URL http(s) (recebi "${appMcpUrl}")`);
+    }
+  }
+  const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
+  if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
+    throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
+  }
+  const ttl = text(source, "AGENT_RUN_TOKEN_TTL_MS");
+  return {
+    ...(appMcpUrl === undefined ? {} : { appMcpUrl }),
+    ...(runTokenSecret === undefined ? {} : { runTokenSecret }),
+    ...(ttl === undefined ? {} : { runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) }),
+  };
+}
+
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */
 export function getWorkerEnv(source: Source = process.env): WorkerEnv {
   return {
@@ -83,5 +112,6 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     agentService: agentService(source),
+    agentRun: agentRun(source),
   };
 }

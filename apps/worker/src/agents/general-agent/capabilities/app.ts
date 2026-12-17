@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { AnyAgentTool } from "@repo/agents/runtime";
+import type { AnyAgentTool } from "@repo/agents";
 import { type TouchedEntity, touchedBy } from "./touched";
 import type { CapabilityWithWrites } from "./write-tools";
 
@@ -25,17 +25,17 @@ export function idempotencyKeyOf(runId: string, toolCallId: string): string {
 export interface AppCapabilityOptions {
   /** O endereco do `apps/mcp` (`.../mcp`). */
   url: string;
-  /** O token da execucao que o worker assinou (`start.mcpToken`): o MCP age como o usuario dele. */
+  /** O token da execucao que o worker assina (`run-token.ts`): o MCP age como o usuario dele. */
   token: string;
   runId: string;
   /** Prazo para conectar e listar as tools. */
   connectTimeoutMs?: number;
   /**
-   * As tarefas e os artefatos que uma chamada criou ou editou, lidos do resultado dela, assim que o MCP responde (P2). O servico
-   * os manda ao worker como `entity.touched`, que os grava no log da execucao. A repeticao de uma chamada os avisa de novo (o
-   * worker nao grava a mesma entidade e operacao duas vezes). Um erro daqui nunca derruba a chamada que ja gravou.
+   * As tarefas e os artefatos que uma chamada criou ou editou, lidos do resultado dela, assim que o MCP responde (P2). O worker os
+   * grava no log da execucao como `entity.touched` (`storeRunUpdates`), e a chamada espera a gravacao. A repeticao de uma chamada os
+   * avisa de novo (a porta nao grava a mesma entidade e operacao duas vezes). Um resultado fora do formato nao toca nada.
    */
-  onTouched?: (entities: readonly TouchedEntity[]) => void;
+  onTouched?: (entities: readonly TouchedEntity[]) => void | Promise<void>;
 }
 
 // O texto que o `domain-capability`, o `scheduling` e as `conversation-actions` do worker davam ao agente, agora para as tools do
@@ -78,21 +78,22 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
-function reportTouched(options: AppCapabilityOptions, tool: string, params: unknown, resultText: string): void {
+async function reportTouched(options: AppCapabilityOptions, tool: string, params: unknown, resultText: string): Promise<void> {
   if (!options.onTouched) return;
   try {
     const touched = touchedBy(tool, params, resultText);
-    if (touched.length > 0) options.onTouched(touched);
+    // Espera-se pela gravacao no log: sem isso uma rejeicao (a posse do job perdida) ficaria solta.
+    if (touched.length > 0) await options.onTouched(touched);
   } catch {
-    // O rastro e so rastro: a escrita ja foi feita, e a retomada repete o aviso.
+    // O rastro e so rastro: a escrita ja foi feita, e a retomada repete o aviso. A posse perdida aparece na proxima gravacao do laco.
   }
 }
 
 /**
  * A capability `app` (fase 3 do TDD, ADR 0053): as tools de tarefas, artefatos, projetos e series do app, que moram no `apps/mcp`
  * e chegam aqui por MCP, sem prefixo (sao as tools do dominio). O token e o da execucao, entao o app age como o usuario dela; cada
- * chamada leva `idempotency-key: <runId>:<toolCallId>`, e e isso que mantem a retomada segura sem banco no servico. O servico nao
- * guarda estado: cada chamada abre a propria conexao HTTP. O MCP fora do ar na montagem e erro (nao ha organizador sem as tools
+ * chamada leva `idempotency-key: <runId>:<toolCallId>`, e e isso que mantem a retomada segura: a chamada repetida devolve o que a
+ * primeira fez. Cada chamada abre a propria conexao HTTP. O MCP fora do ar na montagem e erro (nao ha organizador sem as tools
  * do app), e o worker repete a execucao.
  */
 export async function createAppCapability(options: AppCapabilityOptions): Promise<CapabilityWithWrites> {
@@ -116,7 +117,7 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
       );
       const text = textOf(result.content);
       if (result.isError) throw new Error(text || `The tool ${tool.name} failed`);
-      reportTouched(options, tool.name, params, text);
+      await reportTouched(options, tool.name, params, text);
       return { content: [{ type: "text" as const, text }], details: null };
     },
   }));

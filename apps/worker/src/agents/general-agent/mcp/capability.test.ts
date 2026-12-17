@@ -2,9 +2,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { LoopUpdate } from "@repo/agents/service-protocol";
 import { afterEach, describe, expect, it } from "vitest";
-import { createMcpCapability, type McpCapabilityOptions } from "./capability";
+import { createMcpCapability, type McpCapabilityOptions, type McpUpdate } from "./capability";
 import { parseMcpConfig, type McpServerSpec } from "./config";
 import { loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
@@ -25,7 +24,7 @@ afterEach(async () => {
 
 /** Monta a capability e registra o `dispose` para o fim do teste. */
 async function mount(options: Partial<McpCapabilityOptions> & Pick<McpCapabilityOptions, "servers">) {
-  const updates: LoopUpdate[] = [];
+  const updates: McpUpdate[] = [];
   const capability = await createMcpCapability({ env: {}, onUpdate: (update) => updates.push(update), closeTimeoutMs: 1000, ...options });
   cleanup.push(async () => capability.dispose?.());
   const tool = (name: string) => {

@@ -1,4 +1,4 @@
-import type { AgentCapability } from "@repo/agents/runtime";
+import type { AgentCapability } from "@repo/agents";
 
 /**
  * Uma capability que sabe quais das suas tools escrevem no dominio do app (a `app`, ADR 0053). O codemode (ADR 0054) recusa

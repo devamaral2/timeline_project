@@ -1,5 +1,5 @@
 /**
- * As Skills do papel (TDD item 5): `apps/agent-service/skills/<nome>/SKILL.md`, versionadas com o servico.
+ * As Skills do papel (TDD item 5): `apps/worker/skills/<nome>/SKILL.md`, versionadas com o worker.
  *
  * Portado de `@earendil-works/pi-coding-agent@1.9.1`, `dist/core/skills.js` (`validateName`, `validateDescription`, a regra de
  * descoberta), MIT, Copyright (c) Mario Zechner. Mudancas: so le `skills/<nome>/SKILL.md` (uma pasta, uma skill), recusa em vez de
@@ -11,8 +11,8 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-/** Onde moram as skills: ao lado de `src` e de `dist`, como `roles/` e `config/`, para o `tsx` e o servico compilado acharem o mesmo. */
-export const SKILLS_DIR = resolve(__dirname, "../../skills");
+/** Onde moram as skills: ao lado de `src` e de `dist` do worker, como `roles/` e `config/`, para o `tsx` e o worker compilado acharem o mesmo. */
+export const SKILLS_DIR = resolve(__dirname, "../../../../skills");
 
 /** O arquivo que define a skill, e a pasta que a torna "com codigo" (so um papel com `workspace` a recebe). */
 export const SKILL_FILE = "SKILL.md";

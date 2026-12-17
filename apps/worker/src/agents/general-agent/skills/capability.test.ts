@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AnyAgentTool } from "@repo/agents/runtime";
+import type { AnyAgentTool } from "@repo/agents";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSkillsCapability, READ_SKILL_TOOL, SKILLS_CAPABILITY } from "./capability";
 import { loadSkillCatalog, type Skill } from "./skills";

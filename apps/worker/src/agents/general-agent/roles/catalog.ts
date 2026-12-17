@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { CompactionSettings } from "@repo/agents/runtime";
-import { ROLES } from "@repo/agents/service-protocol";
+import type { CompactionSettings } from "@repo/agents";
+import { ROLES } from "@repo/contracts/agent-runs";
 
-/** Os tres papeis do agente geral (ADR 0051): a lista do protocolo, na ordem do mais restrito ao mais amplo. */
+/** Os tres papeis do agente geral (ADR 0051): a lista dos contratos, na ordem do mais restrito ao mais amplo. */
 export const ROLE_NAMES = ROLES;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
@@ -81,8 +81,8 @@ const CODER: RoleSpec = {
 
 const SPECS: Record<RoleName, RoleSpec> = { organizador: ORGANIZADOR, researcher: RESEARCHER, coder: CODER };
 
-/** Onde moram `roles/<papel>/AGENTS.md`: ao lado de `src` e de `dist`, como `config/`, para o `tsx` e o servico compilado acharem o mesmo. */
-export const ROLES_DIR = resolve(__dirname, "../../roles");
+/** Onde moram `roles/<papel>/AGENTS.md`: ao lado de `src` e de `dist` do worker, como `config/`, para o `tsx` e o worker compilado acharem o mesmo. */
+export const ROLES_DIR = resolve(__dirname, "../../../../roles");
 
 export interface RoleCatalog {
   get(name: RoleName): RoleDefinition;
