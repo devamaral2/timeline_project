@@ -87,6 +87,32 @@ user, so there is no tool owner check. A crash resumes the same run (same `toolC
 run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
 per attempt, so the worst case is 3 per attempt of an execution, 12 in all.
 
+## Attempts and interruptions
+
+Each job in `agent_jobs` has two counters, and only one of them is the job's fault:
+
+- `attempts` (up to `max_attempts`, 3 by default) counts the times the job really ran and failed. A real error (the model,
+  a tool, a `RunFailedError` that can be retried) spends one: `complete` puts the job back in the queue with a growing
+  delay while attempts are left, and fails it on the last. This is unchanged.
+- `interruptions` (up to `max_interruptions`, 10 by default, set per job at enqueue) counts the times infrastructure took
+  the job away, and **does not spend an attempt**. Two things interrupt a job:
+  - **Shutdown.** On `SIGTERM` the worker aborts what it runs with `WorkerShutdownError` and calls `jobs.release`: the job
+    goes back to `queued` at once (no waiting for the lease), the attempt is given back, one interruption is added and
+    the run log gets a `job.released` update (`reason: "shutdown"`). Another worker, or this one after the restart,
+    claims it in the next poll.
+  - **Expired lease** (`jobs.recover`, the worker died or hung without releasing): the same, with a `job.lease_expired`
+    update.
+- Past the limit (the 11th interruption with the default) the job and its run fail with `Too many interruptions (limit N)`,
+  so a job that keeps taking the worker down cannot block the queue.
+- A cancel request wins over both: a job with `cancel_requested` ends `cancelled` instead of going back to the queue, and no
+  interruption is added.
+- It holds for every kind of job. The transcription request, reserved over HTTP by the local service, keeps its own limit of
+  `TRANSCRIPTION_MAX_ATTEMPTS` reservations: it enqueues with `max_interruptions` one below that, so a lease that expires
+  on the last reservation still fails it.
+
+So three deploys in a row in the middle of a long run leave `attempts` where it was (0 while queued, 1 when claimed again),
+and a job that fails for real three times still fails on the third. Migration `0007` adds the two columns.
+
 ## Cancelling across processes
 
 The API asks for a cancel by writing `cancel_requested` on the job in `agents.db`. The worker looks at it on its own

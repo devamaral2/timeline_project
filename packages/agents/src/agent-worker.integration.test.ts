@@ -252,16 +252,87 @@ describe("cancelamento", () => {
     await worker.shutdown();
   });
 
-  it("o desligamento do worker deixa o job como esta para outro worker retomar", async () => {
+});
+
+describe("desligamento do worker (SIGTERM)", () => {
+  const untilAborted: JobHandler = ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+
+  it("devolve o job a fila na hora, sem gastar tentativa, e outro worker o pega sem esperar o lease", async () => {
     const store = openStore({ leaseMs: 5000 });
     const { run, job } = await store.enqueueRun({ userId: "u1", kind: "wait" });
     const worker = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: untilAborted } });
     await worker.tick();
+    expect((await store.jobs.get(job.id))?.attempts).toBe(1);
 
     await worker.shutdown();
 
-    expect(await store.runs.get(run.id)).toMatchObject({ status: "running" });
-    expect((await store.jobs.get(job.id))?.status).toBe("running");
+    expect(await store.jobs.get(job.id)).toMatchObject({ status: "queued", attempts: 0, interruptions: 1 });
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "queued" });
+    expect((await store.log.read(run.id)).map((event) => event.type)).toContain("job.released");
+
+    // O lease de 5 s nao venceu: o outro worker pega agora.
+    const next = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: async () => "retomado" } });
+    expect(await next.tick()).toBe(1);
+    await next.idle();
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded", result: "retomado" });
+    expect((await store.jobs.get(job.id))?.attempts).toBe(1);
+  });
+
+  it("tres desligamentos seguidos no meio da execucao, com maxAttempts 3, nao a fazem falhar", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "wait", maxAttempts: 3 });
+    for (let deploy = 0; deploy < 3; deploy += 1) {
+      const worker = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: untilAborted } });
+      expect(await worker.tick()).toBe(1);
+      await worker.shutdown();
+    }
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "queued" });
+
+    const last = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: async () => "terminou" } });
+    await last.tick();
+    await last.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded", result: "terminou" });
+    expect(await store.jobs.get(job.id)).toMatchObject({ attempts: 1, interruptions: 3 });
+  });
+
+  it("um job que falha de verdade tres vezes continua falhando na terceira", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "broken", maxAttempts: 3 });
+    const worker = new AgentWorker({
+      store,
+      heartbeatMs: 0,
+      handlers: {
+        broken: async () => {
+          throw new Error("o modelo falhou");
+        },
+      },
+    });
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      expect(await worker.tick()).toBe(1);
+      await worker.idle();
+    }
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "failed", error: "o modelo falhou" });
+    expect(await store.jobs.forRun(run.id)).toMatchObject({ attempts: 3, interruptions: 0 });
+  });
+
+  it("o pedido de cancelamento vence o desligamento", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, heartbeatMs: 0, cancelPollMs: 0, handlers: { wait: untilAborted } });
+    await worker.tick();
+    // A API, em outro processo, so grava o pedido; o worker ainda nao o viu quando e desligado.
+    await openStore({ leaseMs: 5000 }).jobs.requestCancel(run.id, "u1");
+
+    await worker.shutdown();
+
+    expect((await store.runs.get(run.id))?.status).toBe("cancelled");
   });
 });
 
