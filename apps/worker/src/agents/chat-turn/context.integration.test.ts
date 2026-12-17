@@ -85,18 +85,133 @@ describe("history", () => {
     ]);
   });
 
-  test("guarda so as ultimas 20 trocas", async () => {
-    const { conversation } = await store.conversations.create({ userId: "u1" });
-    for (let index = 1; index <= 22; index += 1) {
-      const turn = await turnContext(conversation.id, payload(`pergunta ${index}`), `t${index}`);
-      await finishTurn(turn.job, { status: "succeeded", result: { text: `resposta ${index}` } });
-    }
-    const current = await turnContext(conversation.id, payload("agora"), "t23");
+  describe("orcamento de tokens e resumo da conversa", () => {
+    /** 400 caracteres = 100 tokens: cada troca abaixo (pergunta e resposta de 200 caracteres) custa 100 tokens. */
+    const cheap = (label: string) => `${label} `.padEnd(200, ".");
+    const SETTINGS = { historyBudgetTokens: 250, summaryTriggerTokens: 250 };
+    const faux = async () => {
+      const model = await createFauxModel();
+      const extra: Partial<TurnContextInput> = {
+        fallback: { provider: "faux", model: "faux" },
+        resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }),
+        history: SETTINGS,
+      };
+      return { ...model, extra };
+    };
 
-    const history = await current.ctx.history();
-    expect(history).toHaveLength(40);
-    expect(history[0]).toEqual({ role: "user", text: "pergunta 3" });
-    expect(history.at(-1)).toEqual({ role: "assistant", text: "resposta 22" });
+    /** As trocas `1..count` ja terminadas na conversa; devolve o id da execucao de cada uma. */
+    async function answered(conversationId: string, from: number, to: number) {
+      const ids: string[] = [];
+      for (let index = from; index <= to; index += 1) {
+        const turn = await turnContext(conversationId, payload(cheap(`pergunta ${index}`)), `t${index}`);
+        await finishTurn(turn.job, { status: "succeeded", result: { text: cheap(`resposta ${index}`) } });
+        ids.push(turn.run.id);
+      }
+      return ids;
+    }
+
+    const summaryOf = async (conversationId: string) => (await store.conversations.get(conversationId, "u1"))?.meta.summary;
+    const texts = (history: readonly { text: string }[]) => history.map((entry) => entry.text.replace(/ \.+$/, ""));
+
+    test("uma conversa longa entrega o resumo mais as trocas dentro do orcamento, e nada alem disso", async () => {
+      const { faux: script, ai, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      const ids = await answered(conversation.id, 1, 6);
+      script.setResponses([ai.fauxAssistantMessage("RESUMO UM")]);
+      const current = await turnContext(conversation.id, payload("agora"), "t7", extra);
+
+      const history = await current.ctx.history();
+
+      expect(history[0]).toMatchObject({ role: "user", summary: true });
+      expect(history[0]?.text).toContain("RESUMO UM");
+      expect(texts(history.slice(1))).toEqual(["pergunta 5", "resposta 5", "pergunta 6", "resposta 6"]);
+      expect(await summaryOf(conversation.id)).toEqual({ text: "RESUMO UM", summarizedThroughTurnId: ids[3] });
+      expect(script.state.callCount).toBe(1);
+    });
+
+    test("o resumo guardado vale nos turnos seguintes: nao se gera de novo enquanto o que ficou de fora nao passa do gatilho", async () => {
+      const { faux: script, ai, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 6);
+      script.setResponses([ai.fauxAssistantMessage("RESUMO UM")]);
+      const current = await turnContext(conversation.id, payload(cheap("pergunta 7")), "t7", extra);
+      const first = await current.ctx.history();
+      await finishTurn(current.job, { status: "succeeded", result: { text: cheap("resposta 7") } });
+
+      const next = await turnContext(conversation.id, payload("depois"), "t8", extra);
+      const second = await next.ctx.history();
+
+      expect(script.state.callCount).toBe(1);
+      expect(first[0]?.text).toBe(second[0]?.text);
+      expect(texts(second.slice(1))).toEqual(["pergunta 6", "resposta 6", "pergunta 7", "resposta 7"]);
+    });
+
+    test("o resumo novo incorpora o anterior e avanca o ponto ate onde resumiu", async () => {
+      const { faux: script, ai, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 6);
+      script.setResponses([ai.fauxAssistantMessage("RESUMO UM")]);
+      const first = await turnContext(conversation.id, payload(cheap("pergunta 7")), "t7", extra);
+      await first.ctx.history();
+      await finishTurn(first.job, { status: "succeeded", result: { text: cheap("resposta 7") } });
+      const ids = await answered(conversation.id, 8, 10);
+      let prompt = "";
+      script.setResponses([
+        (context: { messages: { content: unknown }[] }) => {
+          prompt = JSON.stringify(context.messages);
+          return ai.fauxAssistantMessage("RESUMO DOIS");
+        },
+      ] as never);
+      const next = await turnContext(conversation.id, payload("depois"), "t11", extra);
+
+      const history = await next.ctx.history();
+
+      expect(prompt).toContain("RESUMO UM");
+      expect(prompt).toContain("pergunta 5");
+      expect(history[0]?.text).toContain("RESUMO DOIS");
+      expect(await summaryOf(conversation.id)).toMatchObject({ text: "RESUMO DOIS", summarizedThroughTurnId: ids[0] });
+      expect(texts(history.slice(1))).toEqual(["pergunta 9", "resposta 9", "pergunta 10", "resposta 10"]);
+    });
+
+    test("o que ficou de fora do orcamento mas nao passa do gatilho nao vira resumo", async () => {
+      const { faux: script, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 4);
+      const current = await turnContext(conversation.id, payload("agora"), "t5", { ...extra, history: { historyBudgetTokens: 250, summaryTriggerTokens: 1000 } });
+
+      const history = await current.ctx.history();
+
+      expect(texts(history)).toEqual(["pergunta 3", "resposta 3", "pergunta 4", "resposta 4"]);
+      expect(script.state.callCount).toBe(0);
+      expect(await summaryOf(conversation.id)).toBeUndefined();
+    });
+
+    test("o resumo que falha deixa o turno seguir so com as trocas do orcamento, e o proximo turno tenta de novo", async () => {
+      const { faux: script, ai, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 6);
+      script.setResponses([ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "fora do ar" })]);
+      const current = await turnContext(conversation.id, payload("agora"), "t7", extra);
+
+      const history = await current.ctx.history();
+
+      expect(texts(history)).toEqual(["pergunta 5", "resposta 5", "pergunta 6", "resposta 6"]);
+      expect(await summaryOf(conversation.id)).toBeUndefined();
+      await finishTurn(current.job, { status: "succeeded", result: { text: cheap("resposta 7") } });
+      script.setResponses([ai.fauxAssistantMessage("RESUMO TARDIO")]);
+      const next = await turnContext(conversation.id, payload("depois"), "t8", extra);
+      expect((await next.ctx.history())[0]?.text).toContain("RESUMO TARDIO");
+    });
+
+    test("as trocas de /compact nao entram no historico", async () => {
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 1);
+      const compact = await turnContext(conversation.id, payload("/compact foque em X"), "tc");
+      await finishTurn(compact.job, { status: "succeeded", result: { text: "Conversa compactada: de ~100 para ~20 tokens." } });
+      const current = await turnContext(conversation.id, payload("agora"), "t3");
+
+      expect(texts(await current.ctx.history())).toEqual(["pergunta 1", "resposta 1"]);
+    });
   });
 
   test("fora de uma conversa nao ha historico", async () => {

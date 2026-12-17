@@ -1,12 +1,14 @@
-import { awaitingUser, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
+import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { AgentServiceConfig } from "../agent-service/remote-agent-runner";
 import { askedQuestion } from "./ask-user/ask-user";
+import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
+import { compactConversation } from "./history";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
 import { defaultResolveDestination, type ResolveDestination } from "./route";
 import { DEFAULT_DESTINATIONS, DEFAULT_PROVIDER_TURNS } from "./wiring";
@@ -28,6 +30,11 @@ export interface ChatTurnHandlerOptions {
   providers?: readonly ProviderTurn[];
   /** Quem escolhe o destino; o padrao e `defaultResolveDestination` (S09 o troca pela roteadora). */
   resolveDestination?: ResolveDestination;
+  /**
+   * O orcamento do historico da conversa e o gatilho do resumo (`historyBudgetTokens`, `summaryTriggerTokens`; o que faltar fica
+   * no padrao). Parametro para o catalogo de papeis (#393) ligar valores proprios a cada papel.
+   */
+  history?: Partial<HistorySettings>;
 }
 
 /**
@@ -57,7 +64,12 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       fallback,
       resolveModel,
       agentService: options.agentService,
+      history: options.history,
     });
+    // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
+    // `claude_code` tem o `/compact` dele e a conversa dele fica la.
+    const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
+    if (compact) return { text: await compactConversation(ctx, compact) };
     const destination = destinations.require(await resolveDestination(ctx));
     const outcome = await destination.run(ctx);
     if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
