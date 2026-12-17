@@ -125,6 +125,19 @@ export const loopUpdateSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("role.applied"), requested: roleSchema, applied: roleSchema, reason: z.string() }),
   z.object({ type: z.literal("capability.unavailable"), name: z.string(), reason: z.string() }),
   z.object({ type: z.literal("mcp.connected"), server: z.string(), tools: z.number().int().nonnegative() }),
+  /**
+   * Uma tarefa ou artefato que uma ferramenta do app criou ou editou (P2), lido do resultado dela no servico. O worker nao o grava
+   * como as outras: passa pela mesma porta do `domain-capability`, que nao repete (tipo, id, operacao) e confere o contrato.
+   */
+  z.object({
+    type: z.literal("entity.touched"),
+    kind: z.enum(["task", "artifact"]),
+    id: z.string(),
+    operation: z.enum(["create", "update"]),
+    name: z.string().optional(),
+    artifactType: z.string().optional(),
+    linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() })),
+  }),
 ]);
 export type LoopUpdate = z.infer<typeof loopUpdateSchema>;
 

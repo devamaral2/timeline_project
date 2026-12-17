@@ -297,7 +297,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/tasks": {
     tag: "Tarefas",
     summary: "Cria uma tarefa",
-    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`.",
+    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. `x-braid-run-id` (só do MCP) diz a execução do agente que cria: vira `createdByRunId`.",
     body: "CreateTaskInput",
     success: { status: 201, description: "A tarefa foi criada.", schema: "CreatedTask" },
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
@@ -541,7 +541,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/artifacts": {
     tag: "Artefatos",
     summary: "Cria um artefato",
-    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`.",
+    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. `x-braid-run-id` (só do MCP) diz a execução do agente que cria: vira `createdByRunId`.",
     body: "CreateArtifactRequest",
     success: { status: 201, description: "O artefato foi criado.", schema: "CreatedArtifact" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },

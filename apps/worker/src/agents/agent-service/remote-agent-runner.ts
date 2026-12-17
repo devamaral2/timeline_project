@@ -25,6 +25,7 @@ import {
   type WorkerMessage,
 } from "@repo/agents/service-protocol";
 import { WebSocket } from "ws";
+import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type RunTokenRole, signRunToken } from "./run-token";
 
 /** Onde esta o servico do agente e como o worker se apresenta a ele. */
@@ -125,6 +126,9 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
   if (signal?.aborted) throw abortReason(signal);
 
   const writer = createRunLogWriter({ store, runId, fence, deltaFlushChars: options.deltaFlushChars });
+  // O que as ferramentas do app tocaram (P2) vai pela porta do `domain-capability`: uma entidade por (tipo, id, operacao), conferida
+  // contra o contrato, inclusive quando a retomada repete a chamada.
+  const touched = storeRunUpdates({ store, runId, fence });
   const transcript = (await store.log.transcript(runId)) as AgentMessage[];
   const resumed = transcript.length > 0;
   let spentRounds = transcript.filter(
@@ -230,9 +234,18 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           send({ type: "persisted", seq: message.seq });
           return;
         }
-        case "update":
-          await writer.update(message.update);
+        case "update": {
+          const { update } = message;
+          if (update.type === "entity.touched") {
+            // O nome sai do `app.db` na leitura (como no `domain-capability`): so o que o contrato do log guarda.
+            const { type: _type, name: _name, ...entity } = update;
+            await writer.flush();
+            await touched.recordTouched({ runId, toolCallId: "", entities: [entity] });
+            return;
+          }
+          await writer.update(update);
           return;
+        }
         case "awaiting_user":
           await options.onAwaitingUser?.(message.question, message.toolCallId);
           return;

@@ -2,6 +2,7 @@ import type { CreateArtifactRequest } from "@repo/contracts";
 import { artifactModelOf } from "@repo/domain";
 import { assertArtifactRequest } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { runIdOf } from "../../http/run-header";
 import { CreateArtifactUseCase } from "./create-artifact.usecase";
 
 export const createArtifactOperation = {
@@ -26,7 +27,7 @@ export function createArtifactRoute(createArtifact: CreateArtifactUseCase): ApiR
     handler: ({ body, actor, headers }) => {
       assertArtifactRequest(body as Record<string, unknown>, true);
       const writer = artifactModelOf(headers[MODEL_PROVIDER_HEADER], headers[MODEL_HEADER]);
-      return createArtifact.execute(body as CreateArtifactRequest, actor, writer);
+      return createArtifact.execute(body as CreateArtifactRequest, actor, writer, runIdOf(headers));
     },
   };
 }

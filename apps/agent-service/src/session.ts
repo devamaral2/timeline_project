@@ -221,6 +221,10 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
             token: start.mcpToken,
             runId: start.runId,
             connectTimeoutMs: options.appConnectTimeoutMs,
+            // O que a chamada criou ou editou vai ao worker, que o grava no log da execucao (P2).
+            onTouched: (entities) => {
+              for (const entity of entities) send({ type: "update", update: { type: "entity.touched", ...entity } });
+            },
           });
         } catch (error) {
           return finish({ reason: "error", message: error instanceof Error ? error.message : String(error), retryable: true });

@@ -34,6 +34,8 @@ describe("protocolo worker <-> servico", () => {
     const messages: ServiceMessage[] = [
       { type: "message", seq: 0, message: { role: "user", content: "oi" } },
       { type: "update", update: { type: "tool.started", toolCallId: "c1", name: "web_read", args: { url: "x" } } },
+      { type: "update", update: { type: "entity.touched", kind: "task", id: "t1", operation: "create", linkedTo: [{ kind: "artifact", id: "a1" }] } },
+      { type: "update", update: { type: "entity.touched", kind: "artifact", id: "a1", operation: "update", name: "Nota", artifactType: "text", linkedTo: [] } },
       { type: "usage", purpose: "turn", round: 1, usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 } },
       { type: "usage", purpose: "compaction", usage: { input: 900, output: 200, cacheRead: 0, cacheWrite: 0, totalTokens: 1100, cost: 0.002 } },
       { type: "awaiting_user", question: "Qual projeto?", toolCallId: "c1" },

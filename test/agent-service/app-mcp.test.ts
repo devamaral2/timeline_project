@@ -204,6 +204,76 @@ describe("o token so age sobre os dados do proprio usuario", () => {
   });
 });
 
+describe("a proveniencia do que uma execucao remota escreve (P2)", () => {
+  let harness: Harness;
+  beforeEach(async () => {
+    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET });
+  });
+  afterEach(() => harness.close());
+
+  const touchedOf = async (runId: string) =>
+    (await harness.store.log.read(runId, { afterSeq: 0, limit: 500 })).filter((entry) => entry.type === "entity.touched").map((entry) => entry.payload);
+
+  it("a tarefa que a execucao cria leva created_by_run_id e o log da execucao ganha o entity.touched dela", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para o dentista", status: "todo" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Criei."),
+    ]);
+
+    const done = await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov" } }), run.id);
+
+    expect(done.status).toBe("succeeded");
+    const [created] = (await tracked("u-prov")).filter((task) => task.name === "Ligar para o dentista") as { id: string }[];
+    const task = (await apiGet("u-prov", `/api/tasks/${created?.id}`)).json as { createdByRunId?: string };
+    expect(task.createdByRunId).toBe(run.id);
+    expect(await touchedOf(run.id)).toEqual([{ kind: "task", id: created?.id, operation: "create", linkedTo: [] }]);
+  });
+
+  it("apply_changes e update_task tambem entram no log, uma vez por (tipo, id, operacao)", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov2", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("apply_changes", { tasks: [{ name: "Almoco", status: "todo" }], notes: [{ name: "Receita", content: "Texto.", taskIndex: 0 }] }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Salvei."),
+    ]);
+
+    await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov2" } }), run.id);
+
+    const touched = await touchedOf(run.id);
+    expect(touched).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "task", operation: "create" }),
+        expect.objectContaining({ kind: "artifact", operation: "create" }),
+      ]),
+    );
+    expect(new Set(touched.map((entry) => JSON.stringify(entry))).size).toBe(touched.length);
+    const [almoco] = (await tracked("u-prov2")).filter((task) => task.name === "Almoco") as { id: string }[];
+    expect(((await apiGet("u-prov2", `/api/tasks/${almoco?.id}`)).json as { createdByRunId?: string }).createdByRunId).toBe(run.id);
+  });
+
+  it("a retomada depois de uma queda repete a chamada e o log segue com um entity.touched so", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov3", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    const call = () => ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Pagar o IPTU", status: "todo" }, { id: "call-9" })], { stopReason: "toolUse" });
+    faux.setResponses([call(), ai.fauxAssistantMessage("Fala perdida."), ai.fauxAssistantMessage("Criei.")]);
+    let fallen = false;
+    const crash = chaosSocket({
+      dropIncoming: (message) => {
+        fallen ||= message.type === "message" && (message.message as { role: string }).role === "toolResult";
+        return fallen;
+      },
+    });
+    const handler = harness.handler({ socket: (attempt) => (attempt === 1 ? crash : undefined), setup: { capabilities: [], userId: "u-prov3" } });
+
+    const done = await runUntilSettled(harness.store, handler, run.id);
+
+    expect(done).toMatchObject({ status: "succeeded", result: { resumed: true } });
+    expect(await touchedOf(run.id)).toHaveLength(1);
+  });
+});
+
 describe("a retomada depois de uma queda, com as ferramentas do app", () => {
   let harness: Harness;
   beforeEach(async () => {
