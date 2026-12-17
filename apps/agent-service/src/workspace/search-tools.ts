@@ -135,18 +135,18 @@ export function createGrepTool(paths: WorkspacePaths): AnyAgentTool {
 
       await runSearch("rg", args, isDirectory ? searchPath : paths.cwd, signal, (raw) => {
         if (!raw.trim()) return;
-        let event: { type?: string; data?: { path?: { text?: string; bytes?: string }; line_number?: number; lines?: { text?: string; bytes?: string } } };
+        let record: { type?: string; data?: { path?: { text?: string; bytes?: string }; line_number?: number; lines?: { text?: string; bytes?: string } } };
         try {
-          event = JSON.parse(raw);
+          record = JSON.parse(raw);
         } catch {
           return;
         }
-        const isMatch = event.type === "match";
-        if (!isMatch && event.type !== "context") return;
-        const file = decodeRgText(event.data?.path);
-        const lineNumber = event.data?.line_number;
+        const isMatch = record.type === "match";
+        if (!isMatch && record.type !== "context") return;
+        const file = decodeRgText(record.data?.path);
+        const lineNumber = record.data?.line_number;
         if (!file || typeof lineNumber !== "number") return;
-        const text = decodeRgText(event.data?.lines);
+        const text = decodeRgText(record.data?.lines);
         if (!limitHit) {
           push(file, lineNumber, text, isMatch);
           if (!isMatch) return;
