@@ -1,9 +1,13 @@
 // SO PARA TESTES: um servidor MCP falso por stdio (uma mensagem JSON-RPC por linha). Sobe um processo neto, como o `npx` sobe o
 // servidor de verdade, para o teste provar que a arvore inteira morre.
 import { spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const grandchild = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+
+// Para o teste achar os processos mesmo quando a montagem falha antes de uma tool poder contar os pids.
+if (process.env.FAKE_PID_FILE) writeFileSync(process.env.FAKE_PID_FILE, JSON.stringify({ server: process.pid, grandchild: grandchild.pid }));
 
 const tools = [
   { name: "echo", description: "Devolve o texto.", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } },

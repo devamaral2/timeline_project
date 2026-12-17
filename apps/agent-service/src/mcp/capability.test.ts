@@ -1,5 +1,7 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import type { LoopUpdate } from "@repo/agents/service-protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMcpCapability, type McpCapabilityOptions } from "./capability";
@@ -231,6 +233,26 @@ describe("o cliente MCP por stdio", () => {
 
     await expect(hung).rejects.toThrow();
     await capability.dispose?.();
+    await waitUntilDead(server, grandchild);
+  });
+
+  it("se a montagem falha depois de conectar, os processos que ja subiram morrem", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mcp-pids-"));
+    cleanup.push(() => rm(dir, { recursive: true, force: true }));
+    const pidFile = join(dir, "pids.json");
+    const servers = await specsOf({ proc: { ...stdio, env: { FAKE_PID_FILE: "${PID_FILE}" } } });
+
+    const mounting = createMcpCapability({
+      servers,
+      env: { PID_FILE: pidFile },
+      closeTimeoutMs: 1000,
+      onUpdate: (update) => {
+        if (update.type === "mcp.connected") throw new Error("o socket fechou");
+      },
+    });
+
+    await expect(mounting).rejects.toThrow("o socket fechou");
+    const { server, grandchild } = JSON.parse(await readFile(pidFile, "utf8")) as { server: number; grandchild: number };
     await waitUntilDead(server, grandchild);
   });
 

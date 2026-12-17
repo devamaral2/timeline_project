@@ -144,49 +144,55 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
     await dispose();
     throw aborted.reason;
   }
-  const connected = settled.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
+  // Dai em diante, qualquer erro (um `onUpdate` que lanca porque o socket fechou, um esquema que o pi recusa) deixaria os processos
+  // stdio ja abertos sem dono: quem recebe a capability so a ganha inteira.
+  try {
+    const connected = settled.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
 
-  const taken = new Set<string>();
-  const tools: AnyAgentTool[] = [];
-  for (const { spec, client, tools: listed } of connected) {
-    let count = 0;
-    for (const tool of listed) {
-      if (!mcp.isMcpInputSchemaDeclarable(tool.inputSchema)) continue;
-      const unprefixed = !spec.prefixTools && !taken.has(tool.name);
-      const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
-      taken.add(name);
-      count += 1;
-      tools.push({
-        name,
-        label: tool.title ?? tool.name,
-        description: tool.description ?? tool.name,
-        parameters: mcp.normalizeMcpInputSchema(tool.inputSchema as unknown as Record<string, unknown>),
-        execute: async (_toolCallId, params, signal) => {
-          const result = await client.callTool(tool.name, (params ?? {}) as Record<string, unknown>, { signal });
-          const limited = await mcp.limitMcpContent(await mcp.toMcpModelContent(spec.name, result));
-          const content = limited.content.map((block) =>
-            block.type === "text" && block.text.startsWith(TRUNCATED_PREFIX) ? { ...block, text: `${block.text}\n\n${ASK_FOR_LESS}` } : block,
-          );
-          if (result.isError === true) {
-            throw new Error(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
-          }
-          return { content, details: undefined };
-        },
-      } as AnyAgentTool);
+    const taken = new Set<string>();
+    const tools: AnyAgentTool[] = [];
+    for (const { spec, client, tools: listed } of connected) {
+      let count = 0;
+      for (const tool of listed) {
+        if (!mcp.isMcpInputSchemaDeclarable(tool.inputSchema)) continue;
+        const unprefixed = !spec.prefixTools && !taken.has(tool.name);
+        const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
+        taken.add(name);
+        count += 1;
+        tools.push({
+          name,
+          label: tool.title ?? tool.name,
+          description: tool.description ?? tool.name,
+          parameters: mcp.normalizeMcpInputSchema(tool.inputSchema as unknown as Record<string, unknown>),
+          execute: async (_toolCallId, params, signal) => {
+            const result = await client.callTool(tool.name, (params ?? {}) as Record<string, unknown>, { signal });
+            const limited = await mcp.limitMcpContent(await mcp.toMcpModelContent(spec.name, result));
+            const content = limited.content.map((block) =>
+              block.type === "text" && block.text.startsWith(TRUNCATED_PREFIX) ? { ...block, text: `${block.text}\n\n${ASK_FOR_LESS}` } : block,
+            );
+            if (result.isError === true) {
+              throw new Error(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
+            }
+            return { content, details: undefined };
+          },
+        } as AnyAgentTool);
+      }
+      options.onUpdate({ type: "mcp.connected", server: spec.name, tools: count });
     }
-    options.onUpdate({ type: "mcp.connected", server: spec.name, tools: count });
+
+    const instruction =
+      connected.length === 0
+        ? undefined
+        : [
+            "MCP servers connected for this run. Their tools are named mcp__<server>__<tool>:",
+            ...connected.map(({ spec }) => `- ${spec.name}${spec.description ? `: ${spec.description}` : ""}`),
+            "A result longer than 20 KB comes back cut in the middle: ask for less (a narrower query, fewer results, a smaller page) instead of repeating the same call.",
+          ].join("\n");
+    return { name: MCP_CAPABILITY, tools, ...(instruction ? { instruction } : {}), dispose };
+  } catch (error) {
+    await dispose();
+    throw error;
   }
-
-  const instruction =
-    connected.length === 0
-      ? undefined
-      : [
-          "MCP servers connected for this run. Their tools are named mcp__<server>__<tool>:",
-          ...connected.map(({ spec }) => `- ${spec.name}${spec.description ? `: ${spec.description}` : ""}`),
-          "A result longer than 20 KB comes back cut in the middle: ask for less (a narrower query, fewer results, a smaller page) instead of repeating the same call.",
-        ].join("\n");
-
-  return { name: MCP_CAPABILITY, tools, ...(instruction ? { instruction } : {}), dispose };
 }
 
 const TRUNCATED_PREFIX = "Warning: truncated output";
