@@ -33,8 +33,9 @@ async function startCuttingServer(): Promise<{ url: string; headers: () => Incom
       setTimeout(() => request.socket.destroy(), 50);
     } else response.writeHead(202).end();
   });
-  await new Promise<void>((done) => server?.listen(0, "127.0.0.1", done));
-  return { url: `http://127.0.0.1:${(server?.address() as AddressInfo).port}/mcp`, headers: () => seen };
+  const listening = server;
+  await new Promise<void>((done) => listening.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${(listening.address() as AddressInfo).port}/mcp`, headers: () => seen };
 }
 
 describe("callMcpTool", () => {
