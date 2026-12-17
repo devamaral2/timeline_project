@@ -171,7 +171,9 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const poll = async () => {
-      const pollId = loadIdRef.current;
+      // A leitura do polling tem a sua propria vez: uma carga pendente comecada antes (o pull-refresh) fica velha e nao
+      // devolve o guia "gerando" por cima do pronto que o polling trouxe.
+      const pollId = ++loadIdRef.current;
       try {
         const updated = await getConnectionToolkitDetail(slug);
         if (cancelled) return;

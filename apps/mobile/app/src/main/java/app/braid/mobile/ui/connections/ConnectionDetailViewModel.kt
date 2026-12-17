@@ -250,7 +250,9 @@ class ConnectionDetailViewModel
 
         private fun syncPolling() {
             polling.sync(active = { visible && isGenerating() }) {
-                val started = generation
+                // A leitura do polling tem a sua própria geração: uma carga pendente começada antes (o pull-refresh) fica
+                // velha e não devolve o guia "gerando" por cima do pronto que o polling trouxe.
+                val started = ++generation
                 try {
                     val updated = connections.detail(slug)
                     mutableState.update { current ->

@@ -543,3 +543,25 @@ test("a lista de ferramentas mostra 100 de cada vez e volta ao começo quando o 
   fireEvent.change(screen.getByRole("searchbox", { name: "Filtrar ferramentas disponíveis" }), { target: { value: "Tool" } });
   expect(screen.getAllByText(/^GITHUB_TOOL_/)).toHaveLength(100);
 });
+
+test("uma carga começada antes da leitura do polling não devolve o guia gerando por cima do pronto", async () => {
+  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+  api.getConnectionToolkitDetail.mockResolvedValueOnce({ ...baseDetail, tools: sampleTools, guide: generating });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+  await screen.findByText(/Inspecionando/i);
+
+  let finishStale: (value: ComposioToolkitDetailDto) => void = () => undefined;
+  api.getConnectionToolkitDetail.mockReturnValueOnce(new Promise<ComposioToolkitDetailDto>((resolve) => { finishStale = resolve; }));
+  const pending = currentPullRefresh()?.();
+
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
+  expect(await screen.findByText(readyGuideContent.overview, undefined, { timeout: 4000 })).toBeInTheDocument();
+
+  await act(async () => {
+    finishStale({ ...baseDetail, tools: sampleTools, guide: generating });
+    await pending;
+  });
+  expect(screen.getByText(readyGuideContent.overview)).toBeInTheDocument();
+  expect(screen.queryByText(/Inspecionando/i)).toBeNull();
+});
+
