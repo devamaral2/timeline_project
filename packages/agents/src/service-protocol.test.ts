@@ -22,6 +22,8 @@ describe("protocolo worker <-> servico", () => {
     const messages: WorkerMessage[] = [
       start,
       { type: "persisted", seq: 3 },
+      { type: "persisted", seq: 9, target: "compaction" },
+      { ...start, compaction: { seq: 9, summary: "resumo", firstKeptSeq: 4 } },
       { type: "cancel", reason: "lease_lost" },
       { type: "answer", text: "Casa" },
     ];
@@ -33,6 +35,7 @@ describe("protocolo worker <-> servico", () => {
       { type: "message", seq: 0, message: { role: "user", content: "oi" } },
       { type: "update", update: { type: "tool.started", toolCallId: "c1", name: "web_read", args: { url: "x" } } },
       { type: "usage", purpose: "turn", round: 1, usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 } },
+      { type: "usage", purpose: "compaction", usage: { input: 900, output: 200, cacheRead: 0, cacheWrite: 0, totalTokens: 1100, cost: 0.002 } },
       { type: "awaiting_user", question: "Qual projeto?", toolCallId: "c1" },
       { type: "compaction", seq: 9, summary: "resumo", firstKeptSeq: 4, tokensBefore: 100, tokensAfter: 20, trigger: "auto" },
       { type: "end", reason: "error", message: "provedor fora", retryable: true },

@@ -12,6 +12,7 @@ import {
   RunFailedError,
   type RunAgentResult,
   summarizeTranscript,
+  type Usage,
   WorkerShutdownError,
 } from "@repo/agents";
 import type { AgentsStore, JobFence } from "@repo/agents/store";
@@ -53,8 +54,13 @@ export interface RemoteAgentSetup {
   finalAnswer?: () => Promise<string | undefined> | string | undefined;
   /** A pergunta do `ask_user`, assim que o servico a manda (antes do resultado da ferramenta). */
   onAwaitingUser?: (question: string, toolCallId: string) => Promise<void> | void;
-  /** Chamado logo apos gravar cada resposta do assistente com gasto de tokens (rodada 1-based). */
-  onAssistantMessage?: (message: AssistantMessage, round: number) => Promise<void> | void;
+  /**
+   * Chamado logo apos gravar cada resposta do assistente com gasto de tokens (rodada 1-based). `afterCompaction`: e a primeira
+   * chamada depois de uma compactacao, que le o prompt sem o cache.
+   */
+  onAssistantMessage?: (message: AssistantMessage, round: number, info?: { afterCompaction: boolean }) => Promise<void> | void;
+  /** O gasto da chamada que fez o resumo de uma compactacao: conta em `usage` com `purpose: "compaction"`. */
+  onCompactionUsage?: (usage: Usage) => Promise<void> | void;
   deltaFlushChars?: number;
   log?: (message: string, error?: unknown) => void;
 }
@@ -105,6 +111,10 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
   let spentRounds = transcript.filter(
     (message): message is AssistantMessage => message.role === "assistant" && hasSpentTokens(message as AssistantMessage),
   ).length;
+
+  const lastCompaction = await store.log.lastCompaction(runId);
+  /** A proxima chamada ao modelo e a primeira depois de uma compactacao. */
+  let afterCompaction = lastCompaction !== undefined && lastCompaction.seq === transcript.length;
 
   // O cancelamento pode ter chegado enquanto a transcricao era lida: sem esta conferencia, o servico rodaria o laco para nada.
   if (signal?.aborted) throw abortReason(signal);
@@ -193,7 +203,9 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           transcript.push(stored);
           if (stored.role === "assistant" && hasSpentTokens(stored as AssistantMessage)) {
             spentRounds += 1;
-            await options.onAssistantMessage?.(stored as AssistantMessage, spentRounds);
+            const first = afterCompaction;
+            afterCompaction = false;
+            await options.onAssistantMessage?.(stored as AssistantMessage, spentRounds, { afterCompaction: first });
           }
           send({ type: "persisted", seq: message.seq });
           return;
@@ -206,11 +218,32 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
         case "awaiting_user":
           await options.onAwaitingUser?.(message.question, message.toolCallId);
           return;
-        case "usage":
-          // O gasto ja esta na mensagem do assistente, que e o que grava `usage`; esta e para quem acompanha o servico.
+        case "usage": {
+          // O gasto de um turno ja esta na mensagem do assistente, que e o que grava `usage`; so o do resumo da compactacao
+          // nao esta em mensagem nenhuma.
+          if (message.purpose !== "compaction") return;
+          const { usage } = message;
+          await options.onCompactionUsage?.({
+            input: usage.input,
+            output: usage.output,
+            cacheRead: usage.cacheRead,
+            cacheWrite: usage.cacheWrite,
+            totalTokens: usage.totalTokens ?? usage.input + usage.output + usage.cacheRead + usage.cacheWrite,
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: usage.cost ?? 0 },
+          });
           return;
-        case "compaction":
-          throw new RunFailedError("The agent service sent a compaction, which this worker does not support yet", false);
+        }
+        case "compaction": {
+          // Entre a mensagem `seq - 1` e a `seq`: fora disso o servico e o worker contam mensagens diferentes.
+          if (message.seq !== transcript.length) {
+            throw new RunFailedError(`The agent service sent a compaction at ${message.seq} where ${transcript.length} was expected`, false);
+          }
+          const { type: _type, ...entry } = message;
+          await writer.compaction(entry);
+          afterCompaction = true;
+          send({ type: "persisted", seq: message.seq, target: "compaction" });
+          return;
+        }
         case "end":
           await finish(message);
       }
@@ -229,6 +262,9 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
         capabilities: [...options.capabilities],
         maxTurns: options.maxTurns,
         sessionId: options.sessionId,
+        compaction: lastCompaction
+          ? { seq: lastCompaction.seq, summary: lastCompaction.summary, firstKeptSeq: lastCompaction.firstKeptSeq }
+          : undefined,
       };
       send(start);
     });
