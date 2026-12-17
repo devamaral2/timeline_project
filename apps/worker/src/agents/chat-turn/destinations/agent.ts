@@ -7,7 +7,7 @@ import {
   type ModelChoice,
 } from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
-import { createAskUserCapability } from "../ask-user/ask-user";
+import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { promptOf } from "../commands";
@@ -63,11 +63,14 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
   if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
 
+  // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele.
+  const chat = chatCapabilities(ctx);
   const mounted = await mountRole({
     environment: ctx.generalAgent,
     requested: await recordedRole(ctx),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
-    askUser: createAskUserCapability({ store: ctx.store, run: ctx.run }),
+    askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
+    extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
     run: ctx.run,
     signal: ctx.signal,

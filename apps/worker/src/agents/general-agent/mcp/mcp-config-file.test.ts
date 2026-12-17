@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readMcpConfigFile, resolveServer } from "./config";
 import { loadPiMcp } from "./pi-mcp";
 
-const FILE = resolve(__dirname, "../../config/mcp.json");
+const FILE = resolve(__dirname, "../../../../config/mcp.json");
 
 describe("config/mcp.json", () => {
   it("declara os servidores da spec e nenhum segredo: so ${VAR} ou texto publico", async () => {

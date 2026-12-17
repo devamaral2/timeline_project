@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { AgentCapability, CompactionSettings } from "@repo/agents";
+import type { CompactionSettings } from "@repo/agents";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
 import { assertRoleSkills } from "./skills/role-skills";
 import { loadSkillCatalog, type SkillCatalog } from "./skills/skills";
@@ -31,8 +31,6 @@ export interface GeneralAgentEnvironment {
   appConnectTimeoutMs?: number;
   /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */
   compaction?: Partial<CompactionSettings>;
-  /** Capabilities a mais que um papel pode listar pelo nome (testes). */
-  extraCapabilities?: readonly AgentCapability[];
 }
 
 export interface LoadGeneralAgentEnvironmentOptions {

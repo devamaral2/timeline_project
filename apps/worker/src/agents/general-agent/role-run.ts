@@ -22,6 +22,11 @@ export interface MountRoleOptions {
   requested: AgentRole;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
+  /**
+   * As capabilities do turno de conversa que nao sao do papel (as ferramentas da conversa, a tarefa agendada): entram ativas depois
+   * das do papel, e fora do codemode (o script so chama as tools que o papel lista).
+   */
+  extras?: readonly AgentCapability[];
   /** O modelo da execucao ja resolvido pelo worker, no esforco escolhido. */
   model: Pick<ResolvedModel, "model" | "streamFn">;
   run: { id: string; userId: string; projectId?: string | null };
@@ -98,7 +103,7 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
     }
 
     const catalog = [...createCapabilityCatalog(options.model), ...(options.askUser ? [options.askUser] : [])];
-    const extras = env.extraCapabilities ?? [];
+    const extras = options.extras ?? [];
 
     // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no fim, qualquer que seja ele.
     let mcp: AgentCapability | undefined;
@@ -128,7 +133,7 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
     // ainda nao ha `guard` nem `$keep`: o script nao chama `bash` nem grava arquivo.
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
-      const others = [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])];
+      const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : [])];
       codemode = await createCodemodeCapability({ capabilities: others.filter((capability) => names.includes(capability.name)) });
       opened.push(codemode);
     }
@@ -145,7 +150,7 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
       instructions: role.instructions,
       capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(codemode ? [codemode] : []), ...(skills ? [skills] : [])],
       // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
-      active: [...names, ...(skills ? [SKILLS_CAPABILITY] : [])],
+      active: [...names, ...extras.map((capability) => capability.name), ...(skills ? [SKILLS_CAPABILITY] : [])],
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
