@@ -98,6 +98,21 @@ describe("o cliente MCP por HTTP", () => {
     expect([...(capability as { writeTools?: ReadonlySet<string> }).writeTools ?? []].sort()).toEqual(["mcp__ext__send", "mcp__ext__wipe"]);
   });
 
+  it("num servidor `readOnly: true` as tools sem anotacao se repetem depois de uma queda; `readOnlyHint: false` continua escrita", async () => {
+    const server = await startFakeHttpMcp([
+      { name: "search", call: () => text("achou") },
+      { name: "read", annotations: { readOnlyHint: true }, call: () => text("lido") },
+      { name: "wipe", annotations: { readOnlyHint: false }, call: () => text("apagado") },
+    ]);
+    cleanup.push(() => server.close());
+    const { capability, tool } = await mount({ servers: await specsOf({ ext: { url: server.url, readOnly: true } }) });
+
+    expect(tool("mcp__ext__search").replay).toBeUndefined();
+    expect(tool("mcp__ext__read").replay).toBeUndefined();
+    expect(tool("mcp__ext__wipe").replay).toBe("never");
+    expect([...(capability as { writeTools?: ReadonlySet<string> }).writeTools ?? []]).toEqual(["mcp__ext__wipe"]);
+  });
+
   it("lista as tools do servidor com o nome mcp__<servidor>__<tool>, chama uma e anuncia a conexao", async () => {
     const { url } = await start();
     const { tool, call, updates } = await mount({ servers: await specsOf({ fake: { url, description: "Servidor falso." } }) });

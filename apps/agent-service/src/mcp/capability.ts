@@ -146,7 +146,7 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
 
     const taken = new Set<string>();
     const tools: AnyAgentTool[] = [];
-    // Uma tool que o servidor nao declara so de leitura pode escrever em outro sistema (P8): o laco nao a repete depois de uma queda
+    // Uma tool que o servidor nao declara so de leitura (nem o arquivo marca o servidor `readOnly`) pode escrever em outro sistema (P8): o laco nao a repete depois de uma queda
     // e o codemode nao a chama de dentro de um script. Na duvida e escrita, como as tools do `app`.
     const writeTools = new Set<string>();
     for (const { spec, client, tools: listed } of connected) {
@@ -159,7 +159,9 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
         const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
         taken.add(name);
         count += 1;
-        const readOnly = (tool as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint === true;
+        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`.
+        const hint = (tool as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint;
+        const readOnly = hint === true || (spec.readOnly && hint !== false);
         if (!readOnly) writeTools.add(name);
         tools.push({
           name,

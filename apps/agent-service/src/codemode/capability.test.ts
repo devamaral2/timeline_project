@@ -1,6 +1,10 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
 import { describe, expect, it } from "vitest";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
+import { createMcpCapability } from "../mcp/capability";
+import { parseMcpConfig } from "../mcp/config";
+import { loadPiMcp } from "../mcp/pi-mcp";
+import { startFakeHttpMcp } from "../mcp/testing/fake-http-server";
 import { CODEMODE_CAPABILITY, createCodemodeCapability, type CodemodeCapabilityOptions } from "./capability";
 
 const textResult = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
@@ -126,6 +130,29 @@ describe("escritas e ask_user dentro do script", () => {
     expect(output).toContain("lido | mcp__ext__send writes to an external MCP server (it is not marked read-only), so it cannot run inside a script");
     expect(output).toMatch(/call it directly as a tool/i);
     expect(ran).toBe(0);
+  });
+
+  it("chama de dentro do script a tool sem anotacao de um servidor MCP `readOnly: true`, e continua recusando a que declara `readOnlyHint: false`", async () => {
+    const server = await startFakeHttpMcp([
+      { name: "search", call: () => ({ content: [{ type: "text", text: "achou" }] }) },
+      { name: "wipe", annotations: { readOnlyHint: false }, call: () => ({ content: [{ type: "text", text: "apagado" }] }) },
+    ]);
+    const specs = [...parseMcpConfig({ mcpServers: { ext: { url: server.url, readOnly: true } } }, (await loadPiMcp()).validateMcpServerConfig).values()];
+    const mcp = await createMcpCapability({ servers: specs, env: {}, onUpdate: () => undefined, closeTimeoutMs: 1000 });
+    try {
+      const { run } = await open([mcp]);
+
+      const output = await run(`
+        const achou = await tools.mcp__ext__search({});
+        try { await tools.mcp__ext__wipe({}); return "apagou"; } catch (error) { return JSON.stringify(achou) + " | " + error.message; }
+      `);
+
+      expect(output).toContain("achou");
+      expect(output).toContain("mcp__ext__wipe writes to an external MCP server");
+    } finally {
+      await mcp.dispose?.();
+      await server.close();
+    }
   });
 
   it("recusa o ask_user: ele encerra o turno, e isso nao cabe num script", async () => {

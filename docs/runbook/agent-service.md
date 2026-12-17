@@ -111,7 +111,7 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 The `coder` role has files and a shell, **only when the service runs in the box** (`AGENT_SERVICE_SANDBOX=container`, the image of
 `apps/agent-service/Dockerfile`). Anywhere else (`pnpm dev`, the default `none`) the role runs as `researcher`, the service sends
 `role.applied {reason: "no_workspace"}` and the tools below do not exist; a start with no role that asks for `workspace` is refused
-(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service. `container` only takes effect when a container really exists (`/.dockerenv` or `/run/.containerenv`): on a host the service logs a warning and behaves as `none`. **Where the runtime creates neither file** (some Kubernetes runtimes), the box is silently off and the coder runs as `researcher`: check the log line `AGENT_SERVICE_SANDBOX=container ignored` after the first deploy.
+(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service. `container` only takes effect when a container really exists: `/.dockerenv` or `/run/.containerenv`, a `kubepods`/`containerd`/`docker` entry in `/proc/1/cgroup`, or `KUBERNETES_SERVICE_HOST` set (Kubernetes always injects it). On a host the service logs a warning (`AGENT_SERVICE_SANDBOX=container ignored`) and behaves as `none`.
 
 | Variable | |
 | --- | --- |
@@ -221,7 +221,7 @@ capabilities as `async` functions, in the `InlineCodemodeSandbox` of `@earendil-
 the names, and the script reads `ALL_TOOLS`).
 
 - **Left out**: `codemode`, `ask_user`, the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` and the tools of an external `mcp` server
-  that are not `readOnlyHint: true` either (an unannotated one counts as a write; the loop never replays it after a restart, `replay: "never"`). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
+  that are not `readOnlyHint: true` either, unless the server is marked `"readOnly": true` in `apps/agent-service/config/mcp.json` (exa, context7, firecrawl and ai-memory are; a tool that declares `readOnlyHint: false` is still a write) (an unannotated one counts as a write; the loop never replays it after a restart, `replay: "never"`). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
   `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the box wires it** (`workspace/codemode.ts`)
   with the same destructive-command gate of `bash` and the protected paths of `edit`/`write`: a script that calls them gets a `blocked` call in the
   manifest, and nothing runs (the tools enforce the same rules too).
