@@ -119,7 +119,10 @@ describe("a fala vira uma tarefa de pessoa", () => {
 
   test("o lugar citado vira o endereco do mapa; sem lugar citado, o mapa nao e consultado", async () => {
     const asked: string[] = [];
-    const places = { resolve: async (text: string) => (asked.push(text), `${text}, Rua Um 10, Belo Horizonte`) };
+    const places = { resolve: async (text: string) => {
+      asked.push(text);
+      return `${text}, Rua Um 10, Belo Horizonte`;
+    } };
 
     faux.faux.setResponses([reply({ placeName: "clinica saude emocional" }), reply()]);
     const located = await accept("tenho consulta na clinica saude emocional");
@@ -286,7 +289,10 @@ describe("cancelar", () => {
   test("cancelado depois do comando e antes da gravacao, a tarefa nao e gravada", async () => {
     const controller = new AbortController();
     faux.faux.setResponses([reply({ placeName: "clinica saude emocional" })]);
-    const places = { resolve: async (text: string) => (controller.abort(new RunCancelledError()), text) };
+    const places = { resolve: async (text: string) => {
+      controller.abort(new RunCancelledError());
+      return text;
+    } };
     const accepted = await accept("consulta na clinica saude emocional");
 
     await expect(handler({ places })(context(accepted, controller.signal))).rejects.toBeInstanceOf(RunCancelledError);

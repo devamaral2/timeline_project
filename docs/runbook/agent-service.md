@@ -18,7 +18,7 @@ worker keeps the transcript in `agents.db`, the job lease, cancellation and resu
 **The app tools (ADR 0053).** The service has the capabilities with no domain (`web-access`, `sub-agent`, `ask-user`) and, when the
 worker has `AGENT_RUN_TOKEN_SECRET` and the service has `BRAID_MCP_URL`, the `app` capability: the tools of `apps/mcp` (tasks, artifacts,
 projects, series, `apply_changes`, sleep and workouts), without prefix. The worker signs one token per run
-(`{userId, runId, projectId, role, exp}`, HMAC-SHA256 with `AGENT_RUN_TOKEN_SECRET`, valid for one hour, a new one on each `start`) and sends it in
+(`{userId, runId, projectId, role, exp}`, HMAC-SHA256 with `AGENT_RUN_TOKEN_SECRET`, valid for 6 hours by default (`AGENT_RUN_TOKEN_TTL_MS`), a new one on each `start`) and sends it in
 `start.mcpToken`; `apps/mcp` (which has the same secret) acts as that user and nobody else. Every tool call carries
 `idempotency-key: <runId>:<toolCallId>`, which the MCP forwards to the API: a call repeated by a resumption (the same `toolCallId`)
 returns the first result and creates nothing. Without the secret in the worker the service has only the capabilities with no
@@ -27,7 +27,7 @@ are set too.**
 The rule is one-way and strict: **`AGENT_RUN_TOKEN_SECRET` in the worker requires `BRAID_MCP_URL` in the service** (and the same secret in `apps/mcp`).
 The worker then asks for `app` on every remote `start`; a service without the URL does not know the capability and ends each run with a
 non-retryable error (`The agent service has no capability "app"`), and an MCP with another secret answers 401 to every tool call.
-A token lasts one hour: a single attempt longer than that gets 401 on its later tool calls until the next `start`. If the service has the MCP configured but cannot reach it, the run ends with a retryable error (it never runs
+A token lasts 6 hours by default (`AGENT_RUN_TOKEN_TTL_MS` in the worker changes it; the worker has no duration limit for a job, so this is the cap on one attempt): a single attempt longer than that gets 401 on its later tool calls until the next `start`. If the service has the MCP configured but cannot reach it, the run ends with a retryable error (it never runs
 without the tools it was promised). The other destinations (`query`, `write`, `config`), the model mode, `claude_code` and
 scheduled runs never go to the service.
 
@@ -111,7 +111,7 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 The `coder` role has files and a shell, **only when the service runs in the box** (`AGENT_SERVICE_SANDBOX=container`, the image of
 `apps/agent-service/Dockerfile`). Anywhere else (`pnpm dev`, the default `none`) the role runs as `researcher`, the service sends
 `role.applied {reason: "no_workspace"}` and the tools below do not exist; a start with no role that asks for `workspace` is refused
-(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service.
+(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service. `container` only takes effect when a container really exists: `/.dockerenv` or `/run/.containerenv`, a `kubepods`/`containerd`/`docker` entry in `/proc/1/cgroup`, or `KUBERNETES_SERVICE_HOST` set (Kubernetes always injects it). On a host the service logs a warning (`AGENT_SERVICE_SANDBOX=container ignored`) and behaves as `none`.
 
 | Variable | |
 | --- | --- |
@@ -220,8 +220,8 @@ capabilities as `async` functions, in the `InlineCodemodeSandbox` of `@earendil-
 `// @options: {"max_output_tokens", "timeout_ms"}`). The prompt carries the `renderDeclarations` of the tools (above 24,000 characters only
 the names, and the script reads `ALL_TOOLS`).
 
-- **Left out**: `codemode`, `ask_user` and the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` (an unannotated
-  one counts as a write). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
+- **Left out**: `codemode`, `ask_user`, the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` and the tools of an external `mcp` server
+  that are not `readOnlyHint: true` either, unless the server is marked `"readOnly": true` in `apps/agent-service/config/mcp.json` (exa, context7, firecrawl and ai-memory are; a tool that declares `readOnlyHint: false` is still a write) (an unannotated one counts as a write; the loop never replays it after a restart, `replay: "never"`). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
   `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the box wires it** (`workspace/codemode.ts`)
   with the same destructive-command gate of `bash` and the protected paths of `edit`/`write`: a script that calls them gets a `blocked` call in the
   manifest, and nothing runs (the tools enforce the same rules too).

@@ -6,4 +6,6 @@ import type { AgentCapability } from "@repo/agents/runtime";
  */
 export interface CapabilityWithWrites extends AgentCapability {
   readonly writeTools?: ReadonlySet<string>;
+  /** Onde essas tools escrevem, para o erro do codemode; sem valor, "the app's domain". */
+  readonly writesTo?: string;
 }

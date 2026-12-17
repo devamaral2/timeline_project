@@ -13,7 +13,7 @@ const complete = (answers: Record<string, { choice: "yes" | "no"; probability: n
 
 describe("toRunUpdate", () => {
   it("monta a atualizacao routing.decision que o contrato aceita, sem gravar nada", async () => {
-    const decision = await decideRoute({ message: "x" }, { complete: complete({ query: yes, write: no, config: no }), clock });
+    const decision = await decideRoute({ message: "x" }, { complete: complete({ query: yes, write: no, config: no }), clock, withRole: true });
     const update = toRunUpdate(decision);
     expect(update.type).toBe("routing.decision");
     expect(parseAgentRunUpdateData(update.type, update.payload)).toEqual({ success: true, data: update.payload });
@@ -26,7 +26,7 @@ describe("toRunUpdate", () => {
   });
 
   it("o destino agent leva o papel e quem o escolheu, no formato do contrato", async () => {
-    const update = toRunUpdate(await decideRoute({ message: "x" }, { complete: complete({ query: no, write: no, config: no, web: yes }), clock }));
+    const update = toRunUpdate(await decideRoute({ message: "x" }, { complete: complete({ query: no, write: no, config: no, web: yes }), clock, withRole: true }));
     expect(parseAgentRunUpdateData(update.type, update.payload)).toEqual({ success: true, data: update.payload });
     expect(update.payload).toMatchObject({ destination: "agent", source: "jev", role: "researcher", roleSource: "jev" });
   });
@@ -35,7 +35,7 @@ describe("toRunUpdate", () => {
     const down = (async () => {
       throw new RoutingUnavailableError("provider");
     }) as StructuredCompletion;
-    const update = toRunUpdate(await decideRoute({ message: "x" }, { complete: down, clock }));
+    const update = toRunUpdate(await decideRoute({ message: "x" }, { complete: down, clock, withRole: true }));
     expect(parseAgentRunUpdateData(update.type, update.payload)?.success).toBe(true);
     expect(update.payload).toEqual({
       destination: "agent", confidence: 0, answers: {}, latencyMs: 0, model: null, source: "fallback", reason: "jev_provider", role: "researcher", roleSource: "fallback",
@@ -44,7 +44,7 @@ describe("toRunUpdate", () => {
 
   it("o fallback por duvida leva as respostas e o motivo", async () => {
     const update = toRunUpdate(
-      await decideRoute({ message: "x" }, { complete: complete({ query: yes, write: yes, config: no }), clock }),
+      await decideRoute({ message: "x" }, { complete: complete({ query: yes, write: yes, config: no }), clock, withRole: true }),
     );
     expect(parseAgentRunUpdateData(update.type, update.payload)?.success).toBe(true);
     expect(update.payload).toMatchObject({ destination: "agent", source: "fallback", reason: "uncertain" });
@@ -60,7 +60,7 @@ describe("toRunUpdate", () => {
   });
 
   it("o destino escolhido pelo usuario (fallback:) tem a forma do contrato, sem consultar ninguem", () => {
-    const update = toRunUpdate(forcedDecision());
+    const update = toRunUpdate(forcedDecision("agent", { withRole: true }));
     expect(update.payload).toEqual({ destination: "agent", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced", role: "researcher", roleSource: "forced" });
     expect(parseAgentRunUpdateData(update.type, update.payload)?.success).toBe(true);
   });

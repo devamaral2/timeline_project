@@ -175,7 +175,7 @@ describe("createJevCompletion", () => {
       }) as unknown as typeof fetch,
     });
 
-    const decision = await decideRoute({ message: STATE.message }, { complete, clock: Date.now });
+    const decision = await decideRoute({ message: STATE.message }, { complete, clock: Date.now, withRole: true });
 
     expect(decision).toMatchObject({ destination: "query", source: "jev", model: "jev-real" });
     expect(decision.role).toBeUndefined();
@@ -188,7 +188,7 @@ describe("createJevCompletion", () => {
     });
     const complete = createJevCompletion({ apiKey: () => "chave", fetch: fetchMock as unknown as typeof fetch });
 
-    const decision = await decideRoute({ message: "qual o preco do dolar hoje?" }, { complete, clock: Date.now });
+    const decision = await decideRoute({ message: "qual o preco do dolar hoje?" }, { complete, clock: Date.now, withRole: true });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(decision).toMatchObject({ destination: "agent", source: "jev", role: "researcher", roleSource: "jev" });
@@ -201,7 +201,7 @@ describe("createJevCompletion", () => {
     });
     const complete = createJevCompletion({ apiKey: () => "chave", fetch: fetchMock as unknown as typeof fetch });
 
-    const decision = await decideRoute({ message: "corrige o bug" }, { complete, clock: Date.now, roleQuestionsSeparateCall: true });
+    const decision = await decideRoute({ message: "corrige o bug" }, { complete, clock: Date.now, withRole: true, roleQuestionsSeparateCall: true });
 
     const bodies = fetchMock.mock.calls.map(([, init]) => Object.keys(JSON.parse(String(init?.body)).questions));
     expect(bodies).toEqual([["query", "write", "config"], ["web", "code"]]);

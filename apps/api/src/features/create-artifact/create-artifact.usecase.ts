@@ -27,6 +27,8 @@ export class CreateArtifactUseCase {
     actor: AuthenticatedUser,
     /** A IA que escreveu o conteudo, quando e um modelo que cria. */
     writer?: ArtifactModel,
+    /** A execucao do agente que cria (`created_by_run_id`), quando e uma pelo MCP. */
+    createdByRunId?: string,
   ): Promise<{ artifactId: string }> {
     const { taskIds, ...artifactInput } = input;
     const video = this.transcribe ? youtubeSaveOf(artifactInput.type, (artifactInput.data as { body?: unknown } | undefined)?.body) : null;
@@ -40,7 +42,8 @@ export class CreateArtifactUseCase {
       return { artifactId };
     }
     const built = await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, this.clock());
-    const artifact = writer ? built.writtenBy(writer) : built;
+    const written = writer ? built.writtenBy(writer) : built;
+    const artifact = createdByRunId ? written.createdBy(createdByRunId) : written;
     // A tarefa em que o artefato nasce e o que o cria.
     const tasks = await planArtifactLinks(artifact.id, [], uniqueIds(taskIds), this.taskRepository, actor.userId, "creates");
 

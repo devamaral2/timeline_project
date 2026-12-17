@@ -9,6 +9,11 @@ export interface McpServerSpec {
   description: string;
   /** `false`: as tools entram com o nome que o servidor deu (so o `braid`, as tools do dominio); senao, `mcp__<servidor>__<tool>`. */
   prefixTools: boolean;
+  /**
+   * `readOnly: true` no arquivo: o servidor so le, entao toda tool dele conta como de leitura (replay e codemode), a menos que a
+   * propria tool declare `readOnlyHint: false`. Sem a marca, vale o `readOnlyHint: true` de cada tool (P8).
+   */
+  readOnly: boolean;
   /** O limite de cada chamada de tool; sem valor, o padrao do cliente. */
   timeoutMs?: number;
   entry: McpServerConfig & Record<string, unknown>;
@@ -39,6 +44,7 @@ export function parseMcpConfig(json: unknown, validate: Validate): Map<string, M
       kind: result.kind,
       description: typeof entry.description === "string" ? entry.description : "",
       prefixTools: entry.prefixTools !== false,
+      readOnly: entry.readOnly === true,
       ...(timeout === undefined ? {} : { timeoutMs: timeout * 1000 }),
       entry,
     });

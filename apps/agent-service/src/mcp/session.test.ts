@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { startTestService, RawClient, startOf, type RunningService } from "../testing";
 import { parseMcpConfig, type McpServerSpec } from "./config";
@@ -38,6 +40,36 @@ async function serviceWith(servers: Record<string, unknown>, env: Record<string,
   running = await startTestService({ mcp, persistedTimeoutMs: 2000 });
   return running;
 }
+
+describe("a montagem que falha depois do mcp (P9)", () => {
+  it("se o workspace nao monta, os servidores stdio que ja subiram morrem antes de o erro subir", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mcp-session-pids-"));
+    try {
+      const pidFile = join(dir, "pids.json");
+      const mcp: McpRuntime = {
+        specs: await specsOf({ proc: { command: process.execPath, args: [FAKE_STDIO], env: { FAKE_PID_FILE: "${PID_FILE}" } } }),
+        env: { PID_FILE: pidFile },
+        cache: new ToolListCache(),
+        connectTimeoutMs: 1500,
+        closeTimeoutMs: 1000,
+        serversFor: () => ["proc"],
+      };
+      // A raiz do workspace nao existe: `createWorkspaceCapability` lanca depois de o `mcp` ja estar de pe.
+      running = await startTestService({ mcp, persistedTimeoutMs: 2000, roleEnvironment: { workspace: true }, workspace: { root: join(dir, "nao-existe") } });
+      running.faux.faux.setResponses([running.faux.ai.fauxAssistantMessage("nunca chega")]);
+      const client = await RawClient.connect(running.url);
+
+      client.send(startOf({ capabilities: ["mcp", "workspace"] }));
+      const end = await client.untilEnd();
+
+      expect(end).toMatchObject({ reason: "error" });
+      const { server, grandchild } = JSON.parse(await readFile(pidFile, "utf8")) as { server: number; grandchild: number };
+      await waitUntilDead(server, grandchild);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("a capability mcp na execucao", () => {
   it("sobe so os servidores do papel; um fora do ar e outro sem variavel viram capability.unavailable e a execucao termina done", async () => {

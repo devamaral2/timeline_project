@@ -1,15 +1,18 @@
 {
   "mcpServers": {
     "exa": {
+      "readOnly": true,
       "url": "https://mcp.exa.ai/mcp?tools=web_search_advanced_exa,web_fetch_exa",
       "description": "Web search (Exa) with domain, date and category filters, and page reading as markdown.",
       "headers": { "x-api-key": "${EXA_API_KEY}" }
     },
     "context7": {
+      "readOnly": true,
       "url": "https://mcp.context7.com/mcp",
       "description": "Up-to-date documentation of libraries and frameworks: resolve the library, then query its docs."
     },
     "firecrawl": {
+      "readOnly": true,
       "command": "npx",
       "args": ["-y", "firecrawl-mcp"],
       "env": {
@@ -32,6 +35,7 @@
       "description": "GitHub with a personal token: repositories, files, issues, pull requests and actions."
     },
     "ai-memory": {
+      "readOnly": true,
       "url": "${AI_MEMORY_URL}",
       "description": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools."
     },

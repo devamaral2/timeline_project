@@ -42,6 +42,9 @@ const options = (complete: StructuredCompletion, extra: Partial<ChatTurnHandlerO
   ...extra,
 });
 
+/** Com `AGENT_SERVICE_URL` o worker tem o servico do agente: so ai ha papel (P1). */
+const withService = { agentService: { url: "http://127.0.0.1:3800", token: "t".repeat(32) } };
+
 const withModel = { agent: { provider: "teste", model: "m", resolveModel: async () => ({ model: {}, streamFn: () => undefined }) as never } };
 
 async function turn(text: string, payload: Record<string, unknown> = {}) {
@@ -86,10 +89,10 @@ test.each([
   ["corrija o bug no repositorio", { code: 0.99 }, "coder", "jev"],
   ["crie uma tarefa", {}, "organizador", "jev"],
   ["algo que nao sei classificar", { web: 0.6 }, "researcher", "fallback"],
-] as const)("o destino agent grava o papel que o JEV escolheu: %s", async (text, yes, role, roleSource) => {
+] as const)("com o servico do agente, o destino agent grava o papel que o JEV escolheu: %s", async (text, yes, role, roleSource) => {
   const id = await turn(text);
 
-  await host.runTurn(id, options(jev(yes)));
+  await host.runTurn(id, options(jev(yes), withService));
 
   expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "jev", role, roleSource });
 });
@@ -97,11 +100,53 @@ test.each([
 test("os outros destinos nao gravam papel, mesmo com web sim", async () => {
   const id = await turn("o que tenho amanha?");
 
-  await host.runTurn(id, options(jev({ query: 0.99, web: 0.99 })));
+  await host.runTurn(id, options(jev({ query: 0.99, web: 0.99 }), withService));
 
   const decision = await decisionOf(id);
   expect(decision).toMatchObject({ destination: "query", source: "jev" });
   expect(decision).not.toHaveProperty("role");
+});
+
+test("sem o servico do agente o JEV recebe so as tres perguntas de antes e a decisao nao leva papel", async () => {
+  const complete = vi.fn(jev());
+  const id = await turn("pesquise o preco do dolar");
+
+  await host.runTurn(id, options(complete as unknown as StructuredCompletion));
+
+  const request = complete.mock.calls[0]?.[0] as unknown as { questions: string[]; system: string };
+  expect(request.questions).toEqual(["query", "write", "config"]);
+  expect(request.system).not.toContain("## web");
+  const decision = await decisionOf(id);
+  expect(decision).toMatchObject({ destination: "agent", source: "jev" });
+  expect(decision).not.toHaveProperty("role");
+  expect(decision).not.toHaveProperty("roleSource");
+  expect(Object.keys((decision as { answers: object }).answers).sort()).toEqual(["config", "query", "write"]);
+});
+
+test("com o servico do agente o JEV recebe as cinco perguntas, numa chamada so", async () => {
+  const complete = vi.fn(jev());
+  const id = await turn("pesquise o preco do dolar");
+
+  await host.runTurn(id, options(complete as unknown as StructuredCompletion, withService));
+
+  expect(complete).toHaveBeenCalledTimes(1);
+  expect((complete.mock.calls[0]?.[0] as unknown as { questions: string[] } | undefined)?.questions).toEqual(["query", "write", "config", "web", "code"]);
+});
+
+test("o prefixo fallback: sem o servico do agente grava a decisao forcada sem papel", async () => {
+  const id = await turn("fallback: o que tenho amanha?");
+
+  await host.runTurn(id, options(jev()));
+
+  expect(await decisionOf(id)).toEqual({ destination: "agent", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" });
+});
+
+test("a roteadora fora do ar sem o servico do agente tambem nao grava papel", async () => {
+  const id = await turn("o que tenho amanha?");
+
+  await host.runTurn(id, options(failing("provider")));
+
+  expect(await decisionOf(id)).not.toHaveProperty("role");
 });
 
 test("um yes incerto vai ao agente geral como fallback", async () => {
@@ -117,7 +162,7 @@ test("o prefixo fallback: pula o JEV e grava a decisao forcada", async () => {
   const complete = vi.fn(jev({ query: 0.99 }));
   const id = await turn("fallback: o que tenho amanha?");
 
-  const run = await host.runTurn(id, options(complete as unknown as StructuredCompletion));
+  const run = await host.runTurn(id, options(complete as unknown as StructuredCompletion, withService));
 
   expect(complete).not.toHaveBeenCalled();
   expect(run.result).toEqual({ text: "agent" });
@@ -269,6 +314,7 @@ test("nova tentativa da mesma execucao reaproveita o routing.decision gravado e 
   const handlerOptions = {
     destinations: retryableDestinations,
     resolveDestination: createResolveDestination({ complete }),
+    ...withService,
   };
 
   const firstAttempt = await host.runTurn(id, handlerOptions);

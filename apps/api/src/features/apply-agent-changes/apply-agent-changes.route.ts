@@ -1,6 +1,7 @@
 import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { runIdOf } from "../../http/run-header";
 import type { ApplyAgentChangesUseCase } from "./apply-agent-changes.usecase";
 
 export const applyAgentChangesOperation = {
@@ -35,8 +36,6 @@ export const applyAgentChangesResult = z.object({
   message: z.string().describe("A frase pronta que o agente le."),
 });
 
-/** A execucao do agente que escreve, posta pelo MCP a partir do token dela. So rotula o que nasce; o corpo nao a aceita. */
-const RUN_HEADER = "x-braid-run-id";
 const MODEL_PROVIDER_HEADER = "x-braid-model-provider";
 const MODEL_HEADER = "x-braid-model";
 
@@ -49,7 +48,7 @@ export function applyAgentChangesRoute(applyChanges: ApplyAgentChangesUseCase): 
     handler: ({ body, actor, headers }) =>
       applyChanges.execute(body, actor, {
         idempotencyKey: one(headers["idempotency-key"]),
-        runId: one(headers[RUN_HEADER]),
+        runId: runIdOf(headers),
         writer: artifactModelOf(one(headers[MODEL_PROVIDER_HEADER]), one(headers[MODEL_HEADER])),
       }),
   };

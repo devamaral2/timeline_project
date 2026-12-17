@@ -173,11 +173,12 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
       if (tool.name === CODEMODE_TOOL) continue;
       if (tool.name === ASK_USER_TOOL) {
         entries.push({ tool, refusal: `${tool.name} ends the turn with a question for the owner, so it cannot run inside a script: call it directly as a tool.` });
+      } else if (capability.writeTools?.has(tool.name)) {
+        // A escrita vem antes do `replay: never`: o erro diz onde a tool escreve (o app, um MCP externo), que e o que o modelo precisa.
+        entries.push({ tool, refusal: `${tool.name} writes to ${capability.writesTo ?? "the app's domain"}, so it cannot run inside a script: call it directly as a tool (one call at a time, visible).` });
       } else if (tool.replay === "never") {
         // O laco nao repete uma tool assim depois de uma queda (o efeito pode ja ter acontecido); o script e repetido inteiro.
         entries.push({ tool, refusal: `${tool.name} is never replayed after a restart, so it cannot run inside a script (a resumed run repeats the script): call it directly as a tool.` });
-      } else if (capability.writeTools?.has(tool.name)) {
-        entries.push({ tool, refusal: `${tool.name} writes to the app's domain, so it cannot run inside a script: call it directly as a tool (one call at a time, visible and idempotent).` });
       } else entries.push({ tool });
     }
   }

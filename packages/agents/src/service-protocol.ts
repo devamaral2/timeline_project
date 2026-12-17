@@ -26,8 +26,18 @@ export const modelChoiceSchema = z.object({
   effort: z.enum(["low", "medium", "high", "max"]),
 });
 
-/** Os papeis do agente geral (ADR 0051): o servico sabe o que cada um usa; o worker so manda o nome. */
-export const roleSchema = z.enum(["organizador", "researcher", "coder"]);
+/**
+ * Os papeis do agente geral (ADR 0051): o servico sabe o que cada um usa; o worker so manda o nome. A unica lista do pacote e do
+ * servico (o catalogo a le daqui); a dos contratos (`ROLES`) e a mesma, e `test/agent-service` confere. Os agentes nao importam os
+ * contratos.
+ */
+export const ROLES = ["organizador", "researcher", "coder"] as const;
+export const roleSchema = z.enum(ROLES);
+
+/** Por que o contexto foi resumido (a lista dos contratos, `COMPACTION_TRIGGERS`, e a mesma): o limite da janela, o estouro ou o `/compact`. */
+export const COMPACTION_TRIGGERS = ["auto", "overflow", "manual"] as const;
+export const compactionTriggerSchema = z.enum(COMPACTION_TRIGGERS);
+export type CompactionTrigger = z.infer<typeof compactionTriggerSchema>;
 
 /** O ponto de retomada de uma compactacao: `seq` e quantas mensagens a transcricao tinha quando ela foi feita. */
 export const compactionSeedSchema = z.object({
@@ -67,7 +77,7 @@ export const startMessageSchema = z.object({
    * guardada em diante, igual na execucao e na retomada.
    */
   compaction: compactionSeedSchema.optional(),
-  /** Reservado: o token por execucao do MCP do app (fase 3). */
+  /** O token por execucao do MCP do app (ADR 0053): sem ele o servico nao monta a capability `app`. */
   mcpToken: z.string().optional(),
   /** Os turnos que as tentativas anteriores ja gastaram; sem valor, as chamadas ao modelo que a transcricao tem. */
   turnsUsed: z.number().int().nonnegative().optional(),
@@ -125,6 +135,19 @@ export const loopUpdateSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("role.applied"), requested: roleSchema, applied: roleSchema, reason: z.string() }),
   z.object({ type: z.literal("capability.unavailable"), name: z.string(), reason: z.string() }),
   z.object({ type: z.literal("mcp.connected"), server: z.string(), tools: z.number().int().nonnegative() }),
+  /**
+   * Uma tarefa ou artefato que uma ferramenta do app criou ou editou (P2), lido do resultado dela no servico. O worker nao o grava
+   * como as outras: passa pela mesma porta do `domain-capability`, que nao repete (tipo, id, operacao) e confere o contrato.
+   */
+  z.object({
+    type: z.literal("entity.touched"),
+    kind: z.enum(["task", "artifact"]),
+    id: z.string(),
+    operation: z.enum(["create", "update"]),
+    name: z.string().optional(),
+    artifactType: z.string().optional(),
+    linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() })),
+  }),
 ]);
 export type LoopUpdate = z.infer<typeof loopUpdateSchema>;
 
@@ -148,7 +171,7 @@ export const compactionMessageSchema = z.object({
   firstKeptSeq: z.number().int().nonnegative(),
   tokensBefore: z.number().int().nonnegative(),
   tokensAfter: z.number().int().nonnegative(),
-  trigger: z.enum(["auto", "overflow", "manual"]),
+  trigger: compactionTriggerSchema,
 });
 export type CompactionMessage = z.infer<typeof compactionMessageSchema>;
 

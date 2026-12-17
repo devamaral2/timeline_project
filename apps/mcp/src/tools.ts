@@ -51,14 +51,14 @@ const idempotencyKey = z
   .describe(
     "Stable key for this exact creation, e.g. 'resumo-diario:2026-11-03'. Calling again with the same key and the same arguments returns the entity already created instead of creating another. Use a new key only for a genuinely new entity.",
   );
+/** O conselho de montar a `idempotencyKey` so existe para quem a escreve: o dono. */
+const ownerOnly = (api: ApiClient, advice: string): string => (api.run ? "" : advice);
+
 /**
  * O campo `idempotencyKey` das ferramentas de criacao. A execucao do servico do agente (ADR 0053) nao o tem: a chave de cada
  * chamada vem do cabecalho `idempotency-key` (`<runId>:<toolCallId>`), que o servico poe e o `ApiClient` repassa, e o modelo nao
  * escreve chave nenhuma. Nesse caso `key` chega `undefined` as ferramentas; o tipo diz sempre `string`, como para o dono.
  */
-/** O conselho de montar a `idempotencyKey` so existe para quem a escreve: o dono. */
-const ownerOnly = (api: ApiClient, advice: string): string => (api.run ? "" : advice);
-
 const keyField = (api: ApiClient): { idempotencyKey: typeof idempotencyKey } => (api.run ? ({} as never) : { idempotencyKey });
 
 /** O projeto da execucao para o que nasce sem projeto dito; do dono, nada muda. */
@@ -437,7 +437,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "save_sleep_night",
     {
       description:
-        "Save one night of sleep that you read from the owner's watch (Zepp) into Braid. Call it once per night, on your own initiative, with only the fields the watch gave you: never invent a stage, a heart rate or a time. 'date' is the day the person WOKE UP (the night of 02/12 is the one that ends on 02/12); times are local 'HH:MM'. The first call for a date creates the sleep artifact \"Noite de DD/MM\" and the task \"Dormir\" (from bedtime to wake time, starting the day before when the person went to bed before midnight). Calling again for the same date replaces the night's data in the same artifact and moves the same task, without creating another, so you can resend a corrected night." + ownerOnly(api, " Build idempotencyKey from the date and the time of this read, like 'sono:2026-12-02:0715': reuse the same key only to retry the identical call within the same run; a later read of the same night (corrected or updated data) is a new call and needs a new key. If the API answers 422 (key already used with other data), call again with a new key.") + " Returns the artifact and task ids and whether each was created.",
+        `Save one night of sleep that you read from the owner's watch (Zepp) into Braid. Call it once per night, on your own initiative, with only the fields the watch gave you: never invent a stage, a heart rate or a time. 'date' is the day the person WOKE UP (the night of 02/12 is the one that ends on 02/12); times are local 'HH:MM'. The first call for a date creates the sleep artifact "Noite de DD/MM" and the task "Dormir" (from bedtime to wake time, starting the day before when the person went to bed before midnight). Calling again for the same date replaces the night's data in the same artifact and moves the same task, without creating another, so you can resend a corrected night.${ownerOnly(api, " Build idempotencyKey from the date and the time of this read, like 'sono:2026-12-02:0715': reuse the same key only to retry the identical call within the same run; a later read of the same night (corrected or updated data) is a new call and needs a new key. If the API answers 422 (key already used with other data), call again with a new key.")} Returns the artifact and task ids and whether each was created.`,
       inputSchema: {
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("The day the person woke up, YYYY-MM-DD, e.g. '2026-12-02'."),
         trackedSleepTime: z.number().min(0).describe("Total minutes slept, e.g. 3h15 = 195."),
@@ -461,7 +461,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "save_workout",
     {
       description:
-        "Save one workout session that happened into Braid. ALWAYS use this when you register a workout for the owner (read from the watch export or told to you): never create_artifact, never a bare create_task, never a text note. It creates the workout artifact (\"Caminhada de DD/MM\", \"Corrida de DD/MM\", \"Esteira de DD/MM\" or \"Treino livre de DD/MM\") and its training task in the \"Saúde\" project, which the API picks. Send only what the watch or the owner gave you: never invent a number, a split or a route. Calling again with the same startedAt updates the same artifact and task, including when you correct the type. One call per session." + ownerOnly(api, " Build idempotencyKey from the start and the time of this read, like 'treino:20270302070000:0915': reuse the same key only to retry the identical call; on a 422 (key already used with other data) call again with a new key.") + "",
+        "Save one workout session that happened into Braid. ALWAYS use this when you register a workout for the owner (read from the watch export or told to you): never create_artifact, never a bare create_task, never a text note. It creates the workout artifact (\"Caminhada de DD/MM\", \"Corrida de DD/MM\", \"Esteira de DD/MM\" or \"Treino livre de DD/MM\") and its training task in the \"Saúde\" project, which the API picks. Send only what the watch or the owner gave you: never invent a number, a split or a route. Calling again with the same startedAt updates the same artifact and task, including when you correct the type. One call per session." + ownerOnly(api, " Build idempotencyKey from the start and the time of this read, like 'treino:20270302070000:0915': reuse the same key only to retry the identical call; on a 422 (key already used with other data) call again with a new key."),
       inputSchema: { ...workoutShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },

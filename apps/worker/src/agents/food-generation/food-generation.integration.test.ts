@@ -114,7 +114,10 @@ describe("a descricao vira calorias, nutrientes e receita", () => {
   test("so a descricao do pedido vai ao modelo, como dado, e nao o resto do artefato", async () => {
     const food = await pendingFood("pizza de calabresa");
     const seen: string[] = [];
-    faux.faux.setResponses([(context: unknown) => (seen.push(JSON.stringify(context)), reply())]);
+    faux.faux.setResponses([(context: unknown) => {
+      seen.push(JSON.stringify(context));
+      return reply();
+    }]);
 
     await handler()(context(await accept(food)));
 
@@ -235,7 +238,10 @@ describe("falhas", () => {
   test("o cancelamento tambem fecha o alimento como falha, e a execucao termina cancelada", async () => {
     const food = await pendingFood();
     const controller = new AbortController();
-    faux.faux.setResponses([() => (controller.abort(new RunCancelledError()), reply())]);
+    faux.faux.setResponses([() => {
+      controller.abort(new RunCancelledError());
+      return reply();
+    }]);
     const accepted = await accept(food);
 
     await expect(handler()(context(accepted, controller.signal))).rejects.toBeInstanceOf(RunCancelledError);

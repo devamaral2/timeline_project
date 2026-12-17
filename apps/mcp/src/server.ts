@@ -30,8 +30,9 @@ function authenticate(presented: string | undefined, config: McpConfig): Caller 
   return claims && { kind: "run", run: { userId: claims.userId, runId: claims.runId, ...(claims.projectId ? { projectId: claims.projectId } : {}) } };
 }
 
-const callsATool = (body: unknown): boolean =>
-  (Array.isArray(body) ? body : [body]).some((message) => (message as { method?: unknown } | null)?.method === "tools/call");
+/** Quantas `tools/call` a mensagem (ou o lote JSON-RPC) traz. */
+const toolCallsIn = (body: unknown): number =>
+  (Array.isArray(body) ? body : [body]).filter((message) => (message as { method?: unknown } | null)?.method === "tools/call").length;
 
 function header(req: IncomingMessage, name: string): string | undefined {
   const value = req.headers[name];
@@ -76,7 +77,10 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
         // Toda chamada de ferramenta da execucao leva a chave `<runId>:<toolCallId>`: sem ela, a retomada nao seria segura.
         const key = header(req, "idempotency-key");
         const valid = key !== undefined && IDEMPOTENCY_KEY_FORMAT.test(key) && key.startsWith(`${caller.run.runId}:`);
-        if (callsATool(body) && !valid) return reply(res, 400, { error: "idempotency_key_required" });
+        const calls = toolCallsIn(body);
+        if (calls > 0 && !valid) return reply(res, 400, { error: "idempotency_key_required" });
+        // Uma chave por requisicao: duas chamadas num lote dividiriam a mesma, e a segunda devolveria o resultado da primeira (P12).
+        if (calls > 1) return reply(res, 400, { error: "one_tool_call_per_request" });
         run = { ...caller.run, ...(valid ? { idempotencyKey: key } : {}) };
       }
       const server = new McpServer({ name: "braid", version: "0.1.0" });

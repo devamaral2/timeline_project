@@ -91,8 +91,9 @@ export class CreateTaskUseCase {
     input: CreateTaskInput,
     actor: AuthenticatedUser,
     schedule?: ResolvedTaskSchedule,
+    options: PrepareTaskOptions = {},
   ): Promise<{ taskId: string }> {
-    const prepared = await this.prepare(input, actor, schedule);
+    const prepared = await this.prepare(input, actor, schedule, options);
     await this.save(prepared);
     return { taskId: prepared.task.id };
   }

@@ -1,5 +1,6 @@
-import { type AgentMessage, type Api, type Model, type StreamFn, type Usage } from "./pi";
+import type { AgentMessage, Api, Model, StreamFn, Usage } from "./pi";
 import { generateSummary } from "./compaction";
+import { estimateTextTokens, estimateTokensOfChars } from "./token-estimate";
 
 /**
  * O historico da conversa entre turnos (item 6.4 do TDD do servico do agente): um orcamento de tokens com o resumo da
@@ -35,13 +36,10 @@ export interface ConversationSummary {
   summarizedThroughTurnId: string;
 }
 
-/** A estimativa de 4 caracteres por token (a mesma da compactacao da execucao): conservadora. */
-export function estimateTextTokens(text: string): number {
-  return Math.ceil(text.length / 4);
-}
+export { estimateTextTokens };
 
 export function historyTurnTokens(turn: HistoryTurn): number {
-  return Math.ceil((turn.question.length + turn.answer.length) / 4);
+  return estimateTokensOfChars(turn.question.length + turn.answer.length);
 }
 
 /** O resumo valido dos metadados da conversa; qualquer outra forma (ou texto vazio) e como nao ter resumo. */

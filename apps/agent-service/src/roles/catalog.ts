@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents/runtime";
+import { ROLES } from "@repo/agents/service-protocol";
 
-/** Os tres papeis do agente geral (ADR 0051). A ordem e a do mais restrito ao mais amplo: cada um contem o anterior. */
-export const ROLE_NAMES = ["organizador", "researcher", "coder"] as const;
+/** Os tres papeis do agente geral (ADR 0051): a lista do protocolo, na ordem do mais restrito ao mais amplo. */
+export const ROLE_NAMES = ROLES;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
 /** O que um papel pode exigir do ambiente. Hoje so o `workspace`: o coder so roda com o box (`AGENT_SERVICE_SANDBOX=container`, fase 9). */

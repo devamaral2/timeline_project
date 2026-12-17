@@ -282,7 +282,7 @@ async function handleStream(
   options: RegisterApiRoutesOptions,
   streams: Set<OpenStream>,
   logger: LogSink,
-): Promise<FastifyReply | void> {
+): Promise<FastifyReply | undefined> {
   const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;

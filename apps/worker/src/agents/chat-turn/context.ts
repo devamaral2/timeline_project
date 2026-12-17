@@ -19,12 +19,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
-import {
-  type ChatTurnPayload,
-  type ProviderTurns,
-  type TurnContext,
-  type TurnModel,
-} from "./destination";
+import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
 import { type AgentServiceConfig, runRemoteAgent } from "../agent-service/remote-agent-runner";
 import { askedQuestion, recordAskedQuestion } from "./ask-user/ask-user";

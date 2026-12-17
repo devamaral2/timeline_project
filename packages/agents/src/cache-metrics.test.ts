@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildUsageUpdatePayload, computeCacheSavings, resolveCacheRetention, resolveCacheTtl } from "./cache-metrics";
-import type { Api, Model, Usage } from "./pi";
+import type { Model, Usage } from "./pi";
 
 function makeUsage(overrides: Partial<Usage> = {}): Usage {
   return {

@@ -30,7 +30,7 @@ export interface WorkerEnv {
    * com o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET`; sem o segredo o servico roda so com as capabilities
    * sem dominio.
    */
-  agentService?: { url: string; token: string; runTokenSecret?: string };
+  agentService?: { url: string; token: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
 type Source = Record<string, string | undefined>;
@@ -63,7 +63,10 @@ function agentService(source: Source): WorkerEnv["agentService"] {
   if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
     throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
   }
-  return runTokenSecret === undefined ? { url, token } : { url, token, runTokenSecret };
+  if (runTokenSecret === undefined) return { url, token };
+  // A validade do token cobre a execucao inteira: sem valor, o padrao do `signRunToken` (6 h).
+  const ttl = text(source, "AGENT_RUN_TOKEN_TTL_MS");
+  return ttl === undefined ? { url, token, runTokenSecret } : { url, token, runTokenSecret, runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) };
 }
 
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */

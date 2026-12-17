@@ -1,6 +1,7 @@
 import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
 import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
+import type { CompactionTrigger } from "./service-protocol";
 import type { StoreContext } from "./store-context";
 import { eventsTable } from "./tables";
 
@@ -50,7 +51,7 @@ export interface LoggedCompaction {
   firstKeptSeq: number;
   tokensBefore: number;
   tokensAfter: number;
-  trigger: "auto" | "overflow" | "manual";
+  trigger: CompactionTrigger;
 }
 
 export interface ReadEventsOptions {

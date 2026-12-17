@@ -134,7 +134,7 @@ describe("decideRoute: a roteadora fora do ar", () => {
     const { port } = scripted(() => error);
     const decision = await decideRoute(input, { complete: port, clock: ticking(30) });
     expect(decision).toEqual({
-      destination: "agent", confidence: 0, answers: {}, latencyMs: 30, model: null, source: "fallback", reason, role: "researcher", roleSource: "fallback",
+      destination: "agent", confidence: 0, answers: {}, latencyMs: 30, model: null, source: "fallback", reason,
     });
   });
 
@@ -156,11 +156,11 @@ describe("decideRoute: a roteadora fora do ar", () => {
 });
 
 describe("decideRoute: o que a roteadora recebe", () => {
-  it("uma chamada so, com as cinco perguntas de sim ou nao no sistema e o estado do pedido na mensagem", async () => {
+  it("uma chamada so, com as cinco perguntas de sim ou nao no sistema (com o servico do agente) e o estado do pedido na mensagem", async () => {
     const { port, complete } = scripted(() => answers("query"));
     await decideRoute(
       { message: "o que tenho amanha?", screen: { tab: "agenda" }, nowLocal: "sexta-feira, 12 de dezembro de 2026" },
-      { complete: port, clock: ticking() },
+      { complete: port, clock: ticking(), withRole: true },
     );
     expect(complete).toHaveBeenCalledTimes(1);
     const request = firstRequest(complete);
@@ -197,10 +197,62 @@ describe("decideRoute: o que a roteadora recebe", () => {
   });
 });
 
+describe("decideRoute: sem o servico do agente, as tres perguntas de antes e nenhum papel (P1)", () => {
+  const without = (respond: Parameters<typeof scripted>[0]) => {
+    const { port, complete } = scripted(respond);
+    return { complete, run: () => decideRoute(input, { complete: port, clock: ticking() }) };
+  };
+
+  it("pergunta so query, write e config, numa chamada so, sem `web` e `code` no sistema", async () => {
+    const { run, complete } = without(() => answers());
+    await run();
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(firstRequest(complete).questions).toEqual(["query", "write", "config"]);
+    expect(firstRequest(complete).system).not.toContain("## web");
+    expect(firstRequest(complete).system).not.toContain("## code");
+  });
+
+  it("o destino agent sai sem `role`, sem `roleSource` e sem respostas de papel", async () => {
+    const { run } = without(() => ({ answers: { query: sure("no"), write: sure("no"), config: sure("no") } }));
+    const decision = await run();
+    expect(decision).toMatchObject({ destination: "agent", source: "jev" });
+    expect(decision).not.toHaveProperty("role");
+    expect(decision).not.toHaveProperty("roleSource");
+    expect(Object.keys(decision.answers).sort()).toEqual(["config", "query", "write"]);
+  });
+
+  it("um sim incerto cai no agente como fallback, tambem sem papel", async () => {
+    const { run } = without(() => ({ answers: { query: sure("no"), write: sure("yes", 0.6), config: sure("no") } }));
+    const decision = await run();
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "uncertain" });
+    expect(decision).not.toHaveProperty("role");
+  });
+
+  it("a roteadora fora do ar vai ao agente sem papel", async () => {
+    const { run } = without(() => new RoutingUnavailableError("provider"));
+    const decision = await run();
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_provider" });
+    expect(decision).not.toHaveProperty("role");
+    expect(decision).not.toHaveProperty("roleSource");
+  });
+
+  it("a segunda chamada de papel nunca sai, mesmo com roleQuestionsSeparateCall", async () => {
+    const { port, complete } = scripted(() => ({ answers: { query: sure("no"), write: sure("no"), config: sure("no") } }));
+    const decision = await decideRoute(input, { complete: port, clock: ticking(), roleQuestionsSeparateCall: true });
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(decision).not.toHaveProperty("role");
+  });
+
+  it("o prefixo `fallback:` forcado tambem fica sem papel", () => {
+    expect(forcedDecision("agent")).not.toHaveProperty("role");
+    expect(forcedDecision("agent", { withRole: true })).toMatchObject({ role: "researcher", roleSource: "forced" });
+  });
+});
+
 describe("decideRoute: o papel do agente geral (ADR 0051)", () => {
   const decide = (respond: Parameters<typeof scripted>[0], deps: { roleQuestionsSeparateCall?: boolean } = {}) => {
     const { port, complete } = scripted(respond);
-    return { complete, run: () => decideRoute(input, { complete: port, clock: ticking(), ...deps }) };
+    return { complete, run: () => decideRoute(input, { complete: port, clock: ticking(), withRole: true, ...deps }) };
   };
 
   it.each([
@@ -241,8 +293,8 @@ describe("decideRoute: o papel do agente geral (ADR 0051)", () => {
   });
 
   it("o prefixo `fallback:` (decisao forcada) e researcher, origem forced; os outros destinos forcados nao tem papel", () => {
-    expect(forcedDecision("agent")).toMatchObject({ destination: "agent", source: "forced", role: "researcher", roleSource: "forced" });
-    expect(forcedDecision("write").role).toBeUndefined();
+    expect(forcedDecision("agent", { withRole: true })).toMatchObject({ destination: "agent", source: "forced", role: "researcher", roleSource: "forced" });
+    expect(forcedDecision("write", { withRole: true }).role).toBeUndefined();
   });
 
   describe("com as perguntas de papel numa segunda chamada (a regra da ADR 0051)", () => {
@@ -285,7 +337,7 @@ describe("decideRoute: o papel do agente geral (ADR 0051)", () => {
     it("a latencia vai do comeco da primeira chamada ao fim da segunda", async () => {
       const { port } = scripted((request) => (request.questions?.includes("web") ? roleAnswers() : answers()));
       const clock = vi.fn<() => number>().mockReturnValueOnce(1000).mockReturnValue(1070);
-      const decision = await decideRoute(input, { complete: port, clock, ...separate });
+      const decision = await decideRoute(input, { complete: port, clock, withRole: true, ...separate });
       expect(decision.latencyMs).toBe(70);
     });
   });

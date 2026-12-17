@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
+import type { AnyAgentTool } from "@repo/agents/runtime";
 import type { LoopUpdate } from "@repo/agents/service-protocol";
 import { inheritedEnv } from "../safe-env";
 import { type McpServerSpec, type ResolvedMcpServer, resolveServer } from "./config";
 import { type McpClient, type McpTool, loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
+import type { CapabilityWithWrites } from "../capabilities/write-tools";
 
 export const MCP_CAPABILITY = "mcp";
 /** Cada servidor tem este tempo para conectar e listar as tools; passado, ele vira `capability.unavailable`. */
@@ -56,7 +57,7 @@ function stdioEnv(server: Extract<ResolvedMcpServer, { kind: "stdio" }>, env: Re
  * conjunto e o servico avisa o worker com `capability.unavailable`. O `dispose` fecha as conexoes e mata a arvore dos processos
  * stdio. Cancelar durante a conexao fecha o que ja abriu e lanca a razao do cancelamento.
  */
-export async function createMcpCapability(options: McpCapabilityOptions): Promise<AgentCapability> {
+export async function createMcpCapability(options: McpCapabilityOptions): Promise<CapabilityWithWrites> {
   const mcp = await loadPiMcp();
   const cache = options.cache ?? new ToolListCache();
   const connectTimeoutMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
@@ -145,6 +146,9 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
 
     const taken = new Set<string>();
     const tools: AnyAgentTool[] = [];
+    // Uma tool que o servidor nao declara so de leitura (nem o arquivo marca o servidor `readOnly`) pode escrever em outro sistema (P8): o laco nao a repete depois de uma queda
+    // e o codemode nao a chama de dentro de um script. Na duvida e escrita, como as tools do `app`.
+    const writeTools = new Set<string>();
     for (const { spec, client, tools: listed } of connected) {
       let count = 0;
       const allowed = options.allowTools?.[spec.name];
@@ -155,11 +159,16 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
         const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
         taken.add(name);
         count += 1;
+        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`.
+        const hint = (tool as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint;
+        const readOnly = hint === true || (spec.readOnly && hint !== false);
+        if (!readOnly) writeTools.add(name);
         tools.push({
           name,
           label: tool.title ?? tool.name,
           description: tool.description ?? tool.name,
           parameters: mcp.normalizeMcpInputSchema(tool.inputSchema as unknown as Record<string, unknown>),
+          ...(readOnly ? {} : { replay: "never" as const }),
           execute: async (_toolCallId, params, signal) => {
             const result = await client.callTool(tool.name, (params ?? {}) as Record<string, unknown>, { signal });
             const limited = await mcp.limitMcpContent(await mcp.toMcpModelContent(spec.name, result));
@@ -184,12 +193,14 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
             ...connected.map(({ spec }) => `- ${spec.name}${spec.description ? `: ${spec.description}` : ""}`),
             "A result longer than 20 KB comes back cut in the middle: ask for less (a narrower query, fewer results, a smaller page) instead of repeating the same call.",
           ].join("\n");
-    return { name: MCP_CAPABILITY, tools, ...(instruction ? { instruction } : {}), dispose };
+    return { name: MCP_CAPABILITY, tools, ...(instruction ? { instruction } : {}), dispose, writeTools, writesTo: WRITES_TO };
   } catch (error) {
     await dispose();
     throw error;
   }
 }
 
+/** O que o codemode diz de uma tool de MCP externo que escreve: ver `CapabilityWithWrites.writesTo`. */
+const WRITES_TO = "an external MCP server (it does not mark the tool read-only)";
 const TRUNCATED_PREFIX = "Warning: truncated output";
 const ASK_FOR_LESS = "[The result was cut in the middle to fit 20 KB. Ask for less: a narrower query, fewer results or a smaller page.]";

@@ -99,6 +99,29 @@ describe("a capability `app`", () => {
     expect(keys).toEqual(["run-1:call-7", "run-1:call-8", "run-1:call-7"]);
   });
 
+  it("avisa o que a chamada tocou (`onTouched`), depois de o MCP responder, e nao avisa de uma leitura nem de um erro", async () => {
+    const touched: unknown[] = [];
+    const capability = await createAppCapability({ ...options(), onTouched: (entities) => touched.push(entities) });
+
+    await capability.tools?.[1]?.execute("call-1", {});
+    await expect(capability.tools?.[2]?.execute("call-2", {})).rejects.toThrow();
+    expect(touched).toEqual([]);
+
+    await capability.tools?.[0]?.execute("call-3", { name: "Pintar" });
+    expect(touched).toEqual([[{ kind: "task", id: "t-Pintar", operation: "create", linkedTo: [] }]]);
+  });
+
+  it("um `onTouched` que lanca nao derruba a chamada de ferramenta que ja gravou", async () => {
+    const capability = await createAppCapability({
+      ...options(),
+      onTouched: () => {
+        throw new Error("socket fechado");
+      },
+    });
+
+    await expect(capability.tools?.[0]?.execute("call-1", { name: "Pintar" })).resolves.toMatchObject({ content: [{ type: "text" }] });
+  });
+
   it("um erro da tool volta ao modelo como erro da tool, com o texto que o app deu", async () => {
     const capability = await createAppCapability(options());
 

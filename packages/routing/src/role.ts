@@ -1,4 +1,4 @@
-import type { AgentRole } from "@repo/contracts/agent-runs";
+import { type AgentRole, FALLBACK_ROLE } from "@repo/contracts/agent-runs";
 import { isAccepted, type RoutingAnswer } from "./answer";
 import type { RoleQuestionName } from "./config";
 
@@ -29,7 +29,8 @@ const sure = (answer: RoutingAnswer | undefined, choice: "yes" | "no"): boolean 
  */
 export function decideRole(answers: RoleAnswers): RoleDecision {
   if (sure(answers.code, "yes")) return { role: "coder", source: "jev" };
+  // O `researcher` que o `web` sim escolhe e o mesmo do papel na duvida, mas por outro motivo: um e certeza, o outro e fallback.
   if (sure(answers.web, "yes")) return { role: "researcher", source: "jev" };
   if (sure(answers.web, "no") && sure(answers.code, "no")) return { role: "organizador", source: "jev" };
-  return { role: "researcher", source: "fallback" };
+  return { role: FALLBACK_ROLE, source: "fallback" };
 }

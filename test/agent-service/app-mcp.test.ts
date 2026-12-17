@@ -11,7 +11,9 @@ import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/cr
 import { createAppCapability } from "../../apps/agent-service/src/capabilities/app";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { readConfig } from "../../apps/mcp/src/config";
-import { verifyRunToken } from "../../apps/mcp/src/run-token";
+import { COMPACTION_TRIGGERS, COMPACTION_TRIGGER_LABELS, ROLES as contractRoles } from "@repo/contracts/agent-runs";
+import { COMPACTION_TRIGGERS as protocolTriggers, ROLES as protocolRoles, roleSchema } from "@repo/agents/service-protocol";
+import { ROLES as mcpRoles, verifyRunToken } from "../../apps/mcp/src/run-token";
 import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
 import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
 import { chaosSocket, type Harness, openHarness, runUntilSettled } from "./harness";
@@ -107,9 +109,22 @@ describe("o token que o worker assina e o MCP confere", () => {
       runId: "run-9",
       projectId: "p-1",
       role: "organizador",
-      exp: Math.floor((1_000_000 + 60 * 60 * 1000) / 1000),
+      exp: Math.floor((1_000_000 + 6 * 60 * 60 * 1000) / 1000),
     });
     expect(verifyRunToken(signed, "x".repeat(40), 1_000_000)).toBeUndefined();
+  });
+});
+
+describe("as listas fechadas que ficam repetidas (S4/S9): uma so nos contratos, as copias conferidas aqui", () => {
+  it("os papeis: o protocolo do servico e o MCP repetem a lista dos contratos, na mesma ordem", () => {
+    expect([...protocolRoles]).toEqual([...contractRoles]);
+    expect([...mcpRoles]).toEqual([...contractRoles]);
+    expect(roleSchema.options).toEqual([...contractRoles]);
+  });
+
+  it("os gatilhos de compactacao: o protocolo repete a lista dos contratos", () => {
+    expect([...protocolTriggers]).toEqual([...COMPACTION_TRIGGERS]);
+    expect(Object.keys(COMPACTION_TRIGGER_LABELS).sort()).toEqual([...COMPACTION_TRIGGERS].sort());
   });
 });
 
@@ -201,6 +216,112 @@ describe("o token so age sobre os dados do proprio usuario", () => {
 
     expect(await tracked("u-ana")).toHaveLength(1);
     expect(await tracked("u-beto")).toHaveLength(0);
+  });
+});
+
+describe("a validade do token que o worker manda no start (P5)", () => {
+  let harness: Harness;
+  afterEach(() => harness.close());
+
+  async function mcpTokenOfStart(config: { runTokenTtlMs?: number }) {
+    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET, ...config });
+    const { run } = await harness.store.enqueueRun({ userId: USER, kind: "agent", payload: { prompt: "oi" } });
+    harness.service.faux.faux.setResponses([harness.service.faux.ai.fauxAssistantMessage("ok")]);
+    let seen: string | undefined;
+    const spy = chaosSocket({
+      swallowOutgoing: (message) => {
+        if (message.type === "start") seen = message.mcpToken;
+        return false;
+      },
+    });
+    const before = Date.now();
+    await runUntilSettled(harness.store, harness.handler({ socket: () => spy, setup: { capabilities: [], userId: USER } }), run.id);
+    const claims = JSON.parse(Buffer.from((seen as string).split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
+    return { exp: claims.exp * 1000, before };
+  }
+
+  it("cobre 6 h de execucao por padrao, e nao a hora fixa de antes", async () => {
+    const { exp, before } = await mcpTokenOfStart({});
+
+    expect(exp - before).toBeGreaterThan(5.9 * 60 * 60 * 1000);
+    expect(exp - before).toBeLessThanOrEqual(6 * 60 * 60 * 1000 + 1000);
+  });
+
+  it("segue o valor configurado (AGENT_RUN_TOKEN_TTL_MS)", async () => {
+    const { exp, before } = await mcpTokenOfStart({ runTokenTtlMs: 12 * 60 * 60 * 1000 });
+
+    expect(exp - before).toBeGreaterThan(11.9 * 60 * 60 * 1000);
+    expect(exp - before).toBeLessThanOrEqual(12 * 60 * 60 * 1000 + 1000);
+  });
+});
+
+describe("a proveniencia do que uma execucao remota escreve (P2)", () => {
+  let harness: Harness;
+  beforeEach(async () => {
+    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET });
+  });
+  afterEach(() => harness.close());
+
+  const touchedOf = async (runId: string) =>
+    (await harness.store.log.read(runId, { afterSeq: 0, limit: 500 })).filter((entry) => entry.type === "entity.touched").map((entry) => entry.payload);
+
+  it("a tarefa que a execucao cria leva created_by_run_id e o log da execucao ganha o entity.touched dela", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para o dentista", status: "todo" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Criei."),
+    ]);
+
+    const done = await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov" } }), run.id);
+
+    expect(done.status).toBe("succeeded");
+    const [created] = (await tracked("u-prov")).filter((task) => task.name === "Ligar para o dentista") as { id: string }[];
+    const task = (await apiGet("u-prov", `/api/tasks/${created?.id}`)).json as { createdByRunId?: string };
+    expect(task.createdByRunId).toBe(run.id);
+    expect(await touchedOf(run.id)).toEqual([{ kind: "task", id: created?.id, operation: "create", linkedTo: [] }]);
+  });
+
+  it("apply_changes e update_task tambem entram no log, uma vez por (tipo, id, operacao)", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov2", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("apply_changes", { tasks: [{ name: "Almoco", status: "todo" }], notes: [{ name: "Receita", content: "Texto.", taskIndex: 0 }] }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Salvei."),
+    ]);
+
+    await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov2" } }), run.id);
+
+    const touched = await touchedOf(run.id);
+    expect(touched).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "task", operation: "create" }),
+        expect.objectContaining({ kind: "artifact", operation: "create" }),
+      ]),
+    );
+    expect(new Set(touched.map((entry) => JSON.stringify(entry))).size).toBe(touched.length);
+    const [almoco] = (await tracked("u-prov2")).filter((task) => task.name === "Almoco") as { id: string }[];
+    expect(((await apiGet("u-prov2", `/api/tasks/${almoco?.id}`)).json as { createdByRunId?: string }).createdByRunId).toBe(run.id);
+  });
+
+  it("a retomada depois de uma queda repete a chamada e o log segue com um entity.touched so", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: "u-prov3", kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    const call = () => ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Pagar o IPTU", status: "todo" }, { id: "call-9" })], { stopReason: "toolUse" });
+    faux.setResponses([call(), ai.fauxAssistantMessage("Fala perdida."), ai.fauxAssistantMessage("Criei.")]);
+    let fallen = false;
+    const crash = chaosSocket({
+      dropIncoming: (message) => {
+        fallen ||= message.type === "message" && (message.message as { role: string }).role === "toolResult";
+        return fallen;
+      },
+    });
+    const handler = harness.handler({ socket: (attempt) => (attempt === 1 ? crash : undefined), setup: { capabilities: [], userId: "u-prov3" } });
+
+    const done = await runUntilSettled(harness.store, handler, run.id);
+
+    expect(done).toMatchObject({ status: "succeeded", result: { resumed: true } });
+    expect(await touchedOf(run.id)).toHaveLength(1);
   });
 });
 

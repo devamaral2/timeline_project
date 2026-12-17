@@ -27,6 +27,14 @@ describe("config/mcp.json", () => {
     expect(readFileSync(FILE, "utf8")).not.toMatch(/(sk-|ghp_|github_pat_|fc-|[A-Fa-f0-9]{32,})/);
   });
 
+  it("marca de leitura so os servidores que so leem: exa, context7, firecrawl e ai-memory; github, playwright e braid ficam sem marca", async () => {
+    const specs = readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
+
+    const readOnly = [...specs.values()].filter((spec) => spec.readOnly).map((spec) => spec.name).sort();
+
+    expect(readOnly).toEqual(["ai-memory", "context7", "exa", "firecrawl"]);
+  });
+
   it("sem nenhuma variavel no ambiente, os servidores com chave ficam indisponiveis e os sem chave resolvem", async () => {
     const specs = readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
 
