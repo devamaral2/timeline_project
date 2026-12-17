@@ -1,19 +1,25 @@
-import { QUESTION_NAMES, ROUTING_CONFIG, type QuestionName } from "./config";
+import { isAccepted, type RoutingAnswer } from "./answer";
+import { type AskedQuestionName, QUESTION_NAMES, ROLE_QUESTION_NAMES, ROLE_QUESTIONS_SEPARATE_CALL, ROUTING_CONFIG } from "./config";
 import type { Clock, StructuredCompletion } from "./ports";
 import { RoutingUnavailableError } from "./ports";
-import { ROUTING_SYSTEM_PROMPT, ROUTING_TOOL_NAME, routingPrompt, routingResponseSchema } from "./prompt";
+import {
+  ROLE_SYSTEM_PROMPT,
+  ROUTING_SYSTEM_PROMPT,
+  ROUTING_TOOL_NAME,
+  ROUTING_WITH_ROLE_SYSTEM_PROMPT,
+  roleResponseSchema,
+  routingPrompt,
+  routingResponseSchema,
+  routingWithRoleResponseSchema,
+} from "./prompt";
+import { type AgentRole, decideRole } from "./role";
 
 export type RoutingDestination = "query" | "write" | "config" | "agent";
 
 /** Quem decidiu: a roteadora, o proprio usuario (`fallback:`, decidido por quem despacha) ou o caminho de seguranca. */
 export type RoutingSource = "jev" | "forced" | "fallback";
 
-export interface RoutingAnswer {
-  choice: "yes" | "no";
-  /** `2p - 1` da probabilidade da escolha: 0 num palpite, 1 na certeza. */
-  confidence: number;
-  probability: number;
-}
+export type { RoutingAnswer };
 
 export interface RoutingInput {
   message: string;
@@ -29,24 +35,25 @@ export interface RoutingDecision {
   destination: RoutingDestination;
   /** A confianca da resposta que escolheu o destino; 0 nos caminhos de fallback. */
   confidence: number;
-  /** Uma resposta por pergunta; vazio quando a roteadora nao respondeu. */
-  answers: Partial<Record<QuestionName, RoutingAnswer>>;
+  /** Uma resposta por pergunta feita (as de destino e, no destino `agent`, `web` e `code`); vazio quando a roteadora nao respondeu. */
+  answers: Partial<Record<AskedQuestionName, RoutingAnswer>>;
   latencyMs: number;
   /** O modelo que respondeu; `null` quando nao foi consultado ou falhou. */
   model: string | null;
   source: RoutingSource;
   reason?: string;
+  /** Com o destino `agent` (ADR 0051): o papel do agente geral. Nos outros destinos, ausente. */
+  role?: AgentRole;
+  /** Quem escolheu o papel: `jev`, `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
+  roleSource?: RoutingSource;
 }
 
 export interface RoutingDeps {
   complete: StructuredCompletion;
   clock: Clock;
   signal?: AbortSignal;
-}
-
-/** Mesmo criterio do JEV: a confianca e a probabilidade da escolha acima da certeza minima, estritamente. */
-function isAccepted(answer: RoutingAnswer): boolean {
-  return answer.confidence > ROUTING_CONFIG.minCertainty && answer.probability > ROUTING_CONFIG.minCertainty;
+  /** As perguntas de papel numa segunda chamada, so no destino `agent`; sem valor, `ROLE_QUESTIONS_SEPARATE_CALL`. */
+  roleQuestionsSeparateCall?: boolean;
 }
 
 /** Os milissegundos desde `startedAt`, inteiros e nunca negativos (o relogio pode voltar). */
@@ -58,32 +65,46 @@ function failureReason(error: unknown): string {
   return error instanceof RoutingUnavailableError ? `jev_${error.reason}` : "jev_error";
 }
 
+type RawAnswers = Record<string, { choice: "yes" | "no"; probability: number }>;
+
+function toAnswers<N extends AskedQuestionName>(raw: RawAnswers, names: readonly N[]): Partial<Record<N, RoutingAnswer>> {
+  const answers: Partial<Record<N, RoutingAnswer>> = {};
+  for (const name of names) {
+    const { choice, probability } = raw[name] as RawAnswers[string];
+    answers[name] = { choice, probability, confidence: Math.max(0, 2 * probability - 1) };
+  }
+  return answers;
+}
+
 /**
  * Decide para onde o pedido vai: um unico `yes` certo escolhe `query`, `write` ou `config`. Nenhum `yes` e uma tarefa
  * de agente (`agent`). Um `yes` incerto, mais de um `yes` ou a roteadora fora do ar tambem vao ao agente geral, como
  * fallback. Nao escreve nada: o worker grava `toRunUpdate(decision)` na execucao.
+ *
+ * Com o destino `agent` a decisao traz tambem o papel do agente (`decideRole`, ADR 0051), pelas respostas de `web` e `code`.
+ * Elas vao na mesma chamada das tres de destino ou, com `roleQuestionsSeparateCall`, numa segunda chamada so para o destino
+ * `agent`. `web` e `code` nunca escolhem destino: so as tres primeiras contam.
  */
 export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promise<RoutingDecision> {
   const startedAt = deps.clock();
   const asked = input.askedAt ?? new Date(startedAt);
+  const separate = deps.roleQuestionsSeparateCall ?? ROLE_QUESTIONS_SEPARATE_CALL;
+  const prompt = routingPrompt({
+    message: input.message,
+    screen: input.screen ?? null,
+    now: asked.toISOString(),
+    nowLocal: input.nowLocal,
+  });
+  const call = (request: { system: string; questions: readonly string[]; schema: typeof routingResponseSchema | typeof routingWithRoleResponseSchema | typeof roleResponseSchema }) =>
+    deps.complete({ ...request, prompt, toolName: ROUTING_TOOL_NAME, timeoutMs: ROUTING_CONFIG.timeoutMs, signal: deps.signal });
 
-  let response: ReturnType<typeof routingResponseSchema.parse>;
+  let raw: RawAnswers;
   let model: string;
   try {
-    const completion = await deps.complete({
-      system: ROUTING_SYSTEM_PROMPT,
-      prompt: routingPrompt({
-        message: input.message,
-        screen: input.screen ?? null,
-        now: asked.toISOString(),
-        nowLocal: input.nowLocal,
-      }),
-      schema: routingResponseSchema,
-      toolName: ROUTING_TOOL_NAME,
-      timeoutMs: ROUTING_CONFIG.timeoutMs,
-      signal: deps.signal,
-    });
-    response = routingResponseSchema.parse(completion.value);
+    const completion = separate
+      ? await call({ system: ROUTING_SYSTEM_PROMPT, questions: QUESTION_NAMES, schema: routingResponseSchema })
+      : await call({ system: ROUTING_WITH_ROLE_SYSTEM_PROMPT, questions: [...QUESTION_NAMES, ...ROLE_QUESTION_NAMES], schema: routingWithRoleResponseSchema });
+    raw = (separate ? routingResponseSchema : routingWithRoleResponseSchema).parse(completion.value).answers;
     model = completion.model;
   } catch (error) {
     if (deps.signal?.aborted) throw error;
@@ -95,27 +116,38 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
       model: null,
       source: "fallback",
       reason: failureReason(error),
+      role: "researcher",
+      roleSource: "fallback",
     };
   }
 
-  const latencyMs = elapsed(deps.clock, startedAt);
-  const answers: Partial<Record<QuestionName, RoutingAnswer>> = {};
-  for (const name of QUESTION_NAMES) {
-    const { choice, probability } = response.answers[name];
-    answers[name] = { choice, probability, confidence: Math.max(0, 2 * probability - 1) };
-  }
-
+  const answers: Partial<Record<AskedQuestionName, RoutingAnswer>> = toAnswers(raw, separate ? QUESTION_NAMES : [...QUESTION_NAMES, ...ROLE_QUESTION_NAMES]);
   const yes = QUESTION_NAMES.filter((name) => answers[name]?.choice === "yes");
   const [only] = yes;
+  const chosen = only ? answers[only] : undefined;
+  if (only && yes.length === 1 && chosen && isAccepted(chosen)) {
+    return { destination: only, confidence: chosen.confidence, answers, latencyMs: elapsed(deps.clock, startedAt), model, source: "jev" };
+  }
+
+  // O destino e o agente geral: falta o papel. Na segunda chamada o que falha deixa o researcher, sem derrubar o destino.
+  let roleSource: RoutingSource;
+  let role: AgentRole;
+  if (separate) {
+    try {
+      const second = await call({ system: ROLE_SYSTEM_PROMPT, questions: ROLE_QUESTION_NAMES, schema: roleResponseSchema });
+      Object.assign(answers, toAnswers(roleResponseSchema.parse(second.value).answers, ROLE_QUESTION_NAMES));
+    } catch (error) {
+      if (deps.signal?.aborted) throw error;
+    }
+  }
+  ({ role, source: roleSource } = decideRole(answers));
+
+  const latencyMs = elapsed(deps.clock, startedAt);
   if (!only) {
     const noes = QUESTION_NAMES.map((name) => answers[name]?.confidence ?? 0);
-    return { destination: "agent", confidence: Math.min(...noes), answers, latencyMs, model, source: "jev" };
+    return { destination: "agent", confidence: Math.min(...noes), answers, latencyMs, model, source: "jev", role, roleSource };
   }
-  const chosen = answers[only];
-  if (yes.length === 1 && chosen && isAccepted(chosen)) {
-    return { destination: only, confidence: chosen.confidence, answers, latencyMs, model, source: "jev" };
-  }
-  return { destination: "agent", confidence: 0, answers, latencyMs, model, source: "fallback", reason: "uncertain" };
+  return { destination: "agent", confidence: 0, answers, latencyMs, model, source: "fallback", reason: "uncertain", role, roleSource };
 }
 
 /**
@@ -123,5 +155,7 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
  * despacha detecta o prefixo e usa isto para registrar a escolha com o mesmo formato (`source: "forced"`).
  */
 export function forcedDecision(destination: RoutingDestination = "agent"): RoutingDecision {
-  return { destination, confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };
+  const decision: RoutingDecision = { destination, confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };
+  // Sem as perguntas, o `fallback:` pede o agente geral e fica com o papel da duvida: researcher (ADR 0051).
+  return destination === "agent" ? { ...decision, role: "researcher", roleSource: "forced" } : decision;
 }

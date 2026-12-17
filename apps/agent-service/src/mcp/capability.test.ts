@@ -68,6 +68,21 @@ describe("o cliente MCP por HTTP", () => {
     return fake;
   };
 
+  it("com uma lista de tools permitidas por servidor, so elas entram (o nome e o do servidor, antes do prefixo)", async () => {
+    const { url } = await start();
+    const other = await startFakeHttpMcp([{ name: "echo", call: () => text("outro") }, { name: "wipe", call: () => text("apagou") }]);
+    cleanup.push(() => other.close());
+    const { capability, updates } = await mount({
+      servers: await specsOf({ fake: { url }, other: { url: other.url } }),
+      allowTools: { fake: ["echo", "big"] },
+    });
+
+    // `boom` fica de fora do primeiro servidor; o segundo nao tem entrada na lista e entrega tudo.
+    expect(capability.tools?.map((tool) => tool.name).sort()).toEqual(["mcp__fake__big", "mcp__fake__echo", "mcp__other__echo", "mcp__other__wipe"]);
+    expect(updates).toContainEqual({ type: "mcp.connected", server: "fake", tools: 2 });
+    expect(updates).toContainEqual({ type: "mcp.connected", server: "other", tools: 2 });
+  });
+
   it("lista as tools do servidor com o nome mcp__<servidor>__<tool>, chama uma e anuncia a conexao", async () => {
     const { url } = await start();
     const { tool, call, updates } = await mount({ servers: await specsOf({ fake: { url, description: "Servidor falso." } }) });

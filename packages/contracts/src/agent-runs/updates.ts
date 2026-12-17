@@ -20,6 +20,10 @@ import {
 /** Quem a roteadora escolheu para tratar o pedido. */
 export const routingDestinationSchema = z.enum(["query", "write", "config", "agent"]);
 
+/** Os papeis do agente geral (ADR 0051): o conjunto de capabilities, MCPs e instrucoes que uma execucao recebe. */
+export const agentRoleSchema = z.enum(["organizador", "researcher", "coder"]);
+export type AgentRole = z.infer<typeof agentRoleSchema>;
+
 /** A resposta de uma pergunta da roteadora: sim ou nao, e quanta certeza ela tem. */
 const routingAnswerSchema = z.object({
   choice: z.enum(["yes", "no"]),
@@ -57,6 +61,8 @@ export const agentRunUpdateDataSchemas = {
   "capability.unavailable": z.object({ name: z.string().min(1), reason: z.string() }).strict(),
   /** Um servidor MCP externo conectou, com quantas tools entregou. */
   "mcp.connected": z.object({ server: z.string().min(1), tools: count }).strict(),
+  /** O papel pedido nao pode rodar neste ambiente (o coder sem o box roda como researcher): o que rodou e por que. */
+  "role.applied": z.object({ requested: agentRoleSchema, applied: agentRoleSchema, reason: z.string().min(1) }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),
@@ -71,7 +77,7 @@ export const agentRunUpdateDataSchemas = {
   "routing.decision": z.object({
     destination: routingDestinationSchema,
     confidence: z.number().min(0).max(1),
-    /** Por pergunta (`query`, `write`, `config`); vazio quando a roteadora nao foi consultada. */
+    /** Por pergunta (`query`, `write`, `config` e, no destino `agent`, `web` e `code`); vazio quando a roteadora nao foi consultada. */
     answers: z.record(z.string(), routingAnswerSchema),
     latencyMs: count,
     /** O modelo da roteadora; `null` quando ela nao foi consultada. */
@@ -79,6 +85,10 @@ export const agentRunUpdateDataSchemas = {
     /** `jev`: a roteadora decidiu; `forced`: o usuario escolheu o destino; `fallback`: ela falhou ou ficou em duvida. */
     source: z.enum(["jev", "forced", "fallback"]),
     reason: z.string().optional(),
+    /** So no destino `agent` (ADR 0051): o papel do agente geral. Ausente nos outros destinos e nos logs de antes dos papeis. */
+    role: agentRoleSchema.optional(),
+    /** Quem escolheu o papel: `jev` (as respostas `web` e `code`), `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
+    roleSource: z.enum(["jev", "forced", "fallback"]).optional(),
   }).strict(),
   /** Um passo do pedido (`RequestStepDto`): o mesmo `id` abre e fecha. */
   "step.started": stepShape(),
