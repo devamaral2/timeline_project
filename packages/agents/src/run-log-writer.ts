@@ -1,6 +1,8 @@
 import type { AgentsStore } from "./agents-store";
 import type { AgentMessage } from "./pi";
 import type { JobFence, NewRunEvent } from "./records";
+import type { CompactionSeed } from "./context-compactor";
+import type { CompactionTrigger } from "./context-compactor";
 import type { LoopUpdate } from "./service-protocol";
 
 export const DEFAULT_DELTA_FLUSH_CHARS = 400;
@@ -15,8 +17,17 @@ export interface RunLogWriter {
   update(update: LoopUpdate): Promise<void>;
   /** Grava uma mensagem da transcricao. */
   message(message: AgentMessage): Promise<void>;
+  /** Grava uma compactacao (`compaction`): o resumo e onde a transcricao passa a valer; a retomada parte dela. */
+  compaction(entry: CompactionEntry): Promise<void>;
   /** Grava o texto que ainda esta juntado. */
   flush(): Promise<void>;
+}
+
+/** O que o log guarda de uma compactacao: a linha `compaction`, com o resumo inteiro (a API so entrega os tamanhos). */
+export interface CompactionEntry extends CompactionSeed {
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: CompactionTrigger;
 }
 
 export interface RunLogWriterOptions {
@@ -54,6 +65,7 @@ export function createRunLogWriter(options: RunLogWriterOptions): RunLogWriter {
       await emit([entryOf(update)]);
     },
     message: (message) => emit([{ type: "message", payload: { message } }]),
+    compaction: (entry) => emit([{ type: "compaction", payload: { ...entry } }]),
     flush: () => emit([]),
   };
 }

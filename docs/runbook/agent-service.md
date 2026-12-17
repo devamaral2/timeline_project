@@ -52,8 +52,8 @@ scheduled runs never go to the service.
 
 | worker to service | |
 | --- | --- |
-| `start` | run, user, model choice, transcript to resume, prompt, base instructions, capabilities to activate |
-| `persisted {seq}` | the worker wrote message `seq` (its position in the transcript) to `agents.db` |
+| `start` | run, user, model choice, transcript to resume (always the whole transcript), `compaction` seed `{seq, summary, firstKeptSeq}` of the last summary, prompt, base instructions, capabilities to activate |
+| `persisted {seq, target?}` | the worker wrote message `seq` (its position in the transcript) to `agents.db`; `target: "compaction"` acks the `compaction` with that `seq` instead (the two acks never alias) |
 | `cancel {reason}` | the owner cancelled (`cancelled`), the worker lost the job lease (`lease_lost`) or is shutting down |
 | `answer` | reserved |
 
@@ -63,7 +63,7 @@ scheduled runs never go to the service.
 | `update {update}` | `text`, `tool.started`, `tool.finished`, `message.discarded`, `run.resumed` (written to the log as `runAgent` does); `capability.unavailable` and `mcp.connected` (written to the log too: the MCP client, see below); `role.applied` is reserved for phase 4 and ignored for now |
 | `usage` | the cost of each model call |
 | `awaiting_user {question, toolCallId}` | the agent called `ask_user`; the worker stores the question and writes it as the last agent line |
-| `compaction` | reserved (phase 7) |
+| `compaction {seq, summary, firstKeptSeq, tokensBefore, tokensAfter, trigger}` | the context was summarised (`auto` or `overflow`); `seq` is the transcript length at that moment. The worker writes a `compaction` row and answers `persisted {target: "compaction"}`; the service waits for it like for a message. The transcript never shrinks: the summary is a view over it. The summary call arrives as `usage {purpose: "compaction"}`, and the first call after it carries `afterCompaction: true` |
 | `end {reason}` | `done`, `turn_limit`, `cancelled`, `error` (with `message` and `retryable`) |
 
 **The rule that keeps resumption:** the service waits for `persisted` of an assistant message before it runs the first tool

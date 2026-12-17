@@ -240,6 +240,38 @@ test("provedor do catalogo: o turno registra quem respondeu e o uso (answered.by
   expect(log.find((entry) => entry.type === "usage")?.payload).toMatchObject({ provider: "openrouter", model: "x/y" });
 });
 
+test("compactacao: o resumo conta em usage com purpose compaction e a primeira chamada depois dela e marcada", async () => {
+  const model = await createFauxModel();
+  const choice = { provider: "openrouter", model: "x/y", effort: "medium" } as const;
+  // Um raciocinio de 450 mil caracteres (uns 112 mil tokens) deixa o contexto acima de 80% da janela de 128 mil.
+  const huge = model.ai.fauxThinking("x".repeat(450_000));
+  model.faux.setResponses([
+    model.ai.fauxAssistantMessage([huge, model.ai.fauxToolCall("create_task", { name: "Marcar o dentista" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    model.ai.fauxAssistantMessage("## Goal\nRESUMO"),
+    model.ai.fauxAssistantMessage("Criei a tarefa."),
+  ]);
+  const id = await turn("marque o dentista", { model: choice });
+
+  const run = await host.runTurn(id, {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+  });
+
+  expect(run.status).toBe("succeeded");
+  const log = await host.log(id);
+  const usage = log.filter((entry) => entry.type === "usage").map((entry) => entry.payload as Record<string, unknown>);
+  // Duas rodadas do agente (1 e 2) e a chamada do resumo, que nao e rodada.
+  expect(usage.map((row) => [row.round, row.purpose, row.afterCompaction])).toEqual([
+    [1, undefined, undefined],
+    [undefined, "compaction", undefined],
+    [2, undefined, true],
+  ]);
+  const compaction = log.find((entry) => entry.type === "compaction")?.payload as Record<string, unknown>;
+  expect(compaction).toMatchObject({ trigger: "auto", summary: "## Goal\nRESUMO", firstKeptSeq: 2 });
+  expect(compaction.tokensBefore as number).toBeGreaterThan(100_000);
+});
+
 test("mostra o andamento: um progress antes do agente e nenhum passo que esconda as ferramentas dele", async () => {
   const { faux: script, ai, options } = await faux();
   script.setResponses([ai.fauxAssistantMessage("ok")]);

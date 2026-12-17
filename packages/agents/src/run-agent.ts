@@ -1,7 +1,8 @@
 import type { AssembleAgentOptions } from "./assemble-agent";
 import type { AgentsStore } from "./agents-store";
 import { RunFailedError } from "./errors";
-import type { AgentMessage, AssistantMessage } from "./pi";
+import type { CompactionSettings } from "./compaction";
+import type { AgentMessage, AssistantMessage, Usage } from "./pi";
 import type { JobFence } from "./records";
 import { createRunLogWriter } from "./run-log-writer";
 import { DEFAULT_MAX_TURNS, runLoop } from "./run-loop";
@@ -14,7 +15,7 @@ import {
 } from "./transcript";
 
 
-export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns"> {
+export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext"> {
   store: AgentsStore;
   runId: string;
   /** O job que roda a execucao: toda escrita confere que o worker ainda e o dono dele. */
@@ -33,8 +34,15 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   finalAnswer?: () => Promise<string | undefined> | string | undefined;
   /** Os deltas de texto sao juntados e gravados a cada tanto de caracteres, ou antes de qualquer outra linha. */
   deltaFlushChars?: number;
-  /** Chamado logo apos gravar cada resposta do assistente com gasto de tokens (rodada 1-based). */
-  onAssistantMessage?: (message: AssistantMessage, round: number) => Promise<void> | void;
+  /**
+   * Chamado logo apos gravar cada resposta do assistente com gasto de tokens (rodada 1-based). `afterCompaction`: e a primeira
+   * chamada depois de uma compactacao, que le o prompt sem o cache (o `usage` a marca para a taxa de acerto nao cair sem explicacao).
+   */
+  onAssistantMessage?: (message: AssistantMessage, round: number, info?: { afterCompaction: boolean }) => Promise<void> | void;
+  /** A compactacao deste papel; o que falta vale o padrao do TDD (`DEFAULT_COMPACTION_SETTINGS`). */
+  compaction?: Partial<CompactionSettings>;
+  /** O gasto da chamada que fez o resumo de uma compactacao: conta em `usage` com `purpose: "compaction"`. */
+  onCompactionUsage?: (usage: Usage) => Promise<void> | void;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -54,18 +62,33 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     (message): message is AssistantMessage => message.role === "assistant" && hasSpentTokens(message),
   ).length;
 
+  const lastCompaction = await store.log.lastCompaction(runId);
+  /** A proxima chamada ao modelo e a primeira depois de uma compactacao. */
+  let afterCompaction = lastCompaction !== undefined && lastCompaction.seq === stored.length;
+
   const outcome = await runLoop({
     ...options,
     messages: stored,
     maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,
+    compactionSeed: lastCompaction
+      ? { seq: lastCompaction.seq, summary: lastCompaction.summary, firstKeptSeq: lastCompaction.firstKeptSeq }
+      : undefined,
     sink: {
       async message(_seq, message) {
         await writer.message(message);
-        if (message.role !== "assistant" || !options.onAssistantMessage || !hasSpentTokens(message as AssistantMessage)) return;
+        if (message.role !== "assistant" || !hasSpentTokens(message as AssistantMessage)) return;
+        const first = afterCompaction;
+        afterCompaction = false;
+        if (!options.onAssistantMessage) return;
         spentRounds += 1;
-        await options.onAssistantMessage(message as AssistantMessage, spentRounds);
+        await options.onAssistantMessage(message as AssistantMessage, spentRounds, { afterCompaction: first });
       },
       update: (update) => writer.update(update),
+      async compaction({ usage, ...entry }) {
+        await writer.compaction(entry);
+        afterCompaction = true;
+        await options.onCompactionUsage?.(usage);
+      },
     },
   });
   if (outcome.alreadyComplete) return summarizeTranscript(outcome.messages, true);

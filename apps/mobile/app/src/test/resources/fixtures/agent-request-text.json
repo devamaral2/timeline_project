@@ -371,6 +371,7 @@
     "tool": "Ferramenta",
     "message": "Comentário",
     "round": "Rodada do PI",
+    "compaction": "Contexto resumido",
     "answer": "Resposta"
   }
 }
