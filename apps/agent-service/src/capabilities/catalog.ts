@@ -8,6 +8,7 @@ import {
   type Model,
   type StreamFn,
 } from "@repo/agents/runtime";
+import { CODEMODE_CAPABILITY } from "../codemode/capability";
 import { MCP_CAPABILITY } from "../mcp/capability";
 import { ASK_USER_CAPABILITY, createAskUserCapability } from "./ask-user";
 
@@ -33,5 +34,8 @@ export function createCapabilityCatalog(context: CatalogContext): AgentCapabilit
   return [web, subAgent, createAskUserCapability({ onAsk: context.onAsk })];
 }
 
-/** `mcp` nao esta em `createCapabilityCatalog`: ela conecta nos servidores (assincrono) e a monta a execucao (`mcp/runtime.ts`). */
-export const SERVICE_CAPABILITIES = ["web-access", "sub-agent", ASK_USER_CAPABILITY, MCP_CAPABILITY] as const;
+/**
+ * `mcp` e `codemode` nao estao em `createCapabilityCatalog`: a `mcp` conecta nos servidores (assincrono, `mcp/runtime.ts`) e o
+ * `codemode` se monta depois das outras, porque as tools que o script chama sao as delas. Quem monta ambas e a execucao.
+ */
+export const SERVICE_CAPABILITIES = ["web-access", "sub-agent", ASK_USER_CAPABILITY, MCP_CAPABILITY, CODEMODE_CAPABILITY] as const;

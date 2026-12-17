@@ -60,7 +60,7 @@ describe("o papel do start: o que o modelo recebe", () => {
   it("researcher: as tools do organizador, a internet e o sub-agente; as instrucoes do papel vem antes das das capabilities", async () => {
     const { seen, updates } = await run({ role: "researcher" });
 
-    expect(seen.tools).toEqual(["ask_user", "read_skill", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
+    expect(seen.tools).toEqual(["ask_user", "codemode", "read_skill", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
     expect(seen.tools).toEqual(expect.arrayContaining(["ask_user", "run_sub_agent", "web_read"]));
     const role = seen.text.indexOf(loadRoleCatalog().get("researcher").instructions);
     const web = seen.text.indexOf("You can reach the public web");
@@ -298,5 +298,74 @@ describe("o papel do start: as skills do papel", () => {
     const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });
 
     await expect(startTestService({ roles, skills: createSkillCatalog([pesada]) })).rejects.toThrow(/scripts\/ folder/);
+  });
+});
+
+describe("o papel do start: o codemode", () => {
+  it("researcher: a tool codemode entra, com as instrucoes depois das das capabilities e antes da lista de skills; o organizador nao a tem", async () => {
+    const researcher = await run({ role: "researcher" });
+    await running?.close();
+    const organizador = await run({ role: "organizador" });
+
+    expect(researcher.seen.tools).toContain("codemode");
+    const web = researcher.seen.text.indexOf("You can reach the public web");
+    const codemode = researcher.seen.text.indexOf("Tool codemode:");
+    const skills = researcher.seen.text.indexOf("<available_skills>");
+    expect(codemode).toBeGreaterThan(web);
+    expect(skills).toBeGreaterThan(codemode);
+    expect(researcher.seen.text).toContain("<codemode_provenance>");
+    expect(organizador.seen.tools).not.toContain("codemode");
+    expect(organizador.seen.text).not.toContain("Tool codemode:");
+  });
+
+  it("coder: com o box tem a tool codemode; sem o box roda como researcher e a tem do mesmo jeito", async () => {
+    const withBox = await run({ role: "coder" }, { roleEnvironment: { workspace: true } });
+    await running?.close();
+    const withoutBox = await run({ role: "coder" });
+
+    expect(withBox.seen.tools).toContain("codemode");
+    expect(withoutBox.seen.tools).toContain("codemode");
+  });
+
+  it("o script le o app como as outras tools, com a chave `runId:toolCallId:n`, e a escrita no dominio volta recusada", async () => {
+    const app = await startFakeHttpMcp([
+      { name: "list_tasks", annotations: { readOnlyHint: true }, call: () => text('[{"name":"Pintar"}]') },
+      { name: "create_task", call: () => text("created") },
+    ]);
+    fakes.push(app);
+    running = await startTestService({ persistedTimeoutMs: 2000, appMcpUrl: app.url });
+    const { faux, ai } = running.faux;
+    let result = "";
+    faux.setResponses([
+      ai.fauxAssistantMessage(
+        [
+          ai.fauxToolCall(
+            "codemode",
+            { code: 'const tasks = JSON.parse(await tools.list_tasks({}));\ntry { await tools.create_task({}); } catch (error) { text(error.message); }\nreturn tasks.length;' },
+            { id: "call-1" },
+          ),
+        ],
+        { stopReason: "toolUse" },
+      ),
+      ((context: { messages: { role: string; content: { type: string; text?: string }[] }[] }) => {
+        result = context.messages
+          .filter((message) => message.role === "toolResult")
+          .map((message) => message.content.map((block) => block.text ?? "").join("\n"))
+          .join("\n");
+        return ai.fauxAssistantMessage("pronto");
+      }) as never,
+    ]);
+    const client = await RawClient.connect(running.url);
+
+    client.send(startOf({ role: "researcher", mcpToken: "token" }));
+    const assistant = await client.untilAssistant();
+    for (let offset = 0; offset < 4; offset += 1) client.send({ type: "persisted", seq: assistant.seq + offset });
+    await client.untilEnd();
+
+    expect(result).toContain("create_task writes to the app's domain");
+    expect(result).toContain("- #1 list_tasks {} ok");
+    expect(result).toContain("- #2 create_task {} blocked");
+    // Cada chamada MCP abre varias requisicoes HTTP com a mesma chave; so a leitura levou chave, a escrita nunca saiu do servico.
+    expect([...new Set(app.headers.map((headers) => headers["idempotency-key"]).filter(Boolean))]).toEqual(["run-1:call-1:1"]);
   });
 });

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { AgentCapability, AnyAgentTool } from "@repo/agents/runtime";
+import type { AnyAgentTool } from "@repo/agents/runtime";
+import type { CapabilityWithWrites } from "./write-tools";
 
 export const APP_CAPABILITY = "app";
 
@@ -77,7 +78,7 @@ function textOf(content: unknown): string {
  * guarda estado: cada chamada abre a propria conexao HTTP. O MCP fora do ar na montagem e erro (nao ha organizador sem as tools
  * do app), e o worker repete a execucao.
  */
-export async function createAppCapability(options: AppCapabilityOptions): Promise<AgentCapability> {
+export async function createAppCapability(options: AppCapabilityOptions): Promise<CapabilityWithWrites> {
   const timeout = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
   let listed: Awaited<ReturnType<Client["listTools"]>>["tools"];
   try {
@@ -101,5 +102,7 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
       return { content: [{ type: "text" as const, text }], details: null };
     },
   }));
-  return { name: APP_CAPABILITY, tools, instruction: INSTRUCTION };
+  // Na duvida e escrita: uma tool nova do `apps/mcp` sem a anotacao `readOnlyHint` e recusada no codemode, nao liberada.
+  const writeTools = new Set(listed.filter((tool) => tool.annotations?.readOnlyHint !== true).map((tool) => tool.name));
+  return { name: APP_CAPABILITY, tools, instruction: INSTRUCTION, writeTools };
 }

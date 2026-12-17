@@ -24,6 +24,7 @@ import type { RawData, WebSocket } from "ws";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
 import { ASK_USER_CAPABILITY } from "./capabilities/ask-user";
 import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/catalog";
+import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
@@ -222,6 +223,18 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no `finally`, qualquer que seja o
       // fim: nem o cancelamento nem um erro do montador pode deixar um processo stdio para tras.
       const mcp = names.includes(MCP_CAPABILITY) ? await mountMcp(start, role) : undefined;
+      // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS (nao as do catalogo inteiro), e o
+      // `mcp` ja esta de pe (processos stdio): se a montagem falhar, ele fecha aqui, porque o `finally` do laco ainda nao existe.
+      let codemode: AgentCapability | undefined;
+      if (names.includes(CODEMODE_CAPABILITY)) {
+        try {
+          const others = [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])];
+          codemode = await createCodemodeCapability({ capabilities: others.filter((capability) => names.includes(capability.name)) });
+        } catch (error) {
+          await mcp?.dispose?.();
+          throw error;
+        }
+      }
       // As skills do papel entram por ultimo: a lista vem depois das instrucoes de todas as capabilities (a ordem do prompt e a de
       // `active`, e o `assembleAgent` nao tem outro lugar depois delas).
       const skillsCapability =
@@ -233,7 +246,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: role ? role.instructions : start.instructions,
-        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(skillsCapability ? [skillsCapability] : [])],
+        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(codemode ? [codemode] : []), ...(skillsCapability ? [skillsCapability] : [])],
         // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
         active: skillsCapability ? [...names, SKILLS_CAPABILITY] : names,
         messages: start.messages as AgentMessage[],

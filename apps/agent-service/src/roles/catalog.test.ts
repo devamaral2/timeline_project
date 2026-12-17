@@ -39,6 +39,10 @@ describe("o catalogo de papeis", () => {
     expect(catalog.get("researcher").mcpServers).toEqual(["exa", "context7", "firecrawl"]);
     expect(catalog.get("coder").mcpServers).toEqual(["exa", "context7", "firecrawl", "playwright", "github", "ai-memory"]);
     expect(catalog.get("coder").requires).toEqual(["workspace"]);
+    // O codemode (ADR 0054) e do researcher e do coder; o organizador faz uma chamada por vez.
+    expect(catalog.get("researcher").capabilities).toContain("codemode");
+    expect(catalog.get("coder").capabilities).toContain("codemode");
+    expect(catalog.get("organizador").capabilities).not.toContain("codemode");
     expect(catalog.get("researcher").requires).toBeUndefined();
   });
 
