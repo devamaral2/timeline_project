@@ -157,6 +157,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           route: agentOf(turn.route) ?? "steps",
           running: isOpenRequest(turn.status),
           trace: turn.trace ?? null,
+          ...(turn.cache ? { cache: turn.cache } : {}),
         })));
 
       // Um turno em andamento (o ultimo) segue como um recem-enviado: o passo vai na linha de status.

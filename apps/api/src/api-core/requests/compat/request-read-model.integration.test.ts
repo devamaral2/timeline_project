@@ -150,6 +150,18 @@ describe("conversa pela rota por passos", () => {
     expect(stable(contract(lookup.request))).toMatchInlineSnapshot(`
       {
         "bookmarked": false,
+        "cache": {
+          "cacheReadTokens": 0,
+          "cacheWrite1hTokens": 0,
+          "cacheWriteTokens": 0,
+          "cachedTokens": 0,
+          "costUsd": 0.0012,
+          "hitRate": 0,
+          "inputTokens": 1200,
+          "outputTokens": 300,
+          "rounds": 1,
+          "uncachedInputTokens": 1200,
+        },
         "createdAt": "2026-09-14T14:48:00.000Z",
         "entities": [
           {
@@ -301,6 +313,61 @@ describe("conversa pela rota por passos", () => {
             {
               "fields": [
                 {
+                  "label": "Provedor",
+                  "value": "OpenRouter",
+                },
+                {
+                  "label": "Modelo",
+                  "value": "google/gemini-4-neon",
+                },
+                {
+                  "label": "Entrada total",
+                  "value": "1.200",
+                },
+                {
+                  "label": "Entrada sem cache",
+                  "value": "1.200",
+                },
+                {
+                  "label": "Cache lido",
+                  "value": "0 (0%)",
+                },
+                {
+                  "label": "Cache gravado",
+                  "value": "0",
+                },
+                {
+                  "label": "Saída",
+                  "value": "300",
+                },
+                {
+                  "label": "Custo",
+                  "value": "US$ 0,0012",
+                },
+              ],
+              "id": "RUN1-round-1",
+              "kind": "round",
+              "label": "Rodada 1",
+              "raw": {
+                "cacheReadTokens": 0,
+                "cacheWrite1hTokens": 0,
+                "cacheWriteTokens": 0,
+                "costUsd": 0.0012,
+                "inputTokens": 1200,
+                "model": "google/gemini-4-neon",
+                "outputTokens": 300,
+                "provider": "openrouter",
+                "round": 1,
+                "uncachedInputTokens": 1200,
+              },
+              "source": "google/gemini-4-neon",
+              "startedAt": "2026-09-14T14:48:02.000Z",
+              "status": "done",
+              "summary": "1.200 novos · 300 saída",
+            },
+            {
+              "fields": [
+                {
                   "label": "Registros",
                   "value": "2",
                 },
@@ -348,6 +415,10 @@ describe("conversa pela rota por passos", () => {
               "value": "2",
             },
             {
+              "label": "Rodadas",
+              "value": "1",
+            },
+            {
               "label": "Tokens de entrada",
               "value": "1.200",
             },
@@ -374,6 +445,18 @@ describe("conversa pela rota por passos", () => {
             "answeredBy": {
               "model": "google/gemini-4-neon",
               "provider": "openrouter",
+            },
+            "cache": {
+              "cacheReadTokens": 0,
+              "cacheWrite1hTokens": 0,
+              "cacheWriteTokens": 0,
+              "cachedTokens": 0,
+              "costUsd": 0.0012,
+              "hitRate": 0,
+              "inputTokens": 1200,
+              "outputTokens": 300,
+              "rounds": 1,
+              "uncachedInputTokens": 1200,
             },
             "createdAt": "2026-09-14T14:48:01.000Z",
             "entities": [
@@ -516,6 +599,61 @@ describe("conversa pela rota por passos", () => {
                 {
                   "fields": [
                     {
+                      "label": "Provedor",
+                      "value": "OpenRouter",
+                    },
+                    {
+                      "label": "Modelo",
+                      "value": "google/gemini-4-neon",
+                    },
+                    {
+                      "label": "Entrada total",
+                      "value": "1.200",
+                    },
+                    {
+                      "label": "Entrada sem cache",
+                      "value": "1.200",
+                    },
+                    {
+                      "label": "Cache lido",
+                      "value": "0 (0%)",
+                    },
+                    {
+                      "label": "Cache gravado",
+                      "value": "0",
+                    },
+                    {
+                      "label": "Saída",
+                      "value": "300",
+                    },
+                    {
+                      "label": "Custo",
+                      "value": "US$ 0,0012",
+                    },
+                  ],
+                  "id": "RUN1-round-1",
+                  "kind": "round",
+                  "label": "Rodada 1",
+                  "raw": {
+                    "cacheReadTokens": 0,
+                    "cacheWrite1hTokens": 0,
+                    "cacheWriteTokens": 0,
+                    "costUsd": 0.0012,
+                    "inputTokens": 1200,
+                    "model": "google/gemini-4-neon",
+                    "outputTokens": 300,
+                    "provider": "openrouter",
+                    "round": 1,
+                    "uncachedInputTokens": 1200,
+                  },
+                  "source": "google/gemini-4-neon",
+                  "startedAt": "2026-09-14T14:48:02.000Z",
+                  "status": "done",
+                  "summary": "1.200 novos · 300 saída",
+                },
+                {
+                  "fields": [
+                    {
                       "label": "Registros",
                       "value": "2",
                     },
@@ -561,6 +699,10 @@ describe("conversa pela rota por passos", () => {
                 {
                   "label": "Registros",
                   "value": "2",
+                },
+                {
+                  "label": "Rodadas",
+                  "value": "1",
                 },
                 {
                   "label": "Tokens de entrada",
@@ -826,6 +968,73 @@ describe("conversa pelo modo modelo", () => {
         "updatedAt": "2026-09-14T14:48:03.000Z",
       }
     `);
+  });
+});
+
+describe("raciocinio do modelo", () => {
+  test("os blocos thinking viram entradas Pensou antes do comentario da mesma mensagem; assinatura e bloco oculto nao saem", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Agenda" });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "O que tenho amanhã?", route: "steps" }, "RUN1");
+    await work(run.id, "chat-turn", [
+      {
+        type: "message",
+        payload: { message: { role: "assistant", content: [
+          { type: "thinking", thinking: "Preciso ver a agenda antes.\nUso list_tasks.", thinkingSignature: "SIG-SECRETA" },
+          { type: "toolCall", id: "call-1", name: "list_tasks" },
+        ] } },
+      },
+      { type: "tool.started", payload: { toolCallId: "call-1", name: "list_tasks" } },
+      { type: "tool.finished", payload: { toolCallId: "call-1", name: "list_tasks", isError: false } },
+      {
+        type: "message",
+        payload: { message: { role: "assistant", content: [
+          { type: "thinking", thinking: "", thinkingSignature: "OCULTO", redacted: true },
+          { type: "thinking", thinking: "Respondo em portugues, curto." },
+          { type: "text", text: "Você tem duas tarefas." },
+        ] } },
+      },
+    ], { status: "succeeded" });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("a conversa devia existir");
+    const trace = contract(lookup.request).trace;
+    expect(trace && outlineOf(trace).entries).toEqual([
+      "request:Pedido:done",
+      "thought:Pensou:done",
+      "tool:Listou as tarefas:done",
+      "thought:Pensou:done",
+      "answer:Resposta:done",
+    ]);
+    const thoughts = trace?.entries.filter((entry) => entry.kind === "thought") ?? [];
+    expect(thoughts.map((entry) => ({ summary: entry.summary, sections: entry.sections }))).toEqual([
+      { summary: "Preciso ver a agenda antes.", sections: [{ title: "Raciocínio", text: "Preciso ver a agenda antes.\nUso list_tasks." }] },
+      { summary: "Respondo em portugues, curto.", sections: [{ title: "Raciocínio", text: "Respondo em portugues, curto." }] },
+    ]);
+    expect(JSON.stringify(lookup.request)).not.toContain("SIG-SECRETA");
+    expect(lookup.request.message).toBe("Você tem duas tarefas.");
+  });
+
+  test("o raciocinio tem teto proprio de 20 mil caracteres: um texto bruto de 7 mil chega inteiro, um de 25 mil e cortado", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Moedas" });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "12 moedas", route: "steps" }, "RUN1");
+    const medium = `Peso as moedas. ${"a".repeat(7_000)}`;
+    const long = `Confiro cada ramo. ${"b".repeat(25_000)}`;
+    await work(run.id, "chat-turn", [
+      { type: "message", payload: { message: { role: "assistant", content: [{ type: "thinking", thinking: medium }, { type: "text", text: "Plano." }] } } },
+      { type: "message", payload: { message: { role: "assistant", content: [{ type: "thinking", thinking: long }, { type: "text", text: "Pronto." }] } } },
+    ], { status: "succeeded" });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("a conversa devia existir");
+    const texts = (contract(lookup.request).trace?.entries ?? [])
+      .filter((entry) => entry.kind === "thought")
+      .map((entry) => entry.sections?.[0]?.text ?? "");
+    expect(texts[0]).toBe(medium);
+    expect(texts[1]).toBe(`${long.slice(0, 20_000)}…`);
   });
 });
 
@@ -1499,5 +1708,75 @@ describe("a busca pelo id (leitura dupla)", () => {
     const lookup = await model.get(USER, run.id);
 
     expect(lookup).toMatchObject({ found: true, request: { id: conversation.id, kind: "chat" } });
+  });
+
+  test("expoe resumo de cache no turno, totais de cache e entradas por rodada no rastro", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Cache" });
+    const run = await startTurn(conversation.id, "m-cache", { text: "oi", route: "model" }, "RUNC");
+    await work(run.id, "chat-turn", [
+      { type: "answered.by", payload: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+      {
+        type: "usage",
+        payload: {
+          provider: "anthropic",
+          model: "claude-sonnet-5-5",
+          round: 1,
+          inputTokens: 11000,
+          outputTokens: 120,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 10000,
+          cacheWrite1hTokens: 10000,
+          costUsd: 0.03,
+          cacheSavingsUsd: -0.02,
+          cacheReadSavingsUsd: 0,
+          cacheWritePremiumUsd: 0.02,
+          cacheTtlSeconds: 3600,
+          cacheExpiresAt: "2026-09-14T15:48:00.000Z",
+          cacheTtlKind: "guaranteed",
+        },
+      },
+      {
+        type: "usage",
+        payload: {
+          provider: "anthropic",
+          model: "claude-sonnet-5-5",
+          round: 2,
+          inputTokens: 12000,
+          outputTokens: 80,
+          cacheReadTokens: 10000,
+          cacheWriteTokens: 1000,
+          cacheWrite1hTokens: 1000,
+          costUsd: 0.01,
+          cacheSavingsUsd: 0.017,
+          cacheReadSavingsUsd: 0.019,
+          cacheWritePremiumUsd: 0.002,
+          cacheTtlSeconds: 3600,
+          cacheExpiresAt: "2026-09-14T15:49:00.000Z",
+          cacheTtlKind: "guaranteed",
+        },
+      },
+      text("Feito."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    const req = contract(lookup.request);
+    expect(req.cache).toMatchObject({
+      rounds: 2,
+      cacheReadTokens: 10000,
+      cacheWriteTokens: 11000,
+      cacheWrite1hTokens: 11000,
+      cachedTokens: 11000,
+      ttlSeconds: 3600,
+      expiresAt: "2026-09-14T15:49:00.000Z",
+      ttlKind: "guaranteed",
+    });
+    expect(req.turns?.[0]?.cache).toEqual(req.cache);
+    const rounds = req.trace?.entries.filter((entry) => entry.kind === "round") ?? [];
+    expect(rounds.map((r) => r.label)).toEqual(["Rodada 1", "Rodada 2"]);
+    expect(req.trace?.fields.map((f) => f.label)).toEqual(
+      expect.arrayContaining(["Rodadas", "Cache lido", "Cache gravado", "Em cache (última)", "Economia líquida", "Cache expira"]),
+    );
   });
 });

@@ -3,7 +3,7 @@ import { chatCapabilities } from "../capabilities";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
 import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
-import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
+import { createTurnUsageRecorder, recordAnsweredBy } from "./turn-log";
 
 /** Idas ao modelo no maximo: cada rodada de ferramentas custa uma (o teto do modo modelo antigo). */
 const MAX_TURNS = 16;
@@ -20,6 +20,7 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const streamFn = await streamAtEffort(resolved);
   const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
   const extras = chatCapabilities(ctx);
+  const usageRecorder = createTurnUsageRecorder(ctx, choice, resolved.model);
   await recordAnsweredBy(ctx, choice);
   try {
     const answer = await ctx.runAgent({
@@ -32,12 +33,13 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
       maxTurns: MAX_TURNS,
       // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.
       sessionId: ctx.run.conversationId ?? ctx.run.id,
+      onAssistantMessage: usageRecorder.onAssistantMessage,
     });
-    await recordTurnUsage(ctx, choice);
+    await usageRecorder.flush();
     return { text: answer.text };
   } catch (error) {
     // O que o modelo ja gastou conta mesmo quando o turno falha ou e cancelado; a falha de gravar aqui nao esconde o erro de verdade.
-    await recordTurnUsage(ctx, choice).catch(() => undefined);
+    await usageRecorder.flush().catch(() => undefined);
     throw error;
   }
 }

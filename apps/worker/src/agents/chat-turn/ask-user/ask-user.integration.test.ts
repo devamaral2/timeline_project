@@ -80,17 +80,20 @@ describe("o turno que termina com a pergunta", () => {
 
     const second = await faux(agentDestination, "agent");
     let seen: ReturnType<typeof systemSeenBy> | undefined;
+    let userMessage = "";
     second.faux.setResponses([
-      (context: never) => {
-        seen = systemSeenBy(context);
+      (context: { messages: { role: string; content: unknown }[] }) => {
+        seen = systemSeenBy(context as never);
+        userMessage = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
         return second.ai.fauxAssistantMessage("Feito, na Casa.");
       },
     ] as never);
     const run = await host.runTurn(answered, second.options);
 
     expect(run).toMatchObject({ status: "succeeded", result: { text: "Feito, na Casa." } });
-    expect(seen?.text).toContain("User: cria uma tarefa de estudar");
-    expect(seen?.text).toContain("Assistant: Qual projeto?");
+    expect(seen?.text).not.toContain("User: cria uma tarefa de estudar");
+    expect(userMessage).toContain("User: cria uma tarefa de estudar");
+    expect(userMessage).toContain("Assistant: Qual projeto?");
     expect((await host.store.threads.summary(conversation.id, USER))?.lastRun).toMatchObject({ id: answered, status: "succeeded" });
   });
 

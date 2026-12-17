@@ -241,7 +241,8 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       const chosen = request.model;
       if (!chosen) return { model: await resolveConfiguredModel(options.agent ?? {}) };
       try {
-        const resolved = await (options.agent?.resolveModel ?? resolveBuiltinModel)({ provider: chosen.provider, model: chosen.model });
+        const resolve = options.agent?.resolveModel ?? ((selection) => resolveBuiltinModel(selection, { unlistedOpenRouter: true }));
+        const resolved = await resolve({ provider: chosen.provider, model: chosen.model });
         return { model: resolved, effort: chosen.effort };
       } catch (error) {
         if (error instanceof ModelUnavailableError) throw new RunFailedError(`invalid_input: ${error.message}`, false);

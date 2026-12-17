@@ -95,3 +95,11 @@ test("sem resposta, consulta nem registros, o pedido terminado não ocupa a conv
   renderAnswer({ request: { ...base, status: "completed" } });
   expect(screen.queryByRole("listitem")).toBeNull();
 });
+
+test("a resposta é lida como markdown, como a fala do agente: negrito e lista viram texto formatado, sem os asteriscos", () => {
+  const { container } = renderAnswer({ request: { ...base, status: "completed", message: "**Brasil**\n- **Chuva:** alagamentos no Centro\n- Senado aprovou o Desenrola" } });
+  const item = container.querySelector('li[data-role="assistant"]') as HTMLElement;
+  expect(item.textContent).not.toContain("**");
+  expect(within(item).getByText("Brasil").tagName).toBe("STRONG");
+  expect(within(item).getAllByRole("listitem")).toHaveLength(2);
+});

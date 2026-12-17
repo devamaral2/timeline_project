@@ -1,6 +1,7 @@
 import { RunFailedError } from "@repo/agents";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import type { Destination } from "../destination";
+import { streamAtEffort } from "../model/reasoning";
 import { queryInstructions, queryPrompt } from "../query/query-prompt";
 import { createQuerySqlCapability, lastQueryResult } from "../query/query-sql";
 
@@ -20,13 +21,15 @@ export const queryDestination: Destination = {
   name: "query",
   async run(ctx) {
     const resolved = await ctx.model.resolve();
+    // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
+    const streamFn = await streamAtEffort(resolved);
     const history = await ctx.history();
     const capability = createQuerySqlCapability({ sql: new SqliteScopedSqlQuery(ctx.domain.database), userId: ctx.run.userId });
 
     return ctx.updates.withStep(QUERY_STEP, async (step) => {
       const answer = await ctx.runAgent({
         model: resolved.model,
-        streamFn: resolved.streamFn,
+        streamFn,
         instructions: queryInstructions(ctx.run.createdAt),
         capabilities: [capability],
         active: [capability.name],

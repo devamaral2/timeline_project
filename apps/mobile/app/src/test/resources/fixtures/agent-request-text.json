@@ -370,6 +370,7 @@
     "agent": "Agente",
     "tool": "Ferramenta",
     "message": "Comentário",
+    "round": "Rodada do PI",
     "answer": "Resposta"
   }
 }

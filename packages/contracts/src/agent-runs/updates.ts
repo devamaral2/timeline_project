@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  cacheTtlKindSchema,
   modelEffortSchema,
   modelProviderSchema,
   requestEntitySchema,
@@ -44,6 +45,8 @@ export const agentRunUpdateDataSchemas = {
   message: z.object({
     role: z.enum(["user", "assistant", "tool"]),
     text: z.string(),
+    /** O raciocinio que o modelo mostrou nessa mensagem do assistente (os blocos `thinking`), quando ele pensou. */
+    thinking: z.string().optional(),
     toolCalls: z.array(z.object({ id: z.string().optional(), name: z.string().optional() }).strict()).optional(),
     toolName: z.string().optional(),
     isError: z.boolean().optional(),
@@ -82,6 +85,19 @@ export const agentRunUpdateDataSchemas = {
     inputTokens: count,
     outputTokens: count,
     costUsd: z.number().min(0),
+    round: z.number().int().min(1).optional(),
+    cacheReadTokens: count.optional(),
+    cacheWriteTokens: count.optional(),
+    cacheWrite1hTokens: count.optional(),
+    /** Economia liquida do cache na rodada (USD); negativa quando a escrita fria custa mais que o desconto de leitura. */
+    cacheSavingsUsd: z.number().finite().optional(),
+    /** Economia bruta das leituras de cache (USD, >= 0). */
+    cacheReadSavingsUsd: z.number().min(0).optional(),
+    /** Sobretaxa de escrita de cache (USD, >= 0). */
+    cacheWritePremiumUsd: z.number().min(0).optional(),
+    cacheTtlSeconds: z.number().int().min(1).optional(),
+    cacheExpiresAt: z.string().optional(),
+    cacheTtlKind: cacheTtlKindSchema.optional(),
   }).strict(),
   progress: z.object({ text: z.string().min(1) }).strict(),
   title: z.object({ text: z.string().min(1) }).strict(),

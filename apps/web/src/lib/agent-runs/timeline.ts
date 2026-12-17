@@ -1,4 +1,4 @@
-import type { AgentRunUpdateDto } from "@repo/contracts";
+import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -56,7 +56,29 @@ export interface VoiceEntry {
   model: string | null;
 }
 
-export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry;
+/** Uma rodada do modelo (`usage`): tokens, cache, economia e expiracao da chamada. */
+export interface RoundEntry {
+  kind: "round";
+  seq: number;
+  at: string;
+  round: number;
+  provider: string | null;
+  model: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheWrite1hTokens: number;
+  costUsd: number | null;
+  cacheSavingsUsd: number | null;
+  cacheReadSavingsUsd: number | null;
+  cacheWritePremiumUsd: number | null;
+  cacheTtlSeconds: number | null;
+  cacheExpiresAt: string | null;
+  cacheTtlKind: CacheTtlKind | null;
+}
+
+export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry;
 
 /** Uma tarefa ou artefato que a execucao criou, alterou ou apagou (`entity.touched`). */
 export interface TouchedEntity {
@@ -71,9 +93,20 @@ export interface TouchedEntity {
 export interface RunUsage {
   provider: string | null;
   model: string | null;
+  rounds: number;
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheWrite1hTokens: number;
+  cachedTokens: number;
   costUsd: number | null;
+  savingsUsd: number | null;
+  readSavingsUsd: number | null;
+  writePremiumUsd: number | null;
+  ttlSeconds: number | null;
+  expiresAt: string | null;
+  ttlKind: CacheTtlKind | null;
 }
 
 /** Quem respondeu (`answered.by`). */
@@ -191,16 +224,64 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
     case "usage": {
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
+      const cacheRead = num(data.cacheReadTokens) ?? 0;
+      const cacheWrite = num(data.cacheWriteTokens) ?? 0;
+      const cacheWrite1h = num(data.cacheWrite1hTokens) ?? 0;
       const cost = num(data.costUsd);
+      const savings = num(data.cacheSavingsUsd);
+      const readSavings = num(data.cacheReadSavingsUsd);
+      const writePremium = num(data.cacheWritePremiumUsd);
+      const ttlSeconds = num(data.cacheTtlSeconds);
+      const expiresAt = text(data.cacheExpiresAt);
+      const ttlKind =
+        data.cacheTtlKind === "guaranteed" || data.cacheTtlKind === "estimated" || data.cacheTtlKind === "provider_managed"
+          ? data.cacheTtlKind
+          : null;
       const before = state.usage;
+      const rounds = (before?.rounds ?? 0) + 1;
+      const round = num(data.round) ?? rounds;
+      const touchedCache = cacheRead > 0 || cacheWrite > 0 || ttlKind !== null;
       const usage: RunUsage = {
         provider: text(data.provider) ?? before?.provider ?? null,
         model: text(data.model) ?? before?.model ?? null,
+        rounds,
         inputTokens: (before?.inputTokens ?? 0) + input,
         outputTokens: (before?.outputTokens ?? 0) + output,
+        cacheReadTokens: (before?.cacheReadTokens ?? 0) + cacheRead,
+        cacheWriteTokens: (before?.cacheWriteTokens ?? 0) + cacheWrite,
+        cacheWrite1hTokens: (before?.cacheWrite1hTokens ?? 0) + cacheWrite1h,
+        cachedTokens: cacheRead + cacheWrite,
         costUsd: cost === null ? (before?.costUsd ?? null) : (before?.costUsd ?? 0) + cost,
+        savingsUsd: savings === null ? (before?.savingsUsd ?? null) : (before?.savingsUsd ?? 0) + savings,
+        readSavingsUsd:
+          readSavings === null ? (before?.readSavingsUsd ?? null) : (before?.readSavingsUsd ?? 0) + readSavings,
+        writePremiumUsd:
+          writePremium === null ? (before?.writePremiumUsd ?? null) : (before?.writePremiumUsd ?? 0) + writePremium,
+        ttlSeconds: touchedCache ? ttlSeconds : (before?.ttlSeconds ?? null),
+        expiresAt: touchedCache ? expiresAt : (before?.expiresAt ?? null),
+        ttlKind: touchedCache ? ttlKind : (before?.ttlKind ?? null),
       };
-      return { ...base, usage };
+      const entry: RoundEntry = {
+        kind: "round",
+        seq: update.seq,
+        at: update.at,
+        round,
+        provider: text(data.provider),
+        model: text(data.model),
+        inputTokens: input,
+        outputTokens: output,
+        cacheReadTokens: cacheRead,
+        cacheWriteTokens: cacheWrite,
+        cacheWrite1hTokens: cacheWrite1h,
+        costUsd: cost,
+        cacheSavingsUsd: savings,
+        cacheReadSavingsUsd: readSavings,
+        cacheWritePremiumUsd: writePremium,
+        cacheTtlSeconds: ttlSeconds,
+        cacheExpiresAt: expiresAt,
+        cacheTtlKind: ttlKind,
+      };
+      return { ...base, entries: [...state.entries, entry], usage };
     }
     case "answered.by":
       return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };
@@ -216,4 +297,28 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
 /** Aplica as atualizacoes em ordem; as que o cursor ja passou (a pagina e o stream se sobrepoem) sao ignoradas. */
 export function applyUpdates(state: Timeline, updates: readonly AgentRunUpdateDto[]): Timeline {
   return updates.reduce(applyOne, state);
+}
+
+/** Converte o `RunUsage` acumulado para `TurnCacheSummaryDto`, para reutilizar os formatadores de cache do chat. */
+export function runUsageToCacheSummary(usage: RunUsage): TurnCacheSummaryDto {
+  const uncachedInputTokens = Math.max(0, usage.inputTokens - usage.cacheReadTokens - usage.cacheWriteTokens);
+  const hitRate = usage.inputTokens > 0 ? usage.cacheReadTokens / usage.inputTokens : undefined;
+  return {
+    rounds: usage.rounds,
+    inputTokens: usage.inputTokens,
+    uncachedInputTokens,
+    outputTokens: usage.outputTokens,
+    cacheReadTokens: usage.cacheReadTokens,
+    cacheWriteTokens: usage.cacheWriteTokens,
+    cacheWrite1hTokens: usage.cacheWrite1hTokens,
+    cachedTokens: usage.cachedTokens,
+    ...(hitRate !== undefined ? { hitRate } : {}),
+    costUsd: usage.costUsd ?? 0,
+    ...(usage.savingsUsd !== null ? { savingsUsd: usage.savingsUsd } : {}),
+    ...(usage.readSavingsUsd !== null ? { readSavingsUsd: usage.readSavingsUsd } : {}),
+    ...(usage.writePremiumUsd !== null ? { writePremiumUsd: usage.writePremiumUsd } : {}),
+    ...(usage.ttlSeconds !== null ? { ttlSeconds: usage.ttlSeconds } : {}),
+    ...(usage.expiresAt !== null ? { expiresAt: usage.expiresAt } : {}),
+    ...(usage.ttlKind !== null ? { ttlKind: usage.ttlKind } : {}),
+  };
 }

@@ -1,18 +1,55 @@
 import type {
-  AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, ModelProvider, RequestEntityDto,
-  RequestRoute, RequestStatus,
+  AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, CacheTtlKind, ModelProvider,
+  RequestEntityDto, RequestRoute, RequestStatus, TurnCacheSummaryDto,
 } from "@repo/contracts";
-import type { FoldedUpdates } from "./update-fold";
+import type { FoldedUpdates, FoldedUsageRound } from "./update-fold";
 import { isFinalRequestStatus, isOpenRequestStatus } from "./status-map";
 import { PROVIDER_NAMES, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
 
 const MAX_TEXT = 4_000;
+/**
+ * O raciocinio do modelo tem teto proprio: o resumo da Anthropic cabe em poucos milhares de caracteres, mas o texto bruto de
+ * um modelo como o DeepSeek passa de 7 mil ja no esforco alto. 20 mil (perto de 5 mil tokens) o mostra inteiro sem deixar a
+ * conversa pesada, ja que o rastro de cada turno volta em `GET /api/requests/{id}`; o texto completo fica no log da execucao.
+ */
+const MAX_THOUGHT = 20_000;
 const MAX_SUMMARY = 160;
 const RESULT_PREVIEW_ROWS = 10;
 
 const clip = (text: string, max = MAX_TEXT): string => (text.length > max ? `${text.slice(0, max)}…` : text);
 const firstLine = (text: string): string => clip(text.trim().split("\n", 1)[0] ?? "", MAX_SUMMARY);
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
+const count = (value: number): string => value.toLocaleString("pt-BR");
+const usd = (value: number): string => `US$ ${value.toFixed(4).replace(".", ",")}`;
+const signedUsd = (value: number): string => `${value >= 0 ? "+" : "-"}${usd(Math.abs(value))}`;
+const traceClock = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+  timeZone: "America/Sao_Paulo",
+});
+
+function formatTtlSeconds(seconds: number): string {
+  if (seconds % 3600 === 0) return `${seconds / 3600} h`;
+  if (seconds % 60 === 0) return `${seconds / 60} min`;
+  return `${seconds} s`;
+}
+
+function formatTtlValue(input: { ttlSeconds?: number; expiresAt?: string; ttlKind?: CacheTtlKind }): string | undefined {
+  if (input.ttlKind === "provider_managed") return "Dinâmico (provedor)";
+  if (!input.expiresAt && input.ttlSeconds === undefined) return undefined;
+  const estPrefix = input.ttlKind === "estimated" ? "~" : "";
+  const clock = input.expiresAt ? (() => {
+    const parsed = new Date(input.expiresAt);
+    return Number.isNaN(parsed.getTime()) ? input.expiresAt : traceClock.format(parsed);
+  })() : undefined;
+  const dur = input.ttlSeconds !== undefined
+    ? `${input.ttlKind === "estimated" ? "est. " : ""}${formatTtlSeconds(input.ttlSeconds)}`
+    : undefined;
+  if (clock && dur) return `${estPrefix}${clock} (${dur})`;
+  return clock ? `${estPrefix}${clock}` : dur;
+}
 
 /** "850 ms" ou "1,2 s": o rotulo pronto, como todo texto do rastro. */
 export function formatDuration(ms: number): string {
@@ -54,6 +91,7 @@ export interface TraceInput {
   answeredBy: { provider: ModelProvider; model?: string } | undefined;
   /** Tokens e custo, de quem os tiver (o log, ou o que o desktop relatou). */
   usage: { inputTokens: number; outputTokens: number; costUsd: number };
+  cache?: TurnCacheSummaryDto;
 }
 
 function requestEntry(input: TraceInput): AgentTraceEntryDto {
@@ -163,6 +201,98 @@ function answerEntry(input: TraceInput): AgentTraceEntryDto | undefined {
   };
 }
 
+function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto {
+  const uncachedInput = Math.max(0, round.inputTokens - round.cacheReadTokens - round.cacheWriteTokens);
+  const hitRate = round.inputTokens > 0 ? round.cacheReadTokens / round.inputTokens : 0;
+  const ttlText = formatTtlValue({
+    ttlSeconds: round.cacheTtlSeconds,
+    expiresAt: round.cacheExpiresAt,
+    ttlKind: round.cacheTtlKind,
+  });
+
+  const summaryParts: string[] = [];
+  if (round.cacheReadTokens > 0) summaryParts.push(`${count(round.cacheReadTokens)} cache (${percent(hitRate)})`);
+  if (round.cacheWriteTokens > 0) {
+    summaryParts.push(`+${count(round.cacheWriteTokens)} gravado${round.cacheWrite1hTokens > 0 ? " (1h)" : ""}`);
+  }
+  if (uncachedInput > 0 || (round.cacheReadTokens === 0 && round.cacheWriteTokens === 0)) {
+    summaryParts.push(`${count(uncachedInput)} novos`);
+  }
+  summaryParts.push(`${count(round.outputTokens)} saída`);
+  if (round.cacheSavingsUsd !== undefined) {
+    summaryParts.push(
+      round.cacheSavingsUsd >= 0
+        ? `economizou ${usd(round.cacheSavingsUsd)}`
+        : `aquecimento ${signedUsd(round.cacheSavingsUsd)}`,
+    );
+  }
+  if (ttlText) summaryParts.push(`expira ${ttlText}`);
+
+  const fields: AgentTraceField[] = [
+    { label: "Provedor", value: PROVIDER_NAMES[round.provider] ?? round.provider },
+    { label: "Modelo", value: round.model },
+    { label: "Entrada total", value: count(round.inputTokens) },
+    { label: "Entrada sem cache", value: count(uncachedInput) },
+    { label: "Cache lido", value: round.inputTokens > 0 ? `${count(round.cacheReadTokens)} (${percent(hitRate)})` : count(round.cacheReadTokens) },
+    {
+      label: "Cache gravado",
+      value: round.cacheWrite1hTokens > 0
+        ? `${count(round.cacheWriteTokens)} (${count(round.cacheWrite1hTokens)} em 1h)`
+        : count(round.cacheWriteTokens),
+    },
+    { label: "Saída", value: count(round.outputTokens) },
+  ];
+  if (round.costUsd > 0) fields.push({ label: "Custo", value: usd(round.costUsd) });
+  if (round.cacheReadSavingsUsd !== undefined && round.cacheReadSavingsUsd > 0) {
+    fields.push({ label: "Economia (leitura)", value: usd(round.cacheReadSavingsUsd) });
+  }
+  if (round.cacheWritePremiumUsd !== undefined && round.cacheWritePremiumUsd > 0) {
+    fields.push({ label: "Sobretaxa (escrita)", value: usd(round.cacheWritePremiumUsd) });
+  }
+  if (round.cacheSavingsUsd !== undefined) {
+    fields.push({
+      label: "Economia líquida",
+      value: `${signedUsd(round.cacheSavingsUsd)}${round.cacheSavingsUsd < 0 ? " (aquecimento)" : ""}`,
+    });
+  }
+  if (round.cacheTtlSeconds !== undefined) {
+    fields.push({
+      label: "Retenção (TTL)",
+      value: `${formatTtlSeconds(round.cacheTtlSeconds)}${round.cacheTtlKind === "guaranteed" ? " (garantido)" : round.cacheTtlKind === "estimated" ? " (estimado)" : ""}`,
+    });
+  }
+  if (ttlText) fields.push({ label: "Cache expira", value: ttlText });
+
+  return {
+    id: `${runId}-round-${round.round}`,
+    kind: "round",
+    label: `Rodada ${round.round}`,
+    source: round.model,
+    summary: summaryParts.join(" · "),
+    status: "done",
+    startedAt: round.at.toISOString(),
+    fields,
+    raw: {
+      round: round.round,
+      provider: round.provider,
+      model: round.model,
+      inputTokens: round.inputTokens,
+      uncachedInputTokens: uncachedInput,
+      cacheReadTokens: round.cacheReadTokens,
+      cacheWriteTokens: round.cacheWriteTokens,
+      cacheWrite1hTokens: round.cacheWrite1hTokens,
+      outputTokens: round.outputTokens,
+      costUsd: round.costUsd,
+      ...(round.cacheSavingsUsd !== undefined ? { cacheSavingsUsd: round.cacheSavingsUsd } : {}),
+      ...(round.cacheReadSavingsUsd !== undefined ? { cacheReadSavingsUsd: round.cacheReadSavingsUsd } : {}),
+      ...(round.cacheWritePremiumUsd !== undefined ? { cacheWritePremiumUsd: round.cacheWritePremiumUsd } : {}),
+      ...(round.cacheTtlSeconds !== undefined ? { cacheTtlSeconds: round.cacheTtlSeconds } : {}),
+      ...(round.cacheExpiresAt !== undefined ? { cacheExpiresAt: round.cacheExpiresAt } : {}),
+      ...(round.cacheTtlKind !== undefined ? { cacheTtlKind: round.cacheTtlKind } : {}),
+    },
+  };
+}
+
 function totals(input: TraceInput): AgentTraceField[] {
   const fields: AgentTraceField[] = [];
   if (input.folded.routing?.data.model) fields.push({ label: "Roteador", value: input.folded.routing.data.model });
@@ -170,27 +300,75 @@ function totals(input: TraceInput): AgentTraceField[] {
   if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] });
   if (input.folded.steps.length > 0) fields.push({ label: "Agentes", value: String(input.folded.steps.length) });
   if (input.entities.length > 0) fields.push({ label: "Registros", value: String(input.entities.length) });
+  if (input.folded.usage.calls > 0) fields.push({ label: "Rodadas", value: String(input.folded.usage.calls) });
   const { inputTokens, outputTokens, costUsd } = input.usage;
+  const cache = input.cache;
   if (inputTokens + outputTokens > 0) {
-    const count = (value: number) => value.toLocaleString("pt-BR");
+    fields.push({ label: "Tokens de entrada", value: count(inputTokens) });
+    if (cache && (cache.cacheReadTokens > 0 || cache.cacheWriteTokens > 0)) {
+      fields.push(
+        { label: "Entrada sem cache", value: count(cache.uncachedInputTokens) },
+        { label: "Cache lido", value: `${count(cache.cacheReadTokens)} (${percent(cache.hitRate ?? 0)})` },
+      );
+      if (cache.cacheWriteTokens > 0) {
+        fields.push({
+          label: "Cache gravado",
+          value: cache.cacheWrite1hTokens > 0
+            ? `${count(cache.cacheWriteTokens)} (${count(cache.cacheWrite1hTokens)} em 1h)`
+            : count(cache.cacheWriteTokens),
+        });
+      }
+      if (cache.cachedTokens > 0) {
+        fields.push({ label: "Em cache (última)", value: count(cache.cachedTokens) });
+      }
+    }
     fields.push(
-      { label: "Tokens de entrada", value: count(inputTokens) },
       { label: "Tokens de saída", value: count(outputTokens) },
       { label: "Tokens no total", value: count(inputTokens + outputTokens) },
     );
   }
-  if (costUsd > 0) fields.push({ label: "Custo", value: `US$ ${costUsd.toFixed(4).replace(".", ",")}` });
+  if (costUsd > 0) fields.push({ label: "Custo", value: usd(costUsd) });
+  if (cache) {
+    if (cache.readSavingsUsd !== undefined && cache.readSavingsUsd > 0) {
+      fields.push({ label: "Economia (leitura)", value: usd(cache.readSavingsUsd) });
+    }
+    if (cache.writePremiumUsd !== undefined && cache.writePremiumUsd > 0) {
+      fields.push({ label: "Sobretaxa (escrita)", value: usd(cache.writePremiumUsd) });
+    }
+    if (cache.savingsUsd !== undefined) {
+      fields.push({
+        label: "Economia líquida",
+        value: `${signedUsd(cache.savingsUsd)}${cache.savingsUsd < 0 ? " (aquecimento)" : ""}`,
+      });
+    }
+    const ttlText = formatTtlValue(cache);
+    if (ttlText) fields.push({ label: "Cache expira", value: ttlText });
+  }
   return fields;
 }
 
 /**
- * O rastro do turno para a aba "Processo": o pedido, o que a roteadora escolheu, o que o agente fez (passos, ferramentas e
- * comentarios, na ordem do log) e o fecho. So le o que a execucao gravou; nada aqui chama modelo.
+ * O rastro do turno para a aba "Processo": o pedido, o que a roteadora escolheu, o que o agente fez (passos, ferramentas,
+ * rodadas e comentarios, na ordem do log) e o fecho. So le o que a execucao gravou; nada aqui chama modelo.
  */
 export function buildTrace(input: TraceInput): AgentTraceDto {
   const work = [
     ...input.folded.steps.map((step) => ({ seq: step.seq, entry: stepEntry(step) })),
     ...input.tools.map((tool) => ({ seq: tool.seq, entry: toolEntry(tool) })),
+    ...input.folded.usage.rounds.map((round) => ({ seq: round.seq, entry: roundEntry(input.runId, round) })),
+    // O raciocinio vem antes do comentario da mesma mensagem (mesmo `seq`; a ordenacao e estavel).
+    ...input.folded.thoughts.flatMap((thought, index): { seq: number; entry: AgentTraceEntryDto }[] => {
+      const text = clip(thought.text, MAX_THOUGHT);
+      if (!text) return [];
+      return [{
+        seq: thought.seq,
+        entry: {
+          id: `${input.runId}-thought-${index + 1}`, kind: "thought", label: "Pensou", status: "done",
+          summary: firstLine(text), startedAt: thought.at.toISOString(),
+          sections: [{ title: "Raciocínio", text }],
+        },
+      }];
+    }),
     ...input.folded.comments.map((comment, index): { seq: number; entry: AgentTraceEntryDto } => ({
       seq: comment.seq,
       entry: {

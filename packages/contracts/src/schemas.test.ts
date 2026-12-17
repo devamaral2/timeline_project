@@ -412,3 +412,57 @@ test("an artifact carries the agent run that created it", () => {
   expect(artifactSchema.safeParse({ ...artifact, createdByRunId: "" }).success).toBe(false);
   expect(artifactSchema.safeParse({ ...artifact, idempotencyKey: "k" }).success).toBe(false);
 });
+
+test("a request and its turns accept round trace entries and turn cache summaries", () => {
+  const cache = {
+    rounds: 2,
+    inputTokens: 18000,
+    uncachedInputTokens: 2000,
+    outputTokens: 400,
+    cacheReadTokens: 14000,
+    cacheWriteTokens: 2000,
+    cacheWrite1hTokens: 0,
+    cachedTokens: 16000,
+    hitRate: 14000 / 18000,
+    costUsd: 0.021,
+    savingsUsd: 0.025,
+    readSavingsUsd: 0.0266,
+    writePremiumUsd: 0.0016,
+    ttlSeconds: 300,
+    expiresAt: "2026-12-16T14:20:00.000Z",
+    ttlKind: "estimated" as const,
+  };
+  const turn = {
+    id: "m1",
+    route: "model" as const,
+    status: "completed" as const,
+    text: "oi",
+    createdAt: "2026-12-16T14:15:00.000Z",
+    steps: [],
+    entities: [],
+    trace: {
+      route: "model" as const,
+      status: "done" as const,
+      fields: [],
+      entries: [{ id: "r1-round-1", kind: "round" as const, label: "Rodada 1", status: "done" as const }],
+    },
+    cache,
+  };
+  const req = {
+    id: "req-1",
+    kind: "chat" as const,
+    route: "model" as const,
+    status: "completed" as const,
+    title: "Chat",
+    project: card.project,
+    createdAt: "2026-12-16T14:15:00.000Z",
+    updatedAt: "2026-12-16T14:15:10.000Z",
+    steps: [],
+    entities: [],
+    trace: turn.trace,
+    cache,
+    turns: [turn],
+  };
+  expect(requestSchema.parse(req)).toEqual(req);
+  expect(requestSchema.safeParse({ ...req, cache: { ...cache, rounds: 0 } }).success).toBe(false);
+});

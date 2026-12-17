@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { CompatUpdate } from "./ports";
-import { foldUpdates } from "./update-fold";
+import { cacheSummaryOf, foldUpdates } from "./update-fold";
 
 let seq = 0;
 const at = (second: number) => new Date(Date.UTC(2026, 8, 14, 14, 48, second));
@@ -30,6 +30,19 @@ describe("foldUpdates", () => {
 
     expect(folded.answer).toBe("Resposta final.");
     expect(folded.comments.map((comment) => comment.text)).toEqual(["Vou ver a agenda."]);
+  });
+
+  test("o raciocinio de cada mensagem do assistente entra na ordem, mesmo a da rodada que so pensa e chama ferramenta", () => {
+    const folded = foldUpdates([
+      update("message", { role: "assistant", text: "", thinking: "Preciso ver a agenda antes.", toolCalls: [{ id: "c1", name: "list_tasks" }] }),
+      update("message", { role: "tool", text: "[]", toolName: "list_tasks", isError: false }),
+      update("message", { role: "assistant", text: "Nada marcado.", thinking: "  Respondo em portugues.  " }),
+      assistant("Sem raciocinio."),
+    ]);
+
+    expect(folded.thoughts.map((thought) => thought.text)).toEqual(["Preciso ver a agenda antes.", "  Respondo em portugues.  "]);
+    expect(folded.answer).toBe("Sem raciocinio.");
+    expect(folded.comments).toEqual([]);
   });
 
   test("sem mensagem que feche, a resposta e o texto transmitido; uma mensagem depois dele o substitui", () => {
@@ -63,9 +76,67 @@ describe("foldUpdates", () => {
       update("title", { text: "Um titulo" }),
     ]);
 
-    expect(folded.usage).toEqual({ inputTokens: 15, outputTokens: 3, costUsd: 0.75, calls: 2, last: { provider: "openai", model: "b" } });
+    expect(folded.usage).toMatchObject({ inputTokens: 15, outputTokens: 3, costUsd: 0.75, calls: 2, last: { provider: "openai", model: "b" } });
+    expect(folded.usage.rounds).toHaveLength(2);
     expect(folded.answeredBy).toEqual({ provider: "openai", model: "b", effort: "high" });
     expect([folded.progress, folded.title]).toEqual(["segundo", "Um titulo"]);
+  });
+
+  test("agrega cache por rodada e produz TurnCacheSummaryDto com prefixo quente da ultima rodada", () => {
+    const folded = foldUpdates([
+      update("usage", {
+        provider: "anthropic",
+        model: "claude-sonnet-5-5",
+        round: 1,
+        inputTokens: 12000,
+        outputTokens: 200,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 10000,
+        cacheWrite1hTokens: 10000,
+        costUsd: 0.04,
+        cacheSavingsUsd: -0.02,
+        cacheReadSavingsUsd: 0,
+        cacheWritePremiumUsd: 0.02,
+        cacheTtlSeconds: 3600,
+        cacheExpiresAt: "2026-09-14T15:48:00.000Z",
+        cacheTtlKind: "guaranteed",
+      }),
+      update("usage", {
+        provider: "anthropic",
+        model: "claude-sonnet-5-5",
+        round: 2,
+        inputTokens: 13000,
+        outputTokens: 150,
+        cacheReadTokens: 11000,
+        cacheWriteTokens: 1000,
+        cacheWrite1hTokens: 1000,
+        costUsd: 0.01,
+        cacheSavingsUsd: 0.0189,
+        cacheReadSavingsUsd: 0.0209,
+        cacheWritePremiumUsd: 0.002,
+        cacheTtlSeconds: 3600,
+        cacheExpiresAt: "2026-09-14T15:49:00.000Z",
+        cacheTtlKind: "guaranteed",
+      }),
+    ]);
+
+    const summary = cacheSummaryOf(folded.usage);
+    expect(summary).toBeDefined();
+    expect(summary).toMatchObject({
+      rounds: 2,
+      inputTokens: 25000,
+      uncachedInputTokens: 3000,
+      outputTokens: 350,
+      cacheReadTokens: 11000,
+      cacheWriteTokens: 11000,
+      cacheWrite1hTokens: 11000,
+      cachedTokens: 12000,
+      ttlSeconds: 3600,
+      expiresAt: "2026-09-14T15:49:00.000Z",
+      ttlKind: "guaranteed",
+    });
+    expect(summary?.hitRate).toBeCloseTo(11000 / 25000, 6);
+    expect(summary?.savingsUsd).toBeCloseTo(-0.0011, 6);
   });
 
   test("o tipo desconhecido e a forma invalida sao ignorados, sem derrubar a leitura", () => {

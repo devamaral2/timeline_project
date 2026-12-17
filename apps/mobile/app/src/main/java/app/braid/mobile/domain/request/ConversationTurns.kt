@@ -26,6 +26,7 @@ fun AgentRequest.conversationTurns(): List<RequestTurn> {
             errorCode = errorCode,
             progress = progress,
             trace = trace,
+            cache = cache,
         ),
     )
 }
@@ -45,6 +46,7 @@ fun AgentRequest.asTurn(turn: RequestTurn): AgentRequest =
         errorCode = turn.errorCode,
         progress = turn.progress,
         trace = turn.trace,
+        cache = turn.cache,
         entries = turn.trace?.entries.orEmpty(),
         turns = emptyList(),
     )

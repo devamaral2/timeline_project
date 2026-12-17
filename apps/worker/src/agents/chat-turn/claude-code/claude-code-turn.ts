@@ -137,6 +137,10 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
           inputTokens: reply.usage.input + reply.usage.cacheRead + reply.usage.cacheWrite,
           outputTokens: reply.usage.output,
           costUsd: reply.costUsd,
+          round: 1,
+          cacheReadTokens: reply.usage.cacheRead,
+          cacheWriteTokens: reply.usage.cacheWrite,
+          ...(reply.usage.cacheRead + reply.usage.cacheWrite > 0 ? { cacheTtlKind: "provider_managed" as const } : {}),
         });
         // O modelo que o `claude` diz ter usado (o seletor pode ter dito `default` ou um apelido): quem responde, no fim, e ele.
         if (reply.model && reply.model !== model) {

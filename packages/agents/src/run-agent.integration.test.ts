@@ -106,6 +106,40 @@ describe("execucao de um agente", () => {
     expect(await store.log.transcript(run.id)).toHaveLength(5);
   });
 
+  it("chama onAssistantMessage a cada rodada antes da ferramenta e acumula cache no resultado", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const seenRounds: number[] = [];
+    const roundsBeforeTool: number[] = [];
+    const lookup = tool("lookup", async () => {
+      roundsBeforeTool.push(seenRounds.length);
+      return text("ok");
+    });
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("feito"),
+    ]);
+
+    const result = await runAgent({
+      store,
+      runId: run.id,
+      fence,
+      prompt: "va",
+      model,
+      streamFn,
+      sessionId: "sess-cache",
+      capabilities: [capabilityOf(lookup)],
+      onAssistantMessage: (_message, round) => {
+        seenRounds.push(round);
+      },
+    });
+
+    expect(seenRounds).toEqual([1, 2]);
+    expect(roundsBeforeTool).toEqual([1]);
+    expect(result.usage.cacheRead).toBeGreaterThanOrEqual(0);
+    expect(result.usage.cacheWrite).toBeGreaterThanOrEqual(0);
+  });
+
   it("junta os deltas de texto em poucas linhas, que somadas dao a resposta", async () => {
     const { run, fence } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();

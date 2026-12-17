@@ -1,12 +1,13 @@
 import type {
-  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto, TurnResponderDto,
+  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
+  TurnCacheSummaryDto, TurnResponderDto,
 } from "@repo/contracts";
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
 import { isOpenRequestStatus, requestStatusOf } from "./status-map";
 import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
 import { buildTrace, type TraceTool } from "./trace-builder";
-import { foldUpdates, type FoldedTouch, type FoldedUpdates } from "./update-fold";
+import { cacheSummaryOf, foldUpdates, type FoldedTouch, type FoldedUpdates } from "./update-fold";
 
 /**
  * Tudo o que um turno (uma execucao) mostra: a base de `RequestTurnDto` e do espelho dele em `RequestDto`. `trace` so vem
@@ -29,6 +30,7 @@ export interface TurnView {
   progress?: string;
   trace?: AgentTraceDto;
   answeredBy?: TurnResponderDto;
+  cache?: TurnCacheSummaryDto;
   model?: ModelSelection;
   /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
   title?: string;
@@ -162,13 +164,14 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const progress = progressOf(run, folded, status, steps);
   const errorCode = errorCodeOf(status, run.error);
   const answeredBy = responderOf(run, folded, status, shape.route);
+  const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
   const model = modelOf(run);
   const context = (run.payload as { context?: { screen?: string; entityId?: string } } | null)?.context;
   const trace = input.withTrace
     ? buildTrace({
       runId: run.id, route: shape.route, status, text, ...(context ? { context } : {}), createdAt: run.createdAt, finishedAt: finished,
-      folded, tools, entities, message, answeredBy, usage: usageOf(run, folded),
+      folded, tools, entities, message, answeredBy, usage: usageOf(run, folded), cache,
     })
     : undefined;
   return {
@@ -182,6 +185,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(progress ? { progress } : {}),
     ...(trace ? { trace } : {}),
     ...(answeredBy ? { answeredBy } : {}),
+    ...(cache ? { cache } : {}),
     ...(model ? { model } : {}),
     ...(folded.title ? { title: folded.title } : {}),
   };

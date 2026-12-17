@@ -93,7 +93,7 @@ test("o prefixo fallback: e tirado: o agente recebe so o pedido", async () => {
   expect(first).not.toContain("fallback");
 });
 
-test("a conversa: o agente do segundo turno ve as trocas anteriores no prompt, e a mensagem dele continua sendo a atual", async () => {
+test("a conversa: o agente do segundo turno ve as trocas anteriores na mensagem, mantendo o system prompt estatico", async () => {
   const { faux: script, ai, options } = await faux();
   const { conversation } = await host.store.conversations.create({ userId: USER, title: "Ja tem nome" });
   script.setResponses([ai.fauxAssistantMessage("Voce tem dentista as 15h.")]);
@@ -113,18 +113,21 @@ test("a conversa: o agente do segundo turno ve as trocas anteriores no prompt, e
   const run = await host.runTurn(second, options);
 
   expect(run.result).toMatchObject({ text: "As 15h." });
-  expect(system).toContain("o que tenho amanha?");
-  expect(system).toContain("Voce tem dentista as 15h.");
+  expect(system).not.toContain("o que tenho amanha?");
+  expect(system).not.toMatch(/Now:/);
+  expect(user).toContain("o que tenho amanha?");
+  expect(user).toContain("Voce tem dentista as 15h.");
   expect(user).toContain("e a que horas?");
-  expect(user).not.toContain("dentista");
 });
 
 test("a primeira troca de uma conversa nao tem historico no prompt", async () => {
   const { faux: script, ai, options } = await faux();
   let system = "";
+  let user = "";
   script.setResponses([
-    (context: never) => {
-      system = systemSeenBy(context).text;
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      system = systemSeenBy(context as never).text;
+      user = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
       return ai.fauxAssistantMessage("oi");
     },
   ] as never);
@@ -133,6 +136,37 @@ test("a primeira troca de uma conversa nao tem historico no prompt", async () =>
   await host.runTurn(id, options);
 
   expect(system).not.toMatch(/Conversa anterior/);
+  expect(user).not.toMatch(/Conversa anterior/);
+});
+
+test("preserva sessionId entre turnos da conversa para acertar cache de prompt", async () => {
+  const model = await createFauxModel();
+  const seenSessions: (string | undefined)[] = [];
+  model.faux.setResponses([
+    (_context, streamOptions) => {
+      seenSessions.push(streamOptions?.sessionId);
+      return model.ai.fauxAssistantMessage("Primeira resposta.");
+    },
+    (_context, streamOptions) => {
+      seenSessions.push(streamOptions?.sessionId);
+      return model.ai.fauxAssistantMessage("Segunda resposta.");
+    },
+  ]);
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Cache" });
+  const options: Partial<ChatTurnHandlerOptions> = {
+    destinations: [agentDestination],
+    resolveDestination: () => "agent",
+    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+  };
+  const first = await turn("turno um", { model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" } }, conversation.id);
+  await host.runTurn(first, options);
+  const second = await turn("turno dois", { model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" } }, conversation.id);
+  await host.runTurn(second, options);
+
+  expect(seenSessions).toEqual([conversation.id, conversation.id]);
+  const usage2 = (await host.log(second)).find((entry) => entry.type === "usage")?.payload as Record<string, unknown> | undefined;
+  expect(usage2?.cacheReadTokens).toEqual(expect.any(Number));
+  expect((usage2?.cacheReadTokens as number) ?? 0).toBeGreaterThan(0);
 });
 
 test("a escolha de modelo do turno e a que roda o agente", async () => {

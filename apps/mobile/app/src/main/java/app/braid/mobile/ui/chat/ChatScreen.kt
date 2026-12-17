@@ -784,7 +784,11 @@ private fun Conversation(
                         EntityRows(message.entities, links, onClose)
                         message.model?.let { ModelFooter(state.model.options, it) }
                     }
-                is ChatMessage.Process -> message.request?.let { ProcessAnswer(it, links, onClose) }
+                is ChatMessage.Process ->
+                    message.request?.let {
+                        val choosable = message.id == lastId && state.ready && !state.readOnly && free
+                        ProcessAnswer(it, links, onClose, onChoose = if (choosable) onChoose else null)
+                    }
                 is ChatMessage.AgentSteps -> Unit
                 is ChatMessage.Error -> ErrorBubble(message, onRetry = if (free) ({ onRetry(message.id) }) else null)
             }

@@ -1,5 +1,6 @@
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { RoutingUnavailableError, type StructuredCompletion } from "@repo/routing";
+import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ChatTurnHandlerOptions } from "./chat-turn";
 import { createResolveDestination } from "./route";
@@ -218,4 +219,43 @@ test("cancelar durante a chamada ao JEV fecha o turno como cancelado, sem decisa
 
   expect(run.status).toBe("cancelled");
   expect(await decisionOf(id)).toBeUndefined();
+});
+
+test("nova tentativa da mesma execucao reaproveita o routing.decision gravado e nao chama o JEV nem troca o destino", async () => {
+  let jevCalls = 0;
+  const complete = (async () => {
+    jevCalls += 1;
+    if (jevCalls === 1) throw new RoutingUnavailableError("provider");
+    return jev({ write: 0.99 })({} as never);
+  }) as unknown as StructuredCompletion;
+  let agentAttempts = 0;
+  const retryableDestinations = NAMES.map((name) =>
+    name === "agent"
+      ? {
+          name,
+          run: async () => {
+            agentAttempts += 1;
+            if (agentAttempts === 1) throw new Error("Request timed out.");
+            return { text: "agent" };
+          },
+        }
+      : namedDestination(name),
+  );
+  const id = await turn("crie uma tarefa na agenda");
+
+  const handlerOptions = {
+    destinations: retryableDestinations,
+    resolveDestination: createResolveDestination({ complete }),
+  };
+
+  const firstAttempt = await host.runTurn(id, handlerOptions);
+  expect(firstAttempt.status).toBe("queued");
+  await host.store.database.execute(sql`UPDATE agent_jobs SET available_at = '1970-01-01T00:00:00.000Z' WHERE run_id = ${id}`);
+  const run = await host.runTurn(id, handlerOptions);
+
+  expect(run.status).toBe("succeeded");
+  expect(run.result).toEqual({ text: "agent" });
+  expect(jevCalls).toBe(1);
+  expect(agentAttempts).toBe(2);
+  expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_provider" });
 });
