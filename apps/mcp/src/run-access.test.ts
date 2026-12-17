@@ -109,6 +109,35 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
       expect(fetchApi).not.toHaveBeenCalled();
     });
 
+    test("a JSON-RPC batch with more than one tools/call is refused with 400, because the calls would share one key (P12)", async () => {
+      fetchApi.mockResolvedValue(reply({ taskId: "t-1" }, 201));
+      const batch = [
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "create_task", arguments: { name: "A" } } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "create_task", arguments: { name: "B" } } },
+      ];
+
+      const response = await post(runToken(), batch, { "idempotency-key": "run-9:c1" });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "one_tool_call_per_request" });
+      expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    test("a batch with a single tools/call (plus other methods) still goes through, and the owner's batches are not touched", async () => {
+      fetchApi.mockResolvedValue(reply([]));
+      const one = [
+        { jsonrpc: "2.0", id: 1, method: "tools/list" },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_projects", arguments: {} } },
+      ];
+      expect((await post(runToken(), one, { "idempotency-key": "run-9:c1" })).status).toBe(200);
+
+      const twoForTheOwner = [
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_projects", arguments: {} } },
+      ];
+      expect((await post(env.MCP_TOKEN, twoForTheOwner)).status).toBe(200);
+    });
+
     test("the tool list and the handshake do not need it", async () => {
       const response = await post(runToken(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
       expect(response.status).toBe(200);
