@@ -1,7 +1,7 @@
 import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
 import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
-import type { CompactionTrigger } from "./service-protocol";
+import type { CompactionTrigger } from "./loop-update";
 import type { StoreContext } from "./store-context";
 import { eventsTable } from "./tables";
 

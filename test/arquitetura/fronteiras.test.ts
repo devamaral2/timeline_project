@@ -234,7 +234,6 @@ describe("regras de fronteira", () => {
       "@repo/agents/catalog",
       "@repo/agents/runtime",
       "@repo/agents/runtime/testing",
-      "@repo/agents/service-protocol",
       "@earendil-works/pi-ai",
       "@earendil-works/pi-agent-core",
       "@earendil-works/pi-codemode",

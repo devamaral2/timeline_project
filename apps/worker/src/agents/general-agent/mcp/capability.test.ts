@@ -241,12 +241,12 @@ describe("o cliente MCP por stdio", () => {
     expect(Buffer.byteLength(await call("mcp__proc__big"))).toBeLessThan(21 * 1024);
   });
 
-  it("o processo nao herda o ambiente do servico, so o que a configuracao declara", async () => {
-    process.env.AGENT_SERVICE_TOKEN_FOR_TEST = "nao-herdar";
-    cleanup.push(async () => void delete process.env.AGENT_SERVICE_TOKEN_FOR_TEST);
+  it("o processo nao herda o ambiente do worker, so o que a configuracao declara", async () => {
+    process.env.WORKER_SECRET_FOR_TEST = "nao-herdar";
+    cleanup.push(async () => void delete process.env.WORKER_SECRET_FOR_TEST);
     const { call } = await mount({ servers: await specsOf({ proc: { ...stdio, env: { DECLARED: "${DECLARED_VALUE}" } } }), env: { DECLARED_VALUE: "ok-1" } });
 
-    expect(await call("mcp__proc__env", { name: "AGENT_SERVICE_TOKEN_FOR_TEST" })).toBe("");
+    expect(await call("mcp__proc__env", { name: "WORKER_SECRET_FOR_TEST" })).toBe("");
     expect(await call("mcp__proc__env", { name: "DECLARED" })).toBe("ok-1");
   });
 

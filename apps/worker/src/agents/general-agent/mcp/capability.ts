@@ -98,7 +98,7 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
             closeTimeoutMs,
           });
     const client = new mcp.McpClient({
-      name: "braid-agent-service",
+      name: "braid-worker",
       version: "1.0.0",
       connectTimeoutMs,
       ...(spec.timeoutMs === undefined ? {} : { requestTimeoutMs: spec.timeoutMs }),

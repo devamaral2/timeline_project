@@ -21,9 +21,8 @@ import { createSchedulingCapability } from "../scheduling-capability/scheduling-
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
-import { type AgentServiceConfig, runRemoteAgent } from "../agent-service/remote-agent-runner";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
-import { askedQuestion, recordAskedQuestion } from "./ask-user/ask-user";
+import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 
@@ -40,8 +39,6 @@ export interface TurnContextInput {
   fallback?: ModelSelection;
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
   resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
-  /** O servico do agente (`AGENT_SERVICE_URL`). O destino `agent` nao o usa mais (ADR 0050, opcao B): o caminho do WebSocket sai no #418. */
-  agentService?: AgentServiceConfig;
   /** Papeis, skills, MCPs externos e MCP do app do agente geral (lidos na partida do worker); sem ele, so os papeis e as skills. */
   generalAgent?: GeneralAgentEnvironment;
   /**
@@ -128,21 +125,6 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
     runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),
-    runRemoteAgent: input.agentService
-      ? (setup) =>
-          runRemoteAgent(input.agentService as AgentServiceConfig, {
-            ...setup,
-            store,
-            runId: run.id,
-            userId: run.userId,
-            projectId: run.projectId,
-            fence,
-            signal,
-            // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), onde quer que o laco rode.
-            onAwaitingUser: (question, toolCallId) => recordAskedQuestion(store, run, question, toolCallId),
-            finalAnswer: () => askedQuestion(store, run),
-          })
-      : undefined,
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
   return ctx;

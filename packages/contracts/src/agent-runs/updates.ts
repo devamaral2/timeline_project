@@ -23,7 +23,7 @@ export const routingDestinationSchema = z.enum(["query", "write", "config", "age
 /**
  * Os papeis do agente geral (ADR 0051): o conjunto de capabilities, MCPs e instrucoes que uma execucao recebe. A ordem e a do mais
  * restrito ao mais amplo: cada um contem o anterior. A lista mora aqui; quem nao pode importar os contratos (o `packages/agents`, que
- * os agentes nao conhecem, e o `apps/mcp`, que nao tem dependencia de workspace) repete a sua, e `test/agent-service` confere que
+ * os agentes nao conhecem, e o `apps/mcp`, que nao tem dependencia de workspace) repete a sua, e `test/general-agent` confere que
  * sao iguais.
  */
 export const ROLES = ["organizador", "researcher", "coder"] as const;
