@@ -32,7 +32,7 @@ never from a tool argument; a token without a project (or with an id that is not
 ## The workspace
 
 `WORKSPACE_ROOT/<projectId>`, created at the first call. The file tools never leave it (no `..`, no symlink out, no absolute path
-elsewhere). The state of the box is in `WORKSPACE_ROOT/.box/` (journal, leases, long outputs), outside every project, so the file
+elsewhere). The state of the box is in `WORKSPACE_ROOT/.box/` (journal, ownership, long outputs), outside every project, so the file
 tools do not reach it. **`bash` is not confined**: a command can `cd ..` into another project or into `.box`; the container is the
 boundary, and the destructive-command gate (`rm -rf` outside `/tmp`, `sudo`, `git push --force`...) still applies.
 
@@ -87,7 +87,7 @@ One run per project. The `runId` of the token takes the workspace at its first c
 `AGENT_BOX_IDLE_MS` (30 min) without a call, on `release` or on `cancel`. A run with a command in flight never loses it. Another run
 in the same project gets the tool error "O workspace deste projeto está ocupado pela execução <runId>; tente de novo quando ela
 acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; above it, a tool error. The state is in
-`.box/leases`, so it survives a restart.
+`.box/posses`, so it survives a restart.
 
 ## Running it
 

@@ -50,24 +50,22 @@ function text(source: Source, key: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-/** O MCP do app e o segredo dos tokens por execucao; um valor que nao vale derruba a subida. */
+/** Uma URL http(s) opcional (`BRAID_MCP_URL`, `AGENT_BOX_URL`); um valor que nao vale derruba a subida. */
+function httpUrl(source: Source, name: string): string | undefined {
+  const value = text(source, name);
+  if (value === undefined) return undefined;
+  try {
+    if (!/^https?:$/.test(new URL(value).protocol)) throw new Error("protocolo");
+  } catch {
+    throw new Error(`${name} precisa ser uma URL http(s) (recebi "${value}")`);
+  }
+  return value;
+}
+
+/** O MCP do app, o box e o segredo dos tokens por execucao; um valor que nao vale derruba a subida. */
 function agentRun(source: Source): WorkerEnv["agentRun"] {
-  const appMcpUrl = text(source, "BRAID_MCP_URL");
-  if (appMcpUrl !== undefined) {
-    try {
-      if (!/^https?:$/.test(new URL(appMcpUrl).protocol)) throw new Error("protocolo");
-    } catch {
-      throw new Error(`BRAID_MCP_URL precisa ser uma URL http(s) (recebi "${appMcpUrl}")`);
-    }
-  }
-  const boxUrl = text(source, "AGENT_BOX_URL");
-  if (boxUrl !== undefined) {
-    try {
-      if (!/^https?:$/.test(new URL(boxUrl).protocol)) throw new Error("protocolo");
-    } catch {
-      throw new Error(`AGENT_BOX_URL precisa ser uma URL http(s) (recebi "${boxUrl}")`);
-    }
-  }
+  const appMcpUrl = httpUrl(source, "BRAID_MCP_URL");
+  const boxUrl = httpUrl(source, "AGENT_BOX_URL");
   const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
   if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
     throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");

@@ -10,7 +10,7 @@ import { loadRepositoryInstructions, type RepositoryInstructions } from "../work
 import type { BoxTool } from "../workspace/tool";
 import { createWorkspaceTools, type WorkspaceTools } from "../workspace/workspace-tools";
 import { type CallResult, Journal } from "./journal";
-import { Leases } from "./leases";
+import { Posses } from "./posses";
 import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePaths, type StatePaths } from "./state";
 
 /** O que o modelo recebe quando o box reiniciou com a chamada no ar: o comando pode ter rodado, e o resultado se perdeu. */
@@ -74,7 +74,7 @@ const failure = (text: string): CallResult => ({ content: [{ type: "text", text 
 export class Box {
   private readonly state: StatePaths;
   private readonly journal: Journal;
-  private readonly leases: Leases;
+  private readonly posses: Posses;
   private readonly now: () => number;
   /** As chamadas com chave em andamento: uma repeticao espera a mesma promessa, em vez de rodar de novo. */
   private readonly byKey = new Map<string, Promise<CallResult>>();
@@ -93,8 +93,8 @@ export class Box {
     this.bootId = options.bootId ?? randomUUID();
     this.state = statePaths(options.workspaceRoot);
     this.journal = new Journal(this.state.journal, this.bootId, this.now);
-    this.leases = new Leases({
-      folder: this.state.leases,
+    this.posses = new Posses({
+      folder: this.state.posses,
       idleMs: options.idleMs,
       maxRuns: options.maxRuns,
       now: this.now,
@@ -176,7 +176,7 @@ export class Box {
       }
     }
 
-    const busy = await this.leases.acquire(projectId, runId);
+    const busy = await this.posses.acquire(projectId, runId);
     if (busy) return failure(busy);
 
     const session = await this.sessionOf(runId, projectId, folder.folder);
@@ -197,7 +197,7 @@ export class Box {
     } finally {
       calls.delete(controller);
       if (calls.size === 0) this.active.delete(runId);
-      await this.leases.renew(projectId, runId);
+      await this.posses.renew(projectId, runId);
     }
   }
 
@@ -254,7 +254,7 @@ export class Box {
   /** Fecha o navegador de toda execucao cuja posse venceu ou passou a outra: a posse so e conferida quando alguem chama o box. */
   async sweepBrowsers(): Promise<void> {
     for (const [runId, { projectId }] of [...this.browsers]) {
-      if (!(await this.leases.holds(projectId, runId))) await this.closeBrowser(runId);
+      if (!(await this.posses.holds(projectId, runId))) await this.closeBrowser(runId);
     }
   }
 
@@ -291,7 +291,7 @@ export class Box {
   }
 
   private async releasePosse(runId: string, projectId: string | undefined): Promise<boolean> {
-    return projectId === undefined ? false : this.leases.release(projectId, runId);
+    return projectId === undefined ? false : this.posses.release(projectId, runId);
   }
 
   /** `GET /v1/workspace/instructions`: o `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, se houver. */
