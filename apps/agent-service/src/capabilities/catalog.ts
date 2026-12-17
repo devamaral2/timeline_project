@@ -8,6 +8,7 @@ import {
   type Model,
   type StreamFn,
 } from "@repo/agents/runtime";
+import { MCP_CAPABILITY } from "../mcp/capability";
 import { ASK_USER_CAPABILITY, createAskUserCapability } from "./ask-user";
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -32,4 +33,5 @@ export function createCapabilityCatalog(context: CatalogContext): AgentCapabilit
   return [web, subAgent, createAskUserCapability({ onAsk: context.onAsk })];
 }
 
-export const SERVICE_CAPABILITIES = ["web-access", "sub-agent", ASK_USER_CAPABILITY] as const;
+/** `mcp` nao esta em `createCapabilityCatalog`: ela conecta nos servidores (assincrono) e a monta a execucao (`mcp/runtime.ts`). */
+export const SERVICE_CAPABILITIES = ["web-access", "sub-agent", ASK_USER_CAPABILITY, MCP_CAPABILITY] as const;

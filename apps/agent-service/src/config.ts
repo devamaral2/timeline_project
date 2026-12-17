@@ -8,7 +8,7 @@ const schema = z.object({
   /** O Bearer que o worker apresenta no WebSocket. Gerado por ambiente; igual nos dois lados. */
   AGENT_SERVICE_TOKEN: z.string().min(32),
   /** O `apps/mcp`, de onde vem a capability `app` (ADR 0053): `http://host:porta/mcp`. Sem ele, o servico nao a oferece. */
-  APP_MCP_URL: z.string().url().optional(),
+  BRAID_MCP_URL: z.string().url().optional(),
 });
 
 export interface AgentServiceConfig {
@@ -24,6 +24,6 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env): AgentServic
     const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
     throw new Error(`Invalid agent service configuration: ${fields}`);
   }
-  const { AGENT_SERVICE_PORT: port, AGENT_SERVICE_HOST: host, AGENT_SERVICE_TOKEN: token, APP_MCP_URL: appMcpUrl } = parsed.data;
+  const { AGENT_SERVICE_PORT: port, AGENT_SERVICE_HOST: host, AGENT_SERVICE_TOKEN: token, BRAID_MCP_URL: appMcpUrl } = parsed.data;
   return { port, host, token, ...(appMcpUrl ? { appMcpUrl } : {}) };
 }

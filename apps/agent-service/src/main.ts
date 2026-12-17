@@ -1,5 +1,12 @@
+import { resolve } from "node:path";
 import { readConfig } from "./config";
+import { readMcpConfigFile } from "./mcp/config";
+import { loadPiMcp } from "./mcp/pi-mcp";
+import { ToolListCache } from "./mcp/tool-list-cache";
 import { createAgentService } from "./server";
+
+/** `config/mcp.json` fica ao lado de `src` e de `dist`: o mesmo caminho serve ao `tsx` e ao servico compilado. */
+const MCP_CONFIG_FILE = resolve(__dirname, "../config/mcp.json");
 
 /**
  * O servico do agente (ADR 0050): roda o laco do agente (modelo e ferramentas) para o worker, sem guardar estado. Em
@@ -7,11 +14,14 @@ import { createAgentService } from "./server";
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
+  const { validateMcpServerConfig } = await loadPiMcp();
+  const mcp = { specs: readMcpConfigFile(MCP_CONFIG_FILE, validateMcpServerConfig), env: process.env, cache: new ToolListCache() };
   const service = createAgentService({
     token: config.token,
     host: config.host,
     port: config.port,
     appMcpUrl: config.appMcpUrl,
+    mcp,
     log: (message, error) => console.error(`[agent-service] ${message}`, error ?? ""),
   });
   const port = await service.listen();

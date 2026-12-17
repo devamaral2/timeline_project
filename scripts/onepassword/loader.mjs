@@ -16,6 +16,9 @@ const INITIAL_VALUES = {
 };
 // Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir.
 // O modo modelo (ADR 0019) liga cada provedor cuja chave existe; o token do MCP liga as ferramentas da agenda dele.
+const MCP_SERVER_KEYS = [
+  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN",
+];
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
   // Conexoes do Composio (`/api/ai/connections`): sem a chave, a pagina diz que o Composio nao esta configurado.
@@ -35,6 +38,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O segredo com que o worker assina o token de cada execucao do servico (ADR 0053): o mesmo no MCP. Sem ele o servico roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
+  // MCPs externos do servico (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
+  ...MCP_SERVER_KEYS,
 ]);
 const SCOPES = Object.freeze({
   "api-runtime": {
@@ -88,8 +93,8 @@ const SCOPES = Object.freeze({
   // Sem o token o servico nao sobe, e `pnpm dev` segue sem ele.
   "agent-service-runtime": {
     required: [],
-    // APP_MCP_URL (ADR 0053): o `apps/mcp` de onde vem a capability `app`; sem ele o servico nao a oferece.
-    optional: ["AGENT_SERVICE_TOKEN", "APP_MCP_URL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"],
+    // BRAID_MCP_URL (ADR 0053) e o `apps/mcp` de onde vem a capability `app`; sem ele o servico nao a oferece.
+    optional: ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", ...MCP_SERVER_KEYS],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
   // dispositivo formam o destino de producao; sem eles o servico atende so as worktrees desta maquina, que ele
@@ -135,7 +140,7 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "AGENT_SERVICE_PORT",
   "AGENT_SERVICE_URL",
   // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o servico do agente traz as ferramentas do app.
-  "APP_MCP_URL",
+  "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",

@@ -210,8 +210,8 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           return;
         }
         case "update":
-          // As do produto (`role.applied`, `capability.unavailable`, `mcp.connected`) ainda nao tem lugar no vocabulario do log.
-          if (["role.applied", "capability.unavailable", "mcp.connected"].includes(message.update.type)) return;
+          // `role.applied` (fase 4) ainda nao tem lugar no vocabulario do log; `capability.unavailable` e `mcp.connected` tem.
+          if (message.update.type === "role.applied") return;
           await writer.update(message.update);
           return;
         case "awaiting_user":

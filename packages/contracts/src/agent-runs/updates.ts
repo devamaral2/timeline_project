@@ -51,6 +51,12 @@ export const agentRunUpdateDataSchemas = {
     toolName: z.string().optional(),
     isError: z.boolean().optional(),
   }).strict(),
+  // Nascem no servico do agente (ADR 0050) e o worker as grava como chegam. Nenhum cliente as mostra ainda: a aba "Processo" e a
+  // conversa do Android ignoram o tipo que nao conhecem, e quem as mostrar traz o web e o Android juntos.
+  /** Uma capability que a execucao pediu e nao teve (um servidor MCP sem variavel de ambiente ou fora do ar), com o motivo. */
+  "capability.unavailable": z.object({ name: z.string().min(1), reason: z.string() }).strict(),
+  /** Um servidor MCP externo conectou, com quantas tools entregou. */
+  "mcp.connected": z.object({ server: z.string().min(1), tools: count }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),

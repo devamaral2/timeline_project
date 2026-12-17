@@ -214,7 +214,7 @@ dele. O perfil por projeto, quando vier, só poderá **restringir** um papel (ti
     endereço do host, por `AI_MEMORY_URL`), `braid` (o `apps/mcp`, item 4.2).
   - Servidor com variável faltando fica indisponível: a capability não entra, e o serviço manda
     `update { type: "capability.unavailable", name, reason: "missing_env" }`. Isso não é erro.
-- **Nomes**: `mcp_<servidor>_<tool>` (`createMcpToolName` do pacote). O servidor `braid` é exceção: as tools dele entram sem
+- **Nomes**: `mcp__<servidor>__<tool>` (o `createMcpToolName` do pacote, que também cuida do limite de 64 caracteres e das colisões). O servidor `braid` é exceção: as tools dele entram sem
   prefixo (`create_task`, `list_artifacts`…), porque são as tools do domínio.
 - **Conexão**: abre na montagem, só para os servidores do papel, em paralelo, com 10 s de limite cada. Servidor fora do ar
   vira `capability.unavailable` e a execução segue sem ele. A lista de tools de cada servidor fica em memória por 10 min, para

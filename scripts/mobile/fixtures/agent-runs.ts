@@ -180,6 +180,9 @@ const fullLog = updatesPage([
   { seq: 9, type: "message", data: { role: "assistant", text: "Três treinos nesta semana." } },
   { seq: 10, type: "message", data: { role: "system", text: "ignorada" } },
   { seq: 11, type: "text", data: { delta: "Mais um detalhe" } },
+  // Do servico do agente (ADR 0050): nenhum cliente os mostra, e a conversa passa por eles sem mudar (o rascunho fica).
+  { seq: 12, type: "capability.unavailable", data: { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" } },
+  { seq: 13, type: "mcp.connected", data: { server: "context7", tools: 2 } },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);
