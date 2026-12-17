@@ -102,24 +102,14 @@ else
     set_env_var "$ENV_FILE" MCP_PORT "$NEW_MCP_PORT"
     echo "MCP_PORT movido de '${OLD_MCP_PORT:-vazio}' para ${NEW_MCP_PORT} (faixa ${MCP_PORT_FIRST}-${MCP_PORT_LAST})."
   fi
-  # A porta do box do coder (AGENT_BOX_PORT, na faixa 3800-3899). Worktree de antes do box tem a porta com o nome antigo
-  # (AGENT_SERVICE_PORT): o valor passa para o nome novo e o antigo sai. Sem nenhuma das duas, ganha uma da faixa. O box ainda nao
-  # rodava nessas worktrees, entao nada cai.
-  OLD_AGENT_SERVICE_PORT="$(read_env_var "$ENV_FILE" AGENT_SERVICE_PORT)"
+  # A porta do box do coder (AGENT_BOX_PORT, na faixa 3800-3899): worktree sem ela ganha uma da faixa.
   CURRENT_AGENT_BOX_PORT="$(read_env_var "$ENV_FILE" AGENT_BOX_PORT)"
   if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! agent_box_port_in_range "$CURRENT_AGENT_BOX_PORT"; then
-    if agent_box_port_in_range "$OLD_AGENT_SERVICE_PORT"; then
-      NEW_AGENT_BOX_PORT="$OLD_AGENT_SERVICE_PORT"
-    else
-      RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
-      export RESERVED_PORTS
-      NEW_AGENT_BOX_PORT="$(find_agent_box_port)"
-    fi
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AGENT_BOX_PORT="$(find_agent_box_port)"
     set_env_var "$ENV_FILE" AGENT_BOX_PORT "$NEW_AGENT_BOX_PORT"
     echo "AGENT_BOX_PORT gravado: ${NEW_AGENT_BOX_PORT} (faixa ${AGENT_BOX_PORT_FIRST}-${AGENT_BOX_PORT_LAST})."
-  fi
-  if [ -n "$OLD_AGENT_SERVICE_PORT" ]; then
-    unset_env_var "$ENV_FILE" AGENT_SERVICE_PORT
   fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"

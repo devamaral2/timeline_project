@@ -274,15 +274,6 @@ test("the api scope (API and worker) loads the run token secret and the external
   }
 });
 
-test("the default scope loads the agent service pair when present but does not require it", () => {
-  const scope = defaultScope();
-
-  for (const key of ["AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
-  }
-});
-
 test("the run token secret is optional for the worker (default scope), for the MCP and for the agent box", () => {
   assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
   assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
