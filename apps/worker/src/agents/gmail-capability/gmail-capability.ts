@@ -70,6 +70,10 @@ function render(data: unknown): string {
   return text.length > OUTPUT_MAX ? `${text.slice(0, OUTPUT_MAX)}\n[…cortado: refine a busca para ver o resto]` : text;
 }
 
+function throwIfStopped(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("The run was stopped before the Gmail call");
+}
+
 const looksDisconnected = (message: string): boolean => /no (active|connected) (connection|account)|connected account|not connected|ConnectedAccountNotFound/i.test(message);
 
 /**
@@ -99,8 +103,10 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
     const key = `gmail:${toolCallId}`;
     const stored = (await store.runs.get(run.id, run.userId))?.meta[key];
     if (typeof stored === "string") return stored;
-    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("The run was stopped before the Gmail call");
+    throwIfStopped(signal);
     await confirmLease?.();
+    // O cancelamento pode chegar enquanto o lease e renovado: confere de novo antes de mexer na caixa.
+    throwIfStopped(signal);
     const message = await apply();
     await store.runs.setMeta(run.id, { [key]: message }, { userId: run.userId });
     return message;

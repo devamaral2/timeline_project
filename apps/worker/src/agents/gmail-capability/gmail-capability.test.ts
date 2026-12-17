@@ -109,6 +109,27 @@ describe("capability do Gmail", () => {
     expect(calls).toBe(2);
   });
 
+  it("o cancelamento que chega enquanto o lease e renovado impede o rascunho e o envio", async () => {
+    let calls = 0;
+    const controller = new AbortController();
+    const cancelled = new Error("cancelado");
+    const { tool } = fixture(
+      {
+        execute: async () => {
+          calls++;
+          return { ok: true };
+        },
+      },
+      async () => {
+        controller.abort(cancelled);
+      },
+    );
+    const args = { to: "a@b.com", subject: "oi", body: "texto" };
+    await expect(tool("draft_email")("c1", args, controller.signal)).rejects.toBe(cancelled);
+    await expect(tool("send_email")("c2", args, controller.signal)).rejects.toBe(cancelled);
+    expect(calls).toBe(0);
+  });
+
   it("rascunhar e enviar nao sao repetidos na retomada: o resultado de uma chamada interrompida e incerto", () => {
     const capability = createGmailCapability({ port: undefined, store: {} as never, run: { id: "run-1", userId: "user-1" } });
     const replayOf = (name: string) => (capability.tools ?? []).find((tool) => tool.name === name)?.replay;
