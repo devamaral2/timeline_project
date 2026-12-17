@@ -7,6 +7,7 @@ import { createFauxModel } from "@repo/agents/runtime/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAppCapability, APP_CAPABILITY } from "../../apps/agent-service/src/capabilities/app";
 import { createCapabilityCatalog } from "../../apps/agent-service/src/capabilities/catalog";
+import { CODEMODE_CAPABILITY, createCodemodeCapability } from "../../apps/agent-service/src/codemode/capability";
 import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
 import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
 import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
@@ -26,6 +27,7 @@ import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-tok
 const SECRET = "r".repeat(40);
 let mcp: Server;
 let appToolNames: string[];
+let appWriteTools: ReadonlySet<string>;
 
 beforeAll(async () => {
   mcp = createMcpHttpServer(
@@ -42,6 +44,7 @@ beforeAll(async () => {
   const url = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
   const app = await createAppCapability({ url, token: signRunToken({ secret: SECRET, userId: "u1", runId: "run-1", role: "organizador" }), runId: "run-1" });
   appToolNames = (app.tools ?? []).map((tool) => tool.name);
+  appWriteTools = app.writeTools ?? new Set();
 });
 afterAll(() => new Promise((done) => mcp.close(done)));
 
@@ -63,8 +66,10 @@ describe("o invariante de nomes de tool de cada papel", () => {
     // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.
     const workspaceRoot = await mkdtemp(join(tmpdir(), "roles-workspace-"));
     const workspace = role.capabilities.includes(WORKSPACE_CAPABILITY) ? [await createWorkspaceCapability({ root: workspaceRoot })] : [];
+    // O codemode se monta sobre as outras e acrescenta a tool `codemode`: o nome dela tambem nao pode colidir.
+    const codemode = role.capabilities.includes(CODEMODE_CAPABILITY) ? [await createCodemodeCapability({ capabilities: service })] : [];
     const names = [
-      ...[...service, ...skills, ...workspace].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+      ...[...service, ...skills, ...workspace, ...codemode].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
       ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : []),
     ];
 
@@ -87,6 +92,14 @@ describe("o invariante de nomes de tool de cada papel", () => {
 
     expect(duplicates(prefixes), name).toEqual([]);
     for (const prefix of prefixes) expect(prefix).toMatch(/^mcp__/);
+  });
+
+  it("o codemode recusa as escritas do app de verdade: toda tool que nao e so de leitura no `apps/mcp` conta como escrita", () => {
+    // A lista vem do `apps/mcp` de verdade: uma tool de escrita nova sem `readOnlyHint` e recusada por padrao, nao liberada.
+    expect([...appWriteTools]).toEqual(expect.arrayContaining(["create_task", "update_task", "create_artifact", "apply_changes"]));
+    expect([...appWriteTools]).not.toEqual(expect.arrayContaining(["list_artifacts"]));
+    expect(appToolNames.filter((name) => !appWriteTools.has(name))).toEqual(expect.arrayContaining(["list_artifacts", "list_tracked_tasks", "get_task"]));
+    for (const name of appToolNames.filter((tool) => /^(create|update|apply|set|send)_/.test(tool))) expect(appWriteTools.has(name), name).toBe(true);
   });
 
   it("o detector pega o nome repetido (o teste nao passa por nao olhar)", () => {

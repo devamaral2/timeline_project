@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -111,7 +111,7 @@ describe("o papel do start: o que o modelo recebe", () => {
   it("researcher: as tools do organizador, a internet e o sub-agente; as instrucoes do papel vem antes das das capabilities", async () => {
     const { seen, updates } = await run({ role: "researcher" });
 
-    expect(seen.tools).toEqual(["ask_user", "read_skill", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
+    expect(seen.tools).toEqual(["ask_user", "codemode", "read_skill", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
     expect(seen.tools).toEqual(expect.arrayContaining(["ask_user", "run_sub_agent", "web_read"]));
     const role = seen.text.indexOf(loadRoleCatalog().get("researcher").instructions);
     const web = seen.text.indexOf("You can reach the public web");
@@ -426,5 +426,140 @@ describe("o papel do start: as skills do papel", () => {
     const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });
 
     await expect(startTestService({ roles, skills: createSkillCatalog([pesada]) })).rejects.toThrow(/scripts\/ folder/);
+  });
+});
+
+/** Roda o `codemode` do coder no box com `code` e devolve o texto do resultado da tool que o modelo viu. */
+async function coderScript(code: string, options: ReturnType<typeof box>): Promise<string> {
+  running = await startTestService({ persistedTimeoutMs: 2000, ...options });
+  const { faux, ai } = running.faux;
+  let result = "";
+  faux.setResponses([
+    ai.fauxAssistantMessage([ai.fauxToolCall("codemode", { code }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ((context: { messages: { role: string; content: { type: string; text?: string }[] }[] }) => {
+      result = context.messages
+        .filter((message) => message.role === "toolResult")
+        .map((message) => message.content.map((block) => block.text ?? "").join("\n"))
+        .join("\n");
+      return ai.fauxAssistantMessage("pronto");
+    }) as never,
+  ]);
+  const client = await RawClient.connect(running.url);
+  client.send(startOf({ role: "coder" }));
+  const assistant = await client.untilAssistant();
+  for (let offset = 0; offset < 4; offset += 1) client.send({ type: "persisted", seq: assistant.seq + offset });
+  await client.untilEnd();
+  return result;
+}
+
+describe("o coder: o codemode dentro do box", () => {
+  it("um script que chama `bash` com comando destrutivo e barrado pela trava do codemode (chamada `blocked`, nada roda)", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+    const victim = join(root, "vitima.txt");
+    writeFileSync(victim, "intacto");
+
+    const result = await coderScript(`try { await tools.bash({ command: "rm -rf /var/nao-existe-xyz; touch ${victim}.novo" }); } catch (error) { text(error.message); }`, options);
+
+    expect(result).toContain("Blocked destructive bash command");
+    expect(result).toMatch(/- #1 bash .* blocked/);
+    expect(existsSync(`${victim}.novo`)).toBe(false);
+  });
+
+  it("um script que chama `write` num arquivo protegido (.git) e barrado do mesmo jeito", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+
+    const result = await coderScript('try { await tools.write({ path: ".env", content: "SEGREDO=1" }); } catch (error) { text(error.message); }', options);
+
+    expect(result).toMatch(/- #1 write .* blocked/);
+    expect(existsSync(join(root, ".env"))).toBe(false);
+  });
+
+  it("`$keep` grava num arquivo do workspace, dentro da raiz, e devolve o caminho", async () => {
+    const options = box();
+    const root = (options.workspace as { root: string }).root;
+
+    const result = await coderScript('const path = await $keep("lista", { itens: [1, 2, 3] });\nreturn path;', options);
+
+    const kept = readdirSync(join(root, ".codemode", "call-1"));
+    expect(kept).toEqual(["lista-1.json"]);
+    expect(JSON.parse(readFileSync(join(root, ".codemode", "call-1", "lista-1.json"), "utf8"))).toEqual({ itens: [1, 2, 3] });
+    expect(result).toContain(join(root, ".codemode", "call-1", "lista-1.json"));
+  });
+
+  it("sem o box, `$keep` diz o que falta (o coder roda como researcher)", async () => {
+    const result = await coderScript('try { await $keep("x", "y"); } catch (error) { text(error.message); }', {} as ReturnType<typeof box>);
+
+    expect(result).toContain("$keep needs the workspace capability");
+  });
+});
+
+describe("o papel do start: o codemode", () => {
+  it("researcher: a tool codemode entra, com as instrucoes depois das das capabilities e antes da lista de skills; o organizador nao a tem", async () => {
+    const researcher = await run({ role: "researcher" });
+    await running?.close();
+    const organizador = await run({ role: "organizador" });
+
+    expect(researcher.seen.tools).toContain("codemode");
+    const web = researcher.seen.text.indexOf("You can reach the public web");
+    const codemode = researcher.seen.text.indexOf("Tool codemode:");
+    const skills = researcher.seen.text.indexOf("<available_skills>");
+    expect(codemode).toBeGreaterThan(web);
+    expect(skills).toBeGreaterThan(codemode);
+    expect(researcher.seen.text).toContain("<codemode_provenance>");
+    expect(organizador.seen.tools).not.toContain("codemode");
+    expect(organizador.seen.text).not.toContain("Tool codemode:");
+  });
+
+  it("coder: com o box tem a tool codemode; sem o box roda como researcher e a tem do mesmo jeito", async () => {
+    const withBox = await run({ role: "coder" }, { ...box() });
+    await running?.close();
+    const withoutBox = await run({ role: "coder" });
+
+    expect(withBox.seen.tools).toContain("codemode");
+    expect(withoutBox.seen.tools).toContain("codemode");
+  });
+
+  it("o script le o app como as outras tools, com a chave `runId:toolCallId:n`, e a escrita no dominio volta recusada", async () => {
+    const app = await startFakeHttpMcp([
+      { name: "list_tasks", annotations: { readOnlyHint: true }, call: () => text('[{"name":"Pintar"}]') },
+      { name: "create_task", call: () => text("created") },
+    ]);
+    fakes.push(app);
+    running = await startTestService({ persistedTimeoutMs: 2000, appMcpUrl: app.url });
+    const { faux, ai } = running.faux;
+    let result = "";
+    faux.setResponses([
+      ai.fauxAssistantMessage(
+        [
+          ai.fauxToolCall(
+            "codemode",
+            { code: 'const tasks = JSON.parse(await tools.list_tasks({}));\ntry { await tools.create_task({}); } catch (error) { text(error.message); }\nreturn tasks.length;' },
+            { id: "call-1" },
+          ),
+        ],
+        { stopReason: "toolUse" },
+      ),
+      ((context: { messages: { role: string; content: { type: string; text?: string }[] }[] }) => {
+        result = context.messages
+          .filter((message) => message.role === "toolResult")
+          .map((message) => message.content.map((block) => block.text ?? "").join("\n"))
+          .join("\n");
+        return ai.fauxAssistantMessage("pronto");
+      }) as never,
+    ]);
+    const client = await RawClient.connect(running.url);
+
+    client.send(startOf({ role: "researcher", mcpToken: "token" }));
+    const assistant = await client.untilAssistant();
+    for (let offset = 0; offset < 4; offset += 1) client.send({ type: "persisted", seq: assistant.seq + offset });
+    await client.untilEnd();
+
+    expect(result).toContain("create_task writes to the app's domain");
+    expect(result).toContain("- #1 list_tasks {} ok");
+    expect(result).toContain("- #2 create_task {} blocked");
+    // Cada chamada MCP abre varias requisicoes HTTP com a mesma chave; so a leitura levou chave, a escrita nunca saiu do servico.
+    expect([...new Set(app.headers.map((headers) => headers["idempotency-key"]).filter(Boolean))]).toEqual(["run-1:call-1:1"]);
   });
 });

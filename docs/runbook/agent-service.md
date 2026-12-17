@@ -189,7 +189,7 @@ description of each skill (never a path) and the tool `read_skill(name, path?)` 
 - **Scripts**: a skill with a `scripts/` folder is only allowed in a role with `requires: ["workspace"]` (`assertRoleSkills`, at startup).
 - **Not the owner's skills**: these are not the `AGENT_FILES_DIR` skills (ADR 0005), which the owner edits in the app.
 - **What was chosen** from `~/.pi/agent/skills`: only `web-research`, rewritten for the tools the roles have (no `obscura`,
-  `agent-browser`, `/tmp`, shell or toolcraft helpers). Phase 10 (codemode) may add the helpers back to it.
+  `agent-browser`, `/tmp` or shell). Its last section, on the `codemode` helpers, is only valid because every role that lists it has `codemode` (a test checks it).
 
 ## External MCP servers (the `mcp` capability)
 
@@ -212,6 +212,28 @@ placeholder `BRAID_MCP_URL`/`BRAID_MCP_TOKEN`, owned by the `app` capability, ne
 - stdio servers get a minimal environment (`PATH`, `HOME`, `PLAYWRIGHT_*`...) plus what the config declares, never the service keys. One
   process per server per run, in its own process group. At the end or the cancel of the run (and when the socket drops) the capability
   closes the stdin and, after 5 s, kills the whole tree (`npx` and what it started).
+
+## Codemode (the `codemode` capability)
+
+`researcher` and `coder` have the tool `codemode(code)` (`src/codemode/`, ADR 0054): a script that calls the tools of the other **active**
+capabilities as `async` functions, in the `InlineCodemodeSandbox` of `@earendil-works/pi-codemode` 1.9.1 (QuickJS in wasm, 256 MB, 120 s,
+`// @options: {"max_output_tokens", "timeout_ms"}`). The prompt carries the `renderDeclarations` of the tools (above 24,000 characters only
+the names, and the script reads `ALL_TOOLS`).
+
+- **Left out**: `codemode`, `ask_user` and the tools of the `app` capability that are not `readOnlyHint: true` in the `apps/mcp` (an unannotated
+  one counts as a write). They exist in the VM only to answer `<tool> writes to the app's domain ... call it directly as a tool`; the call is
+  `blocked` in the manifest and never reaches the tool. `CodemodeCapabilityOptions.guard` runs before every inner call: **the box wires it** (`workspace/codemode.ts`)
+  with the same destructive-command gate of `bash` and the protected paths of `edit`/`write`: a script that calls them gets a `blocked` call in the
+  manifest, and nothing runs (the tools enforce the same rules too).
+- **Idempotency**: inner call number `n` (in the order the script issued it) runs the tool with the id `<toolCallId>:<n>`, so the app MCP gets
+  `idempotency-key: <runId>:<toolCallId>:<n>`. A resume repeats the whole script and each call carries the same key.
+- **The result** ends with `<codemode_provenance>` (ported from the toolcraft): each inner call (`#n tool args status size`), and for each value
+  of the result the call it came from (`$.field = "x" <- #1`; `ambiguous` when two calls returned the same data; `computed by the script`),
+  plus swallowed errors, the cut and the `$clip` clips. Helpers `$unwrap`, `$json`, `$clip`, `$keep`, `$settled` are appended to the script.
+- **Limits**: the package's own (`MAX_OUTPUT_CHARS`, `MAX_OUTPUT_ITEMS`, `MAX_STORE_VALUE_CHARS`, `MAX_STORE_TOTAL_CHARS`) fail the script with
+  its own error; the output budget (10,000 tokens) keeps the head and the tail and says `Warning: truncated output`. There is no file with
+  the full text (the service has no disk).
+- **State**: `store()`/`load()` live inside one script only (each script starts empty, so a resumed script behaves like the original). `$keep` needs `tools.write` (the `workspace` capability) and `keepDir`: in the box it writes to `<WORKSPACE_ROOT>/.codemode/<toolCallId>/<label>-<n>.json|txt` and returns the path (add `.codemode/` to the repository's `.gitignore`); outside the box it says what is missing.
 
 ## Where the code is
 
