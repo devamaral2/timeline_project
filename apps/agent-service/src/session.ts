@@ -126,13 +126,13 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       const settle = (action: () => void) => {
         clearTimeout(timer);
         signal.removeEventListener("abort", onAbort);
-        const list = waiters.get(key)?.filter((waiter) => waiter !== waiter0);
+        const list = waiters.get(key)?.filter((waiter) => waiter !== entry);
         if (list && list.length > 0) waiters.set(key, list);
         else waiters.delete(key);
         action();
       };
-      const waiter0: Waiter = { resolve: () => settle(resolve), reject: (error) => settle(() => reject(error)) };
-      waiters.set(key, [...(waiters.get(key) ?? []), waiter0]);
+      const entry: Waiter = { resolve: () => settle(resolve), reject: (error) => settle(() => reject(error)) };
+      waiters.set(key, [...(waiters.get(key) ?? []), entry]);
       if (signal.aborted) onAbort();
       else signal.addEventListener("abort", onAbort, { once: true });
     });
@@ -245,10 +245,18 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       let repository: AgentCapability | undefined;
       let workspacePaths: WorkspacePaths | undefined;
       if (names.includes(WORKSPACE_CAPABILITY) && options.workspace) {
-        workspace = await createWorkspaceCapability(options.workspace);
-        workspacePaths = await createWorkspacePaths(options.workspace);
-        const instructions = await loadRepositoryInstructions(workspacePaths);
-        if (instructions) repository = { name: REPOSITORY_INSTRUCTIONS_CAPABILITY, instruction: instructions.text };
+        // O `mcp` ja esta de pe (processos stdio) e o `finally` do laco ainda nao existe: se o workspace, os caminhos ou o `AGENTS.md`
+        // lancam, ele fecha aqui antes de o erro subir (P9).
+        try {
+          workspace = await createWorkspaceCapability(options.workspace);
+          workspacePaths = await createWorkspacePaths(options.workspace);
+          const instructions = await loadRepositoryInstructions(workspacePaths);
+          if (instructions) repository = { name: REPOSITORY_INSTRUCTIONS_CAPABILITY, instruction: instructions.text };
+        } catch (error) {
+          await mcp?.dispose?.();
+          await workspace?.dispose?.();
+          throw error;
+        }
       }
       // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS (nao as do catalogo inteiro), e o
       // `mcp` ja esta de pe (processos stdio): se a montagem falhar, ele fecha aqui, porque o `finally` do laco ainda nao existe.
