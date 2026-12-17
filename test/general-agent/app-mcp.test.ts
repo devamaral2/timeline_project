@@ -8,7 +8,8 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
-import { createAppCapability } from "../../apps/agent-service/src/capabilities/app";
+import { createAppCapability } from "../../apps/worker/src/agents/general-agent/capabilities/app";
+import { startFakeHttpMcp } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { readConfig } from "../../apps/mcp/src/config";
 import { COMPACTION_TRIGGERS, COMPACTION_TRIGGER_LABELS, ROLES as contractRoles } from "@repo/contracts/agent-runs";
@@ -16,13 +17,14 @@ import { COMPACTION_TRIGGERS as protocolTriggers, ROLES as protocolRoles, roleSc
 import { ROLES as mcpRoles, verifyRunToken } from "../../apps/mcp/src/run-token";
 import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
 import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
-import { chaosSocket, type Harness, openHarness, runUntilSettled } from "./harness";
+import { openRoleHarness, startHoldingProxy, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
+import { createFauxModel } from "@repo/agents/testing";
 
 /**
- * O MCP do app servindo uma execucao do servico do agente (ADR 0053), de ponta a ponta: o worker assina o token, o servico o
- * leva ao `apps/mcp` de verdade, que age na API de verdade (Fastify e `app.db` temporario) como o usuario do token. O que cada
- * pedaco garante sozinho esta nos testes de `apps/mcp`, `apps/api` e `apps/agent-service`; aqui ficam as costuras entre eles:
- * o formato do token que um assina e o outro confere, a chave de idempotencia de cada chamada e a retomada depois de uma queda.
+ * O MCP do app servindo uma execucao do agente com papel no worker (ADR 0050, ADR 0053), de ponta a ponta: o worker assina o
+ * token, o laco o leva ao `apps/mcp` de verdade, que age na API de verdade (Fastify e `app.db` temporario) como o usuario do
+ * token. O que cada pedaco garante sozinho esta nos testes de `apps/mcp`, `apps/api` e `apps/worker`; aqui ficam as costuras entre
+ * eles: o formato do token que um assina e o outro confere, a chave de idempotencia de cada chamada e a retomada depois de uma queda.
  */
 const GATEWAY_KEY = "app-mcp-gateway-key-with-32-characters";
 const RUN_SECRET = "r".repeat(40);
@@ -219,62 +221,70 @@ describe("o token so age sobre os dados do proprio usuario", () => {
   });
 });
 
-describe("a validade do token que o worker manda no start (P5)", () => {
-  let harness: Harness;
-  afterEach(() => harness.close());
+describe("a validade do token que o worker assina para a execucao (P5)", () => {
+  let harness: RoleHarness;
+  let fake: Awaited<ReturnType<typeof startFakeHttpMcp>>;
+  beforeEach(async () => {
+    harness = await openRoleHarness();
+    fake = await startFakeHttpMcp([{ name: "ping", call: () => ({ content: [{ type: "text", text: "pong" }] }) }]);
+  });
+  afterEach(async () => {
+    await harness.close();
+    await fake.close();
+  });
 
-  async function mcpTokenOfStart(config: { runTokenTtlMs?: number }) {
-    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET, ...config });
-    const { run } = await harness.store.enqueueRun({ userId: USER, kind: "agent", payload: { prompt: "oi" } });
-    harness.service.faux.faux.setResponses([harness.service.faux.ai.fauxAssistantMessage("ok")]);
-    let seen: string | undefined;
-    const spy = chaosSocket({
-      swallowOutgoing: (message) => {
-        if (message.type === "start") seen = message.mcpToken;
-        return false;
-      },
-    });
+  async function mcpTokenOfRun(config: { ttlMs?: number }) {
+    const model = await createFauxModel();
+    model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
+    const id = await harness.enqueue({ userId: USER });
     const before = Date.now();
-    await runUntilSettled(harness.store, harness.handler({ socket: () => spy, setup: { capabilities: [], userId: USER } }), run.id);
-    const claims = JSON.parse(Buffer.from((seen as string).split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
+    await harness.settle(id, harness.options(model, { environment: { appMcpUrl: fake.url, runToken: { secret: RUN_SECRET, ...config } } }));
+    const bearer = fake.headers.map((headers) => headers.authorization).find((value) => typeof value === "string") as string;
+    const claims = JSON.parse(Buffer.from(bearer.replace(/^Bearer /, "").split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
     return { exp: claims.exp * 1000, before };
   }
 
   it("cobre 6 h de execucao por padrao, e nao a hora fixa de antes", async () => {
-    const { exp, before } = await mcpTokenOfStart({});
+    const { exp, before } = await mcpTokenOfRun({});
 
     expect(exp - before).toBeGreaterThan(5.9 * 60 * 60 * 1000);
     expect(exp - before).toBeLessThanOrEqual(6 * 60 * 60 * 1000 + 1000);
   });
 
   it("segue o valor configurado (AGENT_RUN_TOKEN_TTL_MS)", async () => {
-    const { exp, before } = await mcpTokenOfStart({ runTokenTtlMs: 12 * 60 * 60 * 1000 });
+    const { exp, before } = await mcpTokenOfRun({ ttlMs: 12 * 60 * 60 * 1000 });
 
     expect(exp - before).toBeGreaterThan(11.9 * 60 * 60 * 1000);
     expect(exp - before).toBeLessThanOrEqual(12 * 60 * 60 * 1000 + 1000);
   });
 });
 
-describe("a proveniencia do que uma execucao remota escreve (P2)", () => {
-  let harness: Harness;
+describe("a proveniencia do que o agente com papel escreve (P2)", () => {
+  let harness: RoleHarness;
   beforeEach(async () => {
-    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET });
+    harness = await openRoleHarness();
   });
   afterEach(() => harness.close());
+
+  /** O agente do worker com o MCP do app de verdade e o segredo dos tokens. */
+  const withApp = (model: Awaited<ReturnType<typeof createFauxModel>>) => harness.options(model, { environment: { appMcpUrl: mcpUrl, runToken: { secret: RUN_SECRET } } });
 
   const touchedOf = async (runId: string) =>
     (await harness.store.log.read(runId, { afterSeq: 0, limit: 500 })).filter((entry) => entry.type === "entity.touched").map((entry) => entry.payload);
 
   it("a tarefa que a execucao cria leva created_by_run_id e o log da execucao ganha o entity.touched dela", async () => {
-    const { run } = await harness.store.enqueueRun({ userId: "u-prov", kind: "agent", payload: { prompt: "oi" } });
-    const { faux, ai } = harness.service.faux;
+    const model = await createFauxModel();
+    const { faux, ai } = model;
     faux.setResponses([
       ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para o dentista", status: "todo" }, { id: "call-1" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("Criei."),
     ]);
+    const runId = await harness.enqueue({ userId: "u-prov" });
 
-    const done = await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov" } }), run.id);
+    const done = await harness.settle(runId, withApp(model));
+    const run = { id: runId };
 
+    expect(done.error).toBeNull();
     expect(done.status).toBe("succeeded");
     const [created] = (await tracked("u-prov")).filter((task) => task.name === "Ligar para o dentista") as { id: string }[];
     const task = (await apiGet("u-prov", `/api/tasks/${created?.id}`)).json as { createdByRunId?: string };
@@ -283,14 +293,16 @@ describe("a proveniencia do que uma execucao remota escreve (P2)", () => {
   });
 
   it("apply_changes e update_task tambem entram no log, uma vez por (tipo, id, operacao)", async () => {
-    const { run } = await harness.store.enqueueRun({ userId: "u-prov2", kind: "agent", payload: { prompt: "oi" } });
-    const { faux, ai } = harness.service.faux;
+    const model = await createFauxModel();
+    const { faux, ai } = model;
     faux.setResponses([
       ai.fauxAssistantMessage([ai.fauxToolCall("apply_changes", { tasks: [{ name: "Almoco", status: "todo" }], notes: [{ name: "Receita", content: "Texto.", taskIndex: 0 }] }, { id: "call-1" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("Salvei."),
     ]);
+    const runId = await harness.enqueue({ userId: "u-prov2" });
+    const run = { id: runId };
 
-    await runUntilSettled(harness.store, harness.handler({ setup: { capabilities: [], userId: "u-prov2" } }), run.id);
+    await harness.settle(runId, withApp(model));
 
     const touched = await touchedOf(run.id);
     expect(touched).toEqual(
@@ -304,63 +316,71 @@ describe("a proveniencia do que uma execucao remota escreve (P2)", () => {
     expect(((await apiGet("u-prov2", `/api/tasks/${almoco?.id}`)).json as { createdByRunId?: string }).createdByRunId).toBe(run.id);
   });
 
-  it("a retomada depois de uma queda repete a chamada e o log segue com um entity.touched so", async () => {
-    const { run } = await harness.store.enqueueRun({ userId: "u-prov3", kind: "agent", payload: { prompt: "oi" } });
-    const { faux, ai } = harness.service.faux;
-    const call = () => ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Pagar o IPTU", status: "todo" }, { id: "call-9" })], { stopReason: "toolUse" });
-    faux.setResponses([call(), ai.fauxAssistantMessage("Fala perdida."), ai.fauxAssistantMessage("Criei.")]);
-    let fallen = false;
-    const crash = chaosSocket({
-      dropIncoming: (message) => {
-        fallen ||= message.type === "message" && (message.message as { role: string }).role === "toolResult";
-        return fallen;
-      },
-    });
-    const handler = harness.handler({ socket: (attempt) => (attempt === 1 ? crash : undefined), setup: { capabilities: [], userId: "u-prov3" } });
-
-    const done = await runUntilSettled(harness.store, handler, run.id);
-
-    expect(done).toMatchObject({ status: "succeeded", result: { resumed: true } });
-    expect(await touchedOf(run.id)).toHaveLength(1);
-  });
 });
 
 describe("a retomada depois de uma queda, com as ferramentas do app", () => {
-  let harness: Harness;
+  let harness: RoleHarness;
+  let proxy: HoldingProxy | undefined;
   beforeEach(async () => {
-    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET });
+    harness = await openRoleHarness();
   });
-  afterEach(() => harness.close());
+  afterEach(async () => {
+    await proxy?.close();
+    proxy = undefined;
+    await harness.close();
+  });
 
-  it("cai antes do persisted do resultado de create_task, retoma e a tarefa existe uma vez so", async () => {
-    const { run } = await harness.store.enqueueRun({ userId: USER, kind: "agent", payload: { prompt: "oi" } });
-    const { faux, ai } = harness.service.faux;
-    const call = () => ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para a escola", status: "todo" }, { id: "call-7" })], { stopReason: "toolUse" });
-    // A primeira tentativa consome a chamada e a fala final (que o worker nunca recebe); a retomada refaz a fala depois do resultado.
-    faux.setResponses([call(), ai.fauxAssistantMessage("Fala que o worker nao recebeu."), ai.fauxAssistantMessage("Criei a tarefa.")]);
-    // A tarefa nasce na API, o servico manda o resultado e o socket cai antes de o worker o ler e gravar: o `persisted` nunca vai.
-    // Do resultado em diante nada chega ao worker: a queda de verdade nao entrega o que o servico mandou depois.
-    let fallen = false;
-    const crash = chaosSocket({
-      dropIncoming: (message) => {
-        fallen ||= message.type === "message" && (message.message as { role: string }).role === "toolResult";
-        return fallen;
-      },
-    });
-    const handler = harness.handler({ socket: (attempt) => (attempt === 1 ? crash : undefined), setup: { capabilities: [], userId: USER } });
+  /** O worker A faz `call-7` (a tarefa nasce na API) e some antes de gravar o resultado; o B assume e repete a chamada com o mesmo id. */
+  async function crashDuringCreate(userId: string, name: string) {
+    proxy = await startHoldingProxy(mcpUrl, "create_task");
+    const model = await createFauxModel();
+    const { faux, ai } = model;
+    const options = harness.options(model, { environment: { appMcpUrl: proxy.url, runToken: { secret: RUN_SECRET } } });
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name, status: "todo" }, { id: "call-7" })], { stopReason: "toolUse" })]);
+    const runId = await harness.enqueue({ userId });
 
-    const done = await runUntilSettled(harness.store, handler, run.id);
+    const workerA = harness.worker(options);
+    await workerA.tick();
+    await waitFor(() => (proxy?.held() ?? 0) === 1);
+    // A tarefa ja existe na API: so o resultado nao chegou ao worker A.
+    expect((await tracked(userId)).filter((task) => task.name === name)).toHaveLength(1);
 
-    expect(done).toMatchObject({ status: "succeeded", result: { text: "Criei a tarefa.", resumed: true } });
-    expect((await harness.store.jobs.forRun(run.id))?.attempts).toBe(2);
-    const created = await tracked();
-    expect(created.filter((task) => task.name === "Ligar para a escola")).toHaveLength(1);
-    expect(((await harness.store.log.transcript(run.id)) as { role: string }[]).map((message) => message.role)).toEqual([
+    await harness.expireLease();
+    faux.setResponses([ai.fauxAssistantMessage("Criei a tarefa.")]);
+    const workerB = harness.worker(options);
+    await workerB.tick();
+    await workerB.idle();
+    return { runId, workerA };
+  }
+
+  it("cai antes de gravar o resultado de create_task, retoma com o mesmo toolCallId e a tarefa existe uma vez so", async () => {
+    const { runId, workerA } = await crashDuringCreate(USER, "Ligar para a escola");
+
+    const run = await harness.store.runs.get(runId);
+    expect(run).toMatchObject({ status: "succeeded", result: { text: "Criei a tarefa." } });
+    expect((await harness.store.jobs.forRun(runId))?.attempts).toBe(2);
+    expect((await tracked()).filter((task) => task.name === "Ligar para a escola")).toHaveLength(1);
+    expect(((await harness.store.log.transcript(runId)) as { role: string }[]).map((message) => message.role)).toEqual([
       "system",
       "user",
       "assistant",
       "toolResult",
       "assistant",
     ]);
+    // A repeticao saiu com a chave `<runId>:call-7`: e ela que a segurou na API, em vez de criar outra tarefa.
+    const log = await harness.store.log.read(runId, { afterSeq: 0, limit: 1000 });
+    expect(log.map((entry) => entry.type)).toContain("run.resumed");
+    // O worker A acorda tarde, o que ele tenta gravar e recusado e a tarefa continua uma so.
+    proxy?.release();
+    await workerA.idle();
+    expect((await tracked()).filter((task) => task.name === "Ligar para a escola")).toHaveLength(1);
+  });
+
+  it("o log segue com um entity.touched so, mesmo com a chamada repetida pela retomada", async () => {
+    const { runId } = await crashDuringCreate("u-prov3", "Pagar o IPTU");
+
+    const touched = (await harness.store.log.read(runId, { afterSeq: 0, limit: 500 })).filter((entry) => entry.type === "entity.touched");
+    expect((await harness.store.runs.get(runId))?.status).toBe("succeeded");
+    expect(touched).toHaveLength(1);
   });
 });

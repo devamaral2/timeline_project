@@ -103,7 +103,10 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
     }
 
     const catalog = [...createCapabilityCatalog(options.model), ...(options.askUser ? [options.askUser] : [])];
-    const extras = options.extras ?? [];
+    // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
+    // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
+    const appTools = new Set((app?.tools ?? []).map((tool) => tool.name));
+    const extras = (options.extras ?? []).filter((capability) => !(capability.tools ?? []).some((tool) => appTools.has(tool.name)));
 
     // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no fim, qualquer que seja ele.
     let mcp: AgentCapability | undefined;

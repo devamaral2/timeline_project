@@ -121,6 +121,46 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
   });
 });
 
+/** 400 caracteres = 100 tokens: cada troca abaixo (pergunta e resposta de 200 caracteres) custa 100 tokens. */
+const cheap = (label: string) => `${label} `.padEnd(200, ".");
+
+describe("a conversa longa", () => {
+  it("chega ao papel como o resumo mais as trocas dentro do orcamento, e o /compact vale tambem", async () => {
+    const model = await createFauxModel();
+    const options = { ...roleTurnOptions(model), history: { historyBudgetTokens: 250, summaryTriggerTokens: 250 } };
+    const { conversation } = await host.store.conversations.create({ userId: USER, title: "Longa" });
+    const ask = (text: string) =>
+      host.store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${Math.random()}`, payload: { text, route: "steps" } }).then(({ run }) => run.id);
+    for (let index = 1; index <= 5; index += 1) {
+      model.faux.setResponses([model.ai.fauxAssistantMessage(cheap(`resposta ${index}`))]);
+      await host.runTurn(await ask(cheap(`pergunta ${index}`)), options);
+    }
+    // No 6o turno as trocas 1 a 3 passam do gatilho: o worker as resume, com o mesmo modelo, antes de o papel rodar.
+    let user = "";
+    model.faux.setResponses([
+      model.ai.fauxAssistantMessage("RESUMO DO WORKER"),
+      ((context: { messages: { role: string; content: unknown }[] }) => {
+        user = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+        return model.ai.fauxAssistantMessage("ok");
+      }) as never,
+    ]);
+
+    const run = await host.runTurn(await ask("e agora?"), options);
+
+    expect(run.status).toBe("succeeded");
+    expect(user).toContain("RESUMO DO WORKER");
+    expect(user).toContain("pergunta 5");
+    expect(user).not.toContain("pergunta 1");
+    expect(user).toContain("e agora?");
+
+    model.faux.setResponses([model.ai.fauxAssistantMessage("RESUMO MANUAL")]);
+    const compact = await host.runTurn(await ask("/compact foque em X"), options);
+
+    expect(compact.result).toMatchObject({ text: expect.stringMatching(/^Conversa compactada: de ~\d+ para ~\d+ tokens\.$/) });
+    expect((await host.store.conversations.get(conversation.id, USER))?.meta.summary).toMatchObject({ text: "RESUMO MANUAL" });
+  });
+});
+
 describe("o ask_user do papel", () => {
   it("o turno de uma conversa recebe a pergunta e a execucao sem conversa nao: o papel respeita o que o worker sabe", async () => {
     const withConversation = await run();

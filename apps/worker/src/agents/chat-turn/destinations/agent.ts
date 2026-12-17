@@ -63,7 +63,8 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
   if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
 
-  // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele.
+  // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele,
+  // a menos que o MCP do app ja tenha a tool de mesmo nome (`mountRole` tira a repetida).
   const chat = chatCapabilities(ctx);
   const mounted = await mountRole({
     environment: ctx.generalAgent,

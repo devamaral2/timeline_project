@@ -2,18 +2,22 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { createFauxModel } from "@repo/agents/runtime/testing";
+import { join } from "node:path";
+import type { AgentCapability } from "@repo/agents";
+import { createFauxModel } from "@repo/agents/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createAppCapability, APP_CAPABILITY } from "../../apps/agent-service/src/capabilities/app";
-import { createCapabilityCatalog } from "../../apps/agent-service/src/capabilities/catalog";
-import { CODEMODE_CAPABILITY, createCodemodeCapability } from "../../apps/agent-service/src/codemode/capability";
-import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
-import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
+import { ASK_USER_CAPABILITY, ASK_USER_TOOL } from "../../apps/worker/src/agents/chat-turn/ask-user/ask-user";
+import { createAppCapability, APP_CAPABILITY } from "../../apps/worker/src/agents/general-agent/capabilities/app";
+import { createCapabilityCatalog } from "../../apps/worker/src/agents/general-agent/capabilities/catalog";
+import { CODEMODE_CAPABILITY, createCodemodeCapability } from "../../apps/worker/src/agents/general-agent/codemode/capability";
+import { MCP_CONFIG_FILE } from "../../apps/worker/src/agents/general-agent/environment";
+import { readMcpConfigFile } from "../../apps/worker/src/agents/general-agent/mcp/config";
+import { loadPiMcp } from "../../apps/worker/src/agents/general-agent/mcp/pi-mcp";
+import { loadRoleCatalog, ROLE_NAMES } from "../../apps/worker/src/agents/general-agent/roles/catalog";
+import { createSkillsCapability } from "../../apps/worker/src/agents/general-agent/skills/capability";
+import { loadSkillCatalog, type Skill } from "../../apps/worker/src/agents/general-agent/skills/skills";
+// O workspace do coder fica no box (apps/agent-service, tickets seguintes): o invariante de nomes o conta ate la.
 import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
-import { loadRoleCatalog, ROLE_NAMES } from "../../apps/agent-service/src/roles/catalog";
-import { createSkillsCapability } from "../../apps/agent-service/src/skills/capability";
-import { loadSkillCatalog, type Skill } from "../../apps/agent-service/src/skills/skills";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
@@ -60,7 +64,9 @@ describe("o invariante de nomes de tool de cada papel", () => {
   it.each(ROLE_NAMES)("%s: nenhum nome se repete entre as tools do app e as das capabilities do papel", async (name) => {
     const faux = await createFauxModel();
     const role = catalog.get(name);
-    const service = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn, onAsk: () => undefined }).filter((capability) => role.capabilities.includes(capability.name));
+    // O `ask_user` e do turno (so o nome da tool conta aqui); as outras sao as do catalogo do worker.
+    const askUser = { name: ASK_USER_CAPABILITY, tools: [{ name: ASK_USER_TOOL }] } as unknown as AgentCapability;
+    const service = [...createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn }), askUser].filter((capability) => role.capabilities.includes(capability.name));
     // As skills do papel entram como capability a mais, por ultimo (a lista delas fica no fim do prompt).
     const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
     // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.
@@ -84,7 +90,7 @@ describe("o invariante de nomes de tool de cada papel", () => {
 
   it.each(ROLE_NAMES)("%s: os servidores MCP do papel tem prefixos diferentes entre si, e o prefixo nunca e o das tools do servico", async (name) => {
     const pi = await loadPiMcp();
-    const specs = readMcpConfigFile(resolve(__dirname, "../../apps/agent-service/config/mcp.json"), pi.validateMcpServerConfig);
+    const specs = readMcpConfigFile(MCP_CONFIG_FILE, pi.validateMcpServerConfig);
     const prefixes = catalog.get(name).mcpServers.map((server) => {
       expect(specs.get(server)?.prefixTools, `${name}: ${server}`).toBe(true);
       return pi.createMcpToolName(server, "x", () => false).slice(0, -1);
