@@ -158,7 +158,10 @@ describe("ComposioConnectionsGateway.listTools", () => {
     const gateway = new ComposioConnectionsGateway("test-key");
     const tools = await gateway.listTools("  Gmail ");
 
-    expect(sdkMock.toolsList).toHaveBeenCalledWith({ toolkit_slug: "gmail", toolkit_versions: "latest", limit: 1000 });
+    expect(sdkMock.toolsList).toHaveBeenCalledWith(
+      { toolkit_slug: "gmail", toolkit_versions: "latest", limit: 1000 },
+      { timeout: 20_000, maxRetries: 1 },
+    );
     expect(tools.map((tool) => ({ slug: tool.slug, access: tool.access, enabledInChat: tool.enabledInChat }))).toEqual([
       { slug: "GMAIL_FETCH_EMAILS", access: "read", enabledInChat: true },
       { slug: "GMAIL_CREATE_EMAIL_DRAFT", access: "write", enabledInChat: true },
@@ -183,7 +186,11 @@ describe("ComposioConnectionsGateway.listTools", () => {
     const tools = await new ComposioConnectionsGateway("test-key").listTools("github");
 
     expect(tools.map((item) => item.slug).sort()).toEqual(["GITHUB_A", "GITHUB_B", "GITHUB_C"]);
-    expect(sdkMock.toolsList).toHaveBeenNthCalledWith(2, { toolkit_slug: "github", toolkit_versions: "latest", limit: 1000, cursor: "c2" });
+    expect(sdkMock.toolsList).toHaveBeenNthCalledWith(
+      2,
+      { toolkit_slug: "github", toolkit_versions: "latest", limit: 1000, cursor: "c2" },
+      { timeout: 20_000, maxRetries: 1 },
+    );
   });
 
   it("para num teto de paginas quando o cursor nunca acaba", async () => {
@@ -208,5 +215,72 @@ describe("ComposioConnectionsGateway.listTools", () => {
     sdkMock.toolsList.mockRejectedValue(new Error("Composio 500"));
     const gateway = new ComposioConnectionsGateway("test-key");
     await expect(gateway.listTools("gmail")).rejects.toThrow("Composio 500");
+  });
+});
+
+describe("ComposioConnectionsGateway: cache do catalogo", () => {
+  const tool = (slug: string) => ({ slug, name: slug, description: "", tags: [] });
+  const gmail = { slug: "gmail", name: "Gmail", meta: {}, composioManagedAuthSchemes: ["OAUTH2"] };
+
+  beforeEach(() => {
+    sdkMock.toolsList.mockReset();
+    sdkMock.toolkitsGet.mockReset();
+  });
+
+  it("guarda servico e ferramentas por uma hora e busca de novo depois", async () => {
+    let now = 0;
+    sdkMock.toolsList.mockResolvedValue({ items: [tool("GMAIL_A")], next_cursor: null });
+    sdkMock.toolkitsGet.mockResolvedValue(gmail);
+    const gateway = new ComposioConnectionsGateway("test-key", { now: () => now });
+
+    await gateway.listTools("gmail");
+    await gateway.getToolkit("gmail");
+    now = 59 * 60 * 1000;
+    await gateway.listTools("Gmail");
+    await gateway.getToolkit(" gmail ");
+    expect(sdkMock.toolsList).toHaveBeenCalledTimes(1);
+    expect(sdkMock.toolkitsGet).toHaveBeenCalledTimes(1);
+
+    now = 60 * 60 * 1000 + 1;
+    await gateway.listTools("gmail");
+    await gateway.getToolkit("gmail");
+    expect(sdkMock.toolsList).toHaveBeenCalledTimes(2);
+    expect(sdkMock.toolkitsGet).toHaveBeenCalledTimes(2);
+  });
+
+  it("pedidos ao mesmo tempo dividem uma busca so", async () => {
+    let release!: (value: unknown) => void;
+    sdkMock.toolsList.mockReturnValue(new Promise((resolve) => { release = resolve; }));
+    const gateway = new ComposioConnectionsGateway("test-key");
+
+    const first = gateway.listTools("github");
+    const second = gateway.listTools("github");
+    await vi.waitFor(() => expect(sdkMock.toolsList).toHaveBeenCalledTimes(1));
+    release({ items: [tool("GITHUB_A")], next_cursor: null });
+
+    expect((await first).map((item) => item.slug)).toEqual(["GITHUB_A"]);
+    expect((await second).map((item) => item.slug)).toEqual(["GITHUB_A"]);
+    expect(sdkMock.toolsList).toHaveBeenCalledTimes(1);
+  });
+
+  it("vencido e com o Composio fora, serve o que tinha; sem nada guardado, o erro sobe", async () => {
+    let now = 0;
+    const gateway = new ComposioConnectionsGateway("test-key", { now: () => now });
+    sdkMock.toolsList.mockResolvedValueOnce({ items: [tool("GMAIL_A")], next_cursor: null });
+    await gateway.listTools("gmail");
+
+    now = 2 * 60 * 60 * 1000;
+    sdkMock.toolsList.mockRejectedValue(new Error("Composio fora"));
+    expect((await gateway.listTools("gmail")).map((item) => item.slug)).toEqual(["GMAIL_A"]);
+    await expect(gateway.listTools("github")).rejects.toThrow("Composio fora");
+  });
+
+  it("um erro nao fica guardado: a proxima abertura tenta de novo", async () => {
+    const gateway = new ComposioConnectionsGateway("test-key");
+    sdkMock.toolsList.mockRejectedValueOnce(new Error("Composio fora"));
+    await expect(gateway.listTools("gmail")).rejects.toThrow("Composio fora");
+
+    sdkMock.toolsList.mockResolvedValueOnce({ items: [tool("GMAIL_A")], next_cursor: null });
+    expect((await gateway.listTools("gmail")).map((item) => item.slug)).toEqual(["GMAIL_A"]);
   });
 });

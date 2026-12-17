@@ -35,6 +35,14 @@ interface RawTool {
   annotations?: { readOnlyHint?: boolean | null; destructiveHint?: boolean | null } | null;
 }
 
+/**
+ * Quanto tempo o detalhe e as ferramentas de um servico ficam guardados no processo. Sao do catalogo (iguais para todo
+ * usuario) e mudam pouco; sem isso cada abertura do detalhe do GitHub trazia 1.300 ferramentas do Composio.
+ */
+export const CATALOG_CACHE_TTL_MS = 60 * 60 * 1000;
+/** Cada pagina de ferramentas espera no maximo isto, com uma nova tentativa; o padrao do cliente e 1 min com duas. */
+const TOOLS_REQUEST_OPTIONS = { timeout: 20_000, maxRetries: 1 } as const;
+
 /** O maior `limit` que a API aceita por pagina de ferramentas. */
 const TOOLS_PAGE_SIZE = 1000;
 /** Teto de paginas por servico: 20 mil ferramentas, muito acima do maior toolkit. */
@@ -85,12 +93,54 @@ function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
   };
 }
 
+export interface ComposioConnectionsGatewayOptions {
+  /** O relogio do cache do catalogo; os testes passam um controlado. */
+  now?: () => number;
+  catalogCacheTtlMs?: number;
+}
+
+interface CatalogEntry {
+  value: unknown;
+  expiresAt: number;
+}
+
 /** O adaptador de conexoes e catalogo sobre o SDK `@composio/core`, carregado so quando a chave existe. */
 export class ComposioConnectionsGateway implements ConnectionsGateway {
   private readonly composio: () => Promise<Composio>;
+  private readonly now: () => number;
+  private readonly catalogCacheTtlMs: number;
+  private readonly catalog = new Map<string, CatalogEntry>();
+  private readonly catalogInFlight = new Map<string, Promise<unknown>>();
 
-  constructor(apiKey: string) {
+  constructor(apiKey: string, options: ComposioConnectionsGatewayOptions = {}) {
     this.composio = createLazyComposioClient(apiKey);
+    this.now = options.now ?? Date.now;
+    this.catalogCacheTtlMs = options.catalogCacheTtlMs ?? CATALOG_CACHE_TTL_MS;
+  }
+
+  /**
+   * O valor guardado enquanto vale; vencido, busca de novo, e pedidos ao mesmo tempo dividem a mesma busca. Se a busca
+   * falha e ha um valor vencido, ele serve no lugar do erro: o catalogo de uma hora atras e melhor que a tela vazia.
+   */
+  private async cachedCatalog<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const entry = this.catalog.get(key);
+    if (entry && entry.expiresAt > this.now()) return entry.value as T;
+    const pending = this.catalogInFlight.get(key);
+    if (pending) return pending as Promise<T>;
+    const request = load()
+      .then((value) => {
+        this.catalog.set(key, { value, expiresAt: this.now() + this.catalogCacheTtlMs });
+        return value;
+      })
+      .catch((error: unknown) => {
+        if (entry) return entry.value as T;
+        throw error;
+      })
+      .finally(() => {
+        this.catalogInFlight.delete(key);
+      });
+    this.catalogInFlight.set(key, request);
+    return request;
   }
 
   async searchToolkits(query: string, limit: number): Promise<ComposioToolkitDto[]> {
@@ -115,6 +165,10 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
   async getToolkit(slug: string): Promise<ComposioToolkitDetails | null> {
     const normalized = slug.trim().toLowerCase();
     if (!normalized) return null;
+    return this.cachedCatalog(`toolkit:${normalized}`, () => this.fetchToolkit(normalized));
+  }
+
+  private async fetchToolkit(normalized: string): Promise<ComposioToolkitDetails | null> {
     const composio = await this.composio();
     try {
       const raw = (await composio.toolkits.get(normalized)) as RawToolkit;
@@ -132,6 +186,10 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
   async listTools(slug: string): Promise<ComposioToolDto[]> {
     const normalized = slug.trim().toLowerCase();
     if (!normalized) return [];
+    return this.cachedCatalog(`tools:${normalized}`, () => this.fetchTools(normalized));
+  }
+
+  private async fetchTools(normalized: string): Promise<ComposioToolDto[]> {
     const composio = await this.composio();
     try {
       // O `getRawComposioTools` do SDK faz uma chamada so, e a API corta em 1000 por pagina (o GitHub tem mais de 1300):
@@ -144,7 +202,7 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
           toolkit_versions: "latest",
           limit: TOOLS_PAGE_SIZE,
           ...(cursor ? { cursor } : {}),
-        })) as unknown as { items?: RawTool[] | null; next_cursor?: string | null };
+        }, TOOLS_REQUEST_OPTIONS)) as unknown as { items?: RawTool[] | null; next_cursor?: string | null };
         rawTools.push(...(response.items ?? []));
         cursor = response.next_cursor ?? undefined;
         if (!cursor) break;

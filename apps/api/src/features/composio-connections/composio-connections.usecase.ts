@@ -138,14 +138,16 @@ export class GetComposioToolkitDetailUseCase {
     const slug = rawSlug.trim().toLowerCase();
     if (!SLUG_PATTERN.test(slug)) throw new NotFoundError("Serviço não encontrado");
 
-    const toolkit = await gateway.getToolkit(slug);
-    if (!toolkit) throw new NotFoundError("Serviço não encontrado");
-
-    const [allAccounts, rawTools, guide] = await Promise.all([
+    // O servico sai junto com o resto, nao antes: uma ida ao Composio a menos por abertura. O slug ja vem normalizado
+    // como o do Composio, e um servico que nao existe so custa uma lista de ferramentas vazia.
+    const toolkitRequest = gateway.getToolkit(slug);
+    const [toolkit, allAccounts, rawTools, guide] = await Promise.all([
+      toolkitRequest,
       gateway.listAccounts(userId),
-      gateway.listTools(toolkit.slug),
-      this.resolveGuideState(userId, toolkit.slug),
+      gateway.listTools(slug),
+      toolkitRequest.then((found) => (found ? this.resolveGuideState(userId, found.slug) : UNAVAILABLE_GUIDE)),
     ]);
+    if (!toolkit) throw new NotFoundError("Serviço não encontrado");
 
     const summary: ComposioToolkitDto = {
       slug: toolkit.slug,
