@@ -137,6 +137,7 @@ describe("as ferramentas de criacao repetidas com a mesma chave devolvem o mesmo
       "save_workout",
       { type: "walking_running", activity: "walking", startedAt: "2027-03-02T07:00:00-03:00", durationSeconds: 2400, distanceMeters: 2500 },
     ],
+    ["save_whatsapp_summary", { title: "Conversas de hoje", markdown: "Resumo do dia.\n\n## Familia\n\n### Mae\n\nPediu para ligar.\n\n[Abrir o chat](https://wa.me/5511999999999)" }],
     ["apply_changes", { tasks: [{ name: "Tarefa em lote", status: "todo" }], notes: [{ name: "Nota em lote", content: "Texto." }] }],
   ];
 
@@ -149,10 +150,21 @@ describe("as ferramentas de criacao repetidas com a mesma chave devolvem o mesmo
     expect(again.isError, again.text).toBe(false);
     expect(again.json).toEqual(first.json);
     // Uma chamada nova (outro toolCallId) e uma criacao nova de verdade: so por isso a chave a segura.
-    if (name !== "save_sleep_night" && name !== "save_workout") {
+    if (!["save_sleep_night", "save_workout", "save_whatsapp_summary"].includes(name)) {
       const other = await callTool(name, args, { userId, runId: `run-${name}`, callId: "call-2" });
       expect(other.json).not.toEqual(first.json);
     }
+  });
+
+  it("create_project: a mesma chamada repetida nao cria outro projeto e devolve o mesmo", async () => {
+    const userId = "u-projeto";
+    const first = await callTool("create_project", { name: "Casa nova" }, { userId, callId: "call-1" });
+    const again = await callTool("create_project", { name: "Casa nova" }, { userId, callId: "call-1" });
+
+    expect(first.isError, first.text).toBe(false);
+    expect(again.json).toEqual(first.json);
+    const projects = (await apiGet(userId, "/api/projects")).json as { name: string }[];
+    expect(projects.filter((project) => project.name === "Casa nova")).toHaveLength(1);
   });
 
   it("o que a repeticao nao cria: uma tarefa so, mesmo com a chamada repetida", async () => {

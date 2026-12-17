@@ -326,10 +326,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o resumo do WhatsApp na Leitura diária do dia",
     description:
-      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o agente, pelo MCP, por iniciativa dele.",
+      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo resultado. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "WhatsAppSummaryInput",
     success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
-    errors: { 400: invalid },
+    errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
+    idempotent: true,
   },
   "POST /api/tasks/sleep-night": {
     tag: "Tarefas",
@@ -587,10 +588,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/projects": {
     tag: "Projetos",
     summary: "Cria um projeto",
-    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos).",
+    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos). Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo projeto em vez do 409 (a retomada de uma execução do agente repete a chamada).",
     body: "CreateProjectInput",
     success: { status: 201, description: "O projeto foi criado.", schema: "Project" },
-    errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome." },
+    errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome (ou a chave de idempotência está em uso por uma chamada em andamento).", 422: idempotencyReuse },
+    idempotent: true,
   },
 
   "GET /api/projects/mark-catalog": {
