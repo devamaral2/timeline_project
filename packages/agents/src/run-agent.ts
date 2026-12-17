@@ -219,6 +219,12 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   };
 
   try {
+    // O cancelamento pode ter chegado enquanto a transcricao era lida, antes de o ouvinte existir: sem esta conferencia, as
+    // ferramentas rodariam com o signal local ainda ativo.
+    if (signal?.aborted) {
+      onAbort();
+      throw abortReason(signal);
+    }
     try {
       const onlySystem = stored.every((message) => message.role === "system");
       if (!resumed || onlySystem) {

@@ -347,6 +347,23 @@ describe("cancelamento", () => {
     expect(types).not.toContain("message");
   });
 
+  it("o cancelamento que chega enquanto a transcricao e lida nao deixa o modelo nem as ferramentas rodarem", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn } = await createFauxModel();
+    const controller = new AbortController();
+    const transcript = store.log.transcript.bind(store.log);
+    store.log.transcript = async (runId) => {
+      const messages = await transcript(runId);
+      controller.abort(new RunCancelledError());
+      return messages;
+    };
+
+    await expect(
+      runAgent({ store, runId: run.id, fence, signal: controller.signal, prompt: "oi", model, streamFn }),
+    ).rejects.toBeInstanceOf(RunCancelledError);
+    expect(faux.state.callCount).toBe(0);
+  });
+
   it("um signal ja abortado nem chama o modelo", async () => {
     const { run, fence } = await startRun();
     const { faux, model, streamFn } = await createFauxModel();

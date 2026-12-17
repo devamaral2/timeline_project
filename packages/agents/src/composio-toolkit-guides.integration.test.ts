@@ -214,4 +214,18 @@ describe("SqliteComposioToolkitGuideRepository", () => {
     expect(await store.toolkitGuides.markReady("gmail", { ...ready, fence: newFence })).toBe(true);
     expect((await store.toolkitGuides.get("gmail"))?.status).toBe("ready");
   });
+
+  it("com cancelamento pedido o guia nao e publicado, mesmo com o lease valendo", async () => {
+    temp = openTempAgentsStore();
+    const { store } = temp;
+    const enqueued = await store.enqueueToolkitGuide({ userId: "u1", toolkitSlug: "gmail", mode: "first-visit" });
+    const runId = enqueued.run?.id ?? "";
+    const [job] = await store.jobs.claim(["toolkit-guide"], 1, { leaseMs: 60_000 });
+    const fence = { jobId: job.id, fencingToken: job.fencingToken };
+
+    await store.jobs.requestCancel(runId, "u1");
+    const ready = { guide: sampleGuide, toolCount: 4, generatedAt: "2026-12-16T12:00:05.000Z", runId, fence };
+    expect(await store.toolkitGuides.markReady("gmail", ready)).toBe(false);
+    expect((await store.toolkitGuides.get("gmail"))?.status).toBe("generating");
+  });
 });

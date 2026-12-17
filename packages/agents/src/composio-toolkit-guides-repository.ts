@@ -52,12 +52,15 @@ export interface MarkToolkitGuideFailedInput {
   fence?: JobFence;
 }
 
-/** O job ainda e de quem tem este fence: rodando, com lease valendo e o mesmo fencing token. */
-function holdsLease(fence: JobFence | undefined, at: Date) {
-  return fence === undefined
-    ? sql`1 = 1`
-    : sql`EXISTS (SELECT 1 FROM agent_jobs WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken}
-        AND status = 'running' AND lease_until > ${at})`;
+/**
+ * O job ainda e de quem tem este fence: rodando, com lease valendo e o mesmo fencing token. Para publicar, tambem sem pedido
+ * de cancelamento: um guia de uma execucao cancelada nao fica no ar.
+ */
+function holdsLease(fence: JobFence | undefined, at: Date, options: { notCancelled?: boolean } = {}) {
+  if (fence === undefined) return sql`1 = 1`;
+  const cancel = options.notCancelled ? sql` AND cancel_requested = 0` : sql.empty;
+  return sql`EXISTS (SELECT 1 FROM agent_jobs WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken}
+        AND status = 'running' AND lease_until > ${at}${cancel})`;
 }
 
 export interface MarkStaleGeneratingFailedInput {
@@ -201,7 +204,7 @@ export class SqliteComposioToolkitGuideRepository {
               generated_at = excluded.generated_at,
               updated_at = excluded.updated_at
             WHERE (${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`})
-              AND ${holdsLease(input.fence, at)}
+              AND ${holdsLease(input.fence, at, { notCancelled: true })}
             RETURNING toolkit_slug AS "toolkitSlug"`,
       );
       return result.rows.length > 0;

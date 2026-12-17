@@ -23,5 +23,5 @@ export async function gmailCapabilities(ctx: TurnContext, port: GmailPort | unde
   } else if (!asked && conversation.meta[GMAIL_META_KEY] !== true) {
     return [];
   }
-  return [createGmailCapability({ port, store: ctx.store, run: ctx.run })];
+  return [createGmailCapability({ port, store: ctx.store, run: ctx.run, confirmLease: () => ctx.confirmLease() })];
 }

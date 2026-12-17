@@ -25,6 +25,8 @@ export interface GmailCapabilityOptions {
   store: Pick<AgentsStore, "runs">;
   /** O turno que chama: o usuario sai dele, nunca de um argumento do modelo. */
   run: Pick<AgentRun, "id" | "userId">;
+  /** Renova o lease e confirma a posse do job logo antes de rascunhar ou enviar; lanca se a tentativa a perdeu ou foi cancelada. */
+  confirmLease?: () => Promise<void>;
 }
 
 const INSTRUCTION = [
@@ -76,7 +78,7 @@ const looksDisconnected = (message: string): boolean => /no (active|connected) (
  * chamada (nova tentativa, retomada do runtime) devolve o resultado guardado em `run.meta` e nao manda outro email.
  */
 export function createGmailCapability(options: GmailCapabilityOptions): AgentCapability {
-  const { port, store, run } = options;
+  const { port, store, run, confirmLease } = options;
 
   async function call(tool: string, args: Record<string, unknown>): Promise<string> {
     if (!port) return GMAIL_NOT_CONFIGURED;
@@ -90,13 +92,15 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
 
   /**
    * Aplica uma vez por `toolCallId`; a chamada repetida devolve a resposta da primeira. Logo antes de mexer na caixa, confere
-   * o `signal` da tentativa: cancelada, ou sem o lease (outra tentativa pode ter retomado a conversa), nao envia.
+   * o `signal` da tentativa e renova o lease no banco: cancelada, ou sem o lease (outra tentativa pode ter retomado a
+   * conversa), nao envia.
    */
   async function once(toolCallId: string, signal: AbortSignal | undefined, apply: () => Promise<string>): Promise<string> {
     const key = `gmail:${toolCallId}`;
     const stored = (await store.runs.get(run.id, run.userId))?.meta[key];
     if (typeof stored === "string") return stored;
     if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("The run was stopped before the Gmail call");
+    await confirmLease?.();
     const message = await apply();
     await store.runs.setMeta(run.id, { [key]: message }, { userId: run.userId });
     return message;

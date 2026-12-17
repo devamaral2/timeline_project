@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMAIL_ONLY_PROMPT, hasEmailCommand, promptOf, withoutEmailCommand } from "../chat-turn/commands";
 import { createGmailCapability, GMAIL_NOT_CONFIGURED, GMAIL_NOT_CONNECTED, type GmailPort } from "./gmail-capability";
 
-function fixture(port: GmailPort | undefined) {
+function fixture(port: GmailPort | undefined, confirmLease?: () => Promise<void>) {
   const meta: Record<string, unknown> = {};
   const store = {
     runs: {
@@ -10,7 +10,7 @@ function fixture(port: GmailPort | undefined) {
       setMeta: async (_id: string, patch: Record<string, unknown>) => void Object.assign(meta, patch),
     },
   };
-  const capability = createGmailCapability({ port, store: store as never, run: { id: "run-1", userId: "user-1" } });
+  const capability = createGmailCapability({ port, store: store as never, run: { id: "run-1", userId: "user-1" }, confirmLease });
   const tool = (name: string) => {
     const found = (capability.tools ?? []).find((candidate) => candidate.name === name);
     if (!found) throw new Error(name);
@@ -78,6 +78,35 @@ describe("capability do Gmail", () => {
     await expect(tool("send_email")("c1", args, controller.signal)).rejects.toBe(lost);
     await expect(tool("draft_email")("c2", args, controller.signal)).rejects.toBe(lost);
     expect(calls).toBe(0);
+  });
+
+  it("confirma o lease no banco antes de cada escrita; sem ele, nao rascunha nem envia", async () => {
+    let calls = 0;
+    let confirmed = 0;
+    let held = true;
+    const lost = new Error("lease perdido");
+    const { tool } = fixture(
+      {
+        execute: async () => {
+          calls++;
+          return { ok: true };
+        },
+      },
+      async () => {
+        confirmed++;
+        if (!held) throw lost;
+      },
+    );
+    const args = { to: "a@b.com", subject: "oi", body: "texto" };
+    await tool("draft_email")("c1", args);
+    expect([confirmed, calls]).toEqual([1, 1]);
+    await tool("search_emails")("c2", { query: "oi" });
+    expect(confirmed).toBe(1);
+
+    held = false;
+    await expect(tool("send_email")("c3", args)).rejects.toBe(lost);
+    await expect(tool("draft_email")("c4", args)).rejects.toBe(lost);
+    expect(calls).toBe(2);
   });
 
   it("rascunhar e enviar nao sao repetidos na retomada: o resultado de uma chamada interrompida e incerto", () => {
