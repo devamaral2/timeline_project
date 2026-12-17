@@ -436,6 +436,9 @@ importers:
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
+      '@repo/normalization':
+        specifier: workspace:*
+        version: link:../normalization
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.3

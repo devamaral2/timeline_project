@@ -25,6 +25,7 @@
     "@repo/contracts": "workspace:*"
   },
   "devDependencies": {
+    "@repo/normalization": "workspace:*",
     "@types/node": "^24.0.0",
     "typescript": "^5.7.0"
   }

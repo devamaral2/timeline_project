@@ -24,7 +24,11 @@ Regras compartilhadas de normalização para TypeScript e Biome.
 
 ```json
 {
-	"extends": "@repo/normalization/tsconfig.base.json"
+	"extends": "@repo/normalization/tsconfig.base.json",
+	"compilerOptions": {
+		"module": "Node16",
+		"moduleResolution": "Node16"
+	}
 }
 ```
 
