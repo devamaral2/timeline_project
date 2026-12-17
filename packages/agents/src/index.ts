@@ -7,7 +7,7 @@ export * from "./agent-run-handler";
 export * from "./agent-worker";
 export * from "./capabilities";
 export * from "./builtin-model";
-export type { AgentMessage, AgentToolResult, AnyAgentTool, Api, AssistantMessage, Model } from "./pi";
+export type { AgentMessage, AgentToolResult, AnyAgentTool, Api, AssistantMessage, Model, Usage } from "./pi";
 export * from "./run-log-writer";
 export * from "./complete-structured";
 export * from "./model-catalog";

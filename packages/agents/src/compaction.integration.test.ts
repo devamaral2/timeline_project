@@ -103,7 +103,9 @@ describe("compactacao dentro da execucao", () => {
       streamFn,
       capabilities: [capabilityOf(lookup)],
       compaction: SMALL,
-      onCompactionUsage: (usage) => compactionUsage.push(usage),
+      onCompactionUsage: (usage) => {
+        compactionUsage.push(usage);
+      },
     });
 
     expect(result.text).toBe("pronto");

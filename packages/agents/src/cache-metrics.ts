@@ -33,7 +33,7 @@ export interface UsageUpdatePayload<P extends string = string> {
   /** A chamada do resumo de uma compactacao, e nao um turno do agente: conta nos totais, mas nao e uma rodada. */
   purpose?: "compaction";
   /** E a primeira chamada depois de uma compactacao: o prompt mudou, entao ela le menos do cache e escreve mais. */
-  afterCompaction?: boolean;
+  afterCompaction?: true;
 }
 
 type CacheUsageInput = Pick<Usage, "input" | "output" | "cacheRead" | "cacheWrite" | "cacheWrite1h" | "cost">;

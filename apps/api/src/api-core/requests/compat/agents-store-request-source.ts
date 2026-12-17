@@ -35,6 +35,11 @@ function thinkingOf(content: unknown): string {
  */
 export function toCompatUpdate(entry: RunLogEntry): CompatUpdate | undefined {
   const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type === "compaction") {
+    // O resumo fica no log do runtime (a retomada o le de la); o cliente recebe so os tamanhos.
+    const { tokensBefore, tokensAfter, trigger } = (entry.payload ?? {}) as Record<string, unknown>;
+    return { ...base, type: "compaction", data: { tokensBefore, tokensAfter, trigger } };
+  }
   if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
   const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
   if (!message || message.role === "system") return undefined;

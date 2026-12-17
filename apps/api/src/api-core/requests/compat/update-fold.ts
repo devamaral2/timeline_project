@@ -77,6 +77,24 @@ export interface FoldedUsageRound {
   cacheTtlSeconds?: number;
   cacheExpiresAt?: string;
   cacheTtlKind?: CacheTtlKind;
+  /** E a primeira chamada depois de uma compactacao: o cache do prompt recomecou. */
+  afterCompaction?: boolean;
+}
+
+/** O contexto da execucao foi trocado por um resumo (`compaction`). */
+export interface FoldedCompaction {
+  seq: number;
+  at: Date;
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: "auto" | "overflow" | "manual";
+}
+
+/** O gasto das chamadas que fizeram o resumo das compactacoes: soma nos totais do turno, mas nao e rodada nem cache. */
+export interface FoldedCompactionUsage {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
 }
 
 export interface FoldedUsage {
@@ -104,6 +122,8 @@ export interface FoldedUpdates {
   touched: FoldedTouch[];
   routing?: FoldedRouting;
   usage: FoldedUsage;
+  compactions: FoldedCompaction[];
+  compactionUsage: FoldedCompactionUsage;
   answeredBy?: { provider: ModelProvider; model: string; effort: ModelEffort };
   /** A ultima frase de andamento que o handler publicou. */
   progress?: string;
@@ -132,7 +152,8 @@ function mergeTouch(into: FoldedTouch, next: FoldedTouch): void {
 
 export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
   const folded: FoldedUpdates = {
-    steps: [], tools: [], comments: [], thoughts: [], touched: [],
+    steps: [], tools: [], comments: [], thoughts: [], touched: [], compactions: [],
+    compactionUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
     usage: {
       inputTokens: 0,
       outputTokens: 0,
@@ -218,6 +239,13 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
       case "usage": {
         const data = typed(update, "usage");
         if (!data) break;
+        if (data.purpose === "compaction") {
+          // A chamada do resumo gasta, mas nao e uma rodada do agente: nao entra na conta do cache nem na lista de rodadas.
+          folded.compactionUsage.inputTokens += data.inputTokens;
+          folded.compactionUsage.outputTokens += data.outputTokens;
+          folded.compactionUsage.costUsd += data.costUsd;
+          break;
+        }
         const cacheRead = data.cacheReadTokens ?? 0;
         const cacheWrite = data.cacheWriteTokens ?? 0;
         const cacheWrite1h = data.cacheWrite1hTokens ?? 0;
@@ -256,7 +284,13 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
           ...(data.cacheTtlSeconds !== undefined ? { cacheTtlSeconds: data.cacheTtlSeconds } : {}),
           ...(data.cacheExpiresAt !== undefined ? { cacheExpiresAt: data.cacheExpiresAt } : {}),
           ...(data.cacheTtlKind !== undefined ? { cacheTtlKind: data.cacheTtlKind } : {}),
+          ...(data.afterCompaction ? { afterCompaction: true } : {}),
         });
+        break;
+      }
+      case "compaction": {
+        const data = typed(update, "compaction");
+        if (data) folded.compactions.push({ seq: update.seq, at: update.at, ...data });
         break;
       }
       case "answered.by": {

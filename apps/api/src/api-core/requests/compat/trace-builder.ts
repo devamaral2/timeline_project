@@ -2,7 +2,8 @@ import type {
   AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, CacheTtlKind, ModelProvider,
   RequestEntityDto, RequestRoute, RequestStatus, TurnCacheSummaryDto,
 } from "@repo/contracts";
-import type { FoldedUpdates, FoldedUsageRound } from "./update-fold";
+import { COMPACTION_TRIGGER_LABELS, compactionLine } from "@repo/contracts/agent-runs";
+import type { FoldedCompaction, FoldedUpdates, FoldedUsageRound } from "./update-fold";
 import { isFinalRequestStatus, isOpenRequestStatus } from "./status-map";
 import { PROVIDER_NAMES, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
 
@@ -227,6 +228,7 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
     );
   }
   if (ttlText) summaryParts.push(`expira ${ttlText}`);
+  if (round.afterCompaction) summaryParts.push("após compactação");
 
   const fields: AgentTraceField[] = [
     { label: "Provedor", value: PROVIDER_NAMES[round.provider] ?? round.provider },
@@ -262,6 +264,7 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
     });
   }
   if (ttlText) fields.push({ label: "Cache expira", value: ttlText });
+  if (round.afterCompaction) fields.push({ label: "Após compactação", value: "Sim (o cache recomeça)" });
 
   return {
     id: `${runId}-round-${round.round}`,
@@ -290,6 +293,23 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
       ...(round.cacheExpiresAt !== undefined ? { cacheExpiresAt: round.cacheExpiresAt } : {}),
       ...(round.cacheTtlKind !== undefined ? { cacheTtlKind: round.cacheTtlKind } : {}),
     },
+  };
+}
+
+/** O contexto foi trocado por um resumo: a linha "Contexto resumido (X → Y tokens)" e os tamanhos por extenso. */
+function compactionEntry(runId: string, compaction: FoldedCompaction, index: number): AgentTraceEntryDto {
+  return {
+    id: `${runId}-compaction-${index + 1}`,
+    kind: "compaction",
+    label: compactionLine(compaction.tokensBefore, compaction.tokensAfter),
+    status: "done",
+    startedAt: compaction.at.toISOString(),
+    fields: [
+      { label: "Antes", value: `${count(compaction.tokensBefore)} tokens` },
+      { label: "Depois", value: `${count(compaction.tokensAfter)} tokens` },
+      { label: "Gatilho", value: COMPACTION_TRIGGER_LABELS[compaction.trigger] },
+    ],
+    raw: { tokensBefore: compaction.tokensBefore, tokensAfter: compaction.tokensAfter, trigger: compaction.trigger },
   };
 }
 
@@ -356,6 +376,7 @@ export function buildTrace(input: TraceInput): AgentTraceDto {
     ...input.folded.steps.map((step) => ({ seq: step.seq, entry: stepEntry(step) })),
     ...input.tools.map((tool) => ({ seq: tool.seq, entry: toolEntry(tool) })),
     ...input.folded.usage.rounds.map((round) => ({ seq: round.seq, entry: roundEntry(input.runId, round) })),
+    ...input.folded.compactions.map((compaction, index) => ({ seq: compaction.seq, entry: compactionEntry(input.runId, compaction, index) })),
     // O raciocinio vem antes do comentario da mesma mensagem (mesmo `seq`; a ordenacao e estavel).
     ...input.folded.thoughts.flatMap((thought, index): { seq: number; entry: AgentTraceEntryDto }[] => {
       const text = clip(thought.text, MAX_THOUGHT);
