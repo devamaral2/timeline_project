@@ -14,7 +14,7 @@ const schema = z.object({
   /** O dono: as ferramentas chamadas com o `MCP_TOKEN` agem sobre os dados deste usuario, e so dele. */
   MCP_OWNER_USER_ID: z.string().min(1),
   /**
-   * O segredo com que o worker assina o token de cada execucao do servico do agente (ADR 0053). Sem ele, so o `MCP_TOKEN` do dono
+   * O segredo com que o worker assina o token de cada execucao do agente geral, no worker (ADR 0053). Sem ele, so o `MCP_TOKEN` do dono
    * entra. Gerado por ambiente; igual no worker e aqui; nunca o mesmo do `MCP_TOKEN`.
    */
   AGENT_RUN_TOKEN_SECRET: z.string().min(32).optional(),

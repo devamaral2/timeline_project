@@ -96,23 +96,27 @@ do ambiente (`ctx.model.fallback`, nunca a escolha do usuario) da um nome curto 
 `agent_conversations.title` (`store.conversations.update`) e para o log (`title`). Um nome que a pessoa escolheu nao se troca; erro
 do modelo nao falha o turno. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
 
-**Agente geral (`destinations/agent.ts`).** Capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador
-configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
+**Agente geral (`destinations/agent.ts`).** Com papel (ver "O agente geral com papel, no worker", abaixo) ou, na conversa com o Gmail, a
+capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador configurado, so le pagina) e `sub-agent` (so com
+`web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
 (`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
 primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
 
-## O agente geral no servico do agente (ADR 0050)
+## O agente geral com papel, no worker (ADR 0050)
 
-Com `AGENT_SERVICE_URL` no ambiente do worker (`getWorkerEnv().agentService`, passado a `createChatTurnHandler({ agentService })`),
-o `TurnContext` ganha `runRemoteAgent`, e o destino `agent` roda o laco no servico (`apps/agent-service`) em vez de `ctx.runAgent`:
-o worker so grava (`agent-service/remote-agent-runner.ts`, com o mesmo escritor de log do `runAgent`) e continua dono da posse do
-job, do cancelamento e da retomada. Sem a variavel, `runRemoteAgent` e `undefined` e nada muda. **A conversa com o Gmail ligado
-(`meta.gmailEnabled`, ou um turno `/email`) nunca vai ao servico** (`usesGmail` em `gmail.ts`): o Composio so existe no worker.
-Por enquanto o servico so tem `web-access`, `sub-agent` e `ask-user`: as ferramentas de dominio, de agendamento e das acoes da
-conversa so chegam depois (MCP do app), entao nao se liga a variavel onde o agente precisa delas. O `ask_user` do servico chega
-como `awaiting_user`; o worker o guarda em `run.meta.askUser` (`recordAskedQuestion`) e o resto e igual (`askedQuestion`).
-Ver `docs/runbook/agent-service.md`.
+O destino `agent` tem um so laco, o `ctx.runAgent` do worker, que grava a transcricao e o log e e dono da posse do job, do
+cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`):
+
+- **Com papel** (`runRole`): o JEV escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
+  (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
+  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box (`apps/agent-box`, por
+  `AGENT_BOX_URL`); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
+  `askedQuestion`.
+- **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
+  dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.
+
+Ver `docs/runbook/worker.md` ("The general agent, with roles") e `docs/runbook/agent-box.md`.
 
 ## Capabilities do chat e as acoes da conversa (S26b)
 

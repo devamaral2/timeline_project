@@ -5,6 +5,8 @@ date: 2026-12-17
 
 # Codemode no serviço do agente, com o manifesto de proveniência do toolcraft
 
+> Nota (2026-12-17, [ADR 0050](./0050-laco-do-agente-no-worker-box-so-ferramentas.md) reescrita): o codemode roda no **worker** (no texto abaixo, "serviço do agente" lê-se "worker"); a sandbox e o script nunca vão ao box. O que o script chama como `bash`, `read`, `write` e o `$keep` (que grava em `.codemode/<toolCallId>/` do projeto) vai ao box, uma requisição por chamada, com a chave `<runId>:<toolCallId>:<n>` no diário do box. As decisões abaixo (quais tools ficam de fora, os helpers, o manifesto e a chave de idempotência) não mudam.
+
 ## Contexto
 
 O codemode transforma várias chamadas de tool num script, que roda e filtra a saída de uma vez. No Pi de linha de comando,

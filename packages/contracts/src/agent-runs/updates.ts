@@ -69,7 +69,7 @@ export const agentRunUpdateDataSchemas = {
     toolName: z.string().optional(),
     isError: z.boolean().optional(),
   }).strict(),
-  // Nascem no servico do agente (ADR 0050) e o worker as grava como chegam. Nenhum cliente as mostra ainda: a aba "Processo" e a
+  // Nascem na montagem do papel do agente geral (ADR 0050), no worker. Nenhum cliente as mostra ainda: a aba "Processo" e a
   // conversa do Android ignoram o tipo que nao conhecem, e quem as mostrar traz o web e o Android juntos.
   /** Uma capability que a execucao pediu e nao teve (um servidor MCP sem variavel de ambiente ou fora do ar), com o motivo. */
   "capability.unavailable": z.object({ name: z.string().min(1), reason: z.string() }).strict(),
