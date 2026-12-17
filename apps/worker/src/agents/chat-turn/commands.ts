@@ -36,3 +36,13 @@ export function promptOf(text: string): string {
   const request = withoutEmailCommand(parseFallbackCommand(text) ?? text.trim());
   return request.replace(LEAVE_PREFIX, "");
 }
+
+/** `/compact [instrucao]`: resume a conversa agora (item 6.2 do TDD do servico do agente). O texto depois do comando e o "foque em...". */
+const COMPACT_COMMAND = /^\s*\/compact(?:\s+([\s\S]*))?$/i;
+
+/** O comando `/compact` com a instrucao opcional do resumo, ou `null` quando o texto nao e esse comando. Le depois do `fallback:`. */
+export function parseCompactCommand(text: string): { instructions: string | undefined } | null {
+  const match = COMPACT_COMMAND.exec(parseFallbackCommand(text) ?? text);
+  if (!match) return null;
+  return { instructions: match[1]?.trim() || undefined };
+}

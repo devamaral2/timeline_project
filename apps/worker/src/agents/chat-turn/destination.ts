@@ -39,6 +39,8 @@ export interface TurnOutcome {
 export interface HistoryEntry {
   role: "user" | "assistant";
   text: string;
+  /** O resumo da conversa (`agent_conversations.meta.summary`), que vem como a primeira entrada quando as trocas antigas foram resumidas. */
+  summary?: true;
 }
 
 /** Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime. */
@@ -171,8 +173,9 @@ export interface TurnContext {
   readonly model: TurnModel;
   readonly providers: ProviderTurns;
   /**
-   * As ultimas trocas da conversa, da mais antiga a mais nova: o texto do usuario e a resposta de cada turno que
-   * terminou antes deste (ultimas `HISTORY_TURNS`). Vazio fora de uma conversa.
+   * O historico da conversa, da mais antiga a mais nova: o resumo das trocas antigas (quando ha) e o texto do usuario e a
+   * resposta de cada turno recente que terminou antes deste, ate o orcamento `historyBudgetTokens` (item 6.4 do TDD do
+   * servico do agente; `history.ts`). Vazio fora de uma conversa.
    */
   history(): Promise<readonly HistoryEntry[]>;
   /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
@@ -201,6 +204,3 @@ export interface Destination {
   readonly name: string;
   run(ctx: TurnContext): Promise<TurnOutcome>;
 }
-
-/** Quantas trocas anteriores a conversa devolve (ADR 0019, item 8). */
-export const HISTORY_TURNS = 20;
