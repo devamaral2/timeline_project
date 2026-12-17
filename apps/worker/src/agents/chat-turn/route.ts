@@ -36,13 +36,15 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
 }
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
-  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
+  // So o servico do agente usa o papel (P1): sem `AGENT_SERVICE_URL` a roteadora faz as tres perguntas de antes e nao grava `role`.
+  const withRole = ctx.runRemoteAgent !== undefined;
+  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent", { withRole });
 
   await ctx.setPhase("routing");
   const asked = ctx.run.createdAt;
   const decision = await decideRoute(
     { message: promptOf(ctx.turn.text), screen: ctx.turn.context ?? null, askedAt: asked, nowLocal: formatNow(asked) },
-    { complete: deps.complete, clock: deps.clock, signal: ctx.signal },
+    { complete: deps.complete, clock: deps.clock, signal: ctx.signal, withRole },
   );
   // A configuracao entrega o turno ao modo modelo; sem ele neste ambiente o agente geral responde, como o despacho antigo fazia.
   if (decision.destination === "config" && !(await modelModeAvailable(ctx))) {
