@@ -52,6 +52,7 @@ fun traceKindName(kind: TraceKind): String =
         TraceKind.Tool -> "Ferramenta"
         TraceKind.Message -> "Comentário"
         TraceKind.Answer -> "Resposta"
+        TraceKind.Compaction -> "Contexto resumido"
     }
 
 private val FAILURE_TEXTS =
