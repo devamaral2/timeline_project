@@ -80,6 +80,12 @@ class ConnectionsViewModel
         private var searchJob: Job? = null
         private var away = false
 
+        /**
+         * Sobe a cada mutação que deu certo (desconectar). Uma leitura que começou antes dela pode chegar depois e trazer
+         * a conta que acabou de sair; ela só escreve se ainda está na geração em que começou.
+         */
+        private var generation = 0
+
         init {
             load()
         }
@@ -102,10 +108,16 @@ class ConnectionsViewModel
         }
 
         private fun load() {
+            val started = generation
             viewModelScope.launch {
                 try {
                     val overview = connections.list()
-                    val wasReady = mutableState.value.phase == ConnectionsPhase.Ready
+                    if (started != generation) {
+                        // Uma mutação deu certo enquanto esta leitura rodava: o que ela trouxe pode estar velho.
+                        mutableState.update { it.copy(refreshing = false) }
+                        return@launch
+                    }
+                    val before = mutableState.value
                     mutableState.update {
                         it.copy(
                             phase = if (overview.configured) ConnectionsPhase.Ready else ConnectionsPhase.Unconfigured,
@@ -113,11 +125,18 @@ class ConnectionsViewModel
                             refreshing = false,
                         )
                     }
-                    // O catálogo só existe com o Composio configurado; a primeira vez que a tela fica pronta ela o busca.
-                    if (overview.configured && !wasReady) search(debounce = false)
+                    // O catálogo só existe com o Composio configurado; a primeira vez que a tela fica pronta ela o busca,
+                    // e uma busca que falhou antes é tentada de novo a cada leitura que dá certo.
+                    if (overview.configured && (before.phase != ConnectionsPhase.Ready || before.searchFailed)) {
+                        search(debounce = false)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    if (started != generation) {
+                        mutableState.update { it.copy(refreshing = false) }
+                        return@launch
+                    }
                     mutableState.update {
                         it.copy(
                             phase = if (it.phase == ConnectionsPhase.Ready) it.phase else ConnectionsPhase.Failed,
@@ -187,6 +206,7 @@ class ConnectionsViewModel
             viewModelScope.launch {
                 try {
                     connections.disconnect(connection.id)
+                    generation++
                     mutableState.update { state ->
                         state.copy(
                             connections = state.connections.filter { it.id != connection.id },

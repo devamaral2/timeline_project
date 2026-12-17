@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.connections
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +79,8 @@ fun ConnectionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // O voltar do sistema faz o mesmo que a seta do topo: devolve as Configurações dentro do chat, não a página de baixo.
+    BackHandler(onBack = onBack)
     LaunchedEffect(viewModel) {
         viewModel.links.collect { url ->
             safeHttpUrl(url)?.let { openOutside(context, it) }

@@ -108,6 +108,13 @@ class ConnectionDetailViewModel
         private var away = false
         private val polling = PollingLoop(viewModelScope, TOOLKIT_GUIDE_POLL_MS)
 
+        /**
+         * Sobe a cada mutação que deu certo (desconectar, atualizar o guia). Uma leitura que começou antes dela pode
+         * chegar depois e desfazê-la (a conta que reaparece, o guia pronto no lugar do que está sendo gerado); ela só
+         * escreve se ainda está na geração em que começou.
+         */
+        private var generation = 0
+
         init {
             load()
         }
@@ -122,16 +129,37 @@ class ConnectionDetailViewModel
             val current = mutableState.value
             if (current.phase != ConnectionDetailPhase.Ready || current.refreshing) return
             mutableState.update { it.copy(refreshing = true, confirmingId = null) }
+            val started = generation
             viewModelScope.launch {
                 try {
                     val updated = connections.detail(slug)
-                    mutableState.update { it.copy(detail = updated, refreshing = false, notice = null) }
+                    mutableState.update {
+                        if (started !=
+                            generation
+                        ) {
+                            it.copy(refreshing = false)
+                        } else {
+                            it.copy(detail = updated, refreshing = false, notice = null)
+                        }
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: ToolkitNotFoundException) {
-                    mutableState.update { it.copy(phase = ConnectionDetailPhase.NotFound, detail = null, refreshing = false) }
+                    mutableState.update {
+                        if (started != generation) {
+                            it.copy(refreshing = false)
+                        } else {
+                            it.copy(phase = ConnectionDetailPhase.NotFound, detail = null, refreshing = false)
+                        }
+                    }
                 } catch (_: Exception) {
-                    mutableState.update { it.copy(refreshing = false, notice = ConnectionsNotice(CONNECTIONS_FAILURE, ok = false)) }
+                    mutableState.update {
+                        if (started != generation) {
+                            it.copy(refreshing = false)
+                        } else {
+                            it.copy(refreshing = false, notice = ConnectionsNotice(CONNECTIONS_FAILURE, ok = false))
+                        }
+                    }
                 }
                 syncPolling()
             }
@@ -156,9 +184,15 @@ class ConnectionDetailViewModel
 
         private fun load() {
             mutableState.update { it.copy(confirmingId = null) }
+            val started = generation
             viewModelScope.launch {
                 try {
                     val loaded = connections.detail(slug)
+                    if (started != generation) {
+                        reloadIfStillLoading()
+                        syncPolling()
+                        return@launch
+                    }
                     mutableState.update {
                         it.copy(
                             phase = ConnectionDetailPhase.Ready,
@@ -170,8 +204,17 @@ class ConnectionDetailViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: ToolkitNotFoundException) {
-                    mutableState.update { it.copy(phase = ConnectionDetailPhase.NotFound, detail = null) }
+                    if (started != generation) {
+                        reloadIfStillLoading()
+                    } else {
+                        mutableState.update { it.copy(phase = ConnectionDetailPhase.NotFound, detail = null) }
+                    }
                 } catch (_: Exception) {
+                    if (started != generation) {
+                        reloadIfStillLoading()
+                        syncPolling()
+                        return@launch
+                    }
                     mutableState.update { current ->
                         current.copy(
                             phase = if (current.phase == ConnectionDetailPhase.Ready) current.phase else ConnectionDetailPhase.Failed,
@@ -183,6 +226,11 @@ class ConnectionDetailViewModel
             }
         }
 
+        /** Uma leitura velha foi descartada antes de a tela ter qualquer conteúdo: sem ela a tela ficaria em "Loading". */
+        private fun reloadIfStillLoading() {
+            if (mutableState.value.phase == ConnectionDetailPhase.Loading) load()
+        }
+
         private fun isGenerating(): Boolean {
             val current = mutableState.value
             return current.phase == ConnectionDetailPhase.Ready &&
@@ -191,10 +239,17 @@ class ConnectionDetailViewModel
 
         private fun syncPolling() {
             polling.sync(active = { visible && isGenerating() }) {
+                val started = generation
                 try {
                     val updated = connections.detail(slug)
                     mutableState.update { current ->
-                        if (current.phase != ConnectionDetailPhase.Ready) current else current.copy(detail = updated)
+                        if (started != generation ||
+                            current.phase != ConnectionDetailPhase.Ready
+                        ) {
+                            current
+                        } else {
+                            current.copy(detail = updated)
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -233,6 +288,7 @@ class ConnectionDetailViewModel
             viewModelScope.launch {
                 try {
                     val nextGuide = connections.refreshGuide(slug)
+                    generation++
                     mutableState.update { state ->
                         val detail = state.detail ?: return@update state
                         state.copy(detail = detail.copy(guide = nextGuide))
@@ -294,6 +350,7 @@ class ConnectionDetailViewModel
             viewModelScope.launch {
                 try {
                     connections.disconnect(account.id)
+                    generation++
                     mutableState.update { state ->
                         val detail = state.detail ?: return@update state
                         state.copy(

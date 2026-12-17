@@ -34,6 +34,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val CONNECTIONS_PATH = "/api/ai/connections"
 private const val DETAIL_GMAIL_PATH = "/api/ai/connections/toolkits/gmail"
@@ -397,6 +400,109 @@ class ConnectionDetailViewModelTest {
             assertEquals(ToolAccess.Read, detail.tools[0].access)
             assertEquals(ToolAccess.Write, detail.tools[1].access)
             assertEquals(ToolAccess.Send, detail.tools[2].access)
+        }
+
+    /** Uma leitura do detalhe que o servidor segura até o teste soltá-la; as outras respondem na hora. */
+    private class HeldRead {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val armed = AtomicBoolean(false)
+
+        fun hold() {
+            if (armed.getAndSet(false)) {
+                entered.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    @Test
+    fun `a read that started before a disconnect cannot bring the account back`() =
+        runTest {
+            val held = HeldRead()
+            backend.route("GET", DETAIL_GMAIL_PATH) {
+                held.hold()
+                fixture("connections-detail-gmail-ready")
+            }
+            backend.route("DELETE", "$CONNECTIONS_PATH/ca_gmail", MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("gmail")
+            val account =
+                requireNotNull(
+                    viewModel
+                        .settled()
+                        .detail
+                        ?.accounts
+                        ?.single(),
+                )
+
+            held.armed.set(true)
+            viewModel.refresh()
+            withContext(Dispatchers.Default) { held.entered.await(5, TimeUnit.SECONDS) }
+            viewModel.disconnect(account)
+            viewModel.disconnect(account)
+            viewModel.state.first { it.notice?.ok == true && it.busy == null }
+            held.release.countDown()
+
+            val state = viewModel.state.first { !it.refreshing }
+            assertTrue(
+                state.detail
+                    ?.accounts
+                    .orEmpty()
+                    .isEmpty(),
+            )
+            assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), state.notice)
+        }
+
+    @Test
+    fun `a read that started before a guide refresh cannot stop the polling of the new guide`() =
+        runTest {
+            val held = HeldRead()
+            // Depois da regeneração pedida o servidor ainda gera o guia; o teste o libera mais adiante.
+            val regenerated = AtomicBoolean(false)
+            val finished = AtomicBoolean(false)
+            backend.route("GET", DETAIL_GMAIL_PATH) {
+                // O corpo da resposta é escolhido quando a leitura chega, antes de ficar parada: é o que o servidor sabia então.
+                val body =
+                    if (!regenerated.get() || finished.get()) "connections-detail-gmail-ready" else "connections-detail-gmail-generating"
+                held.hold()
+                fixture(body)
+            }
+            backend.route("POST", REFRESH_GMAIL_PATH) {
+                regenerated.set(true)
+                fixture("connections-guide-generating")
+            }
+            val viewModel = newViewModel("gmail")
+            viewModel.setVisible(true)
+            assertEquals(
+                GuideStatus.Ready,
+                viewModel
+                    .settled()
+                    .detail
+                    ?.guide
+                    ?.status,
+            )
+
+            held.armed.set(true)
+            viewModel.refresh()
+            withContext(Dispatchers.Default) { held.entered.await(5, TimeUnit.SECONDS) }
+            viewModel.refreshGuide()
+            viewModel.state.first { it.detail?.guide?.status == GuideStatus.Generating && !it.refreshingGuide }
+            held.release.countDown()
+
+            // A leitura velha traz o guia pronto, mas já não vale: continua gerando e o polling segue ligado.
+            val afterStale = viewModel.state.first { !it.refreshing }
+            assertEquals(GuideStatus.Generating, afterStale.detail?.guide?.status)
+
+            // Só agora a tela fica à vista: o polling liga porque o guia ainda está gerando.
+            viewModel.setVisible(true)
+            // As leituras do polling nascem na geração atual e são aceitas, até o servidor terminar o guia.
+            val readsBefore = reads(DETAIL_GMAIL_PATH)
+            advanceTimeBy(TOOLKIT_GUIDE_POLL_MS)
+            runCurrent()
+            awaitReads(DETAIL_GMAIL_PATH, readsBefore + 1)
+            finished.set(true)
+            val polled = viewModel.state.first { it.detail?.guide?.status == GuideStatus.Ready }
+            assertEquals(4, polled.detail?.guide?.toolCount)
         }
 
     @Test

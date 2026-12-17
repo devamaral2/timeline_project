@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
@@ -26,6 +27,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val LIST = "/api/ai/connections"
 private const val TOOLKITS = "/api/ai/connections/toolkits"
@@ -266,6 +270,65 @@ class ConnectionsViewModelTest {
 
             assertEquals(ConnectionsPhase.Ready, state.phase)
             assertEquals(2, state.connections.size)
+        }
+
+    @Test
+    fun `a read that started before a disconnect cannot bring the account back`() =
+        runTest {
+            val viewModel = newViewModel()
+            val gmail = viewModel.ready().connections.first()
+            backend.route("DELETE", "$LIST/ca_gmail", MockResponse().setResponseCode(204))
+            // A releitura do puxar fica parada no servidor até o teste soltá-la, ainda com o Gmail na lista.
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val block = AtomicBoolean(true)
+            backend.route("GET", LIST) {
+                if (block.getAndSet(false)) {
+                    entered.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                }
+                fixture("connections-list")
+            }
+
+            viewModel.refresh()
+            withContext(Dispatchers.Default) { entered.await(5, TimeUnit.SECONDS) }
+            viewModel.disconnect(gmail)
+            viewModel.disconnect(gmail)
+            viewModel.state.first { it.notice?.ok == true && it.busy == null }
+            release.countDown()
+
+            val state = viewModel.state.first { !it.refreshing }
+            assertEquals(listOf("Notion"), state.connections.map { it.toolkit.name })
+            assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), state.notice)
+
+            // Uma leitura que começa depois da mutação continua valendo.
+            backend.route("GET", LIST, fixture("connections-list-reconnected"))
+            viewModel.refresh()
+            val reread = viewModel.state.first { !it.refreshing && it.connections.size == 2 }
+            assertEquals(ConnectionStatus.Active, reread.connections.last().status)
+        }
+
+    @Test
+    fun `a pull refresh retries a catalog search that failed earlier`() =
+        runTest {
+            backend.route("GET", TOOLKITS, status(500))
+            val viewModel = newViewModel()
+            val failed = viewModel.state.first { it.phase == ConnectionsPhase.Ready && it.searchFailed }
+            assertNull(failed.toolkits)
+            assertEquals(1, backend.requestsTo("GET", TOOLKITS).size)
+
+            backend.route("GET", TOOLKITS, fixture("connections-toolkits"))
+            viewModel.refresh()
+            val state = viewModel.state.first { it.toolkits != null && !it.refreshing }
+
+            assertFalse(state.searchFailed)
+            assertEquals(listOf("gmail", "notion", "github"), state.toolkits?.map { it.slug })
+            assertEquals(2, backend.requestsTo("GET", TOOLKITS).size)
+
+            // Com a busca em dia, as próximas releituras não pedem o catálogo de novo.
+            viewModel.refresh()
+            viewModel.state.first { !it.refreshing }
+            assertEquals(2, backend.requestsTo("GET", TOOLKITS).size)
         }
 
     @Test
