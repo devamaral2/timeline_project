@@ -143,6 +143,24 @@ describe("toolkit-guide worker handler", () => {
     });
   });
 
+  test.each([
+    ["https://evil.example/docs/mcp", "https://docs.composio.dev/docs/mcp"],
+    ["https://docs.composio.dev/toolkits/gmail", "https://docs.composio.dev/toolkits/gmail"],
+  ])("a doc oficial do MCP vinda do modelo (%s) so vale no host da doc do Composio", async (fromModel, expected) => {
+    const completeFake = vi.fn(async () => ({
+      value: { ...sampleOutput, officialMcpDocUrl: fromModel },
+      attempts: 1,
+      usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, costUsd: 0 },
+      provider: "fake",
+      model: "fake-model",
+    })) as unknown as ToolkitGuideCompleteStructured;
+
+    const claimed = await claimGuideJob("gmail");
+    await createToolkitGuideHandler({ gateway: fakeGateway(), agent: FAKE_AGENT, completeStructured: completeFake })(jobContext(claimed));
+
+    expect((await store.toolkitGuides.get("gmail"))?.guide?.officialMcpDocUrl).toBe(expected);
+  });
+
   test("idempotencia: nao reexecuta o modelo se o mesmo runId ja gravou ready", async () => {
     const completeFake = vi.fn(async () => ({
       value: sampleOutput,

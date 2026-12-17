@@ -2,6 +2,7 @@ import type { ComposioToolDto, ComposioToolkitDetailDto, ComposioToolkitGuideSta
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiRequestError } from "@/lib/api/client-request";
+import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { setReadOnly } from "@/lib/session/read-only-store";
 
 vi.mock("next/navigation", () => ({
@@ -492,4 +493,29 @@ test("failed guide renders error and retry button calls refreshConnectionToolkit
 
   await waitFor(() => expect(api.refreshConnectionToolkitGuide).toHaveBeenCalledWith("gmail"));
   expect(await screen.findByText(/Consultando documentação · 1ª visita/i)).toBeInTheDocument();
+});
+
+test("a leitura começada antes de atualizar o guia não devolve o guia antigo nem para o polling", async () => {
+  const readyGuide = readyGuideState;
+  const generating = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuide });
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+  await screen.findByRole("button", { name: /Atualizar guia/i });
+
+  let finishStale: (value: ComposioToolkitDetailDto) => void = () => undefined;
+  api.getConnectionToolkitDetail.mockReturnValueOnce(new Promise<ComposioToolkitDetailDto>((resolve) => { finishStale = resolve; }));
+  const pending = currentPullRefresh()?.();
+
+  api.refreshConnectionToolkitGuide.mockResolvedValue(generating);
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: generating });
+  fireEvent.click(screen.getByRole("button", { name: /Atualizar guia/i }));
+  await waitFor(() => expect(api.refreshConnectionToolkitGuide).toHaveBeenCalledWith("gmail"));
+  await screen.findByText(/Inspecionando/i);
+
+  await act(async () => {
+    finishStale({ ...baseDetail, tools: sampleTools, guide: readyGuide });
+    await pending;
+  });
+  expect(screen.queryByRole("button", { name: /Atualizar guia/i })).toBeNull();
+  expect(screen.getByText(/Inspecionando/i)).toBeInTheDocument();
 });

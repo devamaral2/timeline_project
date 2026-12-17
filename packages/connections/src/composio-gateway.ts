@@ -104,7 +104,10 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     try {
       const raw = (await composio.toolkits.get(normalized)) as RawToolkit;
       if (raw.no_auth === true) return null;
-      return toToolkitDetails(raw, normalized);
+      const details = toToolkitDetails(raw, normalized);
+      // O `toolkits.get` do SDK 0.35 nao repassa o `no_auth`: servico sem esquema de autenticacao (como `composio` ou
+      // `hackernews`) nao tem o que conectar, entao o detalhe direto tambem diz que nao existe, como o catalogo.
+      return details.authSchemes.length > 0 ? details : null;
     } catch (error) {
       if (isToolkitNotFoundError(error)) return null;
       throw error;

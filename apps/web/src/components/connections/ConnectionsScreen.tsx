@@ -40,7 +40,10 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
+  // A vez da leitura das contas; desconectar tambem avanca, para a resposta de uma leitura anterior nao trazer a conta de volta.
   const loadIdRef = useRef(0);
+  // Avanca a cada pull-refresh: o catalogo busca de novo com a mesma consulta, inclusive depois de uma busca que falhou.
+  const [catalogRound, setCatalogRound] = useState(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -73,8 +76,14 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     }
   }, [load]);
 
-  usePullRefresh(load);
+  const refresh = useCallback(async () => {
+    setCatalogRound((round) => round + 1);
+    await load();
+  }, [load]);
 
+  usePullRefresh(refresh);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `catalogRound` so pede a mesma busca de novo no pull-refresh.
   useEffect(() => {
     if (state !== "ready") return;
     let cancelled = false;
@@ -85,7 +94,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       );
     }, query ? SEARCH_DELAY_MS : 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, state]);
+  }, [query, state, catalogRound]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -131,6 +140,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     setNotice(null);
     try {
       await deleteConnection(connection.id);
+      loadIdRef.current++;
       setConnections((current) => current.filter((item) => item.id !== connection.id));
       setNotice({ ok: true, text: `${connection.toolkit.name} desconectado.` });
     } catch {

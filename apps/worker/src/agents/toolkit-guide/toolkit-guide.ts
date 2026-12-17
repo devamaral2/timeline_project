@@ -135,11 +135,22 @@ function buildToolkitGuidePrompt(toolkit: ComposioToolkitDetails, tools: readonl
   );
 }
 
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 function normalizeGuideContent(
   raw: z.output<typeof toolkitGuideOutputSchema>,
   fallbackMcpUrl: string,
 ): ComposioToolkitGuideContentDto {
-  const sanitizedMcpUrl = sanitizeHttpUrl(raw.officialMcpDocUrl) ?? sanitizeHttpUrl(fallbackMcpUrl) ?? fallbackMcpUrl;
+  // O guia e de todos os usuarios e a tela chama o link de oficial: a URL do modelo so vale no mesmo host da doc do Composio.
+  const fromModel = sanitizeHttpUrl(raw.officialMcpDocUrl);
+  const trusted = fromModel !== null && hostOf(fromModel) === hostOf(fallbackMcpUrl) ? fromModel : null;
+  const sanitizedMcpUrl = trusted ?? sanitizeHttpUrl(fallbackMcpUrl) ?? fallbackMcpUrl;
   return {
     overview: raw.overview.trim(),
     capabilities: raw.capabilities.map((cap) => ({

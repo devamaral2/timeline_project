@@ -108,6 +108,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [refreshingGuide, setRefreshingGuide] = useState(false);
   const [copiedPromptIndex, setCopiedPromptIndex] = useState<number | null>(null);
   const mountedRef = useRef(true);
+  // Toda leitura do detalhe (carga, polling) guarda o numero da vez; uma mutacao que deu certo (desconectar, atualizar o
+  // guia) tambem avanca o numero, entao a resposta de uma leitura comecada antes dela nao desfaz o que a tela ja mostra.
   const loadIdRef = useRef(0);
 
   useEffect(() => {
@@ -159,9 +161,15 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const poll = async () => {
+      const pollId = loadIdRef.current;
       try {
         const updated = await getConnectionToolkitDetail(slug);
         if (cancelled) return;
+        if (pollId !== loadIdRef.current) {
+          // Uma carga ou mutacao veio depois: esta resposta e velha; o polling segue enquanto o guia estiver gerando.
+          timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
+          return;
+        }
         setDetail(updated);
         if (updated.guide.status === "generating") {
           timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
@@ -212,6 +220,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setCopiedPromptIndex(null);
     try {
       const nextGuide = await refreshConnectionToolkitGuide(slug);
+      loadIdRef.current++;
       setDetail((current) => (current ? { ...current, guide: nextGuide } : current));
     } catch {
       setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
@@ -258,6 +267,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setNotice(null);
     try {
       await deleteConnection(account.id);
+      loadIdRef.current++;
       setDetail((current) => (
         current
           ? { ...current, accounts: current.accounts.filter((item) => item.id !== account.id) }

@@ -27,6 +27,12 @@ describe("comando /email", () => {
     expect(promptOf("/email resuma os nao lidos")).toBe("resuma os nao lidos");
     expect(withoutEmailCommand("/email")).toBe(EMAIL_ONLY_PROMPT);
   });
+
+  it("reconhece o /email depois do fallback:, como o pedido que o agente recebe", () => {
+    expect(hasEmailCommand("fallback: /email resuma os nao lidos")).toBe(true);
+    expect(promptOf("fallback: /email resuma os nao lidos")).toBe("resuma os nao lidos");
+    expect(hasEmailCommand("fallback: pesquise o dolar")).toBe(false);
+  });
 });
 
 describe("capability do Gmail", () => {
@@ -54,6 +60,14 @@ describe("capability do Gmail", () => {
     await tool("send_email")("c1", args);
     await tool("send_email")("c1", args);
     expect(sent).toBe(1);
+  });
+
+  it("rascunhar e enviar nao sao repetidos na retomada: o resultado de uma chamada interrompida e incerto", () => {
+    const capability = createGmailCapability({ port: undefined, store: {} as never, run: { id: "run-1", userId: "user-1" } });
+    const replayOf = (name: string) => (capability.tools ?? []).find((tool) => tool.name === name)?.replay;
+    expect(replayOf("send_email")).toBe("never");
+    expect(replayOf("draft_email")).toBe("never");
+    expect(replayOf("search_emails")).toBeUndefined();
   });
 
   it("avisa quando nao ha chave ou conexao", async () => {

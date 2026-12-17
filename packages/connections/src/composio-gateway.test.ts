@@ -66,6 +66,12 @@ describe("ComposioConnectionsGateway.getToolkit", () => {
     });
   });
 
+  it("devolve null para servico sem esquema de autenticacao, que o SDK entrega sem o no_auth", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue({ slug: "hackernews", name: "Hacker News", composioManagedAuthSchemes: ["NO_AUTH"], authConfigDetails: [] });
+
+    await expect(new ComposioConnectionsGateway("test-key").getToolkit("hackernews")).resolves.toBeNull();
+  });
+
   it("returns null when Composio responds with not-found", async () => {
     const err = Object.assign(new Error("Toolkit with slug unknown not found"), {
       name: "ComposioToolkitNotFoundError",

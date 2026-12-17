@@ -1,6 +1,7 @@
 import type { ComposioConnectionsDto, ComposioToolkitDto } from "@repo/contracts";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { setReadOnly } from "@/lib/session/read-only-store";
 
 vi.mock("next/navigation", () => ({
@@ -144,4 +145,37 @@ test("refuses non-http(s) redirectUrl and displays an error notice instead of na
 
   await waitFor(() => expect(screen.getByText("Não foi possível abrir a conexão. Tente novamente.")).toBeInTheDocument());
   expect(assign).not.toHaveBeenCalled();
+});
+
+test("a leitura começada antes de desconectar não traz a conta de volta", async () => {
+  api.deleteConnection.mockResolvedValue(undefined);
+  render(<ConnectionsScreen userId="user-1" />);
+  await within(await screen.findByRole("region", { name: "Conectadas" })).findByText("Gmail");
+
+  let finishStale: (value: ComposioConnectionsDto) => void = () => undefined;
+  api.listConnections.mockReturnValueOnce(new Promise<ComposioConnectionsDto>((resolve) => { finishStale = resolve; }));
+  const pending = currentPullRefresh()?.();
+
+  fireEvent.click(screen.getByRole("button", { name: "Desconectar Gmail" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar desconexão de Gmail" }));
+  await waitFor(() => expect(screen.getByText("Gmail desconectado.")).toBeInTheDocument());
+
+  await act(async () => {
+    finishStale(connected);
+    await pending;
+  });
+  expect(within(section("Conectadas")).queryByText("Gmail")).toBeNull();
+});
+
+test("o pull-refresh busca o catálogo de novo depois de uma busca que falhou", async () => {
+  api.searchConnectionToolkits.mockRejectedValueOnce(new Error("offline"));
+  render(<ConnectionsScreen userId="user-1" />);
+
+  const catalog = await screen.findByRole("region", { name: "Adicionar serviço" });
+  await within(catalog).findByText("Não foi possível falar com o servidor. Tente novamente.");
+
+  await currentPullRefresh()?.();
+
+  await waitFor(() => expect(within(catalog).getAllByRole("button", { name: /Outra conta/ })).toHaveLength(2));
+  expect(within(catalog).queryByText("Não foi possível falar com o servidor. Tente novamente.")).toBeNull();
 });

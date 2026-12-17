@@ -151,6 +151,8 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
   const draft: AnyAgentTool = {
     name: DRAFT_EMAIL_TOOL,
     label: "Draft e-mail",
+    // Interrompida entre o Gmail aceitar e o recibo ser gravado, a retomada nao sabe se o rascunho saiu: nao repete.
+    replay: "never",
     description: "Saves an e-mail as a draft in the owner's Gmail without sending it. Calling it again with the same tool call creates no second draft.",
     parameters: composeSchema,
     execute: async (toolCallId, params: Params) => {
@@ -162,6 +164,8 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
   const send: AnyAgentTool = {
     name: SEND_EMAIL_TOOL,
     label: "Send e-mail",
+    // Interrompida entre o Gmail aceitar e o recibo ser gravado, a retomada nao sabe se o email saiu: nao reenvia.
+    replay: "never",
     description:
       "Sends an e-mail from the owner's Gmail. Irreversible: call it only after the owner explicitly asked to send and confirmed the recipient, subject and body in this conversation. Calling it again with the same tool call sends nothing more.",
     parameters: composeSchema,
