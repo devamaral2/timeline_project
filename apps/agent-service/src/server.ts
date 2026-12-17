@@ -5,6 +5,8 @@ import type { Duplex } from "node:stream";
 import { SERVICE_RUNS_PATH } from "@repo/agents/service-protocol";
 import { WebSocketServer } from "ws";
 import { loadRoleCatalog } from "./roles/catalog";
+import { assertRoleSkills } from "./skills/role-skills";
+import { loadSkillCatalog } from "./skills/skills";
 import { handleRunSocket, type SessionOptions } from "./session";
 
 export interface AgentServiceOptions extends SessionOptions {
@@ -48,8 +50,12 @@ function reject(socket: Duplex, status: number, reason: string): void {
  * `AGENT_SERVICE_TOKEN`. Cada conexao e uma execucao (`handleRunSocket`); o servico nao guarda nada entre elas.
  */
 export function createAgentService(options: AgentServiceOptions): AgentService {
-  // Os papeis sao lidos uma vez, na partida: um arquivo de instrucoes que falta derruba o servico, nao a primeira execucao.
-  const session: SessionOptions = { ...options, roles: options.roles ?? loadRoleCatalog() };
+  // Os papeis e as skills sao lidos uma vez, na partida: um arquivo de instrucoes que falta, uma skill invalida ou uma skill de codigo
+  // num papel sem `workspace` derrubam o servico, nao a primeira execucao.
+  const roles = options.roles ?? loadRoleCatalog();
+  const skills = options.skills ?? loadSkillCatalog();
+  assertRoleSkills(roles, skills);
+  const session: SessionOptions = { ...options, roles, skills };
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
 
   const server = createServer((request, response) => {

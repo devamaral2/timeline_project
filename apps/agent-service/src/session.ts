@@ -27,6 +27,8 @@ import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/ca
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
+import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
+import { loadSkillCatalog, type Skill, type SkillCatalog } from "./skills/skills";
 import { applyRole, type AppliedRole, loadRoleCatalog, resolveRoleCompaction, type RoleCatalog, type RoleEnvironment } from "./roles/catalog";
 
 export interface SessionOptions {
@@ -44,6 +46,8 @@ export interface SessionOptions {
   compaction?: Partial<CompactionSettings>;
   /** Os papeis (ADR 0051): instrucoes, capabilities, MCPs, limite de turnos e compactacao de cada um. Sem ele, os de `roles/`. */
   roles?: RoleCatalog;
+  /** As skills de `skills/` (TDD item 5), das quais cada papel lista as suas; sem ele, as de `skills/`. */
+  skills?: SkillCatalog;
   /** O que o servico oferece ao papel; sem o box (`workspace: false`, o padrao) o coder roda como researcher. */
   roleEnvironment?: RoleEnvironment;
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
@@ -135,6 +139,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
   };
 
   const roles = options.roles ?? loadRoleCatalog();
+  const skills = options.skills ?? loadSkillCatalog();
   const roleEnvironment = options.roleEnvironment ?? { workspace: false };
 
   const mountMcp = (start: StartMessage, role?: AppliedRole) => {
@@ -217,14 +222,20 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no `finally`, qualquer que seja o
       // fim: nem o cancelamento nem um erro do montador pode deixar um processo stdio para tras.
       const mcp = names.includes(MCP_CAPABILITY) ? await mountMcp(start, role) : undefined;
+      // As skills do papel entram por ultimo: a lista vem depois das instrucoes de todas as capabilities (a ordem do prompt e a de
+      // `active`, e o `assembleAgent` nao tem outro lugar depois delas).
+      const skillsCapability =
+        role && role.definition.skills.length > 0
+          ? createSkillsCapability({ skills: role.definition.skills.map((name) => skills.get(name) as Skill) })
+          : undefined;
       let rounds = 0;
       const outcome = await runLoop({
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: role ? role.instructions : start.instructions,
-        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])],
+        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(skillsCapability ? [skillsCapability] : [])],
         // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
-        active: names,
+        active: skillsCapability ? [...names, SKILLS_CAPABILITY] : names,
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
         maxTurns: role ? role.definition.maxTurns : start.maxTurns,

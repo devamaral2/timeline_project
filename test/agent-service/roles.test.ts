@@ -8,6 +8,8 @@ import { createCapabilityCatalog } from "../../apps/agent-service/src/capabiliti
 import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
 import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
 import { loadRoleCatalog, ROLE_NAMES } from "../../apps/agent-service/src/roles/catalog";
+import { createSkillsCapability } from "../../apps/agent-service/src/skills/capability";
+import { loadSkillCatalog, type Skill } from "../../apps/agent-service/src/skills/skills";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
@@ -53,10 +55,16 @@ describe("o invariante de nomes de tool de cada papel", () => {
     const faux = await createFauxModel();
     const role = catalog.get(name);
     const service = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn, onAsk: () => undefined }).filter((capability) => role.capabilities.includes(capability.name));
-    const names = [...service.flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)), ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : [])];
+    // As skills do papel entram como capability a mais, por ultimo (a lista delas fica no fim do prompt).
+    const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
+    const names = [
+      ...[...service, ...skills].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+      ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : []),
+    ];
 
     expect(names.length).toBeGreaterThan(0);
     expect(duplicates(names), name).toEqual([]);
+    expect(names.includes("read_skill"), name).toBe(role.skills.length > 0);
     // As tools do servico e do app nunca tomam o prefixo dos MCPs externos.
     expect(names.filter((tool) => tool.startsWith("mcp__")), name).toEqual([]);
   });

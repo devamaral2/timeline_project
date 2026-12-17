@@ -6,6 +6,7 @@ import { loadPiMcp } from "./mcp/pi-mcp";
 import type { McpRuntime } from "./mcp/runtime";
 import { ToolListCache } from "./mcp/tool-list-cache";
 import { createRoleCatalog, loadRoleCatalog, resolveRoleCompaction } from "./roles/catalog";
+import { createSkillCatalog, type Skill } from "./skills/skills";
 import { RawClient, type RunningService, startOf, startTestService, text, tool } from "./testing";
 
 let running: RunningService | undefined;
@@ -59,7 +60,7 @@ describe("o papel do start: o que o modelo recebe", () => {
   it("researcher: as tools do organizador, a internet e o sub-agente; as instrucoes do papel vem antes das das capabilities", async () => {
     const { seen, updates } = await run({ role: "researcher" });
 
-    expect(seen.tools).toEqual(["ask_user", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
+    expect(seen.tools).toEqual(["ask_user", "read_skill", "run_sub_agent", "web_read", "web_search"].filter((name) => seen.tools.includes(name)));
     expect(seen.tools).toEqual(expect.arrayContaining(["ask_user", "run_sub_agent", "web_read"]));
     const role = seen.text.indexOf(loadRoleCatalog().get("researcher").instructions);
     const web = seen.text.indexOf("You can reach the public web");
@@ -214,5 +215,88 @@ describe("o papel do start: limites", () => {
     const coder = loadRoleCatalog().get("coder");
     expect(resolveRoleCompaction(coder, undefined)).toEqual(coder.compaction);
     expect(resolveRoleCompaction(coder, { thresholdPercent: 0.5 })).toEqual({ ...coder.compaction, thresholdPercent: 0.5 });
+  });
+});
+
+describe("o papel do start: as skills do papel", () => {
+  it("researcher: a lista de skills e a ultima coisa do prompt, depois das instrucoes das capabilities, e read_skill e uma tool a mais", async () => {
+    const { seen } = await run({ role: "researcher" });
+
+    const role = seen.text.indexOf(loadRoleCatalog().get("researcher").instructions);
+    const ask = seen.text.indexOf("Tool ask_user");
+    const web = seen.text.indexOf("You can reach the public web");
+    const skills = seen.text.indexOf("<available_skills>");
+    expect(role).toBe(0);
+    expect(skills).toBeGreaterThan(Math.max(ask, web));
+    expect(seen.text).toContain("<name>web-research</name>");
+    expect(seen.tools).toContain("read_skill");
+  });
+
+  it("organizador: sem skills, sem read_skill e sem lista no prompt", async () => {
+    const { seen } = await run({ role: "organizador" });
+
+    expect(seen.tools).not.toContain("read_skill");
+    expect(seen.text).not.toContain("available_skills");
+  });
+
+  it("coder sem o box roda como researcher e so tem as skills dele; com o box, as do coder", async () => {
+    const withoutBox = await run({ role: "coder" });
+    await running?.close();
+    const withBox = await run({ role: "coder" }, { roleEnvironment: { workspace: true } });
+
+    for (const { seen } of [withoutBox, withBox]) {
+      expect(seen.tools).toContain("read_skill");
+      expect(seen.text).toContain("<name>web-research</name>");
+    }
+  });
+
+  it("sem papel no start (o caminho de antes dos papeis), nao ha skills", async () => {
+    const { seen } = await run({ capabilities: ["web-access"], instructions: "Seja breve." });
+
+    expect(seen.tools).not.toContain("read_skill");
+  });
+
+  it("o modelo chama read_skill e recebe o corpo da skill; uma skill de fora do papel volta como erro que diz quais existem", async () => {
+    running = await startTestService({ persistedTimeoutMs: 2000 });
+    const { faux, ai } = running.faux;
+    let results: string[] = [];
+    faux.setResponses([
+      ai.fauxAssistantMessage(
+        [ai.fauxToolCall("read_skill", { name: "web-research" }, { id: "s-1" }), ai.fauxToolCall("read_skill", { name: "obscura" }, { id: "s-2" })],
+        { stopReason: "toolUse" },
+      ),
+      ((context: { messages: { role: string; content: unknown; isError?: boolean }[] }) => {
+        results = context.messages.filter((message) => message.role === "toolResult").map((message) => `${message.isError ? "ERRO " : ""}${JSON.stringify(message.content)}`);
+        return ai.fauxAssistantMessage("pronto");
+      }) as never,
+    ]);
+    const client = await RawClient.connect(running.url);
+
+    client.send(startOf({ role: "researcher" }));
+    const assistant = await client.untilAssistant();
+    client.send({ type: "persisted", seq: assistant.seq });
+    client.send({ type: "persisted", seq: assistant.seq + 1 });
+    client.send({ type: "persisted", seq: assistant.seq + 2 });
+    client.send({ type: "persisted", seq: assistant.seq + 3 });
+    await client.untilEnd();
+
+    expect(results).toHaveLength(2);
+    expect(results[0]).toContain("Pesquisa na web com integridade");
+    expect(results[1]).toMatch(/^ERRO .*Skill \\"obscura\\" is not available in this role. Available skills: web-research/);
+  });
+
+  it("um papel que lista uma skill que nao existe derruba a partida do servico", async () => {
+    const real = loadRoleCatalog();
+    const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["fantasma"] }, coder: real.get("coder") });
+
+    await expect(startTestService({ roles })).rejects.toThrow(/lists the skill "fantasma"/);
+  });
+
+  it("um papel que lista uma skill com scripts/ sem exigir o workspace derruba a partida do servico", async () => {
+    const pesada: Skill = { name: "pesada", description: "Com codigo.", dir: "/skills/pesada", hasScripts: true };
+    const real = loadRoleCatalog();
+    const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });
+
+    await expect(startTestService({ roles, skills: createSkillCatalog([pesada]) })).rejects.toThrow(/scripts\/ folder/);
   });
 });

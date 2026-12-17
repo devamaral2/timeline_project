@@ -90,8 +90,8 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 
 - **Instructions**: `apps/agent-service/roles/<role>/AGENTS.md`, read once at startup (a missing file stops the service). They
   open the system prompt; the instructions of the active capabilities follow, in the order above (fixed, for the prompt cache).
-  The skill list (phase 6) and the repository `AGENTS.md` (phase 9) will come after them, as capabilities that are listed last.
-  Whoever builds the image (phase 9) must copy `roles/` and `config/` next to `dist/`.
+  The skill list (phase 6, below) and the repository `AGENTS.md` (phase 9) come after them, as capabilities that are listed last.
+  Whoever builds the image (phase 9) must copy `roles/`, `config/` and `skills/` next to `dist/`.
 - **No workspace, no coder**: a role that `requires` the `workspace` runs as `researcher` unless the service has the box
   (`SessionOptions.roleEnvironment.workspace`, set in phase 9 from `AGENT_SERVICE_SANDBOX=container`). The service sends
   `update {role.applied, requested: "coder", applied: "researcher", reason: "no_workspace"}` and adds a line to the prompt saying
@@ -105,6 +105,21 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 - The JEV asks `web` and `code` in the same call as `query`, `write` and `config` (`ROLE_QUESTIONS_SEPARATE_CALL = false` in
   `packages/routing/src/config.ts`). If the measurement of ADR 0051 says so, set it to `true`: the two questions go in a second call,
   made only when the destination is `agent`.
+
+## Role skills
+
+`apps/agent-service/skills/<name>/SKILL.md` (frontmatter `name`, equal to the folder, and `description`), versioned with the service
+and read once at startup; an invalid skill, or a role that lists one that is not there, stops the service. Each role lists its own in
+`skills` (`roles/catalog.ts`); when the list is not empty the service adds the `skills` capability **last**: the prompt gets the name and
+description of each skill (never a path) and the tool `read_skill(name, path?)` returns the body of the skill or one of its files.
+
+- **Confinement**: `path` is relative to the skill folder. An absolute path, any `..`, a null byte and any symlink on the way
+  (file or folder, even one that points inside) are refused; the `realpath` must stay inside the folder. A file over 100 KB is refused.
+- **A skill outside the role** answers an error that lists the ones the role has, even if the folder has it.
+- **Scripts**: a skill with a `scripts/` folder is only allowed in a role with `requires: ["workspace"]` (`assertRoleSkills`, at startup).
+- **Not the owner's skills**: these are not the `AGENT_FILES_DIR` skills (ADR 0005), which the owner edits in the app.
+- **What was chosen** from `~/.pi/agent/skills`: only `web-research`, rewritten for the tools the roles have (no `obscura`,
+  `agent-browser`, `/tmp`, shell or toolcraft helpers). Phase 10 (codemode) may add the helpers back to it.
 
 ## External MCP servers (the `mcp` capability)
 
