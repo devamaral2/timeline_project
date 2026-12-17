@@ -111,7 +111,7 @@ the service's (`apps/agent-service/src/roles/catalog.ts`). A start **with** a ro
 The `coder` role has files and a shell, **only when the service runs in the box** (`AGENT_SERVICE_SANDBOX=container`, the image of
 `apps/agent-service/Dockerfile`). Anywhere else (`pnpm dev`, the default `none`) the role runs as `researcher`, the service sends
 `role.applied {reason: "no_workspace"}` and the tools below do not exist; a start with no role that asks for `workspace` is refused
-(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service.
+(`The agent service has no capability "workspace"`). Any value of `AGENT_SERVICE_SANDBOX` other than `container` or `none` stops the service. `container` only takes effect when a container really exists (`/.dockerenv` or `/run/.containerenv`): on a host the service logs a warning and behaves as `none`. **Where the runtime creates neither file** (some Kubernetes runtimes), the box is silently off and the coder runs as `researcher`: check the log line `AGENT_SERVICE_SANDBOX=container ignored` after the first deploy.
 
 | Variable | |
 | --- | --- |
