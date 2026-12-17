@@ -1,26 +1,14 @@
-import { createHash } from "node:crypto";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { AnyAgentTool } from "@repo/agents";
+import { callMcpTool, failIfError, idempotencyKeyOf, withMcpClient } from "./mcp-http";
 import { type TouchedEntity, touchedBy } from "./touched";
 import type { CapabilityWithWrites } from "./write-tools";
+
+export { idempotencyKeyOf };
 
 export const APP_CAPABILITY = "app";
 
 const CONNECT_TIMEOUT_MS = 10_000;
-/** O formato que a API aceita no `Idempotency-Key`. */
-const KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
-
-/**
- * A chave de idempotencia de uma chamada de ferramenta: `<runId>:<toolCallId>` (ADR 0053). E a mesma toda vez que a chamada se
- * repete (a retomada de uma execucao que caiu antes do resultado), e e isso que faz a escrita nao duplicar. O id da chamada
- * vem do provedor e pode ter caractere que a API recusa ou passar do limite: ai a chave usa o hash dele, que tambem e estavel.
- */
-export function idempotencyKeyOf(runId: string, toolCallId: string): string {
-  const plain = `${runId}:${toolCallId}`;
-  if (KEY_FORMAT.test(plain)) return plain;
-  return `${runId}:${createHash("sha256").update(toolCallId).digest("hex")}`;
-}
 
 export interface AppCapabilityOptions {
   /** O endereco do `apps/mcp` (`.../mcp`). */
@@ -52,32 +40,6 @@ const INSTRUCTION = [
 
 type Json = Record<string, unknown>;
 
-/** Um cliente MCP novo para uma chamada: a chave de idempotencia e um cabecalho da requisicao, e muda a cada chamada de ferramenta. */
-async function withClient<T>(options: AppCapabilityOptions, key: string | undefined, use: (client: Client) => Promise<T>, timeoutMs?: number): Promise<T> {
-  const client = new Client({ name: "braid-worker", version: "0.1.0" });
-  const transport = transportFor(options, key);
-  try {
-    await client.connect(transport, timeoutMs === undefined ? undefined : { timeout: timeoutMs });
-    return await use(client);
-  } finally {
-    await client.close().catch(() => undefined);
-  }
-}
-
-function transportFor(options: AppCapabilityOptions, key: string | undefined): StreamableHTTPClientTransport {
-  return new StreamableHTTPClientTransport(new URL(options.url), {
-    requestInit: { headers: { authorization: `Bearer ${options.token}`, ...(key ? { "idempotency-key": key } : {}) } },
-  });
-}
-
-function textOf(content: unknown): string {
-  const blocks = Array.isArray(content) ? (content as { type: string; text?: string }[]) : [];
-  return blocks
-    .filter((block) => block.type === "text" && typeof block.text === "string")
-    .map((block) => block.text)
-    .join("\n");
-}
-
 async function reportTouched(options: AppCapabilityOptions, tool: string, params: unknown, resultText: string): Promise<void> {
   if (!options.onTouched) return;
   try {
@@ -100,7 +62,7 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
   const timeout = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
   let listed: Awaited<ReturnType<Client["listTools"]>>["tools"];
   try {
-    listed = await withClient(options, undefined, async (client) => (await client.listTools(undefined, { timeout })).tools, timeout);
+    listed = await withMcpClient(options, undefined, async (client: Client) => (await client.listTools(undefined, { timeout })).tools, timeout);
   } catch (error) {
     throw new Error(`The app's MCP is unavailable: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
@@ -112,11 +74,7 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
     parameters: tool.inputSchema as AnyAgentTool["parameters"],
     execute: async (toolCallId, params, signal) => {
       const key = idempotencyKeyOf(options.runId, toolCallId);
-      const result = await withClient(options, key, (client) =>
-        client.callTool({ name: tool.name, arguments: (params ?? {}) as Json }, undefined, { signal, timeout: 60_000 }),
-      );
-      const text = textOf(result.content);
-      if (result.isError) throw new Error(text || `The tool ${tool.name} failed`);
+      const { text } = failIfError(tool.name, await callMcpTool(options, { name: tool.name, arguments: (params ?? {}) as Json, key, signal, timeoutMs: 60_000 }));
       await reportTouched(options, tool.name, params, text);
       return { content: [{ type: "text" as const, text }], details: null };
     },

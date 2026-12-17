@@ -1,5 +1,5 @@
 /**
- * O `@earendil-works/pi-codemode` so existe em ESM e o servico e CommonJS (a mesma situacao do `pi-mcp.ts`): os tipos vem de
+ * O `@earendil-works/pi-codemode` so existe em ESM e o worker e CommonJS (a mesma situacao do `pi-mcp.ts`): os tipos vem de
  * `import()` com `resolution-mode: "import"` e o codigo, de um `import()` dinamico feito uma vez, so quando uma execucao
  * roda um script.
  */

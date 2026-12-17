@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import type { BoxTuning } from "./capabilities/workspace";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
 import { assertRoleSkills } from "./skills/role-skills";
 import { loadSkillCatalog, type SkillCatalog } from "./skills/skills";
@@ -30,9 +31,9 @@ export interface GeneralAgentEnvironment {
   /**
    * O box do `coder` (`AGENT_BOX_URL`, ADR 0050): com ele e o segredo dos tokens o `coder` ganha a capability `workspace`; sem um dos
    * dois, ou com o box fora do ar ao abrir a execucao, roda como `researcher`. `retryMs` e quanto uma chamada espera o box voltar
-   * (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao abrir; so os testes os mudam.
+   * (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao abrir; os prazos de `BoxTuning` so os testes mudam.
    */
-  box?: { url: string; retryMs?: number; connectTimeoutMs?: number };
+  box?: { url: string } & BoxTuning;
   /** Prazo para conectar ao MCP do app e listar as tools. */
   appConnectTimeoutMs?: number;
   /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */

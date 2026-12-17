@@ -3,7 +3,7 @@
  * `pi-toolcraft/src/codemode-helpers.ts` (commit cf85178, do dono do repositorio: `~/Documents/projects/pi-toolcraft`; o
  * toolcraft nao traz arquivo de licenca, entao a atribuicao aqui e so a da origem). Mudancas da porta:
  *  - `$keep` precisa da capability `workspace` (`tools.write`) e de uma pasta da execucao (`keepDir`); sem elas diz o que falta.
- *    O servico nao tem disco proprio (ADR 0050), entao o toolcraft de dentro do pi (`artifacts.ts`) nao veio.
+ *    O laco roda no worker, que nao tem pasta de trabalho da execucao (o disco e o do box, ADR 0050), entao o toolcraft de dentro do pi (`artifacts.ts`) nao veio.
  *  - o marcador do `$clip` sai da saida em `CodemodeOutputItem` (os itens do pacote), sem reescrever o bloco `<console_output>`.
  *  - a ordem de injecao e a mesma: as funcoes entram no fim do script (hoisting), e as linhas do modelo ficam onde estao.
  */

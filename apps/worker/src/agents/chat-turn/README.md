@@ -17,16 +17,23 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
 ## O contrato (`destination.ts`)
 
 - `Destination { name; run(ctx): Promise<TurnOutcome> }`.
-- `TurnContext`: `run`, `turn` (payload), `store`, `signal`, `updates`, `domain`, `model`, `providers`, `history()`,
-  `setPhase()`, `runAgent()`, `completeStructured()`. **O fence (a posse do job) nao sai do contexto**: toda escrita do
+- `TurnContext`: `run`, `turn` (payload), `store`, `signal`, `updates`, `generalAgent`, `domain`, `scheduling`, `model`,
+  `providers`, `history()`, `setPhase()`, `confirmLease()`, `runAgent()`, `completeStructured()`. **O fence (a posse do job) nao sai do contexto**: toda escrita do
   turno passa por `updates`, `runAgent` ou `completeStructured`, que o conferem; um worker que perdeu o lease nao grava
   (`LeaseLostError`). Nao grave no `agents.db` por fora deles.
 - `ctx.updates` so escreve o vocabulario do produto (`routing.decision`, `step.started|finished`, `entity.touched`,
-  `usage`, `progress`, `title`, `answered.by`, `voice.parsed`), validado pelo esquema de `@repo/contracts/agent-runs`.
+  `usage`, `progress`, `title`, `answered.by`, `voice.parsed`, e os tres da montagem do papel do agente geral, ADR 0051:
+  `role.applied`, `capability.unavailable` e `mcp.connected`), validado pelo esquema de `@repo/contracts/agent-runs`.
   O ciclo da execucao (`run.*`, `job.*`) e a conversa do pi (`message`, `text`, `tool.*`) sao do runtime (`runAgent`).
+  `ctx.updates` tambem e o `TouchedRecorder` (a porta `RunUpdatesPort`): `recordTouched({ runId, toolCallId, entities })`
+  grava o `entity.touched` do que uma tool tocou, idempotente por `(runId, toolCallId)`; o agente geral o usa para as tools do
+  app que chegam pelo MCP (`capabilities/app.ts`, `onTouched`).
   - `withStep(init, fn)` abre e fecha o passo (`completed`, `failed` ou `cancelled`); `startStep` devolve o passo para
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
+- `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o box do `coder` (`AGENT_BOX_URL`). `mountRole` o le para
+  montar o papel que o JEV escolheu; `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
 - `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada

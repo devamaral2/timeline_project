@@ -37,7 +37,7 @@ describe("a capability de skills do papel", () => {
     expect(capability.instruction).toContain(READ_SKILL_TOOL);
   });
 
-  it("a instrucao nao mostra o caminho da skill no disco do servico", () => {
+  it("a instrucao nao mostra o caminho da skill no disco do worker", () => {
     expect(createSkillsCapability({ skills }).instruction).not.toContain(root);
   });
 

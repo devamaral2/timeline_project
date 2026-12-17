@@ -20,7 +20,7 @@ export const CLOSE_TIMEOUT_MS = 5_000;
 export interface McpCapabilityOptions {
   /** Os servidores do papel; so estes conectam. */
   servers: readonly McpServerSpec[];
-  /** O ambiente que os `${VAR}` leem (o do servico) e de onde o processo stdio herda o minimo. */
+  /** O ambiente que os `${VAR}` leem (o do worker) e de onde o processo stdio herda o minimo. */
   env: Readonly<Record<string, string | undefined>>;
   /** `capability.unavailable` e `mcp.connected`, que o worker grava no log da execucao. */
   onUpdate(update: McpUpdate): void;
@@ -58,7 +58,7 @@ function stdioEnv(server: Extract<ResolvedMcpServer, { kind: "stdio" }>, env: Re
 /**
  * A capability `mcp` (TDD 4.1): conecta, em paralelo e com 10 s cada, so os servidores do papel e entrega as tools deles ao
  * agente (`mcp__<servidor>__<tool>`, saida cortada em 20 KB). Servidor com variavel faltando ou fora do ar nao e erro: sai do
- * conjunto e o servico avisa o worker com `capability.unavailable`. O `dispose` fecha as conexoes e mata a arvore dos processos
+ * conjunto e o `onUpdate` avisa o log da execucao com `capability.unavailable`. O `dispose` fecha as conexoes e mata a arvore dos processos
  * stdio. Cancelar durante a conexao fecha o que ja abriu e lanca a razao do cancelamento.
  */
 export async function createMcpCapability(options: McpCapabilityOptions): Promise<CapabilityWithWrites> {

@@ -147,8 +147,11 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 }
 
 /**
- * O agente geral (perfil `general-agent` do worker) como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita,
- * configuracao) pegou, o pedido `fallback:` e a roteadora fora do ar. Tem a capability de dominio, `web-access` e
- * `sub-agent`, e le a conversa anterior. O texto final dele e o resultado do turno.
+ * O agente geral como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita, configuracao) pegou, o pedido
+ * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o papel que o JEV escolheu (`recordedRole`, ADR
+ * 0051: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
+ * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
+ * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto
+ * final e o resultado do turno.
  */
 export const agentDestination: Destination = { name: "agent", run };

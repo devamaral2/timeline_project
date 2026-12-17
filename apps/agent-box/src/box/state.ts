@@ -8,13 +8,13 @@ export const STATE_FOLDER = ".box";
 /** Onde o box guarda o que e dele: o diario, as posses e as saidas longas. Fora da pasta de qualquer projeto. */
 export interface StatePaths {
   readonly journal: string;
-  readonly leases: string;
+  readonly posses: string;
   readonly spill: string;
 }
 
 export const statePaths = (workspaceRoot: string): StatePaths => ({
   journal: join(workspaceRoot, STATE_FOLDER, "journal"),
-  leases: join(workspaceRoot, STATE_FOLDER, "leases"),
+  posses: join(workspaceRoot, STATE_FOLDER, "posses"),
   spill: join(workspaceRoot, STATE_FOLDER, "spill"),
 });
 
@@ -48,7 +48,7 @@ export async function readJson<T>(path: string): Promise<T | undefined> {
 
 /** Cria as pastas do estado (e a raiz do workspace, se faltar). */
 export async function ensureState(paths: StatePaths): Promise<void> {
-  for (const folder of [paths.journal, paths.leases, paths.spill]) await mkdir(folder, { recursive: true, mode: 0o700 });
+  for (const folder of [paths.journal, paths.posses, paths.spill]) await mkdir(folder, { recursive: true, mode: 0o700 });
 }
 
 /** Apaga as pastas do diario e das saidas longas que ninguem toca ha mais de `ttlMs`: uma execucao acabada nao pede o diario de volta. */

@@ -259,7 +259,7 @@ describe("o confinamento ao projeto do token", () => {
       call(url, "read", { path: "../proj-b/meu.txt" }),
       call(url, "read", { path: join(root, "proj-b/meu.txt") }),
       call(url, "write", { path: "../escapou.txt", content: "x" }),
-      call(url, "ls", { path: "../.box/leases" }),
+      call(url, "ls", { path: "../.box/posses" }),
       call(url, "ls", { path: join(root, ".box") }),
       call(url, "grep", { pattern: "meu", path: ".." }),
     ]);
@@ -568,8 +568,8 @@ describe("o estado do box", () => {
 
     await call(url, "ls", {}, { key: "run-1:call-1" });
 
-    expect((await readdir(join(root, ".box"))).sort()).toEqual(["journal", "leases", "spill"]);
-    expect(await readdir(join(root, ".box/leases"))).toEqual(["proj-a.json"]);
+    expect((await readdir(join(root, ".box"))).sort()).toEqual(["journal", "posses", "spill"]);
+    expect(await readdir(join(root, ".box/posses"))).toEqual(["proj-a.json"]);
     expect(await readdir(join(root, "proj-a"))).toEqual([]);
   });
 

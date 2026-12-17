@@ -4,8 +4,8 @@
  * dados de chamadas diferentes e injetar dado errado no contexto: o manifesto diz de qual chamada veio cada coisa.
  *
  * Mudancas da porta:
- *  - nao ha arquivo bruto (o servico nao guarda estado nem tem disco): cada chamada traz o tamanho do resultado, sem `raw=`;
- *  - `formatSize` e local (o toolcraft o importava do SDK do pi, que o servico nao usa, ADR 0052);
+ *  - nao ha arquivo bruto (o codemode no worker nao guarda estado nem tem disco): cada chamada traz o tamanho do resultado, sem `raw=`;
+ *  - `formatSize` e local (o toolcraft o importava do SDK do pi, que o codemode do worker nao usa, ADR 0052);
  *  - NOVO: a atribuicao dos valores do resultado. Para cada valor que o script devolveu (ou imprimiu), a linha diz qual chamada
  *    o trouxe (`#n`), ou que ele e ambiguo (duas chamadas devolveram o mesmo dado) ou que o script o calculou.
  */

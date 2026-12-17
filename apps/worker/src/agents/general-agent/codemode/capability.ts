@@ -3,7 +3,7 @@
  * capabilities ativas como funcoes `async`, na sandbox do `@earendil-works/pi-codemode`. Partes portadas, com a origem:
  *  - `@earendil-works/pi-coding-agent@1.9.1`, `dist/extensions/codemode/execute.js` (MIT): o formato da saida (`formatOutput`,
  *    `joinAdjacentText`), o corte pelo orcamento de tokens (`truncateOutput`), `formatError` e o limite de memoria da VM. O
- *    servico nao usa o SDK do pi (ADR 0052): so a sandbox. Sem arquivo para derramar a saida inteira, o corte so avisa.
+ *    codemode do worker nao usa o SDK do pi (ADR 0052): so a sandbox. Sem arquivo para derramar a saida inteira, o corte so avisa.
  *  - os helpers e o manifesto, do toolcraft (`helpers.ts` e `provenance.ts`).
  */
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
@@ -24,7 +24,7 @@ import {
 export const CODEMODE_CAPABILITY = "codemode";
 export const CODEMODE_TOOL = "codemode";
 
-/** A VM roda na thread do servico: sem teto de memoria um script descontrolado derrubaria todas as execucoes (4 GiB de wasm32). */
+/** A VM roda na thread do worker: sem teto de memoria um script descontrolado derrubaria todas as execucoes (4 GiB de wasm32). */
 const MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 120_000;
 /** O mesmo orcamento do pi para a saida de um script. */
@@ -151,7 +151,7 @@ function declared(tool: AnyAgentTool): CodemodeTool["inputSchema"] {
 
 /**
  * A capability `codemode`. Monta-se depois das outras: as tools que o script chama sao as das capabilities que recebe. Nao guarda
- * estado entre scripts nem entre execucoes (o servico nao guarda, ADR 0050): o `store()` de um script comeca vazio e o que ele
+ * estado entre scripts nem entre execucoes (o worker nao guarda, ADR 0050): o `store()` de um script comeca vazio e o que ele
  * grava morre com ele. Um store que passasse de um script ao outro faria o script da retomada divergir do original, e a retomada
  * repete o script para devolver as mesmas chaves.
  */

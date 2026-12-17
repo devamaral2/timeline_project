@@ -52,7 +52,7 @@ describe("as skills de cada papel (o invariante do TDD item 5)", () => {
   });
 });
 
-describe("as skills que o servico entrega", () => {
+describe("as skills que o worker entrega", () => {
   const skills = loadSkillCatalog();
   const roles = loadRoleCatalog();
 

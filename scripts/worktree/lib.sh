@@ -33,7 +33,7 @@ find_agent_box_port() {
   local port
   port="$(find_unreserved_port $((AGENT_BOX_PORT_FIRST + 1)))"
   if ! agent_box_port_in_range "$port"; then
-    echo "Sem porta livre para o box do agente entre $((AGENT_BOX_PORT_FIRST + 1)) e ${AGENT_BOX_PORT_LAST}; remova worktrees que nao usa." >&2
+    echo "Sem porta livre para o box do coder entre $((AGENT_BOX_PORT_FIRST + 1)) e ${AGENT_BOX_PORT_LAST}; remova worktrees que nao usa." >&2
     return 1
   fi
   printf '%s' "$port"

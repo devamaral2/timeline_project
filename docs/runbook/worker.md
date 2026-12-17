@@ -98,7 +98,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   call. Without a box, or with the box down when the run opens, it runs as `researcher`. What the worker does on each failure is in
   [the box runbook](./agent-box.md), "The worker side".
 - **Codemode**: the script runs in the worker; the `bash` and the `$keep` of a script go to the box
-  ([ADR 0054](../adr/0054-codemode-no-servico-do-agente.md)).
+  ([ADR 0054](../adr/0054-codemode-no-worker.md)).
 - **Interruptions**: a deploy in the middle of a run puts the job back in the queue and does not spend an attempt (see "Attempts
   and interruptions" below); the resumed run reads the transcript, repeats the pending tool calls with the same keys and goes on.
 - **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
@@ -140,8 +140,9 @@ Each job in `agent_jobs` has two counters, and only one of them is the job's fau
     claims it in the next poll.
   - **Expired lease** (`jobs.recover`, the worker died or hung without releasing): the same, with a `job.lease_expired`
     update.
-- Past the limit (the 11th interruption with the default) the job and its run fail with `Too many interruptions (limit N)`,
-  so a job that keeps taking the worker down cannot block the queue.
+- Past the limit the job and its run fail with `Too many interruptions (limit N)`, so a job that keeps taking the worker down
+  cannot block the queue. The ceiling is inclusive: with the default `max_interruptions` = 10 the job survives 10 interruptions
+  and fails on the 11th.
 - A cancel request wins over both: a job with `cancel_requested` ends `cancelled` instead of going back to the queue, and no
   interruption is added.
 - It holds for every kind of job. The transcription request, reserved over HTTP by the local service, keeps its own limit of

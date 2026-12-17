@@ -3,7 +3,7 @@
  *
  * Portado de `@earendil-works/pi-coding-agent@1.9.1`, `dist/core/skills.js` (`validateName`, `validateDescription`, a regra de
  * descoberta), MIT, Copyright (c) Mario Zechner. Mudancas: so le `skills/<nome>/SKILL.md` (uma pasta, uma skill), recusa em vez de
- * emitir aviso (o servico e quem versiona as skills, entao uma invalida e erro de quem as escreveu), nao segue link, e o
+ * emitir aviso (o worker e quem versiona as skills, entao uma invalida e erro de quem as escreveu), nao segue link, e o
  * frontmatter e lido a mao (so `name` e `description`).
  *
  * Nao confundir com as skills do `AGENT_FILES_DIR` (ADR 0005), que o dono edita pelo app: estas nao mudam em tempo de execucao.
@@ -85,7 +85,7 @@ function loadSkill(root: string, folder: string): Skill {
 
 /**
  * Le `skills/<nome>/SKILL.md` de cada pasta (uma pasta, uma skill; pasta sem `SKILL.md`, arquivo solto e link sao ignorados). Uma
- * skill invalida derruba a partida do servico, dizendo qual arquivo e o que falta: sem ela o papel nao tem o que listar.
+ * skill invalida derruba a partida do worker, dizendo qual arquivo e o que falta: sem ela o papel nao tem o que listar.
  */
 export function loadSkillCatalog(dir: string = SKILLS_DIR): SkillCatalog {
   const root = resolve(dir);

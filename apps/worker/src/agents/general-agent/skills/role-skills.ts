@@ -3,7 +3,7 @@ import { ROLE_NAMES } from "../roles/catalog";
 import type { SkillCatalog } from "./skills";
 
 /**
- * As skills que cada papel lista, conferidas contra `skills/` (TDD item 5), na partida do servico:
+ * As skills que cada papel lista, conferidas contra `skills/` (TDD item 5), na partida do worker:
  * - toda skill listada existe, e so uma vez por papel;
  * - **uma skill com `scripts/` so entra em papel que exige o `workspace`** (`requires`): sem o box nao ha onde rodar o script, e
  *   o papel que cai para o `researcher` (`applyRole`) nunca herda uma skill de codigo.
