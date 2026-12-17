@@ -190,6 +190,25 @@ async function fdBinary(): Promise<string> {
   throw new Error("fd is not installed (looked for fd and fdfind)");
 }
 
+/** Old fd (Debian bookworm ships 8.6) has no `--no-require-git`: ask the binary instead of guessing from the version. */
+const requireGitSupport = new Map<string, Promise<boolean>>();
+function supportsNoRequireGit(binary: string): Promise<boolean> {
+  let known = requireGitSupport.get(binary);
+  if (!known) {
+    known = new Promise<boolean>((resolve) => {
+      let help = "";
+      const child = spawn(binary, ["--help"], { stdio: ["ignore", "pipe", "ignore"], env: { PATH: process.env.PATH ?? "" } });
+      child.stdout.on("data", (chunk: Buffer) => {
+        help += chunk.toString("utf8");
+      });
+      child.on("error", () => resolve(false));
+      child.on("close", () => resolve(help.includes("--no-require-git")));
+    });
+    requireGitSupport.set(binary, known);
+  }
+  return known;
+}
+
 export function createFindTool(paths: WorkspacePaths): AnyAgentTool {
   return {
     name: "find",
@@ -217,8 +236,11 @@ export function createFindTool(paths: WorkspacePaths): AnyAgentTool {
       let effective = pattern.replace(/^(?:\.\/)+/, "");
       const isPathPattern = effective.includes("/");
       const ignoreCase = effective === effective.toLowerCase();
+      const binary = await fdBinary();
       // `--no-require-git`: the workspace may not be a repository, and .gitignore must still count when it is.
-      const args = ["--color=never", "--hidden", "--exclude", ".git", "--no-require-git", "--glob", "--max-results", String(limit + 1)];
+      // Old fd ignores .gitignore outside a repository and has no such flag.
+      const args = ["--color=never", "--hidden", "--exclude", ".git", "--glob", "--max-results", String(limit + 1)];
+      if (await supportsNoRequireGit(binary)) args.push("--no-require-git");
       if (isPathPattern) {
         args.push("--full-path");
         // fd matches the absolute path: a relative pattern is anchored at the searched directory.
@@ -233,7 +255,7 @@ export function createFindTool(paths: WorkspacePaths): AnyAgentTool {
       let count = 0;
       let bytes = 0;
       let limitReached = false;
-      await runSearch(await fdBinary(), args, searchPath, signal, (raw) => {
+      await runSearch(binary, args, searchPath, signal, (raw) => {
         const line = raw.replace(/\r$/, "").trim();
         if (!line) return false;
         if (count === limit) {
