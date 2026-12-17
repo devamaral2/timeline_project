@@ -24,7 +24,6 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
     "@repo/normalization": "workspace:*",
     "@tailwindcss/postcss": "^4.2.1",
     "@testing-library/jest-dom": "^6.0.0",

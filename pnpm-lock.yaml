@@ -279,9 +279,6 @@ importers:
         specifier: ^4.0.0
         version: 4.4.3
     devDependencies:
-      '@biomejs/biome':
-        specifier: ^2.6.11
-        version: 2.6.11
       '@repo/normalization':
         specifier: workspace:*
         version: link:../../packages/normalization

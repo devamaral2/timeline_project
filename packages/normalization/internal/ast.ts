@@ -4,10 +4,8 @@ import type {
 	AnyJsStatement,
 	JsArrayExpression,
 	JsCallExpression,
-	JsComputedMemberExpression,
 	JsIdentifierExpression,
 	JsNewExpression,
-	JsStaticMemberExpression,
 	RuleContext,
 } from "@biomejs/runtime/plugin";
 
@@ -17,10 +15,7 @@ const CLEAR_FUNCTIONS: Record<string, true> = {
 	clearImmediate: true,
 };
 
-export type GuardedExpression =
-	| JsIdentifierExpression
-	| JsStaticMemberExpression
-	| JsComputedMemberExpression;
+export type GuardedExpression = JsIdentifierExpression;
 
 export function isTypeScript(context: RuleContext): boolean {
 	return context.sourceType.language.kind === "typescript";
@@ -91,10 +86,7 @@ export function isMemberExpression(expression: AnyJsExpression): boolean {
 }
 
 export function isGuardedValue(expression: AnyJsExpression | undefined): expression is GuardedExpression {
-	return (
-		expression?.kind === "JS_IDENTIFIER_EXPRESSION" ||
-		(expression !== undefined && isMemberExpression(expression))
-	);
+	return expression?.kind === "JS_IDENTIFIER_EXPRESSION";
 }
 
 export function singleStatementBody(consequent: AnyJsStatement | undefined): AnyJsExpression | undefined {
