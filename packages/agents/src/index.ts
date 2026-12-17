@@ -15,3 +15,5 @@ export * from "./cache-metrics";
 export * from "./run-loop";
 export * from "./stream-at-effort";
 export * from "./transcript";
+export * from "./compaction";
+export * from "./context-compactor";

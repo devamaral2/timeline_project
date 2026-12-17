@@ -19,6 +19,8 @@ export interface AssembleAgentOptions {
   turnsUsed?: number;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
   beforeToolCall?: AgentOptions["beforeToolCall"];
+  /** Chamada antes de cada chamada ao modelo: o contexto que ele ve (a compactacao). Nao pode lancar. */
+  transformContext?: AgentOptions["transformContext"];
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   sessionId?: string;
   toolExecution?: "sequential" | "parallel";
@@ -88,6 +90,7 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     sessionId: options.sessionId,
     toolExecution: options.toolExecution,
     beforeToolCall: options.beforeToolCall,
+    transformContext: options.transformContext,
     // Sem atribuicao: o pi nao se anuncia como o cliente nos cabecalhos que os provedores recebem.
     identity: { attribution: null },
     finishTurn:

@@ -1,4 +1,6 @@
 import { assembleAgent, type AssembleAgentOptions } from "./assemble-agent";
+import { type CompactionSettings, resolveCompactionSettings } from "./compaction";
+import { type CompactionInfo, type CompactionSeed, createContextCompactor } from "./context-compactor";
 import { RunFailedError } from "./errors";
 import { type AgentMessage, type AgentToolResult, type AssistantMessage, loadPi, type ToolCall } from "./pi";
 import type { LoopUpdate } from "./service-protocol";
@@ -25,9 +27,14 @@ export interface RunLoopSink {
    * ele, `message` ja gravou quando devolve.
    */
   awaitPersisted?(seq: number, signal: AbortSignal): Promise<void>;
+  /**
+   * Uma compactacao feita (o resumo no lugar do comeco da transcricao). Resolve quando ela esta gravada: o laco a espera antes
+   * da chamada ao modelo que a usa, porque a retomada monta o contexto a partir dela. Sem este metodo o laco nao compacta.
+   */
+  compaction?(info: CompactionInfo): Promise<void> | void;
 }
 
-export interface RunLoopOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns"> {
+export interface RunLoopOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext"> {
   sink: RunLoopSink;
   /** A transcricao a retomar (a gravada pela tentativa anterior). Vazia ou sem valor: execucao nova. */
   messages?: AgentMessage[];
@@ -37,6 +44,10 @@ export interface RunLoopOptions extends Omit<AssembleAgentOptions, "messages" | 
   maxTurns?: number;
   /** Cancelamento, perda do lease ou desligamento. A razao do abort e o erro que sobe. */
   signal?: AbortSignal;
+  /** A compactacao deste laco (do papel): o que falta vale o padrao do TDD. Sem `sink.compaction` ela nao roda. */
+  compaction?: Partial<CompactionSettings>;
+  /** A ultima compactacao gravada, na retomada: o contexto do modelo parte do resumo dela. */
+  compactionSeed?: CompactionSeed;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -66,7 +77,7 @@ const STOPPED = { block: true, reason: "The run was stopped before this tool cou
  */
 export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
   const { sink, signal } = options;
-  const { core } = await loadPi();
+  const { core, ai } = await loadPi();
 
   if (signal?.aborted) throw abortReason(signal);
 
@@ -86,10 +97,39 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
   const seqOf = new WeakMap<object, number>();
 
   const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS;
+  const compactionSettings = resolveCompactionSettings(options.compaction);
+  // Compactar sem gravar faria a retomada ver outro contexto: sem `sink.compaction` o laco nao compacta.
+  const compactionEnabled = compactionSettings.enabled && sink.compaction !== undefined;
+  const compactor = createContextCompactor({
+    model: options.model,
+    streamFn: options.streamFn,
+    getApiKey: options.getApiKey,
+    sessionId: options.sessionId,
+    settings: { ...compactionSettings, enabled: compactionEnabled },
+    seed: options.compactionSeed,
+    onCompact: async (info) => {
+      await sink.compaction?.(info);
+    },
+    log: options.log,
+  });
+  /** O estouro de contexto do provedor pode ser repetido uma vez, depois de compactar; uma resposta boa devolve a vez. */
+  let overflowRetryAvailable = compactionEnabled;
+  /** A ultima resposta foi um estouro de contexto e esta a espera da compactacao. */
+  let overflowed: AssistantMessage | undefined;
+
   const assembled = await assembleAgent({
     ...options,
     messages: resumed ? stored : undefined,
     maxTurns,
+    transformContext: async (messages, turnSignal) => {
+      try {
+        return await compactor.transformContext(messages, turnSignal);
+      } catch (error) {
+        // O contrato do pi: `transformContext` nao lanca. Quem nao gravou a compactacao derruba o laco.
+        fail(error);
+        return messages;
+      }
+    },
     beforeToolCall: async ({ assistantMessage }) => {
       if (halted) return STOPPED;
       const seq = seqOf.get(assistantMessage);
@@ -120,13 +160,27 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     const messages = agent.state.messages;
     while (delivered < messages.length && !halted) {
       const message = messages[delivered] as AgentMessage & { stopReason?: string; errorMessage?: string };
+      if (
+        message.role === "assistant" &&
+        message.stopReason === "error" &&
+        overflowRetryAvailable &&
+        ai.isContextOverflow(message as AssistantMessage, options.model.contextWindow)
+      ) {
+        // O provedor recusou por contexto grande demais: nao e erro do modelo ainda, o laco compacta e repete a chamada.
+        overflowRetryAvailable = false;
+        overflowed = message as AssistantMessage;
+        break;
+      }
       if (message.role === "assistant" && (message.stopReason === "error" || message.stopReason === "aborted")) {
         halted = true;
         await sink.update({ type: "message.discarded", stopReason: message.stopReason, error: message.errorMessage });
         break;
       }
       const seq = delivered;
-      if (message.role === "assistant") seqOf.set(message, seq);
+      if (message.role === "assistant") {
+        seqOf.set(message, seq);
+        overflowRetryAvailable = compactionEnabled;
+      }
       delivered += 1;
       await sink.message(seq, message);
     }
@@ -213,6 +267,24 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
       }
     } catch (error) {
       if (!failure && !halted) throw new RunFailedError(errorText(error), true);
+    }
+
+    // O provedor recusou por contexto grande demais: compacta e repete a chamada, uma vez por estouro.
+    while (overflowed && !failure && !halted && !signal?.aborted) {
+      const refused = overflowed;
+      overflowed = undefined;
+      // A resposta com erro nunca entra na transcricao: o laco a tira antes de o contexto ser resumido e a chamada repetida.
+      if (agent.state.messages.at(-1) === refused) agent.state.messages = agent.state.messages.slice(0, -1);
+      const outcome = await compactor.compact(agent.state.messages, "overflow", controller.signal);
+      if (outcome !== "compacted") {
+        await sink.update({ type: "message.discarded", stopReason: "error", error: refused.errorMessage });
+        throw new RunFailedError(refused.errorMessage ?? "The model call failed", true);
+      }
+      try {
+        await agent.continue();
+      } catch (error) {
+        if (!failure && !halted) throw new RunFailedError(errorText(error), true);
+      }
     }
 
     if (failure) throw failure;
