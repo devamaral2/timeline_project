@@ -1,6 +1,6 @@
 # The agent service (`apps/agent-service`)
 
-Design: [`docs/tdd/servico-do-agente.md`](../tdd/servico-do-agente.md), [ADR 0050](../adr/0050-servico-do-agente-sem-estado.md).
+Design: [`docs/tdd/servico-do-agente.md`](../tdd/servico-do-agente.md), [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md).
 This page is what you need to run it and to read its logs.
 
 The agent service runs the loop of the general agent (model calls and tools) for the worker, **without keeping state**. The
