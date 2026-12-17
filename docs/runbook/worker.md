@@ -98,7 +98,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   call. Without a box, or with the box down when the run opens, it runs as `researcher`. What the worker does on each failure is in
   [the box runbook](./agent-box.md), "The worker side".
 - **Codemode**: the script runs in the worker; the `bash` and the `$keep` of a script go to the box
-  ([ADR 0054](../adr/0054-codemode-no-servico-do-agente.md)).
+  ([ADR 0054](../adr/0054-codemode-no-worker.md)).
 - **Interruptions**: a deploy in the middle of a run puts the job back in the queue and does not spend an attempt (see "Attempts
   and interruptions" below); the resumed run reads the transcript, repeats the pending tool calls with the same keys and goes on.
 - **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.

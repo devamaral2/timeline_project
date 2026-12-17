@@ -5,7 +5,7 @@ export const TOOL_LIST_TTL_MS = 10 * 60_000;
 
 /**
  * A lista de tools de cada servidor MCP, em memoria, por `ttlMs` (10 min). A chave inclui o servidor resolvido (URL, cabecalhos,
- * comando), entao outro endereco ou outra credencial nunca recebe a lista de um servidor que nao e o dele. Uma por servico
+ * comando), entao outro endereco ou outra credencial nunca recebe a lista de um servidor que nao e o dele. Uma por worker
  * (nao do modulo), para os testes nao se contaminarem.
  */
 export class ToolListCache {

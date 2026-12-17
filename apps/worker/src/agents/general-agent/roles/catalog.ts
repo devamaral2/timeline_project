@@ -12,7 +12,7 @@ export type RoleRequirement = "workspace";
 
 /**
  * Um papel (TDD item 3.1): o conjunto fechado de capabilities, MCPs, instrucoes e limites que uma execucao do agente geral
- * recebe. O worker so diz o nome (`start.role`); o resto e daqui, em codigo, versionado com o servico.
+ * recebe. O worker so diz o nome (`start.role`); o resto e daqui, em codigo, versionado com o worker.
  */
 export interface RoleDefinition {
   name: RoleName;
@@ -20,7 +20,7 @@ export interface RoleDefinition {
   instructions: string;
   /**
    * Os nomes das capabilities, na ordem em que as instrucoes delas entram no prompt (a ordem e fixa, por causa do cache). So as
-   * que o servico ja tem: o `workspace` do coder (fase 9) e o `codemode` (fase 10) entram aqui quando existirem.
+   * que o worker ja tem: o `workspace` do coder (fase 9) e o `codemode` (fase 10) entram aqui quando existirem.
    */
   capabilities: readonly string[];
   /** Os servidores de `config/mcp.json` que a capability `mcp` conecta para este papel. O `braid` e da capability `app`, nunca daqui. */
@@ -29,7 +29,7 @@ export interface RoleDefinition {
   mcpAllowTools?: Readonly<Record<string, readonly string[]>>;
   /**
    * Os nomes das skills de `skills/` que o papel lista no prompt e carrega por `read_skill` (fase 6). Nao entram em `capabilities`:
-   * o servico monta a capability `skills` por ultimo, depois das demais, quando a lista nao esta vazia. Na partida, `assertRoleSkills`
+   * o worker monta a capability `skills` por ultimo, depois das demais, quando a lista nao esta vazia. Na partida, `assertRoleSkills`
    * confere que existem e que uma com `scripts/` so esta num papel com `requires: ["workspace"]`.
    */
   skills: readonly string[];
@@ -93,7 +93,7 @@ export function createRoleCatalog(definitions: Record<RoleName, RoleDefinition>)
   return { get: (name) => definitions[name] };
 }
 
-/** Le as instrucoes dos tres papeis. Um arquivo que falta derruba a partida do servico, dizendo qual: sem ele o papel nao tem prompt. */
+/** Le as instrucoes dos tres papeis. Um arquivo que falta derruba a partida do worker, dizendo qual: sem ele o papel nao tem prompt. */
 export function loadRoleCatalog(dir: string = ROLES_DIR): RoleCatalog {
   const definitions = Object.fromEntries(
     ROLE_NAMES.map((name) => {
@@ -110,7 +110,7 @@ export function loadRoleCatalog(dir: string = ROLES_DIR): RoleCatalog {
   return createRoleCatalog(definitions);
 }
 
-/** O que o ambiente do servico oferece a um papel. */
+/** O que o ambiente do worker oferece a um papel. */
 export interface RoleEnvironment {
   /** O box abriu para esta execucao: o worker tem a capability `workspace` (arquivos e shell no box, ADR 0050). */
   workspace: boolean;
@@ -153,7 +153,7 @@ export function applyRole(catalog: RoleCatalog, requested: RoleName, environment
   return { requested, applied: requested, definition: wanted, instructions: wanted.instructions };
 }
 
-/** A compactacao da execucao: a do papel, e por cima dela o que o servico fixa (os testes baixam o gatilho para compactar de verdade). */
+/** A compactacao da execucao: a do papel, e por cima dela o que o worker fixa (os testes baixam o gatilho para compactar de verdade). */
 export function resolveRoleCompaction(role: Pick<RoleDefinition, "compaction">, override: Partial<CompactionSettings> | undefined): CompactionSettings {
   return { ...role.compaction, ...override };
 }

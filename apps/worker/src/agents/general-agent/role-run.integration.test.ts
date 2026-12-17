@@ -15,7 +15,7 @@ import { createSkillCatalog, type Skill } from "./skills/skills";
 /**
  * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: o JEV escolhe o papel, o worker
  * monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, `ask_user`, app por MCP) e o laco e o `runAgent`
- * do worker, com o modelo roteirizado do pi. Os cenarios sao os da sessao do servico do agente, agora sobre o `agents.db` de verdade.
+ * do worker, com o modelo roteirizado do pi. Os cenarios sao os do TDD (`docs/tdd/servico-do-agente.md`), sobre o `agents.db` de verdade.
  */
 let host: TurnHost;
 const fakes: FakeHttpServer[] = [];

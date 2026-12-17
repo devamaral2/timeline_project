@@ -19,7 +19,7 @@ async function skill(name: string, frontmatter: string, body = "Corpo da skill.\
   }
 }
 
-describe("o catalogo de skills do servico", () => {
+describe("o catalogo de skills do worker", () => {
   it("le name e description do frontmatter de cada skills/<nome>/SKILL.md, em ordem de nome", async () => {
     await skill("zeta", "name: zeta\ndescription: A ultima.");
     await skill("alfa", 'name: alfa\ndescription: "Com aspas: e dois pontos."');

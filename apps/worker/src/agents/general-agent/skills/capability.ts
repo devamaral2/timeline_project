@@ -6,7 +6,7 @@ export const SKILLS_CAPABILITY = "skills";
 export const READ_SKILL_TOOL = "read_skill";
 
 export interface SkillsCapabilityOptions {
-  /** So as skills do papel: o que fica fora da lista tambem fica fora da tool, mesmo que a pasta do servico a tenha. */
+  /** So as skills do papel: o que fica fora da lista tambem fica fora da tool, mesmo que a pasta de skills do worker a tenha. */
   skills: readonly Skill[];
 }
 
