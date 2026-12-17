@@ -363,9 +363,8 @@ class ConnectionDetailViewModelTest {
             viewModel.disconnect(account)
             viewModel.state.first { it.notice != null && it.busy == null }
             assertEquals(1, backend.requestsTo("DELETE", "$CONNECTIONS_PATH/ca_gmail").size)
-            // A releitura depois da desconexão chega ao servidor e a tela fica com o que ele diz.
-            awaitReads(DETAIL_GMAIL_PATH, 3)
-            val afterDisconnect = viewModel.state.first { it.notice != null && it.busy == null }
+            // A tela fica com o que a releitura depois da desconexão traz (o guia gerado mais tarde só vem dela).
+            val afterDisconnect = viewModel.state.first { it.detail?.guide?.generatedAt == "2026-12-16T13:00:00.000Z" }
             assertTrue(
                 afterDisconnect.detail
                     ?.accounts

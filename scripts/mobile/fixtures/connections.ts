@@ -126,7 +126,12 @@ export function connectionsFixtures(): Record<string, unknown> {
       configured: true,
       connections: [GMAIL_ACCOUNT, { ...NOTION_ACCOUNT, status: "ACTIVE" }],
     }),
-    "connections-list-without-gmail": composioConnectionsSchema.parse({ configured: true, connections: [NOTION_ACCOUNT] }),
+    // Depois da desconexão do Gmail: o servidor também já traz o Notion reconectado, para o teste distinguir a releitura
+    // da remoção feita na tela.
+    "connections-list-without-gmail": composioConnectionsSchema.parse({
+      configured: true,
+      connections: [{ ...NOTION_ACCOUNT, status: "ACTIVE" }],
+    }),
     "connections-list-with-github": composioConnectionsSchema.parse({ configured: true, connections: [GMAIL_ACCOUNT, NOTION_ACCOUNT, GITHUB_ACCOUNT] }),
     "connections-empty": composioConnectionsSchema.parse({ configured: true, connections: [] }),
     "connections-unconfigured": composioConnectionsSchema.parse({ configured: false, connections: [] }),
@@ -154,6 +159,8 @@ export function connectionsFixtures(): Record<string, unknown> {
         error: null,
       },
     }),
+    // Depois da desconexão: sem a conta e com o guia gerado mais tarde, para o teste distinguir a releitura da remoção
+    // feita na tela.
     "connections-detail-gmail-disconnected": composioToolkitDetailSchema.parse({
       ...GMAIL_BASE_DETAIL,
       accounts: [],
@@ -161,7 +168,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         status: "ready",
         content: GMAIL_GUIDE_CONTENT,
         toolCount: 4,
-        generatedAt: "2026-12-16T12:00:00.000Z",
+        generatedAt: "2026-12-16T13:00:00.000Z",
         error: null,
       },
     }),

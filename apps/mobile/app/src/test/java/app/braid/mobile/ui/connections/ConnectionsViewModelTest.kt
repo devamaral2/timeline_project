@@ -12,14 +12,12 @@ import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
@@ -225,11 +223,8 @@ class ConnectionsViewModelTest {
             assertTrue(backend.requestsTo("DELETE", "$LIST/ca_gmail").isEmpty())
 
             viewModel.disconnect(gmail)
-            viewModel.state.first { it.notice != null && it.busy == null }
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { while (backend.requestsTo("GET", LIST).size < 2) delay(5) }
-            }
-            val state = viewModel.state.first { it.notice != null && it.busy == null }
+            // A tela fica com o que a releitura depois da desconexão traz (o Notion reconectado só vem dela).
+            val state = viewModel.state.first { it.connections.singleOrNull()?.status == ConnectionStatus.Active }
 
             assertEquals(1, backend.requestsTo("DELETE", "$LIST/ca_gmail").size)
             assertEquals(listOf("Notion"), state.connections.map { it.toolkit.name })
@@ -307,37 +302,40 @@ class ConnectionsViewModelTest {
             val call = AtomicInteger(0)
             backend.route("GET", LIST) {
                 val body = fixture(if (deleted.get()) "connections-list-without-gmail" else "connections-list")
+                // Sem prazo: cada leitura só segue quando o teste a solta (o `finally` solta as duas se ele falhar).
                 when (call.getAndIncrement()) {
                     0 -> {
                         staleEntered.countDown()
-                        staleRelease.await(5, TimeUnit.SECONDS)
+                        staleRelease.await()
                     }
                     1 -> {
                         reloadEntered.countDown()
-                        reloadRelease.await(5, TimeUnit.SECONDS)
+                        reloadRelease.await()
                     }
                 }
                 body
             }
 
-            viewModel.refresh()
-            withContext(Dispatchers.Default) { staleEntered.await(5, TimeUnit.SECONDS) }
-            viewModel.disconnect(gmail)
-            viewModel.disconnect(gmail)
-            viewModel.state.first { it.notice?.ok == true && it.busy == null }
-            withContext(Dispatchers.Default) { reloadEntered.await(5, TimeUnit.SECONDS) }
-            assertTrue(viewModel.state.value.refreshing)
+            try {
+                viewModel.refresh()
+                assertTrue(withContext(Dispatchers.Default) { staleEntered.await(5, TimeUnit.SECONDS) })
+                viewModel.disconnect(gmail)
+                viewModel.disconnect(gmail)
+                viewModel.state.first { it.notice?.ok == true && it.busy == null }
+                assertTrue(withContext(Dispatchers.Default) { reloadEntered.await(5, TimeUnit.SECONDS) })
+                assertTrue(viewModel.state.value.refreshing)
 
-            staleRelease.countDown()
-            val afterStale = viewModel.state.first { !it.refreshing }
-            assertEquals(listOf("Notion"), afterStale.connections.map { it.toolkit.name })
-            assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), afterStale.notice)
-
-            reloadRelease.countDown()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { while (call.get() < 2) delay(5) }
+                staleRelease.countDown()
+                val afterStale = viewModel.state.first { !it.refreshing }
+                assertEquals(listOf("Notion"), afterStale.connections.map { it.toolkit.name })
+                assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), afterStale.notice)
+            } finally {
+                staleRelease.countDown()
+                reloadRelease.countDown()
             }
-            val state = viewModel.state.first { it.connections.size == 1 }
+
+            // A releitura traz o Notion reconectado: só ela muda o estado assim.
+            val state = viewModel.state.first { it.connections.singleOrNull()?.status == ConnectionStatus.Active }
             assertEquals(listOf("Notion"), state.connections.map { it.toolkit.name })
 
             // Uma leitura que começa depois da mutação continua valendo.
