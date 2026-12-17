@@ -20,6 +20,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
   // Conexoes do Composio (`/api/ai/connections`): sem a chave, a pagina diz que o Composio nao esta configurado.
   "COMPOSIO_API_KEY",
+  // Modelo do agente geral do worker (e do guia inicial das Conexoes): sem o par, o worker sobe e recusa as execucoes.
+  "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL",
   // Servico local de transcricao (apps/transcriber): roda no computador de casa, nao em `pnpm dev`.
   "TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN",
   // Pipeline local (scripts/pipeline): o relato do deploy so liga quando o par existe; nao e de `pnpm dev`.
