@@ -1,0 +1,245 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES, WEEKDAYS, WORKOUT_CODES } from "@repo/domain";
+import { openAgentsDatabase } from "@repo/agents/store";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createAppCapability } from "../../apps/agent-service/src/capabilities/app";
+import { createMcpHttpServer } from "../../apps/mcp/src/server";
+import { readConfig } from "../../apps/mcp/src/config";
+import { verifyRunToken } from "../../apps/mcp/src/run-token";
+import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
+import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
+import { chaosSocket, type Harness, openHarness, runUntilSettled } from "./harness";
+
+/**
+ * O MCP do app servindo uma execucao do servico do agente (ADR 0053), de ponta a ponta: o worker assina o token, o servico o
+ * leva ao `apps/mcp` de verdade, que age na API de verdade (Fastify e `app.db` temporario) como o usuario do token. O que cada
+ * pedaco garante sozinho esta nos testes de `apps/mcp`, `apps/api` e `apps/agent-service`; aqui ficam as costuras entre eles:
+ * o formato do token que um assina e o outro confere, a chave de idempotencia de cada chamada e a retomada depois de uma queda.
+ */
+const GATEWAY_KEY = "app-mcp-gateway-key-with-32-characters";
+const RUN_SECRET = "r".repeat(40);
+const OWNER = "dono-1";
+const USER = "u1";
+
+let appDb: SqliteTestContext;
+let dir: string;
+let api: ApiTestApp;
+let mcp: Server;
+let mcpUrl: string;
+
+beforeAll(async () => {
+  appDb = await createSqliteTestContext();
+  dir = mkdtempSync(join(tmpdir(), "app-mcp-"));
+  const agentsPath = join(dir, "agents.sqlite");
+  openAgentsDatabase(agentsPath).close();
+  api = await createApiTestApp({
+    API_DATABASE_PATH: appDb.path,
+    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
+    AGENT_CONFIG_OWNER_USER_ID: OWNER,
+    AGENT_FILES_DIR: dir,
+    OPENROUTER_API_KEY: "",
+    ANTHROPIC_API_KEY: "",
+    OPENAI_API_KEY: "",
+  }, { agentsDatabasePath: agentsPath });
+  mcp = createMcpHttpServer(
+    readConfig({
+      MCP_TOKEN: "m".repeat(40),
+      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
+      MCP_OWNER_USER_ID: OWNER,
+      API_SERVICE_URL: api.url,
+      AGENT_RUN_TOKEN_SECRET: RUN_SECRET,
+    }),
+  );
+  await new Promise<void>((resolve) => mcp.listen(0, "127.0.0.1", resolve));
+  mcpUrl = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+}, 60_000);
+
+afterAll(async () => {
+  await new Promise((resolve) => mcp.close(resolve));
+  await api.close();
+  appDb.cleanup?.();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const token = (userId = USER, runId = "run-1", projectId?: string) =>
+  signRunToken({ secret: RUN_SECRET, userId, runId, projectId, role: "researcher" });
+
+const apiGet = async (userId: string, path: string) => {
+  const response = await fetch(`${api.url}${path}`, {
+    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": userId, "x-auth-session-id": `s-${userId}` },
+  });
+  return { status: response.status, json: (await response.json()) as unknown };
+};
+
+/** Uma chamada de ferramenta como o servico a faz (a capability `app` dele): a chave `<runId>:<toolCallId>` vai no cabecalho. */
+async function callTool(name: string, args: Record<string, unknown>, options: { userId?: string; runId?: string; callId: string; projectId?: string }) {
+  const runId = options.runId ?? "run-1";
+  const capability = await createAppCapability({ url: mcpUrl, token: token(options.userId, runId, options.projectId), runId });
+  const found = capability.tools?.find((candidate) => candidate.name === name);
+  if (!found) throw new Error(`the MCP does not offer ${name}`);
+  try {
+    const result = await found.execute(options.callId, args as never, undefined);
+    const text = (result.content as { text: string }[])[0]?.text ?? "";
+    return { isError: false, text, json: text.startsWith("{") ? (JSON.parse(text) as Record<string, unknown>) : undefined };
+  } catch (error) {
+    return { isError: true, text: error instanceof Error ? error.message : String(error), json: undefined };
+  }
+}
+
+const tracked = async (userId = USER) => {
+  const { status, json } = await apiGet(userId, "/api/tasks/tracked");
+  if (status !== 200) throw new Error(`GET /api/tasks/tracked answered ${status}`);
+  return (Array.isArray(json) ? json : ((json as { tasks?: unknown[]; items?: unknown[] }).tasks ?? (json as { items?: unknown[] }).items ?? [])) as { name: string }[];
+};
+
+describe("o token que o worker assina e o MCP confere", () => {
+  it("o que `signRunToken` do worker assina, `verifyRunToken` do MCP aceita com as mesmas afirmacoes", () => {
+    const signed = signRunToken({ secret: RUN_SECRET, userId: "u-9", runId: "run-9", projectId: "p-1", role: "organizador", now: 1_000_000 });
+
+    expect(verifyRunToken(signed, RUN_SECRET, 1_000_000)).toEqual({
+      userId: "u-9",
+      runId: "run-9",
+      projectId: "p-1",
+      role: "organizador",
+      exp: Math.floor((1_000_000 + 60 * 60 * 1000) / 1000),
+    });
+    expect(verifyRunToken(signed, "x".repeat(40), 1_000_000)).toBeUndefined();
+  });
+});
+
+describe("o vocabulario fechado que o MCP repete (ele nao importa o dominio)", () => {
+  it("nao deriva do dominio", () => {
+    expect(mcpVocabulary.HUMAN_KINDS).toEqual(HUMAN_KINDS);
+    expect(mcpVocabulary.HUMAN_STATUSES).toEqual(HUMAN_STATUSES);
+    expect(mcpVocabulary.PRIORITIES).toEqual(PRIORITIES);
+    expect(mcpVocabulary.WEEKDAY_CODES).toEqual(WEEKDAYS);
+    expect(mcpVocabulary.WORKOUT_CODES).toEqual(WORKOUT_CODES);
+  });
+});
+
+describe("as ferramentas de criacao repetidas com a mesma chave devolvem o mesmo resultado e nao criam nada", () => {
+  const creations: [string, Record<string, unknown>][] = [
+    ["create_task", { name: "Comprar pao", status: "todo" }],
+    ["create_artifact", { name: "Nota", body: "Texto da nota." }],
+    [
+      "create_recurrence",
+      { name: "Revisar semana", status: "todo", frequency: "weekly", weekdays: ["mon"], timeOfDay: "08:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-09" },
+    ],
+    ["create_scheduled_task", { name: "Resumo", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily", time: "07:00", date: "2099-03-02" }],
+    ["save_sleep_night", { date: "2026-12-02", trackedSleepTime: 195, score: 41, bedtime: "01:44", wakeTime: "05:01" }],
+    [
+      "save_workout",
+      { type: "walking_running", activity: "walking", startedAt: "2027-03-02T07:00:00-03:00", durationSeconds: 2400, distanceMeters: 2500 },
+    ],
+    ["save_whatsapp_summary", { title: "Conversas de hoje", markdown: "Resumo do dia.\n\n## Familia\n\n### Mae\n\nPediu para ligar.\n\n[Abrir o chat](https://wa.me/5511999999999)" }],
+    ["apply_changes", { tasks: [{ name: "Tarefa em lote", status: "todo" }], notes: [{ name: "Nota em lote", content: "Texto." }] }],
+  ];
+
+  it.each(creations)("%s", async (name, args) => {
+    const userId = `u-${name}`;
+    const first = await callTool(name, args, { userId, runId: `run-${name}`, callId: "call-1" });
+    const again = await callTool(name, args, { userId, runId: `run-${name}`, callId: "call-1" });
+
+    expect(first.isError, first.text).toBe(false);
+    expect(again.isError, again.text).toBe(false);
+    expect(again.json).toEqual(first.json);
+    // Uma chamada nova (outro toolCallId) e uma criacao nova de verdade: so por isso a chave a segura.
+    if (!["save_sleep_night", "save_workout", "save_whatsapp_summary"].includes(name)) {
+      const other = await callTool(name, args, { userId, runId: `run-${name}`, callId: "call-2" });
+      expect(other.json).not.toEqual(first.json);
+    }
+  });
+
+  it("create_project: a mesma chamada repetida nao cria outro projeto e devolve o mesmo", async () => {
+    const userId = "u-projeto";
+    const first = await callTool("create_project", { name: "Casa nova" }, { userId, callId: "call-1" });
+    const again = await callTool("create_project", { name: "Casa nova" }, { userId, callId: "call-1" });
+
+    expect(first.isError, first.text).toBe(false);
+    expect(again.json).toEqual(first.json);
+    const projects = (await apiGet(userId, "/api/projects")).json as { name: string }[];
+    expect(projects.filter((project) => project.name === "Casa nova")).toHaveLength(1);
+  });
+
+  it("o que a repeticao nao cria: uma tarefa so, mesmo com a chamada repetida", async () => {
+    const userId = "u-contagem";
+    await callTool("create_task", { name: "Unica", status: "todo" }, { userId, callId: "call-1" });
+    await callTool("create_task", { name: "Unica", status: "todo" }, { userId, callId: "call-1" });
+
+    expect(await tracked(userId)).toHaveLength(1);
+  });
+});
+
+describe("as ferramentas de edicao repetidas com a mesma chave", () => {
+  it("update_task: a repeticao devolve o mesmo resultado em vez do conflito de revisao, e outra chave com a revisao velha e recusada", async () => {
+    const userId = "u-edicao";
+    const created = await callTool("create_task", { name: "Antes", status: "todo" }, { userId, callId: "call-1" });
+    const taskId = String(created.json?.taskId ?? created.json?.id);
+    const before = (await apiGet(userId, `/api/tasks/${taskId}`)).json as { revision: number };
+
+    const args = { taskId, expectedRevision: before.revision, name: "Depois" };
+    const first = await callTool("update_task", args, { userId, callId: "call-2" });
+    const again = await callTool("update_task", args, { userId, callId: "call-2" });
+    const stale = await callTool("update_task", args, { userId, callId: "call-3" });
+
+    expect(first.isError, first.text).toBe(false);
+    expect(again).toEqual(first);
+    expect(stale.isError).toBe(true);
+    expect(((await apiGet(userId, `/api/tasks/${taskId}`)).json as { name: string; revision: number }).revision).toBe(before.revision + 1);
+  });
+});
+
+describe("o token so age sobre os dados do proprio usuario", () => {
+  it("o que um usuario cria nao aparece para o outro", async () => {
+    await callTool("create_task", { name: "So da Ana", status: "todo" }, { userId: "u-ana", callId: "call-1" });
+
+    expect(await tracked("u-ana")).toHaveLength(1);
+    expect(await tracked("u-beto")).toHaveLength(0);
+  });
+});
+
+describe("a retomada depois de uma queda, com as ferramentas do app", () => {
+  let harness: Harness;
+  beforeEach(async () => {
+    harness = await openHarness({ appMcpUrl: mcpUrl }, { runTokenSecret: RUN_SECRET });
+  });
+  afterEach(() => harness.close());
+
+  it("cai antes do persisted do resultado de create_task, retoma e a tarefa existe uma vez so", async () => {
+    const { run } = await harness.store.enqueueRun({ userId: USER, kind: "agent", payload: { prompt: "oi" } });
+    const { faux, ai } = harness.service.faux;
+    const call = () => ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para a escola", status: "todo" }, { id: "call-7" })], { stopReason: "toolUse" });
+    // A primeira tentativa consome a chamada e a fala final (que o worker nunca recebe); a retomada refaz a fala depois do resultado.
+    faux.setResponses([call(), ai.fauxAssistantMessage("Fala que o worker nao recebeu."), ai.fauxAssistantMessage("Criei a tarefa.")]);
+    // A tarefa nasce na API, o servico manda o resultado e o socket cai antes de o worker o ler e gravar: o `persisted` nunca vai.
+    // Do resultado em diante nada chega ao worker: a queda de verdade nao entrega o que o servico mandou depois.
+    let fallen = false;
+    const crash = chaosSocket({
+      dropIncoming: (message) => {
+        fallen ||= message.type === "message" && (message.message as { role: string }).role === "toolResult";
+        return fallen;
+      },
+    });
+    const handler = harness.handler({ socket: (attempt) => (attempt === 1 ? crash : undefined), setup: { capabilities: [], userId: USER } });
+
+    const done = await runUntilSettled(harness.store, handler, run.id);
+
+    expect(done).toMatchObject({ status: "succeeded", result: { text: "Criei a tarefa.", resumed: true } });
+    expect((await harness.store.jobs.forRun(run.id))?.attempts).toBe(2);
+    const created = await tracked();
+    expect(created.filter((task) => task.name === "Ligar para a escola")).toHaveLength(1);
+    expect(((await harness.store.log.transcript(run.id)) as { role: string }[]).map((message) => message.role)).toEqual([
+      "system",
+      "user",
+      "assistant",
+      "toolResult",
+      "assistant",
+    ]);
+  });
+});

@@ -162,6 +162,37 @@ describe("as capabilities do servico", () => {
     expect(await client.untilEnd()).toMatchObject({ reason: "error", retryable: false });
   });
 
+  describe("a capability app (o MCP do app, ADR 0053)", () => {
+    it("sem MCP configurado no servico, o nome e desconhecido e nao ha nova tentativa", async () => {
+      const client = await RawClient.connect(running.url);
+
+      client.send(startOf({ capabilities: ["app"], mcpToken: "t" }));
+
+      expect(await client.untilEnd()).toMatchObject({ reason: "error", retryable: false, message: expect.stringContaining('"app"') });
+    });
+
+    it("sem o token da execucao no start, encerra com erro sem nova tentativa: o MCP nao sabe de quem agir", async () => {
+      const configured = await startTestService({ appMcpUrl: "http://127.0.0.1:9/mcp" });
+      const client = await RawClient.connect(configured.url);
+
+      client.send(startOf({ capabilities: ["app"] }));
+
+      expect(await client.untilEnd()).toMatchObject({ reason: "error", retryable: false, message: expect.stringContaining("mcpToken") });
+      await configured.close();
+    });
+
+    it("com o MCP fora do ar, encerra com erro que o worker repete, sem rodar o modelo", async () => {
+      const configured = await startTestService({ appMcpUrl: "http://127.0.0.1:9/mcp" });
+      const client = await RawClient.connect(configured.url);
+
+      client.send(startOf({ capabilities: ["app"], mcpToken: "t" }));
+
+      expect(await client.untilEnd()).toMatchObject({ reason: "error", retryable: true, message: expect.stringContaining("MCP") });
+      expect(configured.faux.faux.state.callCount).toBe(0);
+      await configured.close();
+    });
+  });
+
   it("o ask_user manda awaiting_user com a pergunta, o resultado da ferramenta e o end done", async () => {
     const { faux, ai } = running.faux;
     faux.setResponses([

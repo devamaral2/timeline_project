@@ -20,6 +20,7 @@ async function bootstrap(): Promise<void> {
     token: config.token,
     host: config.host,
     port: config.port,
+    appMcpUrl: config.appMcpUrl,
     mcp,
     log: (message, error) => console.error(`[agent-service] ${message}`, error ?? ""),
   });

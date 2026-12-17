@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "@repo/agent-files";
+import { AgentWorkspace } from "@repo/domain";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
@@ -20,6 +21,8 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
+import { applyAgentChangesRoute } from "../features/apply-agent-changes/apply-agent-changes.route";
+import { ApplyAgentChangesUseCase } from "../features/apply-agent-changes/apply-agent-changes.usecase";
 import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
@@ -164,7 +167,7 @@ import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { openUpToDateAppDatabase, SqliteEntityBatchWriter, useFoodGenerationRuns } from "@repo/domain/persistence";
+import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
@@ -182,7 +185,7 @@ import { ComposioConnectionsGateway } from "@repo/connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
-import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
+import { AgentsStoreTranscriptionRuns, createTranscriptionRunsPort, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
@@ -266,6 +269,29 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const idempotencyStore = new SqliteIdempotencyStore(database);
     // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
     const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents) : unavailableTranscriptionRuns;
+
+    // O lote do agente (`apply_changes`, ADR 0053): os mesmos casos de uso de dominio que o worker usava, agora pelo HTTP. O local de uma
+    // tarefa fica como foi dito (o agente consulta `search_places` antes); o video do YouTube de uma nota vira o pedido de transcricao.
+    const agentWorkspace = new AgentWorkspace({
+      tasks: taskRepository,
+      artifacts: artifactRepository,
+      taskCards: taskCardQuery,
+      projects: projectQuery,
+      recurrences: recurrenceRepository,
+      workouts: workoutCatalog,
+      batchWriter: entityBatchWriter,
+      ...(agents
+        ? {
+            transcriptions: new SqliteTranscriptionRequestPlanner({
+              runs: createTranscriptionRunsPort(agents),
+              taskCards: taskCardQuery,
+              artifacts: artifactRepository,
+              recurrences: recurrenceRepository,
+            }),
+          }
+        : {}),
+    });
+    const applyAgentChanges = new ApplyAgentChangesUseCase(agentWorkspace);
 
     const artifactBuilder = new ArtifactBuilder(workoutCatalog);
     const materializeRecurrences = new MaterializeRecurrencesUseCase(recurrenceRepository, artifactRepository);
@@ -384,6 +410,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
+      applyAgentChangesRoute(applyAgentChanges),
       // Estaticas antes de `/api/tasks/:taskId`.
       saveDailyReadingRoute(saveDailyReading),
       saveWhatsAppSummaryRoute(saveWhatsAppSummary),

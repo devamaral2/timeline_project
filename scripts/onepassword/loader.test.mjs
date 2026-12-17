@@ -271,3 +271,12 @@ test("the default scope loads the agent service pair when present but does not r
     assert.ok(!scope.required.includes(key));
   }
 });
+
+test("the run token secret is optional for the worker (default scope) and for the MCP, and the agent service only needs the MCP address", () => {
+  assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(scopeKeys("mcp-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(!scopeKeys("mcp-runtime").required.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(scopeKeys("agent-service-runtime").optional.includes("BRAID_MCP_URL"));
+  assert.ok(!scopeKeys("agent-service-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
+});

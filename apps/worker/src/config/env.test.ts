@@ -74,6 +74,13 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ AGENT_SERVICE_URL: "wss://agente.exemplo", AGENT_SERVICE_TOKEN: "t".repeat(32) }).agentService?.url).toBe("wss://agente.exemplo");
   });
 
+  test("o segredo dos tokens das execucoes (AGENT_RUN_TOKEN_SECRET) e opcional e, quando vem, precisa ter 32 caracteres", () => {
+    const base = { AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32) };
+    expect(getWorkerEnv(base).agentService?.runTokenSecret).toBeUndefined();
+    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_SECRET: "r".repeat(32) }).agentService?.runTokenSecret).toBe("r".repeat(32));
+    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
+  });
+
   test("recusa AGENT_SERVICE_URL com protocolo estranho ou sem o token", () => {
     expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "ftp://x", AGENT_SERVICE_TOKEN: "t".repeat(32) })).toThrow("AGENT_SERVICE_URL");
     expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800" })).toThrow("AGENT_SERVICE_TOKEN");

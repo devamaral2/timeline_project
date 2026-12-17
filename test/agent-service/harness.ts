@@ -39,12 +39,16 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function openHarness(serviceOptions: Parameters<typeof startTestService>[0] = {}): Promise<Harness> {
+export async function openHarness(
+  serviceOptions: Parameters<typeof startTestService>[0] = {},
+  /** O que o worker sabe do servico alem da URL e do Bearer (o segredo dos tokens por execucao, p.ex.). */
+  workerConfig: Partial<AgentServiceConfig> = {},
+): Promise<Harness> {
   const clock = { now: Date.UTC(2026, 11, 11, 12, 0, 0) };
   const temp = openTempAgentsDatabase();
   const store = new AgentsStore(temp.database, { now: () => new Date(clock.now), leaseMs: LEASE_MS, retryDelayMs: () => 0 });
   const service = await startTestService(serviceOptions);
-  const config = (extra: Partial<AgentServiceConfig> = {}): AgentServiceConfig => ({ url: service.url, token: TOKEN, ...extra });
+  const config = (extra: Partial<AgentServiceConfig> = {}): AgentServiceConfig => ({ url: service.url, token: TOKEN, ...workerConfig, ...extra });
   const base = { userId: "u1", model: { provider: "faux", model: "faux", effort: "medium" as const }, prompt: "oi", capabilities: ["teste"] };
 
   const harness: Harness = {

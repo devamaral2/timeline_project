@@ -26,9 +26,11 @@ export interface WorkerEnv {
   agentLlmModel?: string;
   /**
    * O servico do agente (ADR 0050): `AGENT_SERVICE_URL` e o Bearer `AGENT_SERVICE_TOKEN`. Sem a URL o destino `agent` roda no
-   * proprio worker, como sempre; com ela, o laco roda no servico (ainda sem as ferramentas de dominio, ate a fase 3 do TDD).
+   * proprio worker, como sempre; com ela, o laco roda no servico. As ferramentas de dominio chegam pelo MCP do app (ADR 0053),
+   * com o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET`; sem o segredo o servico roda so com as capabilities
+   * sem dominio.
    */
-  agentService?: { url: string; token: string };
+  agentService?: { url: string; token: string; runTokenSecret?: string };
 }
 
 type Source = Record<string, string | undefined>;
@@ -57,7 +59,11 @@ function agentService(source: Source): WorkerEnv["agentService"] {
   }
   const token = text(source, "AGENT_SERVICE_TOKEN");
   if (token === undefined) throw new Error("AGENT_SERVICE_TOKEN e obrigatorio quando AGENT_SERVICE_URL esta definido");
-  return { url, token };
+  const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
+  if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
+    throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
+  }
+  return runTokenSecret === undefined ? { url, token } : { url, token, runTokenSecret };
 }
 
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */

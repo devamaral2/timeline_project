@@ -55,11 +55,12 @@ const declaredRoutes: string[] = [
  * Rotas do catálogo que o web não chama: quem chama é outro cliente. A extensão do navegador
  * (`apps/extension/src/api.ts`) guarda a página lida por `daily-reading`; o serviço local de transcrição reserva,
  * renova e entrega os pedidos pelas três rotas `transcription-worker`, com a chave de dispositivo; o MCP (`apps/mcp`)
- * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, e guarda a noite de sono e o treino lidos do relógio pelas `save_sleep_night` e `save_workout`; o pipeline local de deploy relata a execução por `deploy-report`, com a chave de dispositivo de deploy; o desktop relata o chat local pela rota `requests/local` (ADR 0032).
+ * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, guarda a noite de sono e o treino lidos do relógio pelas `save_sleep_night` e `save_workout` e salva o lote de tarefas, notas e séries do agente pela `apply_changes` (`POST /api/agent/changes`); o pipeline local de deploy relata a execução por `deploy-report`, com a chave de dispositivo de deploy; o desktop relata o chat local pela rota `requests/local` (ADR 0032).
  */
 const otherClientRoutes: string[] = [
   "POST /api/tasks/daily-reading",
   "POST /api/tasks/daily-reading/whatsapp-summary",
+  "POST /api/agent/changes",
   "POST /api/tasks/sleep-night",
   "POST /api/tasks/workout",
   "POST /api/transcription-worker/next",

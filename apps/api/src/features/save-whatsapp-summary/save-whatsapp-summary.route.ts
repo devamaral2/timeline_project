@@ -11,6 +11,8 @@ export const saveWhatsAppSummaryOperation = {
   path: "/api/tasks/daily-reading/whatsapp-summary",
   status: 200,
   authentication: "gateway-session",
+  // A retomada de uma execucao do agente repete a chamada (ADR 0053): a mesma chave devolve o mesmo resultado.
+  idempotent: true,
 } as const satisfies ApiRouteOperation;
 
 /** Quem escreveu, quando é um agente pelo MCP: os cabeçalhos do turno, como na criação de artefato. */

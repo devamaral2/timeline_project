@@ -35,6 +35,9 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
   // Servico do agente (ADR 0050): sem a URL o worker roda o agente nele mesmo, como sempre.
   "AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN",
+  // O segredo com que o worker assina o token de cada execucao do servico (ADR 0053): o mesmo no MCP. Sem ele o servico roda so
+  // com as ferramentas sem dominio.
+  "AGENT_RUN_TOKEN_SECRET",
   // MCPs externos do servico (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
@@ -82,13 +85,15 @@ const SCOPES = Object.freeze({
   // fallback do loader aponta para 127.0.0.1.
   "mcp-runtime": {
     required: ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"],
-    optional: ["API_SERVICE_URL"],
+    // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do servico do agente; sem ele, so o dono.
+    optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
   },
   // Servico do agente (apps/agent-service, ADR 0050): roda o laco do agente para o worker. O token e o mesmo do worker; as chaves
   // dos provedores sao as do modo modelo, porque o servico chama o modelo com as proprias (o worker so manda a escolha).
   // Sem o token o servico nao sobe, e `pnpm dev` segue sem ele.
   "agent-service-runtime": {
     required: [],
+    // BRAID_MCP_URL (ADR 0053) e o `apps/mcp` de onde vem a capability `app`; sem ele o servico nao a oferece.
     optional: ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", ...MCP_SERVER_KEYS],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
@@ -134,6 +139,8 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta do servico do agente (faixa 3800-3899) e, se o dono quiser o agente nele, o endereco dessa porta.
   "AGENT_SERVICE_PORT",
   "AGENT_SERVICE_URL",
+  // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o servico do agente traz as ferramentas do app.
+  "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",

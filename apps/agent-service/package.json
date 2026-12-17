@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@earendil-works/pi-mcp": "1.9.1",
     "@repo/agents": "workspace:*",
     "ws": "^8.21.3",

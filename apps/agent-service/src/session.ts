@@ -21,6 +21,7 @@ import {
   type TranscriptMessage,
 } from "@repo/agents/service-protocol";
 import type { RawData, WebSocket } from "ws";
+import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
 import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/catalog";
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
@@ -31,6 +32,10 @@ export interface SessionOptions {
   resolveModel?: ResolveModel;
   /** Capabilities a mais que a execucao pode ativar pelo nome (testes). Nome repetido do catalogo e erro. */
   extraCapabilities?: (start: StartMessage) => readonly AgentCapability[];
+  /** O endereco do `apps/mcp` (`BRAID_MCP_URL`): sem ele, o servico nao tem a capability `app` (ADR 0053). */
+  appMcpUrl?: string;
+  /** Prazo para conectar ao MCP do app e listar as tools. */
+  appConnectTimeoutMs?: number;
   /** Quanto se espera o `persisted` de uma mensagem do assistente antes de encerrar com erro. */
   persistedTimeoutMs?: number;
   /** A compactacao das execucoes; o que falta vale o padrao do TDD. A de cada papel entra com os papeis (fase 4). */
@@ -143,9 +148,8 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
   const run = async (start: StartMessage) => {
     try {
       const extras = options.extraCapabilities?.(start) ?? [];
-      const unknown = start.capabilities.filter(
-        (name) => !(SERVICE_CAPABILITIES as readonly string[]).includes(name) && !extras.some((extra) => extra.name === name),
-      );
+      const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : [])] as string[];
+      const unknown = start.capabilities.filter((name) => !known.includes(name) && !extras.some((extra) => extra.name === name));
       if (unknown.length > 0) {
         return finish({ reason: "error", message: `The agent service has no capability "${unknown.join('", "')}"`, retryable: false });
       }
@@ -155,6 +159,24 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       } catch (error) {
         if (error instanceof ModelUnavailableError) return finish({ reason: "error", message: error.message, retryable: false });
         throw error;
+      }
+
+      // As tools do app chegam por MCP, como o usuario da execucao: sem o token dela o MCP nao sabe de quem agir.
+      let app: AgentCapability | undefined;
+      if (start.capabilities.includes(APP_CAPABILITY)) {
+        if (!start.mcpToken) {
+          return finish({ reason: "error", message: "The start asks for the app capability without an mcpToken", retryable: false });
+        }
+        try {
+          app = await createAppCapability({
+            url: options.appMcpUrl as string,
+            token: start.mcpToken,
+            runId: start.runId,
+            connectTimeoutMs: options.appConnectTimeoutMs,
+          });
+        } catch (error) {
+          return finish({ reason: "error", message: error instanceof Error ? error.message : String(error), retryable: true });
+        }
       }
 
       const catalog = createCapabilityCatalog({
@@ -170,7 +192,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: start.instructions,
-        capabilities: [...catalog, ...extras, ...(mcp ? [mcp] : [])],
+        capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])],
         active: start.capabilities,
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
