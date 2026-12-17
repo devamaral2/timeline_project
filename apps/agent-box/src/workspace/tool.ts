@@ -1,5 +1,5 @@
 /**
- * A ferramenta do workspace: o minimo que o servidor MCP do box (`src/mcp`) precisa para listar e executar. Nao e o `AgentTool` do
+ * A ferramenta do workspace: o minimo que o servidor MCP do box (`src/server.ts`) precisa para listar e executar. Nao e o `AgentTool` do
  * pi: o box nao carrega o pi nem `@repo/agents` (ADR 0050, `test/arquitetura`); as tools nasceram do pi-coding-agent e guardam o
  * mesmo formato (`execute` devolve `content`, e uma falha lanca um erro).
  */

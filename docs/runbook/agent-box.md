@@ -134,6 +134,8 @@ codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository 
 | no `AGENT_BOX_URL`, no secret, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
 | the box does not answer when the run opens | same, `reason: "box_unavailable"` |
 | the box goes down during a call | the call retries with a short wait for up to 30 s, then it is a tool error ("O box não respondeu; a chamada pode ter rodado ou não"); the run goes on |
+| a request outlives its deadline with the box alive (the client's `RequestTimeout`, or the `headersTimeout`/`bodyTimeout` of the Node `fetch`, about 300 s) | the worker asks `GET /health`; if the box answers, it re-attaches with the same key (the box waits for the call in flight through the journal) and this does not count in the 30 s of downtime. Only the tool's own deadline (the `timeout` of the `bash` plus 60 s) gives up, with the tool error "O comando passou do prazo" |
+| the box answers an error that is not a drop (4xx, a protocol error, a tool error) | no retry: it goes to the model as a tool error. Only network errors (refused or dropped connection, `fetch failed`, `ECONN*`, `UND_ERR_SOCKET`) and HTTP 5xx count as a drop |
 | the worker restarts during a long `bash` | the resumed run repeats the call with the same key: the box returns the result of the first, the command ran once |
 | the owner cancels the run | the worker calls `POST /v1/runs/self/cancel`: the command dies and the workspace is released |
 | the run ends (success, failure, `ask_user`) | the worker calls `POST /v1/runs/self/release` |
@@ -142,6 +144,16 @@ codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository 
 Only the `coder` opens the box: the `organizador` and the `researcher` never call it. The destructive-command gate is the box's,
 also for the `bash` of a codemode script; the `$keep` of a script writes through the `write` of the box, in `.codemode/<toolCallId>/`
 of the project workspace. In `pnpm dev` of a worktree `AGENT_BOX_URL` comes from the `AGENT_BOX_PORT` of its `.env.local`.
+
+## Known limits
+
+- **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
+  command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
+- **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
+  expired, `jobs.recover` closes the job as cancelled and the worker never calls `POST /v1/runs/self/cancel`: the command keeps
+  running until its own `timeout`, and the ownership expires on its own (`AGENT_BOX_IDLE_MS`, never with a command in flight).
+- **The journal and the spill are swept at start.** Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and
+  `.box/spill` go when the box starts, not while it runs: a box that stays up for weeks keeps them until the next restart.
 
 ## Tests
 

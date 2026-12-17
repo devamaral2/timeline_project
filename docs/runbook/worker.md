@@ -140,8 +140,9 @@ Each job in `agent_jobs` has two counters, and only one of them is the job's fau
     claims it in the next poll.
   - **Expired lease** (`jobs.recover`, the worker died or hung without releasing): the same, with a `job.lease_expired`
     update.
-- Past the limit (the 11th interruption with the default) the job and its run fail with `Too many interruptions (limit N)`,
-  so a job that keeps taking the worker down cannot block the queue.
+- Past the limit the job and its run fail with `Too many interruptions (limit N)`, so a job that keeps taking the worker down
+  cannot block the queue. The ceiling is inclusive: with the default `max_interruptions` = 10 the job survives 10 interruptions
+  and fails on the 11th.
 - A cancel request wins over both: a job with `cancel_requested` ends `cancelled` instead of going back to the queue, and no
   interruption is added.
 - It holds for every kind of job. The transcription request, reserved over HTTP by the local service, keeps its own limit of
