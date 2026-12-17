@@ -10,7 +10,7 @@ import { ASK_USER_CAPABILITY } from "../../chat-turn/ask-user/ask-user";
 import { CODEMODE_CAPABILITY } from "../codemode/capability";
 import { MCP_CAPABILITY } from "../mcp/capability";
 
-/** A capability do box (arquivos e shell): ainda sem box neste worker, entao o `coder` roda como `researcher` (`applyRole`). */
+/** A capability do box (arquivos e shell, `capabilities/workspace.ts`): sem `AGENT_BOX_URL` ou com o box fora do ar, o `coder` roda como `researcher` (`applyRole`). */
 export const WORKSPACE_CAPABILITY = "workspace";
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */

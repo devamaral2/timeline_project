@@ -40,10 +40,15 @@ export function roleTurnOptions(model: Awaited<ReturnType<typeof createFauxModel
 }
 
 /** Enfileira o turno de uma conversa (com `ask_user`) ou a execucao sem conversa; devolve o id da execucao. */
-export async function enqueueRoleTurn(store: AgentsStore, options: { userId?: string; text?: string; conversation?: boolean } = {}): Promise<string> {
+export async function enqueueRoleTurn(
+  store: AgentsStore,
+  options: { userId?: string; text?: string; conversation?: boolean; projectId?: string } = {},
+): Promise<string> {
   const userId = options.userId ?? "u1";
   const payload = { text: options.text ?? "faca isso", route: "steps" };
-  if (options.conversation === false) return (await store.enqueueRun({ userId, kind: "chat-turn", payload })).run.id;
-  const { conversation } = await store.conversations.create({ userId, title: "Conversa" });
+  // O projeto da execucao e o da conversa: sem ele o `coder` nao tem workspace no box.
+  const project = options.projectId ? { projectId: options.projectId } : {};
+  if (options.conversation === false) return (await store.enqueueRun({ userId, kind: "chat-turn", payload, ...project })).run.id;
+  const { conversation } = await store.conversations.create({ userId, title: "Conversa", ...project });
   return (await store.enqueueTurn(conversation.id, { userId, turnId: `t-${Math.random()}`, payload })).run.id;
 }

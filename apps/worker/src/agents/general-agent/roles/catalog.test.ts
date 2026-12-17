@@ -138,6 +138,11 @@ describe("aplicar o papel pedido ao ambiente", () => {
     expect(applied.instructions).toMatch(/não tem acesso a arquivos nem a um shell/);
   });
 
+  it("o coder com o box que nao respondeu roda como researcher e o motivo e box_unavailable", () => {
+    const applied = applyRole(catalog, "coder", { workspace: false, missing: "box_unavailable" });
+    expect(applied).toMatchObject({ requested: "coder", applied: "researcher", downgrade: { reason: "box_unavailable" } });
+  });
+
   it("o catalogo montado a mao serve ao teste de quem muda um papel", () => {
     const custom: RoleCatalog = createRoleCatalog({
       organizador: { ...catalog.get("organizador"), maxTurns: 1 },

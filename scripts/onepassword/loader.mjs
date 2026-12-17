@@ -35,6 +35,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
   // Servico do agente (ADR 0050): sem a URL o worker roda o agente nele mesmo, como sempre.
   "AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN",
+  // O box do coder (ADR 0050): sem o endereco o `coder` roda como `researcher`.
+  "AGENT_BOX_URL",
   // O segredo com que o worker assina o token de cada execucao do servico (ADR 0053): o mesmo no MCP. Sem ele o servico roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
@@ -62,6 +64,8 @@ const SCOPES = Object.freeze({
       // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
       // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
       "AGENT_RUN_TOKEN_SECRET",
+      // O box do coder (AGENT_BOX_URL): sem ele o coder roda como researcher.
+      "AGENT_BOX_URL",
       ...MCP_SERVER_KEYS,
     ],
   },
@@ -144,6 +148,8 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "AGENT_BOX_PORT",
   "AGENT_SERVICE_PORT",
   "AGENT_SERVICE_URL",
+  // O endereco do box da worktree: sem ele o `.env.local` deriva da AGENT_BOX_PORT (`applyLocalOverrides`).
+  "AGENT_BOX_URL",
   // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o servico do agente traz as ferramentas do app.
   "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
@@ -196,6 +202,10 @@ export function applyLocalOverrides(environment, overrides) {
   const env = { ...environment, ...overrides };
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
+  }
+  // O box de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
+  if (overrides.AGENT_BOX_PORT && !overrides.AGENT_BOX_URL) {
+    env.AGENT_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
   }
   // POSTGRES_HOST_PORT tambem vale: e o que o .env.local da principal, sem WORKTREE_SLUG, usa.
   if (!overrides.WORKTREE_SLUG && !overrides.POSTGRES_HOST_PORT) return env;

@@ -31,6 +31,8 @@ export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: 
       body += chunk.toString();
     });
     request.on("end", () => {
+      // Um POST sem corpo (as rotas de controle de um box de verdade) nao e JSON-RPC: o falso o aceita sem fazer nada.
+      if (body.trim() === "") return void response.writeHead(202).end();
       const message = JSON.parse(body) as { id?: number; method: string; params?: { protocolVersion?: string; name?: string; arguments?: Record<string, unknown> } };
       if (message.id === undefined) return void response.writeHead(202).end();
       const reply = (result: unknown) => response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }));

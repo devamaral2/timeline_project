@@ -73,7 +73,31 @@ only and logs why. Production is `ops/production/agent-box.yaml` (applied by han
 Variables: `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `AGENT_RUN_TOKEN_SECRET`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`,
 `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`, `AGENT_BOX_JOURNAL_TTL_MS` (see `.env.example`).
 
+## The worker side (`coder`)
+
+The worker reaches the box with `AGENT_BOX_URL` (the address only, no path: `http://127.0.0.1:3800`) and signs the token with
+`AGENT_RUN_TOKEN_SECRET`. With both, a run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
+the instructions of the `initialize`, `GET /v1/workspace/instructions`) and gets the `workspace` capability: the tools of the box,
+each call with the token of the run (role `coder`, the `projectId` of the run) and `idempotency-key: <runId>:<toolCallId>` (inside a
+codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository goes at the end of the prompt, after the skills.
+
+| Situation | What happens |
+| --- | --- |
+| no `AGENT_BOX_URL`, no secret, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
+| the box does not answer when the run opens | same, `reason: "box_unavailable"` |
+| the box goes down during a call | the call retries with a short wait for up to 30 s, then it is a tool error ("O box não respondeu; a chamada pode ter rodado ou não"); the run goes on |
+| the worker restarts during a long `bash` | the resumed run repeats the call with the same key: the box returns the result of the first, the command ran once |
+| the owner cancels the run | the worker calls `POST /v1/runs/self/cancel`: the command dies and the workspace is released |
+| the run ends (success, failure, `ask_user`) | the worker calls `POST /v1/runs/self/release` |
+| the worker shuts down, or loses the lease | the worker calls nothing: the command keeps running and the resume finds the ownership and the journal |
+
+Only the `coder` opens the box: the `organizador` and the `researcher` never call it. The destructive-command gate is the box's,
+also for the `bash` of a codemode script; the `$keep` of a script writes through the `write` of the box, in `.codemode/<toolCallId>/`
+of the project workspace. In `pnpm dev` of a worktree `AGENT_BOX_URL` comes from the `AGENT_BOX_PORT` of its `.env.local`.
+
 ## Tests
 
-`apps/agent-box/src/server.test.ts` starts a real box over a temporary folder and talks to it over HTTP: the token, each tool, the
+`test/general-agent/coder-box.test.ts` starts the box as a real process and runs the `coder` against it through the worker: reading,
+writing and `bash`, the box dying in the middle of a `bash`, the worker shutting down in the middle of a long `bash` (the command runs
+once), the owner's cancellation, the codemode. `apps/agent-box/src/server.test.ts` starts a real box over a temporary folder and talks to it over HTTP: the token, each tool, the
 confinement, the journal (once, wait, restart, client gone), cancellation, ownership and the cap.

@@ -101,6 +101,12 @@ test("derives API_SERVICE_URL from a local API_PORT override", () => {
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
+test("derives AGENT_BOX_URL from a local AGENT_BOX_PORT override, unless the override gives the URL", () => {
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801" }).AGENT_BOX_URL, "http://127.0.0.1:3801");
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801", AGENT_BOX_URL: "http://box:3800" }).AGENT_BOX_URL, "http://box:3800");
+  assert.equal(applyLocalOverrides({}, {}).AGENT_BOX_URL, undefined);
+});
+
 test("allows a local override for the shared API/Auth service key", async () => {
   const client = {
     environments: {

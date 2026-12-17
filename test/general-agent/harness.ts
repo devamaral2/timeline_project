@@ -27,7 +27,7 @@ export interface RoleHarness {
   /** O handler do `chat-turn` com o modelo roteirizado, o JEV de mentira e o ambiente do agente geral dado. */
   options(model: Awaited<ReturnType<typeof createFauxModel>>, options?: RoleTurnOptions): Partial<ChatTurnHandlerOptions>;
   /** Enfileira o turno de uma conversa (ou a execucao sem conversa) e devolve o id da execucao. */
-  enqueue(options?: { userId?: string; text?: string; conversation?: boolean }): Promise<string>;
+  enqueue(options?: Parameters<typeof enqueueRoleTurn>[1]): Promise<string>;
   /** Um worker novo com o handler dado; `tick` pega o job e o handler segue em segundo plano. */
   worker(options: Partial<ChatTurnHandlerOptions>): AgentWorker;
   /** Move o relogio para depois do lease e devolve o job a fila: o worker que assume a execucao. */

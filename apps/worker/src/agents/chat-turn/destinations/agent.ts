@@ -83,6 +83,9 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
     recordTouched: (entities) =>
       ctx.updates.recordTouched({ runId: ctx.run.id, toolCallId: "", entities: entities.map(({ name: _name, ...entity }) => entity) }),
   });
+  // Como a execucao acabou, para o box: o cancelamento do dono mata o comando, o desligamento do worker e a perda do lease nao tocam
+  // nele, e qualquer outro fim libera o workspace (`mounted.finish`).
+  let ended: unknown;
   try {
     const result = await ctx.runAgent({
       ...mounted.setup,
@@ -93,11 +96,13 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
     await usageRecorder?.flush();
     return { text: result.text };
   } catch (error) {
+    ended = error;
     await usageRecorder?.flush().catch(() => undefined);
     throw error;
   } finally {
     // O laco ja fecha as capabilities ativas ao fim; isto cobre o que ficou aberto se ele nem chegou a rodar.
     await mounted.dispose();
+    await mounted.finish(ended);
   }
 }
 

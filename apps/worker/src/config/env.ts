@@ -34,10 +34,12 @@ export interface WorkerEnv {
   /**
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
-   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. As chaves dos MCPs externos
+   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. `AGENT_BOX_URL` e o box do `coder`
+   * (`apps/agent-box`, sem o caminho): com ele e o segredo o `coder` tem arquivos e shell; sem ele roda como `researcher`
+   * (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
-  agentRun: { appMcpUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  agentRun: { appMcpUrl?: string; boxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
 type Source = Record<string, string | undefined>;
@@ -86,6 +88,14 @@ function agentRun(source: Source): WorkerEnv["agentRun"] {
       throw new Error(`BRAID_MCP_URL precisa ser uma URL http(s) (recebi "${appMcpUrl}")`);
     }
   }
+  const boxUrl = text(source, "AGENT_BOX_URL");
+  if (boxUrl !== undefined) {
+    try {
+      if (!/^https?:$/.test(new URL(boxUrl).protocol)) throw new Error("protocolo");
+    } catch {
+      throw new Error(`AGENT_BOX_URL precisa ser uma URL http(s) (recebi "${boxUrl}")`);
+    }
+  }
   const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
   if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
     throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
@@ -93,6 +103,7 @@ function agentRun(source: Source): WorkerEnv["agentRun"] {
   const ttl = text(source, "AGENT_RUN_TOKEN_TTL_MS");
   return {
     ...(appMcpUrl === undefined ? {} : { appMcpUrl }),
+    ...(boxUrl === undefined ? {} : { boxUrl }),
     ...(runTokenSecret === undefined ? {} : { runTokenSecret }),
     ...(ttl === undefined ? {} : { runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) }),
   };
