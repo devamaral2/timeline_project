@@ -20,7 +20,6 @@ import {
   TRANSCRIPTION_LEASE_MS,
   TRANSCRIPTION_MAX_ATTEMPTS,
   TRANSCRIPTION_RUN_KIND,
-  TranscriptionLeaseLostError,
   type TranscriptionPlace,
   type TranscriptionRequestData,
   type TranscriptionRuns,

@@ -386,7 +386,7 @@ export function findHelperNameCollisions(code: string): string[] {
   for (const match of text.matchAll(direct)) {
     collisions.add(match[1]);
   }
-  const destructured = /\b(?:const|let|var)\s*[{\[]([^}\]]*)[}\]]\s*=/g;
+  const destructured = /\b(?:const|let|var)\s*[{[]([^}\]]*)[}\]]\s*=/g;
   for (const match of text.matchAll(destructured)) {
     for (const name of CODEMODE_HELPER_NAMES) {
       if (match[1].includes(name)) collisions.add(name);

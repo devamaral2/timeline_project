@@ -122,7 +122,7 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
       await post(runToken(), call("update_task", { taskId: "t-1", expectedRevision: 2, name: "Pintar a sala" }), key("c2"));
       await post(runToken(), call("set_conversation_project", { project: "Casa" }), key("c3"));
 
-      const seen = fetchApi.mock.calls.map(([url, init]) => [init?.method, String(url).replace("http://api.test:3001", ""), (init?.headers as Record<string, string>)["idempotency-key"]]);
+      const seen = fetchApi.mock.calls.map(([url, init]) => [init?.method, String(url).replace("http://api.test:3001", ""), (init?.headers as Record<string, string> | undefined)?.["idempotency-key"]]);
       expect(seen).toEqual([
         ["POST", "/api/tasks", "run-9:c1"],
         ["PATCH", "/api/tasks/t-1", "run-9:c2"],

@@ -1,4 +1,4 @@
-import { type AgentMessage, type Api, type Model, type StreamFn, type Usage } from "./pi";
+import type { AgentMessage, Api, Model, StreamFn, Usage } from "./pi";
 import { generateSummary } from "./compaction";
 
 /**

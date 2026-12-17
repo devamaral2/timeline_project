@@ -1823,6 +1823,6 @@ describe("a busca pelo id (leitura dupla)", () => {
     // O gasto do resumo soma nos totais do turno.
     const totals = Object.fromEntries((req.trace?.fields ?? []).map((field) => [field.label, field.value]));
     expect(totals["Tokens de entrada"]).toBe("150.000");
-    expect(totals["Rodadas"]).toBe("2");
+    expect(totals.Rodadas).toBe("2");
   });
 });
