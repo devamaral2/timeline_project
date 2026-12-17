@@ -88,11 +88,15 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
     }
   }
 
-  /** Aplica uma vez por `toolCallId`; a chamada repetida devolve a resposta da primeira. */
-  async function once(toolCallId: string, apply: () => Promise<string>): Promise<string> {
+  /**
+   * Aplica uma vez por `toolCallId`; a chamada repetida devolve a resposta da primeira. Logo antes de mexer na caixa, confere
+   * o `signal` da tentativa: cancelada, ou sem o lease (outra tentativa pode ter retomado a conversa), nao envia.
+   */
+  async function once(toolCallId: string, signal: AbortSignal | undefined, apply: () => Promise<string>): Promise<string> {
     const key = `gmail:${toolCallId}`;
     const stored = (await store.runs.get(run.id, run.userId))?.meta[key];
     if (typeof stored === "string") return stored;
+    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("The run was stopped before the Gmail call");
     const message = await apply();
     await store.runs.setMeta(run.id, { [key]: message }, { userId: run.userId });
     return message;
@@ -155,9 +159,9 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
     replay: "never",
     description: "Saves an e-mail as a draft in the owner's Gmail without sending it. Calling it again with the same tool call creates no second draft.",
     parameters: composeSchema,
-    execute: async (toolCallId, params: Params) => {
+    execute: async (toolCallId, params: Params, signal) => {
       const args = composed(params);
-      return textResult(await once(toolCallId, () => call("GMAIL_CREATE_EMAIL_DRAFT", args)));
+      return textResult(await once(toolCallId, signal, () => call("GMAIL_CREATE_EMAIL_DRAFT", args)));
     },
   };
 
@@ -169,9 +173,9 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
     description:
       "Sends an e-mail from the owner's Gmail. Irreversible: call it only after the owner explicitly asked to send and confirmed the recipient, subject and body in this conversation. Calling it again with the same tool call sends nothing more.",
     parameters: composeSchema,
-    execute: async (toolCallId, params: Params) => {
+    execute: async (toolCallId, params: Params, signal) => {
       const args = composed(params);
-      return textResult(await once(toolCallId, () => call("GMAIL_SEND_EMAIL", args)));
+      return textResult(await once(toolCallId, signal, () => call("GMAIL_SEND_EMAIL", args)));
     },
   };
 

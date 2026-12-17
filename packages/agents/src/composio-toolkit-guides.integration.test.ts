@@ -187,4 +187,31 @@ describe("SqliteComposioToolkitGuideRepository", () => {
       error: "Execucao sumiu",
     });
   });
+
+  it("a tentativa que perdeu o lease nao publica nem marca falha; a que o tem, publica", async () => {
+    let now = new Date("2026-12-16T12:00:00.000Z");
+    temp = openTempAgentsStore({ now: () => now });
+    const { store } = temp;
+
+    const enqueued = await store.enqueueToolkitGuide({ userId: "u1", toolkitSlug: "gmail", mode: "first-visit" });
+    const runId = enqueued.run?.id;
+    const [first] = await store.jobs.claim(["toolkit-guide"], 1, { leaseMs: 1_000 });
+    const oldFence = { jobId: first.id, fencingToken: first.fencingToken };
+
+    // O lease vence e a recuperacao entrega o mesmo job (e o mesmo run) a outra tentativa, com outro fencing token.
+    now = new Date("2026-12-16T12:00:05.000Z");
+    await store.jobs.recover();
+    const [second] = await store.jobs.claim(["toolkit-guide"], 1, { leaseMs: 60_000 });
+    expect(second?.id).toBe(first.id);
+    expect(second?.fencingToken).not.toBe(first.fencingToken);
+    const newFence = { jobId: second.id, fencingToken: second.fencingToken };
+
+    const ready = { guide: sampleGuide, toolCount: 4, generatedAt: "2026-12-16T12:00:05.000Z", runId };
+    expect(await store.toolkitGuides.markReady("gmail", { ...ready, fence: oldFence })).toBe(false);
+    expect(await store.toolkitGuides.markFailed("gmail", { error: "velha", runId, fence: oldFence })).toBe(false);
+    expect((await store.toolkitGuides.get("gmail"))?.status).toBe("generating");
+
+    expect(await store.toolkitGuides.markReady("gmail", { ...ready, fence: newFence })).toBe(true);
+    expect((await store.toolkitGuides.get("gmail"))?.status).toBe("ready");
+  });
 });

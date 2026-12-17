@@ -1,4 +1,5 @@
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
+import type { JobFence } from "./records";
 import type { StoreContext } from "./store-context";
 import { composioToolkitGuidesTable, type ToolkitGuideStatus } from "./tables";
 
@@ -40,11 +41,23 @@ export interface MarkToolkitGuideReadyInput {
   toolCount: number;
   generatedAt: string;
   runId?: string;
+  /** O job que gerou: com ele, so grava se o lease ainda e dele (a tentativa que o perdeu nao publica). */
+  fence?: JobFence;
 }
 
 export interface MarkToolkitGuideFailedInput {
   error: string;
   runId?: string;
+  /** O job que gerou: com ele, so grava se o lease ainda e dele. */
+  fence?: JobFence;
+}
+
+/** O job ainda e de quem tem este fence: rodando, com lease valendo e o mesmo fencing token. */
+function holdsLease(fence: JobFence | undefined, at: Date) {
+  return fence === undefined
+    ? sql`1 = 1`
+    : sql`EXISTS (SELECT 1 FROM agent_jobs WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken}
+        AND status = 'running' AND lease_until > ${at})`;
 }
 
 export interface MarkStaleGeneratingFailedInput {
@@ -187,7 +200,8 @@ export class SqliteComposioToolkitGuideRepository {
               error = NULL,
               generated_at = excluded.generated_at,
               updated_at = excluded.updated_at
-            WHERE ${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`}
+            WHERE (${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`})
+              AND ${holdsLease(input.fence, at)}
             RETURNING toolkit_slug AS "toolkitSlug"`,
       );
       return result.rows.length > 0;
@@ -217,7 +231,8 @@ export class SqliteComposioToolkitGuideRepository {
               error = excluded.error,
               generated_at = NULL,
               updated_at = excluded.updated_at
-            WHERE ${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`}
+            WHERE (${runId === null ? sql`1 = 1` : sql`composio_toolkit_guides.run_id IS NULL OR composio_toolkit_guides.run_id = ${runId}`})
+              AND ${holdsLease(input.fence, at)}
             RETURNING toolkit_slug AS "toolkitSlug"`,
       );
       return result.rows.length > 0;

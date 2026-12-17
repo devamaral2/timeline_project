@@ -14,7 +14,8 @@ function fixture(port: GmailPort | undefined) {
   const tool = (name: string) => {
     const found = (capability.tools ?? []).find((candidate) => candidate.name === name);
     if (!found) throw new Error(name);
-    return (id: string, params: Record<string, unknown>) => found.execute(id, params as never, undefined as never, undefined as never) as Promise<{ content: { text: string }[] }>;
+    return (id: string, params: Record<string, unknown>, signal?: AbortSignal) =>
+      found.execute(id, params as never, signal as never, undefined as never) as Promise<{ content: { text: string }[] }>;
   };
   return { tool };
 }
@@ -60,6 +61,23 @@ describe("capability do Gmail", () => {
     await tool("send_email")("c1", args);
     await tool("send_email")("c1", args);
     expect(sent).toBe(1);
+  });
+
+  it("a tentativa que perdeu o lease ou foi cancelada nao rascunha nem envia", async () => {
+    let calls = 0;
+    const { tool } = fixture({
+      execute: async () => {
+        calls++;
+        return { ok: true };
+      },
+    });
+    const lost = new Error("lease perdido");
+    const controller = new AbortController();
+    controller.abort(lost);
+    const args = { to: "a@b.com", subject: "oi", body: "texto" };
+    await expect(tool("send_email")("c1", args, controller.signal)).rejects.toBe(lost);
+    await expect(tool("draft_email")("c2", args, controller.signal)).rejects.toBe(lost);
+    expect(calls).toBe(0);
   });
 
   it("rascunhar e enviar nao sao repetidos na retomada: o resultado de uma chamada interrompida e incerto", () => {

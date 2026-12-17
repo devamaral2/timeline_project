@@ -240,6 +240,7 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
         toolCount: tools.length,
         generatedAt,
         runId: run.id,
+        fence,
       });
 
       if (!applied) return { outcome: "skipped", toolkitSlug: toolkit.slug };
@@ -247,7 +248,7 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
     } catch (error) {
       if (isFinalFailure(error, context)) {
         await store.toolkitGuides
-          .markFailed(slug, { error: readableFailureMessage(error, signal), runId: run.id })
+          .markFailed(slug, { error: readableFailureMessage(error, signal), runId: run.id, fence })
           .catch(() => undefined);
       }
       throw error;
