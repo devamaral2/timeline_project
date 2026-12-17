@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
 	"root": true,
 	"vcs": {
 		"enabled": true,
@@ -10,17 +10,13 @@
 		"ignoreUnknown": false,
 		"includes": ["**", "!**/*.css"]
 	},
+	"extends": ["@repo/normalization/configs/recommended"],
+	"plugins": ["@repo/normalization/presets/recommended"],
 	"formatter": {
 		"enabled": false
 	},
 	"linter": {
 		"enabled": true,
-		"rules": {
-			"preset": "recommended",
-			"style": {
-				"useImportType": "error"
-			}
-		},
 		"domains": {
 			"test": "all"
 		}
