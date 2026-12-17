@@ -24,6 +24,8 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "capability.unavailable": { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" },
   // apps/agent-service `mcp/capability.ts`: um servidor MCP conectou, com quantas tools
   "mcp.connected": { server: "exa", tools: 2 },
+  // apps/agent-service `roles/catalog.ts`: o papel pedido nao pode rodar aqui, e a execucao segue com outro
+  "role.applied": { requested: "coder", applied: "researcher", reason: "no_workspace" },
   // agents-store.runtime-client.ts `toUpdate`
   message: {
     role: "assistant",
@@ -97,6 +99,16 @@ test("the routing decision keeps the answers of the three destinations and the f
   expect(parseAgentRunUpdateData("routing.decision", forced)).toEqual({ success: true, data: forced });
   const down = { destination: "agent", confidence: 0, answers: {}, latencyMs: 30000, model: null, source: "fallback", reason: "jev unavailable" };
   expect(parseAgentRunUpdateData("routing.decision", down)).toEqual({ success: true, data: down });
+});
+
+test("the routing decision names the role only for the agent destination, and says who chose it", () => {
+  const base = { destination: "agent", confidence: 0.9, answers: { web: { choice: "yes", confidence: 0.95, probability: 0.97 }, code: { choice: "no", confidence: 0.9, probability: 0.95 } }, latencyMs: 400, model: "jev-1", source: "jev" };
+  const withRole = { ...base, role: "researcher", roleSource: "jev" };
+  expect(parseAgentRunUpdateData("routing.decision", withRole)).toEqual({ success: true, data: withRole });
+  // O log gravado antes dos papeis nao tem os dois campos e continua valendo.
+  expect(parseAgentRunUpdateData("routing.decision", base)).toEqual({ success: true, data: base });
+  expect(parseAgentRunUpdateData("routing.decision", { ...base, role: "assistente" })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("routing.decision", { ...base, role: "coder", roleSource: "sorteio" })?.success).toBe(false);
 });
 
 test("a step takes the request statuses only, and an entity may come without its name", () => {

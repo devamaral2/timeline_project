@@ -24,6 +24,8 @@ export interface McpCapabilityOptions {
   onUpdate(update: LoopUpdate): void;
   /** Cancelamento da execucao: a conexao em curso para e o que ja abriu fecha. */
   signal?: AbortSignal;
+  /** Por servidor, as tools que o papel usa (o nome do servidor, antes do prefixo). Sem entrada, todas as tools do servidor. */
+  allowTools?: Readonly<Record<string, readonly string[]>>;
   cache?: ToolListCache;
   connectTimeoutMs?: number;
   closeTimeoutMs?: number;
@@ -153,7 +155,9 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
     const tools: AnyAgentTool[] = [];
     for (const { spec, client, tools: listed } of connected) {
       let count = 0;
+      const allowed = options.allowTools?.[spec.name];
       for (const tool of listed) {
+        if (allowed && !allowed.includes(tool.name)) continue;
         if (!mcp.isMcpInputSchemaDeclarable(tool.inputSchema)) continue;
         const unprefixed = !spec.prefixTools && !taken.has(tool.name);
         const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));

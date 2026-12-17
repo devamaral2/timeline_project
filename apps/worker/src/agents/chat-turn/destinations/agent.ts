@@ -6,17 +6,16 @@ import {
   isCatalogProvider,
   type ModelChoice,
   RunFailedError,
-  SUB_AGENT_CAPABILITY,
 } from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities, usesGmail } from "../gmail";
-import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { NO_MODEL_CONFIGURED } from "../../structured-completion/structured-completion";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
+import { recordedRole } from "../route";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -51,10 +50,10 @@ const resolveAddresses = async (hostname: string): Promise<string[]> => (await l
 
 /**
  * O agente no servico do agente (ADR 0050), quando o worker tem `AGENT_SERVICE_URL` e a conversa nao usa o Gmail: o laco roda do
- * outro lado do WebSocket e o worker so grava. As capabilities sem dominio (`web-access`, `sub-agent`, `ask-user`) sao as que este
- * destino pede; as de dominio chegam pelo MCP do app (capability `app`, ADR 0053), que `runRemoteAgent` liga sozinho quando o
- * worker tem o segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`). Sem o segredo, o agente do servico nao tem
- * ferramentas de dominio.
+ * outro lado do WebSocket e o worker so grava. O destino diz so o papel que o JEV escolheu (ADR 0051, `recordedRole`): as
+ * capabilities, os MCPs, as instrucoes e os limites sao do papel, no servico. As tools de dominio chegam pelo MCP do app (ADR
+ * 0053), que o papel liga quando o worker tem o segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`); sem o segredo, o
+ * agente do servico fica sem elas e o worker o ve em `capability.unavailable`.
  */
 async function runInService(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
   if (!choice) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
@@ -68,8 +67,9 @@ async function runInService(ctx: TurnContext, choice: ModelChoice | undefined): 
   try {
     const result = await (ctx.runRemoteAgent as NonNullable<TurnContext["runRemoteAgent"]>)({
       model: choice,
-      instructions: GENERAL_AGENT_INSTRUCTIONS,
-      capabilities: ["web-access", SUB_AGENT_CAPABILITY, ...(ctx.run.conversationId ? [ASK_USER_CAPABILITY] : [])],
+      // O worker diz so o papel que o JEV escolheu (ADR 0051); capabilities, MCPs, instrucoes e limites sao do servico.
+      role: await recordedRole(ctx),
+      askUser: Boolean(ctx.run.conversationId),
       prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),

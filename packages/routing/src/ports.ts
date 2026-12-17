@@ -10,6 +10,11 @@ export interface StructuredRequest<S extends z.ZodType> {
   prompt: string;
   /** O schema da resposta; tem de descrever um objeto. */
   schema: S;
+  /**
+   * As perguntas de sim ou nao que a chamada faz, pelo nome (`ROUTING_CONFIG.questions`). Uma porta que consulta um servico de
+   * perguntas (o JEV) manda so estas; sem o campo, as tres perguntas de destino.
+   */
+  questions?: readonly string[];
   toolName?: string;
   toolDescription?: string;
   /** O orcamento da chamada inteira; estourou, a porta lanca. */

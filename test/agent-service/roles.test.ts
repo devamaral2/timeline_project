@@ -1,0 +1,79 @@
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
+import { createFauxModel } from "@repo/agents/runtime/testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createAppCapability, APP_CAPABILITY } from "../../apps/agent-service/src/capabilities/app";
+import { createCapabilityCatalog } from "../../apps/agent-service/src/capabilities/catalog";
+import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
+import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
+import { loadRoleCatalog, ROLE_NAMES } from "../../apps/agent-service/src/roles/catalog";
+import { readConfig } from "../../apps/mcp/src/config";
+import { createMcpHttpServer } from "../../apps/mcp/src/server";
+import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
+
+/**
+ * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o
+ * `assembleAgent` lanca erro com tool duplicada. As tools sem prefixo sao as das capabilities do servico e as do app (as do
+ * `apps/mcp` de verdade, listadas por ele); as dos MCPs externos tem sempre o prefixo `mcp__<servidor>__`, entao so podem colidir
+ * entre si, e o que decide isso e o prefixo de cada servidor.
+ */
+const SECRET = "r".repeat(40);
+let mcp: Server;
+let appToolNames: string[];
+
+beforeAll(async () => {
+  mcp = createMcpHttpServer(
+    readConfig({
+      MCP_TOKEN: "m".repeat(40),
+      AUTH_INTERNAL_SERVICE_KEY: "g".repeat(40),
+      MCP_OWNER_USER_ID: "dono",
+      // A API nao e chamada: so a lista de tools do MCP.
+      API_SERVICE_URL: "http://127.0.0.1:9",
+      AGENT_RUN_TOKEN_SECRET: SECRET,
+    }),
+  );
+  await new Promise<void>((resolveListen) => mcp.listen(0, "127.0.0.1", resolveListen));
+  const url = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+  const app = await createAppCapability({ url, token: signRunToken({ secret: SECRET, userId: "u1", runId: "run-1", role: "organizador" }), runId: "run-1" });
+  appToolNames = (app.tools ?? []).map((tool) => tool.name);
+});
+afterAll(() => new Promise((done) => mcp.close(done)));
+
+const duplicates = (names: readonly string[]) => names.filter((name, index) => names.indexOf(name) !== index);
+
+describe("o invariante de nomes de tool de cada papel", () => {
+  const catalog = loadRoleCatalog();
+
+  it("o servico lista as tools do app (sem isso o teste nao prova nada)", () => {
+    expect(appToolNames).toEqual(expect.arrayContaining(["create_task", "list_artifacts"]));
+  });
+
+  it.each(ROLE_NAMES)("%s: nenhum nome se repete entre as tools do app e as das capabilities do papel", async (name) => {
+    const faux = await createFauxModel();
+    const role = catalog.get(name);
+    const service = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn, onAsk: () => undefined }).filter((capability) => role.capabilities.includes(capability.name));
+    const names = [...service.flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)), ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : [])];
+
+    expect(names.length).toBeGreaterThan(0);
+    expect(duplicates(names), name).toEqual([]);
+    // As tools do servico e do app nunca tomam o prefixo dos MCPs externos.
+    expect(names.filter((tool) => tool.startsWith("mcp__")), name).toEqual([]);
+  });
+
+  it.each(ROLE_NAMES)("%s: os servidores MCP do papel tem prefixos diferentes entre si, e o prefixo nunca e o das tools do servico", async (name) => {
+    const pi = await loadPiMcp();
+    const specs = readMcpConfigFile(resolve(__dirname, "../../apps/agent-service/config/mcp.json"), pi.validateMcpServerConfig);
+    const prefixes = catalog.get(name).mcpServers.map((server) => {
+      expect(specs.get(server)?.prefixTools, `${name}: ${server}`).toBe(true);
+      return pi.createMcpToolName(server, "x", () => false).slice(0, -1);
+    });
+
+    expect(duplicates(prefixes), name).toEqual([]);
+    for (const prefix of prefixes) expect(prefix).toMatch(/^mcp__/);
+  });
+
+  it("o detector pega o nome repetido (o teste nao passa por nao olhar)", () => {
+    expect(duplicates(["web_read", "create_task", "web_read"])).toEqual(["web_read"]);
+  });
+});

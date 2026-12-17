@@ -1,23 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StructuredCompletion, StructuredRequest } from "./ports";
 import { RoutingUnavailableError } from "./ports";
-import { decideRoute } from "./route";
+import { ROLE_QUESTIONS_SEPARATE_CALL } from "./config";
+import { decideRoute, forcedDecision } from "./route";
 
 const QUESTIONS = ["query", "write", "config"] as const;
+const ROLE_QUESTIONS = ["web", "code"] as const;
 type Question = (typeof QUESTIONS)[number];
-type Answers = Record<Question, { choice: "yes" | "no"; probability: number }>;
+type RoleQuestion = (typeof ROLE_QUESTIONS)[number];
+type Answers = Record<Question | RoleQuestion, { choice: "yes" | "no"; probability: number }>;
 
 /** Uma resposta do modelo: a probabilidade e a da escolha dada. */
 const sure = (choice: "yes" | "no", probability = 0.99) => ({ choice, probability });
 
-/** Todas `no`, menos o destino dado (se houver); `over` troca respostas pelo nome da pergunta. */
+/** Todas `no`, menos o destino dado (se houver); `over` troca respostas pelo nome da pergunta. Com as cinco perguntas de uma chamada so. */
 function answers(route?: Question, over: Partial<Answers> = {}): { answers: Answers } {
-  const base = Object.fromEntries(QUESTIONS.map((name) => [name, sure(name === route ? "yes" : "no")])) as Answers;
+  const base = Object.fromEntries([...QUESTIONS, ...ROLE_QUESTIONS].map((name) => [name, sure(name === route ? "yes" : "no")])) as Answers;
   return { answers: { ...base, ...over } };
 }
 
+/** O que a segunda chamada devolve: so `web` e `code`. */
+function roleAnswers(over: Partial<Record<RoleQuestion, { choice: "yes" | "no"; probability: number }>> = {}) {
+  return { answers: { web: sure("no"), code: sure("no"), ...over } };
+}
+
 /** A porta com a resposta combinada; um `Error` na resposta vira a falha da chamada. */
-function scripted(respond: (request: StructuredRequest<never>) => { answers: Answers } | Error) {
+function scripted(respond: (request: StructuredRequest<never>) => { answers: Partial<Answers> } | Error) {
   const complete = vi.fn(async (request: StructuredRequest<never>) => {
     const out = respond(request);
     if (out instanceof Error) throw out;
@@ -126,7 +134,7 @@ describe("decideRoute: a roteadora fora do ar", () => {
     const { port } = scripted(() => error);
     const decision = await decideRoute(input, { complete: port, clock: ticking(30) });
     expect(decision).toEqual({
-      destination: "agent", confidence: 0, answers: {}, latencyMs: 30, model: null, source: "fallback", reason,
+      destination: "agent", confidence: 0, answers: {}, latencyMs: 30, model: null, source: "fallback", reason, role: "researcher", roleSource: "fallback",
     });
   });
 
@@ -148,7 +156,7 @@ describe("decideRoute: a roteadora fora do ar", () => {
 });
 
 describe("decideRoute: o que a roteadora recebe", () => {
-  it("uma chamada so, com as tres perguntas de sim ou nao no sistema e o estado do pedido na mensagem", async () => {
+  it("uma chamada so, com as cinco perguntas de sim ou nao no sistema e o estado do pedido na mensagem", async () => {
     const { port, complete } = scripted(() => answers("query"));
     await decideRoute(
       { message: "o que tenho amanha?", screen: { tab: "agenda" }, nowLocal: "sexta-feira, 12 de dezembro de 2026" },
@@ -156,7 +164,8 @@ describe("decideRoute: o que a roteadora recebe", () => {
     );
     expect(complete).toHaveBeenCalledTimes(1);
     const request = firstRequest(complete);
-    for (const name of QUESTIONS) expect(request.system).toContain(`## ${name}`);
+    for (const name of [...QUESTIONS, ...ROLE_QUESTIONS]) expect(request.system).toContain(`## ${name}`);
+    expect(request.questions).toEqual(["query", "write", "config", "web", "code"]);
     expect(request.system).not.toContain("## schedule");
     expect(JSON.parse(request.prompt)).toEqual({
       message: "o que tenho amanha?",
@@ -185,5 +194,103 @@ describe("decideRoute: o que a roteadora recebe", () => {
     const { port } = scripted(() => answers("write"));
     const decision = await decideRoute(input, { complete: port, clock: ticking(42) });
     expect(decision.latencyMs).toBe(42);
+  });
+});
+
+describe("decideRoute: o papel do agente geral (ADR 0051)", () => {
+  const decide = (respond: Parameters<typeof scripted>[0], deps: { roleQuestionsSeparateCall?: boolean } = {}) => {
+    const { port, complete } = scripted(respond);
+    return { complete, run: () => decideRoute(input, { complete: port, clock: ticking(), ...deps }) };
+  };
+
+  it.each([
+    ["web sim certo", { web: sure("yes") }, "researcher", "jev"],
+    ["code sim certo", { code: sure("yes") }, "coder", "jev"],
+    ["web e code nao certos", {}, "organizador", "jev"],
+    ["web em duvida", { web: sure("no", 0.6) }, "researcher", "fallback"],
+  ] as const)("destino agent, %s", async (_name, over, role, roleSource) => {
+    const { run, complete } = decide(() => answers(undefined, over));
+    const decision = await run();
+    expect(decision).toMatchObject({ destination: "agent", source: "jev", role, roleSource });
+    expect(decision.answers.web).toBeDefined();
+    expect(decision.answers.code).toBeDefined();
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["query", "write", "config"] as const)("o destino %s nao tem papel, mesmo com `web` sim: as perguntas de papel nao escolhem destino", async (route) => {
+    const { run } = decide(() => answers(route, { web: sure("yes"), code: sure("yes") }));
+    const decision = await run();
+    expect(decision).toMatchObject({ destination: route, source: "jev" });
+    expect(decision.role).toBeUndefined();
+    expect(decision.roleSource).toBeUndefined();
+  });
+
+  it("um unico sim de destino mais um `web` sim certo ainda e so um sim de destino", async () => {
+    const { run } = decide(() => answers("write", { web: sure("yes") }));
+    expect((await run()).destination).toBe("write");
+  });
+
+  it("um sim de destino incerto cai no agente como fallback, e o papel sai das respostas de web e code", async () => {
+    const { run } = decide(() => answers(undefined, { write: sure("yes", 0.6), web: sure("yes") }));
+    expect(await run()).toMatchObject({ destination: "agent", source: "fallback", reason: "uncertain", role: "researcher", roleSource: "jev" });
+  });
+
+  it("a roteadora fora do ar vai ao agente como researcher, origem fallback", async () => {
+    const { run } = decide(() => new RoutingUnavailableError("provider"));
+    expect(await run()).toMatchObject({ destination: "agent", source: "fallback", role: "researcher", roleSource: "fallback" });
+  });
+
+  it("o prefixo `fallback:` (decisao forcada) e researcher, origem forced; os outros destinos forcados nao tem papel", () => {
+    expect(forcedDecision("agent")).toMatchObject({ destination: "agent", source: "forced", role: "researcher", roleSource: "forced" });
+    expect(forcedDecision("write").role).toBeUndefined();
+  });
+
+  describe("com as perguntas de papel numa segunda chamada (a regra da ADR 0051)", () => {
+    const separate = { roleQuestionsSeparateCall: true };
+
+    it("a primeira chamada tem so as tres perguntas de destino", async () => {
+      const { run, complete } = decide((request) => (request.questions?.includes("web") ? roleAnswers() : answers("write")), separate);
+      const decision = await run();
+      expect(firstRequest(complete).questions).toEqual(["query", "write", "config"]);
+      expect(firstRequest(complete).system).not.toContain("## web");
+      expect(decision).toMatchObject({ destination: "write", source: "jev" });
+      expect(decision.role).toBeUndefined();
+      expect(complete).toHaveBeenCalledTimes(1);
+    });
+
+    it("so quando o destino e `agent` a segunda chamada sai, com web e code, e o papel vem dela", async () => {
+      const { run, complete } = decide((request) => (request.questions?.includes("web") ? roleAnswers({ code: sure("yes") }) : answers()), separate);
+      const decision = await run();
+      expect(complete).toHaveBeenCalledTimes(2);
+      const second = complete.mock.calls[1]?.[0] as StructuredRequest<never>;
+      expect(second.questions).toEqual(["web", "code"]);
+      expect(second.system).toContain("## web");
+      expect(second.system).not.toContain("## query");
+      expect(second.prompt).toBe(firstRequest(complete).prompt);
+      expect(decision).toMatchObject({ destination: "agent", source: "jev", role: "coder", roleSource: "jev" });
+      expect(Object.keys(decision.answers).sort()).toEqual(["code", "config", "query", "web", "write"]);
+    });
+
+    it("a segunda chamada que falha deixa o researcher, origem fallback, sem derrubar o destino", async () => {
+      const { run } = decide((request) => (request.questions?.includes("web") ? new Error("timeout") : answers()), separate);
+      expect(await run()).toMatchObject({ destination: "agent", source: "jev", role: "researcher", roleSource: "fallback" });
+    });
+
+    it("a roteadora fora do ar na primeira chamada nao faz uma segunda", async () => {
+      const { run, complete } = decide(() => new RoutingUnavailableError("provider"), separate);
+      expect(await run()).toMatchObject({ destination: "agent", role: "researcher", roleSource: "fallback" });
+      expect(complete).toHaveBeenCalledTimes(1);
+    });
+
+    it("a latencia vai do comeco da primeira chamada ao fim da segunda", async () => {
+      const { port } = scripted((request) => (request.questions?.includes("web") ? roleAnswers() : answers()));
+      const clock = vi.fn<() => number>().mockReturnValueOnce(1000).mockReturnValue(1070);
+      const decision = await decideRoute(input, { complete: port, clock, ...separate });
+      expect(decision.latencyMs).toBe(70);
+    });
+  });
+
+  it("o padrao de producao e a chamada unica, ate a medicao dizer o contrario", () => {
+    expect(ROLE_QUESTIONS_SEPARATE_CALL).toBe(false);
   });
 });

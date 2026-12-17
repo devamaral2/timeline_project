@@ -1,8 +1,11 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import type { StructuredCompletion } from "@repo/routing";
+import { WebSocket } from "ws";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { startTestService, TOKEN, type RunningService } from "../../apps/agent-service/src/testing";
 import { agentDestination } from "../../apps/worker/src/agents/chat-turn/destinations/agent";
-import { openTurnHost, type TurnHost } from "../../apps/worker/src/agents/chat-turn/test-host";
+import { createResolveDestination } from "../../apps/worker/src/agents/chat-turn/route";
+import { namedDestination, openTurnHost, type TurnHost } from "../../apps/worker/src/agents/chat-turn/test-host";
 
 /**
  * O destino `agent` do turno de conversa com `AGENT_SERVICE_URL` ligado: o laco roda no servico do agente (o de verdade, por
@@ -198,4 +201,158 @@ test("o servico fora do ar volta a execucao para a fila com nova tentativa", asy
 
   expect(run.status).toBe("queued");
   expect((await host.store.jobs.forRun(id))?.attempts).toBe(1);
+});
+
+/** O JEV de mentira: `yes` so nas perguntas dadas, `no` certo nas outras (as cinco da chamada unica). */
+const jev = (yes: Record<string, number> = {}): StructuredCompletion =>
+  (async () => ({
+    model: "jev-teste",
+    value: {
+      answers: Object.fromEntries(
+        ["query", "write", "config", "web", "code"].map((name) => [name, name in yes ? { choice: "yes", probability: yes[name] } : { choice: "no", probability: 0.99 }]),
+      ),
+    },
+  })) as unknown as StructuredCompletion;
+
+/** A roteadora de verdade (`createResolveDestination`) a frente do agente no servico: o papel que ela grava e o que o servico aplica. */
+async function routed(yes: Record<string, number>, text = "pedido") {
+  const { options: opts } = await options();
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  service.faux.faux.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+  const id = await turn(text);
+  const run = await host.runTurn(id, {
+    ...opts,
+    destinations: [namedDestination("query"), namedDestination("write"), namedDestination("config"), agentDestination],
+    resolveDestination: createResolveDestination({ complete: jev(yes) }),
+  });
+  const log = await host.log(id);
+  return { run, id, seen: seen as ReturnType<typeof systemSeenBy>, log };
+}
+
+test("o JEV escolhe organizador: o servico roda o papel, com as instrucoes e so as tools dele", async () => {
+  const { run, seen, log } = await routed({});
+
+  expect(run.status).toBe("succeeded");
+  expect(log.find((entry) => entry.type === "routing.decision")?.payload).toMatchObject({ destination: "agent", role: "organizador", roleSource: "jev" });
+  expect(seen.text.startsWith("# Papel: organizador")).toBe(true);
+  expect(seen.tools).not.toContain("web_read");
+  expect(seen.tools).not.toContain("run_sub_agent");
+});
+
+test("o JEV escolhe researcher: o servico roda o papel com a internet", async () => {
+  const { run, seen } = await routed({ web: 0.99 }, "pesquise o preco do dolar");
+
+  expect(run.status).toBe("succeeded");
+  expect(seen.text.startsWith("# Papel: researcher")).toBe(true);
+  expect(seen.tools).toEqual(expect.arrayContaining(["web_read", "run_sub_agent"]));
+});
+
+test("o JEV escolhe coder e o servico sem o box roda como researcher: role.applied vai ao log da execucao, com o motivo", async () => {
+  const { run, seen, log } = await routed({ code: 0.99 }, "corrija o bug no repositorio");
+
+  expect(run.status).toBe("succeeded");
+  expect(log.find((entry) => entry.type === "routing.decision")?.payload).toMatchObject({ role: "coder", roleSource: "jev" });
+  expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
+  expect(seen.text.startsWith("# Papel: researcher")).toBe(true);
+  expect(seen.text).toContain("não tem acesso a arquivos nem a um shell");
+});
+
+test("na duvida, researcher: o destino agent sem decisao gravada (resolveDestination fixo) roda como researcher", async () => {
+  const { options: opts } = await options();
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  service.faux.faux.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+  const id = await turn("oi");
+
+  await host.runTurn(id, opts);
+
+  expect(seen?.text.startsWith("# Papel: researcher")).toBe(true);
+});
+
+test("a nova tentativa reaproveita o papel gravado na decisao, sem chamar o JEV de novo", async () => {
+  const { options: opts } = await options();
+  let jevCalls = 0;
+  const complete = (async (request: never) => {
+    jevCalls += 1;
+    return jev({})(request);
+  }) as unknown as StructuredCompletion;
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  service.faux.faux.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+  const id = await turn("crie uma tarefa");
+  const handler = { ...opts, destinations: [agentDestination], resolveDestination: createResolveDestination({ complete }) };
+  // O servico cai uma vez: a execucao volta para a fila, ja com a decisao no log.
+  const down = await host.runTurn(id, { ...handler, agentService: { url: "http://127.0.0.1:9", token: TOKEN } });
+  expect(down.status).toBe("queued");
+  await host.store.database.execute((await import("@repo/sqlite")).sql`UPDATE agent_jobs SET available_at = '1970-01-01T00:00:00.000Z' WHERE run_id = ${id}`);
+
+  const run = await host.runTurn(id, handler);
+
+  expect(run.status).toBe("succeeded");
+  expect(jevCalls).toBe(1);
+  expect(seen?.text.startsWith("# Papel: organizador")).toBe(true);
+});
+
+test("o worker manda so o nome do papel no start: nem capabilities, nem instrucoes, nem limite de turnos", async () => {
+  const starts: Record<string, unknown>[] = [];
+  class Recording extends WebSocket {
+    override send(data: Parameters<WebSocket["send"]>[0], ...rest: unknown[]) {
+      const message = JSON.parse(String(data)) as Record<string, unknown>;
+      if (message.type === "start") starts.push(message);
+      // biome-ignore lint/suspicious/noExplicitAny: a assinatura de `send` tem sobrecargas; o que importa aqui e repassar.
+      return (super.send as any)(data, ...rest);
+    }
+  }
+  const { options: opts } = await options();
+  service.faux.faux.setResponses([service.faux.ai.fauxAssistantMessage("ok")]);
+  const id = await turn("oi");
+
+  await host.runTurn(id, {
+    ...opts,
+    destinations: [agentDestination],
+    resolveDestination: createResolveDestination({ complete: jev({ web: 0.99 }) }),
+    agentService: { url: service.url, token: TOKEN, WebSocketImpl: Recording as unknown as typeof WebSocket },
+  });
+
+  expect(starts).toHaveLength(1);
+  const [start] = starts;
+  expect(start).toMatchObject({ role: "researcher", askUser: false });
+  expect(start?.instructions).toBeUndefined();
+  expect(start?.maxTurns).toBeUndefined();
+  expect(start?.capabilities).toEqual([]);
+});
+
+test("a conversa recebe a pergunta (ask_user) e a execucao sem conversa nao: o papel respeita o que o worker sabe", async () => {
+  const { options: opts } = await options();
+  const seenTools: string[][] = [];
+  service.faux.faux.setResponses([
+    (context: never) => {
+      seenTools.push(systemSeenBy(context).tools);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+    (context: never) => {
+      seenTools.push(systemSeenBy(context).tools);
+      return service.faux.ai.fauxAssistantMessage("ok");
+    },
+  ] as never);
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com pergunta" });
+
+  await host.runTurn(await turn("oi", conversation.id), opts);
+  await host.runTurn(await turn("oi"), opts);
+
+  expect(seenTools[0]).toContain("ask_user");
+  expect(seenTools[1]).not.toContain("ask_user");
 });

@@ -110,13 +110,49 @@
           "server": "context7",
           "tools": 2
         }
+      },
+      {
+        "seq": 14,
+        "type": "role.applied",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "requested": "coder",
+          "applied": "researcher",
+          "reason": "no_workspace"
+        }
+      },
+      {
+        "seq": 15,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 0.9,
+          "answers": {
+            "web": {
+              "choice": "yes",
+              "confidence": 0.95,
+              "probability": 0.97
+            },
+            "code": {
+              "choice": "no",
+              "confidence": 0.9,
+              "probability": 0.95
+            }
+          },
+          "latencyMs": 410,
+          "model": "jev-1",
+          "source": "jev",
+          "role": "researcher",
+          "roleSource": "jev"
+        }
       }
     ],
-    "cursor": 13,
+    "cursor": 15,
     "finished": true
   },
   "expected": {
-    "cursor": 13,
+    "cursor": 15,
     "messages": [
       {
         "role": "user",

@@ -26,7 +26,7 @@ export const modelChoiceSchema = z.object({
   effort: z.enum(["low", "medium", "high", "max"]),
 });
 
-/** Os papeis do agente geral (fase 4 do TDD): o servico ainda nao os aplica, mas o `start` ja os reserva. */
+/** Os papeis do agente geral (ADR 0051): o servico sabe o que cada um usa; o worker so manda o nome. */
 export const roleSchema = z.enum(["organizador", "researcher", "coder"]);
 
 /** O ponto de retomada de uma compactacao: `seq` e quantas mensagens a transcricao tinha quando ela foi feita. */
@@ -42,8 +42,16 @@ export const startMessageSchema = z.object({
   runId: z.string().min(1),
   userId: z.string().min(1),
   projectId: z.string().nullish(),
-  /** Reservado para os papeis (fase 4). */
+  /**
+   * O papel escolhido pelo JEV (ADR 0051). Com ele, o servico decide as capabilities, os MCPs, as instrucoes, o limite de turnos e
+   * a compactacao, e ignora `capabilities`, `instructions` e `maxTurns` deste `start`, que ficam para quem ainda nao manda papel.
+   */
   role: roleSchema.optional(),
+  /**
+   * Com papel, `false` diz que ninguem recebe a resposta de um `ask_user` (a execucao nao tem conversa): o papel fica sem a
+   * capability `ask-user`. Sem o campo, o papel a tem. E a unica coisa da execucao, fora o nome do papel, que o worker diz.
+   */
+  askUser: z.boolean().optional(),
   model: modelChoiceSchema,
   /** A transcricao a retomar, como o worker a gravou; vazia numa execucao nova. */
   messages: z.array(transcriptMessageSchema).default([]),

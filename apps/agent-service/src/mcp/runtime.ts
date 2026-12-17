@@ -8,8 +8,9 @@ export interface McpRuntime {
   env: Readonly<Record<string, string | undefined>>;
   cache: ToolListCache;
   /**
-   * Os servidores que uma execucao conecta. Sem a funcao, todos os do arquivo menos o `braid`, que e da capability `app`: as
-   * tools do dominio entrariam duas vezes. O catalogo de papeis (fase 4) passa a dizer, por papel, quais sao.
+   * Os servidores que uma execucao conecta, quando o ambiente os fixa (testes). Sem a funcao, valem os do papel do `start`
+   * (`roles/catalog.ts`, ADR 0051) e, num `start` sem papel, todos os do arquivo menos o `braid`, que e da capability `app`: as
+   * tools do dominio entrariam duas vezes.
    */
   serversFor?(start: StartMessage): readonly string[];
   connectTimeoutMs?: number;
@@ -19,8 +20,12 @@ export interface McpRuntime {
 /** O servidor do app: as tools dele sao da capability `app` (fase 3), nao da `mcp`. */
 export const APP_MCP_SERVER = "braid";
 
-export function serversOf(runtime: McpRuntime, start: StartMessage): McpServerSpec[] {
-  const names = runtime.serversFor?.(start) ?? [...runtime.specs.keys()].filter((name) => name !== APP_MCP_SERVER);
+/**
+ * Os servidores de uma execucao: o `serversFor` do ambiente, se houver; senao os do papel (`fromRole`, do catalogo, quando o
+ * `start` traz papel); senao todos os do arquivo, menos o `braid`.
+ */
+export function serversOf(runtime: McpRuntime, start: StartMessage, fromRole?: readonly string[]): McpServerSpec[] {
+  const names = runtime.serversFor?.(start) ?? fromRole ?? [...runtime.specs.keys()].filter((name) => name !== APP_MCP_SERVER);
   return names.flatMap((name) => {
     const spec = runtime.specs.get(name);
     return spec ? [spec] : [];

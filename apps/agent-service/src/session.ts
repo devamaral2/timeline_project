@@ -22,10 +22,12 @@ import {
 } from "@repo/agents/service-protocol";
 import type { RawData, WebSocket } from "ws";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
+import { ASK_USER_CAPABILITY } from "./capabilities/ask-user";
 import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/catalog";
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
+import { applyRole, type AppliedRole, loadRoleCatalog, resolveRoleCompaction, type RoleCatalog, type RoleEnvironment } from "./roles/catalog";
 
 export interface SessionOptions {
   /** Como o modelo sai do catalogo; nos testes, o provedor roteirizado. */
@@ -38,8 +40,12 @@ export interface SessionOptions {
   appConnectTimeoutMs?: number;
   /** Quanto se espera o `persisted` de uma mensagem do assistente antes de encerrar com erro. */
   persistedTimeoutMs?: number;
-  /** A compactacao das execucoes; o que falta vale o padrao do TDD. A de cada papel entra com os papeis (fase 4). */
+  /** A compactacao das execucoes, por cima da do papel (ou do padrao do TDD num `start` sem papel): so os testes a fixam. */
   compaction?: Partial<CompactionSettings>;
+  /** Os papeis (ADR 0051): instrucoes, capabilities, MCPs, limite de turnos e compactacao de cada um. Sem ele, os de `roles/`. */
+  roles?: RoleCatalog;
+  /** O que o servico oferece ao papel; sem o box (`workspace: false`, o padrao) o coder roda como researcher. */
+  roleEnvironment?: RoleEnvironment;
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
   mcp?: McpRuntime;
   log?: (message: string, error?: unknown) => void;
@@ -128,14 +134,18 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
     controller.abort(new RunCancelledError(message.reason ? `Run cancelled (${message.reason})` : undefined));
   };
 
-  const mountMcp = (start: StartMessage) => {
+  const roles = options.roles ?? loadRoleCatalog();
+  const roleEnvironment = options.roleEnvironment ?? { workspace: false };
+
+  const mountMcp = (start: StartMessage, role?: AppliedRole) => {
     const runtime = options.mcp;
     if (!runtime) {
       send({ type: "update", update: { type: "capability.unavailable", name: MCP_CAPABILITY, reason: "not_configured" } });
       return createMcpCapability({ servers: [], env: {}, onUpdate: () => undefined });
     }
     return createMcpCapability({
-      servers: serversOf(runtime, start),
+      servers: serversOf(runtime, start, role?.definition.mcpServers),
+      allowTools: role?.definition.mcpAllowTools,
       env: runtime.env,
       cache: runtime.cache,
       connectTimeoutMs: runtime.connectTimeoutMs,
@@ -145,11 +155,31 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
     });
   };
 
+  /** Um nome de capability que o servico nao ativa nesta execucao: o worker fica sabendo, e a execucao segue sem ela. */
+  const unavailable = (name: string, reason: string) => send({ type: "update", update: { type: "capability.unavailable", name, reason } });
+
   const run = async (start: StartMessage) => {
     try {
+      // Com papel (ADR 0051), o servico decide o que a execucao usa; sem ele, vale o que o worker mandou (o caminho de antes dos papeis).
+      const role = start.role ? applyRole(roles, start.role, roleEnvironment) : undefined;
+      if (role?.downgrade) {
+        send({ type: "update", update: { type: "role.applied", requested: role.requested, applied: role.applied, reason: role.downgrade.reason } });
+      }
+      let names = role ? [...role.definition.capabilities] : start.capabilities;
+      // `ask_user` encerra o turno com uma pergunta: sem conversa a pessoa nao tem onde responder, e o worker avisa.
+      if (role && start.askUser === false) names = names.filter((name) => name !== ASK_USER_CAPABILITY);
+      if (role && names.includes(APP_CAPABILITY)) {
+        // O worker sem o segredo das execucoes nao manda o token, e o servico sem o MCP do app nao tem a capability: o papel segue sem as
+        // tools do app, como o agente do servico seguia antes dos papeis, e o worker fica sabendo.
+        const reason = !options.appMcpUrl ? "not_configured" : !start.mcpToken ? "no_token" : undefined;
+        if (reason) {
+          unavailable(APP_CAPABILITY, reason);
+          names = names.filter((name) => name !== APP_CAPABILITY);
+        }
+      }
       const extras = options.extraCapabilities?.(start) ?? [];
       const known = [...SERVICE_CAPABILITIES, ...(options.appMcpUrl ? [APP_CAPABILITY] : [])] as string[];
-      const unknown = start.capabilities.filter((name) => !known.includes(name) && !extras.some((extra) => extra.name === name));
+      const unknown = names.filter((name) => !known.includes(name) && !extras.some((extra) => extra.name === name));
       if (unknown.length > 0) {
         return finish({ reason: "error", message: `The agent service has no capability "${unknown.join('", "')}"`, retryable: false });
       }
@@ -163,7 +193,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
 
       // As tools do app chegam por MCP, como o usuario da execucao: sem o token dela o MCP nao sabe de quem agir.
       let app: AgentCapability | undefined;
-      if (start.capabilities.includes(APP_CAPABILITY)) {
+      if (names.includes(APP_CAPABILITY)) {
         if (!start.mcpToken) {
           return finish({ reason: "error", message: "The start asks for the app capability without an mcpToken", retryable: false });
         }
@@ -186,22 +216,23 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
       });
       // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no `finally`, qualquer que seja o
       // fim: nem o cancelamento nem um erro do montador pode deixar um processo stdio para tras.
-      const mcp = start.capabilities.includes(MCP_CAPABILITY) ? await mountMcp(start) : undefined;
+      const mcp = names.includes(MCP_CAPABILITY) ? await mountMcp(start, role) : undefined;
       let rounds = 0;
       const outcome = await runLoop({
         model: resolved.model,
         streamFn: resolved.streamFn,
-        instructions: start.instructions,
+        instructions: role ? role.instructions : start.instructions,
         capabilities: [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : [])],
-        active: start.capabilities,
+        // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
+        active: names,
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
-        maxTurns: start.maxTurns,
+        maxTurns: role ? role.definition.maxTurns : start.maxTurns,
         turnsUsed: start.turnsUsed,
         sessionId: start.sessionId,
         signal: controller.signal,
         log: options.log,
-        compaction: options.compaction,
+        compaction: role ? resolveRoleCompaction(role.definition, options.compaction) : options.compaction,
         compactionSeed: start.compaction,
         sink: {
           message(seq, message) {
@@ -233,7 +264,11 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
           },
         },
       }).finally(() => mcp?.dispose?.());
-      finish({ reason: outcome.turnLimitReached ? "turn_limit" : "done" });
+      finish(
+        outcome.turnLimitReached
+          ? { reason: "turn_limit", ...(role ? { message: `The run reached the limit of ${role.definition.maxTurns} turns` } : {}) }
+          : { reason: "done" },
+      );
     } catch (error) {
       if (error instanceof RunCancelledError) return finish({ reason: "cancelled" });
       if (error instanceof SocketClosedError) return;
