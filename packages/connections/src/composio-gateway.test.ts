@@ -5,7 +5,7 @@ const sdkMock = vi.hoisted(() => ({
   toolkitsGet: vi.fn(),
   toolkitsGetMany: vi.fn(),
   toolkitsList: vi.fn(),
-  toolsGetRawComposioTools: vi.fn(),
+  toolsList: vi.fn(),
 }));
 
 vi.mock("@composio/core", () => ({
@@ -14,11 +14,8 @@ vi.mock("@composio/core", () => ({
       get: sdkMock.toolkitsGet,
       getMany: sdkMock.toolkitsGetMany,
     };
-    tools = {
-      getRawComposioTools: sdkMock.toolsGetRawComposioTools,
-    };
     getClient() {
-      return { toolkits: { list: sdkMock.toolkitsList } };
+      return { toolkits: { list: sdkMock.toolkitsList }, tools: { list: sdkMock.toolsList } };
     }
   },
 }));
@@ -99,17 +96,17 @@ describe("ComposioConnectionsGateway.getToolkit", () => {
 
 describe("ComposioConnectionsGateway.listTools", () => {
   beforeEach(() => {
-    sdkMock.toolsGetRawComposioTools.mockReset();
+    sdkMock.toolsList.mockReset();
   });
 
   it("busca ferramentas do toolkit, classifica acesso, extrai parâmetros e ordena chat -> read -> write -> send -> slug", async () => {
-    sdkMock.toolsGetRawComposioTools.mockResolvedValue([
+    sdkMock.toolsList.mockResolvedValue({ next_cursor: null, items: [
       {
         slug: "GMAIL_REPLY_TO_THREAD",
         name: "Reply to Thread",
         description: "Responde a uma thread",
         tags: [],
-        inputParameters: {
+        input_parameters: {
           type: "object",
           required: ["thread_id"],
           properties: {
@@ -129,7 +126,7 @@ describe("ComposioConnectionsGateway.listTools", () => {
         name: "Send Email",
         description: "Envia um e-mail",
         tags: [],
-        inputParameters: {
+        input_parameters: {
           type: "object",
           required: ["recipient_email"],
           properties: {
@@ -156,12 +153,12 @@ describe("ComposioConnectionsGateway.listTools", () => {
         description: "Cria rascunho",
         tags: [],
       },
-    ]);
+    ] });
 
     const gateway = new ComposioConnectionsGateway("test-key");
     const tools = await gateway.listTools("  Gmail ");
 
-    expect(sdkMock.toolsGetRawComposioTools).toHaveBeenCalledWith({ toolkits: ["gmail"], limit: 100 });
+    expect(sdkMock.toolsList).toHaveBeenCalledWith({ toolkit_slug: "gmail", toolkit_versions: "latest", limit: 1000 });
     expect(tools.map((tool) => ({ slug: tool.slug, access: tool.access, enabledInChat: tool.enabledInChat }))).toEqual([
       { slug: "GMAIL_FETCH_EMAILS", access: "read", enabledInChat: true },
       { slug: "GMAIL_CREATE_EMAIL_DRAFT", access: "write", enabledInChat: true },
@@ -177,18 +174,38 @@ describe("ComposioConnectionsGateway.listTools", () => {
     ]);
   });
 
+  it("segue o next_cursor ate a ultima pagina: a API corta em 1000 por pagina", async () => {
+    const tool = (slug: string) => ({ slug, name: slug, description: "", tags: [] });
+    sdkMock.toolsList
+      .mockResolvedValueOnce({ items: [tool("GITHUB_A"), tool("GITHUB_B")], next_cursor: "c2" })
+      .mockResolvedValueOnce({ items: [tool("GITHUB_C")], next_cursor: null });
+
+    const tools = await new ComposioConnectionsGateway("test-key").listTools("github");
+
+    expect(tools.map((item) => item.slug).sort()).toEqual(["GITHUB_A", "GITHUB_B", "GITHUB_C"]);
+    expect(sdkMock.toolsList).toHaveBeenNthCalledWith(2, { toolkit_slug: "github", toolkit_versions: "latest", limit: 1000, cursor: "c2" });
+  });
+
+  it("para num teto de paginas quando o cursor nunca acaba", async () => {
+    sdkMock.toolsList.mockResolvedValue({ items: [{ slug: "X", name: "X", description: "", tags: [] }], next_cursor: "sempre" });
+
+    await new ComposioConnectionsGateway("test-key").listTools("loop");
+
+    expect(sdkMock.toolsList).toHaveBeenCalledTimes(20);
+  });
+
   it("retorna [] quando toolkit não existe ou slug está vazio", async () => {
     const gateway = new ComposioConnectionsGateway("test-key");
     await expect(gateway.listTools("   ")).resolves.toEqual([]);
-    expect(sdkMock.toolsGetRawComposioTools).not.toHaveBeenCalled();
+    expect(sdkMock.toolsList).not.toHaveBeenCalled();
 
     const notFound = Object.assign(new Error("Not found"), { status: 404 });
-    sdkMock.toolsGetRawComposioTools.mockRejectedValue(notFound);
+    sdkMock.toolsList.mockRejectedValue(notFound);
     await expect(gateway.listTools("unknown")).resolves.toEqual([]);
   });
 
   it("propaga erros inesperados do SDK", async () => {
-    sdkMock.toolsGetRawComposioTools.mockRejectedValue(new Error("Composio 500"));
+    sdkMock.toolsList.mockRejectedValue(new Error("Composio 500"));
     const gateway = new ComposioConnectionsGateway("test-key");
     await expect(gateway.listTools("gmail")).rejects.toThrow("Composio 500");
   });

@@ -25,6 +25,21 @@ interface RawToolkit {
   authConfigDetails?: Array<{ mode?: string | null }> | null;
 }
 
+/** Uma ferramenta como o `tools.list` da API REST devolve (snake_case, sem a transformacao do SDK). */
+interface RawTool {
+  slug: string;
+  name?: string | null;
+  description?: string | null;
+  tags?: string[] | null;
+  input_parameters?: unknown;
+  annotations?: { readOnlyHint?: boolean | null; destructiveHint?: boolean | null } | null;
+}
+
+/** O maior `limit` que a API aceita por pagina de ferramentas. */
+const TOOLS_PAGE_SIZE = 1000;
+/** Teto de paginas por servico: 20 mil ferramentas, muito acima do maior toolkit. */
+const MAX_TOOL_PAGES = 20;
+
 function toToolkit(raw: RawToolkit): ComposioToolkitDto {
   return { slug: raw.slug, name: raw.name, logo: raw.meta?.logo || null, description: raw.meta?.description || null };
 }
@@ -119,25 +134,29 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     if (!normalized) return [];
     const composio = await this.composio();
     try {
-      const rawTools = await composio.tools.getRawComposioTools({ toolkits: [normalized], limit: 100 });
-      const mapped: ComposioToolDto[] = rawTools.map((raw) => {
-        const candidate = raw as typeof raw & {
-          annotations?: { readOnlyHint?: boolean | null; destructiveHint?: boolean | null } | null;
-        };
-        return {
-          slug: raw.slug,
-          name: raw.name?.trim() || raw.slug,
-          description: raw.description?.trim() ?? "",
-          access: classifyToolAccess({
-            slug: raw.slug,
-            name: raw.name,
-            tags: raw.tags,
-            annotations: candidate.annotations,
-          }),
-          enabledInChat: isToolEnabledInChat(raw.slug),
-          params: extractToolParams(raw.inputParameters),
-        };
-      });
+      // O `getRawComposioTools` do SDK faz uma chamada so, e a API corta em 1000 por pagina (o GitHub tem mais de 1300):
+      // o cliente REST segue o `next_cursor` ate o fim, com um teto de paginas contra um cursor que nao acaba.
+      const rawTools: RawTool[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_TOOL_PAGES; page++) {
+        const response = (await composio.getClient().tools.list({
+          toolkit_slug: normalized,
+          toolkit_versions: "latest",
+          limit: TOOLS_PAGE_SIZE,
+          ...(cursor ? { cursor } : {}),
+        })) as unknown as { items?: RawTool[] | null; next_cursor?: string | null };
+        rawTools.push(...(response.items ?? []));
+        cursor = response.next_cursor ?? undefined;
+        if (!cursor) break;
+      }
+      const mapped: ComposioToolDto[] = rawTools.map((raw) => ({
+        slug: raw.slug,
+        name: raw.name?.trim() || raw.slug,
+        description: raw.description?.trim() ?? "",
+        access: classifyToolAccess({ slug: raw.slug, name: raw.name, tags: raw.tags, annotations: raw.annotations }),
+        enabledInChat: isToolEnabledInChat(raw.slug),
+        params: extractToolParams(raw.input_parameters),
+      }));
       return sortComposioTools(mapped);
     } catch (error) {
       if (isToolkitNotFoundError(error)) return [];
