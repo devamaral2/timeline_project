@@ -36,8 +36,8 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
 }
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
-  // So o servico do agente usa o papel (P1): sem `AGENT_SERVICE_URL` a roteadora faz as tres perguntas de antes e nao grava `role`.
-  const withRole = ctx.runRemoteAgent !== undefined;
+  // O destino `agent` roda sempre um papel no worker (ADR 0050, ADR 0051): a roteadora escolhe o papel junto com o destino.
+  const withRole = true;
   if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent", { withRole });
 
   await ctx.setPhase("routing");

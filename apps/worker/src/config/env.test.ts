@@ -15,6 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
+      agentRun: {},
     });
   });
 
@@ -39,7 +40,23 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
       scheduledSweepMs: 5000,
+      agentRun: {},
     });
+  });
+
+  test("o agente geral no worker le o MCP do app e o segredo dos tokens por execucao, com ou sem o servico do agente (ADR 0050)", () => {
+    expect(getWorkerEnv({}).agentRun).toEqual({});
+    expect(
+      getWorkerEnv({ BRAID_MCP_URL: "http://127.0.0.1:3003/mcp", AGENT_RUN_TOKEN_SECRET: "r".repeat(32), AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun,
+    ).toEqual({ appMcpUrl: "http://127.0.0.1:3003/mcp", runTokenSecret: "r".repeat(32), runTokenTtlMs: 7_200_000 });
+    expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
+  });
+
+  test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s), mesmo sem o servico do agente", () => {
+    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
+    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
+    expect(() => getWorkerEnv({ BRAID_MCP_URL: "ftp://x" })).toThrow("BRAID_MCP_URL");
+    expect(() => getWorkerEnv({ BRAID_MCP_URL: "nao-e-url" })).toThrow("BRAID_MCP_URL");
   });
 
   test("valor vazio vale como ausente", () => {

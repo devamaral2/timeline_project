@@ -12,6 +12,7 @@ import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@r
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { RemoteAgentSetup } from "../agent-service/remote-agent-runner";
+import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
@@ -43,7 +44,10 @@ export interface HistoryEntry {
   summary?: true;
 }
 
-/** Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime. */
+/**
+ * Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime.
+ * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051).
+ */
 export const TURN_UPDATE_TYPES = [
   "routing.decision",
   "step.started",
@@ -54,6 +58,9 @@ export const TURN_UPDATE_TYPES = [
   "title",
   "answered.by",
   "voice.parsed",
+  "role.applied",
+  "capability.unavailable",
+  "mcp.connected",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];
@@ -167,7 +174,9 @@ export interface TurnContext {
   readonly store: AgentsStore;
   /** Aborta no cancelamento, na perda do lease e no desligamento do worker. */
   readonly signal: AbortSignal;
-  readonly updates: TurnUpdates;
+  readonly updates: TurnUpdates & TouchedRecorder;
+  /** O que o agente geral com papeis (ADR 0051) usa do ambiente do worker: os papeis, as skills, os MCPs externos e o MCP do app. */
+  readonly generalAgent: GeneralAgentEnvironment;
   readonly domain: TurnDomain;
   readonly scheduling: TurnScheduling;
   readonly model: TurnModel;

@@ -46,6 +46,8 @@ const NOMES: Record<string, string> = {
   "apps/auth": "@repo/auth",
   "apps/web": "@repo/web",
   "apps/agent-service": "@repo/agent-service",
+  // O box do coder (ADR 0050): ainda nao existe; a regra do worker ja o proibe, e passa a valer no commit que o criar.
+  "apps/agent-box": "@repo/agent-box",
 };
 
 const PI = "@earendil-works";
@@ -56,7 +58,9 @@ const REGRAS: readonly Regra[] = [
   { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"] },
   { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"], modulos: [COMPOSIO] },
   { area: "apps/api", areas: ["apps/worker"] },
-  { area: "apps/worker", areas: ["apps/api", "apps/agent-service"], modulos: [COMPOSIO] },
+  // O laco do agente roda no worker (ADR 0050, opcao B): o worker nao importa o codigo do servico do agente nem o do box; os
+  // dois se falam por HTTP/MCP.
+  { area: "apps/worker", areas: ["apps/api", "apps/agent-service", "apps/agent-box"], modulos: [COMPOSIO] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
   { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker", "apps/agent-service"] },
   // O servico do agente (ADR 0050) nao guarda estado: so `@repo/agents/runtime` (o laco, sem banco) e

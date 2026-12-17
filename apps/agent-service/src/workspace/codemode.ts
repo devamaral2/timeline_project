@@ -1,6 +1,15 @@
-import type { CodemodeCall } from "../codemode/capability";
 import { evaluateBashCommand, evaluateProtectedPath } from "./permission-gate";
 import type { WorkspacePaths } from "./paths";
+
+/**
+ * A tool call a codemode script makes. The codemode capability itself now lives in the worker (`apps/worker`, ADR 0050), which loads
+ * the role and runs the loop; the box keeps only the workspace tools, so this is the same shape redeclared here, and the worker
+ * imports nothing from this package.
+ */
+export interface CodemodeCall {
+  toolName: string;
+  args: Record<string, unknown>;
+}
 
 /** Where the codemode `$keep` helper writes, relative to the workspace root: one folder per `codemode` call. */
 export const KEEP_FOLDER = ".codemode";

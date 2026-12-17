@@ -26,7 +26,7 @@ export interface RunTokenInput {
 /**
  * O token por execucao do MCP do app (ADR 0053): `v1.<afirmacoes em base64url>.<HMAC-SHA256 em base64url>`, com o segredo
  * `AGENT_RUN_TOKEN_SECRET` que so o worker e o `apps/mcp` tem. O MCP age como o `userId` do token, com o `projectId` como projeto
- * padrao do que cria. O formato e o que `apps/mcp/src/run-token.ts` confere; um teste de `test/agent-service` assina daqui e
+ * padrao do que cria. O formato e o que `apps/mcp/src/run-token.ts` confere; um teste de `test/general-agent` assina daqui e
  * confere de la.
  */
 export function signRunToken(input: RunTokenInput): string {

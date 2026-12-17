@@ -1,0 +1,82 @@
+import { resolve } from "node:path";
+import type { CompactionSettings } from "@repo/agents";
+import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
+import { assertRoleSkills } from "./skills/role-skills";
+import { loadSkillCatalog, type SkillCatalog } from "./skills/skills";
+import { readMcpConfigFile } from "./mcp/config";
+import { loadPiMcp } from "./mcp/pi-mcp";
+import type { McpRuntime } from "./mcp/runtime";
+import { ToolListCache } from "./mcp/tool-list-cache";
+
+/** `config/mcp.json` fica ao lado de `src` e de `dist` do worker: o mesmo caminho serve ao `tsx` e ao worker compilado. */
+export const MCP_CONFIG_FILE = resolve(__dirname, "../../../config/mcp.json");
+
+/**
+ * O que o agente geral com papeis precisa do ambiente do worker, lido uma vez na partida (ADR 0050, ADR 0051): o catalogo de
+ * papeis e o de skills, os servidores MCP externos, o endereco do MCP do app e o segredo dos tokens por execucao. Os testes
+ * montam o que a execucao precisa e deixam o resto de fora.
+ */
+export interface GeneralAgentEnvironment {
+  /** Os papeis (ADR 0051): instrucoes, capabilities, MCPs, limite de turnos e compactacao de cada um. */
+  roles: RoleCatalog;
+  /** As skills de `skills/`, das quais cada papel lista as suas. */
+  skills: SkillCatalog;
+  /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor e o log diz `not_configured`. */
+  mcp?: McpRuntime;
+  /** O `apps/mcp` (`BRAID_MCP_URL`): sem ele o papel segue sem as tools do app (`capability.unavailable`, ADR 0053). */
+  appMcpUrl?: string;
+  /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
+  runToken?: { secret: string; ttlMs?: number };
+  /** Prazo para conectar ao MCP do app e listar as tools. */
+  appConnectTimeoutMs?: number;
+  /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */
+  compaction?: Partial<CompactionSettings>;
+}
+
+export interface LoadGeneralAgentEnvironmentOptions {
+  appMcpUrl?: string;
+  runTokenSecret?: string;
+  runTokenTtlMs?: number;
+  /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
+  env?: Readonly<Record<string, string | undefined>>;
+  mcpConfigFile?: string;
+}
+
+/** Os catalogos de papeis e de skills da pasta do worker, conferidos um contra o outro; sem MCPs externos nem MCP do app. */
+export function loadBaseEnvironment(): Pick<GeneralAgentEnvironment, "roles" | "skills"> {
+  const roles = loadRoleCatalog();
+  const skills = loadSkillCatalog();
+  assertRoleSkills(roles, skills);
+  return { roles, skills };
+}
+
+let base: GeneralAgentEnvironment | undefined;
+
+/**
+ * O ambiente de um worker que nao carregou o proprio (os testes, `createChatTurnHandler` sem `generalAgent`): so os papeis e as
+ * skills, lidos uma vez. Sem MCPs externos nem MCP do app, o papel segue sem eles e o log diz `not_configured`.
+ */
+export function defaultGeneralAgentEnvironment(): GeneralAgentEnvironment {
+  base ??= loadBaseEnvironment();
+  return base;
+}
+
+/**
+ * O ambiente de producao do agente geral: papeis, skills e `config/mcp.json` lidos na partida. Um arquivo que falta, uma skill
+ * invalida ou uma skill de codigo num papel sem `workspace` derrubam a subida do worker, e nao a primeira execucao.
+ */
+export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvironmentOptions = {}): Promise<GeneralAgentEnvironment> {
+  const base = loadBaseEnvironment();
+  const { validateMcpServerConfig } = await loadPiMcp();
+  const mcp: McpRuntime = {
+    specs: readMcpConfigFile(options.mcpConfigFile ?? MCP_CONFIG_FILE, validateMcpServerConfig),
+    env: options.env ?? process.env,
+    cache: new ToolListCache(),
+  };
+  return {
+    ...base,
+    mcp,
+    ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
+    ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
+  };
+}

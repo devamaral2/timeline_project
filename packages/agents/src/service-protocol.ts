@@ -28,7 +28,7 @@ export const modelChoiceSchema = z.object({
 
 /**
  * Os papeis do agente geral (ADR 0051): o servico sabe o que cada um usa; o worker so manda o nome. A unica lista do pacote e do
- * servico (o catalogo a le daqui); a dos contratos (`ROLES`) e a mesma, e `test/agent-service` confere. Os agentes nao importam os
+ * servico (o catalogo a le daqui); a dos contratos (`ROLES`) e a mesma, e `test/general-agent` confere. Os agentes nao importam os
  * contratos.
  */
 export const ROLES = ["organizador", "researcher", "coder"] as const;

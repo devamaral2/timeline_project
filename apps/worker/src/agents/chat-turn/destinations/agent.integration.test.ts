@@ -39,7 +39,7 @@ async function turn(text: string, payload: Record<string, unknown> = {}, convers
   return run.id;
 }
 
-test("o texto final do agente e o resultado do turno, e o turno fecha concluido com a capability de dominio, a web e o sub-agente a mao", async () => {
+test("o texto final do agente e o resultado do turno, e o turno fecha concluido com o papel do JEV (na duvida, researcher: web, sub-agente, codemode e skills a mao)", async () => {
   const { faux: script, ai, options } = await faux();
   let seen: ReturnType<typeof systemSeenBy> | undefined;
   script.setResponses([
@@ -54,17 +54,43 @@ test("o texto final do agente e o resultado do turno, e o turno fecha concluido 
 
   expect(run.status).toBe("succeeded");
   expect(run.result).toMatchObject({ text: "Voce tem reuniao as 9h." });
-  expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
+  expect(seen?.text.startsWith("# Papel: researcher")).toBe(true);
+  expect(seen?.tools).toEqual(expect.arrayContaining(["web_read", "run_sub_agent", "codemode", "read_skill"]));
+  // As tools de dominio do worker nao fazem parte do papel: o app chega pelo MCP (sem `BRAID_MCP_URL` aqui, so `capability.unavailable`).
+  expect(seen?.tools).not.toContain("list_tasks");
   expect(run.phase).toBeNull();
 });
 
-test("o agente cria a tarefa em app.db ligada ao turno, e o turno registra o que tocou", async () => {
+/** O pedido de uma conversa com o Gmail ligado (`/email`): o caminho de antes dos papeis, com a capability de dominio do worker. */
+const EMAIL = "/email ";
+
+test("a conversa com o Gmail ligado segue o caminho de antes dos papeis: a capability de dominio, a web e o sub-agente, sem papel", async () => {
   const { faux: script, ai, options } = await faux();
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  script.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return ai.fauxAssistantMessage("Nenhum email novo.");
+    },
+  ] as never);
+  const id = await turn(`${EMAIL}ha algum email novo?`, {}, conversation.id);
+
+  const run = await host.runTurn(id, options);
+
+  expect(run.status).toBe("succeeded");
+  expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
+  expect(seen?.text.startsWith("# Papel:")).toBe(false);
+});
+
+test("o agente cria a tarefa em app.db ligada ao turno, e o turno registra o que tocou (conversa com o Gmail ligado)", async () => {
+  const { faux: script, ai, options } = await faux();
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
   script.setResponses([
     ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Marcar o dentista" }, { id: "call-1" })], { stopReason: "toolUse" }),
     ai.fauxAssistantMessage("Criei a tarefa."),
   ]);
-  const id = await turn("marque o dentista");
+  const id = await turn(`${EMAIL}marque o dentista`, {}, conversation.id);
 
   const run = await host.runTurn(id, options);
 
@@ -250,7 +276,8 @@ test("compactacao: o resumo conta em usage com purpose compaction e a primeira c
     model.ai.fauxAssistantMessage("## Goal\nRESUMO"),
     model.ai.fauxAssistantMessage("Criei a tarefa."),
   ]);
-  const id = await turn("marque o dentista", { model: choice });
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
+  const id = await turn(`${EMAIL}marque o dentista`, { model: choice }, conversation.id);
 
   const run = await host.runTurn(id, {
     destinations: [agentDestination],

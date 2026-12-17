@@ -142,10 +142,11 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
-      // O worker (`RemoteAgentRunner`) e o servico do agente de verdade, no mesmo processo, ligados por um WebSocket de
-      // loopback, com o provedor roteirizado do pi e um `agents.db` temporario: os casos do `runAgent` pelo caminho remoto.
-      name: "agent-service",
-      root: "./test/agent-service",
+      // O agente com papel no worker (ADR 0050): o handler do `chat-turn` com o `AgentWorker` de verdade, o MCP do app e a API
+      // de verdade no mesmo processo, sobre `agents.db` e `app.db` temporarios e o provedor roteirizado do pi: as quedas e as
+      // retomadas, que so a costura entre o worker, a API e o `apps/mcp` mostra.
+      name: "general-agent",
+      root: "./test/general-agent",
       environment: "node",
       include: ["**/*.test.ts"],
       setupFiles: ["../integration/network-guard.ts"],

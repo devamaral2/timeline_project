@@ -22,6 +22,7 @@ import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
 import { type AgentServiceConfig, runRemoteAgent } from "../agent-service/remote-agent-runner";
+import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion, recordAskedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
@@ -39,8 +40,10 @@ export interface TurnContextInput {
   fallback?: ModelSelection;
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
   resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
-  /** O servico do agente (`AGENT_SERVICE_URL`). Sem ele, `ctx.runRemoteAgent` nao existe e o agente roda no worker. */
+  /** O servico do agente (`AGENT_SERVICE_URL`). O destino `agent` nao o usa mais (ADR 0050, opcao B): o caminho do WebSocket sai no #418. */
   agentService?: AgentServiceConfig;
+  /** Papeis, skills, MCPs externos e MCP do app do agente geral (lidos na partida do worker); sem ele, so os papeis e as skills. */
+  generalAgent?: GeneralAgentEnvironment;
   /**
    * O orcamento do historico da conversa (`historyBudgetTokens`) e o gatilho do resumo (`summaryTriggerTokens`); o que faltar
    * fica no padrao. E o parametro por onde o catalogo de papeis (#393) liga valores proprios a cada papel.
@@ -85,6 +88,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     store,
     signal,
     updates,
+    generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     model,
     providers: input.providers,
     domain: {

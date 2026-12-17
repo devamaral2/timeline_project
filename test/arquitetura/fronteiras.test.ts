@@ -55,6 +55,7 @@ describe("regras de fronteira", () => {
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],
     ["apps/worker", "@repo/agent-service"],
+    ["apps/worker", "@repo/agent-box"],
     ["packages/agents", "@repo/agent-service"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
@@ -273,6 +274,15 @@ describe("regras de fronteira", () => {
       escrever("apps/worker/src/a.ts", `import { x } from "../../agent-service/src/server";`);
 
       expect(atravessadas()).toEqual(["apps/worker/src/a.ts -> ../../agent-service/src/server"]);
+    });
+
+    it("o worker tambem nao alcanca o box por caminho relativo, nem de dentro do agente com papel", () => {
+      escrever("apps/worker/src/agents/general-agent/a.ts", `import { x } from "../../../../agent-box/src/tools";\nimport { y } from "../../../../agent-service/src/workspace/bash";`);
+
+      expect(atravessadas()).toEqual([
+        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-box/src/tools",
+        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-service/src/workspace/bash",
+      ]);
     });
   });
 

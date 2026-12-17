@@ -337,6 +337,15 @@ importers:
 
   apps/worker:
     dependencies:
+      '@earendil-works/pi-codemode':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@earendil-works/pi-mcp':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.4.3)
       '@repo/agent-files':
         specifier: workspace:*
         version: link:../../packages/agent-files
