@@ -1,7 +1,7 @@
 import { type AgentCapability, type AgentRunSetup, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
-import { signRunToken } from "@repo/runtime/run-token";
+import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
 import { createCapabilityCatalog, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
 import { type BoxSession, openBox } from "./capabilities/workspace";
@@ -58,6 +58,11 @@ export interface MountedRole {
 const KEEP_FOLDER = ".codemode";
 const keepDirOf = (toolCallId: string): string => `${KEEP_FOLDER}/${toolCallId.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 100) || "call"}`;
 
+/** O token por execucao, assinado agora (a validade conta de novo): o box e o MCP do app agem pelo usuario, o projeto e o papel dele. */
+function runTokenOf(runToken: { secret: string; ttlMs?: number }, run: MountRoleOptions["run"], role: RunTokenRole): string {
+  return signRunToken({ secret: runToken.secret, ttlMs: runToken.ttlMs, userId: run.userId, runId: run.id, projectId: run.projectId, role });
+}
+
 /** O fim da execucao como o `AgentWorker` o le: o erro lancado ou a razao do abort do sinal. */
 function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted" | "ended" {
   const cause = (type: new (...args: never[]) => Error) => error instanceof type || (signal.aborted && signal.reason instanceof type);
@@ -87,12 +92,10 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
     else {
       try {
         box = await openBox({
-          url: env.box.url,
+          ...env.box,
           // O box confere o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-          token: signRunToken({ secret: env.runToken.secret, ttlMs: env.runToken.ttlMs, userId: run.userId, runId: run.id, projectId: run.projectId, role: "coder" }),
+          token: runTokenOf(env.runToken, run, "coder"),
           runId: run.id,
-          connectTimeoutMs: env.box.connectTimeoutMs,
-          retryMs: env.box.retryMs,
         });
       } catch {
         missing = "box_unavailable";
@@ -150,14 +153,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
       app = await createAppCapability({
         url: env.appMcpUrl,
-        token: signRunToken({
-          secret: env.runToken.secret,
-          ttlMs: env.runToken.ttlMs,
-          userId: run.userId,
-          runId: run.id,
-          projectId: run.projectId,
-          role: options.requested,
-        }),
+        token: runTokenOf(env.runToken, run, options.requested),
         runId: run.id,
         connectTimeoutMs: env.appConnectTimeoutMs,
         onTouched: (entities) => options.recordTouched(entities),

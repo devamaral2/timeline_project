@@ -47,7 +47,30 @@ afterEach(async () => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-const environment = () => ({ box: { url: box.url, retryMs: RETRY_MS }, runToken: { secret: BOX_SECRET } });
+const environment = (boxOverrides: Record<string, unknown> = {}) => ({ box: { url: box.url, retryMs: RETRY_MS, ...boxOverrides }, runToken: { secret: BOX_SECRET } });
+/**
+ * O corte do fetch do Node numa resposta lenta (`headersTimeout` do undici, ~300 s), reduzido para `ms`: so a `tools/call` e cortada,
+ * a requisicao de verdade e abortada e o fetch rejeita como o do Node rejeita (`TypeError: fetch failed`, `cause.code`).
+ */
+const cuttingFetch =
+  (ms: number): typeof fetch =>
+  async (input, init) => {
+    if (typeof init?.body !== "string" || !init.body.includes('"tools/call"')) return fetch(input, init);
+    const controller = new AbortController();
+    init.signal?.addEventListener("abort", () => controller.abort(init.signal?.reason), { once: true });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cut = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error("Headers Timeout Error"), { code: "UND_ERR_HEADERS_TIMEOUT" }) }));
+      }, ms);
+    });
+    try {
+      return await Promise.race([fetch(input, { ...init, signal: controller.signal }), cut]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 const alive = (pid: number) => {
   try {
     process.kill(pid, 0);
@@ -189,6 +212,55 @@ describe("o coder com o box", () => {
     const log = await harness.store.log.read(runId, { afterSeq: 0, limit: 1000 });
     expect(log.find((entry) => entry.type === "run.resumed")?.payload).toMatchObject({ unansweredToolCalls: ["c1"] });
   });
+
+  describe.each([
+    ["o prazo da requisicao do cliente (RequestTimeout do SDK)", () => environment({ requestTimeoutMs: 400 })],
+    ["o corte do fetch do Node na resposta lenta (headersTimeout do undici)", () => environment({ fetch: cuttingFetch(400) })],
+  ])("um bash mais longo que %s", (_name, boxEnvironment) => {
+    it("com o box vivo o cliente re-anexa com a mesma chave, sem contar na queda: o modelo recebe o resultado do mesmo comando, que rodou uma vez", async () => {
+      const counter = join(scratch, "contador");
+      const model = await createFauxModel();
+      let results: ReturnType<typeof resultsOf> = [];
+      model.faux.setResponses([
+        toolTurn(model, ["bash", { command: `echo x >> ${counter}; sleep 2; echo terminou-$(wc -l < ${counter})` }, "c1"]),
+        ((context: Context) => {
+          results = resultsOf(context);
+          return model.ai.fauxAssistantMessage("pronto");
+        }) as never,
+      ]);
+      const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+
+      // O comando dura 2 s: bem mais que o prazo da requisicao (400 ms) e que `retryMs` (800 ms), que so conta a queda do box.
+      const finished = await harness.settle(runId, harness.options(model, { ...coder, environment: boxEnvironment() }));
+
+      expect(finished).toMatchObject({ status: "succeeded", result: { text: "pronto" } });
+      expect(results).toEqual([{ isError: false, text: expect.stringContaining("terminou-1") }]);
+      expect((await readFile(counter, "utf8")).trim().split("\n")).toEqual(["x"]);
+    }, 30_000);
+  });
+
+  it("passado o prazo da propria tool o cliente desiste com a verdade: o comando passou do prazo, nao que o box nao respondeu", async () => {
+    const pid = join(scratch, "pid");
+    pidFiles.push(pid);
+    const model = await createFauxModel();
+    let results: ReturnType<typeof resultsOf> = [];
+    model.faux.setResponses([
+      toolTurn(model, ["bash", { command: `echo $$ > ${pid}; sleep 20` }, "c1"]),
+      ((context: Context) => {
+        results = resultsOf(context);
+        return model.ai.fauxAssistantMessage("passou");
+      }) as never,
+    ]);
+    const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+
+    const finished = await harness.settle(runId, harness.options(model, { ...coder, environment: environment({ requestTimeoutMs: 300, toolTimeoutMs: 1200 }) }));
+
+    expect(finished.status).toBe("succeeded");
+    expect(results).toHaveLength(1);
+    expect(results[0]?.isError).toBe(true);
+    expect(results[0]?.text).toMatch(/passou do prazo/);
+    expect(results[0]?.text).not.toMatch(/box n.o respondeu/);
+  }, 30_000);
 
   it("o cancelamento do dono mata o comando no box e libera o workspace", async () => {
     const pid = join(scratch, "pid");

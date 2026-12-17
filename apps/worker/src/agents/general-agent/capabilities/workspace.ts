@@ -1,9 +1,8 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
-import { idempotencyKeyOf } from "./app";
 import { WORKSPACE_CAPABILITY } from "./catalog";
+import { callMcpTool, failIfError, idempotencyKeyOf, isFetchOverrun, isNetworkError, type McpHttpTarget, type McpToolResult, withMcpClient } from "./mcp-http";
 
 /** A capability do prompt que carrega o `AGENTS.md` do repositorio do workspace: sem tools, depois das skills. */
 export const REPOSITORY_INSTRUCTIONS_CAPABILITY = "repository-instructions";
@@ -23,16 +22,26 @@ const MAX_DELAY_MS = 2_000;
 
 type Json = Record<string, unknown>;
 
-export interface OpenBoxOptions {
+/** O que so os testes ajustam: com eles os prazos do cliente e os timeouts do undici ficam curtos, sem esperar 5 min. */
+export interface BoxTuning {
+  /** Quanto uma chamada espera o box voltar quando ele nao responde (conexao recusada, caida ou 5xx). Padrao: 30 s. */
+  retryMs?: number;
+  /** Prazo para conectar e listar as tools ao abrir a execucao. */
+  connectTimeoutMs?: number;
+  /** O prazo de UMA requisicao ao box (o `RequestTimeout` do cliente), no lugar do que resta do prazo da propria tool. */
+  requestTimeoutMs?: number;
+  /** O prazo da propria tool (o `timeout` do `bash` mais a folga), no lugar do calculado. */
+  toolTimeoutMs?: number;
+  /** O `fetch` do transporte: por ele os testes reduzem o `headersTimeout` e o `bodyTimeout` do undici. */
+  fetch?: typeof fetch;
+}
+
+export interface OpenBoxOptions extends BoxTuning {
   /** O endereco do box (`AGENT_BOX_URL`), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
   url: string;
   /** O token da execucao que o worker assina (`run-token.ts`, papel `coder`, com o projeto): o box so aceita esse. */
   token: string;
   runId: string;
-  /** Prazo para conectar e listar as tools ao abrir a execucao. */
-  connectTimeoutMs?: number;
-  /** Quanto uma chamada espera o box voltar quando ele nao responde (conexao recusada, caida ou 5xx). Padrao: 30 s. */
-  retryMs?: number;
 }
 
 /** O que a execucao tem do box: as tools, o `AGENTS.md` do repositorio e os dois pedidos de controle. */
@@ -64,42 +73,46 @@ const sleep = (ms: number, signal: AbortSignal | undefined): Promise<void> =>
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 
-/** O fetch do Node corta a resposta que demora mais de 5 min sem um byte: com o box vivo e o comando rodando, isso nao e queda. */
-function isHeadersTimeout(error: unknown): boolean {
-  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
-  return code === "UND_ERR_HEADERS_TIMEOUT" || code === "UND_ERR_BODY_TIMEOUT";
+/**
+ * O box caiu, e vale esperar ele voltar: erro de rede (conexao recusada ou derrubada, `fetch failed`, `ECONN*`, `UND_ERR_SOCKET`) e
+ * resposta 5xx. O que o box responde de verdade (um 4xx, um erro do protocolo, um prazo estourado) nao e queda: vai ao modelo como
+ * erro da ferramenta, sem repetir.
+ */
+export function isOutage(error: unknown): boolean {
+  if (error instanceof StreamableHTTPError) return typeof error.code === "number" && error.code >= 500;
+  return isNetworkError(error);
 }
 
 /**
- * Uma queda que vale esperar o box voltar: conexao recusada, caida no meio, resposta 5xx. O que o box responde de verdade (um
- * 4xx, um erro do protocolo) nao melhora tentando de novo.
+ * O prazo de UMA requisicao estourou: o do cliente (`RequestTimeout` do SDK) ou o do `fetch` do Node (`headersTimeout` e
+ * `bodyTimeout` do undici, ~300 s). Com o box vivo isso nao e queda: o comando segue rodando nele.
  */
-function isOutage(error: unknown): boolean {
-  if (error instanceof StreamableHTTPError) return typeof error.code === "number" && error.code >= 500;
-  if (error instanceof McpError) return error.code === ErrorCode.ConnectionClosed;
-  return error instanceof Error;
+export function isRequestOverrun(error: unknown): boolean {
+  return (error instanceof McpError && error.code === ErrorCode.RequestTimeout) || isFetchOverrun(error);
 }
 
 /**
  * Repete `attempt` enquanto o box estiver fora do ar, por no maximo `retryMs` desde a primeira queda. O cancelamento da execucao
- * nao e queda: sobe na hora com a razao dele (um desligamento do worker nao pode esperar o box). A espera de um box que acabou
- * de atender (o fetch cortou uma resposta lenta) nao conta contra o prazo: a repeticao com a mesma chave se liga ao comando.
+ * nao e queda: sobe na hora com a razao dele (um desligamento do worker nao pode esperar o box). Um prazo de requisicao estourado
+ * com o box vivo (`reattach` diz que sim) repete na hora e nao conta contra o prazo: a repeticao com a mesma chave se liga ao
+ * comando que segue rodando. Com o box sem responder, o prazo estourado conta como queda.
  */
-async function withOutageRetry<T>(attempt: () => Promise<T>, options: { retryMs: number; signal?: AbortSignal }): Promise<T> {
+async function withOutageRetry<T>(
+  attempt: () => Promise<T>,
+  options: { retryMs: number; signal?: AbortSignal; reattach?: (error: unknown) => Promise<boolean> },
+): Promise<T> {
   let deadline: number | undefined;
   let delay = FIRST_DELAY_MS;
-  let last: unknown;
   for (;;) {
     try {
       return await attempt();
     } catch (error) {
       if (options.signal?.aborted) throw options.signal.reason ?? error;
-      if (isHeadersTimeout(error)) continue;
-      if (!isOutage(error)) throw error;
-      last = error;
+      if (isRequestOverrun(error) && (await options.reattach?.(error))) continue;
+      if (!isOutage(error) && !isRequestOverrun(error)) throw error;
       deadline ??= Date.now() + options.retryMs;
       if (Date.now() + delay > deadline) {
-        throw new Error(`${BOX_UNREACHABLE_MESSAGE} (${last instanceof Error ? last.message : String(last)})`, { cause: last });
+        throw new Error(`${BOX_UNREACHABLE_MESSAGE} (${error instanceof Error ? error.message : String(error)})`, { cause: error });
       }
       await sleep(delay, options.signal);
       delay = Math.min(delay * 2, MAX_DELAY_MS);
@@ -110,21 +123,10 @@ async function withOutageRetry<T>(attempt: () => Promise<T>, options: { retryMs:
 /** O endereco de um caminho do box a partir do `AGENT_BOX_URL`, que nao leva caminho. */
 const boxUrl = (base: string, path: string): URL => new URL(path, base.endsWith("/") ? base : `${base}/`);
 
-/** Um cliente MCP novo para uma chamada: a chave de idempotencia e um cabecalho da requisicao, e muda a cada chamada de ferramenta. */
-async function withClient<T>(options: OpenBoxOptions, key: string | undefined, use: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ name: "braid-worker", version: "0.1.0" });
-  const transport = new StreamableHTTPClientTransport(boxUrl(options.url, "mcp"), {
-    requestInit: { headers: { authorization: `Bearer ${options.token}`, ...(key ? { "idempotency-key": key } : {}) } },
-  });
-  try {
-    await client.connect(transport, { timeout: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS });
-    return await use(client);
-  } finally {
-    await client.close().catch(() => undefined);
-  }
-}
+/** Para onde vai a chamada MCP: o endpoint do box, o token da execucao e o `fetch` do transporte. */
+const targetOf = (options: OpenBoxOptions): McpHttpTarget => ({ url: boxUrl(options.url, "mcp"), token: options.token, ...(options.fetch ? { fetch: options.fetch } : {}) });
 
-/** O prazo do cliente para uma chamada: o do `bash` mais uma folga (o box mata o comando no prazo dele), um valor fixo para o resto. */
+/** O prazo da propria tool: o do `bash` mais uma folga (o box mata o comando no prazo dele), um valor fixo para o resto. */
 function callTimeoutMs(tool: string, params: unknown): number {
   if (tool !== "bash") return OTHER_TOOLS_TIMEOUT_MS;
   const asked = (params as { timeout?: unknown } | null)?.timeout;
@@ -132,18 +134,43 @@ function callTimeoutMs(tool: string, params: unknown): number {
   return seconds * 1000 + BASH_MARGIN_MS;
 }
 
-type Block = { type: string; text?: string; data?: string; mimeType?: string };
-
-/** O texto e as imagens do resultado, como o pi os entende; qualquer outro bloco (recurso, audio) o box nao devolve. */
-function contentOf(blocks: unknown): ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[] {
-  const content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[] = [];
-  for (const block of Array.isArray(blocks) ? (blocks as Block[]) : []) {
-    if (block.type === "text" && typeof block.text === "string") content.push({ type: "text", text: block.text });
-    else if (block.type === "image" && typeof block.data === "string" && typeof block.mimeType === "string") {
-      content.push({ type: "image", data: block.data, mimeType: block.mimeType });
-    }
+/** O box responde `GET /health`? Quem pergunta e o cliente que perdeu a requisicao, para saber se o comando ainda esta la. */
+async function boxAnswersHealth(options: OpenBoxOptions, signal: AbortSignal | undefined): Promise<boolean> {
+  const limit = AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
+  try {
+    return (await fetch(boxUrl(options.url, "health"), { signal: signal ? AbortSignal.any([signal, limit]) : limit })).ok;
+  } catch {
+    return false;
   }
-  return content;
+}
+
+/**
+ * Uma chamada de tool do box, com o prazo da propria tool (`toolMs`) e a mesma `idempotency-key` em toda tentativa. O prazo de uma
+ * requisicao (o do cliente, o do undici) estourar com o box respondendo `/health` e re-anexar, sem contar nos 30 s de queda: o
+ * box segura a chamada em curso pelo diario e responde com o resultado dela. So o prazo da propria tool desiste.
+ */
+async function callBox(options: OpenBoxOptions, tool: string, params: unknown, key: string, signal: AbortSignal | undefined): Promise<McpToolResult> {
+  const toolMs = options.toolTimeoutMs ?? callTimeoutMs(tool, params);
+  const endsAt = Date.now() + toolMs;
+  const result = await withOutageRetry(
+    async () => {
+      const remaining = endsAt - Date.now();
+      if (remaining <= 0) {
+        const what = tool === "bash" ? "O comando" : `A chamada de ${tool}`;
+        throw new Error(`${what} passou do prazo (${Math.round(toolMs / 1000)} s) sem resposta do box: confira o estado antes de repetir.`);
+      }
+      return callMcpTool(targetOf(options), {
+        name: tool,
+        arguments: (params ?? {}) as Json,
+        key,
+        signal,
+        timeoutMs: Math.min(options.requestTimeoutMs ?? remaining, remaining),
+        connectTimeoutMs: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
+      });
+    },
+    { retryMs: options.retryMs ?? RETRY_MS, signal, reattach: () => boxAnswersHealth(options, signal) },
+  );
+  return failIfError(tool, result);
 }
 
 async function control(options: OpenBoxOptions, path: string): Promise<void> {
@@ -188,11 +215,15 @@ async function repositoryInstructions(options: OpenBoxOptions): Promise<AgentCap
  * script do codemode. O box fora do ar ao abrir e erro: quem chama roda o papel sem workspace.
  */
 export async function openBox(options: OpenBoxOptions): Promise<BoxSession> {
-  const retryMs = options.retryMs ?? RETRY_MS;
-  const { tools: listed, instructions } = await withClient(options, undefined, async (client) => ({
-    tools: (await client.listTools(undefined, { timeout: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS })).tools,
-    instructions: client.getInstructions(),
-  }));
+  const { tools: listed, instructions } = await withMcpClient(
+    targetOf(options),
+    undefined,
+    async (client) => ({
+      tools: (await client.listTools(undefined, { timeout: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS })).tools,
+      instructions: client.getInstructions(),
+    }),
+    options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
+  );
 
   const tools: AnyAgentTool[] = listed.map((tool) => ({
     name: tool.name,
@@ -200,21 +231,7 @@ export async function openBox(options: OpenBoxOptions): Promise<BoxSession> {
     description: tool.description ?? tool.name,
     parameters: tool.inputSchema as AnyAgentTool["parameters"],
     execute: async (toolCallId, params, signal) => {
-      const key = idempotencyKeyOf(options.runId, toolCallId);
-      const result = await withOutageRetry(
-        () =>
-          withClient(options, key, (client) =>
-            client.callTool({ name: tool.name, arguments: (params ?? {}) as Json }, undefined, { signal, timeout: callTimeoutMs(tool.name, params) }),
-          ),
-        { retryMs, signal },
-      ).catch((error: unknown) => {
-        if (signal?.aborted) throw signal.reason ?? error;
-        // Uma resposta do protocolo (o prazo do cliente, um erro do box) vai ao modelo como erro desta ferramenta, sem repetir.
-        if (error instanceof Error && error.message.startsWith(BOX_UNREACHABLE_MESSAGE)) throw error;
-        throw new Error(error instanceof McpError && error.code === ErrorCode.RequestTimeout ? BOX_UNREACHABLE_MESSAGE : error instanceof Error ? error.message : String(error), { cause: error });
-      });
-      const content = contentOf(result.content);
-      if (result.isError) throw new Error(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
+      const { content } = await callBox(options, tool.name, params, idempotencyKeyOf(options.runId, toolCallId), signal);
       return { content, details: null };
     },
   }));
