@@ -225,17 +225,25 @@ class ConnectionDetailViewModelTest {
     @Test
     fun `failed guide retries via refreshGuide and recovers to ready`() =
         runTest {
-            backend.route("GET", DETAIL_GITHUB_PATH, fixture("connections-detail-github-failed"))
-            backend.route("POST", REFRESH_GITHUB_PATH, fixture("connections-guide-ready"))
+            // Depois do pedido o servidor já tem o guia pronto: a releitura o traz com a contagem do servidor (5).
+            val refreshed = AtomicBoolean(false)
+            backend.route("GET", DETAIL_GITHUB_PATH) {
+                fixture(if (refreshed.get()) "connections-detail-github-ready" else "connections-detail-github-failed")
+            }
+            backend.route("POST", REFRESH_GITHUB_PATH) {
+                refreshed.set(true)
+                fixture("connections-guide-ready")
+            }
             val viewModel = newViewModel("github")
             val failed = viewModel.settled()
             assertEquals(GuideStatus.Failed, failed.detail?.guide?.status)
             assertEquals("Não foi possível gerar o guia inicial deste serviço.", failed.detail?.guide?.error)
 
             viewModel.refreshGuide()
-            val recovered = viewModel.state.first { it.detail?.guide?.status == GuideStatus.Ready && !it.refreshingGuide }
-            assertEquals(4, recovered.detail?.guide?.toolCount)
+            val recovered = viewModel.state.first { it.detail?.guide?.toolCount == 5 && !it.refreshingGuide }
+            assertEquals(GuideStatus.Ready, recovered.detail?.guide?.status)
             assertNull(recovered.notice)
+            assertEquals(2, reads(DETAIL_GITHUB_PATH))
         }
 
     @Test
@@ -324,14 +332,16 @@ class ConnectionDetailViewModelTest {
     @Test
     fun `connects via Connect Link, reloads on resume, and disconnects in two steps`() =
         runTest {
-            backend.route(
-                "GET",
-                DETAIL_GMAIL_PATH,
-                fixture("connections-detail-gmail-ready"),
-                fixture("connections-detail-gmail-ready"),
-            )
+            // Depois da desconexão o servidor já não tem a conta: é o que a releitura traz.
+            val deleted = AtomicBoolean(false)
+            backend.route("GET", DETAIL_GMAIL_PATH) {
+                fixture(if (deleted.get()) "connections-detail-gmail-disconnected" else "connections-detail-gmail-ready")
+            }
             backend.route("POST", CONNECTIONS_PATH, fixture("connections-start-result"))
-            backend.route("DELETE", "$CONNECTIONS_PATH/ca_gmail", MockResponse().setResponseCode(204))
+            backend.route("DELETE", "$CONNECTIONS_PATH/ca_gmail") {
+                deleted.set(true)
+                MockResponse().setResponseCode(204)
+            }
             val viewModel = newViewModel("gmail")
             val ready = viewModel.settled()
             val account = requireNotNull(ready.detail?.accounts?.single())
@@ -351,8 +361,11 @@ class ConnectionDetailViewModelTest {
             assertTrue(backend.requestsTo("DELETE", "$CONNECTIONS_PATH/ca_gmail").isEmpty())
 
             viewModel.disconnect(account)
-            val afterDisconnect = viewModel.state.first { it.notice != null && it.busy == null }
+            viewModel.state.first { it.notice != null && it.busy == null }
             assertEquals(1, backend.requestsTo("DELETE", "$CONNECTIONS_PATH/ca_gmail").size)
+            // A releitura depois da desconexão chega ao servidor e a tela fica com o que ele diz.
+            awaitReads(DETAIL_GMAIL_PATH, 3)
+            val afterDisconnect = viewModel.state.first { it.notice != null && it.busy == null }
             assertTrue(
                 afterDisconnect.detail
                     ?.accounts

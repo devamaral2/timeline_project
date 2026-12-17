@@ -1,0 +1,91 @@
+{
+  "slug": "github",
+  "name": "GitHub",
+  "logo": "https://logos.composio.dev/api/github",
+  "description": "Código e issues",
+  "categories": [
+    "Developer Tools"
+  ],
+  "authSchemes": [
+    "OAUTH2"
+  ],
+  "toolsCount": 1,
+  "docs": {
+    "composioMcpUrl": "https://docs.composio.dev/docs/mcp",
+    "composioToolkitUrl": "https://docs.composio.dev/toolkits/github",
+    "serviceAppUrl": null
+  },
+  "accounts": [],
+  "chatSupport": {
+    "status": "planned",
+    "command": null,
+    "label": "Conta pronta · comando no chat em breve"
+  },
+  "tools": [
+    {
+      "slug": "GITHUB_LIST_ISSUES",
+      "name": "Listar issues",
+      "description": "Lista issues abertas de um repositório.",
+      "access": "read",
+      "enabledInChat": false,
+      "params": [
+        {
+          "name": "repo",
+          "type": "string",
+          "required": true,
+          "description": "Repositório no formato dono/nome."
+        }
+      ]
+    }
+  ],
+  "guide": {
+    "status": "ready",
+    "content": {
+      "overview": "Permite buscar mensagens, ler threads, montar rascunhos e enviar e-mails pela sua conta Google.",
+      "capabilities": [
+        {
+          "group": "Leitura e busca",
+          "access": "read",
+          "accessNote": null,
+          "items": [
+            "Pesquisar e-mails por remetente, assunto ou palavra-chave",
+            "Listar marcadores da conta"
+          ]
+        },
+        {
+          "group": "Escrita e rascunhos",
+          "access": "write",
+          "accessNote": "não envia sozinho",
+          "items": [
+            "Preparar rascunhos com destinatário, assunto e corpo"
+          ]
+        },
+        {
+          "group": "Envio direto",
+          "access": "send",
+          "accessNote": "pede confirmação no chat",
+          "items": [
+            "Enviar mensagens quando você confirmar explicitamente"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "command": "/email",
+          "prompt": "Veja os e-mails não lidos de hoje e resuma os que pedem resposta."
+        },
+        {
+          "command": null,
+          "prompt": "Crie um rascunho para Ana confirmando a reunião de amanhã às 10h."
+        }
+      ],
+      "caveats": [
+        "O envio de e-mail só acontece após confirmação explícita na conversa."
+      ],
+      "officialMcpDocUrl": "https://docs.composio.dev/docs/mcp"
+    },
+    "toolCount": 5,
+    "generatedAt": "2026-12-16T12:00:00.000Z",
+    "error": null
+  }
+}

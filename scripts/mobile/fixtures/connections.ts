@@ -120,7 +120,7 @@ const GMAIL_BASE_DETAIL = {
 } as const;
 
 export function connectionsFixtures(): Record<string, unknown> {
-  return {
+  const fixtures: Record<string, unknown> = {
     "connections-list": composioConnectionsSchema.parse({ configured: true, connections: [GMAIL_ACCOUNT, NOTION_ACCOUNT] }),
     "connections-list-reconnected": composioConnectionsSchema.parse({
       configured: true,
@@ -252,4 +252,17 @@ export function connectionsFixtures(): Record<string, unknown> {
       error: "Tempo esgotado ao gerar o guia.",
     }),
   };
+  // O GitHub depois de um guia novo: a releitura que vem depois do pedido o traz pronto (com outra contagem, para o
+  // teste saber que a releitura chegou).
+  fixtures["connections-detail-github-ready"] = composioToolkitDetailSchema.parse({
+    ...(fixtures["connections-detail-github-failed"] as object),
+    guide: {
+      status: "ready",
+      content: GMAIL_GUIDE_CONTENT,
+      toolCount: 5,
+      generatedAt: "2026-12-16T12:00:00.000Z",
+      error: null,
+    },
+  });
+  return fixtures;
 }

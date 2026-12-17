@@ -12,12 +12,14 @@ import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
@@ -30,6 +32,7 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val LIST = "/api/ai/connections"
 private const val TOOLKITS = "/api/ai/connections/toolkits"
@@ -204,7 +207,15 @@ class ConnectionsViewModelTest {
     @Test
     fun `disconnecting asks for confirmation first and then removes the row`() =
         runTest {
-            backend.route("DELETE", "$LIST/ca_gmail", MockResponse().setResponseCode(204))
+            // Depois da desconexão o servidor já não tem a conta: é o que a releitura traz.
+            val deleted = AtomicBoolean(false)
+            backend.route("DELETE", "$LIST/ca_gmail") {
+                deleted.set(true)
+                MockResponse().setResponseCode(204)
+            }
+            backend.route("GET", LIST) {
+                fixture(if (deleted.get()) "connections-list-without-gmail" else "connections-list")
+            }
             val viewModel = newViewModel()
             val gmail = viewModel.ready().connections.first()
 
@@ -214,6 +225,10 @@ class ConnectionsViewModelTest {
             assertTrue(backend.requestsTo("DELETE", "$LIST/ca_gmail").isEmpty())
 
             viewModel.disconnect(gmail)
+            viewModel.state.first { it.notice != null && it.busy == null }
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { while (backend.requestsTo("GET", LIST).size < 2) delay(5) }
+            }
             val state = viewModel.state.first { it.notice != null && it.busy == null }
 
             assertEquals(1, backend.requestsTo("DELETE", "$LIST/ca_gmail").size)
@@ -282,30 +297,48 @@ class ConnectionsViewModelTest {
                 deleted.set(true)
                 MockResponse().setResponseCode(204)
             }
-            // A releitura do puxar fica parada no servidor até o teste soltá-la, ainda com o Gmail na lista; a que vem
-            // depois da desconexão já não o traz.
-            val entered = CountDownLatch(1)
-            val release = CountDownLatch(1)
-            val block = AtomicBoolean(true)
+            // As duas leituras ficam paradas no servidor até o teste soltá-las: a do puxar (A), ainda com o Gmail na
+            // lista, e a releitura depois da desconexão (B), que já não o traz. Com B parada, só A pode tirar o
+            // `refreshing`: é a barreira de que A foi processada.
+            val staleEntered = CountDownLatch(1)
+            val staleRelease = CountDownLatch(1)
+            val reloadEntered = CountDownLatch(1)
+            val reloadRelease = CountDownLatch(1)
+            val call = AtomicInteger(0)
             backend.route("GET", LIST) {
                 val body = fixture(if (deleted.get()) "connections-list-without-gmail" else "connections-list")
-                if (block.getAndSet(false)) {
-                    entered.countDown()
-                    release.await(5, TimeUnit.SECONDS)
+                when (call.getAndIncrement()) {
+                    0 -> {
+                        staleEntered.countDown()
+                        staleRelease.await(5, TimeUnit.SECONDS)
+                    }
+                    1 -> {
+                        reloadEntered.countDown()
+                        reloadRelease.await(5, TimeUnit.SECONDS)
+                    }
                 }
                 body
             }
 
             viewModel.refresh()
-            withContext(Dispatchers.Default) { entered.await(5, TimeUnit.SECONDS) }
+            withContext(Dispatchers.Default) { staleEntered.await(5, TimeUnit.SECONDS) }
             viewModel.disconnect(gmail)
             viewModel.disconnect(gmail)
             viewModel.state.first { it.notice?.ok == true && it.busy == null }
-            release.countDown()
+            withContext(Dispatchers.Default) { reloadEntered.await(5, TimeUnit.SECONDS) }
+            assertTrue(viewModel.state.value.refreshing)
 
-            val state = viewModel.state.first { !it.refreshing }
+            staleRelease.countDown()
+            val afterStale = viewModel.state.first { !it.refreshing }
+            assertEquals(listOf("Notion"), afterStale.connections.map { it.toolkit.name })
+            assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), afterStale.notice)
+
+            reloadRelease.countDown()
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { while (call.get() < 2) delay(5) }
+            }
+            val state = viewModel.state.first { it.connections.size == 1 }
             assertEquals(listOf("Notion"), state.connections.map { it.toolkit.name })
-            assertEquals(ConnectionsNotice("Gmail desconectado.", ok = true), state.notice)
 
             // Uma leitura que começa depois da mutação continua valendo.
             backend.route("GET", LIST, fixture("connections-list-reconnected"))
