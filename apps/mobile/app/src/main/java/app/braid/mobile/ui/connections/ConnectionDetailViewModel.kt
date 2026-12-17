@@ -311,6 +311,8 @@ class ConnectionDetailViewModel
                         val detail = state.detail ?: return@update state
                         state.copy(detail = detail.copy(guide = nextGuide))
                     }
+                    // Relê do servidor com a geração nova: as leituras pendentes ficam velhas.
+                    load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -376,6 +378,8 @@ class ConnectionDetailViewModel
                             notice = ConnectionsNotice("$toolkitName desconectado.", ok = true),
                         )
                     }
+                    // Relê do servidor com a geração nova: as leituras pendentes ficam velhas.
+                    load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

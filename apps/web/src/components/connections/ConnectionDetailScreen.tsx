@@ -232,8 +232,9 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setCopiedPromptIndex(null);
     try {
       const nextGuide = await refreshConnectionToolkitGuide(slug);
-      loadIdRef.current++;
       setDetail((current) => (current ? { ...current, guide: nextGuide } : current));
+      // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
+      void load();
     } catch {
       setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
     } finally {
@@ -279,13 +280,14 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setNotice(null);
     try {
       await deleteConnection(account.id);
-      loadIdRef.current++;
       setDetail((current) => (
         current
           ? { ...current, accounts: current.accounts.filter((item) => item.id !== account.id) }
           : current
       ));
       setNotice({ ok: true, text: `${toolkitName} desconectado.` });
+      // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
+      void load();
     } catch {
       setNotice({ ok: false, text: "Não foi possível desconectar. Tente novamente." });
     } finally {

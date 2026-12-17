@@ -230,6 +230,7 @@ describe("retomada depois de uma queda", () => {
 
     expect(runs).toBe(1);
     expect(seen).toMatch(/^true:The call to charge was interrupted by a restart/);
+    expect(seen).toContain("may have already taken effect");
     hang.resolve();
   });
 

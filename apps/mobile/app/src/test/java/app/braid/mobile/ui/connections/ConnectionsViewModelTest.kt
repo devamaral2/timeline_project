@@ -277,17 +277,23 @@ class ConnectionsViewModelTest {
         runTest {
             val viewModel = newViewModel()
             val gmail = viewModel.ready().connections.first()
-            backend.route("DELETE", "$LIST/ca_gmail", MockResponse().setResponseCode(204))
-            // A releitura do puxar fica parada no servidor até o teste soltá-la, ainda com o Gmail na lista.
+            val deleted = AtomicBoolean(false)
+            backend.route("DELETE", "$LIST/ca_gmail") {
+                deleted.set(true)
+                MockResponse().setResponseCode(204)
+            }
+            // A releitura do puxar fica parada no servidor até o teste soltá-la, ainda com o Gmail na lista; a que vem
+            // depois da desconexão já não o traz.
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1)
             val block = AtomicBoolean(true)
             backend.route("GET", LIST) {
+                val body = fixture(if (deleted.get()) "connections-list-without-gmail" else "connections-list")
                 if (block.getAndSet(false)) {
                     entered.countDown()
                     release.await(5, TimeUnit.SECONDS)
                 }
-                fixture("connections-list")
+                body
             }
 
             viewModel.refresh()

@@ -99,7 +99,10 @@ test("reconnecting from the expired alert strip starts the Connect Link", async 
 });
 
 test("disconnecting asks for confirmation on the button and then removes the row", async () => {
-  api.deleteConnection.mockResolvedValue(undefined);
+  // O servidor ja nao tem a conta: a releitura que vem depois da desconexao a confirma.
+  api.deleteConnection.mockImplementation(async () => {
+    api.listConnections.mockResolvedValue({ ...connected, connections: connected.connections.filter((item) => item.id !== "ca_gmail") });
+  });
   render(<ConnectionsScreen userId="user-1" />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Desconectar Gmail" }));
@@ -108,6 +111,7 @@ test("disconnecting asks for confirmation on the button and then removes the row
 
   await waitFor(() => expect(screen.getByText("Gmail desconectado.")).toBeInTheDocument());
   expect(api.deleteConnection).toHaveBeenCalledWith("ca_gmail");
+  await waitFor(() => expect(api.listConnections).toHaveBeenCalledTimes(2));
   expect(within(section("Conectadas")).queryByText("Gmail")).toBeNull();
 });
 
@@ -148,7 +152,10 @@ test("refuses non-http(s) redirectUrl and displays an error notice instead of na
 });
 
 test("a leitura começada antes de desconectar não traz a conta de volta", async () => {
-  api.deleteConnection.mockResolvedValue(undefined);
+  // O servidor ja nao tem a conta: a releitura que vem depois da desconexao a confirma.
+  api.deleteConnection.mockImplementation(async () => {
+    api.listConnections.mockResolvedValue({ ...connected, connections: connected.connections.filter((item) => item.id !== "ca_gmail") });
+  });
   render(<ConnectionsScreen userId="user-1" />);
   await within(await screen.findByRole("region", { name: "Conectadas" })).findByText("Gmail");
 

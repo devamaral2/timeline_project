@@ -112,7 +112,10 @@ test("shows Reconnect for expired accounts and two-step Disconnect confirmation"
     ...baseDetail,
     accounts: [{ ...baseDetail.accounts[0], status: "EXPIRED" }],
   });
-  api.deleteConnection.mockResolvedValue(undefined);
+  // O servidor ja nao tem a conta: a releitura que vem depois da desconexao a confirma.
+  api.deleteConnection.mockImplementation(async () => {
+    api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, accounts: [] });
+  });
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
 
@@ -123,6 +126,7 @@ test("shows Reconnect for expired accounts and two-step Disconnect confirmation"
   fireEvent.click(screen.getByRole("button", { name: "Confirmar desconexão de Gmail" }));
   await waitFor(() => expect(screen.getByText("Gmail desconectado.")).toBeInTheDocument());
   expect(api.deleteConnection).toHaveBeenCalledWith("ca_gmail");
+  await waitFor(() => expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("button", { name: "Conectar no Composio" })).toBeInTheDocument();
 });
 
@@ -382,12 +386,12 @@ test("cached ready guide renders sections, copies examples with clipboard and fa
     tools: sampleTools,
     guide: readyGuideState,
   });
-  api.refreshConnectionToolkitGuide.mockResolvedValue({
-    status: "generating",
-    content: null,
-    toolCount: null,
-    generatedAt: null,
-    error: null,
+  // O pedido marca o guia como gerando no servidor: a releitura que vem depois ja o ve assim.
+  api.refreshConnectionToolkitGuide.mockImplementation(async () => {
+    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+    const before = await api.getConnectionToolkitDetail.getMockImplementation()?.("gmail");
+    api.getConnectionToolkitDetail.mockResolvedValue({ ...(before ?? baseDetail), guide: generatingGuide });
+    return generatingGuide;
   });
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
@@ -478,12 +482,12 @@ test("failed guide renders error and retry button calls refreshConnectionToolkit
       error: "Não foi possível consultar o Composio.",
     },
   });
-  api.refreshConnectionToolkitGuide.mockResolvedValue({
-    status: "generating",
-    content: null,
-    toolCount: null,
-    generatedAt: null,
-    error: null,
+  // O pedido marca o guia como gerando no servidor: a releitura que vem depois ja o ve assim.
+  api.refreshConnectionToolkitGuide.mockImplementation(async () => {
+    const generatingGuide = { status: "generating" as const, content: null, toolCount: null, generatedAt: null, error: null };
+    const before = await api.getConnectionToolkitDetail.getMockImplementation()?.("gmail");
+    api.getConnectionToolkitDetail.mockResolvedValue({ ...(before ?? baseDetail), guide: generatingGuide });
+    return generatingGuide;
   });
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
@@ -492,6 +496,7 @@ test("failed guide renders error and retry button calls refreshConnectionToolkit
   fireEvent.click(screen.getByRole("button", { name: "Tentar gerar novamente" }));
 
   await waitFor(() => expect(api.refreshConnectionToolkitGuide).toHaveBeenCalledWith("gmail"));
+  await waitFor(() => expect(api.getConnectionToolkitDetail).toHaveBeenCalledTimes(2));
   expect(await screen.findByText(/Consultando documentação · 1ª visita/i)).toBeInTheDocument();
 });
 

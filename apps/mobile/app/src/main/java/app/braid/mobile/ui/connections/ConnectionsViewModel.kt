@@ -213,6 +213,8 @@ class ConnectionsViewModel
                             notice = ConnectionsNotice("${connection.toolkit.name} desconectado.", ok = true),
                         )
                     }
+                    // Relê do servidor com a geração nova: as leituras pendentes ficam velhas.
+                    load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

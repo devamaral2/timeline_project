@@ -420,11 +420,17 @@ class ConnectionDetailViewModelTest {
     fun `a read that started before a disconnect cannot bring the account back`() =
         runTest {
             val held = HeldRead()
+            val deleted = AtomicBoolean(false)
             backend.route("GET", DETAIL_GMAIL_PATH) {
+                // A resposta é a do momento em que a leitura chegou; a que vem depois da desconexão já não tem a conta.
+                val body = fixture(if (deleted.get()) "connections-detail-gmail-disconnected" else "connections-detail-gmail-ready")
                 held.hold()
-                fixture("connections-detail-gmail-ready")
+                body
             }
-            backend.route("DELETE", "$CONNECTIONS_PATH/ca_gmail", MockResponse().setResponseCode(204))
+            backend.route("DELETE", "$CONNECTIONS_PATH/ca_gmail") {
+                deleted.set(true)
+                MockResponse().setResponseCode(204)
+            }
             val viewModel = newViewModel("gmail")
             val account =
                 requireNotNull(

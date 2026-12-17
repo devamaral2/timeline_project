@@ -186,7 +186,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       let isError: boolean;
       if (tool?.replay === "never") {
         result = {
-          content: [{ type: "text", text: `The call to ${call.name} was interrupted by a restart and is not replayed.` }],
+          content: [{ type: "text", text: `The call to ${call.name} was interrupted by a restart and is not replayed. Its outcome is unknown: it may have already taken effect (for example, the message may have been sent). Do not call it again before checking, and tell the user it may have happened.` }],
           details: null,
         };
         isError = true;

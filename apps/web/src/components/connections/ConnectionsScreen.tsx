@@ -140,9 +140,10 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     setNotice(null);
     try {
       await deleteConnection(connection.id);
-      loadIdRef.current++;
       setConnections((current) => current.filter((item) => item.id !== connection.id));
       setNotice({ ok: true, text: `${connection.toolkit.name} desconectado.` });
+      // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
+      void load();
     } catch {
       setNotice({ ok: false, text: "Não foi possível desconectar. Tente novamente." });
     } finally {

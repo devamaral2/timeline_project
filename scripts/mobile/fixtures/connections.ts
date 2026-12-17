@@ -126,6 +126,7 @@ export function connectionsFixtures(): Record<string, unknown> {
       configured: true,
       connections: [GMAIL_ACCOUNT, { ...NOTION_ACCOUNT, status: "ACTIVE" }],
     }),
+    "connections-list-without-gmail": composioConnectionsSchema.parse({ configured: true, connections: [NOTION_ACCOUNT] }),
     "connections-list-with-github": composioConnectionsSchema.parse({ configured: true, connections: [GMAIL_ACCOUNT, NOTION_ACCOUNT, GITHUB_ACCOUNT] }),
     "connections-empty": composioConnectionsSchema.parse({ configured: true, connections: [] }),
     "connections-unconfigured": composioConnectionsSchema.parse({ configured: false, connections: [] }),
@@ -145,6 +146,17 @@ export function connectionsFixtures(): Record<string, unknown> {
     }),
     "connections-detail-gmail-ready": composioToolkitDetailSchema.parse({
       ...GMAIL_BASE_DETAIL,
+      guide: {
+        status: "ready",
+        content: GMAIL_GUIDE_CONTENT,
+        toolCount: 4,
+        generatedAt: "2026-12-16T12:00:00.000Z",
+        error: null,
+      },
+    }),
+    "connections-detail-gmail-disconnected": composioToolkitDetailSchema.parse({
+      ...GMAIL_BASE_DETAIL,
+      accounts: [],
       guide: {
         status: "ready",
         content: GMAIL_GUIDE_CONTENT,
