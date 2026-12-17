@@ -13,6 +13,7 @@ import {
   routingWithRoleResponseSchema,
 } from "./prompt";
 import { type AgentRole, decideRole } from "./role";
+import { FALLBACK_ROLE } from "@repo/contracts/agent-runs";
 
 export type RoutingDestination = "query" | "write" | "config" | "agent";
 
@@ -124,7 +125,7 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
       model: null,
       source: "fallback",
       reason: failureReason(error),
-      ...(withRole ? { role: "researcher", roleSource: "fallback" } : {}),
+      ...(withRole ? { role: FALLBACK_ROLE, roleSource: "fallback" } : {}),
     };
   }
 
@@ -163,5 +164,5 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
 export function forcedDecision(destination: RoutingDestination = "agent", options: { withRole?: boolean } = {}): RoutingDecision {
   const decision: RoutingDecision = { destination, confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };
   // Sem as perguntas, o `fallback:` pede o agente geral e, com o servico do agente (`withRole`), fica com o papel da duvida: researcher (ADR 0051).
-  return destination === "agent" && options.withRole ? { ...decision, role: "researcher", roleSource: "forced" } : decision;
+  return destination === "agent" && options.withRole ? { ...decision, role: FALLBACK_ROLE, roleSource: "forced" } : decision;
 }

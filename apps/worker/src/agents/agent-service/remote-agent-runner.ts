@@ -24,6 +24,7 @@ import {
   type StartMessage,
   type WorkerMessage,
 } from "@repo/agents/service-protocol";
+import { FALLBACK_ROLE } from "@repo/contracts/agent-runs";
 import { WebSocket } from "ws";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type RunTokenRole, signRunToken } from "./run-token";
@@ -309,7 +310,7 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
                 userId: options.userId,
                 runId,
                 projectId: options.projectId,
-                role: options.role ?? "researcher",
+                role: options.role ?? FALLBACK_ROLE,
               }),
             }
           : {}),

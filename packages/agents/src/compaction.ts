@@ -18,6 +18,7 @@
  * - o resumo sai no idioma da conversa (uma linha a mais no prompt).
  */
 import { type AgentMessage, type AssistantMessage, type Api, loadPi, type Model, type StreamFn, type Usage } from "./pi";
+import { estimateTokensOfChars } from "./token-estimate";
 
 /** A configuracao de compactacao de um papel (item 6.1 do TDD). */
 export interface CompactionSettings {
@@ -71,7 +72,7 @@ function contentChars(content: unknown): number {
   return chars;
 }
 
-/** A estimativa de 4 caracteres por token: conservadora (superestima). */
+/** A estimativa de tokens da mensagem (`estimateTokensOfChars`: 4 caracteres por token, conservadora). */
 export function estimateTokens(message: AgentMessage): number {
   const any = message as unknown as Record<string, unknown> & { role: string };
   let chars = 0;
@@ -81,18 +82,18 @@ export function estimateTokens(message: AgentMessage): number {
       const sections = any.sections as Record<string, string | undefined> | undefined;
       if (sections) for (const section of Object.values(sections)) if (section) chars += section.length;
       if (any.toolsAdded) chars += JSON.stringify(any.toolsAdded).length;
-      return Math.ceil(chars / 4);
+      return estimateTokensOfChars(chars);
     }
     case "user":
     case "toolResult":
-      return Math.ceil(contentChars(any.content) / 4);
+      return estimateTokensOfChars(contentChars(any.content));
     case "assistant": {
       for (const block of any.content as { type: string; text?: string; thinking?: string; name?: string; arguments?: unknown }[]) {
         if (block.type === "text") chars += block.text?.length ?? 0;
         else if (block.type === "thinking") chars += block.thinking?.length ?? 0;
         else if (block.type === "toolCall") chars += (block.name?.length ?? 0) + JSON.stringify(block.arguments ?? {}).length;
       }
-      return Math.ceil(chars / 4);
+      return estimateTokensOfChars(chars);
     }
     default:
       return 0;

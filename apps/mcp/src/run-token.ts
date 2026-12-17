@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** Os papeis do agente geral (`roleSchema` de `@repo/agents/service-protocol`); o MCP nao importa o pacote. */
-const ROLES = ["organizador", "researcher", "coder"] as const;
+/**
+ * Os papeis do agente geral (`ROLES` de `@repo/contracts/agent-runs`). O MCP e uma imagem sem dependencia de workspace (como o seu
+ * `vocabulary.ts`), entao repete a lista, e `test/agent-service` confere que e a mesma.
+ */
+export const ROLES = ["organizador", "researcher", "coder"] as const;
 
 /** O que o worker afirma ao emitir o token de uma execucao (ADR 0053). `exp` e em segundos desde a epoca. */
 export interface RunTokenClaims {

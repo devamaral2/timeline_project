@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
+import type { AgentRole } from "@repo/contracts/agent-runs";
 
-/** Os papeis do agente geral (`roleSchema` do protocolo); o token os leva para o MCP saber com que papel a execucao age. */
-export type RunTokenRole = "organizador" | "researcher" | "coder";
+/** Os papeis do agente geral (`ROLES` dos contratos); o token os leva para o MCP saber com que papel a execucao age. */
+export type RunTokenRole = AgentRole;
 
 /**
  * A validade padrao do token: 6 h. O worker nao tem um limite de duracao para o job (o batimento renova o lease enquanto a execucao

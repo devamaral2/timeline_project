@@ -20,9 +20,23 @@ import {
 /** Quem a roteadora escolheu para tratar o pedido. */
 export const routingDestinationSchema = z.enum(["query", "write", "config", "agent"]);
 
-/** Os papeis do agente geral (ADR 0051): o conjunto de capabilities, MCPs e instrucoes que uma execucao recebe. */
-export const agentRoleSchema = z.enum(["organizador", "researcher", "coder"]);
+/**
+ * Os papeis do agente geral (ADR 0051): o conjunto de capabilities, MCPs e instrucoes que uma execucao recebe. A ordem e a do mais
+ * restrito ao mais amplo: cada um contem o anterior. A lista mora aqui; quem nao pode importar os contratos (o `packages/agents`, que
+ * os agentes nao conhecem, e o `apps/mcp`, que nao tem dependencia de workspace) repete a sua, e `test/agent-service` confere que
+ * sao iguais.
+ */
+export const ROLES = ["organizador", "researcher", "coder"] as const;
+export const agentRoleSchema = z.enum(ROLES);
 export type AgentRole = z.infer<typeof agentRoleSchema>;
+
+/** O papel na duvida (ADR 0051): `researcher` contem o organizador, e errar para ele custa so tokens. */
+export const FALLBACK_ROLE: AgentRole = "researcher";
+
+/** Por que o contexto foi resumido: o limite da janela, o estouro do provedor ou o pedido da pessoa (`/compact`). */
+export const COMPACTION_TRIGGERS = ["auto", "overflow", "manual"] as const;
+export const compactionTriggerSchema = z.enum(COMPACTION_TRIGGERS);
+export type CompactionTrigger = z.infer<typeof compactionTriggerSchema>;
 
 /** A resposta de uma pergunta da roteadora: sim ou nao, e quanta certeza ela tem. */
 const routingAnswerSchema = z.object({
@@ -126,7 +140,7 @@ export const agentRunUpdateDataSchemas = {
   compaction: z.object({
     tokensBefore: count,
     tokensAfter: count,
-    trigger: z.enum(["auto", "overflow", "manual"]),
+    trigger: compactionTriggerSchema,
   }).strict(),
   progress: z.object({ text: z.string().min(1) }).strict(),
   title: z.object({ text: z.string().min(1) }).strict(),

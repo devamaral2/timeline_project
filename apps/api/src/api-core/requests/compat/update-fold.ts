@@ -9,7 +9,7 @@ import type {
   RequestStatus,
   TurnCacheSummaryDto,
 } from "@repo/contracts";
-import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { type CompactionTrigger, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { CompatUpdate } from "./ports";
 
 /**
@@ -87,7 +87,7 @@ export interface FoldedCompaction {
   at: Date;
   tokensBefore: number;
   tokensAfter: number;
-  trigger: "auto" | "overflow" | "manual";
+  trigger: CompactionTrigger;
 }
 
 /** O gasto das chamadas que fizeram o resumo das compactacoes: soma nos totais do turno, mas nao e rodada nem cache. */

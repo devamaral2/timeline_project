@@ -1,5 +1,5 @@
 import { RunFailedError } from "@repo/agents";
-import { type AgentRole, type AgentRunUpdateData, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { type Clock, decideRoute, forcedDecision, type RoutingDecision, type StructuredCompletion, toRunUpdate } from "@repo/routing";
 import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
@@ -76,7 +76,7 @@ async function recordedDecision(ctx: TurnContext): Promise<RecordedDecision | un
  * testes) ou sem papel nela (um log de antes dos papeis), `researcher`: na duvida e ele, que contem o organizador.
  */
 export async function recordedRole(ctx: TurnContext): Promise<AgentRole> {
-  return (await recordedDecision(ctx))?.role ?? "researcher";
+  return (await recordedDecision(ctx))?.role ?? FALLBACK_ROLE;
 }
 
 /**

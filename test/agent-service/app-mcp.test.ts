@@ -11,7 +11,9 @@ import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/cr
 import { createAppCapability } from "../../apps/agent-service/src/capabilities/app";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { readConfig } from "../../apps/mcp/src/config";
-import { verifyRunToken } from "../../apps/mcp/src/run-token";
+import { COMPACTION_TRIGGERS, COMPACTION_TRIGGER_LABELS, ROLES as contractRoles } from "@repo/contracts/agent-runs";
+import { COMPACTION_TRIGGERS as protocolTriggers, ROLES as protocolRoles, roleSchema } from "@repo/agents/service-protocol";
+import { ROLES as mcpRoles, verifyRunToken } from "../../apps/mcp/src/run-token";
 import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
 import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
 import { chaosSocket, type Harness, openHarness, runUntilSettled } from "./harness";
@@ -110,6 +112,19 @@ describe("o token que o worker assina e o MCP confere", () => {
       exp: Math.floor((1_000_000 + 6 * 60 * 60 * 1000) / 1000),
     });
     expect(verifyRunToken(signed, "x".repeat(40), 1_000_000)).toBeUndefined();
+  });
+});
+
+describe("as listas fechadas que ficam repetidas (S4/S9): uma so nos contratos, as copias conferidas aqui", () => {
+  it("os papeis: o protocolo do servico e o MCP repetem a lista dos contratos, na mesma ordem", () => {
+    expect([...protocolRoles]).toEqual([...contractRoles]);
+    expect([...mcpRoles]).toEqual([...contractRoles]);
+    expect(roleSchema.options).toEqual([...contractRoles]);
+  });
+
+  it("os gatilhos de compactacao: o protocolo repete a lista dos contratos", () => {
+    expect([...protocolTriggers]).toEqual([...COMPACTION_TRIGGERS]);
+    expect(Object.keys(COMPACTION_TRIGGER_LABELS).sort()).toEqual([...COMPACTION_TRIGGERS].sort());
   });
 });
 

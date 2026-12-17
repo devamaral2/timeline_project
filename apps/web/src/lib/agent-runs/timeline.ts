@@ -1,4 +1,5 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
+import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -86,7 +87,7 @@ export interface CompactionEntry {
   seq: number;
   tokensBefore: number;
   tokensAfter: number;
-  trigger: "auto" | "overflow" | "manual";
+  trigger: CompactionTrigger;
 }
 
 export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry | CompactionEntry;
@@ -305,7 +306,8 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       const tokensBefore = num(data.tokensBefore);
       const tokensAfter = num(data.tokensAfter);
       if (tokensBefore === null || tokensAfter === null) return base;
-      const trigger = data.trigger === "overflow" || data.trigger === "manual" ? data.trigger : "auto";
+      // Um gatilho que o contrato nao conhece (um log de outra versao) vale como o automatico.
+      const trigger = compactionTriggerSchema.safeParse(data.trigger).data ?? "auto";
       return { ...base, entries: [...state.entries, { kind: "compaction", seq: update.seq, tokensBefore, tokensAfter, trigger }] };
     }
     case "answered.by":
