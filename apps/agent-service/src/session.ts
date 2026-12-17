@@ -20,6 +20,8 @@ import {
 } from "@repo/agents/service-protocol";
 import type { RawData, WebSocket } from "ws";
 import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/catalog";
+import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
+import { type McpRuntime, serversOf } from "./mcp/runtime";
 import { type ResolveModel, resolveModelFromEnvironment } from "./models";
 
 export interface SessionOptions {
@@ -29,6 +31,8 @@ export interface SessionOptions {
   extraCapabilities?: (start: StartMessage) => readonly AgentCapability[];
   /** Quanto se espera o `persisted` de uma mensagem do assistente antes de encerrar com erro. */
   persistedTimeoutMs?: number;
+  /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor nenhum. */
+  mcp?: McpRuntime;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -111,6 +115,23 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
     controller.abort(new RunCancelledError(message.reason ? `Run cancelled (${message.reason})` : undefined));
   };
 
+  const mountMcp = (start: StartMessage) => {
+    const runtime = options.mcp;
+    if (!runtime) {
+      send({ type: "update", update: { type: "capability.unavailable", name: MCP_CAPABILITY, reason: "not_configured" } });
+      return createMcpCapability({ servers: [], env: {}, onUpdate: () => undefined });
+    }
+    return createMcpCapability({
+      servers: serversOf(runtime, start),
+      env: runtime.env,
+      cache: runtime.cache,
+      connectTimeoutMs: runtime.connectTimeoutMs,
+      closeTimeoutMs: runtime.closeTimeoutMs,
+      signal: controller.signal,
+      onUpdate: (update) => send({ type: "update", update }),
+    });
+  };
+
   const run = async (start: StartMessage) => {
     try {
       const extras = options.extraCapabilities?.(start) ?? [];
@@ -133,12 +154,15 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         streamFn: resolved.streamFn,
         onAsk: (question, toolCallId) => send({ type: "awaiting_user", question, toolCallId }),
       });
+      // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no `finally`, qualquer que seja o
+      // fim: nem o cancelamento nem um erro do montador pode deixar um processo stdio para tras.
+      const mcp = start.capabilities.includes(MCP_CAPABILITY) ? await mountMcp(start) : undefined;
       let rounds = 0;
       const outcome = await runLoop({
         model: resolved.model,
         streamFn: resolved.streamFn,
         instructions: start.instructions,
-        capabilities: [...catalog, ...extras],
+        capabilities: [...catalog, ...extras, ...(mcp ? [mcp] : [])],
         active: start.capabilities,
         messages: start.messages as AgentMessage[],
         prompt: start.prompt,
@@ -171,7 +195,7 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
           update: (update) => send({ type: "update", update }),
           awaitPersisted,
         },
-      });
+      }).finally(() => mcp?.dispose?.());
       finish({ reason: outcome.turnLimitReached ? "turn_limit" : "done" });
     } catch (error) {
       if (error instanceof RunCancelledError) return finish({ reason: "cancelled" });
