@@ -5,8 +5,11 @@ test("the public entry point exports what the other slices import", () => {
   expect(Object.keys(agentRuns).sort()).toEqual([
     "AGENT_RUN_KINDS",
     "AGENT_RUN_UPDATE_TYPES",
+    "COMPACTION_TRIGGER_LABELS",
     "agentRunPayloadSchemas",
     "agentRunUpdateDataSchemas",
+    "compactionLine",
+    "formatTokenCount",
     "isAgentRunKind",
     "isAgentRunUpdateType",
     "parseAgentRunPayload",
