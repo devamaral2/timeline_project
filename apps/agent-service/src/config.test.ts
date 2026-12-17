@@ -39,7 +39,11 @@ describe("a configuracao do servico", () => {
   it("sem pedir o box a verificacao nem roda", () => {
     let asked = 0;
 
-    readConfig(base, { containerExists: () => ((asked += 1), false) });
+    readConfig(base, { containerExists: () => {
+        asked += 1;
+        return false;
+      },
+    });
 
     expect(asked).toBe(0);
   });

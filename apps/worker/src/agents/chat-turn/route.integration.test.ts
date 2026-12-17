@@ -130,7 +130,7 @@ test("com o servico do agente o JEV recebe as cinco perguntas, numa chamada so",
   await host.runTurn(id, options(complete as unknown as StructuredCompletion, withService));
 
   expect(complete).toHaveBeenCalledTimes(1);
-  expect((complete.mock.calls[0]?.[0] as unknown as { questions: string[] }).questions).toEqual(["query", "write", "config", "web", "code"]);
+  expect((complete.mock.calls[0]?.[0] as unknown as { questions: string[] } | undefined)?.questions).toEqual(["query", "write", "config", "web", "code"]);
 });
 
 test("o prefixo fallback: sem o servico do agente grava a decisao forcada sem papel", async () => {
