@@ -2,6 +2,7 @@ import type { RequestDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { isSuccessRequestStatus } from "@repo/contracts";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
+import { ChatAnswer } from "./chat-answer";
 import { EntityRows, requestEntityRef } from "./entity-rows";
 import styles from "@/components/shell/shell.module.css";
 
@@ -11,15 +12,17 @@ interface ProcessAnswerProps {
   /** Para onde leva cada registro criado ou alterado; sem ela, as linhas sao so texto. */
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
   onOpenEntity?: () => void;
+  /** Envia a alternativa escolhida na resposta; ausente quando ela já não espera escolha. */
+  onChoose?: (choice: string) => void;
 }
 
 /**
  * O que um pedido por passos (ADR 003) deixa na conversa (canvas "Chat com o Hermes — conversa limpa", opção B).
  * Enquanto roda, nada: o passo atual vai na linha de status do campo e os demais ficam na aba "Processo". No fim, a
- * resposta em texto solto, com as linhas da consulta quando houve uma, e a prévia de cada registro criado ou alterado.
+ * resposta lida como markdown, como a fala do agente (`ChatAnswer`), com as linhas da consulta quando houve uma, e a prévia de cada registro criado ou alterado.
  * Um pedido que falhou ou foi cancelado deixa só o que gravou antes de parar; o aviso é a mensagem de erro da conversa.
  */
-export function ProcessAnswer({ request, entityHref, onOpenEntity }: ProcessAnswerProps) {
+export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose }: ProcessAnswerProps) {
   if (!request || isOpenRequest(request.status)) return null;
   const result = request.steps.find((step) => step.result)?.result;
   const text = isSuccessRequestStatus(request.status) ? request.message : undefined;
@@ -29,7 +32,7 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity }: ProcessAnsw
     <li className={styles.chatBubble} data-role="assistant">
       {(text || result) && (
         <>
-          {text && <p>{text}</p>}
+          {text && <ChatAnswer text={text} onChoose={onChoose} />}
           {result && <QueryResult result={result} />}
         </>
       )}

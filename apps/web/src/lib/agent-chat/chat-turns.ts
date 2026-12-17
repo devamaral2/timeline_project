@@ -21,12 +21,22 @@ export function turnsOf(view: RequestDto): RequestTurnDto[] {
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
     ...(view.trace ? { trace: view.trace } : {}),
+    ...(view.cache ? { cache: view.cache } : {}),
   }];
 }
 
 /** O turno como um pedido: a identidade da conversa com o que o turno fez (o que `ProcessAnswer` e `applyView` leem). */
 export function turnView(conversation: RequestDto, turn: RequestTurnDto): RequestDto {
-  const { turns: _turns, message: _message, errorCode: _errorCode, progress: _progress, trace: _trace, text: _text, ...base } = conversation;
+  const {
+    turns: _turns,
+    message: _message,
+    errorCode: _errorCode,
+    progress: _progress,
+    trace: _trace,
+    cache: _cache,
+    text: _text,
+    ...base
+  } = conversation;
   return {
     ...base,
     turnId: turn.id,
@@ -39,6 +49,7 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
     ...(turn.errorCode ? { errorCode: turn.errorCode } : {}),
     ...(turn.progress ? { progress: turn.progress } : {}),
     ...(turn.trace ? { trace: turn.trace } : {}),
+    ...(turn.cache ? { cache: turn.cache } : {}),
   };
 }
 

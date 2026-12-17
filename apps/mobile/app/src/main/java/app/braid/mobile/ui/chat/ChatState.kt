@@ -14,6 +14,7 @@ import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.TurnCacheSummary
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 
@@ -70,6 +71,7 @@ data class ChatTurn(
     val route: RequestRoute,
     val running: Boolean,
     val trace: AgentTrace?,
+    val cache: TurnCacheSummary? = null,
 )
 
 data class ChatPending(

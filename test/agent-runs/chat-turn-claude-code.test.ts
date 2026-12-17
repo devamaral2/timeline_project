@@ -93,7 +93,16 @@ test("o turno do Claude Code grava o rastro, o consumo e quem respondeu; a API o
   expect(items[2]?.data).toEqual({ toolCallId: "toolu_1", name: "mcp__braid__list_agenda_tasks", args: { day: "amanhã" } });
   expect(items[3]?.data).toEqual({ toolCallId: "toolu_1", name: "mcp__braid__list_agenda_tasks", isError: false });
   expect(items[4]?.data).toEqual({ role: "assistant", text: "Nada amanhã." });
-  expect(items[5]?.data).toEqual({ provider: "claude_code", model: "claude-haiku-5-5", inputTokens: 120, outputTokens: 30, costUsd: 0.0123 });
+  expect(items[5]?.data).toEqual({
+    provider: "claude_code",
+    model: "claude-haiku-5-5",
+    inputTokens: 120,
+    outputTokens: 30,
+    costUsd: 0.0123,
+    round: 1,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+  });
   expect(items[6]?.data).toEqual({ provider: "claude_code", model: "claude-haiku-5-5", effort: "low" });
 
   // A forma compativel: a resposta, quem respondeu, o consumo e a ferramenta no rastro.

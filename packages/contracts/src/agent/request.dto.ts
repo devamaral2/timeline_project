@@ -78,6 +78,34 @@ export interface TurnResponderDto {
   model?: string;
 }
 
+/** Como a validade do cache foi obtida: garantida pelo provedor, estimada pelo contrato ou gerenciada dinamicamente. */
+export type CacheTtlKind = "guaranteed" | "estimated" | "provider_managed";
+
+/** Resumo de cache e consumo de tokens de um turno (agregado das rodadas do modelo). */
+export interface TurnCacheSummaryDto {
+  rounds: number;
+  inputTokens: number;
+  uncachedInputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheWrite1hTokens: number;
+  /** Tokens em cache na ultima rodada (prefixo quente disponivel para a proxima consulta). */
+  cachedTokens: number;
+  /** Fracao (0..1) de tokens de entrada atendidos pelo cache no turno. */
+  hitRate?: number;
+  costUsd: number;
+  /** Economia liquida acumulada no turno (USD; negativa quando apenas aqueceu o cache). */
+  savingsUsd?: number;
+  /** Economia bruta obtida nas leituras de cache (USD). */
+  readSavingsUsd?: number;
+  /** Sobretaxa acumulada de gravacao de cache (USD). */
+  writePremiumUsd?: number;
+  ttlSeconds?: number;
+  expiresAt?: string;
+  ttlKind?: CacheTtlKind;
+}
+
 /**
  * Um turno da conversa: a mensagem da pessoa e o que o agente fez com ela. E o que `RequestDto` mostra de um pedido,
  * menos a identidade da tarefa, que e uma so para a conversa inteira.
@@ -110,6 +138,8 @@ export interface RequestTurnDto {
    * propria conversa) ou o turno ainda nao tem destino.
    */
   answeredBy?: TurnResponderDto;
+  /** Consumo, cache e economia acumulados no turno. */
+  cache?: TurnCacheSummaryDto;
 }
 
 /**
@@ -142,6 +172,8 @@ export interface RequestDto {
   progress?: string;
   /** O rastro do pedido, para a aba "Processo". */
   trace?: AgentTraceDto;
+  /** Consumo, cache e economia do turno mais recente. */
+  cache?: TurnCacheSummaryDto;
   /**
    * O provedor, o modelo e o esforco que o usuario escolheu para o pedido: quem responde na rota `model` e quem
    * roda os agentes da rota `steps` (consulta, escrita e edicao). Ausente quando o pedido nao levou escolha.

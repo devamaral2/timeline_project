@@ -13,9 +13,10 @@
  * - `agent`: um agente ou subagente trabalhando;
  * - `tool`: uma ferramenta chamada;
  * - `message`: um comentario do modelo no meio do trabalho;
+ * - `round`: uma rodada do modelo (PI), com tokens, cache e economia;
  * - `answer`: a resposta que fechou o pedido.
  */
-export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "answer";
+export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "answer";
 
 export type AgentTraceStatus = "pending" | "running" | "done" | "failed";
 

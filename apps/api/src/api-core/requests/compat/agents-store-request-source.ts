@@ -18,6 +18,15 @@ function textOf(content: unknown): string {
   return content.flatMap((block: { type?: string; text?: string }) => (block.type === "text" && block.text ? [block.text] : [])).join("");
 }
 
+/** O raciocinio da mensagem: os blocos `thinking` com texto, juntos (a assinatura e os blocos ocultos nao saem). */
+function thinkingOf(content: unknown): string {
+  if (!Array.isArray(content)) return "";
+  return content
+    .flatMap((block: { type?: string; thinking?: string }) =>
+      block.type === "thinking" && typeof block.thinking === "string" && block.thinking.trim() ? [block.thinking.trim()] : [])
+    .join("\n\n");
+}
+
 /**
  * Uma linha do log vira uma atualizacao no vocabulario da API: a mensagem da transcricao e reduzida a papel e texto (o do
  * sistema e o resto do formato do pi nao saem) e as demais vao como estao. E a mesma regra de `GET
@@ -33,12 +42,14 @@ export function toCompatUpdate(entry: RunLogEntry): CompatUpdate | undefined {
     ? message.content.flatMap((block: { type?: string; id?: string; name?: string }) =>
       block.type === "toolCall" ? [{ id: block.id, name: block.name }] : [])
     : [];
+  const thinking = message.role === "assistant" ? thinkingOf(message.content) : "";
   return {
     ...base,
     type: "message",
     data: {
       role: message.role === "toolResult" ? "tool" : message.role,
       text: textOf(message.content),
+      ...(thinking ? { thinking } : {}),
       ...(toolCalls.length ? { toolCalls } : {}),
       ...(message.role === "toolResult" ? { toolName: message.toolName, isError: message.isError === true } : {}),
     },

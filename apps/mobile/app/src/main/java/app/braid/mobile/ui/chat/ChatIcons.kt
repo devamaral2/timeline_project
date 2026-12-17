@@ -41,4 +41,10 @@ internal object ChatIcons {
     val traceMessage =
         listOf(SvgPart("M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"), SvgPart("M13 8H7"), SvgPart("M17 12H7"))
     val traceAnswer = listOf(SvgPart("M20 4v7a4 4 0 0 1-4 4H4"), SvgPart("m9 10-5 5 5 5"))
+    val traceRound =
+        listOf(
+            SvgPart("M12 3l9 4.5-9 4.5-9-4.5z"),
+            SvgPart("M3 12l9 4.5 9-4.5"),
+            SvgPart("M3 16.5l9 4.5 9-4.5"),
+        )
 }

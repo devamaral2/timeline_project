@@ -23,6 +23,8 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   finalAnswer?: () => Promise<string | undefined> | string | undefined;
   /** Os deltas de texto sao juntados e gravados a cada tanto de caracteres, ou antes de qualquer outra linha. */
   deltaFlushChars?: number;
+  /** Chamado logo apos gravar cada resposta do assistente com gasto de tokens (rodada 1-based). */
+  onAssistantMessage?: (message: AssistantMessage, round: number) => Promise<void> | void;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -32,7 +34,15 @@ export interface RunAgentResult {
   turns: number;
   /** A execucao partiu de uma transcricao gravada por uma tentativa anterior. */
   resumed: boolean;
-  usage: { input: number; output: number; totalTokens: number; cost: number };
+  usage: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    cacheWrite1h: number;
+    totalTokens: number;
+    cost: number;
+  };
 }
 
 const DEFAULT_MAX_TURNS = 40;
@@ -112,6 +122,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   controller.signal.addEventListener("abort", () => agent.abort(), { once: true });
 
   let persisted = stored.length;
+  let spentRounds = stored.filter(
+    (message): message is AssistantMessage => message.role === "assistant" && hasSpentTokens(message),
+  ).length;
   let pendingText = "";
 
   const emit = async (entries: readonly NewRunEvent[]) => {
@@ -124,6 +137,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const sync = async () => {
     const messages = agent.state.messages;
     const entries: NewRunEvent[] = [];
+    const newAssistants: AssistantMessage[] = [];
     let advanced = persisted;
     while (advanced < messages.length && !halted) {
       const message = messages[advanced] as AgentMessage & { stopReason?: string; errorMessage?: string };
@@ -133,10 +147,18 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
         break;
       }
       entries.push({ type: "message", payload: { message } });
+      if (message.role === "assistant") newAssistants.push(message as AssistantMessage);
       advanced += 1;
     }
     await emit(entries);
     persisted = advanced;
+    if (!halted && options.onAssistantMessage) {
+      for (const assistant of newAssistants) {
+        if (!hasSpentTokens(assistant)) continue;
+        spentRounds += 1;
+        await options.onAssistantMessage(assistant, spentRounds);
+      }
+    }
   };
 
   agent.subscribe(async (event) => {
@@ -258,12 +280,20 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   }
 }
 
+function hasSpentTokens(message: AssistantMessage): boolean {
+  const usage = message.usage;
+  return Boolean(usage && usage.input + usage.output + usage.cacheRead + usage.cacheWrite > 0);
+}
+
 function finalResult(messages: readonly AgentMessage[], resumed: boolean): RunAgentResult {
   const assistants = messages.filter((message): message is AssistantMessage => message.role === "assistant");
-  const usage = { input: 0, output: 0, totalTokens: 0, cost: 0 };
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0, totalTokens: 0, cost: 0 };
   for (const message of assistants) {
     usage.input += message.usage.input;
     usage.output += message.usage.output;
+    usage.cacheRead += message.usage.cacheRead;
+    usage.cacheWrite += message.usage.cacheWrite;
+    usage.cacheWrite1h += message.usage.cacheWrite1h ?? 0;
     usage.totalTokens += message.usage.totalTokens;
     usage.cost += message.usage.cost.total;
   }

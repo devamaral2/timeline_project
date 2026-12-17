@@ -25,6 +25,8 @@ import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
 import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { formatCacheLine } from "@/lib/agent-chat/cache-format";
+import { runUsageToCacheSummary } from "@/lib/agent-runs/timeline";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { SITUATION_FAILURE } from "@/lib/threads/thread-groups";
@@ -232,6 +234,13 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
           <DetailFact label="ID"><span className={styles.mono}>{detail.id}</span></DetailFact>
           <DetailFact label="Pedido"><span>{prompt.length > 80 ? `${prompt.slice(0, 80).trimEnd()}…` : prompt}</span></DetailFact>
           {timeline.usage ? <DetailFact label="Uso"><span className={styles.mono}>{tokens(timeline.usage.inputTokens)} entrada · {tokens(timeline.usage.outputTokens)} saída</span></DetailFact> : null}
+          {timeline.usage ? (
+            <DetailFact label="Cache">
+              <span className={styles.mono}>
+                {formatCacheLine(runUsageToCacheSummary(timeline.usage), now ? now.getTime() : Date.now(), true)}
+              </span>
+            </DetailFact>
+          ) : null}
         </DetailFacts>
       </PanePanel>
     </DetailFrame>

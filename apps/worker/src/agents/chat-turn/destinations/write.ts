@@ -3,6 +3,8 @@ import { isCatalogProvider, type ModelChoice, RunFailedError } from "@repo/agent
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
+import { streamAtEffort } from "../model/reasoning";
+import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, WRITE_CAPABILITY } from "../write/write-capability";
 import { loadWriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
@@ -22,6 +24,8 @@ function writeChoice(ctx: TurnContext): ModelChoice | undefined {
 async function run(ctx: TurnContext) {
   const choice = writeChoice(ctx);
   const resolved = await ctx.model.resolve(choice);
+  // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
+  const streamFn = await streamAtEffort(resolved);
   // O "agora" e o da criacao da execucao: uma nova tentativa ve o mesmo contexto e as mesmas datas relativas.
   const now = ctx.run.createdAt;
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
@@ -33,32 +37,33 @@ async function run(ctx: TurnContext) {
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
-    const answer = await ctx.runAgent({
-      model: resolved.model,
-      streamFn: resolved.streamFn,
-      instructions: writeInstructions(now),
-      capabilities: [capability, ...extras],
-      active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
-      prompt: writePrompt({ text: promptOf(ctx.turn.text), history, screen: ctx.turn.context, context }),
-      maxTurns: MAX_TURNS,
-    });
-    // A transcricao, nao uma variavel: numa retomada a escrita ja pode ter rodado na tentativa anterior.
-    if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
-      await step.finish("failed", { errorCode: "empty" });
-      throw new RunFailedError(`empty: the model saved nothing (no ${APPLY_CHANGES_TOOL} call succeeded)`, false);
-    }
-    // Quem respondeu e quanto custou, para o rastro do pedido (so provedores do catalogo: o modelo roteirizado dos testes fica de fora).
-    if (choice && isCatalogProvider(choice.provider)) {
-      await ctx.updates.write("answered.by", { provider: choice.provider, model: choice.model, effort: choice.effort });
-      await ctx.updates.write("usage", {
-        provider: choice.provider,
-        model: choice.model,
-        inputTokens: answer.usage.input,
-        outputTokens: answer.usage.output,
-        costUsd: answer.usage.cost,
+    const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
+    const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
+    if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+
+    try {
+      const answer = await ctx.runAgent({
+        model: resolved.model,
+        streamFn,
+        instructions: writeInstructions(now),
+        capabilities: [capability, ...extras],
+        active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
+        prompt: writePrompt({ text: promptOf(ctx.turn.text), history, screen: ctx.turn.context, context }),
+        maxTurns: MAX_TURNS,
+        sessionId: ctx.run.conversationId ?? ctx.run.id,
+        ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
       });
+      await usageRecorder?.flush();
+      // A transcricao, nao uma variavel: numa retomada a escrita ja pode ter rodado na tentativa anterior.
+      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+        await step.finish("failed", { errorCode: "empty" });
+        throw new RunFailedError(`empty: the model saved nothing (no ${APPLY_CHANGES_TOOL} call succeeded)`, false);
+      }
+      return { text: answer.text };
+    } catch (error) {
+      await usageRecorder?.flush().catch(() => undefined);
+      throw error;
     }
-    return { text: answer.text };
   });
 }
 

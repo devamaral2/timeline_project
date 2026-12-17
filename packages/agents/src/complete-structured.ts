@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buildUsageUpdatePayload } from "./cache-metrics";
 import { RunCancelledError } from "./errors";
 import { thinkingLevelFor, type ModelEffort } from "./model-catalog";
 import type { ResolvedModel } from "./builtin-model";
@@ -222,7 +223,7 @@ export async function completeStructured<S extends z.ZodType>(
     total.cacheRead += spent.cacheRead;
     total.cacheWrite += spent.cacheWrite;
     total.costUsd += spent.costUsd;
-    await recordUsage(input.run, model, message, spent);
+    await recordUsage(input.run, model, message, cost, attempt);
 
     if (signal?.aborted) throw abortReason(signal);
     if (timeout?.aborted) throw fail("timeout", `The model call exceeded ${input.timeoutMs} ms`, true);
@@ -287,25 +288,19 @@ async function recordUsage(
   run: CompleteStructuredInput<z.ZodType>["run"],
   model: Model<Api>,
   message: AssistantMessage,
-  spent: StructuredUsage,
+  cost: AssistantMessage["usage"]["cost"],
+  round: number,
 ): Promise<void> {
   if (!run) return;
-  const inputTokens = spent.input + spent.cacheRead + spent.cacheWrite;
-  if (inputTokens + spent.output === 0) return;
-  await run.store.log.append(
-    run.runId,
-    [
-      {
-        type: "usage",
-        payload: {
-          provider: message.provider || model.provider,
-          model: message.model || model.id,
-          inputTokens,
-          outputTokens: spent.output,
-          costUsd: spent.costUsd,
-        },
-      },
-    ],
-    run.fence,
-  );
+  const { usage } = message;
+  if (usage.input + usage.output + usage.cacheRead + usage.cacheWrite === 0) return;
+  const payload = buildUsageUpdatePayload({
+    provider: message.provider || model.provider,
+    modelId: message.model || model.id,
+    model,
+    usage: { ...usage, cost },
+    round,
+    at: new Date(message.timestamp || Date.now()),
+  });
+  await run.store.log.append(run.runId, [{ type: "usage", payload }], run.fence);
 }

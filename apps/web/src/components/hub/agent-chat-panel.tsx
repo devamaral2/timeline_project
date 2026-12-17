@@ -702,7 +702,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   }
 
   if (message.role === "process") {
-    return <ProcessAnswer request={message.request} entityHref={entityHref} onOpenEntity={onOpenEntity} />;
+    return <ProcessAnswer request={message.request} entityHref={entityHref} onOpenEntity={onOpenEntity} onChoose={onChoose} />;
   }
 
   if (message.role === "agent-steps") return null;

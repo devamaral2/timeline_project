@@ -175,7 +175,9 @@ test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento 
   const process = screen.getByRole("list", { name: "Processo da execução" });
   expect(within(process).getByText("Destino: escrita · 91% de certeza · jev")).toBeInTheDocument();
   expect(within(process).getByText("Treino criado")).toBeInTheDocument();
+  expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
   expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
+  expect(screen.getByText("Cache")).toBeInTheDocument();
 });
 
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];

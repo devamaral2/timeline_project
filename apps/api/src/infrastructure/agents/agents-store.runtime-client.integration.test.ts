@@ -72,7 +72,15 @@ describe("AgentsStoreRuntimeClient", () => {
       { type: "text", payload: { delta: "ola" } },
       {
         type: "message",
-        payload: { message: { role: "assistant", content: [{ type: "toolCall", id: "c1", name: "create_task", arguments: {} }] } },
+        payload: {
+          message: {
+            role: "assistant",
+            content: [
+              { type: "thinking", thinking: "Crio a tarefa sem data.", thinkingSignature: "assinatura" },
+              { type: "toolCall", id: "c1", name: "create_task", arguments: {} },
+            ],
+          },
+        },
       },
       { type: "tool.started", payload: { toolCallId: "c1", name: "create_task" } },
     ]);
@@ -89,7 +97,13 @@ describe("AgentsStoreRuntimeClient", () => {
       [6, "tool.started"],
     ]);
     expect(all.updates[1]?.data).toEqual({ role: "user", text: "oi" });
-    expect(all.updates[3]?.data).toEqual({ role: "assistant", text: "", toolCalls: [{ id: "c1", name: "create_task" }] });
+    expect(all.updates[3]?.data).toEqual({
+      role: "assistant",
+      text: "",
+      thinking: "Crio a tarefa sem data.",
+      toolCalls: [{ id: "c1", name: "create_task" }],
+    });
+    expect(JSON.stringify(all.updates)).not.toContain("assinatura");
     expect(JSON.stringify(all.updates)).not.toContain("segredo do prompt");
 
     // O cursor avanca mesmo sobre uma linha escondida: o proximo pedido nao a le de novo.

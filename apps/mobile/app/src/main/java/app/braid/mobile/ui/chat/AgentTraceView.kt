@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +46,7 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.chat.CacheMetricRow
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.TraceLane
 import app.braid.mobile.domain.chat.timelineBars
@@ -67,12 +68,24 @@ private val KindIcons: Map<TraceKind, List<SvgPart>> =
         TraceKind.Routing to ChatIcons.traceRouting,
         TraceKind.Thought to ChatIcons.traceThought,
         TraceKind.Agent to BraidIcons.bot,
+        TraceKind.Round to ChatIcons.traceRound,
         TraceKind.Tool to BraidIcons.wrench,
         TraceKind.Message to ChatIcons.traceMessage,
         TraceKind.Answer to ChatIcons.traceAnswer,
     )
 
 private val Lanes = listOf(TraceLane.Talk, TraceLane.Model, TraceLane.Tool)
+private val CacheTraceFieldLabels =
+    setOf(
+        "Entrada sem cache",
+        "Cache lido",
+        "Cache gravado",
+        "Em cache (última)",
+        "Economia (leitura)",
+        "Sobretaxa (escrita)",
+        "Economia líquida",
+        "Cache expira",
+    )
 private const val EMPTY_TRACE =
     "O processo de cada pedido aparece aqui: o que a IA pensou, que agentes e ferramentas usou e quanto tempo levou."
 
@@ -102,9 +115,10 @@ internal fun AgentTraceView(
         modifier.fillMaxWidth().semantics { contentDescription = "Processo da IA" },
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        items(turns, key = { it.id }) { turn ->
+        itemsIndexed(turns, key = { _, turn -> turn.id }) { index, turn ->
             TraceTurn(
                 turn = turn,
+                isLast = index == turns.lastIndex,
                 openEntry = open?.takeIf { it.startsWith("${turn.id}:") }?.removePrefix("${turn.id}:"),
                 onToggle = { entryId ->
                     val key = "${turn.id}:$entryId"
@@ -118,6 +132,7 @@ internal fun AgentTraceView(
 @Composable
 private fun TraceTurn(
     turn: ChatTurn,
+    isLast: Boolean,
     openEntry: String?,
     onToggle: (String) -> Unit,
 ) {
@@ -133,13 +148,26 @@ private fun TraceTurn(
             "concluído"
         }
     val entries = trace?.entries.orEmpty()
+    val generalRows =
+        if (trace != null) {
+            buildList {
+                trace.durationMs?.let { add(CacheMetricRow("Duração", traceDuration(it))) }
+                add(CacheMetricRow("Passos", entries.size.toString()))
+                for (field in trace.fields) {
+                    if (turn.cache != null && field.label in CacheTraceFieldLabels) continue
+                    add(CacheMetricRow(field.label, field.value))
+                }
+            }
+        } else {
+            emptyList()
+        }
     Column(
         Modifier.fillMaxWidth().semantics {
             contentDescription = "Pedido: ${turn.request}"
         },
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "${ChatAgent.of(turn.route)?.title ?: "Assistente"} · $stateText".uppercase(),
                 color = if (failed) scheme.error else scheme.onSurfaceVariant,
@@ -150,11 +178,14 @@ private fun TraceTurn(
             )
             Text(text = turn.request, color = scheme.onBackground, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
             if (trace != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    trace.durationMs?.let { Total("Duração", traceDuration(it)) }
-                    Total("Passos", entries.size.toString())
-                    for (field in trace.fields) Total(field.label, field.value)
-                }
+                MetricCard(
+                    title = "Dados gerais",
+                    contentDesc = "Dados gerais do pedido",
+                    rows = generalRows,
+                )
+            }
+            turn.cache?.let { cache ->
+                CacheDetails(cache = cache, live = isLast)
             }
         }
         if (trace != null) TraceTimeline(trace, openEntry, onToggle)
@@ -169,18 +200,6 @@ private fun TraceTurn(
                 for (entry in entries) TraceEntryRow(entry, open = openEntry == entry.id, onToggle = { onToggle(entry.id) })
             }
         }
-    }
-}
-
-@Composable
-private fun Total(
-    label: String,
-    value: String,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column {
-        Text(text = label, color = scheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
-        Text(text = value, color = scheme.onBackground, fontFamily = BraidMonoFont, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
