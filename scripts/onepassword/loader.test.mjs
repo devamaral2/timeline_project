@@ -107,6 +107,13 @@ test("derives AGENT_BOX_URL from a local AGENT_BOX_PORT override, unless the ove
   assert.equal(applyLocalOverrides({}, {}).AGENT_BOX_URL, undefined);
 });
 
+test("derives BRAID_MCP_URL from a local MCP_PORT override, over the 1Password value, unless the override gives the URL", () => {
+  const fromOnePassword = { BRAID_MCP_URL: "http://127.0.0.1:3900/mcp" };
+  assert.equal(applyLocalOverrides(fromOnePassword, { MCP_PORT: "3908" }).BRAID_MCP_URL, "http://127.0.0.1:3908/mcp");
+  assert.equal(applyLocalOverrides({}, { MCP_PORT: "3908", BRAID_MCP_URL: "http://mcp:3003/mcp" }).BRAID_MCP_URL, "http://mcp:3003/mcp");
+  assert.equal(applyLocalOverrides(fromOnePassword, {}).BRAID_MCP_URL, "http://127.0.0.1:3900/mcp");
+});
+
 test("allows a local override for the shared API/Auth service key", async () => {
   const client = {
     environments: {

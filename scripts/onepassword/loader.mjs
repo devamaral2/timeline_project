@@ -202,6 +202,10 @@ export function applyLocalOverrides(environment, overrides) {
   if (overrides.AGENT_BOX_PORT && !overrides.AGENT_BOX_URL) {
     env.AGENT_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
   }
+  // O MCP do app de uma worktree tambem: o worker traz as ferramentas do app do MCP desta worktree, nao do da principal.
+  if (overrides.MCP_PORT && !overrides.BRAID_MCP_URL) {
+    env.BRAID_MCP_URL = `http://127.0.0.1:${overrides.MCP_PORT}/mcp`;
+  }
   // POSTGRES_HOST_PORT tambem vale: e o que o .env.local da principal, sem WORKTREE_SLUG, usa.
   if (!overrides.WORKTREE_SLUG && !overrides.POSTGRES_HOST_PORT) return env;
 
