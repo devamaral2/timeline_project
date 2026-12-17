@@ -26,7 +26,7 @@ const jev = (yes: Record<string, number> = {}, model = "jev-teste"): StructuredC
     model,
     value: {
       answers: Object.fromEntries(
-        ["query", "write", "config"].map((name) => [name, name in yes ? { choice: "yes", probability: yes[name] } : { choice: "no", probability: 0.99 }]),
+        ["query", "write", "config", "web", "code"].map((name) => [name, name in yes ? { choice: "yes", probability: yes[name] } : { choice: "no", probability: 0.99 }]),
       ),
     },
   })) as unknown as StructuredCompletion;
@@ -81,6 +81,29 @@ test("nenhum yes e uma tarefa de agente: vai ao agente geral, decidido pelo JEV"
   expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "jev" });
 });
 
+test.each([
+  ["pesquise o preco do dolar", { web: 0.99 }, "researcher", "jev"],
+  ["corrija o bug no repositorio", { code: 0.99 }, "coder", "jev"],
+  ["crie uma tarefa", {}, "organizador", "jev"],
+  ["algo que nao sei classificar", { web: 0.6 }, "researcher", "fallback"],
+] as const)("o destino agent grava o papel que o JEV escolheu: %s", async (text, yes, role, roleSource) => {
+  const id = await turn(text);
+
+  await host.runTurn(id, options(jev(yes)));
+
+  expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "jev", role, roleSource });
+});
+
+test("os outros destinos nao gravam papel, mesmo com web sim", async () => {
+  const id = await turn("o que tenho amanha?");
+
+  await host.runTurn(id, options(jev({ query: 0.99, web: 0.99 })));
+
+  const decision = await decisionOf(id);
+  expect(decision).toMatchObject({ destination: "query", source: "jev" });
+  expect(decision).not.toHaveProperty("role");
+});
+
 test("um yes incerto vai ao agente geral como fallback", async () => {
   const id = await turn("talvez consultar");
 
@@ -98,7 +121,7 @@ test("o prefixo fallback: pula o JEV e grava a decisao forcada", async () => {
 
   expect(complete).not.toHaveBeenCalled();
   expect(run.result).toEqual({ text: "agent" });
-  expect(await decisionOf(id)).toEqual({ destination: "agent", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" });
+  expect(await decisionOf(id)).toEqual({ destination: "agent", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced", role: "researcher", roleSource: "forced" });
 });
 
 test.each([
@@ -257,5 +280,5 @@ test("nova tentativa da mesma execucao reaproveita o routing.decision gravado e 
   expect(run.result).toEqual({ text: "agent" });
   expect(jevCalls).toBe(1);
   expect(agentAttempts).toBe(2);
-  expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_provider" });
+  expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_provider", role: "researcher", roleSource: "fallback" });
 });

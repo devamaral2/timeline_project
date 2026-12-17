@@ -199,7 +199,15 @@ describe("o papel do start: limites", () => {
     client.send({ type: "persisted", seq: assistant.seq });
     client.send({ type: "persisted", seq: assistant.seq + 1 });
 
-    expect(await client.untilEnd()).toMatchObject({ reason: "turn_limit" });
+    expect(await client.untilEnd()).toMatchObject({ reason: "turn_limit", message: "The run reached the limit of 1 turns" });
+  });
+
+  it("askUser false no start tira o ask-user do papel (execucao sem conversa), e o resto do papel segue", async () => {
+    const { seen } = await run({ role: "researcher", askUser: false });
+
+    expect(seen.tools).not.toContain("ask_user");
+    expect(seen.tools).toEqual(expect.arrayContaining(["web_read", "run_sub_agent"]));
+    expect(seen.text).not.toContain("Tool ask_user");
   });
 
   it("a compactacao do papel vale, e a do servico (testes) vale mais que ela", async () => {

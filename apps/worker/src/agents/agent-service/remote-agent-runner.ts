@@ -52,10 +52,18 @@ export interface RemoteAgentSetup {
   model: ModelChoice;
   prompt: string;
   instructions?: string;
-  /** As capabilities que o servico ativa, por nome (a `app` entra sozinha quando o worker tem o segredo dos tokens). */
-  capabilities: readonly string[];
-  /** O papel que o token da execucao leva ao MCP. Na duvida, `researcher` (sem papel definido, o mais restrito dos tres que ja existem). */
+  /**
+   * As capabilities que o servico ativa, por nome, para quem ainda nao manda papel (a `app` entra sozinha quando o worker tem o
+   * segredo dos tokens). Com `role` o servico decide e este campo nao vai no `start`.
+   */
+  capabilities?: readonly string[];
+  /**
+   * O papel do agente geral (ADR 0051), escolhido pelo JEV: e o que o `start` leva (so o nome) e o que o token da execucao leva
+   * ao MCP. Sem papel, o `start` leva as capabilities e o token vale `researcher`, na duvida.
+   */
   role?: RunTokenRole;
+  /** Com `role`: `false` quando nao ha conversa que receba a pergunta do `ask_user` (o papel fica sem a capability). */
+  askUser?: boolean;
   maxTurns?: number;
   sessionId?: string;
   /** Como em `runAgent`: um texto devolvido vira a ultima fala do agente. */
@@ -184,7 +192,8 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           return settle(() => reject(new RunFailedError(end.message ?? "The agent service failed", end.retryable ?? true)));
         case "turn_limit":
           return settle(() =>
-            reject(new RunFailedError(`The run reached the limit of ${options.maxTurns ?? DEFAULT_MAX_TURNS} turns`, false)),
+            // Com papel, o limite e o dele e so o servico o sabe: ele o diz no `end`.
+            reject(new RunFailedError(end.message ?? `The run reached the limit of ${options.maxTurns ?? DEFAULT_MAX_TURNS} turns`, false)),
           );
         case "done": {
           const last = [...transcript].reverse().find((message) => message.role === "assistant") as AssistantMessage | undefined;
@@ -222,8 +231,6 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
           return;
         }
         case "update":
-          // `role.applied` (fase 4) ainda nao tem lugar no vocabulario do log; `capability.unavailable` e `mcp.connected` tem.
-          if (message.update.type === "role.applied") return;
           await writer.update(message.update);
           return;
         case "awaiting_user":
@@ -260,6 +267,7 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
       }
     };
 
+    const capabilities = options.capabilities ?? [];
     socket.on("open", () => {
       const withApp = config.runTokenSecret !== undefined;
       const start: StartMessage = {
@@ -270,8 +278,13 @@ export async function runRemoteAgent(config: AgentServiceConfig, options: Remote
         model: options.model,
         messages: transcript as unknown as StartMessage["messages"],
         prompt: options.prompt,
-        instructions: options.instructions,
-        capabilities: withApp && !options.capabilities.includes(APP_CAPABILITY) ? [...options.capabilities, APP_CAPABILITY] : [...options.capabilities],
+        // Com papel o servico decide o que a execucao usa (ADR 0051): o worker diz so o nome. Sem papel, vale o que o destino pediu.
+        ...(options.role
+          ? { role: options.role, ...(options.askUser === undefined ? {} : { askUser: options.askUser }), capabilities: [] }
+          : {
+              instructions: options.instructions,
+              capabilities: withApp && !capabilities.includes(APP_CAPABILITY) ? [...capabilities, APP_CAPABILITY] : [...capabilities],
+            }),
         // Um token por `start`: a retomada depois de uma queda assina outro, com a validade contada de novo.
         ...(config.runTokenSecret
           ? {

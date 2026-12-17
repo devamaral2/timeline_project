@@ -183,6 +183,22 @@ const fullLog = updatesPage([
   // Do servico do agente (ADR 0050): nenhum cliente os mostra, e a conversa passa por eles sem mudar (o rascunho fica).
   { seq: 12, type: "capability.unavailable", data: { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" } },
   { seq: 13, type: "mcp.connected", data: { server: "context7", tools: 2 } },
+  // Os papeis do agente geral (ADR 0051): o papel entra na decisao da roteadora e `role.applied` conta quando ele nao coube.
+  { seq: 14, type: "role.applied", data: { requested: "coder", applied: "researcher", reason: "no_workspace" } },
+  {
+    seq: 15,
+    type: "routing.decision",
+    data: {
+      destination: "agent",
+      confidence: 0.9,
+      answers: { web: { choice: "yes", confidence: 0.95, probability: 0.97 }, code: { choice: "no", confidence: 0.9, probability: 0.95 } },
+      latencyMs: 410,
+      model: "jev-1",
+      source: "jev",
+      role: "researcher",
+      roleSource: "jev",
+    },
+  },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);

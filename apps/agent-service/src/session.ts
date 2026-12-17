@@ -22,6 +22,7 @@ import {
 } from "@repo/agents/service-protocol";
 import type { RawData, WebSocket } from "ws";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
+import { ASK_USER_CAPABILITY } from "./capabilities/ask-user";
 import { createCapabilityCatalog, SERVICE_CAPABILITIES } from "./capabilities/catalog";
 import { createMcpCapability, MCP_CAPABILITY } from "./mcp/capability";
 import { type McpRuntime, serversOf } from "./mcp/runtime";
@@ -165,6 +166,8 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
         send({ type: "update", update: { type: "role.applied", requested: role.requested, applied: role.applied, reason: role.downgrade.reason } });
       }
       let names = role ? [...role.definition.capabilities] : start.capabilities;
+      // `ask_user` encerra o turno com uma pergunta: sem conversa a pessoa nao tem onde responder, e o worker avisa.
+      if (role && start.askUser === false) names = names.filter((name) => name !== ASK_USER_CAPABILITY);
       if (role && names.includes(APP_CAPABILITY)) {
         // O worker sem o segredo das execucoes nao manda o token, e o servico sem o MCP do app nao tem a capability: o papel segue sem as
         // tools do app, como o agente do servico seguia antes dos papeis, e o worker fica sabendo.
@@ -261,7 +264,11 @@ export function handleRunSocket(socket: WebSocket, options: SessionOptions = {})
           },
         },
       }).finally(() => mcp?.dispose?.());
-      finish({ reason: outcome.turnLimitReached ? "turn_limit" : "done" });
+      finish(
+        outcome.turnLimitReached
+          ? { reason: "turn_limit", ...(role ? { message: `The run reached the limit of ${role.definition.maxTurns} turns` } : {}) }
+          : { reason: "done" },
+      );
     } catch (error) {
       if (error instanceof RunCancelledError) return finish({ reason: "cancelled" });
       if (error instanceof SocketClosedError) return;

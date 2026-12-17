@@ -94,7 +94,7 @@ dois). As mensagens são JSON validadas por zod, num módulo **sem pi** exportad
 
 | mensagem | conteúdo |
 | --- | --- |
-| `start` | `runId`, `userId`, `projectId`, `role`, `model` (o `ModelChoice` já resolvido), `messages` (a transcrição a retomar, já com a compactação aplicada), `prompt` (o texto do pedido), `history` (as trocas anteriores da conversa, item 6.4), `mcpToken` (item 4), `turnsUsed` |
+| `start` | `runId`, `userId`, `projectId`, `role`, `askUser` (só `false`, quando a execução não tem conversa: o papel fica sem `ask-user`), `model` (o `ModelChoice` já resolvido), `messages` (a transcrição a retomar, já com a compactação aplicada), `prompt` (o texto do pedido), `history` (as trocas anteriores da conversa, item 6.4), `mcpToken` (item 4), `turnsUsed` |
 | `persisted` | `seq`: o worker gravou a mensagem `seq` no `agents.db` |
 | `cancel` | o dono cancelou, ou o worker perdeu a posse do job |
 | `answer` | a resposta do dono a um `ask_user` (retomada do `awaiting_user`) |
@@ -166,7 +166,11 @@ interface RoleDefinition {
   applied: "researcher", reason: "no_workspace" }`. Uma instrução extra diz ao modelo que ele não tem acesso a arquivos
   nesta execução.
 - **Teste de invariante:** nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque
-  `assembleAgent` lança erro com tool duplicada.
+  `assembleAgent` lança erro com tool duplicada (`test/agent-service/roles.test.ts`, com as tools do `apps/mcp` de verdade).
+- **Como ficou na fase 4:** o catálogo só lista as capabilities que o serviço já tem (`workspace` e `codemode` entram nas fases 9
+  e 10), o `braid` não está em `mcpServers` (a capability `app` é dona dele) e o `ai-memory` do coder só tem as tools de leitura
+  (`mcpAllowTools`). Sem o MCP do app ou sem o token, o papel roda sem as tools do app e o serviço manda
+  `capability.unavailable { name: "app" }`.
 
 #### 3.2 Instruções por papel (o `AGENTS.md`)
 
