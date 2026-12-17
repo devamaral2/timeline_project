@@ -22,6 +22,8 @@ const schema = z.object({
   AGENT_BOX_MAX_RUNS: z.coerce.number().int().positive().default(4),
   /** O diario e as saidas longas de uma execucao parada ha tanto tempo saem do volume na subida do box. Padrao: 7 dias. */
   AGENT_BOX_JOURNAL_TTL_MS: z.coerce.number().int().positive().default(7 * 24 * 60 * 60 * 1000),
+  /** O Chromium do navegador do coder (as tools `browser_*`). A imagem do box o traz em /usr/bin/chromium; fora dela, sem valor, o Playwright procura o dele. */
+  AGENT_BOX_CHROMIUM_PATH: z.string().min(1).optional(),
 });
 
 export interface AgentBoxConfig {
@@ -32,6 +34,7 @@ export interface AgentBoxConfig {
   idleMs: number;
   maxRuns: number;
   journalTtlMs: number;
+  chromiumPath: string | undefined;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };
 }
@@ -105,6 +108,7 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     idleMs: env.AGENT_BOX_IDLE_MS,
     maxRuns: env.AGENT_BOX_MAX_RUNS,
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
+    chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
     tools,
   };
 }

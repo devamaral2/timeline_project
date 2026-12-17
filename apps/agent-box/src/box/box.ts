@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { createBrowserTools } from "../browser/browser-tools";
+import { type BrowserOptions, BrowserProcess, type BrowserToolDefinition } from "../browser/playwright-mcp";
+import { createOutputSpill } from "../workspace/output";
 import { createWorkspacePaths } from "../workspace/paths";
 import { loadRepositoryInstructions, type RepositoryInstructions } from "../workspace/repository-instructions";
 import type { BoxTool } from "../workspace/tool";
@@ -25,6 +28,8 @@ export interface BoxOptions {
   now?: () => number;
   /** O nome desta vida do processo (o diario o usa para saber que um `running` ficou de um box anterior). Padrao: um UUID novo. */
   bootId?: string;
+  /** O navegador do coder (as tools `browser_*`, ticket #417): o Chromium que o Playwright MCP usa. */
+  browser?: BrowserOptions;
 }
 
 /** Quem chama e o que quer: tudo vem do token e do cabecalho, nunca de um argumento da ferramenta. */
@@ -46,6 +51,14 @@ export interface ToolDefinition {
 interface Session {
   projectId: string;
   workspace: WorkspaceTools;
+  /** As tools do workspace e as `browser_*` desta execucao. */
+  tools: BoxTool[];
+}
+
+/** O navegador de uma execucao: o processo (que so sobe na primeira chamada) e o projeto de que a posse depende. */
+interface RunBrowser {
+  projectId: string;
+  process: BrowserProcess;
 }
 
 const failure = (text: string): CallResult => ({ content: [{ type: "text", text }], isError: true });
@@ -67,7 +80,11 @@ export class Box {
   /** O que esta no ar de cada execucao, para o cancelamento. */
   private readonly active = new Map<string, Set<AbortController>>();
   private readonly sessions = new Map<string, Promise<Session>>();
+  /** Um navegador por execucao com posse: morre no `release`, no `cancel`, quando a posse vence parada e no `close`. */
+  private readonly browsers = new Map<string, RunBrowser>();
   private definitions: Promise<ToolDefinition[]> | undefined;
+  private browserCatalog: Promise<BrowserToolDefinition[]> | undefined;
+  private sweeper: NodeJS.Timeout | undefined;
   readonly bootId: string;
 
   constructor(private readonly options: BoxOptions) {
@@ -90,12 +107,35 @@ export class Box {
   }
 
   /** As ferramentas que o box oferece (o `tools/list`), as mesmas para toda execucao. */
-  toolDefinitions(): Promise<ToolDefinition[]> {
+  async toolDefinitions(): Promise<ToolDefinition[]> {
     this.definitions ??= (async () => {
       const catalog = await createWorkspaceTools({ root: join(this.options.workspaceRoot, STATE_FOLDER), spillDir: join(this.state.spill, "catalog") });
       return catalog.tools.map(({ name, description, parameters }) => ({ name, description, parameters }));
     })();
-    return this.definitions;
+    const browser = (await this.browserDefinitions()).map(({ name, description, parameters }) => ({ name, description, parameters }));
+    return [...(await this.definitions), ...browser];
+  }
+
+  /**
+   * As tools do Playwright MCP, listadas uma vez por um processo de passagem (o `tools/list` dele nao abre o Chromium). Se nao
+   * der para listar, o box oferece so as tools do workspace, e tenta de novo na proxima execucao.
+   */
+  private browserDefinitions(): Promise<BrowserToolDefinition[]> {
+    this.browserCatalog ??= (async () => {
+      const folder = join(this.options.workspaceRoot, STATE_FOLDER, "browser-catalog");
+      await mkdir(folder, { recursive: true, mode: 0o700 });
+      const probe = new BrowserProcess({ ...this.options.browser, folder, env: this.options.env ?? process.env });
+      try {
+        return await probe.listTools();
+      } finally {
+        await probe.close();
+      }
+    })().catch((error: unknown) => {
+      this.browserCatalog = undefined;
+      console.warn(`[agent-box] sem as tools do navegador: ${error instanceof Error ? error.message : String(error)}`);
+      return [] as BrowserToolDefinition[];
+    });
+    return this.browserCatalog;
   }
 
   /**
@@ -138,7 +178,7 @@ export class Box {
     if (busy) return failure(busy);
 
     const session = await this.sessionOf(runId, projectId, folder.folder);
-    const tool = session.workspace.tools.find((candidate) => candidate.name === call.name);
+    const tool = session.tools.find((candidate) => candidate.name === call.name);
     if (!tool) return failure(`O box não tem a ferramenta "${call.name}".`);
 
     const controller = new AbortController();
@@ -176,8 +216,11 @@ export class Box {
         // Uma pasta de saidas longas por execucao e por vida do box: `bash-001.log` de antes de um restart nao e sobrescrito, e o
         // modelo ainda le o arquivo de que a transcricao fala (a pasta da execucao inteira e de leitura).
         const runSpill = join(this.state.spill, fileKey(runId));
-        const workspace = await createWorkspaceTools({ root: folder, env: this.options.env, spillDir: join(runSpill, this.bootId), readOnlyRoots: [runSpill] });
-        return { projectId, workspace };
+        const spillDir = join(runSpill, this.bootId);
+        const workspace = await createWorkspaceTools({ root: folder, env: this.options.env, spillDir, readOnlyRoots: [runSpill] });
+        // O navegador da execucao: o processo so sobe na primeira chamada de uma tool `browser_*`.
+        const browserTools = createBrowserTools(await this.browserDefinitions(), () => this.browserOf(runId, projectId, folder), createOutputSpill(spillDir));
+        return { projectId, workspace, tools: [...workspace.tools, ...browserTools] };
       })();
       this.sessions.set(runId, session);
       session.catch(() => this.sessions.delete(runId));
@@ -185,7 +228,48 @@ export class Box {
     return session;
   }
 
-  /** `POST /v1/runs/self/cancel`: mata o que a execucao tem no ar e larga a posse do projeto. */
+  /** O navegador da execucao (um por `runId`); o processo dele so sobe na primeira chamada. */
+  private browserOf(runId: string, projectId: string, folder: string): BrowserProcess {
+    let found = this.browsers.get(runId);
+    if (!found) {
+      found = { projectId, process: new BrowserProcess({ ...this.options.browser, folder, env: this.options.env ?? process.env }) };
+      this.browsers.set(runId, found);
+    }
+    return found.process;
+  }
+
+  private async closeBrowser(runId: string): Promise<void> {
+    const found = this.browsers.get(runId);
+    this.browsers.delete(runId);
+    await found?.process.close();
+  }
+
+  /** O pid do processo do navegador da execucao, quando ele esta no ar (so sobe na primeira chamada de uma tool `browser_*`). */
+  browserPid(runId: string): number | undefined {
+    return this.browsers.get(runId)?.process.pid;
+  }
+
+  /** Fecha o navegador de toda execucao cuja posse venceu ou passou a outra: a posse so e conferida quando alguem chama o box. */
+  async sweepBrowsers(): Promise<void> {
+    for (const [runId, { projectId }] of [...this.browsers]) {
+      if (!(await this.leases.holds(projectId, runId))) await this.closeBrowser(runId);
+    }
+  }
+
+  /** Confere as posses a cada `everyMs`, sem segurar o processo vivo. */
+  startSweeper(everyMs: number): void {
+    this.sweeper ??= setInterval(() => void this.sweepBrowsers().catch(() => undefined), everyMs);
+    this.sweeper.unref();
+  }
+
+  /** O desligamento do box: nenhum navegador de execucao fica de pe. */
+  async close(): Promise<void> {
+    if (this.sweeper) clearInterval(this.sweeper);
+    this.sweeper = undefined;
+    await Promise.allSettled([...this.browsers.keys()].map((runId) => this.closeBrowser(runId)));
+  }
+
+  /** `POST /v1/runs/self/cancel`: mata o que a execucao tem no ar (comandos e navegador) e larga a posse do projeto. */
   async cancelRun(runId: string, projectId: string | undefined): Promise<{ aborted: number; released: boolean }> {
     const calls = this.active.get(runId);
     const aborted = calls?.size ?? 0;
@@ -193,12 +277,14 @@ export class Box {
     const session = await this.sessions.get(runId)?.catch(() => undefined);
     session?.workspace.killRunning();
     this.sessions.delete(runId);
+    await this.closeBrowser(runId);
     return { aborted, released: await this.releasePosse(runId, projectId) };
   }
 
-  /** `POST /v1/runs/self/release`: so larga a posse (a execucao acabou); nao mexe no que esteja no ar. */
+  /** `POST /v1/runs/self/release`: larga a posse (a execucao acabou) e fecha o navegador; nao mexe nos comandos no ar. */
   async releaseRun(runId: string, projectId: string | undefined): Promise<{ released: boolean }> {
     this.sessions.delete(runId);
+    await this.closeBrowser(runId);
     return { released: await this.releasePosse(runId, projectId) };
   }
 

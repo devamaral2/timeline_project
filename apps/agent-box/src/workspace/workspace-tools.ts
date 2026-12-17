@@ -28,6 +28,7 @@ export const WORKSPACE_INSTRUCTION = [
   "Workspace tools (read, edit, write, bash, grep, find, ls): they act on the files of the container, inside the workspace folder only. Relative paths start at the working directory; a path outside the workspace is refused.",
   "Read a file with `read` before you edit or overwrite it: `edit` and `write` refuse a file you have not read in this run, or one that changed on disk since. `edit` takes the exact text to replace (`old_text`), which must appear once in the file: when it fails with a count of occurrences, include more surrounding lines. `read` also shows images (png, jpg, gif, webp).",
   "`bash` stops after its timeout (120 s by default) and kills what it started; destructive commands are refused with the reason. A long output comes cut to its last 2000 lines or 50 KB, with the path of a file that has the whole text, which you can read with `read`. Do not start servers or watchers that never end.",
+  "Browser tools (`browser_*`): a headless Chromium that belongs to this run, with its own tabs and cookies, started at the first browser call and closed when the run ends. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",
 ].join("\n");
 
 export interface WorkspaceTools {
