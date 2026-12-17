@@ -56,7 +56,7 @@ const ORGANIZADOR: RoleSpec = {
 const RESEARCHER_MCP = ["exa", "context7", "firecrawl"] as const;
 
 const RESEARCHER: RoleSpec = {
-  capabilities: [...ORGANIZADOR.capabilities, "web-access", "sub-agent", "mcp"],
+  capabilities: [...ORGANIZADOR.capabilities, "web-access", "sub-agent", "mcp", "codemode"],
   mcpServers: RESEARCHER_MCP,
   skills: ["web-research"],
   maxTurns: 40,

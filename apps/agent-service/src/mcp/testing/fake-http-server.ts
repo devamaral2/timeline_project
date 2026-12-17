@@ -6,6 +6,8 @@ export interface FakeHttpTool {
   name: string;
   description?: string;
   inputSchema?: Record<string, unknown>;
+  /** As anotacoes MCP da tool (`readOnlyHint`...). */
+  annotations?: Record<string, unknown>;
   call(args: Record<string, unknown>): { content: unknown[]; isError?: boolean };
 }
 
@@ -37,7 +39,7 @@ export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: 
           return reply({ protocolVersion: message.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fake-http", version: "1.0.0" } });
         case "tools/list":
           listCalls += 1;
-          return reply({ tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} } })) });
+          return reply({ tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} }, ...(tool.annotations ? { annotations: tool.annotations } : {}) })) });
         case "tools/call": {
           const tool = tools.find((candidate) => candidate.name === message.params?.name);
           return reply(tool ? tool.call(message.params?.arguments ?? {}) : { content: [{ type: "text", text: "unknown tool" }], isError: true });

@@ -72,18 +72,28 @@ describe("as skills que o servico entrega", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((entry) => (statSync(join(dir, entry)).isDirectory() ? files(join(dir, entry)) : [join(dir, entry)]));
 
-  // O que so existe na maquina do dono, e os helpers do toolcraft, que so existem dentro do codemode (fase 10).
+  // O que so existe na maquina do dono. Os helpers do toolcraft e o manifesto existem dentro do codemode (fase 10): ver o teste abaixo.
   it.each([
     ["obscura", /obscura/i],
     ["agent-browser", /agent-browser/i],
     ["o /tmp da maquina do dono", /(^|[\s"'`(=])\/tmp\//m],
     ["um caminho do home do dono", /\/home\/|~\/\.pi|\.pi\/(agent|skills)/],
-    ["os helpers do toolcraft ($settled, $unwrap, $json, $clip, $keep)", /\$(settled|unwrap|json|clip|keep)\b/],
-    ["o manifesto de proveniencia do toolcraft", /codemode_provenance/],
     ["pdftotext e pdftoppm (o shell do dono)", /pdftotext|pdftoppm/],
   ])("nenhuma skill cita %s", (_what, pattern) => {
     const found = files(SKILLS_DIR).filter((file) => pattern.test(readFileSync(file, "utf8")));
     expect(found).toEqual([]);
+  });
+
+  it("uma skill que cita os helpers do codemode ou o manifesto so serve a papeis que tem a capability codemode", () => {
+    const cites = /\$(settled|unwrap|json|clip|keep)\b|codemode_provenance/;
+    const citing = skills.list().filter((entry) => files(entry.dir).some((file) => cites.test(readFileSync(file, "utf8"))));
+
+    expect(citing.map((entry) => entry.name)).toContain("web-research");
+    for (const entry of citing) {
+      for (const name of ROLE_NAMES.filter((role) => roles.get(role).skills.includes(entry.name))) {
+        expect(roles.get(name).capabilities, `${entry.name} em ${name}`).toContain("codemode");
+      }
+    }
   });
 
   it("o detector de citacoes pega o que procura (o teste nao passa por nao olhar)", () => {

@@ -24,6 +24,11 @@ function buildServer(): McpServer {
     { description: "Create a task", inputSchema: { name: z.string().min(1), priority: z.enum(["low", "high"]).optional() } },
     ({ name }) => ({ content: [{ type: "text", text: JSON.stringify({ taskId: `t-${name}` }) }] }),
   );
+  mcp.registerTool(
+    "list_tasks",
+    { description: "List tasks", inputSchema: {}, annotations: { readOnlyHint: true, openWorldHint: false } },
+    () => ({ content: [{ type: "text", text: "[]" }] }),
+  );
   mcp.registerTool("fails", { description: "Always fails", inputSchema: {} }, () => ({
     isError: true,
     content: [{ type: "text", text: "API 404: Task not found" }],
@@ -64,11 +69,18 @@ describe("a capability `app`", () => {
     const capability = await createAppCapability(options());
 
     expect(capability.name).toBe(APP_CAPABILITY);
-    expect((capability.tools ?? []).map((tool) => tool.name)).toEqual(["create_task", "fails"]);
+    expect((capability.tools ?? []).map((tool) => tool.name)).toEqual(["create_task", "list_tasks", "fails"]);
     const create = capability.tools?.[0];
     expect(create?.description).toBe("Create a task");
     expect(create?.parameters).toMatchObject({ type: "object", required: ["name"], properties: { name: { type: "string" } } });
     expect(capability.instruction).toContain("create_task");
+  });
+
+  it("diz quais tools escrevem no dominio: as que nao se declaram so de leitura (`readOnlyHint`) contam como escrita", async () => {
+    const capability = await createAppCapability(options());
+
+    // `fails` e `create_task` nao trazem anotacao: na duvida e escrita. So `list_tasks` se declara so de leitura.
+    expect([...(capability.writeTools ?? [])].sort()).toEqual(["create_task", "fails"]);
   });
 
   it("lista as tools com o token da execucao e chama cada uma com a chave `runId:toolCallId` da chamada", async () => {
@@ -90,7 +102,7 @@ describe("a capability `app`", () => {
   it("um erro da tool volta ao modelo como erro da tool, com o texto que o app deu", async () => {
     const capability = await createAppCapability(options());
 
-    await expect(capability.tools?.[1]?.execute("call-1", {})).rejects.toThrow("API 404: Task not found");
+    await expect(capability.tools?.[2]?.execute("call-1", {})).rejects.toThrow("API 404: Task not found");
   });
 
   it("recusa o MCP fora do ar em vez de seguir sem as tools do app", async () => {
