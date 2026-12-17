@@ -1,24 +1,600 @@
+import { mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type AgentService, createAgentService } from "./server";
+import { Box, INTERRUPTED_MESSAGE } from "./box/box";
+import { statePaths, sweepState } from "./box/state";
+import { type AgentBox, createAgentBox } from "./server";
 
-let service: AgentService;
-let url: string;
+const SECRET = "s".repeat(40);
+/** Um PNG de 1x1 pixel. */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
+let root: string;
+let clock: { value: number };
+const started: { box: Box; service: AgentBox }[] = [];
+
+interface StartOptions {
+  idleMs?: number;
+  maxRuns?: number;
+  bootId?: string;
+  withBox?: boolean;
+}
+
+/** Sobe um box de verdade (o do dono do teste, na pasta temporaria) e o servidor HTTP na frente dele. */
+async function start(options: StartOptions = {}): Promise<{ url: string; box: Box }> {
+  const box = new Box({
+    workspaceRoot: root,
+    idleMs: options.idleMs ?? 30 * 60 * 1000,
+    maxRuns: options.maxRuns ?? 4,
+    now: () => clock.value,
+    ...(options.bootId ? { bootId: options.bootId } : {}),
+  });
+  await box.init();
+  const service = createAgentBox({ box: options.withBox === false ? undefined : box, runTokenSecret: SECRET, now: () => clock.value });
+  const port = await service.listen();
+  started.push({ box, service });
+  return { url: `http://127.0.0.1:${port}`, box };
+}
+
 beforeEach(async () => {
-  service = createAgentService();
-  url = `http://127.0.0.1:${await service.listen()}`;
+  root = await realpath(await mkdtemp(join(tmpdir(), "agent-box-")));
+  clock = { value: Date.UTC(2026, 11, 17, 12, 0, 0) };
 });
-afterEach(() => service.close());
 
-describe("o servico do box", () => {
+afterEach(async () => {
+  for (const { box, service } of started.splice(0)) {
+    await service.close();
+    // Nada que o teste deixou no ar sobrevive a ele.
+    await box.cancelRun("run-1", "proj-a");
+  }
+  await rm(root, { recursive: true, force: true });
+});
+
+const token = (overrides: { runId?: string; projectId?: string | null; role?: "coder" | "researcher" | "organizador"; ttlMs?: number; secret?: string } = {}) =>
+  signRunToken({
+    secret: overrides.secret ?? SECRET,
+    userId: "u-1",
+    runId: overrides.runId ?? "run-1",
+    projectId: overrides.projectId === undefined ? "proj-a" : overrides.projectId,
+    role: overrides.role ?? "coder",
+    ttlMs: overrides.ttlMs ?? 3600_000,
+    now: clock.value,
+  });
+
+interface ToolOutcome {
+  status: number;
+  text: string;
+  isError: boolean;
+  content: { type: string; text?: string; data?: string; mimeType?: string }[];
+}
+
+let rpcId = 0;
+const MCP_HEADERS = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+
+/** O que um cliente MCP manda: um `tools/call` JSON-RPC por requisicao, com o Bearer e, se houver, a chave de idempotencia. */
+async function call(url: string, name: string, args: Record<string, unknown>, options: { token?: string; key?: string; signal?: AbortSignal } = {}): Promise<ToolOutcome> {
+  rpcId += 1;
+  const response = await fetch(`${url}/mcp`, {
+    method: "POST",
+    headers: { ...MCP_HEADERS, authorization: `Bearer ${options.token ?? token()}`, ...(options.key ? { "idempotency-key": options.key } : {}) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: rpcId, method: "tools/call", params: { name, arguments: args } }),
+    signal: options.signal,
+  });
+  if (response.status !== 200) return { status: response.status, text: await response.text(), isError: true, content: [] };
+  const body = (await response.json()) as { result?: { content: ToolOutcome["content"]; isError?: boolean }; error?: { message: string } };
+  const content = body.result?.content ?? [];
+  return { status: 200, text: content.map((block) => block.text ?? "").join(""), isError: body.result?.isError === true, content };
+}
+
+const post = (url: string, path: string, options: { token?: string } = {}) =>
+  fetch(`${url}${path}`, { method: "POST", headers: options.token ? { authorization: `Bearer ${options.token}` } : {} });
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitFor(check: () => Promise<boolean>, what: string, timeoutMs = 5000): Promise<void> {
+  const limit = Date.now() + timeoutMs;
+  while (Date.now() < limit) {
+    if (await check()) return;
+    await sleep(25);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+const exists = (path: string) => stat(path).then(() => true, () => false);
+const lines = async (path: string) => (await readFile(path, "utf8")).split("\n").filter(Boolean);
+
+describe("a credencial", () => {
   it("GET /health responde ok sem credencial", async () => {
+    const { url } = await start();
+
     const response = await fetch(`${url}/health`);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
   });
 
-  it("outra rota e 404: o WebSocket do laco do agente deixou de existir aqui (o laco roda no worker)", async () => {
-    expect((await fetch(`${url}/v1/runs`)).status).toBe(404);
+  it("sem token, com token de outro segredo, adulterado ou vencido: 401 no MCP e em cada rota de controle", async () => {
+    const { url } = await start();
+    const forged = token().split(".");
+    forged[1] = Buffer.from(JSON.stringify({ userId: "u-2", runId: "run-1", projectId: "proj-b", role: "coder", exp: 9999999999 })).toString("base64url");
+    const rejected = [undefined, "lixo", token({ secret: "x".repeat(40) }), forged.join("."), token({ ttlMs: 1000 })];
+    clock.value += 5000;
+
+    for (const bad of rejected) {
+      const headers: Record<string, string> = { ...MCP_HEADERS, ...(bad ? { authorization: `Bearer ${bad}` } : {}) };
+      expect((await fetch(`${url}/mcp`, { method: "POST", headers, body: "{}" })).status).toBe(401);
+      expect((await fetch(`${url}/v1/runs/self/cancel`, { method: "POST", headers })).status).toBe(401);
+      expect((await fetch(`${url}/v1/runs/self/release`, { method: "POST", headers })).status).toBe(401);
+      expect((await fetch(`${url}/v1/workspace/instructions`, { headers })).status).toBe(401);
+    }
+    expect(await readdir(root)).toEqual([".box"]);
+  });
+
+  it("so o papel coder usa o box: um token de outro papel e 403", async () => {
+    const { url } = await start();
+
+    const outcome = await call(url, "ls", {}, { token: token({ role: "researcher" }) });
+
+    expect(outcome.status).toBe(403);
+  });
+
+  it("o MCP so aceita POST, e outra rota e 404", async () => {
+    const { url } = await start();
+
+    expect((await fetch(`${url}/mcp`, { headers: { authorization: `Bearer ${token()}` } })).status).toBe(405);
     expect((await fetch(`${url}/outra`)).status).toBe(404);
+  });
+
+  it("fora de um container e sem o aval do dev o box nao tem ferramentas: so /health", async () => {
+    const { url } = await start({ withBox: false });
+
+    expect((await fetch(`${url}/health`)).status).toBe(200);
+    expect((await call(url, "ls", {})).status).toBe(404);
+    expect((await post(url, "/v1/runs/self/release", { token: token() })).status).toBe(404);
+  });
+
+  it("um token sem projeto e uma falha de ferramenta clara, e um id que nao serve de pasta tambem", async () => {
+    const { url } = await start();
+
+    expect((await call(url, "ls", {}, { token: token({ projectId: null }) })).text).toMatch(/não tem projeto/);
+    for (const projectId of [".box", "..", "a/b", ".oculto"]) {
+      const outcome = await call(url, "ls", {}, { token: token({ projectId }) });
+      expect(outcome.isError, projectId).toBe(true);
+      expect(outcome.text).toMatch(/nome de pasta/);
+    }
+  });
+});
+
+describe("o MCP do box", () => {
+  it("um cliente MCP de verdade lista as sete ferramentas e chama uma", async () => {
+    const { url } = await start();
+    const client = new Client({ name: "teste", version: "0.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token()}` } } }));
+
+    const { tools } = await client.listTools();
+    const written = await client.callTool({ name: "write", arguments: { path: "a.txt", content: "oi" } });
+
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["bash", "edit", "find", "grep", "ls", "read", "write"]);
+    expect(tools.find((tool) => tool.name === "bash")?.inputSchema).toMatchObject({ type: "object", required: ["command"] });
+    expect(client.getInstructions()).toMatch(/Workspace tools/);
+    expect(written.isError).toBeUndefined();
+    await client.close();
+  });
+
+  it("write, read, edit, ls, find, grep e bash trabalham no workspace do projeto do token", async () => {
+    const { url } = await start();
+
+    expect((await call(url, "write", { path: "src/a.ts", content: "export const alvo = 1;\n" })).text).toMatch(/Wrote src\/a.ts/);
+    expect((await call(url, "read", { path: "src/a.ts" })).text).toBe("export const alvo = 1;\n");
+    expect((await call(url, "edit", { path: "src/a.ts", edits: [{ old_text: "alvo = 1", new_text: "alvo = 2" }] })).text).toMatch(/Edited src\/a.ts/);
+    expect((await call(url, "ls", { path: "src" })).text).toContain("a.ts");
+    expect((await call(url, "find", { pattern: "*.ts" })).text).toContain("src/a.ts");
+    expect((await call(url, "grep", { pattern: "alvo" })).text).toBe("src/a.ts:1: export const alvo = 2;");
+    expect((await call(url, "bash", { command: "cat src/a.ts && pwd" })).text).toContain(join(root, "proj-a"));
+    expect(await readFile(join(root, "proj-a/src/a.ts"), "utf8")).toBe("export const alvo = 2;\n");
+  });
+
+  it("read devolve uma imagem como imagem, e um arquivo binario que nao e imagem e recusado", async () => {
+    const { url } = await start();
+    await call(url, "bash", { command: "true" });
+    await writeFile(join(root, "proj-a/print.png"), PNG);
+    await writeFile(join(root, "proj-a/dados.bin"), Buffer.from([0, 1, 2, 3]));
+
+    const image = await call(url, "read", { path: "print.png" });
+    const binary = await call(url, "read", { path: "dados.bin" });
+
+    expect(image.isError).toBe(false);
+    expect(image.content.find((block) => block.type === "image")).toEqual({ type: "image", data: PNG.toString("base64"), mimeType: "image/png" });
+    expect(binary.isError).toBe(true);
+    expect(binary.text).toMatch(/binary/);
+  });
+
+  it("a falha de uma ferramenta e um resultado com isError, nao um erro do protocolo: a regra de ler antes de editar, o comando destrutivo e a ferramenta que nao existe", async () => {
+    const { url } = await start();
+    await call(url, "bash", { command: "echo um > x.txt" });
+
+    const unread = await call(url, "write", { path: "x.txt", content: "dois" });
+    const destructive = await call(url, "bash", { command: "sudo ls" });
+    const missing = await call(url, "nao_existe", {});
+    const exitCode = await call(url, "bash", { command: "echo antes; exit 3" });
+
+    expect([unread, destructive, missing, exitCode].map((outcome) => [outcome.status, outcome.isError])).toEqual([[200, true], [200, true], [200, true], [200, true]]);
+    expect(unread.text).toMatch(/read/i);
+    expect(destructive.text).toMatch(/sudo/);
+    expect(missing.text).toMatch(/nao_existe/);
+    expect(exitCode.text).toContain("antes");
+    expect(exitCode.text).toContain("exited with code 3");
+  });
+
+  it("o ledger de leitura vale pela execucao inteira, em varias requisicoes", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "y.txt", content: "a\n" });
+    await call(url, "read", { path: "y.txt" });
+
+    expect((await call(url, "edit", { path: "y.txt", edits: [{ old_text: "a", new_text: "b" }] })).isError).toBe(false);
+  });
+});
+
+describe("o confinamento ao projeto do token", () => {
+  it("o workspace de cada projeto e `WORKSPACE_ROOT/<projectId>`, criado na primeira chamada", async () => {
+    const { url } = await start();
+    expect(await exists(join(root, "proj-a"))).toBe(false);
+
+    await call(url, "ls", {});
+
+    expect((await stat(join(root, "proj-a"))).isDirectory()).toBe(true);
+  });
+
+  it("uma execucao nao le nem grava fora da pasta do projeto: `..`, caminho absoluto, o projeto vizinho e o estado do box", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "meu.txt", content: "meu" }, { token: token({ runId: "run-b", projectId: "proj-b" }) });
+    await call(url, "ls", {});
+
+    const outcomes = await Promise.all([
+      call(url, "read", { path: "../proj-b/meu.txt" }),
+      call(url, "read", { path: join(root, "proj-b/meu.txt") }),
+      call(url, "write", { path: "../escapou.txt", content: "x" }),
+      call(url, "ls", { path: "../.box/leases" }),
+      call(url, "ls", { path: join(root, ".box") }),
+      call(url, "grep", { pattern: "meu", path: ".." }),
+    ]);
+
+    for (const outcome of outcomes) {
+      expect(outcome.isError).toBe(true);
+      expect(outcome.text).toMatch(/outside the workspace/);
+    }
+    expect(await exists(join(root, "escapou.txt"))).toBe(false);
+  });
+
+  it("o projeto e o do token: um argumento `projectId` na ferramenta nao muda de workspace", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "so-do-b.txt", content: "b" }, { token: token({ runId: "run-b", projectId: "proj-b" }) });
+
+    const listing = await call(url, "ls", { projectId: "proj-b", path: "." });
+
+    expect(listing.text).not.toContain("so-do-b.txt");
+  });
+
+  it("um symlink que aponta para fora do projeto nao leva ate la", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "alvo.txt", content: "segredo" }, { token: token({ runId: "run-b", projectId: "proj-b" }) });
+    await call(url, "bash", { command: `ln -s ${join(root, "proj-b/alvo.txt")} atalho.txt` });
+
+    const outcome = await call(url, "read", { path: "atalho.txt" });
+
+    expect(outcome.isError).toBe(true);
+    expect(outcome.text).toMatch(/outside the workspace/);
+  });
+
+  it("a saida longa de um comando fica numa pasta que so a propria execucao le", async () => {
+    const { url } = await start();
+
+    const long = await call(url, "bash", { command: "seq 1 5000" });
+    const spill = long.text.match(/(\/\S+\.log)/)?.[1];
+
+    expect(spill).toBeDefined();
+    expect(spill).toContain(join(root, ".box/spill"));
+    expect((await call(url, "read", { path: spill as string })).text).toContain("1\n2\n3");
+    expect((await call(url, "read", { path: spill as string }, { token: token({ runId: "run-b", projectId: "proj-b" }) })).isError).toBe(true);
+  });
+});
+
+describe("o diario de chamadas", () => {
+  it("a chamada repetida devolve o resultado guardado sem rodar de novo: o bash que escreve num arquivo roda uma vez", async () => {
+    const { url } = await start();
+    const command = "echo rodou >> contador.txt; echo saida-$(wc -l < contador.txt)";
+
+    const first = await call(url, "bash", { command }, { key: "run-1:call-1" });
+    const repeated = await call(url, "bash", { command }, { key: "run-1:call-1" });
+    const other = await call(url, "bash", { command }, { key: "run-1:call-2" });
+
+    expect(first.text).toContain("saida-1");
+    expect(repeated).toEqual(first);
+    expect(other.text).toContain("saida-2");
+    expect(await lines(join(root, "proj-a/contador.txt"))).toHaveLength(2);
+  });
+
+  it("guarda o resultado do jeito que o MCP devolve, com isError", async () => {
+    const { url } = await start();
+
+    const first = await call(url, "bash", { command: "echo falhou; exit 2" }, { key: "run-1:call-1" });
+    const repeated = await call(url, "bash", { command: "echo falhou; exit 2" }, { key: "run-1:call-1" });
+
+    expect(first.isError).toBe(true);
+    expect(repeated).toEqual(first);
+  });
+
+  it("a repeticao durante a execucao espera o resultado da primeira, sem rodar de novo", async () => {
+    const { url } = await start();
+    const command = "echo rodou >> contador.txt; sleep 0.6; echo pronto";
+
+    const first = call(url, "bash", { command }, { key: "run-1:call-1" });
+    await waitFor(() => exists(join(root, "proj-a/contador.txt")), "o comando comecar");
+    const startedWaiting = Date.now();
+    const repeated = await call(url, "bash", { command }, { key: "run-1:call-1" });
+
+    expect(Date.now() - startedWaiting).toBeGreaterThan(200);
+    expect(repeated.text).toContain("pronto");
+    expect(repeated).toEqual(await first);
+    expect(await lines(join(root, "proj-a/contador.txt"))).toHaveLength(1);
+  });
+
+  it("depois de um restart do box, uma chamada que ficou `running` volta com o erro de resultado desconhecido", async () => {
+    const first = await start({ bootId: "boot-1" });
+    const running = call(first.url, "bash", { command: "echo rodou >> contador.txt; sleep 30" }, { key: "run-1:call-1" });
+    await waitFor(() => exists(join(root, "proj-a/contador.txt")), "o comando comecar");
+
+    // Outro processo sobre o mesmo volume: o do box reiniciado.
+    const second = await start({ bootId: "boot-2" });
+    const repeated = await call(second.url, "bash", { command: "echo rodou >> contador.txt; sleep 30" }, { key: "run-1:call-1" });
+    const again = await call(second.url, "bash", { command: "echo rodou >> contador.txt; sleep 30" }, { key: "run-1:call-1" });
+
+    expect(repeated.isError).toBe(true);
+    expect(repeated.text).toBe(INTERRUPTED_MESSAGE);
+    expect(again).toEqual(repeated);
+    expect(await lines(join(root, "proj-a/contador.txt"))).toHaveLength(1);
+    await first.box.cancelRun("run-1", "proj-a");
+    await running;
+  });
+
+  it("o comando continua quando o cliente fecha a conexao, e o resultado fica no diario", async () => {
+    const { url } = await start();
+    const command = "sleep 0.5; echo escrito > feito.txt; echo terminou";
+    const abort = new AbortController();
+
+    const gone = call(url, "bash", { command }, { key: "run-1:call-1", signal: abort.signal }).catch((error: Error) => error.name);
+    await sleep(150);
+    abort.abort();
+    expect(await gone).toBe("AbortError");
+
+    await waitFor(() => exists(join(root, "proj-a/feito.txt")), "o comando acabar sozinho");
+    const repeated = await call(url, "bash", { command }, { key: "run-1:call-1" });
+    expect(repeated.text).toContain("terminou");
+    expect(await lines(join(root, "proj-a/feito.txt"))).toHaveLength(1);
+  });
+
+  it("sem chave a chamada roda sem diario, e a conexao fechada a cancela", async () => {
+    const { url } = await start();
+    await call(url, "bash", { command: "echo oi" });
+    expect(await readdir(statePaths(root).journal)).toEqual([]);
+
+    const abort = new AbortController();
+    const gone = call(url, "bash", { command: "echo comecou > comecou.txt; sleep 30; echo nao-devia > fim.txt" }, { signal: abort.signal }).catch(() => undefined);
+    await waitFor(() => exists(join(root, "proj-a/comecou.txt")), "o comando comecar");
+    abort.abort();
+    await gone;
+
+    await sleep(300);
+    expect(await exists(join(root, "proj-a/fim.txt"))).toBe(false);
+  });
+
+  it("uma chave que nao e do runId do token, um formato invalido e duas chamadas na mesma requisicao sao 400", async () => {
+    const { url } = await start();
+    const headers = { ...MCP_HEADERS, authorization: `Bearer ${token()}` };
+    const body = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "ls", arguments: {} } });
+
+    const foreign = await fetch(`${url}/mcp`, { method: "POST", headers: { ...headers, "idempotency-key": "run-2:call-1" }, body: JSON.stringify(body(1)) });
+    const malformed = await fetch(`${url}/mcp`, { method: "POST", headers: { ...headers, "idempotency-key": "run-1:com espaco" }, body: JSON.stringify(body(2)) });
+    const batch = await fetch(`${url}/mcp`, { method: "POST", headers: { ...headers, "idempotency-key": "run-1:call-1" }, body: JSON.stringify([body(3), body(4)]) });
+
+    expect([foreign.status, malformed.status, batch.status]).toEqual([400, 400, 400]);
+  });
+});
+
+describe("o cancelamento", () => {
+  it("POST /v1/runs/self/cancel mata o comando em andamento e libera a posse", async () => {
+    const { url } = await start();
+    // O `sleep` e um filho do shell, em segundo plano: matar so o shell deixaria o filho vivo.
+    const command = "sleep 30 & echo $! > sleep.pid; echo comecou > comecou.txt; wait; echo nao-devia > fim.txt";
+    const running = call(url, "bash", { command }, { key: "run-1:call-1" });
+    await waitFor(() => exists(join(root, "proj-a/comecou.txt")), "o comando comecar");
+
+    const response = await post(url, "/v1/runs/self/cancel", { token: token() });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, aborted: 1, released: true });
+    const outcome = await running;
+    expect(outcome.isError).toBe(true);
+    expect(outcome.text).toMatch(/aborted/);
+    await sleep(200);
+    expect(await exists(join(root, "proj-a/fim.txt"))).toBe(false);
+    // O processo morreu de verdade: nem o filho do shell sobrou.
+    const pid = Number((await readFile(join(root, "proj-a/sleep.pid"), "utf8")).trim());
+    expect(() => process.kill(pid, 0)).toThrow();
+    // A posse foi liberada: outra execucao entra.
+    expect((await call(url, "ls", {}, { token: token({ runId: "run-2" }) })).isError).toBe(false);
+  });
+
+  it("o cancelamento so mexe na execucao do token, e cancelar sem nada no ar nao falha", async () => {
+    const { url } = await start();
+    await call(url, "ls", {});
+
+    const other = await post(url, "/v1/runs/self/cancel", { token: token({ runId: "run-2", projectId: "proj-b" }) });
+    const own = await post(url, "/v1/runs/self/cancel", { token: token() });
+
+    expect(await other.json()).toMatchObject({ aborted: 0, released: false });
+    expect(await own.json()).toMatchObject({ aborted: 0, released: true });
+  });
+});
+
+describe("a posse do workspace", () => {
+  const runB = () => token({ runId: "run-2" });
+
+  it("a segunda execucao no mesmo projeto recebe `workspace ocupado`, e a de outro projeto roda", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "a.txt", content: "a" });
+
+    const busy = await call(url, "ls", {}, { token: runB() });
+    const otherProject = await call(url, "ls", {}, { token: token({ runId: "run-2", projectId: "proj-b" }) });
+
+    expect(busy.isError).toBe(true);
+    expect(busy.text).toBe("O workspace deste projeto está ocupado pela execução run-1; tente de novo quando ela acabar.");
+    expect(otherProject.isError).toBe(false);
+    expect(otherProject.text).not.toContain("a.txt");
+  });
+
+  it("a posse vence depois de AGENT_BOX_IDLE_MS parado, e cada chamada a renova", async () => {
+    const { url } = await start({ idleMs: 60_000 });
+    await call(url, "ls", {});
+
+    clock.value += 50_000;
+    await call(url, "ls", {});
+    clock.value += 50_000;
+    expect((await call(url, "ls", {}, { token: runB() })).text).toMatch(/ocupado pela execução run-1/);
+
+    clock.value += 60_000;
+    expect((await call(url, "ls", {}, { token: runB() })).isError).toBe(false);
+    expect((await call(url, "ls", {})).text).toMatch(/ocupado pela execução run-2/);
+  });
+
+  it("um comando longo no ar mantem a posse, mesmo parada alem do prazo", async () => {
+    const { url } = await start({ idleMs: 60_000 });
+    const running = call(url, "bash", { command: "echo comecou > comecou.txt; sleep 0.6" });
+    await waitFor(() => exists(join(root, "proj-a/comecou.txt")), "o comando comecar");
+
+    clock.value += 120_000;
+
+    expect((await call(url, "ls", {}, { token: runB() })).text).toMatch(/ocupado pela execução run-1/);
+    await running;
+  });
+
+  it("POST /v1/runs/self/release larga a posse", async () => {
+    const { url } = await start();
+    await call(url, "ls", {});
+
+    const response = await post(url, "/v1/runs/self/release", { token: token() });
+
+    expect(await response.json()).toMatchObject({ ok: true, released: true });
+    expect((await call(url, "ls", {}, { token: runB() })).isError).toBe(false);
+  });
+
+  it("a posse sobrevive a um restart do box", async () => {
+    const first = await start({ bootId: "boot-1" });
+    await call(first.url, "ls", {});
+
+    const second = await start({ bootId: "boot-2" });
+
+    expect((await call(second.url, "ls", {}, { token: runB() })).text).toMatch(/ocupado pela execução run-1/);
+  });
+
+  it("o teto global AGENT_BOX_MAX_RUNS: acima dele, um erro de ferramenta claro; quem ja tem posse segue, e liberar abre vaga", async () => {
+    const { url } = await start({ maxRuns: 2 });
+    const as = (n: number) => token({ runId: `run-${n}`, projectId: `proj-${n}` });
+    await call(url, "ls", {}, { token: as(1) });
+    await call(url, "ls", {}, { token: as(2) });
+
+    const third = await call(url, "ls", {}, { token: as(3) });
+    const first = await call(url, "ls", {}, { token: as(1) });
+
+    expect(third.isError).toBe(true);
+    expect(third.text).toBe("O box está com o limite de 2 execuções com workspace; tente de novo quando alguma acabar.");
+    expect(first.isError).toBe(false);
+
+    await post(url, "/v1/runs/self/release", { token: as(1) });
+    expect((await call(url, "ls", {}, { token: as(3) })).isError).toBe(false);
+  });
+
+  it("uma posse vencida nao conta para o teto", async () => {
+    const { url } = await start({ maxRuns: 1, idleMs: 60_000 });
+    await call(url, "ls", {}, { token: token({ runId: "run-1", projectId: "proj-1" }) });
+    clock.value += 61_000;
+
+    expect((await call(url, "ls", {}, { token: token({ runId: "run-2", projectId: "proj-2" }) })).isError).toBe(false);
+  });
+});
+
+describe("GET /v1/workspace/instructions", () => {
+  const get = (url: string, options: { token?: string } = {}) => fetch(`${url}/v1/workspace/instructions`, { headers: { authorization: `Bearer ${options.token ?? token()}` } });
+
+  it("sem AGENTS.md no workspace (ou sem pasta ainda) e 204", async () => {
+    const { url } = await start();
+    expect((await get(url)).status).toBe(204);
+
+    await call(url, "ls", {});
+
+    expect((await get(url)).status).toBe(204);
+  });
+
+  it("com o AGENTS.md do repositorio no workspace do projeto devolve o texto, e so o do projeto do token", async () => {
+    const { url } = await start();
+    await call(url, "write", { path: "AGENTS.md", content: "# Regras\nUse pnpm.\n" });
+    await call(url, "write", { path: "AGENTS.md", content: "# Do outro\n" }, { token: token({ runId: "run-b", projectId: "proj-b" }) });
+
+    const response = await get(url);
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { text: string; files: string[]; truncated: boolean };
+    expect(body.files).toEqual(["AGENTS.md"]);
+    expect(body.text).toContain("Use pnpm.");
+    expect(body.text).not.toContain("Do outro");
+    expect(body.truncated).toBe(false);
+  });
+});
+
+describe("o estado do box", () => {
+  it("o diario e as posses ficam em `.box/`, fora da pasta de qualquer projeto", async () => {
+    const { url } = await start();
+
+    await call(url, "ls", {}, { key: "run-1:call-1" });
+
+    expect((await readdir(join(root, ".box"))).sort()).toEqual(["journal", "leases", "spill"]);
+    expect(await readdir(join(root, ".box/leases"))).toEqual(["proj-a.json"]);
+    expect(await readdir(join(root, "proj-a"))).toEqual([]);
+  });
+
+  it("a varredura da subida tira so o que esta parado alem do prazo", async () => {
+    const { url } = await start();
+    await call(url, "ls", {}, { key: "run-1:call-1" });
+    await call(url, "ls", {}, { key: "run-2:call-1", token: token({ runId: "run-2", projectId: "proj-b" }) });
+    const paths = statePaths(root);
+    const [old] = await readdir(paths.journal);
+    const longAgo = new Date(Date.now() - 10 * 24 * 3600_000);
+    await utimes(join(paths.journal, old as string), longAgo, longAgo);
+
+    const removed = await sweepState(paths, 7 * 24 * 3600_000, Date.now());
+
+    expect(removed).toBe(1);
+    expect(await readdir(paths.journal)).toHaveLength(1);
+  });
+});
+
+describe("a conexao fechada no meio de uma resposta nao derruba o processo", () => {
+  it("um cliente que corta a requisicao com o socket nao deixa um erro sem tratamento", async () => {
+    const { url } = await start();
+    const port = new URL(url).port;
+
+    await new Promise<void>((resolve) => {
+      const request = httpRequest({ host: "127.0.0.1", port, path: "/mcp", method: "POST", headers: { ...MCP_HEADERS, authorization: `Bearer ${token()}`, "idempotency-key": "run-1:call-9" } });
+      request.on("error", () => resolve());
+      request.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "bash", arguments: { command: "sleep 0.3; echo fim" } } }));
+      request.end();
+      setTimeout(() => request.destroy(), 100);
+    });
+    await sleep(600);
+
+    expect((await call(url, "bash", { command: "sleep 0.3; echo fim" }, { key: "run-1:call-9" })).text).toContain("fim");
   });
 });

@@ -1,45 +1,52 @@
 import { describe, expect, it } from "vitest";
 import { insideContainer as detectContainer, readConfig, type ContainerProbe } from "./config";
 
-const base = { AGENT_SERVICE_TOKEN: "t".repeat(32) };
-const insideContainer = { containerExists: () => true };
+const base = { AGENT_RUN_TOKEN_SECRET: "t".repeat(32) };
+const inContainer = { containerExists: () => true };
 const onTheHost = { containerExists: () => false };
 
-describe("a configuracao do servico", () => {
-  it("por padrao nao ha box: o coder nao tem workspace", () => {
-    expect(readConfig(base)).toMatchObject({ sandbox: "none", workspace: { root: "/workspace" } });
-  });
-
-  it("AGENT_SERVICE_SANDBOX=container liga o workspace, com a raiz e o diretorio de trabalho", () => {
-    expect(readConfig({ ...base, AGENT_SERVICE_SANDBOX: "container", WORKSPACE_ROOT: "/work", WORKSPACE_CWD: "repo" }, insideContainer)).toMatchObject({
-      sandbox: "container",
-      workspace: { root: "/work", cwd: "repo" },
+describe("a configuracao do box", () => {
+  it("os padroes: porta 3800, 127.0.0.1, /workspace, posse de 30 minutos e no maximo 4 execucoes", () => {
+    expect(readConfig(base, inContainer)).toMatchObject({
+      port: 3800,
+      host: "127.0.0.1",
+      workspaceRoot: "/workspace",
+      idleMs: 30 * 60 * 1000,
+      maxRuns: 4,
     });
   });
 
-  it("`container` sem um container de verdade (nem /.dockerenv nem /run/.containerenv) avisa e se comporta como `none` (P11)", () => {
-    const warnings: string[] = [];
-
-    const config = readConfig({ ...base, AGENT_SERVICE_SANDBOX: "container", WORKSPACE_ROOT: "/work" }, { ...onTheHost, warn: (message) => warnings.push(message) });
-
-    expect(config.sandbox).toBe("none");
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/AGENT_SERVICE_SANDBOX=container/);
-    expect(warnings[0]).toMatch(/\/\.dockerenv/);
-    expect(warnings[0]).toMatch(/host/);
+  it("a porta, o host, a raiz, a espera da posse e o teto vem das variaveis AGENT_BOX_*", () => {
+    expect(
+      readConfig(
+        { ...base, AGENT_BOX_PORT: "3851", AGENT_BOX_HOST: "0.0.0.0", WORKSPACE_ROOT: "/work", AGENT_BOX_IDLE_MS: "60000", AGENT_BOX_MAX_RUNS: "2" },
+        inContainer,
+      ),
+    ).toMatchObject({ port: 3851, host: "0.0.0.0", workspaceRoot: "/work", idleMs: 60000, maxRuns: 2 });
   });
 
-  it("dentro de um container o aviso nao sai", () => {
-    const warnings: string[] = [];
-
-    expect(readConfig({ ...base, AGENT_SERVICE_SANDBOX: "container" }, { ...insideContainer, warn: (message) => warnings.push(message) }).sandbox).toBe("container");
-    expect(warnings).toEqual([]);
+  it("dentro de um container as ferramentas ficam ligadas", () => {
+    expect(readConfig(base, inContainer).tools).toEqual({ enabled: true });
   });
 
-  it("sem pedir o box a verificacao nem roda", () => {
+  it("num host, sem aval, o box sobe so com /health e diz por que (as ferramentas seriam as da maquina do dono)", () => {
+    const { tools } = readConfig(base, onTheHost);
+
+    expect(tools.enabled).toBe(false);
+    expect(tools.enabled ? "" : tools.reason).toMatch(/AGENT_BOX_ALLOW_HOST/);
+    expect(tools.enabled ? "" : tools.reason).toMatch(/\/\.dockerenv/);
+  });
+
+  it("AGENT_BOX_ALLOW_HOST=1 liga as ferramentas num host (desenvolvimento e testes); outro valor nao", () => {
+    expect(readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "1" }, onTheHost).tools).toEqual({ enabled: true });
+    expect(readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "true" }, onTheHost).tools.enabled).toBe(false);
+  });
+
+  it("com o aval do dev a verificacao do container nem roda", () => {
     let asked = 0;
 
-    readConfig(base, { containerExists: () => {
+    readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "1" }, {
+      containerExists: () => {
         asked += 1;
         return false;
       },
@@ -48,16 +55,14 @@ describe("a configuracao do servico", () => {
     expect(asked).toBe(0);
   });
 
-  it("so `container` liga o box: qualquer outro valor e recusado, nao tratado como desligado", () => {
-    expect(() => readConfig({ ...base, AGENT_SERVICE_SANDBOX: "true" })).toThrow(/AGENT_SERVICE_SANDBOX/);
-  });
-
-  it("o token continua obrigatorio", () => {
-    expect(() => readConfig({})).toThrow(/AGENT_SERVICE_TOKEN/);
+  it("o segredo do token por execucao e obrigatorio e tem 32 caracteres ou mais, e o erro nao o mostra", () => {
+    expect(() => readConfig({})).toThrow(/AGENT_RUN_TOKEN_SECRET/);
+    expect(() => readConfig({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow(/AGENT_RUN_TOKEN_SECRET/);
+    expect(() => readConfig({ AGENT_RUN_TOKEN_SECRET: "curto" })).not.toThrow(/curto/);
   });
 });
 
-describe("como o servico sabe que esta num container (P11)", () => {
+describe("como o box sabe que esta num container (P11)", () => {
   /** Uma sonda de mentira: sem arquivos, sem cgroup e sem variaveis, ou o que o teste der. */
   const probe = (parts: Partial<ContainerProbe> = {}): ContainerProbe => ({ fileExists: () => false, readFile: () => undefined, env: {}, ...parts });
 
@@ -85,12 +90,8 @@ describe("como o servico sabe que esta num container (P11)", () => {
     expect(detectContainer(probe({ readFile: () => undefined }))).toBe(false);
   });
 
-  it("readConfig usa a sonda real quando nada e injetado, e o aviso cita o que ela procura", () => {
-    const warnings: string[] = [];
-
-    readConfig({ ...base, AGENT_SERVICE_SANDBOX: "container" }, { probe: probe(), warn: (message) => warnings.push(message) });
-
-    expect(warnings[0]).toMatch(/kubepods/);
-    expect(readConfig({ ...base, AGENT_SERVICE_SANDBOX: "container" }, { probe: probe({ env: { KUBERNETES_SERVICE_HOST: "x" } }) }).sandbox).toBe("container");
+  it("readConfig usa a sonda quando nada mais e injetado", () => {
+    expect(readConfig(base, { probe: probe() }).tools.enabled).toBe(false);
+    expect(readConfig(base, { probe: probe({ env: { KUBERNETES_SERVICE_HOST: "x" } }) }).tools).toEqual({ enabled: true });
   });
 });

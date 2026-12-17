@@ -8,8 +8,8 @@ import { spawn } from "node:child_process";
 import { readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { createInterface } from "node:readline";
-import type { AnyAgentTool } from "@repo/agents/runtime";
 import type { WorkspacePaths } from "./paths";
+import type { BoxTool } from "./tool";
 import { DEFAULT_MAX_BYTES, formatSize, GREP_MAX_LINE_LENGTH, truncateHead, truncateLine } from "./truncate";
 
 const textResult = (text: string) => ({ content: [{ type: "text" as const, text }], details: null });
@@ -76,7 +76,7 @@ const decodeRgText = (data: { text?: string; bytes?: string } | undefined): stri
 
 const GREP_DEFAULT_LIMIT = 100;
 
-export function createGrepTool(paths: WorkspacePaths): AnyAgentTool {
+export function createGrepTool(paths: WorkspacePaths): BoxTool {
   return {
     name: "grep",
     label: "grep",
@@ -209,7 +209,7 @@ function supportsNoRequireGit(binary: string): Promise<boolean> {
   return known;
 }
 
-export function createFindTool(paths: WorkspacePaths): AnyAgentTool {
+export function createFindTool(paths: WorkspacePaths): BoxTool {
   return {
     name: "find",
     label: "find",
@@ -281,7 +281,7 @@ export function createFindTool(paths: WorkspacePaths): AnyAgentTool {
 
 const LS_DEFAULT_LIMIT = 500;
 
-export function createLsTool(paths: WorkspacePaths): AnyAgentTool {
+export function createLsTool(paths: WorkspacePaths): BoxTool {
   return {
     name: "ls",
     label: "ls",

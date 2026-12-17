@@ -1,19 +1,27 @@
+import { Box } from "./box/box";
+import { statePaths, sweepState } from "./box/state";
 import { readConfig } from "./config";
-import { createAgentService } from "./server";
-import { createWorkspacePaths } from "./workspace/paths";
+import { createAgentBox } from "./server";
 
 /**
- * O servico do box (ADR 0050): o laco do agente roda no worker, e o box so oferecera as ferramentas do coder (arquivos e shell) nos
- * tickets seguintes. Por enquanto sobe, confere o workspace e responde `GET /health`. Em desenvolvimento roda no host, ao lado do
- * worker; em producao, no container do box.
+ * O box do coder (ADR 0050): o laco do agente roda no worker, e o box so executa as ferramentas que precisam de isolamento
+ * (arquivos e shell), como um servidor MCP por HTTP, e responde `GET /health`. Em desenvolvimento roda no host, com
+ * `AGENT_BOX_ALLOW_HOST=1`, ao lado do worker; em producao, no container do box.
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
-  // Dentro do box a raiz do workspace tem de existir: o servico nao sobe a meio caminho de uma execucao do coder.
-  if (config.sandbox === "container") await createWorkspacePaths(config.workspace);
-  const service = createAgentService({ host: config.host, port: config.port });
+  let box: Box | undefined;
+  if (config.tools.enabled) {
+    box = new Box({ workspaceRoot: config.workspaceRoot, idleMs: config.idleMs, maxRuns: config.maxRuns });
+    await box.init();
+    const removed = await sweepState(statePaths(config.workspaceRoot), config.journalTtlMs, Date.now());
+    if (removed > 0) console.log(`[agent-box] ${removed} pasta(s) antigas do diario e das saidas longas removidas`);
+  } else {
+    console.warn(`[agent-box] ferramentas desligadas: ${config.tools.reason}`);
+  }
+  const service = createAgentBox({ host: config.host, port: config.port, box, runTokenSecret: config.runTokenSecret });
   const port = await service.listen();
-  console.log(`[agent-service] pronto em ${config.host}:${port}`);
+  console.log(`[agent-box] pronto em ${config.host}:${port}${box ? ` (workspace ${config.workspaceRoot}, boot ${box.bootId})` : " (so /health)"}`);
 
   let closing = false;
   const shutdown = async (): Promise<void> => {
@@ -27,6 +35,6 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((error: unknown) => {
-  console.error(`[agent-service] nao subiu: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`[agent-box] nao subiu: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 });

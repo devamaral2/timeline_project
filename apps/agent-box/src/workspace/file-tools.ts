@@ -4,13 +4,13 @@
  * confined to the workspace, `edit` and `write` need a read first (`read-ledger.ts`), and the writes of one file go one at a time.
  */
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname, relative } from "node:path";
-import type { AnyAgentTool } from "@repo/agents/runtime";
+import { dirname, extname, relative } from "node:path";
 import { applyEditsToNormalizedContent, applyReplacementsToOriginal, type Edit, normalizeToLF, splitBom } from "./edit-diff";
 import { withFileMutationQueue } from "./file-mutation-queue";
 import type { WorkspacePaths } from "./paths";
 import { evaluateProtectedPath } from "./permission-gate";
 import { type ReadLedger, stateOf } from "./read-ledger";
+import type { BoxTool, ToolResult } from "./tool";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "./truncate";
 
 export interface FileToolsContext {
@@ -33,7 +33,20 @@ function pathArgument(params: unknown): string {
 /** A file with a NUL byte in its first 8 KB is binary: its text would only waste context. */
 const looksBinary = (bytes: Buffer): boolean => bytes.subarray(0, 8192).includes(0);
 
-export function createReadTool({ paths, ledger }: FileToolsContext): AnyAgentTool {
+/** The image types the model can look at, by extension: `read` returns them as an image, not as text. */
+const IMAGE_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
+/** A bigger image would not fit the model's input; the answer says how to make it smaller. */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const imageResult = (bytes: Buffer, mimeType: string, name: string): ToolResult => ({
+  content: [
+    { type: "text", text: `Read image file [${mimeType}]: ${name}` },
+    { type: "image", data: bytes.toString("base64"), mimeType },
+  ],
+  details: null,
+});
+
+export function createReadTool({ paths, ledger }: FileToolsContext): BoxTool {
   return {
     name: "read",
     label: "read",
@@ -59,6 +72,11 @@ export function createReadTool({ paths, ledger }: FileToolsContext): AnyAgentToo
       if (info.isDirectory()) throw new Error(`${input} is a directory: list it with ls instead of read.`);
       const bytes = await readFile(path);
       if (signal?.aborted) throw aborted();
+      const imageType = IMAGE_TYPES[extname(path).toLowerCase()];
+      if (imageType) {
+        if (bytes.length > MAX_IMAGE_BYTES) throw new Error(`${input} is an image of ${formatSize(bytes.length)}, over the ${formatSize(MAX_IMAGE_BYTES)} limit. Make it smaller with bash (convert, magick) and read the result.`);
+        return imageResult(bytes, imageType, input);
+      }
       if (looksBinary(bytes)) throw new Error(`${input} looks like a binary file (${formatSize(bytes.length)}) and was not read. Use bash (file, xxd, head -c) to inspect it.`);
       // The edit rules look at the whole file, whatever part the model asked for.
       ledger.record(path, stateOf(bytes));
@@ -112,7 +130,7 @@ function readEdits(params: unknown): Edit[] {
   return edits;
 }
 
-export function createEditTool({ paths, ledger }: FileToolsContext): AnyAgentTool {
+export function createEditTool({ paths, ledger }: FileToolsContext): BoxTool {
   return {
     name: "edit",
     label: "edit",
@@ -165,7 +183,7 @@ export function createEditTool({ paths, ledger }: FileToolsContext): AnyAgentToo
   };
 }
 
-export function createWriteTool({ paths, ledger }: FileToolsContext): AnyAgentTool {
+export function createWriteTool({ paths, ledger }: FileToolsContext): BoxTool {
   return {
     name: "write",
     label: "write",
