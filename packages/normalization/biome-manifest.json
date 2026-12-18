@@ -1,0 +1,33 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/manifest_schema.json",
+	"version": 1,
+	"configs": [{ "recommended": "./configs/recommended.json" }],
+	"plugins": {
+		"rules": [
+			{ "noInlineImportType": "./rules/noInlineImportType.ts" },
+			{ "noDeprecatedLeftover": "./rules/noDeprecatedLeftover.ts" },
+			{ "noDynamicImport": "./rules/noDynamicImport.ts" },
+			{ "noInlineCastAccess": "./rules/noInlineCastAccess.ts" },
+			{ "noLocalIsRecord": "./rules/noLocalIsRecord.ts" },
+			{ "noReturnType": "./rules/noReturnType.ts" },
+			{ "noTestTimers": "./rules/noTestTimers.ts" },
+			{ "promiseWithResolvers": "./rules/promiseWithResolvers.ts" },
+			{ "redundantClearGuard": "./rules/redundantClearGuard.ts" },
+			{ "preferRecordForStaticSetMap": "./rules/preferRecordForStaticSetMap.ts" }
+		],
+		"presets": {
+			"recommended": [
+				"noInlineImportType",
+				"noDeprecatedLeftover",
+				"noDynamicImport",
+				"noInlineCastAccess",
+				"noLocalIsRecord",
+				"noReturnType",
+				"noTestTimers",
+				"promiseWithResolvers",
+				"redundantClearGuard",
+				"preferRecordForStaticSetMap"
+			]
+		}
+	}
+}

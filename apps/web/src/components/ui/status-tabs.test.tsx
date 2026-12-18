@@ -355,6 +355,11 @@ test("a medida das colunas: igual por padrao, pelo conteudo quando pedido", () =
   expect(screen.getByRole("tablist")).toHaveAttribute("data-sizing", "equal");
 });
 
+function Sized() {
+  const [value, setValue] = useState<Key>("a");
+  return <StatusPager label="Status" idPrefix="c" tabs={TABS} value={value} onChange={setValue} sizing="content" renderPanel={(key) => <p>Painel {key}</p>} />;
+}
+
 test("na medida content, com mais colunas do que cabem, a faixa anda de lado ate a coluna aberta", () => {
   reduceMotion();
   const scrollTo = HTMLElement.prototype.scrollTo;
@@ -375,10 +380,6 @@ test("na medida content, com mais colunas do que cabem, a faixa anda de lado ate
   HTMLElement.prototype.scrollTo = function (this: HTMLElement, options?: ScrollToOptions | number) {
     if (typeof options === "object" && this.getAttribute("role") === "tablist") scrolled.push(options.left ?? 0);
   } as typeof HTMLElement.prototype.scrollTo;
-  function Sized() {
-    const [value, setValue] = useState<Key>("a");
-    return <StatusPager label="Status" idPrefix="c" tabs={TABS} value={value} onChange={setValue} sizing="content" renderPanel={(key) => <p>Painel {key}</p>} />;
-  }
   render(<Sized />);
   expect(screen.getByRole("tablist")).toHaveAttribute("data-sizing", "content");
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json", ".env", ".env.local"],
+  "globalDependencies": ["tsconfig.base.json", ".env", ".env.local", "packages/normalization/**"],
   "globalEnv": [
     "NODE_ENV",
     "BACKEND_URL",

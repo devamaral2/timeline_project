@@ -24,6 +24,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@repo/normalization": "workspace:*",
     "@types/node": "^24.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0"

@@ -23,10 +23,10 @@ SHARED_INPUTS=(
 
 declare -A SERVICE_INPUTS=(
   # A imagem da API leva o worker e o supervisor (#350): os tres sao o mesmo container.
-  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/routing packages/runtime packages/sqlite packages/timeline packages/voice scripts/supervisor"
-  [auth]="apps/auth packages/contracts packages/sqlite"
-  [mcp]="apps/mcp"
-  [web]="apps/web packages/contracts packages/theme packages/timeline"
+  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sqlite packages/timeline packages/voice scripts/supervisor"
+  [auth]="apps/auth packages/contracts packages/normalization packages/sqlite"
+  [mcp]="apps/mcp packages/normalization"
+  [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
 )
 
 # service_needs_build <servico> <commit da imagem em uso> <commit novo>
