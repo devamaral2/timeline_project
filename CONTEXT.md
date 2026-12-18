@@ -239,7 +239,7 @@ Credencial de vida longa e revogável que um serviço fora da VPS (o serviço lo
 _Avoid_: token de serviço, API key, sessão do serviço
 
 **Chave de provedor**:
-A chave de API que uma pessoa cadastra para um provedor de modelos (OpenRouter, Anthropic, OpenAI…) na tela **Chaves**, para os agentes dela usarem a conta dela (ADR 0050). Depois de salva, ninguém a lê de volta: a tela mostra só o final dela. Só o dono, sem chave cadastrada, usa a da instalação. Quem não é o dono e não cadastrou uma chave não usa aquele provedor. Não é a **Chave de dispositivo**, que um serviço usa para entrar no app. Também não é uma conexão do Composio, que liga uma conta da pessoa num serviço externo pelo login dele.
+A chave de API que uma pessoa cadastra para um provedor de modelos (OpenRouter, Anthropic, OpenAI…) na tela **Chaves**, para os agentes dela usarem a conta dela (ADR 0055). Depois de salva, ninguém a lê de volta: a tela mostra só o final dela. Só o dono, sem chave cadastrada, usa a da instalação. Quem não é o dono e não cadastrou uma chave não usa aquele provedor. Não é a **Chave de dispositivo**, que um serviço usa para entrar no app. Também não é uma conexão do Composio, que liga uma conta da pessoa num serviço externo pelo login dele.
 _Avoid_: API key, segredo, credencial, token
 
 ### Marca

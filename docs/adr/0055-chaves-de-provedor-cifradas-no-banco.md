@@ -82,7 +82,11 @@ Três caminhos foram comparados:
    `undefined`. A chave resolvida vai explícita no `streamFn` do `ResolvedModel` (`apiKey` em cada chamada) e no
    `getApiKey` do `assembleAgent` e do sub-agente. Assim, `completeStructured` e todos os que o chamam direto
    (`entity-edit`, `format-transcription`, `structured-completion`, `chat-title`) recebem a chave junto com o modelo,
-   sem mudar a assinatura. O valor fica só em memória, durante a execução. A API usa o mesmo resolvedor só para saber
+   sem mudar a assinatura. A chave do resolvedor vale mais que as opções de quem chama: o `streamFn` a aplica
+   depois delas, e um `apiKey: undefined` não a apaga. O resumo da conversa (histórico longo e `/compact`), que chega
+   com a PR #419, depende disso: ele passa ao `generateSummary` só o `model` e o `streamFn`, sem `getApiKey`. O
+   compactador de contexto, também da #419, recebe o `getApiKey` do mesmo resolvedor. O valor fica só em memória,
+   durante a execução. A API usa o mesmo resolvedor só para saber
    **quais** provedores a pessoa tem, sem decifrar nada. Passam a ser por usuário tanto a lista do seletor de modelos
    (`GET /model/options`, ADR 0019) quanto a validação da escolha no pedido (`selectionProblem`), que hoje também lê o
    ambiente. O cache das listas de modelos de cada provedor continua o mesmo para todos.
