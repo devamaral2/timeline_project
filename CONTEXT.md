@@ -238,6 +238,10 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 Credencial de vida longa e revogável que um serviço fora da VPS (o serviço local de transcrição) usa no lugar de uma sessão. Emitida para um usuário, tem uma única permissão (trabalhar em transcrições) e só vale nas três operações desse serviço; nenhuma outra rota a aceita. Emitida e revogada por comando, sem tela. O banco guarda só o hash.
 _Avoid_: token de serviço, API key, sessão do serviço
 
+**Chave de provedor**:
+A chave de API que uma pessoa cadastra para um provedor de modelos (OpenRouter, Anthropic, OpenAI…) na tela **Chaves**, para os agentes dela usarem a conta dela (ADR 0055). Depois de salva, ninguém a lê de volta: a tela mostra só o final dela. Só o dono, sem chave cadastrada, usa a da instalação. Quem não é o dono e não cadastrou uma chave não usa aquele provedor. Não é a **Chave de dispositivo**, que um serviço usa para entrar no app. Também não é uma conexão do Composio, que liga uma conta da pessoa num serviço externo pelo login dele.
+_Avoid_: API key, segredo, credencial, token
+
 ### Marca
 
 **Candeia**:
