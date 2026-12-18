@@ -1,0 +1,108 @@
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createFauxModel } from "@repo/agents/runtime/testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createAppCapability, APP_CAPABILITY } from "../../apps/agent-service/src/capabilities/app";
+import { createCapabilityCatalog } from "../../apps/agent-service/src/capabilities/catalog";
+import { CODEMODE_CAPABILITY, createCodemodeCapability } from "../../apps/agent-service/src/codemode/capability";
+import { readMcpConfigFile } from "../../apps/agent-service/src/mcp/config";
+import { loadPiMcp } from "../../apps/agent-service/src/mcp/pi-mcp";
+import { createWorkspaceCapability, WORKSPACE_CAPABILITY } from "../../apps/agent-service/src/workspace/capability";
+import { loadRoleCatalog, ROLE_NAMES } from "../../apps/agent-service/src/roles/catalog";
+import { createSkillsCapability } from "../../apps/agent-service/src/skills/capability";
+import { loadSkillCatalog, type Skill } from "../../apps/agent-service/src/skills/skills";
+import { readConfig } from "../../apps/mcp/src/config";
+import { createMcpHttpServer } from "../../apps/mcp/src/server";
+import { signRunToken } from "../../apps/worker/src/agents/agent-service/run-token";
+
+/**
+ * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o
+ * `assembleAgent` lanca erro com tool duplicada. As tools sem prefixo sao as das capabilities do servico e as do app (as do
+ * `apps/mcp` de verdade, listadas por ele); as dos MCPs externos tem sempre o prefixo `mcp__<servidor>__`, entao so podem colidir
+ * entre si, e o que decide isso e o prefixo de cada servidor.
+ */
+const SECRET = "r".repeat(40);
+let mcp: Server;
+let appToolNames: string[];
+let appWriteTools: ReadonlySet<string>;
+
+beforeAll(async () => {
+  mcp = createMcpHttpServer(
+    readConfig({
+      MCP_TOKEN: "m".repeat(40),
+      AUTH_INTERNAL_SERVICE_KEY: "g".repeat(40),
+      MCP_OWNER_USER_ID: "dono",
+      // A API nao e chamada: so a lista de tools do MCP.
+      API_SERVICE_URL: "http://127.0.0.1:9",
+      AGENT_RUN_TOKEN_SECRET: SECRET,
+    }),
+  );
+  await new Promise<void>((resolveListen) => mcp.listen(0, "127.0.0.1", resolveListen));
+  const url = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+  const app = await createAppCapability({ url, token: signRunToken({ secret: SECRET, userId: "u1", runId: "run-1", role: "organizador" }), runId: "run-1" });
+  appToolNames = (app.tools ?? []).map((tool) => tool.name);
+  appWriteTools = app.writeTools ?? new Set();
+});
+afterAll(() => new Promise((done) => mcp.close(done)));
+
+const duplicates = (names: readonly string[]) => names.filter((name, index) => names.indexOf(name) !== index);
+
+describe("o invariante de nomes de tool de cada papel", () => {
+  const catalog = loadRoleCatalog();
+
+  it("o servico lista as tools do app (sem isso o teste nao prova nada)", () => {
+    expect(appToolNames).toEqual(expect.arrayContaining(["create_task", "list_artifacts"]));
+  });
+
+  it.each(ROLE_NAMES)("%s: nenhum nome se repete entre as tools do app e as das capabilities do papel", async (name) => {
+    const faux = await createFauxModel();
+    const role = catalog.get(name);
+    const service = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn, onAsk: () => undefined }).filter((capability) => role.capabilities.includes(capability.name));
+    // As skills do papel entram como capability a mais, por ultimo (a lista delas fica no fim do prompt).
+    const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
+    // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.
+    const workspaceRoot = await mkdtemp(join(tmpdir(), "roles-workspace-"));
+    const workspace = role.capabilities.includes(WORKSPACE_CAPABILITY) ? [await createWorkspaceCapability({ root: workspaceRoot })] : [];
+    // O codemode se monta sobre as outras e acrescenta a tool `codemode`: o nome dela tambem nao pode colidir.
+    const codemode = role.capabilities.includes(CODEMODE_CAPABILITY) ? [await createCodemodeCapability({ capabilities: service })] : [];
+    const names = [
+      ...[...service, ...skills, ...workspace, ...codemode].flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+      ...(role.capabilities.includes(APP_CAPABILITY) ? appToolNames : []),
+    ];
+
+    await rm(workspaceRoot, { recursive: true, force: true });
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.includes("bash"), name).toBe(name === "coder");
+    expect(duplicates(names), name).toEqual([]);
+    expect(names.includes("read_skill"), name).toBe(role.skills.length > 0);
+    // As tools do servico e do app nunca tomam o prefixo dos MCPs externos.
+    expect(names.filter((tool) => tool.startsWith("mcp__")), name).toEqual([]);
+  });
+
+  it.each(ROLE_NAMES)("%s: os servidores MCP do papel tem prefixos diferentes entre si, e o prefixo nunca e o das tools do servico", async (name) => {
+    const pi = await loadPiMcp();
+    const specs = readMcpConfigFile(resolve(__dirname, "../../apps/agent-service/config/mcp.json"), pi.validateMcpServerConfig);
+    const prefixes = catalog.get(name).mcpServers.map((server) => {
+      expect(specs.get(server)?.prefixTools, `${name}: ${server}`).toBe(true);
+      return pi.createMcpToolName(server, "x", () => false).slice(0, -1);
+    });
+
+    expect(duplicates(prefixes), name).toEqual([]);
+    for (const prefix of prefixes) expect(prefix).toMatch(/^mcp__/);
+  });
+
+  it("o codemode recusa as escritas do app de verdade: toda tool que nao e so de leitura no `apps/mcp` conta como escrita", () => {
+    // A lista vem do `apps/mcp` de verdade: uma tool de escrita nova sem `readOnlyHint` e recusada por padrao, nao liberada.
+    expect([...appWriteTools]).toEqual(expect.arrayContaining(["create_task", "update_task", "create_artifact", "apply_changes"]));
+    expect([...appWriteTools]).not.toEqual(expect.arrayContaining(["list_artifacts"]));
+    expect(appToolNames.filter((name) => !appWriteTools.has(name))).toEqual(expect.arrayContaining(["list_artifacts", "list_tracked_tasks", "get_task"]));
+    for (const name of appToolNames.filter((tool) => /^(create|update|apply|set|send)_/.test(tool))) expect(appWriteTools.has(name), name).toBe(true);
+  });
+
+  it("o detector pega o nome repetido (o teste nao passa por nao olhar)", () => {
+    expect(duplicates(["web_read", "create_task", "web_read"])).toEqual(["web_read"]);
+  });
+});

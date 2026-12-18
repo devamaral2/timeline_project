@@ -247,3 +247,30 @@ test("cada registro usage com cache vira uma rodada na timeline e acumula econom
   expect(state.entries).toHaveLength(1);
   expect(state.entries[0]).toMatchObject({ kind: "round", round: 1, cacheReadTokens: 10000 });
 });
+
+test("o contexto resumido vira uma linha do processo e a chamada do resumo nao e rodada", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["usage", { provider: "openrouter", model: "m", round: 1, inputTokens: 120_000, outputTokens: 100, costUsd: 0.3 }],
+    ["compaction", { tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" }],
+    ["usage", { provider: "openrouter", model: "m", purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }],
+    ["usage", { provider: "openrouter", model: "m", round: 2, inputTokens: 25_000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+
+  const state = applyUpdates(emptyTimeline(), wire.map(([type, data]) => update(type, data)));
+
+  expect(state.entries.map((entry) => entry.kind)).toEqual(["round", "compaction", "round"]);
+  expect(state.entries[1]).toMatchObject({ kind: "compaction", tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" });
+  expect(state.entries[2]).toMatchObject({ kind: "round", round: 2, afterCompaction: true });
+  expect(state.usage).toMatchObject({ rounds: 2, inputTokens: 145_000, outputTokens: 150 });
+  // O resumo gasta dinheiro, mas nao mexe nas rodadas nem na conta do cache.
+  expect(state.usage?.costUsd).toBeCloseTo(0.37, 6);
+});
+
+test("uma atualizacao compaction sem os tamanhos nao quebra a lista", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [update("compaction", { trigger: "auto" })]);
+  expect(state.entries).toEqual([]);
+  expect(state.cursor).toBe(1);
+});

@@ -21,11 +21,13 @@
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
     "@repo/voice": "workspace:*",
+    "ws": "^8.21.3",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",
     "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0"
   }

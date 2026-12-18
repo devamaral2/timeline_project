@@ -1,6 +1,7 @@
 import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
 import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
+import type { CompactionTrigger } from "./service-protocol";
 import type { StoreContext } from "./store-context";
 import { eventsTable } from "./tables";
 
@@ -43,6 +44,16 @@ export async function appendInTransaction(
   return rows.map((row) => ({ ...row }));
 }
 
+/** A linha `compaction` do log. */
+export interface LoggedCompaction {
+  seq: number;
+  summary: string;
+  firstKeptSeq: number;
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: CompactionTrigger;
+}
+
 export interface ReadEventsOptions {
   /** O cursor: so o que tem `seq` maior. */
   afterSeq?: number;
@@ -77,6 +88,18 @@ export class RunEventsRepository {
       rowDecoder({ payload: eventsTable.columns.payload }),
     );
     return rows.map((row) => (row.payload as { message: unknown }).message);
+  }
+
+  /**
+   * A ultima compactacao que a execucao gravou: o resumo e a posicao (na transcricao) da primeira mensagem que ficou fora dele.
+   * A retomada monta o contexto do modelo a partir dela.
+   */
+  async lastCompaction(runId: string): Promise<LoggedCompaction | undefined> {
+    const row = await this.context.database.get(
+      sql`SELECT payload AS "payload" FROM agent_run_events WHERE run_id = ${runId} AND type = 'compaction' ORDER BY seq DESC LIMIT 1`,
+      rowDecoder({ payload: eventsTable.columns.payload }),
+    );
+    return row ? (row.payload as LoggedCompaction) : undefined;
   }
 
   async read(runId: string, options: ReadEventsOptions = {}): Promise<AgentRunEvent[]> {

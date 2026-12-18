@@ -5,9 +5,31 @@
  */
 export const ROUTING_PACKAGE = "@repo/routing";
 
-export { QUESTION_NAMES, ROUTING_CONFIG, type ChoiceQuestion, type QuestionName } from "./config";
+export {
+  type AskedQuestionName,
+  type ChoiceQuestion,
+  QUESTION_NAMES,
+  type QuestionName,
+  ROLE_QUESTION_NAMES,
+  ROLE_QUESTIONS_SEPARATE_CALL,
+  type RoleQuestionName,
+  ROUTING_CONFIG,
+} from "./config";
 export { RoutingUnavailableError, type Clock, type StructuredCompletion, type StructuredRequest, type StructuredResponse } from "./ports";
-export { ROUTING_SYSTEM_PROMPT, ROUTING_TOOL_NAME, routingPrompt, routingResponseSchema, type RoutingResponse, type RoutingState } from "./prompt";
+export {
+  ROLE_SYSTEM_PROMPT,
+  ROUTING_SYSTEM_PROMPT,
+  ROUTING_TOOL_NAME,
+  ROUTING_WITH_ROLE_SYSTEM_PROMPT,
+  roleResponseSchema,
+  routingPrompt,
+  routingResponseSchema,
+  routingSystemPrompt,
+  routingWithRoleResponseSchema,
+  type RoutingResponse,
+  type RoutingState,
+} from "./prompt";
+export { type AgentRole, decideRole, type RoleAnswers, type RoleDecision, type RoleSource } from "./role";
 export {
   decideRoute,
   forcedDecision,

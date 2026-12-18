@@ -1779,4 +1779,50 @@ describe("a busca pelo id (leitura dupla)", () => {
       expect.arrayContaining(["Rodadas", "Cache lido", "Cache gravado", "Em cache (última)", "Economia líquida", "Cache expira"]),
     );
   });
+  test("a compactacao entra no rastro como \"Contexto resumido\", e o resumo gasta nos totais sem ser rodada", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Compacta" });
+    const run = await startTurn(conversation.id, "m-compact", { text: "oi", route: "model" }, "RUNK");
+    const usage = (extra: Record<string, unknown>) => ({
+      type: "usage",
+      payload: { provider: "anthropic", model: "claude-sonnet-5-5", cacheReadTokens: 0, cacheWriteTokens: 0, ...extra },
+    });
+    await work(run.id, "chat-turn", [
+      { type: "answered.by", payload: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+      usage({ round: 1, inputTokens: 120000, outputTokens: 100, costUsd: 0.3 }),
+      {
+        type: "compaction",
+        payload: { seq: 6, summary: "SEGREDO DO RESUMO", firstKeptSeq: 4, tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" },
+      },
+      usage({ purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }),
+      usage({ round: 2, inputTokens: 25000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }),
+      text("Feito."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    const req = contract(lookup.request);
+    const entries = req.trace?.entries ?? [];
+    expect(entries.filter((entry) => entry.kind === "compaction" || entry.kind === "round").map((entry) => entry.label)).toEqual([
+      "Rodada 1",
+      "Contexto resumido (120 mil → 24 mil tokens)",
+      "Rodada 2",
+    ]);
+    const compaction = entries.find((entry) => entry.kind === "compaction");
+    expect(compaction?.fields).toEqual([
+      { label: "Antes", value: "120.000 tokens" },
+      { label: "Depois", value: "24.000 tokens" },
+      { label: "Gatilho", value: "Automático (80% da janela)" },
+    ]);
+    expect(JSON.stringify(req)).not.toContain("SEGREDO DO RESUMO");
+    // A rodada seguinte avisa que o cache recomecou; a do resumo nao e rodada.
+    const second = entries.find((entry) => entry.label === "Rodada 2");
+    expect(second?.fields?.find((field) => field.label === "Após compactação")).toEqual({ label: "Após compactação", value: "Sim (o cache recomeça)" });
+    expect(req.cache?.rounds).toBe(2);
+    expect(req.cache?.inputTokens).toBe(145000);
+    // O gasto do resumo soma nos totais do turno.
+    const totals = Object.fromEntries((req.trace?.fields ?? []).map((field) => [field.label, field.value]));
+    expect(totals["Tokens de entrada"]).toBe("150.000");
+    expect(totals.Rodadas).toBe("2");
+  });
 });

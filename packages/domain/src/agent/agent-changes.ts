@@ -109,7 +109,7 @@ export interface AgentArtifactEdit extends AgentArtifactFields {
 export interface AgentChangesInput {
   userId: string;
   /** A execucao que escreve, gravada em `created_by_run_id`. */
-  runId: string;
+  runId?: string;
   writeKey: (slot: number) => string;
   /** O projeto da execucao: o padrao do que o agente cria sem dizer um. */
   projectId?: string;

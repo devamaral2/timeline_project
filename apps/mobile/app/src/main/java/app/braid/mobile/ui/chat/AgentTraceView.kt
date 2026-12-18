@@ -72,6 +72,7 @@ private val KindIcons: Map<TraceKind, List<SvgPart>> =
         TraceKind.Tool to BraidIcons.wrench,
         TraceKind.Message to ChatIcons.traceMessage,
         TraceKind.Answer to ChatIcons.traceAnswer,
+        TraceKind.Compaction to ChatIcons.traceCompaction,
     )
 
 private val Lanes = listOf(TraceLane.Talk, TraceLane.Model, TraceLane.Tool)

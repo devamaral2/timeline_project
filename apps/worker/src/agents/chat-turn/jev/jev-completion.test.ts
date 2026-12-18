@@ -1,4 +1,4 @@
-import { ROUTING_CONFIG, ROUTING_SYSTEM_PROMPT, RoutingUnavailableError, routingResponseSchema, decideRoute } from "@repo/routing";
+import { ROUTING_CONFIG, ROUTING_SYSTEM_PROMPT, RoutingUnavailableError, roleResponseSchema, routingResponseSchema, routingWithRoleResponseSchema, decideRoute } from "@repo/routing";
 import { describe, expect, it, vi } from "vitest";
 import { createJevCompletion, JEV_ENDPOINT } from "./jev-completion";
 
@@ -48,6 +48,31 @@ describe("createJevCompletion", () => {
     for (const name of ["query", "write", "config"] as const) {
       expect(body.questions[name]).toEqual({ type: "choice", ...ROUTING_CONFIG.questions[name] });
     }
+  });
+
+  it("manda ao JEV so as perguntas que a chamada pede: as cinco numa chamada so, ou so web e code na segunda", async () => {
+    const bodies: { questions: Record<string, unknown> }[] = [];
+    const fetchMock = (async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      const asked = Object.keys(bodies.at(-1)?.questions ?? {});
+      return jsonResponse(jevBody(Object.fromEntries(asked.map((name) => [name, { choice: "no", yes: 0.02 }]))));
+    }) as unknown as typeof fetch;
+    const complete = createJevCompletion({ apiKey: () => "chave", fetch: fetchMock });
+
+    await complete(request({ questions: ["query", "write", "config", "web", "code"], schema: routingWithRoleResponseSchema }));
+    await complete(request({ questions: ["web", "code"], schema: roleResponseSchema }));
+
+    expect(Object.keys(bodies[0]?.questions ?? {})).toEqual(["query", "write", "config", "web", "code"]);
+    expect(Object.keys(bodies[1]?.questions ?? {})).toEqual(["web", "code"]);
+    expect(bodies[1]?.questions.web).toEqual({ type: "choice", ...ROUTING_CONFIG.questions.web });
+  });
+
+  it("uma pergunta que o JEV nao conhece ou que falta na resposta e roteadora fora do ar, nao um palpite", async () => {
+    const complete = createJevCompletion({
+      apiKey: () => "chave",
+      fetch: (async () => jsonResponse(jevBody({ query: { choice: "no", yes: 0.02 } }))) as unknown as typeof fetch,
+    });
+    await expect(complete(request({ questions: ["query", "web"], schema: roleResponseSchema }))).rejects.toBeInstanceOf(RoutingUnavailableError);
   });
 
   it("devolve a probabilidade da escolha de cada pergunta e o modelo que o JEV informou", async () => {
@@ -142,12 +167,45 @@ describe("createJevCompletion", () => {
   it("encaixa em decideRoute: um yes certo escolhe o destino e o modelo do JEV vai na decisao", async () => {
     const complete = createJevCompletion({
       apiKey: () => "chave",
-      fetch: (async () => jsonResponse(jevBody({ query: { choice: "yes", yes: 0.99 }, write: { choice: "no", yes: 0.01 }, config: { choice: "no", yes: 0.01 } }, "jev-real"))) as unknown as typeof fetch,
+      fetch: (async (_url: string, init?: RequestInit) => {
+        // Como o JEV: responde as perguntas que recebeu, as cinco da chamada unica.
+        const asked = Object.keys(JSON.parse(String(init?.body)).questions);
+        const answers = Object.fromEntries(asked.map((name) => [name, name === "query" ? { choice: "yes", yes: 0.99 } : { choice: "no", yes: 0.01 }]));
+        return jsonResponse(jevBody(answers, "jev-real"));
+      }) as unknown as typeof fetch,
     });
 
-    const decision = await decideRoute({ message: STATE.message }, { complete, clock: Date.now });
+    const decision = await decideRoute({ message: STATE.message }, { complete, clock: Date.now, withRole: true });
 
     expect(decision).toMatchObject({ destination: "query", source: "jev", model: "jev-real" });
+    expect(decision.role).toBeUndefined();
+  });
+
+  it("encaixa em decideRoute: um pedido de pesquisa vai ao agente como researcher, na mesma chamada", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const asked = Object.keys(JSON.parse(String(init?.body)).questions);
+      return jsonResponse(jevBody(Object.fromEntries(asked.map((name) => [name, name === "web" ? { choice: "yes", yes: 0.97 } : { choice: "no", yes: 0.01 }]))));
+    });
+    const complete = createJevCompletion({ apiKey: () => "chave", fetch: fetchMock as unknown as typeof fetch });
+
+    const decision = await decideRoute({ message: "qual o preco do dolar hoje?" }, { complete, clock: Date.now, withRole: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(decision).toMatchObject({ destination: "agent", source: "jev", role: "researcher", roleSource: "jev" });
+  });
+
+  it("encaixa em decideRoute, com as perguntas de papel numa segunda chamada: a do destino leva tres e a do papel, duas", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const asked = Object.keys(JSON.parse(String(init?.body)).questions);
+      return jsonResponse(jevBody(Object.fromEntries(asked.map((name) => [name, name === "code" ? { choice: "yes", yes: 0.97 } : { choice: "no", yes: 0.01 }]))));
+    });
+    const complete = createJevCompletion({ apiKey: () => "chave", fetch: fetchMock as unknown as typeof fetch });
+
+    const decision = await decideRoute({ message: "corrige o bug" }, { complete, clock: Date.now, withRole: true, roleQuestionsSeparateCall: true });
+
+    const bodies = fetchMock.mock.calls.map(([, init]) => Object.keys(JSON.parse(String(init?.body)).questions));
+    expect(bodies).toEqual([["query", "write", "config"], ["web", "code"]]);
+    expect(decision).toMatchObject({ destination: "agent", role: "coder", roleSource: "jev" });
   });
 
   it("le o fetch global a cada chamada, para o que o ambiente troca depois (MSW, mocks) valer", async () => {

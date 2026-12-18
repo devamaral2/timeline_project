@@ -38,6 +38,20 @@ export async function askedQuestion(store: Pick<AgentsStore, "runs">, run: Pick<
 }
 
 /**
+ * Guarda a pergunta do `ask_user` em `run.meta`, quando ela vem do servico do agente (a ferramenta de la nao tem o `agents.db`).
+ * A primeira pergunta vale: a repeticao da mesma chamada, na retomada, nao a troca.
+ */
+export async function recordAskedQuestion(
+  store: Pick<AgentsStore, "runs">,
+  run: Pick<AgentRun, "id" | "userId">,
+  question: string,
+  toolCallId: string,
+): Promise<void> {
+  if ((await askedQuestion(store, run)) !== undefined) return;
+  await store.runs.setMeta(run.id, { [ASK_USER_META_KEY]: { question, toolCallId } }, { userId: run.userId });
+}
+
+/**
  * `ask_user` (ADR 0046): o agente do chat para numa pergunta. A ferramenta guarda a pergunta em `run.meta` e pede ao laco que pare
  * (`terminate`); o worker fecha o turno com a pergunta como resposta e a execucao fica Aguardando resposta, em vez de adivinhar
  * pelo texto que o agente perguntou. So o turno de uma conversa a tem (a mensagem seguinte da pessoa e a resposta): execucao sem

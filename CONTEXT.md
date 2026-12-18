@@ -43,12 +43,28 @@ O destino `query`: lê entidades da agenda com `query_sql` (só leitura, no máx
 _Avoid_: leitor, query
 
 **Agente geral**:
-O agente do worker que atende o destino `agent` do **Roteamento (JEV)** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. Tem todas as **Capabilities** e o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel. Na tela ele é só "o agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"); o nome Hermes sobrevive apenas em identificadores e na pasta de dados `hermes/`.
+O agente do worker que atende o destino `agent` do **Roteamento (JEV)** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. O que ele recebe (**Capabilities**, MCPs, **Skills do papel**, instruções e limites) é o que o **Papel** da execução decide, não "todas as Capabilities": no worker, sem o **Serviço do agente**, ele tem as do worker; com o serviço, as do papel. Usa o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel. Na tela ele é só "o agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"); o nome Hermes sobrevive apenas em identificadores e na pasta de dados `hermes/`.
 _Avoid_: Hermes, fallback, agente padrão
 
 **Capability**:
-Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
+Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). No **Serviço do agente** as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
 _Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
+
+**Serviço do agente** (`apps/agent-service`):
+O processo que roda o laço do **Agente geral** para o worker: chama o modelo, executa as ferramentas e devolve cada mensagem por um WebSocket por execução. Não guarda estado: a transcrição, a retomada, o cancelamento e a posse do job continuam no worker, que grava tudo no `agents.db`. Roda no host e, para o papel `coder`, no container do desktop (ADR 0050).
+_Avoid_: box (que é o container), runtime, sidecar
+
+**Papel** (`role`):
+O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). O **Roteamento (JEV)** o escolhe; na dúvida, `researcher` (ADR 0051).
+_Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
+
+**Skill do papel**:
+Um `SKILL.md` versionado no **Serviço do agente** (`apps/agent-service/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+_Avoid_: skill solta, arquivo do agente
+
+**Compactação**:
+Trocar o começo de uma transcrição por um resumo, mantendo o fim intacto, para caber na janela do modelo. Automática, quando o contexto passa de 80% da janela (padrão, ajustável por **Papel**), ou manual, por `/compact` no chat. O resumo é gravado no log da execução (ou no `meta.summary` da conversa) e a retomada parte dele (ADR 0052).
+_Avoid_: resumo da conversa (que é o resultado), truncar, limpar o contexto
 
 **Arquivo do agente**:
 Skill (`SKILL.md`) ou agente escrito em markdown e guardado como arquivo na pasta `AGENT_FILES_DIR` (a subpasta ainda se chama `hermes/`, nome de quando o agente externo os lia). A fonte é o arquivo, nunca o banco: o app guarda um artefato `skill` ou `agent` que aponta para ele com o caminho e o hash (ADR 0005). O dono o edita pelo app pedindo a uma **Execução de agente** `agent-file-edit`, que avalia o impacto, só grava dentro da pasta e guarda antes o texto anterior numa cópia de segurança.

@@ -1,0 +1,68 @@
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+
+/** SO PARA TESTES: um servidor MCP falso por HTTP (Streamable HTTP, respostas em JSON, sem sessao). */
+export interface FakeHttpTool {
+  name: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  /** As anotacoes MCP da tool (`readOnlyHint`...). */
+  annotations?: Record<string, unknown>;
+  call(args: Record<string, unknown>): { content: unknown[]; isError?: boolean };
+}
+
+export interface FakeHttpServer {
+  url: string;
+  /** Os cabecalhos de cada requisicao que chegou, na ordem. */
+  headers: IncomingMessage["headers"][];
+  /** Quantas vezes o `tools/list` foi chamado. */
+  listCalls(): number;
+  close(): Promise<void>;
+}
+
+export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number } = {}): Promise<FakeHttpServer> {
+  const headers: IncomingMessage["headers"][] = [];
+  let listCalls = 0;
+  const server: Server = createServer((request, response) => {
+    headers.push(request.headers);
+    if (request.method !== "POST") return void response.writeHead(405).end();
+    let body = "";
+    request.on("data", (chunk: Buffer) => {
+      body += chunk.toString();
+    });
+    request.on("end", () => {
+      const message = JSON.parse(body) as { id?: number; method: string; params?: { protocolVersion?: string; name?: string; arguments?: Record<string, unknown> } };
+      if (message.id === undefined) return void response.writeHead(202).end();
+      const reply = (result: unknown) => response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }));
+      switch (message.method) {
+        case "initialize":
+          return reply({ protocolVersion: message.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fake-http", version: "1.0.0" } });
+        case "tools/list":
+          listCalls += 1;
+          return reply({ tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} }, ...(tool.annotations ? { annotations: tool.annotations } : {}) })) });
+        case "tools/call": {
+          const tool = tools.find((candidate) => candidate.name === message.params?.name);
+          return reply(tool ? tool.call(message.params?.arguments ?? {}) : { content: [{ type: "text", text: "unknown tool" }], isError: true });
+        }
+        case "ping":
+          return reply({});
+        default:
+          return void response
+            .writeHead(200, { "content-type": "application/json" })
+            .end(JSON.stringify({ jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } }));
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  return {
+    url: `http://127.0.0.1:${port}/mcp`,
+    headers,
+    listCalls: () => listCalls,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
+  };
+}

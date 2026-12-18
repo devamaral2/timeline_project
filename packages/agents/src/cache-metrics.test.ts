@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildUsageUpdatePayload, computeCacheSavings, resolveCacheRetention, resolveCacheTtl } from "./cache-metrics";
-import type { Api, Model, Usage } from "./pi";
+import type { Model, Usage } from "./pi";
 
 function makeUsage(overrides: Partial<Usage> = {}): Usage {
   return {
@@ -178,5 +178,16 @@ describe("cache-metrics", () => {
     expect(payload.cacheReadSavingsUsd).toBeCloseTo(0.019, 8);
     expect(payload.cacheWritePremiumUsd).toBeCloseTo(0.004, 8);
     expect(payload.cacheSavingsUsd).toBeCloseTo(0.015, 8);
+  });
+
+  it("marca a primeira chamada depois de uma compactacao e o gasto do resumo", () => {
+    const base = { provider: "anthropic" as const, modelId: "claude-sonnet-5-5", model: anthropicModel(), usage: makeUsage(), round: 3 };
+
+    expect(buildUsageUpdatePayload({ ...base, afterCompaction: true })).toMatchObject({ round: 3, afterCompaction: true });
+    expect(buildUsageUpdatePayload({ ...base, purpose: "compaction", round: undefined })).toMatchObject({ purpose: "compaction" });
+    // Sem marca, o payload e o de sempre: nenhum campo novo.
+    const plain = buildUsageUpdatePayload(base);
+    expect(plain).not.toHaveProperty("afterCompaction");
+    expect(plain).not.toHaveProperty("purpose");
   });
 });

@@ -1,4 +1,5 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
+import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -76,9 +77,20 @@ export interface RoundEntry {
   cacheTtlSeconds: number | null;
   cacheExpiresAt: string | null;
   cacheTtlKind: CacheTtlKind | null;
+  /** E a primeira chamada depois de uma compactacao: o cache do prompt recomecou. */
+  afterCompaction: boolean;
 }
 
-export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry;
+/** O contexto foi trocado por um resumo (`compaction`): de quantos tokens para quantos. */
+export interface CompactionEntry {
+  kind: "compaction";
+  seq: number;
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: CompactionTrigger;
+}
+
+export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry | CompactionEntry;
 
 /** Uma tarefa ou artefato que a execucao criou, alterou ou apagou (`entity.touched`). */
 export interface TouchedEntity {
@@ -222,6 +234,12 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, entries: [...state.entries, entry] };
     }
     case "usage": {
+      if (data.purpose === "compaction") {
+        // A chamada do resumo gasta, mas nao e uma rodada do agente: so o custo soma, sem mexer na conta do cache.
+        const cost = num(data.costUsd);
+        const before = state.usage;
+        return cost === null || !before ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
+      }
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
       const cacheRead = num(data.cacheReadTokens) ?? 0;
@@ -280,8 +298,17 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
         cacheTtlSeconds: ttlSeconds,
         cacheExpiresAt: expiresAt,
         cacheTtlKind: ttlKind,
+        afterCompaction: data.afterCompaction === true,
       };
       return { ...base, entries: [...state.entries, entry], usage };
+    }
+    case "compaction": {
+      const tokensBefore = num(data.tokensBefore);
+      const tokensAfter = num(data.tokensAfter);
+      if (tokensBefore === null || tokensAfter === null) return base;
+      // Um gatilho que o contrato nao conhece (um log de outra versao) vale como o automatico.
+      const trigger = compactionTriggerSchema.safeParse(data.trigger).data ?? "auto";
+      return { ...base, entries: [...state.entries, { kind: "compaction", seq: update.seq, tokensBefore, tokensAfter, trigger }] };
     }
     case "answered.by":
       return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };

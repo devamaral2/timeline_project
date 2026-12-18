@@ -246,3 +246,37 @@ test("the default scope loads the deploy report keys when present but does not r
 test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
+
+test("the agent service scope loads the token and the provider keys and requires nothing", () => {
+  assert.deepEqual(scopeKeys("agent-service-runtime").required, []);
+  for (const key of ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) {
+    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key));
+  }
+});
+
+test("the agent service scope and the default one load the external MCP keys when present but require none", () => {
+  const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
+  for (const key of keys) {
+    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key), key);
+    assert.ok(defaultScope().optional.includes(key), key);
+    assert.ok(!defaultScope().required.includes(key), key);
+  }
+});
+
+test("the default scope loads the agent service pair when present but does not require it", () => {
+  const scope = defaultScope();
+
+  for (const key of ["AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN"]) {
+    assert.ok(scope.optional.includes(key));
+    assert.ok(!scope.required.includes(key));
+  }
+});
+
+test("the run token secret is optional for the worker (default scope) and for the MCP, and the agent service only needs the MCP address", () => {
+  assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(scopeKeys("mcp-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(!scopeKeys("mcp-runtime").required.includes("AGENT_RUN_TOKEN_SECRET"));
+  assert.ok(scopeKeys("agent-service-runtime").optional.includes("BRAID_MCP_URL"));
+  assert.ok(!scopeKeys("agent-service-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
+});

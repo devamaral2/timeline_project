@@ -42,6 +42,10 @@ const NOMES: Record<string, string> = {
   "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
+  "apps/mcp": "@repo/mcp",
+  "apps/auth": "@repo/auth",
+  "apps/web": "@repo/web",
+  "apps/agent-service": "@repo/agent-service",
 };
 
 const PI = "@earendil-works";
@@ -52,9 +56,19 @@ const REGRAS: readonly Regra[] = [
   { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"] },
   { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"], modulos: [COMPOSIO] },
   { area: "apps/api", areas: ["apps/worker"] },
-  { area: "apps/worker", areas: ["apps/api"], modulos: [COMPOSIO] },
+  { area: "apps/worker", areas: ["apps/api", "apps/agent-service"], modulos: [COMPOSIO] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
-  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
+  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker", "apps/agent-service"] },
+  // O servico do agente (ADR 0050) nao guarda estado: so `@repo/agents/runtime` (o laco, sem banco) e
+  // `@repo/agents/service-protocol` (o protocolo, sem pi). Nada do `agents.db` (`@repo/agents`, `@repo/agents/store`), nada do
+  // dominio nem do SQLite, e nenhum outro app: as tools de dominio chegam pelo MCP do app.
+  {
+    area: "apps/agent-service",
+    areas: ["packages/agents", "packages/domain", "packages/sqlite", "apps/api", "apps/worker", "apps/mcp", "apps/auth", "apps/web"],
+    modulos: ["node:sqlite", "better-sqlite3", "sqlite3"],
+    exceto: ["@repo/agents/runtime", "@repo/agents/service-protocol"],
+    semManifesto: true,
+  },
   // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
   // encontram no main.ts. O dominio do worker nao carrega os agentes nem o pi, e o `runtime` compartilhado nao
   // conhece nenhum contexto (a dependencia vai dos contextos para ele).

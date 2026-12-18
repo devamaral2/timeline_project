@@ -788,7 +788,7 @@ export const agentTraceSchema = z.object({
   fields: z.array(agentTraceFieldSchema),
   entries: z.array(z.object({
     id: z.string(),
-    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "answer"]),
+    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "answer"]),
     label: z.string(),
     source: z.string().optional(),
     summary: z.string().optional(),

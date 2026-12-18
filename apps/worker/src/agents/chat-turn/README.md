@@ -38,7 +38,11 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   (`agent_schedules.meta.createdFrom`); o teto de 20 ativas e o intervalo de 15 minutos voltam como texto para o modelo explicar.
 - `ctx.model`: `requested` (`payload.model`), `fallback` (ambiente + esforco padrao), `choice` e `resolve(choice?)`, que
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
-- `ctx.history()`: a pergunta e a resposta dos ultimos 20 turnos que terminaram antes deste, na ordem.
+- `ctx.history()`: o historico da conversa por orcamento de tokens (`history.ts`, item 6.4 do TDD do servico do agente): as trocas
+  que terminaram antes deste, da mais nova para tras ate `historyBudgetTokens` (padrao 30.000), mais o resumo da conversa
+  (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`summary: true`). O resumo e gerado
+  quando as trocas de fora passam de `summaryTriggerTokens` (padrao 30.000) ou pelo `/compact [instrucao]`, que o handler atende
+  antes da roteadora e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
 - `ctx.providers`: o registro de `ProviderTurn` para o ramo de modelo. `ProviderTurn { providers; run(ctx, request) }`,
   com `request = { choice, prompt, history }`; quem roda o turno escreve `usage`, `answered.by` e o rastro pelo `ctx`.
 
@@ -97,6 +101,18 @@ configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolh
 (`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
 primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
+
+## O agente geral no servico do agente (ADR 0050)
+
+Com `AGENT_SERVICE_URL` no ambiente do worker (`getWorkerEnv().agentService`, passado a `createChatTurnHandler({ agentService })`),
+o `TurnContext` ganha `runRemoteAgent`, e o destino `agent` roda o laco no servico (`apps/agent-service`) em vez de `ctx.runAgent`:
+o worker so grava (`agent-service/remote-agent-runner.ts`, com o mesmo escritor de log do `runAgent`) e continua dono da posse do
+job, do cancelamento e da retomada. Sem a variavel, `runRemoteAgent` e `undefined` e nada muda. **A conversa com o Gmail ligado
+(`meta.gmailEnabled`, ou um turno `/email`) nunca vai ao servico** (`usesGmail` em `gmail.ts`): o Composio so existe no worker.
+Por enquanto o servico so tem `web-access`, `sub-agent` e `ask-user`: as ferramentas de dominio, de agendamento e das acoes da
+conversa so chegam depois (MCP do app), entao nao se liga a variavel onde o agente precisa delas. O `ask_user` do servico chega
+como `awaiting_user`; o worker o guarda em `run.meta.askUser` (`recordAskedQuestion`) e o resto e igual (`askedQuestion`).
+Ver `docs/runbook/agent-service.md`.
 
 ## Capabilities do chat e as acoes da conversa (S26b)
 
