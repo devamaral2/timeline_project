@@ -76,10 +76,10 @@ export const ROUTING_CONFIG = {
     },
     code: {
       instructions:
-        "O pedido é sobre código, arquivos ou um repositório? Responda 'yes' para ler, escrever, corrigir, revisar, testar ou explicar código, mexer em arquivos de um projeto de software, rodar comandos de terminal, trabalhar com um repositório, um pull request ou uma issue do GitHub ('corrige esse bug no repositório', 'adiciona um teste para essa função', 'roda os testes e me diz o que quebrou', 'cria um script que renomeia os arquivos', 'revisa o PR 120'). Responda 'no' para tarefas, anotações, agenda e rotinas do app, pesquisa na internet que não mexe em arquivos nem em código, perguntas gerais sobre programação sem arquivo nem repositório ('o que é um closure?') e conversa.",
+        "O pedido é sobre código, arquivos ou um repositório, ou precisa operar um navegador? Responda 'yes' para ler, escrever, corrigir, revisar, testar ou explicar código, mexer em arquivos de um projeto de software, rodar comandos de terminal, trabalhar com um repositório, um pull request ou uma issue do GitHub ('corrige esse bug no repositório', 'adiciona um teste para essa função', 'roda os testes e me diz o que quebrou', 'cria um script que renomeia os arquivos', 'revisa o PR 120'), e para usar um navegador: abrir um site e interagir com ele, clicar, preencher um formulário, entrar numa conta, navegar por várias telas ou tirar um print da tela ('abre o site da loja no navegador e tira um print', 'entra no site e preenche o formulário de contato', 'testa o login do meu site'). Responda 'no' para tarefas, anotações, agenda e rotinas do app, pesquisa na internet que só lê o conteúdo de páginas, sem mexer em arquivos, em código nem operar o navegador ('lê esse artigo e me resume'), perguntas gerais sobre programação sem arquivo nem repositório ('o que é um closure?') e conversa.",
       criteria: {
-        yes: "Mexe em código, em arquivos ou num repositório.",
-        no: "Não mexe em código, em arquivos nem num repositório.",
+        yes: "Mexe em código, em arquivos ou num repositório, ou opera um navegador.",
+        no: "Não mexe em código, em arquivos nem num repositório, nem opera um navegador.",
       },
     },
   } satisfies Record<AskedQuestionName, ChoiceQuestion>,
