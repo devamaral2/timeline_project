@@ -3,7 +3,7 @@ import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
-import type { AgentServiceConfig } from "../agent-service/remote-agent-runner";
+import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
 import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
@@ -22,8 +22,8 @@ export interface ChatTurnHandlerOptions {
   appDatabase: SqliteDatabase;
   /** O modelo do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`) e como ele sai do catalogo; o mesmo do agente geral. */
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
-  /** O servico do agente (ADR 0050). Sem ele, o destino `agent` roda no worker; com ele, no servico (so as conversas sem Gmail). */
-  agentService?: AgentServiceConfig;
+  /** O ambiente do agente geral com papeis (ADR 0051): papeis, skills, MCPs externos, MCP do app e segredo dos tokens por execucao. */
+  generalAgent?: GeneralAgentEnvironment;
   /** Os destinos registrados; o padrao e `DEFAULT_DESTINATIONS` (um arquivo por fatia, em `destinations/`). */
   destinations?: readonly Destination[];
   /** Os turnos de provedor; o padrao e `DEFAULT_PROVIDER_TURNS` (`providers/`). */
@@ -63,7 +63,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       providers,
       fallback,
       resolveModel,
-      agentService: options.agentService,
+      generalAgent: options.generalAgent,
       history: options.history,
     });
     // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O

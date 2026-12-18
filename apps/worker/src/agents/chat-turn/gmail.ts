@@ -27,8 +27,8 @@ export async function gmailCapabilities(ctx: TurnContext, port: GmailPort | unde
 }
 
 /**
- * A conversa usa o Gmail neste turno (a escolha guardada na conversa ou o `/email` do texto)? O Gmail so existe no worker (o
- * Composio ainda nao chegou ao servico do agente): o turno dela nunca vai ao servico.
+ * A conversa usa o Gmail neste turno (a escolha guardada na conversa ou o `/email` do texto)? O Gmail so existe no caminho de
+ * antes dos papeis (o Composio ainda nao chegou aos papeis): o turno dela nunca monta um papel.
  */
 export async function usesGmail(ctx: TurnContext): Promise<boolean> {
   const conversationId = ctx.run.conversationId;

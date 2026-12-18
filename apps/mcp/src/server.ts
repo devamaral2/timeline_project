@@ -4,7 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ApiClient, type RunCaller } from "./api-client";
 import type { McpConfig } from "./config";
-import { verifyRunToken } from "./run-token";
+import { verifyRunToken } from "@repo/runtime/run-token";
 import { registerTools } from "./tools";
 
 export const MCP_PATH = "/mcp";
@@ -22,7 +22,7 @@ const IDEMPOTENCY_KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
 
 type Caller = { kind: "owner" } | { kind: "run"; run: RunCaller };
 
-/** Quem chama: o dono, com o `MCP_TOKEN`, ou uma execucao do servico do agente, com o token que o worker assinou para ela. */
+/** Quem chama: o dono, com o `MCP_TOKEN`, ou uma execucao do agente geral, com o token que o worker assinou para ela. */
 function authenticate(presented: string | undefined, config: McpConfig): Caller | undefined {
   if (tokenMatches(presented, config.MCP_TOKEN)) return { kind: "owner" };
   if (!presented?.startsWith("Bearer ")) return undefined;

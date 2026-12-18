@@ -1,0 +1,44 @@
+{
+  "mcpServers": {
+    "exa": {
+      "readOnly": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_advanced_exa,web_fetch_exa",
+      "description": "Web search (Exa) with domain, date and category filters, and page reading as markdown.",
+      "headers": { "x-api-key": "${EXA_API_KEY}" }
+    },
+    "context7": {
+      "readOnly": true,
+      "url": "https://mcp.context7.com/mcp",
+      "description": "Up-to-date documentation of libraries and frameworks: resolve the library, then query its docs."
+    },
+    "firecrawl": {
+      "readOnly": true,
+      "command": "npx",
+      "args": ["-y", "firecrawl-mcp"],
+      "env": {
+        "FIRECRAWL_API_KEY": "${FIRECRAWL_API_KEY}",
+        "FIRECRAWL_API_URL": "${FIRECRAWL_API_URL:-https://api.firecrawl.dev}"
+      },
+      "description": "Firecrawl: search, scrape, map and crawl of web pages."
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_MCP_TOKEN}",
+        "X-MCP-Toolsets": "repos,issues,pull_requests,actions"
+      },
+      "description": "GitHub with a personal token: repositories, files, issues, pull requests and actions."
+    },
+    "ai-memory": {
+      "readOnly": true,
+      "url": "${AI_MEMORY_URL}",
+      "description": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools."
+    },
+    "braid": {
+      "url": "${BRAID_MCP_URL}",
+      "headers": { "Authorization": "Bearer ${BRAID_MCP_TOKEN}" },
+      "prefixTools": false,
+      "description": "The tasks and artifacts of the app (the MCP of apps/mcp); its tools keep their own names. Owned by the `app` capability, not by `mcp`."
+    }
+  }
+}

@@ -101,6 +101,19 @@ test("derives API_SERVICE_URL from a local API_PORT override", () => {
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
+test("derives AGENT_BOX_URL from a local AGENT_BOX_PORT override, unless the override gives the URL", () => {
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801" }).AGENT_BOX_URL, "http://127.0.0.1:3801");
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801", AGENT_BOX_URL: "http://box:3800" }).AGENT_BOX_URL, "http://box:3800");
+  assert.equal(applyLocalOverrides({}, {}).AGENT_BOX_URL, undefined);
+});
+
+test("derives BRAID_MCP_URL from a local MCP_PORT override, over the 1Password value, unless the override gives the URL", () => {
+  const fromOnePassword = { BRAID_MCP_URL: "http://127.0.0.1:3900/mcp" };
+  assert.equal(applyLocalOverrides(fromOnePassword, { MCP_PORT: "3908" }).BRAID_MCP_URL, "http://127.0.0.1:3908/mcp");
+  assert.equal(applyLocalOverrides({}, { MCP_PORT: "3908", BRAID_MCP_URL: "http://mcp:3003/mcp" }).BRAID_MCP_URL, "http://mcp:3003/mcp");
+  assert.equal(applyLocalOverrides(fromOnePassword, {}).BRAID_MCP_URL, "http://127.0.0.1:3900/mcp");
+});
+
 test("allows a local override for the shared API/Auth service key", async () => {
   const client = {
     environments: {
@@ -247,36 +260,32 @@ test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
 
-test("the agent service scope loads the token and the provider keys and requires nothing", () => {
-  assert.deepEqual(scopeKeys("agent-service-runtime").required, []);
-  for (const key of ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) {
-    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key));
-  }
+test("the agent box scope loads only the run token secret and requires nothing: the loop, the model and the provider keys are the worker's", () => {
+  assert.deepEqual(scopeKeys("agent-box-runtime").required, []);
+  assert.deepEqual(scopeKeys("agent-box-runtime").optional, ["AGENT_RUN_TOKEN_SECRET"]);
 });
 
-test("the agent service scope and the default one load the external MCP keys when present but require none", () => {
+test("the default scope loads the external MCP keys when present but requires none", () => {
   const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
   for (const key of keys) {
-    assert.ok(scopeKeys("agent-service-runtime").optional.includes(key), key);
     assert.ok(defaultScope().optional.includes(key), key);
     assert.ok(!defaultScope().required.includes(key), key);
   }
 });
 
-test("the default scope loads the agent service pair when present but does not require it", () => {
-  const scope = defaultScope();
-
-  for (const key of ["AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
+test("the api scope (API and worker) loads the run token secret and the external MCP keys when present but requires none", () => {
+  const keys = ["AGENT_RUN_TOKEN_SECRET", "EXA_API_KEY", "FIRECRAWL_API_KEY", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL"];
+  for (const key of keys) {
+    assert.ok(scopeKeys("api-runtime").optional.includes(key), key);
+    assert.ok(!scopeKeys("api-runtime").required.includes(key), key);
   }
 });
 
-test("the run token secret is optional for the worker (default scope) and for the MCP, and the agent service only needs the MCP address", () => {
+test("the run token secret is optional for the worker (default scope), for the MCP and for the agent box", () => {
   assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
   assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
-  assert.ok(scopeKeys("mcp-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
-  assert.ok(!scopeKeys("mcp-runtime").required.includes("AGENT_RUN_TOKEN_SECRET"));
-  assert.ok(scopeKeys("agent-service-runtime").optional.includes("BRAID_MCP_URL"));
-  assert.ok(!scopeKeys("agent-service-runtime").optional.includes("AGENT_RUN_TOKEN_SECRET"));
+  for (const scope of ["mcp-runtime", "agent-box-runtime"]) {
+    assert.ok(scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
+    assert.ok(!scopeKeys(scope).required.includes("AGENT_RUN_TOKEN_SECRET"), scope);
+  }
 });

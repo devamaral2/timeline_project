@@ -22,7 +22,7 @@ export class RunFailedError extends Error {
   }
 }
 
-/** O worker esta desligando: a execucao para sem gravar o fim; o lease vence e outro worker a retoma. */
+/** O worker esta desligando: a execucao para sem gravar o fim; o job volta a fila na hora (`jobs.release`) e outro worker a retoma. */
 export class WorkerShutdownError extends Error {
   constructor() {
     super("Worker shutting down");

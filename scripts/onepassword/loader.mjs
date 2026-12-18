@@ -33,12 +33,12 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-  // Servico do agente (ADR 0050): sem a URL o worker roda o agente nele mesmo, como sempre.
-  "AGENT_SERVICE_URL", "AGENT_SERVICE_TOKEN",
-  // O segredo com que o worker assina o token de cada execucao do servico (ADR 0053): o mesmo no MCP. Sem ele o servico roda so
+  // O box do coder (ADR 0050): sem o endereco o `coder` roda como `researcher`.
+  "AGENT_BOX_URL",
+  // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
-  // MCPs externos do servico (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
+  // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
 const SCOPES = Object.freeze({
@@ -59,6 +59,12 @@ const SCOPES = Object.freeze({
       "MCP_OWNER_USER_ID",
       // Conexoes do Composio (`/api/ai/connections`).
       "COMPOSIO_API_KEY",
+      // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
+      // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
+      "AGENT_RUN_TOKEN_SECRET",
+      // O box do coder (AGENT_BOX_URL): sem ele o coder roda como researcher.
+      "AGENT_BOX_URL",
+      ...MCP_SERVER_KEYS,
     ],
   },
   "auth-runtime": {
@@ -85,16 +91,15 @@ const SCOPES = Object.freeze({
   // fallback do loader aponta para 127.0.0.1.
   "mcp-runtime": {
     required: ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"],
-    // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do servico do agente; sem ele, so o dono.
+    // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do agente geral do worker; sem ele, so o dono.
     optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
   },
-  // Servico do agente (apps/agent-service, ADR 0050): roda o laco do agente para o worker. O token e o mesmo do worker; as chaves
-  // dos provedores sao as do modo modelo, porque o servico chama o modelo com as proprias (o worker so manda a escolha).
-  // Sem o token o servico nao sobe, e `pnpm dev` segue sem ele.
-  "agent-service-runtime": {
+  // Box do coder (apps/agent-box, ADR 0050): servidor MCP das ferramentas de arquivo e shell. Confere o token por execucao que o
+  // worker assina, entao so precisa do `AGENT_RUN_TOKEN_SECRET`: o laco, o modelo e as chaves dos provedores sao do worker. Sem o
+  // segredo o box nao sobe, e `pnpm dev` segue sem ele.
+  "agent-box-runtime": {
     required: [],
-    // BRAID_MCP_URL (ADR 0053) e o `apps/mcp` de onde vem a capability `app`; sem ele o servico nao a oferece.
-    optional: ["AGENT_SERVICE_TOKEN", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", ...MCP_SERVER_KEYS],
+    optional: ["AGENT_RUN_TOKEN_SECRET"],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
   // dispositivo formam o destino de producao; sem eles o servico atende so as worktrees desta maquina, que ele
@@ -136,10 +141,11 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
-  // Por worktree: a porta do servico do agente (faixa 3800-3899) e, se o dono quiser o agente nele, o endereco dessa porta.
-  "AGENT_SERVICE_PORT",
-  "AGENT_SERVICE_URL",
-  // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o servico do agente traz as ferramentas do app.
+  // Por worktree: a porta do box do coder (faixa 3800-3899).
+  "AGENT_BOX_PORT",
+  // O endereco do box da worktree: sem ele o `.env.local` deriva da AGENT_BOX_PORT (`applyLocalOverrides`).
+  "AGENT_BOX_URL",
+  // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o worker traz as ferramentas do app.
   "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
@@ -191,6 +197,14 @@ export function applyLocalOverrides(environment, overrides) {
   const env = { ...environment, ...overrides };
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
+  }
+  // O box de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
+  if (overrides.AGENT_BOX_PORT && !overrides.AGENT_BOX_URL) {
+    env.AGENT_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
+  }
+  // O MCP do app de uma worktree tambem: o worker traz as ferramentas do app do MCP desta worktree, nao do da principal.
+  if (overrides.MCP_PORT && !overrides.BRAID_MCP_URL) {
+    env.BRAID_MCP_URL = `http://127.0.0.1:${overrides.MCP_PORT}/mcp`;
   }
   // POSTGRES_HOST_PORT tambem vale: e o que o .env.local da principal, sem WORKTREE_SLUG, usa.
   if (!overrides.WORKTREE_SLUG && !overrides.POSTGRES_HOST_PORT) return env;

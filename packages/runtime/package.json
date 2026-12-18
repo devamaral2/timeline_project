@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./run-token": {
+      "types": "./dist/run-token.d.ts",
+      "default": "./dist/run-token.js"
     }
   },
   "files": [

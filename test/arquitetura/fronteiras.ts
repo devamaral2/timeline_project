@@ -45,7 +45,8 @@ const NOMES: Record<string, string> = {
   "apps/mcp": "@repo/mcp",
   "apps/auth": "@repo/auth",
   "apps/web": "@repo/web",
-  "apps/agent-service": "@repo/agent-service",
+  // O box do coder (ADR 0050), o servidor MCP das ferramentas de arquivo e shell.
+  "apps/agent-box": "@repo/agent-box",
 };
 
 const PI = "@earendil-works";
@@ -56,18 +57,17 @@ const REGRAS: readonly Regra[] = [
   { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"] },
   { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files", "packages/connections"], modulos: [COMPOSIO] },
   { area: "apps/api", areas: ["apps/worker"] },
-  { area: "apps/worker", areas: ["apps/api", "apps/agent-service"], modulos: [COMPOSIO] },
+  // O laco do agente roda no worker (ADR 0050, opcao B): o worker nao importa o codigo do box; os dois se falam por HTTP/MCP.
+  { area: "apps/worker", areas: ["apps/api", "apps/agent-box"], modulos: [COMPOSIO] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
-  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker", "apps/agent-service"] },
-  // O servico do agente (ADR 0050) nao guarda estado: so `@repo/agents/runtime` (o laco, sem banco) e
-  // `@repo/agents/service-protocol` (o protocolo, sem pi). Nada do `agents.db` (`@repo/agents`, `@repo/agents/store`), nada do
-  // dominio nem do SQLite, e nenhum outro app: as tools de dominio chegam pelo MCP do app.
+  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker", "apps/agent-box"] },
+  // O box do coder (ADR 0050) so executa ferramentas e nao guarda nada do produto: nada de `@repo/agents` (nem o `agents.db`, nem
+  // o runtime com o pi), nem do dominio, nem do SQLite, nem do pi, e nenhum outro app (o MCP do app e o worker sao quem o chama
+  // ou o acompanha, nao quem ele importa). O token por execucao vem de `@repo/runtime/run-token`, que nao e nada disso.
   {
-    area: "apps/agent-service",
+    area: "apps/agent-box",
     areas: ["packages/agents", "packages/domain", "packages/sqlite", "apps/api", "apps/worker", "apps/mcp", "apps/auth", "apps/web"],
-    modulos: ["node:sqlite", "better-sqlite3", "sqlite3"],
-    exceto: ["@repo/agents/runtime", "@repo/agents/service-protocol"],
-    semManifesto: true,
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
   },
   // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
   // encontram no main.ts. O dominio do worker nao carrega os agentes nem o pi, e o `runtime` compartilhado nao

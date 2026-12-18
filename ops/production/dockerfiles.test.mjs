@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SERVICES = ["api", "auth", "mcp", "web", "agent-service"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-box"];
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
 
@@ -53,12 +53,25 @@ test("o estagio final de cada imagem termina com um USER numerico", () => {
   }
 });
 
-test("a imagem do servico do agente leva as tres pastas que ele le do disco, e o .dockerignore deixa passar o AGENTS.md dos papeis", () => {
-  const dockerfile = dockerfiles["agent-service"];
+test("a imagem da API leva as tres pastas que o agente com papel do worker le do disco, e o .dockerignore deixa passar o AGENTS.md dos papeis", () => {
+  const dockerfile = dockerfiles.api;
   for (const folder of ["roles", "config", "skills"]) {
-    assert.match(dockerfile, new RegExp(`^COPY .*--from=pruner /app/apps/agent-service/${folder} \\./apps/agent-service/${folder}$`, "m"), folder);
+    assert.match(dockerfile, new RegExp(`^COPY .*--from=pruner /app/apps/worker/${folder} \\./apps/worker/${folder}$`, "m"), folder);
   }
-  // O .dockerignore tira todo AGENTS.md do contexto; sem a excecao a imagem sobe sem as instrucoes dos papeis e o servico nao parte.
+  // O .dockerignore tira todo AGENTS.md do contexto; sem a excecao a imagem sobe sem as instrucoes dos papeis e o worker nao parte.
   const ignore = read(".dockerignore").split("\n");
-  assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/agent-service/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
+  assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/worker/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
+});
+
+test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (moram no worker), nem o runtime e o banco dos agentes", () => {
+  const dockerfile = dockerfiles["agent-box"];
+  for (const folder of ["roles", "config", "skills"]) assert.doesNotMatch(dockerfile, new RegExp(`apps/agent-box/${folder}`), folder);
+  assert.doesNotMatch(dockerfile, /packages\/agents/, "o box nao carrega @repo/agents");
+  // O token por execucao vem de @repo/runtime: o dist do pacote tem de ir para o runner.
+  assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=agent-box-runtime$/m);
+});
+
+test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {
+  assert.match(dockerfiles.mcp, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
 });

@@ -1,0 +1,47 @@
+# O box do coder, para rodar e provar a imagem na maquina do dono (a producao e o Deployment de ops/production/agent-box.yaml).
+# Contexto de build: a raiz do monorepo.
+#
+#   AGENT_RUN_TOKEN_SECRET=$(openssl rand -hex 24) docker compose -f apps/agent-box/compose.yaml up --build
+#   curl http://127.0.0.1:3800/health
+#   docker compose -f apps/agent-box/compose.yaml down        # sem -v: o volume do workspace (e o diario das chamadas) fica
+#
+# So a porta do box e publicada, e so em 127.0.0.1. O segredo entra por variavel de ambiente do compose (nada na imagem): o mesmo
+# AGENT_RUN_TOKEN_SECRET do worker, com que o box confere o token por execucao; o loader do 1Password do CMD da imagem nao roda
+# (command abaixo).
+name: braid-agent-box
+
+services:
+  agent-box:
+    build:
+      context: ../..
+      dockerfile: apps/agent-box/Dockerfile
+    image: braid-agent-box:dev
+    # Sem o loader do 1Password: as variaveis vem do ambiente deste compose.
+    command: ["node", "/app/apps/agent-box/dist/main.js"]
+    environment:
+      AGENT_RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?defina AGENT_RUN_TOKEN_SECRET (32 caracteres ou mais), o mesmo do worker}
+      # Uma execucao por projeto: a posse vence depois deste tempo sem chamada (ms), e este e o teto de execucoes com posse.
+      AGENT_BOX_IDLE_MS: ${AGENT_BOX_IDLE_MS:-1800000}
+      AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}
+    ports:
+      - "127.0.0.1:${AGENT_BOX_PORT:-3800}:3800"
+    volumes:
+      # Uma pasta por projeto, e o estado do box (`.box/`: diario e posses) fora delas (WORKSPACE_ROOT=/workspace).
+      - workspace:/workspace
+    # O Chromium precisa de mais /dev/shm que os 64 MB padrao.
+    shm_size: 1gb
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3800/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  workspace:

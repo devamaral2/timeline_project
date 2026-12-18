@@ -6,7 +6,7 @@ import { loadPi } from "./pi";
  * O modelo chamado no esforco que o usuario escolheu (ADR 0019): o esforco do seletor vira o nivel de raciocinio do pi
  * (`thinkingLevelFor`: o maximo e `xhigh` no OpenRouter), limitado ao que o modelo aceita (`clampThinkingLevel`); um modelo
  * sem raciocinio, ou o nivel `off`, nao manda nada. O `Agent` do pi liga o raciocinio por estado proprio, que a montagem
- * nao expoe; entao o nivel entra aqui, em cada chamada que o `streamFn` faz. O worker e o servico do agente o usam.
+ * nao expoe; entao o nivel entra aqui, em cada chamada que o `streamFn` faz. O worker o usa.
  */
 export async function streamAtEffort(resolved: ResolvedChoice): Promise<ResolvedChoice["streamFn"]> {
   const { ai } = await loadPi();

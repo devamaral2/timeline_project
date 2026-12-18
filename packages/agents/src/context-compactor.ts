@@ -9,7 +9,7 @@ import {
   shouldCompact,
 } from "./compaction";
 import type { Api, AgentMessage, Model, StreamFn, Usage } from "./pi";
-import type { CompactionTrigger } from "./service-protocol";
+import type { CompactionTrigger } from "./loop-update";
 
 /** O ponto de retomada de uma compactacao ja gravada: o resumo e onde a transcricao passa a valer. */
 export interface CompactionSeed {
@@ -19,8 +19,6 @@ export interface CompactionSeed {
   /** A posicao (na transcricao inteira) da primeira mensagem que ficou fora do resumo. */
   firstKeptSeq: number;
 }
-
-export type { CompactionTrigger };
 
 /** Uma compactacao feita: o que o worker grava no log da execucao (`compaction`) e a chamada do resumo, que custa. */
 export interface CompactionInfo extends CompactionSeed {

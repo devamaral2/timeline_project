@@ -15,6 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
+      agentRun: {},
     });
   });
 
@@ -39,7 +40,30 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
       scheduledSweepMs: 5000,
+      agentRun: {},
     });
+  });
+
+  test("o agente geral no worker le o MCP do app e o segredo dos tokens por execucao (ADR 0050)", () => {
+    expect(getWorkerEnv({}).agentRun).toEqual({});
+    expect(
+      getWorkerEnv({ BRAID_MCP_URL: "http://127.0.0.1:3003/mcp", AGENT_RUN_TOKEN_SECRET: "r".repeat(32), AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun,
+    ).toEqual({ appMcpUrl: "http://127.0.0.1:3003/mcp", runTokenSecret: "r".repeat(32), runTokenTtlMs: 7_200_000 });
+    expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
+  });
+
+  test("AGENT_BOX_URL e o box do coder: lido como esta, recusado se nao for http(s)", () => {
+    expect(getWorkerEnv({ AGENT_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ boxUrl: "http://127.0.0.1:3800" });
+    expect(getWorkerEnv({ AGENT_BOX_URL: " " }).agentRun).toEqual({});
+    expect(() => getWorkerEnv({ AGENT_BOX_URL: "ws://box" })).toThrow("AGENT_BOX_URL");
+    expect(() => getWorkerEnv({ AGENT_BOX_URL: "nao-e-url" })).toThrow("AGENT_BOX_URL");
+  });
+
+  test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s)", () => {
+    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
+    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
+    expect(() => getWorkerEnv({ BRAID_MCP_URL: "ftp://x" })).toThrow("BRAID_MCP_URL");
+    expect(() => getWorkerEnv({ BRAID_MCP_URL: "nao-e-url" })).toThrow("BRAID_MCP_URL");
   });
 
   test("valor vazio vale como ausente", () => {
@@ -61,36 +85,11 @@ describe("o ambiente do worker", () => {
       agentLlmModel: "anthropic/claude",
     });
   });
-  test("sem AGENT_SERVICE_URL o servico do agente fica ausente", () => {
-    expect(getWorkerEnv({}).agentService).toBeUndefined();
-    expect(getWorkerEnv({ AGENT_SERVICE_URL: " ", AGENT_SERVICE_TOKEN: "x" }).agentService).toBeUndefined();
-  });
-
-  test("com AGENT_SERVICE_URL e o token, le o servico do agente", () => {
-    expect(getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32) }).agentService).toEqual({
-      url: "http://127.0.0.1:3800",
-      token: "t".repeat(32),
-    });
-    expect(getWorkerEnv({ AGENT_SERVICE_URL: "wss://agente.exemplo", AGENT_SERVICE_TOKEN: "t".repeat(32) }).agentService?.url).toBe("wss://agente.exemplo");
-  });
-
-  test("o segredo dos tokens das execucoes (AGENT_RUN_TOKEN_SECRET) e opcional e, quando vem, precisa ter 32 caracteres", () => {
-    const base = { AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32) };
-    expect(getWorkerEnv(base).agentService?.runTokenSecret).toBeUndefined();
-    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_SECRET: "r".repeat(32) }).agentService?.runTokenSecret).toBe("r".repeat(32));
-    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
-  });
-
-  test("a validade dos tokens das execucoes (AGENT_RUN_TOKEN_TTL_MS) e opcional e precisa ser um inteiro positivo (P5)", () => {
-    const base = { AGENT_SERVICE_URL: "http://127.0.0.1:3800", AGENT_SERVICE_TOKEN: "t".repeat(32), AGENT_RUN_TOKEN_SECRET: "r".repeat(32) };
-    expect(getWorkerEnv(base).agentService?.runTokenTtlMs).toBeUndefined();
-    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentService?.runTokenTtlMs).toBe(7_200_000);
+  test("a validade dos tokens das execucoes (AGENT_RUN_TOKEN_TTL_MS) precisa ser um inteiro positivo (P5)", () => {
+    const base = { AGENT_RUN_TOKEN_SECRET: "r".repeat(32) };
+    expect(getWorkerEnv(base).agentRun.runTokenTtlMs).toBeUndefined();
+    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun.runTokenTtlMs).toBe(7_200_000);
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "0" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
-  });
-
-  test("recusa AGENT_SERVICE_URL com protocolo estranho ou sem o token", () => {
-    expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "ftp://x", AGENT_SERVICE_TOKEN: "t".repeat(32) })).toThrow("AGENT_SERVICE_URL");
-    expect(() => getWorkerEnv({ AGENT_SERVICE_URL: "http://127.0.0.1:3800" })).toThrow("AGENT_SERVICE_TOKEN");
   });
 });

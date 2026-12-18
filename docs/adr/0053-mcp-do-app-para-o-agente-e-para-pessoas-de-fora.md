@@ -5,6 +5,8 @@ date: 2026-12-17
 
 # O MCP do app atende o serviço do agente, com token por execução, e pessoas de fora
 
+> Nota (2026-12-17, [ADR 0050](./0050-laco-do-agente-no-worker-box-so-ferramentas.md) reescrita): quem chama o MCP do app agora é o **worker**, onde roda o laço do agente (no texto abaixo, "serviço do agente" lê-se "worker"). O token por execução, a chave `idempotency-key: <runId>:<toolCallId>` e a retomada seguem como decididos; só o chamador mudou, e o `ask_user` é uma capability do worker (guarda a pergunta em `run.meta.askUser`), não uma mensagem `awaiting_user` de protocolo. O box (`apps/agent-box`) confere o mesmo token, mas não chama o MCP.
+
 ## Contexto
 
 As tools de tarefas e artefatos do agente geral leem e gravam o `app.db`, que é SQLite e fica fora do container do desktop.

@@ -3,13 +3,13 @@ import { type CompactionSettings, resolveCompactionSettings } from "./compaction
 import { type CompactionInfo, type CompactionSeed, createContextCompactor } from "./context-compactor";
 import { RunFailedError } from "./errors";
 import { type AgentMessage, type AgentToolResult, type AssistantMessage, loadPi, type ToolCall } from "./pi";
-import type { LoopUpdate } from "./service-protocol";
+import type { LoopUpdate } from "./loop-update";
 import { abortReason, errorText, findUnansweredToolCalls } from "./transcript";
 
 /**
  * O laco do agente sem banco (ADR 0050): as chamadas ao modelo e a execucao das ferramentas, entregando a transcricao e o
- * que acontece nela a quem o chamou (`RunLoopSink`). `runAgent` o roda no worker, com a gravacao no `agents.db`; o servico
- * do agente o roda do outro lado do WebSocket, e a gravacao fica no worker (`RemoteAgentRunner`).
+ * que acontece nela a quem o chamou (`RunLoopSink`). O worker o roda (`runAgent`, com a gravacao no `agents.db`); o box de
+ * ferramentas nao o conhece.
  */
 
 /** Para onde o laco entrega o que produz. Nada aqui conhece o `agents.db`. */

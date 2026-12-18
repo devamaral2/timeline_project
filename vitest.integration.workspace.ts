@@ -22,6 +22,7 @@ const packageAliases = {
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
@@ -32,10 +33,9 @@ const packageAliases = {
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
-  // O servico do agente (ADR 0050): o runtime sem banco e o protocolo do WebSocket, sem o pi.
+  // O laco do agente no worker (ADR 0050): o runtime sem banco.
   "@repo/agents/runtime/testing": resolve("./packages/agents/src/runtime-testing.ts"),
   "@repo/agents/runtime": resolve("./packages/agents/src/runtime.ts"),
-  "@repo/agents/service-protocol": resolve("./packages/agents/src/service-protocol.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
   // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
   "@repo/routing": resolve("./packages/routing/src/index.ts"),
@@ -142,10 +142,11 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
-      // O worker (`RemoteAgentRunner`) e o servico do agente de verdade, no mesmo processo, ligados por um WebSocket de
-      // loopback, com o provedor roteirizado do pi e um `agents.db` temporario: os casos do `runAgent` pelo caminho remoto.
-      name: "agent-service",
-      root: "./test/agent-service",
+      // O agente com papel no worker (ADR 0050): o handler do `chat-turn` com o `AgentWorker` de verdade, o MCP do app e a API
+      // de verdade no mesmo processo, sobre `agents.db` e `app.db` temporarios e o provedor roteirizado do pi: as quedas e as
+      // retomadas, que so a costura entre o worker, a API e o `apps/mcp` mostra.
+      name: "general-agent",
+      root: "./test/general-agent",
       environment: "node",
       include: ["**/*.test.ts"],
       setupFiles: ["../integration/network-guard.ts"],

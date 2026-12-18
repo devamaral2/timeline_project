@@ -11,7 +11,7 @@ import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
-import type { RemoteAgentSetup } from "../agent-service/remote-agent-runner";
+import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
@@ -43,7 +43,10 @@ export interface HistoryEntry {
   summary?: true;
 }
 
-/** Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime. */
+/**
+ * Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime.
+ * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051).
+ */
 export const TURN_UPDATE_TYPES = [
   "routing.decision",
   "step.started",
@@ -54,6 +57,9 @@ export const TURN_UPDATE_TYPES = [
   "title",
   "answered.by",
   "voice.parsed",
+  "role.applied",
+  "capability.unavailable",
+  "mcp.connected",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];
@@ -167,7 +173,9 @@ export interface TurnContext {
   readonly store: AgentsStore;
   /** Aborta no cancelamento, na perda do lease e no desligamento do worker. */
   readonly signal: AbortSignal;
-  readonly updates: TurnUpdates;
+  readonly updates: TurnUpdates & TouchedRecorder;
+  /** O que o agente geral com papeis (ADR 0051) usa do ambiente do worker: os papeis, as skills, os MCPs externos e o MCP do app. */
+  readonly generalAgent: GeneralAgentEnvironment;
   readonly domain: TurnDomain;
   readonly scheduling: TurnScheduling;
   readonly model: TurnModel;
@@ -187,11 +195,6 @@ export interface TurnContext {
   confirmLease(): Promise<void>;
   /** Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). */
   runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
-  /**
-   * Roda o agente no servico do agente (ADR 0050), com a posse do job e o cancelamento deste turno ja ligados e o
-   * `ask_user` guardado na execucao, como `runAgent`. So existe com `AGENT_SERVICE_URL`; sem ele, `undefined`.
-   */
-  readonly runRemoteAgent?: (setup: Omit<RemoteAgentSetup, "userId" | "projectId">) => Promise<RunAgentResult>;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
   completeStructured<S extends z.ZodType>(
     input: Omit<CompleteStructuredInput<S>, "run">,

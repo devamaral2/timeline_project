@@ -27,8 +27,8 @@ export const RAIZES = [
   "apps/mcp",
   // O worker (ADR 0039) fala "update" como a API: so `packages/agents` fica de fora, onde a palavra e do log.
   "apps/worker",
-  // O servico do agente (ADR 0050) fala em mensagens e atualizacoes: a palavra "event" do pi fica em `packages/agents`.
-  "apps/agent-service",
+  // O box do coder (ADR 0050) fala em chamadas e resultados: a palavra "event" do pi fica em `packages/agents`.
+  "apps/agent-box",
   // O dominio de app.db saiu de apps/api: continua varrido como quando morava la.
   "packages/domain",
   // Roteamento e voz (#352) usam "update", nunca "event": so `packages/agents` fica de fora, onde a palavra e do log.
