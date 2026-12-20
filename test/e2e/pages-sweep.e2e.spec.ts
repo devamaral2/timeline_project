@@ -51,6 +51,8 @@ interface PageCase {
    * O Chromium registra esse 401 como `console.error`; só ele, só neste caminho e só com este status é descartado.
    */
   expectedUnauthorized?: string[];
+  /** Como `expectedUnauthorized`, para o 404 de uma página que existe para dizer que o recurso não foi encontrado. */
+  expectedNotFound?: string[];
 }
 
 const CASES: PageCase[] = [
@@ -181,6 +183,20 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    route: "/[userId]/conexoes",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/conexoes`,
+    // O e2e não tem chave do Composio: a tela mostra o aviso, sem chamar o serviço.
+    ready: (page) => expect(page.getByText("O Composio não está configurado neste servidor")).toBeVisible(),
+  },
+  {
+    route: "/[userId]/conexoes/[slug]",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/conexoes/gmail`,
+    ready: (page) => expect(page.getByText("Serviço não encontrado ou Composio não configurado neste servidor.")).toBeVisible(),
+    expectedNotFound: ["/api/ai/connections/toolkits/gmail"],
+  },
+  {
     route: "/[userId]/notas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/notas/nova`,
@@ -258,18 +274,20 @@ interface Problems {
   inFlight: Set<Request>;
 }
 
+type ExpectedFailures = Pick<PageCase, "expectedUnauthorized" | "expectedNotFound">;
+
 /** Registra tudo o que uma página faz de errado desde já (antes da navegação). */
-function watchProblems(page: Page, expectedUnauthorized: string[] = []): Problems {
+function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound = [] }: ExpectedFailures = {}): Problems {
   const problems: Problems = { pageErrors: [], consoleErrors: [], externalRequests: [], inFlight: new Set() };
   const appOrigin = new URL(webUrl()).origin;
   page.on("pageerror", (error) => problems.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const { url } = message.location();
-    const isExpected401 =
-      message.text().startsWith("Failed to load resource: the server responded with a status of 401") &&
-      expectedUnauthorized.includes(new URL(url || "about:blank").pathname);
-    if (!isExpected401) problems.consoleErrors.push(`${message.text()} (${url})`);
+    const expected = (status: number, paths: string[]) =>
+      message.text().startsWith(`Failed to load resource: the server responded with a status of ${status}`) &&
+      paths.includes(new URL(url || "about:blank").pathname);
+    if (!expected(401, expectedUnauthorized) && !expected(404, expectedNotFound)) problems.consoleErrors.push(`${message.text()} (${url})`);
   });
   // `blockExternalBrowserRequests` aborta o que sai da origem do app; aqui cada tentativa vira falha do teste.
   page.on("request", (request) => {
@@ -293,8 +311,8 @@ async function waitForPageToSettle(page: Page, problems: Problems) {
 }
 
 /** Abre o endereço em `target` e exige que a página apareça sem erro de página, sem `console.error` e sem requisição externa. */
-async function expectCleanOpen(target: Page, label: string, address: string, ready: () => Promise<void>, expectedUnauthorized?: string[]) {
-  const problems = watchProblems(target, expectedUnauthorized);
+async function expectCleanOpen(target: Page, label: string, address: string, ready: () => Promise<void>, expectedFailures?: ExpectedFailures) {
+  const problems = watchProblems(target, expectedFailures);
   await target.goto(webUrl(address));
   await ready();
   await waitForPageToSettle(target, problems);
@@ -319,7 +337,7 @@ async function withVisitorPage(browser: Browser, run: (page: Page) => Promise<vo
 for (const pageCase of CASES) {
   test(`the page ${pageCase.route} opens with no page error, no console error and no external request`, async ({ page, browser, owner }) => {
     const scenario: Scenario = { userId: owner.id, seed: await seedOnce(page, owner.id) };
-    const sweep = (target: Page) => expectCleanOpen(target, pageCase.route, pageCase.open(scenario), () => pageCase.ready(target, scenario), pageCase.expectedUnauthorized);
+    const sweep = (target: Page) => expectCleanOpen(target, pageCase.route, pageCase.open(scenario), () => pageCase.ready(target, scenario), pageCase);
     if (pageCase.as === "owner") await sweep(page);
     else await withVisitorPage(browser, sweep);
   });

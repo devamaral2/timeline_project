@@ -16,6 +16,7 @@
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
 - `apps/desktop`: native Omarchy desktop app `candeia` (C++ / Qt Quick, CMake; not a pnpm package: `bin/build` and `bin/test` inside the folder, see its README): conversations, agenda and artifacts, signed in against the auth gateway.
 - `packages/contracts`: shared data contracts and types.
+- `packages/normalization`: shared TypeScript and Biome normalization rules (`@repo/normalization`) exported to every package/app.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
 - `packages/theme`: shared visual tokens, colors and motion. `src/motion.ts` holds every shared transition time plus `MOTION_SCALE`, the one knob for all transitions on web and Android; `pnpm generate:motion` writes `apps/web/src/styles/motion.css` and the app's `Motion.kt`.
 

@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@repo/normalization/tsconfig.base.json",
   "compilerOptions": {
     "module": "Node16",
     "moduleResolution": "Node16",

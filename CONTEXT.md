@@ -270,6 +270,18 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 Credencial de vida longa e revogável que um serviço fora da VPS (o serviço local de transcrição) usa no lugar de uma sessão. Emitida para um usuário, tem uma única permissão (trabalhar em transcrições) e só vale nas três operações desse serviço; nenhuma outra rota a aceita. Emitida e revogada por comando, sem tela. O banco guarda só o hash.
 _Avoid_: token de serviço, API key, sessão do serviço
 
+**Vault**:
+Onde a pessoa vê todas as chaves que guardou no app: as **Chaves de provedor** e a **Chave do Composio** (ADR 0055). Depois de salva, ninguém lê uma chave de volta: o Vault mostra só o começo e o final dela, para a pessoa reconhecê-la.
+_Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
+
+**Chave de provedor**:
+A chave de API que uma pessoa cadastra para um provedor de modelos (OpenRouter, Anthropic, OpenAI…), para os agentes dela usarem a conta dela (ADR 0055). Fica no **Vault**. Só o dono, sem chave cadastrada, usa a da instalação. Quem não é o dono e não cadastrou uma chave não usa aquele provedor. Não é a **Chave de dispositivo**, que um serviço usa para entrar no app.
+_Avoid_: API key, segredo, credencial, token
+
+**Chave do Composio**:
+A chave do projeto que uma pessoa tem no Composio. Ela a cadastra em Conexões e a vê no **Vault**; com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave. Só o dono, sem chave cadastrada, usa a da instalação.
+_Avoid_: API key do Composio, token do Composio, conexão com o Composio
+
 ### Marca
 
 **Candeia**:
