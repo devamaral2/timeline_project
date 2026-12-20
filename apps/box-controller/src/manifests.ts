@@ -25,7 +25,7 @@ export interface UserBoxManifestsInput {
 }
 
 /**
- * Os objetos do box de um usuario (ADR 0056), um conjunto por usuario e nada dividido com outro:
+ * Os objetos do box de um usuario (ADR 0057), um conjunto por usuario e nada dividido com outro:
  *
  * - **Secret** `<box>`: o dono e o segredo DESTE box (derivado do mestre pelo id). O mestre nunca entra no namespace dos boxes.
  * - **PVC** `<box>-workspace`: o volume do usuario. Nenhum outro pod o monta.

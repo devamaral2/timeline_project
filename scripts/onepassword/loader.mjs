@@ -33,9 +33,9 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-  // O box do coder no computador do dono (ADR 0056, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
+  // O box do coder no computador do dono (ADR 0057, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
   "AGENT_LOCAL_BOX_URL",
-  // O segredo mestre dos boxes (ADR 0056): o worker deriva dele o segredo do box de cada usuario. Sem ele o `coder` roda como
+  // O segredo mestre dos boxes (ADR 0057): o worker deriva dele o segredo do box de cada usuario. Sem ele o `coder` roda como
   // `researcher`. Nao e o AGENT_RUN_TOKEN_SECRET (o do MCP do app).
   "AGENT_BOX_MASTER_SECRET",
   // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
@@ -67,7 +67,7 @@ const SCOPES = Object.freeze({
       // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
       // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
       "AGENT_RUN_TOKEN_SECRET",
-      // Os boxes dos usuarios (ADR 0056): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
+      // Os boxes dos usuarios (ADR 0057): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
       // sai do id do usuario e do AGENT_BOX_NAMESPACE do manifesto. Sem o segredo o coder roda como researcher.
       "AGENT_BOX_MASTER_SECRET",
       ...MCP_SERVER_KEYS,
@@ -90,7 +90,7 @@ const SCOPES = Object.freeze({
       "AUTH_PASSWORD_EMAIL_LIMIT",
       "AUTH_PASSWORD_IP_LIMIT",
       "AUTH_PASSWORD_WINDOW_SECONDS",
-      // O pedido do box de cada usuario novo (ADR 0056): o auth entrega ao apps/box-controller com este token. Sem eles os pedidos
+      // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem eles os pedidos
       // ficam guardados na tabela user_box_requests ate o controlador existir.
       "BOX_CONTROLLER_URL",
       "BOX_CONTROLLER_TOKEN",
@@ -104,7 +104,7 @@ const SCOPES = Object.freeze({
     // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do agente geral do worker; sem ele, so o dono.
     optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
   },
-  // O controlador dos boxes (apps/box-controller, ADR 0056): cria o box de cada usuario que o auth pede. Precisa do segredo mestre
+  // O controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede. Precisa do segredo mestre
   // (para gravar no Secret de cada box o segredo derivado dele) e do token que o auth apresenta. O box em si nao carrega o 1Password:
   // o dono e o segredo dele vem do Secret que o controlador cria.
   "box-controller-runtime": {

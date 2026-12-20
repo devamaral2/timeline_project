@@ -72,7 +72,7 @@ it("accepts a device key for the transcription service or the deploy report, and
   await expect(db.query(insert, ["k4", "deploy:report", "h2", at])).rejects.toThrow(/UNIQUE/);
 });
 
-it("todo usuario que nasce ganha um pedido de box, na mesma transacao, uma vez so; apagar o usuario apaga o pedido (ADR 0056)", async () => {
+it("todo usuario que nasce ganha um pedido de box, na mesma transacao, uma vez so; apagar o usuario apaga o pedido (ADR 0057)", async () => {
   fixture = await createAuthTestDatabase();
   const db = fixture.open();
   const at = new Date("2026-12-20T00:00:00.000Z");

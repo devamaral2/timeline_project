@@ -77,7 +77,7 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
  * codemode com as tools das capabilities ativas e, por ultimo, a lista de skills. A capability `app` e o MCP do app (ADR 0053) com o
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
- * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0056): a capability `workspace` e o `AGENTS.md` do repositorio,
+ * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0057): a capability `workspace` e o `AGENTS.md` do repositorio,
  * que fecha o prompt depois das skills. O endereco e o segredo do box saem do `userId` da execucao pelo diretorio de boxes, e o token
  * do coder e assinado com o segredo daquele box: o de outro usuario nao o aceita. Sem box para o usuario ou sem projeto, ou com o box
  * fora do ar (ou recusando o token) ao abrir a execucao, o papel que exige o `workspace` roda como `researcher`, com `role.applied`

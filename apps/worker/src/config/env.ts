@@ -28,7 +28,7 @@ export interface WorkerEnv {
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
    * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o box do usuario da execucao
-   * (ADR 0056): `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de cada box) com `AGENT_BOX_NAMESPACE` (o namespace dos boxes
+   * (ADR 0057): `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de cada box) com `AGENT_BOX_NAMESPACE` (o namespace dos boxes
    * no cluster) ou `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho). Sem o segredo e um dos dois, o `coder` roda como `researcher`
    * (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.

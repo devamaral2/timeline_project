@@ -69,7 +69,7 @@ test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (mo
   assert.doesNotMatch(dockerfile, /packages\/agents/, "o box nao carrega @repo/agents");
   // O token por execucao vem de @repo/runtime: o dist do pacote tem de ir para o runner.
   assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
-  // O box de cada usuario nao carrega o 1Password (ADR 0056): o dono e o segredo dele vem do Secret que o controlador cria.
+  // O box de cada usuario nao carrega o 1Password (ADR 0057): o dono e o segredo dele vem do Secret que o controlador cria.
   assert.doesNotMatch(dockerfile, /ONEPASSWORD_SCOPE/);
   assert.doesNotMatch(dockerfile, /scripts\/onepassword/);
   assert.match(dockerfile, /^CMD \["node", "\/app\/apps\/agent-box\/dist\/main\.js"\]$/m);

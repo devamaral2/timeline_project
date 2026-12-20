@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { codigoDe } from "./fronteiras";
 
 /**
- * O agente roda no worker, mas as maos dele ficam no box do usuario (ADR 0050, ADR 0056): no worker o agente geral nao tem shell
+ * O agente roda no worker, mas as maos dele ficam no box do usuario (ADR 0050, ADR 0057): no worker o agente geral nao tem shell
  * nem escrita em disco. Shell, arquivos e navegador sao chamadas ao box por HTTP. O que o codigo do agente geral faz com o disco do
  * worker e ler os proprios papeis, skills e a config dos MCPs. Este teste segura isso: nenhum `child_process` e, do `fs`, so leitura.
  */
@@ -32,7 +32,7 @@ function importsDe(texto: string, modulos: readonly string[]): { nomes: string[]
   return { nomes, inteiro };
 }
 
-describe("o agente geral no worker nao tem maos (ADR 0056)", () => {
+describe("o agente geral no worker nao tem maos (ADR 0057)", () => {
   it("le o codigo que existe", () => {
     expect(producao.length).toBeGreaterThan(10);
   });

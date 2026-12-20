@@ -1,7 +1,7 @@
 import { deriveUserBoxSecret, userBoxUrl } from "@repo/runtime/user-box";
 
 /**
- * Onde fica o box de cada usuario (ADR 0056) e com que segredo o worker assina o token do coder para ele. O worker so pergunta com o
+ * Onde fica o box de cada usuario (ADR 0057) e com que segredo o worker assina o token do coder para ele. O worker so pergunta com o
  * `userId` da execucao, que vem do banco (nunca do modelo nem de um argumento de tool): o endereco e o segredo saem desse id por
  * funcoes puras, entao uma execucao de A nunca recebe o endereco nem o segredo do box de B. O box confere o dono de novo do lado dele.
  */

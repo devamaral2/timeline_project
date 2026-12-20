@@ -1,7 +1,7 @@
 import type { AuthDatabase } from "../../db/client";
 
 /**
- * Os pedidos de box de cada usuario (ADR 0056, migracao 0003): o gatilho `users_request_box` grava um pedido na mesma transacao em
+ * Os pedidos de box de cada usuario (ADR 0057, migracao 0003): o gatilho `users_request_box` grava um pedido na mesma transacao em
  * que o usuario nasce; aqui o despachante le os pendentes e marca o que entregou ao apps/box-controller.
  */
 export class UserBoxRequestRepository {

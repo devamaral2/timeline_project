@@ -1,4 +1,4 @@
-/** O que o auth pede ao apps/box-controller (ADR 0056): que o usuario tenha o box dele. Idempotente do lado do controlador. */
+/** O que o auth pede ao apps/box-controller (ADR 0057): que o usuario tenha o box dele. Idempotente do lado do controlador. */
 export interface BoxController {
   requestBox(userId: string): Promise<void>;
 }

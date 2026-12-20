@@ -7,7 +7,7 @@ const MASTER = "m".repeat(40);
 const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "3Gi", cpuLimit: "2" };
 const of = (objects: KubeObject[], kind: string) => objects.find((object) => object.kind === kind) as KubeObject & Record<string, any>;
 
-describe("os objetos do box de um usuario (ADR 0056)", () => {
+describe("os objetos do box de um usuario (ADR 0057)", () => {
   it("Secret, volume, Deployment e Service, todos com o nome do box do usuario, no namespace dos boxes", () => {
     const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
     const name = userBoxId("user-a");

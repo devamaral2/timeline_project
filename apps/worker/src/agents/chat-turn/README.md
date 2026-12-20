@@ -128,7 +128,7 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
 - **Com papel** (`runRole`): o Bonsai escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
   (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
   do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
-  (`apps/agent-box`, ADR 0056); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
+  (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
 - **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
   dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.

@@ -25,7 +25,7 @@ export interface AgentBoxOptions {
   /** O segredo deste box (`AGENT_BOX_TOKEN_SECRET`, derivado do mestre pelo id do dono): o worker assina o token do coder com ele. */
   tokenSecret?: string;
   /**
-   * O dono do box (`AGENT_BOX_OWNER_USER_ID`, ADR 0056). Um token de outro usuario volta 403 mesmo com a assinatura certa: o box de um
+   * O dono do box (`AGENT_BOX_OWNER_USER_ID`, ADR 0057). Um token de outro usuario volta 403 mesmo com a assinatura certa: o box de um
    * usuario nunca trabalha para outro. Sem dono, nenhum token vale.
    */
   ownerUserId?: string;

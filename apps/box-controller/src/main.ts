@@ -4,7 +4,7 @@ import { UserBoxProvisioner } from "./provisioner";
 import { createBoxControllerServer } from "./server";
 
 /**
- * O controlador dos boxes (ADR 0056): cria o box de cada usuario que o auth pede. So ele fala com o Kubernetes, e so no namespace
+ * O controlador dos boxes (ADR 0057): cria o box de cada usuario que o auth pede. So ele fala com o Kubernetes, e so no namespace
  * dos boxes; o auth, a API e o worker nao tem credencial do cluster.
  */
 async function bootstrap(): Promise<void> {

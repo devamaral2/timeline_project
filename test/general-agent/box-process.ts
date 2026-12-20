@@ -13,7 +13,7 @@ import { deriveUserBoxSecret } from "@repo/runtime/user-box";
  */
 const BOX_DIR = resolve(__dirname, "../../apps/agent-box");
 
-/** O segredo mestre dos boxes nos testes: o worker e o box derivam dele o segredo do box do dono (ADR 0056). */
+/** O segredo mestre dos boxes nos testes: o worker e o box derivam dele o segredo do box do dono (ADR 0057). */
 export const BOX_MASTER_SECRET = "b".repeat(40);
 /** O segredo dos tokens do MCP do app nos testes, outro que o mestre dos boxes. */
 export const BOX_SECRET = "r".repeat(40);

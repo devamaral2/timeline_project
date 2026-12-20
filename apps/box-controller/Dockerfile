@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# Imagem do controlador dos boxes (apps/box-controller, ADR 0056): cria o box de cada usuario que o auth pede, por server-side apply
+# Imagem do controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede, por server-side apply
 # no namespace dos boxes. Contexto de build na raiz do monorepo; nenhum segredo entra na imagem (o loader do 1Password, scope
 # box-controller-runtime, traz o AGENT_BOX_MASTER_SECRET e o BOX_CONTROLLER_TOKEN em runtime).
 #

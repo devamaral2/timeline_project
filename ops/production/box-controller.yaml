@@ -1,4 +1,4 @@
-# Os boxes dos usuarios (ADR 0056): um container por usuario, criado quando o usuario nasce, e o controlador que os cria.
+# Os boxes dos usuarios (ADR 0057): um container por usuario, criado quando o usuario nasce, e o controlador que os cria.
 # NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
 # constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
 #

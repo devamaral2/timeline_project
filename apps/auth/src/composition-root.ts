@@ -218,7 +218,7 @@ export async function startAuth(
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
-  // O box de cada usuario novo (ADR 0056): os pedidos que o gatilho grava junto com o usuario saem daqui para o box-controller.
+  // O box de cada usuario novo (ADR 0057): os pedidos que o gatilho grava junto com o usuario saem daqui para o box-controller.
   const userBoxes = env.boxController
     ? new UserBoxDispatcher({
         requests: new UserBoxRequestRepository(core.database),

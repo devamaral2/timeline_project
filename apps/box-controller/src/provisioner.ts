@@ -9,7 +9,7 @@ export interface EnsuredBox {
 }
 
 /**
- * Garante que o usuario tem o box dele (ADR 0056): aplica o Secret, o volume, o Deployment e o Service daquele usuario, sempre os
+ * Garante que o usuario tem o box dele (ADR 0057): aplica o Secret, o volume, o Deployment e o Service daquele usuario, sempre os
  * mesmos para o mesmo id. Pedir de novo nao cria outro box nem mexe no volume: so reaplica o que ja estava.
  */
 export class UserBoxProvisioner {

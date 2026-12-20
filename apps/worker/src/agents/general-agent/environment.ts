@@ -30,7 +30,7 @@ export interface GeneralAgentEnvironment {
   /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
   runToken?: { secret: string; ttlMs?: number };
   /**
-   * Os boxes dos usuarios (ADR 0050, ADR 0056): o diretorio diz o endereco e o segredo do box do usuario da execucao. Com ele o
+   * Os boxes dos usuarios (ADR 0050, ADR 0057): o diretorio diz o endereco e o segredo do box do usuario da execucao. Com ele o
    * `coder` ganha a capability `workspace`; sem ele, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda
    * como `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
    * abrir; os prazos de `BoxTuning` so os testes mudam.

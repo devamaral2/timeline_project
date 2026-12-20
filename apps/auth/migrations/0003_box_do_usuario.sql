@@ -1,4 +1,4 @@
--- O box de cada usuario (ADR 0056): todo usuario que nasce no auth ganha um pedido de box, gravado na mesma transacao do INSERT
+-- O box de cada usuario (ADR 0057): todo usuario que nasce no auth ganha um pedido de box, gravado na mesma transacao do INSERT
 -- em `users` por um gatilho, para nenhum caminho de criacao (convite, bootstrap do admin, `create-admin`, copia do Postgres) ficar
 -- de fora. O despachante do auth (`features/user-box`) entrega cada pedido ao apps/box-controller e marca `delivered_at`; um pedido
 -- que falhou fica pendente e volta na proxima rodada. O controlador cria o box idempotente, entao entregar duas vezes nao faz mal.

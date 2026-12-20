@@ -137,7 +137,7 @@ export default defineWorkspace([
     },
   },
   {
-    // O controlador dos boxes (ADR 0056): o nome, o endereco e o segredo de cada box vem de `@repo/runtime/user-box`.
+    // O controlador dos boxes (ADR 0057): o nome, o endereco e o segredo de cada box vem de `@repo/runtime/user-box`.
     resolve: { alias: packageAliases },
     test: {
       name: "box-controller",

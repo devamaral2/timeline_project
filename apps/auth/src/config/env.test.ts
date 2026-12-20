@@ -46,7 +46,7 @@ describe("auth environment", () => {
     } finally { process.chdir(originalCwd); }
   });
 
-  it("reads the box controller (ADR 0056) only as a pair: URL and a 32+ character token; half of it is no controller", () => {
+  it("reads the box controller (ADR 0057) only as a pair: URL and a 32+ character token; half of it is no controller", () => {
     expect(getRuntimeEnv(base()).boxController).toBeUndefined();
     const token = "c".repeat(40);
     const env = getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810", BOX_CONTROLLER_TOKEN: token }));

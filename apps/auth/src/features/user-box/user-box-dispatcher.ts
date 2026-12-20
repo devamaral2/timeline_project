@@ -16,7 +16,7 @@ export interface UserBoxDispatcherOptions {
 }
 
 /**
- * Entrega ao apps/box-controller o pedido de box de cada usuario novo (ADR 0056). O pedido mora no banco do auth desde a
+ * Entrega ao apps/box-controller o pedido de box de cada usuario novo (ADR 0057). O pedido mora no banco do auth desde a
  * transacao que criou o usuario, entao uma queda do auth ou do controlador nao perde nada: o que nao foi entregue volta na proxima
  * rodada. O controlador cria o box idempotente.
  */

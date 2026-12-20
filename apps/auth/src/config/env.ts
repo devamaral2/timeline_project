@@ -19,7 +19,7 @@ export interface RuntimeEnv {
   keyEncryptionKey: Buffer;
   internalServiceKey?: string;
   /**
-   * O apps/box-controller (ADR 0056): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
+   * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
    * `user_box_requests` e saem quando ele for configurado.
    */
   boxController?: { url: URL; token: string };

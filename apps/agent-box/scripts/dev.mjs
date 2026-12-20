@@ -1,4 +1,4 @@
-// `dev` do box do coder dentro do `pnpm dev` (turbo): o box no MODO LOCAL (ADR 0056), no computador do dono, com acesso completo aos
+// `dev` do box do coder dentro do `pnpm dev` (turbo): o box no MODO LOCAL (ADR 0057), no computador do dono, com acesso completo aos
 // arquivos dele a partir de AGENT_BOX_LOCAL_ROOT (padrao: a pasta pessoal), como um harness comum.
 //
 // O box e de um usuario so: o dono e AGENT_BOX_LOCAL_OWNER_USER_ID, ou, sem ele, o MCP_OWNER_USER_ID da worktree (o id do admin

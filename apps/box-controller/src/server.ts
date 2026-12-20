@@ -39,7 +39,7 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 }
 
 /**
- * O controlador dos boxes por HTTP (ADR 0056): `POST /v1/boxes {userId}` com o Bearer do auth garante o box daquele usuario e
+ * O controlador dos boxes por HTTP (ADR 0057): `POST /v1/boxes {userId}` com o Bearer do auth garante o box daquele usuario e
  * devolve o nome e o endereco dele; `GET /health` e aberto. Nao lista, nao apaga e nao devolve o segredo de box nenhum.
  */
 export function createBoxControllerServer(options: BoxControllerServerOptions): { server: Server; listen(): Promise<number>; close(): Promise<void> } {

@@ -4,7 +4,7 @@ import { readConfig } from "./config";
 import { createAgentBox } from "./server";
 
 /**
- * O box do coder (ADR 0050, ADR 0056): o laco do agente roda no worker, e o box so executa as ferramentas que precisam de isolamento
+ * O box do coder (ADR 0050, ADR 0057): o laco do agente roda no worker, e o box so executa as ferramentas que precisam de isolamento
  * (arquivos, shell e navegador), como um servidor MCP por HTTP, e responde `GET /health`. Cada usuario tem o seu: na nuvem, o
  * container que o `apps/box-controller` cria quando o usuario nasce; no computador do dono, o modo `local`, com acesso completo.
  */

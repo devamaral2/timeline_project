@@ -1,7 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 
 /**
- * O box de cada usuario (ADR 0056): o nome, o endereco e o segredo do box de um usuario saem so do id dele, por funcoes puras
+ * O box de cada usuario (ADR 0057): o nome, o endereco e o segredo do box de um usuario saem so do id dele, por funcoes puras
  * que o worker, o `apps/box-controller` e o `apps/agent-box` dividem. Nada aqui vem do modelo nem de um argumento de tool: o worker
  * chama com o `userId` da execucao (do banco), o controlador com o `userId` que o auth criou.
  *

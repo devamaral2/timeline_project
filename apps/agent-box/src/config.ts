@@ -10,7 +10,7 @@ const schema = z.object({
   // 127.0.0.1 por padrao; no container o compose define 0.0.0.0 e so a porta do box e exposta ao worker.
   AGENT_BOX_HOST: z.string().min(1).default("127.0.0.1"),
   /**
-   * O dono do box (ADR 0056): o id do usuario a quem este box pertence. O box so atende token desse usuario; o de qualquer outro volta
+   * O dono do box (ADR 0057): o id do usuario a quem este box pertence. O box so atende token desse usuario; o de qualquer outro volta
    * 403, mesmo assinado com o segredo certo.
    */
   AGENT_BOX_OWNER_USER_ID: z.string().trim().min(1),

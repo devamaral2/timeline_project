@@ -148,7 +148,7 @@ describe("o coder com o box", () => {
     expect(other).toEqual({ isError: false, text: expect.stringContaining("livre") });
   });
 
-  it("a execucao de outro usuario nunca usa o box do dono (ADR 0056): o box recusa o token, o coder roda como researcher e nada e tocado", async () => {
+  it("a execucao de outro usuario nunca usa o box do dono (ADR 0057): o box recusa o token, o coder roda como researcher e nada e tocado", async () => {
     const model = await createFauxModel();
     let seen: ReturnType<typeof systemSeenBy> | undefined;
     model.faux.setResponses([

@@ -7,7 +7,7 @@
 #
 # So a porta do box e publicada, e so em 127.0.0.1. O dono e o segredo entram por variavel de ambiente do compose (nada na imagem):
 # o segredo e o deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, dono) de @repo/runtime/user-box, o mesmo que o worker usa para assinar o
-# token do coder desse usuario (ADR 0056). Em producao quem cria o box de cada usuario e o apps/box-controller.
+# token do coder desse usuario (ADR 0057). Em producao quem cria o box de cada usuario e o apps/box-controller.
 name: braid-agent-box
 
 services:

@@ -5,7 +5,7 @@ import { createUserBoxDirectory } from "./box-directory";
 
 const MASTER = "m".repeat(40);
 
-describe("o diretorio de boxes por usuario (ADR 0056)", () => {
+describe("o diretorio de boxes por usuario (ADR 0057)", () => {
   it("na nuvem cada usuario tem o proprio endereco e o proprio segredo, derivados do id", () => {
     const directory = createUserBoxDirectory({ masterSecret: MASTER, namespace: "braid-boxes" });
     const a = directory.resolve("user-a");

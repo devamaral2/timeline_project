@@ -7,7 +7,7 @@ import { ROLES } from "@repo/contracts/agent-runs";
 export const ROLE_NAMES = ROLES;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
-/** O que um papel pode exigir do ambiente. Hoje so o `workspace`: o coder so roda com o box do usuario (ADR 0050, ADR 0056). */
+/** O que um papel pode exigir do ambiente. Hoje so o `workspace`: o coder so roda com o box do usuario (ADR 0050, ADR 0057). */
 export type RoleRequirement = "workspace";
 
 /**

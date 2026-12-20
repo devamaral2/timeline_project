@@ -168,7 +168,7 @@ describe("a credencial", () => {
   });
 });
 
-describe("o box e de um usuario so (ADR 0056)", () => {
+describe("o box e de um usuario so (ADR 0057)", () => {
   it("um token assinado com o segredo deste box, mas de outro usuario, e 403 em toda rota, e nada e tocado", async () => {
     const { url } = await start();
     const other = token({ userId: "u-2" });

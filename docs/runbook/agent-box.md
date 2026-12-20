@@ -1,9 +1,9 @@
 # The agent box (`apps/agent-box`)
 
-Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0056](../adr/0056-um-box-por-usuario.md), spec
+Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0057](../adr/0057-um-box-por-usuario.md), spec
 #412. This page is what you need to run the box, to call it and to read what it keeps on disk.
 
-**Every user has their own box** (ADR 0056): in the cloud, a container that `apps/box-controller` creates when the user is created;
+**Every user has their own box** (ADR 0057): in the cloud, a container that `apps/box-controller` creates when the user is created;
 on the owner's computer, the same server in **local mode**, with full access to the owner's files. A box serves only its owner.
 
 The box is the container where the `coder` role works. It is an **MCP server over streamable HTTP** (`POST /mcp`, no MCP session)

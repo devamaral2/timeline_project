@@ -37,7 +37,7 @@ export interface BoxTuning {
 }
 
 export interface OpenBoxOptions extends BoxTuning {
-  /** O endereco do box do usuario (o diretorio de boxes o da, ADR 0056), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
+  /** O endereco do box do usuario (o diretorio de boxes o da, ADR 0057), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
   url: string;
   /** O token da execucao que o worker assina com o segredo do box do usuario (`run-token.ts`, papel `coder`, com o projeto): o box so aceita esse. */
   token: string;

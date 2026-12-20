@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# Imagem do box do coder (apps/agent-box, ADR 0050 e ADR 0056): o servidor MCP das ferramentas de arquivo, shell e navegador, um
+# Imagem do box do coder (apps/agent-box, ADR 0050 e ADR 0057): o servidor MCP das ferramentas de arquivo, shell e navegador, um
 # container por usuario. Contexto de build na raiz do monorepo. Nenhum segredo entra na imagem, e o box NAO roda o loader do
 # 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
 # para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),

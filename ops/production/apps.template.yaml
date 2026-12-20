@@ -39,7 +39,7 @@ spec:
             # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
             # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime).
             - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # Os boxes dos usuarios (ADR 0056, ops/production/box-controller.yaml, aplicado a mao): o worker acha o box do usuario da
+            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado a mao): o worker acha o box do usuario da
             # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
             # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
@@ -185,7 +185,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           env:
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
-            # O pedido do box de cada usuario novo (ADR 0056) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
+            # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
             # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
           volumeMounts:

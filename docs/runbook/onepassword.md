@@ -44,7 +44,7 @@ Os scopes de produção são:
 - `box-controller-runtime`: `AGENT_BOX_MASTER_SECRET` (32+ caracteres, o mesmo valor do
   `api-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
   `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
-  box de cada usuário não tem escopo: não carrega o 1Password (ADR 0056). Ver
+  box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
   [o runbook do box](./agent-box.md).
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.

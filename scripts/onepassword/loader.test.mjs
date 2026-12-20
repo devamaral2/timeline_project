@@ -260,7 +260,7 @@ test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
 
-test("the box controller scope needs only the box master secret and its own token: no model, MCP or run token key (ADR 0056)", () => {
+test("the box controller scope needs only the box master secret and its own token: no model, MCP or run token key (ADR 0057)", () => {
   assert.deepEqual(scopeKeys("box-controller-runtime").required, ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"]);
   assert.deepEqual(scopeKeys("box-controller-runtime").optional, []);
 });

@@ -22,7 +22,7 @@ afterEach(async () => {
 const insertUser = (id: string, at: Date) =>
   fixture?.open().query("INSERT INTO users (id, email, name, status, created_at, updated_at) VALUES ($1, $2, $3, 'pending_invite', $4, $4)", [id, `${id}@example.com`, id.toUpperCase(), at]);
 
-describe("o despachante do box de cada usuario (ADR 0056)", () => {
+describe("o despachante do box de cada usuario (ADR 0057)", () => {
   it("entrega ao controlador o pedido de cada usuario novo, uma vez, e o que falhou volta depois da espera", async () => {
     fixture = await createAuthTestDatabase();
     const db = fixture.open();

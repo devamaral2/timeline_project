@@ -1,4 +1,4 @@
-// O agente geral roda no worker, que mora no pod da API (ADR 0050), e cada usuario tem o proprio box (ADR 0056). Este teste confere
+// O agente geral roda no worker, que mora no pod da API (ADR 0050), e cada usuario tem o proprio box (ADR 0057). Este teste confere
 // a fiacao dos manifestos: o pod da API acha os boxes pelo namespace deles e alcanca o MCP do app; o auth pede o box de cada usuario
 // ao controlador; so o pod da API entra num box, um box nao alcanca outro, e o controlador so mexe no namespace dos boxes.
 import test from "node:test";

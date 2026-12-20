@@ -14,7 +14,7 @@ import { Posses } from "./posses";
 import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePathsAt, type StatePaths } from "./state";
 
 /**
- * Como o box arruma os arquivos (ADR 0056). `projects`: o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, as
+ * Como o box arruma os arquivos (ADR 0057). `projects`: o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, as
  * ferramentas de arquivo presas a ela. `local`: o box no computador do dono, com acesso completo como num harness comum; o
  * diretorio de trabalho e `folder`, os caminhos absolutos valem na maquina inteira e uma execucao por vez tem a posse.
  */
