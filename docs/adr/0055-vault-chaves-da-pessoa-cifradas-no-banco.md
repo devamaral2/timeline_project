@@ -3,11 +3,13 @@ status: accepted
 date: 2026-12-17
 ---
 
-# Chaves de provedor: a pessoa cadastra a própria chave, cifrada no `app.db` com uma chave mestra
+# Vault: a pessoa cadastra as próprias chaves, cifradas no `app.db` com uma chave mestra
 
-Acrescenta a tela **Chaves** (Configurações → Chaves, `/{userId}/chaves` no web e a tela equivalente no Android), onde a
-pessoa cola a chave de API de cada provedor a que tem acesso (OpenRouter, Anthropic, OpenAI…). O worker usa essa chave nas
-execuções dela. A chave do ambiente passa a valer só para o dono.
+Acrescenta a tela **Vault** (Configurações → Vault, `/{userId}/vault` no web e a tela equivalente no Android), que lista
+todas as chaves que a pessoa guardou no app: a chave de API de cada provedor de modelos a que tem acesso (OpenRouter,
+Anthropic, OpenAI…) e a chave do projeto dela no Composio. O worker usa essas chaves nas execuções dela. As chaves do
+ambiente passam a valer só para o dono. Depois de salva, uma chave nunca volta inteira à tela: o Vault mostra só o começo e
+o final dela.
 
 ## Contexto
 
@@ -31,12 +33,13 @@ Três caminhos foram comparados:
 
 ## Decisão
 
-1. **Caminho 1: AES-256-GCM no `app.db`, chave mestra fora do banco.** A tabela `provider_keys` (migration em
-   `packages/domain`) guarda, por `(user_id, provider)`: `ciphertext`, `nonce` (12 bytes aleatórios por gravação),
-   `key_version`, `hint` (os quatro últimos caracteres), `validated_at`, `rejected_at`, `created_at` e `updated_at`. O dado autenticado
-   (AAD) do GCM é `user_id:provider`: um texto cifrado copiado para a linha de outro usuário ou de outro provedor não
-   decifra. A chave em texto nunca é gravada.
-2. **A chave mestra é um segredo novo**, `PROVIDER_KEYS_MASTER`, no formato `v1:<32 bytes em base64>` e com mais
+1. **Caminho 1: AES-256-GCM no `app.db`, chave mestra fora do banco.** A tabela `vault_keys` (migration em
+   `packages/domain`) guarda, por `(user_id, name)`: `ciphertext`, `nonce` (12 bytes aleatórios por gravação),
+   `key_version`, `hint` (o começo e o final da chave, decisão 4), `validated_at`, `rejected_at`, `created_at` e
+   `updated_at`. O `name` vem de uma lista fixa no código: um por provedor de modelos, mais `composio` (decisão 10). O
+   dado autenticado (AAD) do GCM é `user_id:name`: um texto cifrado copiado para a linha de outro usuário ou de outra
+   chave não decifra. A chave em texto nunca é gravada.
+2. **A chave mestra é um segredo novo**, `VAULT_MASTER_KEY`, no formato `v1:<32 bytes em base64>` e com mais
    versões separadas por vírgula durante uma troca. A primeira é a que cifra, e qualquer uma decifra a linha da sua
    versão. O caminho é o dos outros segredos:
    - a fonte é um item do 1Password;
@@ -45,18 +48,22 @@ Três caminhos foram comparados:
    - o carregador o busca no 1Password quando o contêiner sobe e o entrega como variável de ambiente. Nenhum Secret do
      k8s guarda a chave mestra: o cluster guarda só o acesso ao 1Password (Secret `onepassword-loader`).
 
-   Sem ela, a tela diz que as chaves não estão configuradas e as rotas de escrita respondem 404. A regra da decisão 5
+   Sem ela, a tela diz que o Vault não está configurado e as rotas de escrita respondem 404. A regra da decisão 5
    continua valendo: só o dono usa a chave do ambiente, e os outros usuários ficam sem modelos.
-3. **A cifra mora num pacote puro, `packages/provider-keys`**: cifrar, decifrar, ler o chaveiro e mascarar, só com
+3. **A cifra mora num pacote puro, `packages/vault`**: cifrar, decifrar, ler o chaveiro e mascarar, só com
    `node:crypto`, sem DB, `@repo/domain`, `@repo/agents` ou pi. O repositório da tabela, em `packages/domain`, só vê
    bytes cifrados. Os dois se juntam nos apps. A fronteira vai para o `test/arquitetura`.
-4. **A chave só entra, nunca sai.** As rotas ficam em `/api/settings/provider-keys` e exigem sessão autenticada (o
+4. **A chave só entra, nunca sai.** As rotas ficam em `/api/settings/vault` e exigem sessão autenticada (o
    visitante do link da agenda fica de fora):
-   - `GET`: os provedores do catálogo, cada um com `configured`, `hint`, `validatedAt` e `source` (`user` | `env` |
-     `none`). Nenhum campo traz a chave.
-   - `PUT /:provider` com `{ value }`: primeiro a API testa a chave numa chamada barata ao provedor (OpenRouter
-     `GET /api/v1/key`, Anthropic e OpenAI `GET /v1/models`). O endereço de cada provedor é fixo no código, e o cliente
-     só escolhe o provedor, nunca uma URL. A chamada tem prazo de 5 s e não repete. A rota aceita 10 gravações por hora
+   - `GET`: as chaves da lista fixa (os provedores de modelos e o Composio), cada uma com `configured`, `hint`,
+     `validatedAt` e `source` (`user` | `env` | `none`). Nenhum campo traz a chave.
+   - **O que a tela mostra de uma chave salva** é o `hint`: os 4 primeiros e os 4 últimos caracteres (`sk-o…9f2c`), para
+     a pessoa reconhecê-la depois. Uma chave com menos de 24 caracteres não mostra nenhum, porque oito seriam uma parte
+     grande demais dela. O `hint` é calculado na gravação e guardado em claro, ao lado do texto cifrado. Nenhuma rota,
+     nem para o dono, devolve mais que isso: quem perdeu a chave gera outra no provedor.
+   - `PUT /:name` com `{ value }`: primeiro a API testa a chave numa chamada barata ao serviço dela (OpenRouter
+     `GET /api/v1/key`, Anthropic e OpenAI `GET /v1/models`, Composio uma listagem de contas conectadas com limite 1). O
+     endereço de cada serviço é fixo no código, e o cliente só escolhe o nome da chave, nunca uma URL. A chamada tem prazo de 5 s e não repete. A rota aceita 10 gravações por hora
      por usuário e responde 429 depois disso, para não servir de teste de chaves roubadas a partir do servidor. A
      resposta do provedor nunca volta crua ao cliente.
      - Se o provedor recusa (401/403), a API responde 422 e não grava.
@@ -65,7 +72,7 @@ Três caminhos foram comparados:
      - Se o provedor recusa a chave numa execução (401/403), o worker preenche `rejected_at`. A execução falha dizendo
        que a chave foi recusada, e a tela mostra "recusada pelo provedor".
      - Gravar de novo substitui a chave e limpa as duas datas.
-   - `DELETE /:provider`: apaga a linha. Para o dono, volta a valer a chave do ambiente, se houver. Para os outros usuários, o
+   - `DELETE /:name`: apaga a linha. Para o dono, volta a valer a chave do ambiente, se houver. Para os outros usuários, o
      provedor sai do seletor.
 5. **Só o dono usa a chave do ambiente.** O dono é o de `AGENT_CONFIG_OWNER_USER_ID` (ADR 0004), e a API e o worker o
    leem a cada resolução. Para ele, vale a chave dele quando existe e, senão, a do ambiente. Os outros usuários só usam a
@@ -95,26 +102,40 @@ Três caminhos foram comparados:
    resolvida (todo o texto, não só o prefixo `sk-`). Uma `AgentRunUpdate` de erro do provedor leva a mensagem já
    mascarada. Nenhum prompt recebe a chave.
 8. **Trocar a chave mestra:** o segredo passa a `v2:…,v1:…`, e as gravações novas saem em `v2`.
-   `pnpm provider-keys:rotate` recifra as linhas `v1` em `v2`. Depois disso, a `v1` sai do segredo.
+   `pnpm vault:rotate` recifra as linhas `v1` em `v2`. Depois disso, a `v1` sai do segredo.
    - A versão que vai sair do segredo é arquivada antes no 1Password, num item fora do Environment. O backup não leva
      chave mestra nenhuma: o pacote de `ops/production/backup.sh` traz os bancos e o acesso ao 1Password, que só entrega
      a versão atual.
    - Para restaurar um `app.db` de antes da troca, a `v1` volta do arquivo ao segredo como segunda versão,
-     `pnpm provider-keys:rotate` recifra as linhas, e a `v1` sai de novo.
+     `pnpm vault:rotate` recifra as linhas, e a `v1` sai de novo.
    - Esse passo entra no runbook de backup junto com a implementação.
    - A recifragem troca cada linha só se ela ainda tem a versão e o `updated_at` que o comando leu. Se a pessoa gravou ou
      apagou a chave no meio da troca, a linha fica como ela deixou. Rodar o comando de novo retoma de onde parou. A
      versão antiga só sai do segredo quando nenhuma linha a usa mais.
    - O resolvedor separa "não tem chave" (nenhuma linha) de "não decifra" (versão ausente ou AAD errado). O segundo
      caso falha a execução com um erro próprio e aparece no log, em vez de cair na regra da decisão 5.
-9. **Paridade:** a tela Chaves no Android, com o mesmo contrato (`packages/contracts`), e uma linha em
+9. **Paridade:** a tela Vault e o campo da chave em Conexões no Android, com o mesmo contrato (`packages/contracts`), e uma linha em
    `docs/mobile-parity.md` na mesma PR do web ou numa PR vinculada. A PR que mudar `packages/contracts` roda os testes de
    contrato do mobile (`pnpm --filter @repo/mobile run test`) antes do merge.
+10. **A chave do Composio é de cada pessoa.** Até aqui a instalação tinha uma só, `COMPOSIO_API_KEY`, e as contas que
+    todos ligavam (ADR 0049) ficavam no projeto do dono: quem obtivesse essa chave agia nas contas de todo mundo.
+    - Cada pessoa cria a própria conta no Composio e cola a chave do projeto dela. O campo fica na tela **Conexões**, que
+      é onde a falta dela aparece, e a chave salva aparece também no **Vault**, com o mesmo `hint`. É a mesma linha
+      (`name` = `composio`) e as mesmas rotas da decisão 4, e ela não entra no seletor de modelos.
+    - A chave precisa poder executar ferramentas, gerenciar contas conectadas e gerenciar configurações de autenticação:
+      o app cria a configuração de um serviço quando o projeto ainda não tem nenhuma (ADR 0049, decisão 4).
+    - Listar, conectar e desconectar contas, na API, e executar ferramentas, no worker, usam a chave de quem pede ou de
+      quem é dono da execução. O gateway e o executor deixam de nascer da chave do ambiente na subida e passam a ser
+      resolvidos por usuário. O `user_id` no Composio continua sendo o id do usuário no app.
+    - Vale a regra da decisão 5: só o dono, sem chave cadastrada, usa a `COMPOSIO_API_KEY` do ambiente. Quem não é o
+      dono e não cadastrou a chave vê em Conexões o pedido da chave, e as ferramentas dizem que o Composio não está
+      configurado para aquela pessoa.
+    - O catálogo de serviços, as ferramentas de cada serviço e o guia inicial são iguais em qualquer projeto. Continuam
+      lidos com a chave do ambiente e guardados no cache de todos. Sem a chave do ambiente, a leitura usa a chave de quem
+      pede.
 
 ## Fora do escopo
 
-- **`COMPOSIO_API_KEY`** é a chave do projeto Composio, da instalação. A pessoa liga as próprias contas por OAuth na tela
-  Conexões (ADR 0049), e essa chave continua no ambiente.
 - **O Claude Code da assinatura** (ADR 0037) usa o login da máquina, não uma chave.
 - **`JEV_API_KEY`, `MCP_TOKEN` e as chaves internas** são da infraestrutura, não da pessoa.
 - **O guia inicial de uma conexão (`toolkit-guide`, ADR 0049)** é de todos os usuários, então não tem uma pessoa que pague.
@@ -122,7 +143,8 @@ Três caminhos foram comparados:
 
 ## Consequências
 
-- Uma cópia vazada do `app.db` sozinha não revela chave nenhuma. Quem tiver o banco **e** a chave mestra lê todas, e há
+- Uma cópia vazada do `app.db` sozinha não revela chave nenhuma, só o `hint` de cada uma: até oito caracteres, dos
+  quais os primeiros costumam ser o prefixo público do provedor. Quem tiver o banco **e** a chave mestra lê todas, e há
   dois lugares onde os dois estão juntos:
   - o ambiente do contêiner (acesso ao pod);
   - o pacote de backup, que leva o acesso ao 1Password (o Secret do k8s e a pasta `private/`) ao lado dos bancos.
@@ -137,12 +159,16 @@ Três caminhos foram comparados:
   Por esse mesmo limite, o segredo mestre fica num só escopo. O escopo diz a quem o carregador entrega a chave, não quem
   consegue buscá-la: hoje o mesmo acesso ao 1Password lê o Environment inteiro. Isolar a chave pede um acesso por serviço,
   o que este ADR não cobre.
-- Perder `PROVIDER_KEYS_MASTER` invalida todas as chaves cadastradas, e cada pessoa cola a sua de novo. Só o 1Password
+- Perder `VAULT_MASTER_KEY` invalida todas as chaves cadastradas, e cada pessoa cola a sua de novo. Só o 1Password
   guarda o segredo (a versão atual no Environment, as anteriores arquivadas): o backup não o leva, e nenhum arquivo no
   repositório nem `.env.local` o contém.
 - Não existe auditoria por leitura. Ficam o `validated_at`, o `rejected_at` e o uso registrado nas execuções. Se um dia isso não bastar, o
   `ProviderKeyResolver` é a única costura a trocar por um cofre (caminho 2) sem mexer na tela, nas rotas nem no worker.
 - Quem não é o dono e hoje usa os agentes perde o acesso aos modelos até cadastrar uma chave. Uma tarefa agendada dessa
   pessoa falha com "sem chave do provedor", e o mesmo vale se ela apagar a chave depois de agendar.
+- As contas que quem não é o dono já ligou em Conexões ficam no projeto do dono e deixam de aparecer para essa pessoa.
+  Ela cadastra a própria chave e liga as contas de novo, e as antigas são apagadas do projeto do dono no deploy da
+  implementação.
+- Cada pessoa passa a depender de uma conta própria no Composio, com o plano e os limites dela.
 - As listas de modelos passam a depender do usuário: o cache por provedor do catálogo continua, mas `enabledProviders` é
   calculado por pedido.

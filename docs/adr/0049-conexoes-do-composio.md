@@ -5,6 +5,8 @@ date: 2026-12-15
 
 # Conexões do Composio: contas ligadas pela API, com o id do usuário do app
 
+> Nota ([ADR 0055](./0055-vault-chaves-da-pessoa-cifradas-no-banco.md)): a chave do Composio passa a ser de cada pessoa, guardada no Vault. As contas ligadas e as ferramentas usam a chave de quem pede. `COMPOSIO_API_KEY` fica para o dono, para o catálogo e para o guia inicial.
+
 Acrescenta a tela **Conexões** (Configurações → Conexões, `/{userId}/conexoes` no web e a tela equivalente no Android),
 onde a pessoa liga e desliga contas de serviços externos (Gmail, GitHub, Notion…) no [Composio](https://composio.dev) para
 os agentes usarem.
