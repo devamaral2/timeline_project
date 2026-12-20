@@ -1,13 +1,13 @@
-# O box do coder, para rodar e provar a imagem na maquina do dono (a producao e o Deployment de ops/production/agent-box.yaml).
+# O box do coder, para rodar e provar a imagem na maquina do dono (na producao, o apps/box-controller cria um por usuario: ops/production/box-controller.yaml).
 # Contexto de build: a raiz do monorepo.
 #
-#   AGENT_RUN_TOKEN_SECRET=$(openssl rand -hex 24) docker compose -f apps/agent-box/compose.yaml up --build
+#   AGENT_BOX_OWNER_USER_ID=<id do usuario> AGENT_BOX_TOKEN_SECRET=<segredo derivado> docker compose -f apps/agent-box/compose.yaml up --build
 #   curl http://127.0.0.1:3800/health
 #   docker compose -f apps/agent-box/compose.yaml down        # sem -v: o volume do workspace (e o diario das chamadas) fica
 #
-# So a porta do box e publicada, e so em 127.0.0.1. O segredo entra por variavel de ambiente do compose (nada na imagem): o mesmo
-# AGENT_RUN_TOKEN_SECRET do worker, com que o box confere o token por execucao; o loader do 1Password do CMD da imagem nao roda
-# (command abaixo).
+# So a porta do box e publicada, e so em 127.0.0.1. O dono e o segredo entram por variavel de ambiente do compose (nada na imagem):
+# o segredo e o deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, dono) de @repo/runtime/user-box, o mesmo que o worker usa para assinar o
+# token do coder desse usuario (ADR 0056). Em producao quem cria o box de cada usuario e o apps/box-controller.
 name: braid-agent-box
 
 services:
@@ -16,10 +16,9 @@ services:
       context: ../..
       dockerfile: apps/agent-box/Dockerfile
     image: braid-agent-box:dev
-    # Sem o loader do 1Password: as variaveis vem do ambiente deste compose.
-    command: ["node", "/app/apps/agent-box/dist/main.js"]
     environment:
-      AGENT_RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?defina AGENT_RUN_TOKEN_SECRET (32 caracteres ou mais), o mesmo do worker}
+      AGENT_BOX_OWNER_USER_ID: ${AGENT_BOX_OWNER_USER_ID:?defina AGENT_BOX_OWNER_USER_ID, o id do dono do box}
+      AGENT_BOX_TOKEN_SECRET: ${AGENT_BOX_TOKEN_SECRET:?defina AGENT_BOX_TOKEN_SECRET, o segredo derivado do dono (64 caracteres)}
       # Uma execucao por projeto: a posse vence depois deste tempo sem chamada (ms), e este e o teto de execucoes com posse.
       AGENT_BOX_IDLE_MS: ${AGENT_BOX_IDLE_MS:-1800000}
       AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}

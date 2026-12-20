@@ -35,7 +35,7 @@ async function start(options: StartOptions = {}): Promise<{ url: string; box: Bo
     ...(options.bootId ? { bootId: options.bootId } : {}),
   });
   await box.init();
-  const service = createAgentBox({ box: options.withBox === false ? undefined : box, runTokenSecret: SECRET, now: () => clock.value });
+  const service = createAgentBox({ box: options.withBox === false ? undefined : box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   started.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
@@ -55,10 +55,10 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const token = (overrides: { runId?: string; projectId?: string | null; role?: "coder" | "researcher" | "organizador"; ttlMs?: number; secret?: string } = {}) =>
+const token = (overrides: { runId?: string; projectId?: string | null; role?: "coder" | "researcher" | "organizador"; ttlMs?: number; secret?: string; userId?: string } = {}) =>
   signRunToken({
     secret: overrides.secret ?? SECRET,
-    userId: "u-1",
+    userId: overrides.userId ?? "u-1",
     runId: overrides.runId ?? "run-1",
     projectId: overrides.projectId === undefined ? "proj-a" : overrides.projectId,
     role: overrides.role ?? "coder",
@@ -165,6 +165,94 @@ describe("a credencial", () => {
       expect(outcome.isError, projectId).toBe(true);
       expect(outcome.text).toMatch(/nome de pasta/);
     }
+  });
+});
+
+describe("o box e de um usuario so (ADR 0056)", () => {
+  it("um token assinado com o segredo deste box, mas de outro usuario, e 403 em toda rota, e nada e tocado", async () => {
+    const { url } = await start();
+    const other = token({ userId: "u-2" });
+
+    const outcome = await call(url, "write", { path: "x.txt", content: "nao" }, { token: other });
+    expect(outcome.status).toBe(403);
+    expect(outcome.text).toContain("not_the_owner");
+    expect((await post(url, "/v1/runs/self/cancel", { token: other })).status).toBe(403);
+    expect((await post(url, "/v1/runs/self/release", { token: other })).status).toBe(403);
+    expect((await fetch(`${url}/v1/workspace/instructions`, { headers: { authorization: `Bearer ${other}` } })).status).toBe(403);
+    expect(await readdir(root)).toEqual([".box"]);
+  });
+
+  it("dois boxes, dois donos, dois segredos: o token de A nao abre o box de B, e cada um so ve a propria pasta", async () => {
+    const rootB = await realpath(await mkdtemp(join(tmpdir(), "agent-box-b-")));
+    const secretB = "b".repeat(40);
+    const boxB = new Box({ workspaceRoot: rootB, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
+    await boxB.init();
+    const serviceB = createAgentBox({ box: boxB, tokenSecret: secretB, ownerUserId: "u-2", now: () => clock.value });
+    const urlB = `http://127.0.0.1:${await serviceB.listen()}`;
+    started.push({ box: boxB, service: serviceB });
+    const { url: urlA } = await start();
+    try {
+      // A com o proprio token, no box de B: a assinatura nao fecha (o segredo de B e outro).
+      expect((await call(urlB, "write", { path: "de-a.txt", content: "a" }, { token: token() })).status).toBe(401);
+      // A forjando o id de B, mas com o segredo de A: tambem nao fecha no box de B.
+      expect((await call(urlB, "ls", {}, { token: token({ userId: "u-2" }) })).status).toBe(401);
+      // B no proprio box trabalha; no box de A, nao.
+      const tokenB = token({ userId: "u-2", secret: secretB });
+      expect((await call(urlB, "write", { path: "de-b.txt", content: "b" }, { token: tokenB })).isError).toBe(false);
+      expect((await call(urlA, "ls", {}, { token: tokenB })).status).toBe(401);
+
+      expect(await readdir(join(rootB, "proj-a"))).toEqual(["de-b.txt"]);
+      expect(await readdir(root)).toEqual([".box"]);
+    } finally {
+      await rm(rootB, { recursive: true, force: true });
+    }
+  });
+
+  it("sem dono configurado nenhum token vale", async () => {
+    const box = new Box({ workspaceRoot: root, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
+    await box.init();
+    const service = createAgentBox({ box, tokenSecret: SECRET, now: () => clock.value });
+    const url = `http://127.0.0.1:${await service.listen()}`;
+    started.push({ box, service });
+
+    expect((await call(url, "ls", {})).status).toBe(401);
+  });
+});
+
+describe("o modo local: acesso completo no computador do dono", () => {
+  it("o bash roda na pasta escolhida, um caminho absoluto fora dela vale, e o estado do box fica fora da pasta", async () => {
+    const folder = join(root, "meus-arquivos");
+    const elsewhere = join(root, "outra-pasta");
+    const state = join(root, "estado");
+    const { mkdir: makeDir } = await import("node:fs/promises");
+    await makeDir(folder);
+    await makeDir(elsewhere);
+    const box = new Box({ workspaceRoot: root, layout: { kind: "local", folder }, stateRoot: state, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
+    await box.init();
+    const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+    const url = `http://127.0.0.1:${await service.listen()}`;
+    started.push({ box, service });
+
+    expect((await call(url, "bash", { command: "pwd" })).text.trim()).toBe(folder);
+    expect((await call(url, "write", { path: join(elsewhere, "fora.txt"), content: "ok" })).isError).toBe(false);
+    expect(await readFile(join(elsewhere, "fora.txt"), "utf8")).toBe("ok");
+    expect((await call(url, "write", { path: "dentro.txt", content: "ok" }, { key: "run-1:k1" })).isError).toBe(false);
+
+    expect(await readdir(folder)).toEqual(["dentro.txt"]);
+    expect(await exists(join(state, "journal"))).toBe(true);
+    // Uma pasta, uma execucao por vez: outra execucao, mesmo de outro projeto, espera a posse.
+    const second = await call(url, "ls", {}, { token: token({ runId: "run-2", projectId: "proj-b" }) });
+    expect(second.isError).toBe(true);
+  });
+
+  it("o dono continua valendo no modo local: o token de outro usuario e 403", async () => {
+    const box = new Box({ workspaceRoot: root, layout: { kind: "local", folder: root }, stateRoot: join(root, ".estado"), idleMs: 60_000, maxRuns: 4, now: () => clock.value });
+    await box.init();
+    const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+    const url = `http://127.0.0.1:${await service.listen()}`;
+    started.push({ box, service });
+
+    expect((await call(url, "bash", { command: "pwd" }, { token: token({ userId: "u-2" }) })).status).toBe(403);
   });
 });
 

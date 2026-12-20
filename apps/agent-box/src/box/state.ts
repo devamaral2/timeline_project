@@ -12,11 +12,14 @@ export interface StatePaths {
   readonly spill: string;
 }
 
-export const statePaths = (workspaceRoot: string): StatePaths => ({
-  journal: join(workspaceRoot, STATE_FOLDER, "journal"),
-  posses: join(workspaceRoot, STATE_FOLDER, "posses"),
-  spill: join(workspaceRoot, STATE_FOLDER, "spill"),
+/** As pastas do estado dentro de `stateRoot` (no modo `container`, `WORKSPACE_ROOT/.box`; no modo `local`, fora dos arquivos do dono). */
+export const statePathsAt = (stateRoot: string): StatePaths => ({
+  journal: join(stateRoot, "journal"),
+  posses: join(stateRoot, "posses"),
+  spill: join(stateRoot, "spill"),
 });
+
+export const statePaths = (workspaceRoot: string): StatePaths => statePathsAt(join(workspaceRoot, STATE_FOLDER));
 
 /** Um identificador seguro para nome de arquivo: o do token e o da chave podem trazer caracteres que um caminho nao aceita. */
 export const fileKey = (value: string): string => createHash("sha256").update(value).digest("hex").slice(0, 40);

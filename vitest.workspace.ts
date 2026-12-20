@@ -22,6 +22,7 @@ const packageAliases = {
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
   "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
+  "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
@@ -131,6 +132,16 @@ export default defineWorkspace([
     test: {
       name: "agent-box",
       root: "./apps/agent-box",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    // O controlador dos boxes (ADR 0056): o nome, o endereco e o segredo de cada box vem de `@repo/runtime/user-box`.
+    resolve: { alias: packageAliases },
+    test: {
+      name: "box-controller",
+      root: "./apps/box-controller",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },

@@ -22,8 +22,13 @@ export interface AgentBoxOptions {
    * `GET /health`: arquivos e shell do host do dono nunca vao a um coder.
    */
   box?: Box;
-  /** O `AGENT_RUN_TOKEN_SECRET`, o mesmo com que o worker assina o token por execucao. */
-  runTokenSecret?: string;
+  /** O segredo deste box (`AGENT_BOX_TOKEN_SECRET`, derivado do mestre pelo id do dono): o worker assina o token do coder com ele. */
+  tokenSecret?: string;
+  /**
+   * O dono do box (`AGENT_BOX_OWNER_USER_ID`, ADR 0056). Um token de outro usuario volta 403 mesmo com a assinatura certa: o box de um
+   * usuario nunca trabalha para outro. Sem dono, nenhum token vale.
+   */
+  ownerUserId?: string;
   /** O relogio do token (ms); os testes o fixam. */
   now?: () => number;
 }
@@ -69,11 +74,15 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const { box } = options;
   const now = options.now ?? Date.now;
 
-  /** Quem chama: o token por execucao, e so o do papel `coder`. Responde 401 ou 403 e devolve `undefined` quando nao vale. */
+  /**
+   * Quem chama: o token por execucao assinado com o segredo deste box, do dono do box e do papel `coder`. Responde 401 ou 403 e devolve
+   * `undefined` quando nao vale.
+   */
   function authenticate(req: IncomingMessage, res: ServerResponse): RunTokenClaims | undefined {
     const presented = header(req, "authorization");
-    const claims = presented?.startsWith("Bearer ") ? verifyRunToken(presented.slice("Bearer ".length), options.runTokenSecret, now()) : undefined;
-    if (!claims) return void reply(res, 401, { error: "unauthorized" });
+    const claims = presented?.startsWith("Bearer ") ? verifyRunToken(presented.slice("Bearer ".length), options.tokenSecret, now()) : undefined;
+    if (!claims || !options.ownerUserId) return void reply(res, 401, { error: "unauthorized" });
+    if (claims.userId !== options.ownerUserId) return void reply(res, 403, { error: "not_the_owner", message: "Este box é de outro usuário." });
     if (claims.role !== "coder") return void reply(res, 403, { error: "forbidden", message: "Só o papel coder usa o box." });
     return claims;
   }

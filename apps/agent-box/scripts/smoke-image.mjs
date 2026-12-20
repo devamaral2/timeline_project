@@ -16,9 +16,10 @@ const { signRunToken } = require("../../../packages/runtime/dist/run-token.js");
 
 const image = process.argv[2] ?? "braid-agent-box:dev";
 const name = `agent-box-smoke-${process.pid}`;
-const secret = randomBytes(24).toString("hex");
+const secret = randomBytes(32).toString("hex");
+const owner = "smoke";
 let base = "";
-const token = (runId, projectId) => signRunToken({ secret, userId: "smoke", runId, projectId, role: "coder", ttlMs: 3_600_000, now: Date.now() });
+const token = (runId, projectId) => signRunToken({ secret, userId: owner, runId, projectId, role: "coder", ttlMs: 3_600_000, now: Date.now() });
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" });
 const browserProcesses = () => docker("top", name, "-o", "pid,args").split("\n").filter((line) => /chromium|playwright/.test(line)).length;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,7 +41,7 @@ const check = (ok, what) => {
   if (!ok) process.exitCode = 1;
 };
 
-docker("run", "-d", "--name", name, "-e", `AGENT_RUN_TOKEN_SECRET=${secret}`, "--shm-size", "1g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "-p", "127.0.0.1::3800", image, "node", "/app/apps/agent-box/dist/main.js");
+docker("run", "-d", "--name", name, "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`, "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`, "--shm-size", "1g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "-p", "127.0.0.1::3800", image, "node", "/app/apps/agent-box/dist/main.js");
 try {
   // O Docker escolhe uma porta livre do host (a saida e `127.0.0.1:<porta>`).
   base = `http://127.0.0.1:${docker("port", name, "3800/tcp").trim().split("\n")[0].split(":").pop()}`;

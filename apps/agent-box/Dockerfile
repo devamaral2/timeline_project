@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
-# Imagem do box do coder (apps/agent-box, TDD item 8, ADR 0050): o servidor MCP das ferramentas de arquivo e shell. Mesmo molde do
-# MCP: contexto de build na raiz do monorepo; nenhum segredo entra na imagem (o loader do 1Password, scope agent-box-runtime, o
-# AGENT_RUN_TOKEN_SECRET em runtime). Diferente das outras quatro, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
+# Imagem do box do coder (apps/agent-box, ADR 0050 e ADR 0056): o servidor MCP das ferramentas de arquivo, shell e navegador, um
+# container por usuario. Contexto de build na raiz do monorepo. Nenhum segredo entra na imagem, e o box NAO roda o loader do
+# 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
+# para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
 # bash e o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`). So a porta do box e exposta.
 #
 #   docker build -f apps/agent-box/Dockerfile -t braid-agent-box .
@@ -49,7 +50,6 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # --- runner: Node limpo (sem corepack nem pnpm), com as ferramentas do coder ----
 FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
-ENV ONEPASSWORD_SCOPE=agent-box-runtime
 
 # git (o coder trabalha em repositorios), ripgrep e fd (as tools grep e find; no Debian o fd se chama fdfind), o Chromium do Debian
 # (um .deb de verdade, nao um snap) com fontes, e tini para recolher os processos que o bash e o navegador deixam orfaos.
@@ -66,15 +66,14 @@ COPY --link --from=prod-deps /app/ ./
 # So o token por execucao de @repo/runtime (sem banco nem pi): o dist do pacote e o do box.
 COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/apps/agent-box/dist ./apps/agent-box/dist
-COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --link --from=pruner /app/.env.example ./.env.example
 
 # O volume do workspace: uma pasta por projeto, o unico lugar onde as tools de arquivo escrevem, e o estado do box (diario das
 # chamadas e posses) em `.box/`. O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so verifica uid numerico. O HOME
 # dele guarda o cache do que o `bash` do coder baixar e a pasta de configuracao do Chromium.
 RUN mkdir -p /workspace && chown 1000:1000 /workspace
 ENV WORKSPACE_ROOT=/workspace
-# Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a rede (so o worker chega), alem do token por execucao.
+# Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a rede (so o pod da API chega, e um box nao chega a
+# outro), alem do token por execucao assinado com o segredo deste usuario.
 ENV AGENT_BOX_HOST=0.0.0.0
 ENV AGENT_BOX_PORT=3800
 # O navegador do coder (as tools `browser_*`, o @playwright/mcp na versao fixada do package.json, um processo por execucao) usa o
@@ -86,4 +85,4 @@ EXPOSE 3800
 USER 1000:1000
 WORKDIR /workspace
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["node", "/app/scripts/onepassword/exec.mjs", "node", "/app/apps/agent-box/dist/main.js"]
+CMD ["node", "/app/apps/agent-box/dist/main.js"]
