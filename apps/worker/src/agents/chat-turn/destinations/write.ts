@@ -1,7 +1,7 @@
 import { artifactModelOf } from "@repo/domain";
 import { isCatalogProvider, type ModelChoice, RunFailedError } from "@repo/agents";
 import type { BonsaiCompletion } from "@repo/routing";
-import { createBonsaiCompletion } from "../bonsai/bonsai-client";
+import { bonsaiConfigured, createBonsaiCompletion } from "../bonsai/bonsai-client";
 import { fastWrite } from "../bonsai/fast-write";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
@@ -80,12 +80,15 @@ async function run(ctx: TurnContext) {
  * do pipeline antigo. A resposta do modelo e o texto do turno.
  */
 export function createWriteDestination(options: { bonsai?: BonsaiCompletion } = {}): Destination {
-  const bonsai = options.bonsai ?? createBonsaiCompletion();
+  const configured = createBonsaiCompletion();
+  // Sem `BONSAI_URL` neste ambiente o caminho rapido nem comeca (nao le contexto nem chama a rede).
+  const pick = () => options.bonsai ?? (bonsaiConfigured() ? configured : undefined);
   return {
     name: "write",
     async run(ctx) {
       // Ja gravado pelo agente de escrita numa tentativa anterior: segue com ele, para nao gravar duas vezes.
-      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+      const bonsai = pick();
+      if (bonsai && appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
         const fast = await fastWrite(ctx, bonsai, WRITE_STEP);
         if (fast) return fast;
       }

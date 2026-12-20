@@ -40,8 +40,11 @@ Medido numa CPU de 4 núcleos com o Bonsai 2 Ternary 9B (Q2_0, llama-cpp-python 
 
 - O pedido não sai da máquina para rotear. O Bonsai precisa rodar onde o worker o alcança: nada disso está nos manifests de
   produção ainda.
-- Em CPU, rotear custa ~2,5 s; a consulta rápida ~5 s a mais e a escrita rápida ~12 s (a lista numerada de tarefas pesa na
+- Numa CPU de 4 núcleos (avaliação de 20/12/2026, casos sintéticos): rotear custa ~2,5 s; a consulta rápida inteira
+  (roteadora + comando + SELECT) ~6 a 7 s e a escrita rápida inteira ~15 a 19 s (a lista numerada de tarefas pesa na
   leitura). Em GPU ou com os kernels PQ2_0 da PrismML deve cair bastante (não medido).
+- O Bonsai de 2 bits às vezes inventa um campo: o comando só vale se a hora, o dia e o projeto estão no pedido (ou o projeto
+  já existe), e concluir ou cancelar não vale numa pergunta. Fora disso o agente de escrita de antes assume.
 - O roteador deixa de ver a tela e a hora do pedido (o JEV via); a hora vai só para o comando do banco.
 - Com o Bonsai fora do ar, o que só ele pega (uma senha solta) passa; o filtro de padrões continua.
 - O artefato `router` do dono passa a ser "Bonsai · Despacho"; o antigo "JEV · Despacho" fica como estava.

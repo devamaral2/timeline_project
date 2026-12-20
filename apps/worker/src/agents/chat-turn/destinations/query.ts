@@ -1,7 +1,7 @@
 import { RunFailedError } from "@repo/agents";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import type { BonsaiCompletion } from "@repo/routing";
-import { createBonsaiCompletion } from "../bonsai/bonsai-client";
+import { bonsaiConfigured, createBonsaiCompletion } from "../bonsai/bonsai-client";
 import { fastQuery } from "../bonsai/fast-query";
 import type { Destination } from "../destination";
 import { streamAtEffort } from "../model/reasoning";
@@ -23,11 +23,14 @@ const MAX_TURNS = 8;
  * certo, o passo e a execucao falham com `query_rejected`, como o passo do pipeline antigo.
  */
 export function createQueryDestination(options: { bonsai?: BonsaiCompletion } = {}): Destination {
-  const bonsai = options.bonsai ?? createBonsaiCompletion();
+  const configured = createBonsaiCompletion();
+  // Sem `BONSAI_URL` neste ambiente o caminho rapido nem comeca (nao le contexto nem chama a rede).
+  const pick = () => options.bonsai ?? (bonsaiConfigured() ? configured : undefined);
   return {
     name: "query",
     async run(ctx) {
-      const fast = await fastQuery(ctx, bonsai);
+      const bonsai = pick();
+      const fast = bonsai ? await fastQuery(ctx, bonsai) : undefined;
       if (fast) return fast;
       return modelQuery(ctx);
     },
