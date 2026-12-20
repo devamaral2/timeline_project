@@ -25,9 +25,9 @@ describe("backup.sh com kubectl de mentira", () => {
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [] } = {}) => {
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false } = {}) => {
     for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
-    for (const dir of [join(box, "backups"), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
+    for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(root, "pods"));
     for (const pod of leftover) write(join(root, "pods", pod), "");
     write(join(root, "state-api"), api);
@@ -48,11 +48,12 @@ describe("backup.sh com kubectl de mentira", () => {
     };
   };
 
-  const destination = () => join(box, "backups", readdirSync(join(box, "backups"))[0]);
+  const newest = () => readdirSync(join(box, "backups")).sort().at(-1);
+  const destination = () => join(box, "backups", newest());
 
   /** O conteudo de um arquivo dentro do pacote cifrado, ou null quando ele nao entrou. */
   const archived = (name) => {
-    const [stamp] = readdirSync(join(box, "backups"));
+    const stamp = newest();
     const bundle = execFileSync("openssl", [
       "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000",
       "-pass", `file:${join(box, "private/backup-passphrase")}`,
@@ -60,6 +61,25 @@ describe("backup.sh com kubectl de mentira", () => {
     ]);
     const run = spawnSync("tar", ["-xzOf", "-", `backups/${stamp}/${name}`], { input: bundle, encoding: "utf8" });
     return run.status === 0 ? run.stdout.trim() : null;
+  };
+
+  /** O que sobrou na pasta do backup, fora de dentro do pacote. */
+  const loose = (dir = destination()) => readdirSync(dir).sort();
+  const ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.sha256"];
+
+  // Uma pasta como a que o script antigo deixava: o pacote cifrado e, ao lado, as copias em claro.
+  const oldBackup = (stamp, { bundled, left, passphrase = "segredo-de-teste\n" }) => {
+    const dir = join(box, "backups", stamp);
+    for (const file of new Set([...bundled, ...left])) write(join(dir, file), `${file} antigo\n`);
+    const tar = join(dir, "bundle.tar.gz");
+    execFileSync("tar", ["-C", box, "-czf", tar, ...bundled.map((file) => `backups/${stamp}/${file}`)]);
+    write(join(root, "old-passphrase"), passphrase);
+    execFileSync("openssl", ["enc", "-aes-256-cbc", "-salt", "-pbkdf2", "-iter", "200000", "-pass",
+      `file:${join(root, "old-passphrase")}`, "-in", tar, "-out", `${tar}.enc`]);
+    writeFileSync(`${tar}.enc.sha256`, execFileSync("sha256sum", [`${tar}.enc`]));
+    rmSync(tar);
+    for (const file of bundled) if (!left.includes(file)) rmSync(join(dir, file));
+    return dir;
   };
 
   const helperCalls = ({ calls }) => calls.filter((call) => /backup-(api|auth)|^apply| wait /.test(call));
@@ -133,6 +153,30 @@ exit 0
     assert.equal(archived("agents.sqlite"), "copia de deploy/api");
     assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
     assert.deepEqual(helperCalls(result), []);
+    assert.deepEqual(loose(), ENCRYPTED_ONLY, "nada em claro fica ao lado do pacote");
+  });
+
+  test("backup que falha no meio nao deixa copia em claro", () => {
+    const result = backup({ auth: "broken" });
+    assert.equal(result.status, 1);
+    assert.deepEqual(loose(), []);
+  });
+
+  test("pasta antiga: sai so o que o pacote dela contem; o que nao confere fica, com aviso", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const files = ["api.sqlite", "timeline-secrets.yaml"];
+    const covered = oldBackup("20250101T000000Z", { bundled: files, left: files });
+    const extra = oldBackup("20250102T000000Z", { bundled: ["api.sqlite"], left: files });
+    const otherKey = oldBackup("20250103T000000Z", { bundled: files, left: files, passphrase: "outra\n" });
+
+    const result = backup({ keepBackups: true });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(loose(covered), ENCRYPTED_ONLY);
+    assert.deepEqual(loose(extra), [...ENCRYPTED_ONLY, "timeline-secrets.yaml"], "so existe fora do pacote");
+    assert.deepEqual(loose(otherKey), ["api.sqlite", ...ENCRYPTED_ONLY, "timeline-secrets.yaml"]);
+    assert.match(result.stderr, /Backup antigo mantido::20250102T000000Z/);
+    assert.match(result.stderr, /Backup antigo mantido::20250103T000000Z/);
+    assert.doesNotMatch(result.stderr, /Backup antigo mantido::20250101T000000Z/);
   });
 
   for (const app of ["api", "auth"]) {

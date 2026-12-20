@@ -38,7 +38,20 @@ remove_helper() {
   [[ -z "$HELPER_POD" ]] || kubectl -n braid delete pod "$HELPER_POD" --ignore-not-found --wait=false >&2 || true
   HELPER_POD=""
 }
-trap remove_helper EXIT
+
+# Os bancos e os Secrets so ficam em disco dentro do pacote cifrado. Estas sao as copias em claro que o script escreve na
+# pasta antes de empacotar (`braid.dump`: versoes antigas). Saem na saida, com sucesso ou nao.
+PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite braid_auth.dump braid.dump globals.sql
+  timeline-secrets.yaml grafana-secret.yaml tunnel-secret.yaml)
+remove_plaintext() {
+  local file
+  for file in "${PLAINTEXT[@]}" bundle.tar.gz; do rm -f "$DEST/$file"; done
+}
+cleanup() {
+  remove_helper
+  remove_plaintext
+}
+trap cleanup EXIT
 
 # Sem container onde entrar (uma migration que falha na subida deixa o pod reiniciando), o backup parava o deploy e a
 # correcao nunca era publicada. Um pod auxiliar monta o mesmo volume, com a imagem que o deployment ja usa, e faz a
@@ -160,6 +173,34 @@ tar -C /opt/braid -czf "$DEST/bundle.tar.gz" \
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \
   -in "$DEST/bundle.tar.gz" -out "$DEST/bundle.tar.gz.enc"
-rm -f "$DEST/bundle.tar.gz"
 sha256sum "$DEST/bundle.tar.gz.enc" > "$DEST/bundle.tar.gz.enc.sha256"
+# Ja cifrado: as copias em claro saem agora, antes da limpeza das pastas antigas. O `trap` cobre a saida por falha.
+remove_plaintext
+
+# Pastas de antes desta limpeza ainda tem copias soltas. Cada uma so sai quando esta dentro do pacote cifrado da mesma
+# pasta, conferido e aberto com a passphrase atual: assim a unica copia de alguma coisa nunca e apagada. Chamada depois
+# de um `||`, onde o `set -e` nao vale: cada passo devolve o proprio erro. O pacote e o `.sha256` nunca sao apagados.
+clean_old_backup() {
+  local dir=$1 stamp=${1##*/} listing file rc=0
+  [[ -f "$dir/bundle.tar.gz.enc" && -f "$dir/bundle.tar.gz.enc.sha256" ]] || return 1
+  sha256sum -c --status "$dir/bundle.tar.gz.enc.sha256" || return 1
+  listing=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$PASSPHRASE_FILE" \
+    -in "$dir/bundle.tar.gz.enc" 2>/dev/null | tar -tzf - 2>/dev/null) || return 1
+  rm -f "$dir/bundle.tar.gz"
+  for file in "${PLAINTEXT[@]}"; do
+    [[ -e "$dir/$file" ]] || continue
+    if grep -qxF "backups/$stamp/$file" <<<"$listing"; then rm -f "$dir/$file"; else rc=1; fi
+  done
+  return "$rc"
+}
+has_plaintext() {
+  local file
+  for file in "${PLAINTEXT[@]}" bundle.tar.gz; do [[ ! -e "$1/$file" ]] || return 0; done
+  return 1
+}
+for dir in /opt/braid/backups/[0-9]*T[0-9]*Z; do
+  [[ -d "$dir" && "$dir" != "$DEST" ]] || continue
+  has_plaintext "$dir" || continue
+  clean_old_backup "$dir" || echo "::warning title=Backup antigo mantido::${dir##*/}: ha arquivos que o pacote cifrado nao cobre; confira na VPS." >&2
+done
 printf 'Backup para copiar: %s\n' "$DEST"
