@@ -77,7 +77,7 @@ class RunConversationTest {
             repository.readConversation("run-full", from = first)
 
             val queries = backend.requestsTo("GET", "/api/agent-runs/run-full/updates").map { it.requestUrl?.query }
-            assertEquals(listOf("after=0&limit=200", "after=11&limit=200"), queries)
+            assertEquals(listOf("after=0&limit=200", "after=15&limit=200"), queries)
         }
 
     @Test

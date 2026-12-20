@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Um servidor MCP minimo (stdio, JSON-RPC por linha) com uma tool: `shell`, que roda um comando bash no container, como o
+// usuario da tela e com o ambiente da sessao grafica (um programa grafico aberto por aqui aparece na tela). O worker o chama
+// com `docker exec -i <container> shell-mcp`. Sem dependencias: so o Node do container.
+"use strict";
+const { spawn } = require("node:child_process");
+const { existsSync } = require("node:fs");
+const readline = require("node:readline");
+
+const ENV_FILE = process.env.AGENT_SESSION_ENV || "/tmp/agent-session/env";
+const MAX_OUTPUT = 30_000;
+const DEFAULT_TIMEOUT_S = 120;
+const MAX_TIMEOUT_S = 900;
+
+const TOOL = {
+  name: "shell",
+  title: "Shell do container",
+  description:
+    "Run a bash command inside this screen's container, as the desktop user, in their home folder, with the screen's DISPLAY and session bus (a GUI program started here opens on the screen). Returns the exit code and the combined stdout/stderr, cut at 30 KB. No TTY: never start an interactive program; pass non-interactive flags instead. Files here live in the container, not in the project workspace.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      command: { type: "string", description: "The bash command line." },
+      timeout_seconds: { type: "number", description: `Seconds before the command is killed (default ${DEFAULT_TIMEOUT_S}, max ${MAX_TIMEOUT_S}).` },
+    },
+    required: ["command"],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+};
+
+function send(message) {
+  process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+}
+
+function cut(text) {
+  if (text.length <= MAX_OUTPUT) return text;
+  const half = Math.floor(MAX_OUTPUT / 2);
+  return `${text.slice(0, half)}\n\n[... ${text.length - MAX_OUTPUT} characters cut ...]\n\n${text.slice(-half)}`;
+}
+
+function runShell(command, timeoutSeconds) {
+  const timeout = Math.min(Math.max(Number(timeoutSeconds) || DEFAULT_TIMEOUT_S, 1), MAX_TIMEOUT_S);
+  const prefix = existsSync(ENV_FILE) ? `. '${ENV_FILE}'; ` : "";
+  return new Promise((resolve) => {
+    const child = spawn("bash", ["-lc", `${prefix}${command}`], {
+      cwd: process.env.HOME || "/",
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    });
+    let output = "";
+    const collect = (chunk) => {
+      output += chunk.toString("utf8");
+      if (output.length > MAX_OUTPUT * 4) output = output.slice(-MAX_OUTPUT * 4);
+    };
+    child.stdout.on("data", collect);
+    child.stderr.on("data", collect);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {}
+    }, timeout * 1000);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      resolve({ code: 127, output: `${output}${error.message}`, timedOut });
+    });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      resolve({ code: code ?? (signal ? 128 : 1), output, timedOut });
+    });
+  });
+}
+
+async function handle(message) {
+  const { id, method, params } = message;
+  if (id === undefined || id === null) return; // notificacoes (initialized, cancelled)
+  switch (method) {
+    case "initialize":
+      return send({
+        id,
+        result: {
+          protocolVersion: params?.protocolVersion || "2025-06-18",
+          capabilities: { tools: {} },
+          serverInfo: { name: "container-shell", version: "1.0.0" },
+        },
+      });
+    case "ping":
+      return send({ id, result: {} });
+    case "tools/list":
+      return send({ id, result: { tools: [TOOL] } });
+    case "tools/call": {
+      if (params?.name !== TOOL.name) return send({ id, error: { code: -32602, message: `Unknown tool: ${params?.name}` } });
+      const command = params?.arguments?.command;
+      if (typeof command !== "string" || command.trim() === "") {
+        return send({ id, result: { content: [{ type: "text", text: "command is required" }], isError: true } });
+      }
+      const { code, output, timedOut } = await runShell(command, params?.arguments?.timeout_seconds);
+      const head = timedOut ? "killed: timeout" : `exit code: ${code}`;
+      return send({ id, result: { content: [{ type: "text", text: `${head}\n${cut(output) || "(no output)"}` }], isError: timedOut || code !== 0 } });
+    }
+    default:
+      return send({ id, error: { code: -32601, message: `Method not found: ${method}` } });
+  }
+}
+
+let pending = 0;
+let closed = false;
+const exitWhenIdle = () => {
+  if (closed && pending === 0) process.exit(0);
+};
+
+const lines = readline.createInterface({ input: process.stdin });
+lines.on("line", (line) => {
+  if (!line.trim()) return;
+  let message;
+  try {
+    message = JSON.parse(line);
+  } catch {
+    return send({ id: null, error: { code: -32700, message: "Parse error" } });
+  }
+  pending += 1;
+  handle(message)
+    .catch((error) => send({ id: message.id ?? null, error: { code: -32603, message: String(error?.message || error) } }))
+    .finally(() => {
+      pending -= 1;
+      exitWhenIdle();
+    });
+});
+// O stdin fechado (o worker encerrou a execucao) so encerra depois das chamadas em curso responderem.
+lines.on("close", () => {
+  closed = true;
+  exitWhenIdle();
+});

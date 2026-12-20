@@ -21,6 +21,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/agent-box").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
@@ -53,6 +54,8 @@ describe("regras de fronteira", () => {
     ["packages/agents", "@repo/domain"],
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],
+    ["apps/worker", "@repo/agent-box"],
+    ["packages/agents", "@repo/agent-box"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
@@ -218,6 +221,74 @@ describe("regras de fronteira", () => {
     escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe("apps/agent-box (so executa ferramentas: nada de @repo/agents, do dominio, do pi nem de outro app)", () => {
+    const area = "apps/agent-box";
+
+    it.each([
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/agents/store/testing",
+      "@repo/agents/testing",
+      "@repo/agents/catalog",
+      "@repo/agents/runtime",
+      "@repo/agents/runtime/testing",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-agent-core",
+      "@earendil-works/pi-codemode",
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@repo/api",
+      "@repo/worker",
+      "@repo/mcp",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each([
+      "../../worker/src/agents/index",
+      "../../api/src/main",
+      "../../mcp/src/main",
+      "../../../packages/domain/src/index",
+      "../../../packages/sqlite/src/index",
+      "../../../packages/agents/src/store",
+    ])("nao importa %s pelo caminho relativo", (caminho) => {
+      escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/agents": "workspace:*", "@repo/domain": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/agents`, `${area}/package.json -> @repo/domain`]);
+    });
+
+    it("aceita o que e dele: o SDK do MCP, o token por execucao de @repo/runtime, o zod e o node", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyRunToken } from "@repo/runtime/run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.4.3" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it("o worker e o box (os testes de costura) falam por HTTP e MCP, nao pelo codigo um do outro", () => {
+      escrever("apps/worker/src/a.ts", `import { x } from "../../agent-box/src/server";`);
+      escrever("apps/worker/src/agents/general-agent/a.ts", `import { y } from "../../../../agent-box/src/workspace/bash";`);
+
+      expect(atravessadas()).toEqual([
+        "apps/worker/src/a.ts -> ../../agent-box/src/server",
+        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-box/src/workspace/bash",
+      ]);
+    });
   });
 
   describe("packages/connections (so @repo/contracts e @composio/core)", () => {

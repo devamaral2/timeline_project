@@ -1,11 +1,14 @@
-import { awaitingUser, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
+import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
+import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
+import { compactConversation } from "./history";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
 import { defaultResolveDestination, type ResolveDestination } from "./route";
 import { DEFAULT_DESTINATIONS, DEFAULT_PROVIDER_TURNS } from "./wiring";
@@ -19,12 +22,19 @@ export interface ChatTurnHandlerOptions {
   appDatabase: SqliteDatabase;
   /** O modelo do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`) e como ele sai do catalogo; o mesmo do agente geral. */
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
+  /** O ambiente do agente geral com papeis (ADR 0051): papeis, skills, MCPs externos, MCP do app e segredo dos tokens por execucao. */
+  generalAgent?: GeneralAgentEnvironment;
   /** Os destinos registrados; o padrao e `DEFAULT_DESTINATIONS` (um arquivo por fatia, em `destinations/`). */
   destinations?: readonly Destination[];
   /** Os turnos de provedor; o padrao e `DEFAULT_PROVIDER_TURNS` (`providers/`). */
   providers?: readonly ProviderTurn[];
   /** Quem escolhe o destino; o padrao e `defaultResolveDestination` (S09 o troca pela roteadora). */
   resolveDestination?: ResolveDestination;
+  /**
+   * O orcamento do historico da conversa e o gatilho do resumo (`historyBudgetTokens`, `summaryTriggerTokens`; o que faltar fica
+   * no padrao). Parametro para o catalogo de papeis (#393) ligar valores proprios a cada papel.
+   */
+  history?: Partial<HistorySettings>;
 }
 
 /**
@@ -53,7 +63,13 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       providers,
       fallback,
       resolveModel,
+      generalAgent: options.generalAgent,
+      history: options.history,
     });
+    // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
+    // `claude_code` tem o `/compact` dele e a conversa dele fica la.
+    const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
+    if (compact) return { text: await compactConversation(ctx, compact) };
     const destination = destinations.require(await resolveDestination(ctx));
     const outcome = await destination.run(ctx);
     if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {

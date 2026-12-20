@@ -72,6 +72,8 @@ export const jobsTable = defineTable("agent_jobs", {
   status: c.oneOf(JOB_STATUSES),
   attempts: c.integer,
   maxAttempts: c.integer,
+  interruptions: c.integer,
+  maxInterruptions: c.integer,
   fencingToken: c.integer,
   leaseUntil: c.timestamp.nullable(),
   availableAt: c.timestamp,

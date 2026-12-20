@@ -100,6 +100,7 @@ describe("MCP over HTTP", () => {
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "apply_changes",
       "create_artifact",
       "create_project",
       "create_recurrence",
@@ -127,6 +128,7 @@ describe("MCP over HTTP", () => {
       expect(Object.keys(tool.inputSchema.properties ?? {})).not.toContain("userId");
       // O projeto nao pede chave: o nome ja e unico, e repetir devolve o que existe.
       if (tool.name.startsWith("create_") && tool.name !== "create_project") expect(tool.inputSchema.required).toContain("idempotencyKey");
+      if (tool.name === "apply_changes") expect(tool.inputSchema.required).toContain("idempotencyKey");
       if (tool.name.startsWith("update_")) expect(tool.inputSchema.required).toContain("expectedRevision");
     }
     await client.close();
@@ -198,6 +200,58 @@ describe("MCP over HTTP", () => {
     });
     expect(JSON.parse(init.body as string)).toEqual({ name: "Resumo", priority: "medium" });
     await client.close();
+  });
+
+  describe("apply_changes", () => {
+    const answer = { replayed: false, taskIds: ["t-1", "t-2"], noteIds: ["a-1"], seriesIds: [], seriesEditedIds: [], createdProjects: [], touched: [] };
+
+    test("saves the pieces that belong together in one atomic call to the API, with the key", async () => {
+      fetchApi.mockResolvedValue(reply(answer, 200));
+      const client = await connect();
+      const changes = {
+        tasks: [{ name: "Almoco", kind: "meal", status: "done", foods: "arroz e feijao", foodName: "Almoco" }, { name: "Lavar a louca", subtaskOf: 0 }],
+        notes: [{ name: "Receita", content: "# Receita", taskIndex: 0 }],
+        taskEdits: [{ id: "t-9", status: "done", startedAt: null }],
+        artifactEdits: [{ id: "a-9", content: "novo texto", tags: ["x"] }],
+        series: [{ name: "Regar", frequency: "weekly", weekdays: ["mon"], timeOfDay: "08:00" }],
+        seriesEdits: [{ id: "r-1", endsOn: "2027-01-31" }],
+      };
+
+      const result = await client.callTool({ name: "apply_changes", arguments: { ...changes, idempotencyKey: "refeicao:2026-12-17" } });
+
+      expect(result.isError).toBeFalsy();
+      expect(result.content).toEqual([{ type: "text", text: JSON.stringify(answer) }]);
+      const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe("http://api.test:3001/api/agent/changes");
+      expect(init.method).toBe("POST");
+      expect(init.headers).toMatchObject({ "idempotency-key": "refeicao:2026-12-17", "x-auth-user-id": "owner-1" });
+      expect(JSON.parse(init.body as string)).toEqual(changes);
+      await client.close();
+    });
+
+    test("refuses a call that changes nothing, and anything that would delete, before calling the API", async () => {
+      const client = await connect();
+
+      const empty = await client.callTool({ name: "apply_changes", arguments: { idempotencyKey: "k-1" } });
+      const removal = await client.callTool({ name: "apply_changes", arguments: { tasks: [{ name: "x", delete: true }], idempotencyKey: "k-2" } });
+
+      expect(empty.isError).toBe(true);
+      expect(JSON.stringify(empty.content)).toContain("nothing to change");
+      expect(removal.isError).toBe(true);
+      expect(fetchApi).not.toHaveBeenCalled();
+      await client.close();
+    });
+
+    test("an API error comes back to the model so it can fix the call", async () => {
+      fetchApi.mockResolvedValue(reply({ error: "tasks[0]: unknown argument \"x\"" }, 400));
+      const client = await connect();
+
+      const result = await client.callTool({ name: "apply_changes", arguments: { tasks: [{ name: "a" }], idempotencyKey: "k-3" } });
+
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain("API 400");
+      await client.close();
+    });
   });
 
   test("create_task with a status creates a tracked task, and refuses a status the API does not have", async () => {

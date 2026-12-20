@@ -1,0 +1,108 @@
+# O box do coder (apps/agent-box) na VPS: o servidor MCP das ferramentas de arquivo e shell (ADR 0050, TDD item 8).
+# NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
+# constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
+#
+# - Alcancavel so pelo pod da API (o worker mora nele) e so na porta 3800; sem Ingress. O box nao chama ninguem: o laco, o modelo e
+#   os MCPs ficam no worker, que chama o `/mcp` do box com o token por execucao.
+# - O workspace do coder e um volume proprio: uma pasta por projeto, e o estado do box (diario das chamadas e posses) em `.box/`.
+#   Um pod so e uma replica so: o volume e RWO e o `Recreate` evita dois pods no mesmo workspace. Um restart do pod mantem o volume:
+#   o diario diz que chamadas ficaram no ar, e as posses voltam.
+# - A imagem sai de `docker build -f apps/agent-box/Dockerfile -t braid-agent-box:<sha> .` e entra no k3s como as outras
+#   (`k3s ctr images import`); o release ainda nao a constroi.
+# - Segredos: o mesmo `onepassword-loader` das outras imagens; o scope `agent-box-runtime` vem da imagem (ONEPASSWORD_SCOPE).
+#   Precisa so do AGENT_RUN_TOKEN_SECRET (32+ caracteres, o mesmo do worker e do MCP). AGENT_BOX_IDLE_MS e AGENT_BOX_MAX_RUNS (padroes
+#   30 min e 4 execucoes) ajustam a posse do workspace e o teto de execucoes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-box
+  namespace: braid
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: agent-box}
+  template:
+    metadata:
+      labels: {app: agent-box}
+    spec:
+      securityContext:
+        # O usuario `node` da imagem (uid 1000) grava no workspace.
+        fsGroup: 1000
+      volumes:
+        - name: workspace
+          persistentVolumeClaim: {claimName: agent-box-workspace}
+        # O Chromium precisa de mais /dev/shm que os 64 MB padrao.
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 1Gi}
+      containers:
+        - name: agent-box
+          image: braid-agent-box:REPLACE_SHA
+          imagePullPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          envFrom:
+            - secretRef: {name: onepassword-loader}
+          volumeMounts:
+            - {name: workspace, mountPath: /workspace}
+            - {name: shm, mountPath: /dev/shm}
+          ports:
+            - {containerPort: 3800}
+          startupProbe:
+            httpGet: {path: /health, port: 3800}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: 3800}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 3800}
+            periodSeconds: 20
+          # Os comandos do coder (bash) e o Chromium dividem o pod.
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "2", memory: 3Gi}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-box-workspace
+  namespace: braid
+spec:
+  # Disco local do no (local-path do k3s).
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 5Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-box
+  namespace: braid
+spec:
+  type: ClusterIP
+  selector: {app: agent-box}
+  ports:
+    - {port: 3800, targetPort: 3800}
+---
+# worker (pod da API) -> box: so o pod da API chega ao box.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-box-from-api-only
+  namespace: braid
+spec:
+  podSelector:
+    matchLabels: {app: agent-box}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: api}
+      ports:
+        - {protocol: TCP, port: 3800}

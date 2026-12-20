@@ -33,6 +33,8 @@ export interface EnqueueRunInput {
   /** Jobs com a mesma chave rodam um por vez, na ordem em que foram criados. */
   concurrencyKey?: string;
   maxAttempts?: number;
+  /** O teto de interrupcoes de infraestrutura do job (padrao do banco: 10). */
+  maxInterruptions?: number;
 }
 
 export interface EnqueuedRun {
@@ -77,6 +79,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
       dedupeKey: input.dedupeKey ?? null,
       concurrencyKey: input.concurrencyKey ?? null,
       maxAttempts: input.maxAttempts,
+      maxInterruptions: input.maxInterruptions,
       availableAt: at,
       createdAt: at,
       updatedAt: at,

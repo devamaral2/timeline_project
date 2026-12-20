@@ -6,8 +6,27 @@
  * nao sao perguntadas aqui: esses pedidos caem no destino `agent`, sem `yes` certo em nenhuma das tres.
  */
 
+/** As perguntas que escolhem o destino: um unico `yes` certo escolhe `query`, `write` ou `config`. */
 export const QUESTION_NAMES = ["query", "write", "config"] as const;
 export type QuestionName = (typeof QUESTION_NAMES)[number];
+
+/**
+ * As perguntas do papel do agente geral (ADR 0051). Valem so quando o destino e `agent` e nunca escolhem destino: por isso
+ * nao estao em `QUESTION_NAMES`, que e o que `decideRoute` olha para achar o `yes` de um destino.
+ */
+export const ROLE_QUESTION_NAMES = ["web", "code"] as const;
+export type RoleQuestionName = (typeof ROLE_QUESTION_NAMES)[number];
+
+/** Toda pergunta que a roteadora pode fazer. */
+export type AskedQuestionName = QuestionName | RoleQuestionName;
+
+/**
+ * Onde vao as perguntas de papel. `false` (o padrao): na mesma chamada das tres de destino, sem latencia a mais. `true`: numa
+ * segunda chamada, feita so quando o destino e `agent`. A ADR 0051 manda trocar para `true` se, indo de 3 para 5 perguntas, a
+ * taxa de fallback de `query`, `write` e `config` subir mais de 5 pontos (a ADR 0020 viu 7 perguntas derrubarem a certeza das
+ * outras). A medicao precisa do JEV de verdade (`JEV_API_KEY`) e esta registrada na PR da fase 4.
+ */
+export const ROLE_QUESTIONS_SEPARATE_CALL = false;
 
 export interface ChoiceQuestion {
   instructions: string;
@@ -47,5 +66,21 @@ export const ROUTING_CONFIG = {
         no: "O pedido não é sobre a configuração nem sobre o funcionamento interno do app.",
       },
     },
-  } satisfies Record<QuestionName, ChoiceQuestion>,
+    web: {
+      instructions:
+        "O pedido precisa de informação da internet, atual ou de fora do app? Responda 'yes' para pesquisar ou conferir algo na internet ('qual o preço do dólar hoje?', 'compara dois notebooks', 'o que saiu de novo no Next.js?', 'procura a documentação dessa biblioteca', 'quais são os melhores restaurantes de Lisboa?'), ler ou resumir uma página, um artigo ou um PDF pelo endereço, e verificar notícias, preços, versões, horários ou qualquer dado que muda com o tempo e não está no app. Responda 'no' para o que se resolve só com o que o app já tem ou com o que a pessoa disse: criar, mudar ou consultar tarefas, anotações, rotinas e projetos, planejar com o que ela contou, reescrever um texto dela, conversa e desabafo.",
+      criteria: {
+        yes: "Precisa de informação da internet, atual ou de fora do app.",
+        no: "Resolve-se com o que o app já tem ou com o que a pessoa disse.",
+      },
+    },
+    code: {
+      instructions:
+        "O pedido é sobre código, arquivos ou um repositório, ou precisa operar um navegador? Responda 'yes' para ler, escrever, corrigir, revisar, testar ou explicar código, mexer em arquivos de um projeto de software, rodar comandos de terminal, trabalhar com um repositório, um pull request ou uma issue do GitHub ('corrige esse bug no repositório', 'adiciona um teste para essa função', 'roda os testes e me diz o que quebrou', 'cria um script que renomeia os arquivos', 'revisa o PR 120'), e para usar um navegador: abrir um site e interagir com ele, clicar, preencher um formulário, entrar numa conta, navegar por várias telas ou tirar um print da tela ('abre o site da loja no navegador e tira um print', 'entra no site e preenche o formulário de contato', 'testa o login do meu site'). Responda 'no' para tarefas, anotações, agenda e rotinas do app, pesquisa na internet que só lê o conteúdo de páginas, sem mexer em arquivos, em código nem operar o navegador ('lê esse artigo e me resume'), perguntas gerais sobre programação sem arquivo nem repositório ('o que é um closure?') e conversa.",
+      criteria: {
+        yes: "Mexe em código, em arquivos ou num repositório, ou opera um navegador.",
+        no: "Não mexe em código, em arquivos nem num repositório, nem opera um navegador.",
+      },
+    },
+  } satisfies Record<AskedQuestionName, ChoiceQuestion>,
 } as const;

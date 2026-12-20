@@ -123,7 +123,7 @@ test("o cancelamento pedido por outro processo chega na consulta do cancelamento
   }
 });
 
-test("parar aborta o que roda sem fechar o job: o lease vence e outro worker o retoma", async () => {
+test("parar aborta o que roda e devolve o job a fila na hora, sem gastar tentativa, para outro worker o retomar", async () => {
   let aborted = false;
   let started!: () => void;
   const running = new Promise<void>((resolve) => (started = resolve));
@@ -149,5 +149,6 @@ test("parar aborta o que roda sem fechar o job: o lease vence e outro worker o r
   await feature.stop();
 
   expect(aborted).toBe(true);
-  expect(await statusOf(run.id)).toBe("running");
+  expect(await statusOf(run.id)).toBe("queued");
+  expect(await store.jobs.forRun(run.id)).toMatchObject({ status: "queued", attempts: 0, interruptions: 1 });
 });

@@ -9,6 +9,7 @@ import { getProjectMarkCatalogOperation } from "../features/get-project-mark-cat
 import { updateProjectOperation } from "../features/update-project/update-project.route";
 import { createRecurrenceOperation } from "../features/create-recurrence/create-recurrence.route";
 import { createTaskOperation } from "../features/create-task/create-task.route";
+import { applyAgentChangesOperation } from "../features/apply-agent-changes/apply-agent-changes.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
 import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
 import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
@@ -87,6 +88,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listTrackedTasksOperation,
   listAgendaTasksOperation,
   createTaskOperation,
+  applyAgentChangesOperation,
   // A Leitura diaria e o pedido de transcricao sao estaticas: vem antes de `/api/tasks/:taskId`.
   saveDailyReadingOperation,
   saveWhatsAppSummaryOperation,

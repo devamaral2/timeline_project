@@ -51,6 +51,8 @@ export interface AgentsContextOptions {
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
   handlers?: Readonly<Record<string, JobHandler>>;
+  /** O ambiente do agente geral com papeis (papeis, skills, MCPs externos, MCP do app), lido na partida; sem ele, so papeis e skills. */
+  generalAgent?: ChatTurnHandlerOptions["generalAgent"];
   /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
   chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
   /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
@@ -99,7 +101,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),

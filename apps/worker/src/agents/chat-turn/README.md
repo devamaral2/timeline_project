@@ -17,16 +17,23 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
 ## O contrato (`destination.ts`)
 
 - `Destination { name; run(ctx): Promise<TurnOutcome> }`.
-- `TurnContext`: `run`, `turn` (payload), `store`, `signal`, `updates`, `domain`, `model`, `providers`, `history()`,
-  `setPhase()`, `runAgent()`, `completeStructured()`. **O fence (a posse do job) nao sai do contexto**: toda escrita do
+- `TurnContext`: `run`, `turn` (payload), `store`, `signal`, `updates`, `generalAgent`, `domain`, `scheduling`, `model`,
+  `providers`, `history()`, `setPhase()`, `confirmLease()`, `runAgent()`, `completeStructured()`. **O fence (a posse do job) nao sai do contexto**: toda escrita do
   turno passa por `updates`, `runAgent` ou `completeStructured`, que o conferem; um worker que perdeu o lease nao grava
   (`LeaseLostError`). Nao grave no `agents.db` por fora deles.
 - `ctx.updates` so escreve o vocabulario do produto (`routing.decision`, `step.started|finished`, `entity.touched`,
-  `usage`, `progress`, `title`, `answered.by`, `voice.parsed`), validado pelo esquema de `@repo/contracts/agent-runs`.
+  `usage`, `progress`, `title`, `answered.by`, `voice.parsed`, e os tres da montagem do papel do agente geral, ADR 0051:
+  `role.applied`, `capability.unavailable` e `mcp.connected`), validado pelo esquema de `@repo/contracts/agent-runs`.
   O ciclo da execucao (`run.*`, `job.*`) e a conversa do pi (`message`, `text`, `tool.*`) sao do runtime (`runAgent`).
+  `ctx.updates` tambem e o `TouchedRecorder` (a porta `RunUpdatesPort`): `recordTouched({ runId, toolCallId, entities })`
+  grava o `entity.touched` do que uma tool tocou, idempotente por `(runId, toolCallId)`; o agente geral o usa para as tools do
+  app que chegam pelo MCP (`capabilities/app.ts`, `onTouched`).
   - `withStep(init, fn)` abre e fecha o passo (`completed`, `failed` ou `cancelled`); `startStep` devolve o passo para
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
+- `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o box do `coder` (`AGENT_BOX_URL`). `mountRole` o le para
+  montar o papel que o JEV escolheu; `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
 - `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada
@@ -38,7 +45,11 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   (`agent_schedules.meta.createdFrom`); o teto de 20 ativas e o intervalo de 15 minutos voltam como texto para o modelo explicar.
 - `ctx.model`: `requested` (`payload.model`), `fallback` (ambiente + esforco padrao), `choice` e `resolve(choice?)`, que
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
-- `ctx.history()`: a pergunta e a resposta dos ultimos 20 turnos que terminaram antes deste, na ordem.
+- `ctx.history()`: o historico da conversa por orcamento de tokens (`history.ts`, item 6.4 do TDD do servico do agente): as trocas
+  que terminaram antes deste, da mais nova para tras ate `historyBudgetTokens` (padrao 30.000), mais o resumo da conversa
+  (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`summary: true`). O resumo e gerado
+  quando as trocas de fora passam de `summaryTriggerTokens` (padrao 30.000) ou pelo `/compact [instrucao]`, que o handler atende
+  antes da roteadora e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
 - `ctx.providers`: o registro de `ProviderTurn` para o ramo de modelo. `ProviderTurn { providers; run(ctx, request) }`,
   com `request = { choice, prompt, history }`; quem roda o turno escreve `usage`, `answered.by` e o rastro pelo `ctx`.
 
@@ -92,11 +103,27 @@ do ambiente (`ctx.model.fallback`, nunca a escolha do usuario) da um nome curto 
 `agent_conversations.title` (`store.conversations.update`) e para o log (`title`). Um nome que a pessoa escolheu nao se troca; erro
 do modelo nao falha o turno. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
 
-**Agente geral (`destinations/agent.ts`).** Capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador
-configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
+**Agente geral (`destinations/agent.ts`).** Com papel (ver "O agente geral com papel, no worker", abaixo) ou, na conversa com o Gmail, a
+capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador configurado, so le pagina) e `sub-agent` (so com
+`web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
 (`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
 primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
+
+## O agente geral com papel, no worker (ADR 0050)
+
+O destino `agent` tem um so laco, o `ctx.runAgent` do worker, que grava a transcricao e o log e e dono da posse do job, do
+cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`):
+
+- **Com papel** (`runRole`): o JEV escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
+  (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
+  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box (`apps/agent-box`, por
+  `AGENT_BOX_URL`); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
+  `askedQuestion`.
+- **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
+  dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.
+
+Ver `docs/runbook/worker.md` ("The general agent, with roles") e `docs/runbook/agent-box.md`.
 
 ## Capabilities do chat e as acoes da conversa (S26b)
 

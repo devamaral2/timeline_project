@@ -63,6 +63,9 @@ export async function openTranscriptionRun(
         payload: { url: input.url },
         meta: { day: input.day, videoId: input.videoId },
         maxAttempts: TRANSCRIPTION_MAX_ATTEMPTS,
+        // O servico local reserva por HTTP e o lease vencido e o unico sinal de que ele sumiu: o pedido continua valendo so
+        // `TRANSCRIPTION_MAX_ATTEMPTS` reservas, contando as que o lease devolveu (a ultima delas falha o pedido).
+        maxInterruptions: TRANSCRIPTION_MAX_ATTEMPTS - 1,
       });
       return { run: enqueued.run, created: enqueued.created };
     }

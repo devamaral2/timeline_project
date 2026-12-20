@@ -71,6 +71,9 @@ if [ -z "$(read_env_var "$ENV_FILE" WORKTREE_SLUG)" ]; then
   RESERVED_PORTS="$RESERVED_PORTS $AUTH_PORT"
   export RESERVED_PORTS
   MCP_PORT="$(find_mcp_port)"
+  RESERVED_PORTS="$RESERVED_PORTS $MCP_PORT"
+  export RESERVED_PORTS
+  AGENT_BOX_PORT="$(find_agent_box_port)"
   # Este arquivo guarda so configuracao local derivada; os segredos continuam
   # vindo do 1Password. Com WORKTREE_SLUG, o carregador deriva das portas as URLs
   # entre os servicos.
@@ -82,6 +85,7 @@ API_HOST=127.0.0.1
 AUTH_PORT=${AUTH_PORT}
 AUTH_HOST=127.0.0.1
 MCP_PORT=${MCP_PORT}
+AGENT_BOX_PORT=${AGENT_BOX_PORT}
 AUTH_WEB_APP_URL=${APP_URL}
 EOT
   echo "Escrevi $ENV_FILE."
@@ -97,6 +101,15 @@ else
     bash "$SCRIPT_DIR/stop-dev.sh"
     set_env_var "$ENV_FILE" MCP_PORT "$NEW_MCP_PORT"
     echo "MCP_PORT movido de '${OLD_MCP_PORT:-vazio}' para ${NEW_MCP_PORT} (faixa ${MCP_PORT_FIRST}-${MCP_PORT_LAST})."
+  fi
+  # A porta do box do coder (AGENT_BOX_PORT, na faixa 3800-3899): worktree sem ela ganha uma da faixa.
+  CURRENT_AGENT_BOX_PORT="$(read_env_var "$ENV_FILE" AGENT_BOX_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! agent_box_port_in_range "$CURRENT_AGENT_BOX_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AGENT_BOX_PORT="$(find_agent_box_port)"
+    set_env_var "$ENV_FILE" AGENT_BOX_PORT "$NEW_AGENT_BOX_PORT"
+    echo "AGENT_BOX_PORT gravado: ${NEW_AGENT_BOX_PORT} (faixa ${AGENT_BOX_PORT_FIRST}-${AGENT_BOX_PORT_LAST})."
   fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
@@ -218,6 +231,7 @@ Worktree '$SLUG' pronta e rodando.
   login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
+  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box do coder, MCP em /mcp; sobe com AGENT_RUN_TOKEN_SECRET)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

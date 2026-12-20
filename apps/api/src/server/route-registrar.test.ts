@@ -307,6 +307,36 @@ describe("idempotencia declarada", () => {
     await app.close();
   });
 
+  test("uma edicao sem corpo (204) tambem repete: o replay responde 204 sem executar de novo, mesmo com a chave guardada como o SQLite a guarda", async () => {
+    // O `SqliteIdempotencyStore` guarda a resposta em JSON e trata `NULL` como "em andamento": uma resposta `undefined` nao pode ir como esta.
+    class NullIsInProgressStore extends InMemoryIdempotencyStore {
+      override async complete(input: Parameters<IdempotencyStore["complete"]>[0]): Promise<void> {
+        await super.complete(input);
+        const entry = this.entries.get(`${input.userId}|${input.scope}|${input.key}`);
+        if (entry && (input.response === undefined || input.response === null)) entry.done = false;
+      }
+    }
+    let calls = 0;
+    const app = appWith(
+      [route({ method: "PATCH", path: "/api/things/:thingId", status: 204, idempotent: true, handler: () => void ++calls })],
+      { store: new NullIsInProgressStore() },
+    );
+    const headers = { ...session, "idempotency-key": "editar" };
+    const edit = (payload: object) => app.inject({ method: "PATCH", url: "/api/things/a", headers, payload });
+
+    const first = await edit({ expectedRevision: 1, name: "x" });
+    const replay = await edit({ expectedRevision: 1, name: "x" });
+
+    expect([first.statusCode, replay.statusCode]).toEqual([204, 204]);
+    expect(replay.headers["idempotent-replayed"]).toBe("true");
+    expect(replay.body).toBe("");
+    expect(calls).toBe(1);
+    // Outro corpo na mesma chave continua recusado.
+    expect((await edit({ expectedRevision: 1, name: "y" })).statusCode).toBe(422);
+
+    await app.close();
+  });
+
   test("a mesma chave em outro alvo do mesmo caminho e 422, nao a resposta do primeiro", async () => {
     let calls = 0;
     const app = appWith(

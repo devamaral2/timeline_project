@@ -37,6 +37,7 @@ export * from "./agent/agent-workspace";
 export type * from "./agent/agent-changes";
 export { AgentChangeStager } from "./agent/agent-changes";
 export type { AgentArtifactFields, AgentTaskFields, AgentWorkoutInput, PlaceResolver } from "./agent/agent-edits";
+export * as agentToolArguments from "./agent/tool-arguments";
 export { ProjectPlan } from "./agent/project-plan";
 export { youtubeSaveOf } from "./agent/youtube-save";
 

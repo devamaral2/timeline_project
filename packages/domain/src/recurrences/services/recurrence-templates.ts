@@ -110,7 +110,7 @@ export function buildOccurrence(
   dayKey: string,
   liveArtifactIds?: ReadonlySet<string>,
   /** Quem criou a ocorrencia: so a primeira de uma serie do agente, que ancora o reenvio da chamada. */
-  provenance?: { createdByRunId: string; idempotencyKey: string },
+  provenance?: { createdByRunId?: string; idempotencyKey: string },
 ): Task {
   const template = storedTemplateOf(recurrence);
   const window = occurrenceWindow(recurrence.rule, dayKey);

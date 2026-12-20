@@ -64,9 +64,10 @@ import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.isTurnAnswered
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
-import app.braid.mobile.domain.task.isSuccessAgentStatus
 import app.braid.mobile.ui.documents.DocumentIcons
 
 /** Para onde leva cada registro que a resposta tocou; `null` quando a tela de destino ainda não existe, e a linha é só texto. */
@@ -272,9 +273,9 @@ internal fun EntityRows(
     }
 }
 
-/** A resposta escrita de um pedido por passos: só quando ele termina bem. */
+/** A resposta escrita de um pedido por passos: quando ele termina bem, ou a pergunta em que o agente parou (ADR 0046). */
 internal fun processText(request: AgentRequest): String? =
-    request.message?.takeIf { isSuccessAgentStatus(request.status) && it.isNotEmpty() }
+    request.message?.takeIf { isTurnAnswered(request.status, request.message) && it.isNotEmpty() }
 
 /**
  * Se um pedido por passos deixa algo na conversa. Enquanto roda, nada: o passo atual vai na linha de status do campo e os
@@ -282,7 +283,7 @@ internal fun processText(request: AgentRequest): String? =
  * que ele gravou (um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar).
  */
 internal fun processAnswerShows(request: AgentRequest?): Boolean {
-    if (request == null || isOpenAgentStatus(request.status)) return false
+    if (request == null || isTurnRunning(request.status, request.message)) return false
     return processText(request) != null || request.steps.any { it.result != null } || request.entities.isNotEmpty()
 }
 

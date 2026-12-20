@@ -11,6 +11,7 @@ import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
@@ -38,9 +39,14 @@ export interface TurnOutcome {
 export interface HistoryEntry {
   role: "user" | "assistant";
   text: string;
+  /** O resumo da conversa (`agent_conversations.meta.summary`), que vem como a primeira entrada quando as trocas antigas foram resumidas. */
+  summary?: true;
 }
 
-/** Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime. */
+/**
+ * Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime.
+ * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051).
+ */
 export const TURN_UPDATE_TYPES = [
   "routing.decision",
   "step.started",
@@ -51,6 +57,9 @@ export const TURN_UPDATE_TYPES = [
   "title",
   "answered.by",
   "voice.parsed",
+  "role.applied",
+  "capability.unavailable",
+  "mcp.connected",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];
@@ -164,14 +173,17 @@ export interface TurnContext {
   readonly store: AgentsStore;
   /** Aborta no cancelamento, na perda do lease e no desligamento do worker. */
   readonly signal: AbortSignal;
-  readonly updates: TurnUpdates;
+  readonly updates: TurnUpdates & TouchedRecorder;
+  /** O que o agente geral com papeis (ADR 0051) usa do ambiente do worker: os papeis, as skills, os MCPs externos e o MCP do app. */
+  readonly generalAgent: GeneralAgentEnvironment;
   readonly domain: TurnDomain;
   readonly scheduling: TurnScheduling;
   readonly model: TurnModel;
   readonly providers: ProviderTurns;
   /**
-   * As ultimas trocas da conversa, da mais antiga a mais nova: o texto do usuario e a resposta de cada turno que
-   * terminou antes deste (ultimas `HISTORY_TURNS`). Vazio fora de uma conversa.
+   * O historico da conversa, da mais antiga a mais nova: o resumo das trocas antigas (quando ha) e o texto do usuario e a
+   * resposta de cada turno recente que terminou antes deste, ate o orcamento `historyBudgetTokens` (item 6.4 do TDD do
+   * servico do agente; `history.ts`). Vazio fora de uma conversa.
    */
   history(): Promise<readonly HistoryEntry[]>;
   /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
@@ -195,6 +207,3 @@ export interface Destination {
   readonly name: string;
   run(ctx: TurnContext): Promise<TurnOutcome>;
 }
-
-/** Quantas trocas anteriores a conversa devolve (ADR 0019, item 8). */
-export const HISTORY_TURNS = 20;

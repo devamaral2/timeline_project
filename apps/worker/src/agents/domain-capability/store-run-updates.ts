@@ -7,8 +7,8 @@ export interface StoreRunUpdatesOptions {
   store: AgentsStore;
   /** A execucao a que a porta pertence: uma porta por job, porque ela leva a posse dele. */
   runId: string;
-  /** A posse do job que roda a execucao: toda escrita a confere, e o worker que a perdeu nao grava. */
-  fence: JobFence;
+  /** A posse do job que roda a execucao: toda escrita a confere, e o worker que a perdeu nao grava. Sem ela (testes), nao confere. */
+  fence?: JobFence;
 }
 
 const PAGE = 500;

@@ -25,3 +25,15 @@ export async function gmailCapabilities(ctx: TurnContext, port: GmailPort | unde
   }
   return [createGmailCapability({ port, store: ctx.store, run: ctx.run, confirmLease: () => ctx.confirmLease() })];
 }
+
+/**
+ * A conversa usa o Gmail neste turno (a escolha guardada na conversa ou o `/email` do texto)? O Gmail so existe no caminho de
+ * antes dos papeis (o Composio ainda nao chegou aos papeis): o turno dela nunca monta um papel.
+ */
+export async function usesGmail(ctx: TurnContext): Promise<boolean> {
+  const conversationId = ctx.run.conversationId;
+  if (!conversationId) return false;
+  if (hasEmailCommand(ctx.turn.text)) return true;
+  const conversation = await ctx.store.conversations.get(conversationId, ctx.run.userId);
+  return conversation?.meta[GMAIL_META_KEY] === true;
+}

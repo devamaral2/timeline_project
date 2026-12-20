@@ -71,12 +71,19 @@ describe("service-changes.sh num repositorio temporario", () => {
   });
 
   test("o worker, o supervisor e os pacotes novos reconstroem a imagem da API, e so ela (#350)", () => {
-    for (const path of ["apps/worker/src/main.ts", "scripts/supervisor/entrypoint.mjs", "packages/agents/src/index.ts", "packages/runtime/src/index.ts", "packages/claude-code/src/index.ts", "packages/routing/src/index.ts", "packages/voice/src/index.ts", "packages/agent-files/src/index.ts", "packages/agents/migrations/0001_x.sql"]) {
+    for (const path of ["apps/worker/src/main.ts", "scripts/supervisor/entrypoint.mjs", "packages/agents/src/index.ts", "packages/claude-code/src/index.ts", "packages/routing/src/index.ts", "packages/voice/src/index.ts", "packages/agent-files/src/index.ts", "packages/agents/migrations/0001_x.sql"]) {
       const from = git(repo, "rev-parse", "HEAD");
       const head = commit({ [path]: "1" }, `muda ${path}`);
       assert.equal(decide("api", from, head), "build", path);
       for (const service of ["auth", "mcp", "web"]) assert.equal(decide(service, from, head), "reuse", `${service} com ${path}`);
     }
+  });
+
+  test("@repo/runtime (o token por execucao) reconstroi a API e o MCP, que o importam, e so eles", () => {
+    const from = git(repo, "rev-parse", "HEAD");
+    const head = commit({ "packages/runtime/src/run-token.ts": "1" }, "muda o token");
+    for (const service of ["api", "mcp"]) assert.equal(decide(service, from, head), "build", service);
+    for (const service of ["auth", "web"]) assert.equal(decide(service, from, head), "reuse", service);
   });
 
   test("um nome de pasta que so comeca igual nao conta (apps/api-docs nao e apps/api)", () => {

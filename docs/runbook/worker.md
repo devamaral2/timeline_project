@@ -49,6 +49,10 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
+| `BRAID_MCP_URL` | none | The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
+| `AGENT_RUN_TOKEN_SECRET` | none | 32+ characters. The worker signs the per-run token with it (`@repo/runtime/run-token`); the MCP of the app and the box check it with the same value. Without it the role has no app tools and the `coder` has no box. |
+| `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
+| `AGENT_BOX_URL` | none | The address of the box of the `coder` (`apps/agent-box`), no path. Without it the `coder` runs as `researcher`. See [the box runbook](./agent-box.md). |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
@@ -65,6 +69,40 @@ message) and never stops the worker. They come from the `api-runtime` scope of 1
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
+
+## The general agent, with roles
+
+The `agent` destination of the chat turn (and the runs of the general agent) run the whole loop **in the worker**
+([ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), design in
+[`docs/tdd/servico-do-agente.md`](../tdd/servico-do-agente.md)): the model calls, the roles, the skills, the external MCPs, the
+codemode, the compaction and `ask_user`. Code: `apps/worker/src/agents/general-agent/` (one folder per piece: `roles/`, `skills/`,
+`mcp/`, `capabilities/`, `codemode/`) and `apps/worker/src/agents/chat-turn/destinations/agent.ts`. The transcript and the log
+are written to `agents.db` by the same writer as any other run; there is no other process and no socket.
+
+- **Roles** (`organizador`, `researcher`, `coder`, ADR 0051): the JEV picks one for each request and the worker records it
+  (`role.applied` when what runs differs from what was asked). A role fixes the capabilities, the external MCP servers, the skills,
+  the instructions (`apps/worker/roles/<role>/AGENTS.md`), the turn limit and the compaction. `organizador` and `researcher` never
+  depend on the box.
+- **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
+  (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders
+  next to `dist/`.
+- **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): the keys are `EXA_API_KEY`,
+  `FIRECRAWL_API_KEY` (`FIRECRAWL_API_URL` optional), `GITHUB_MCP_TOKEN` and `AI_MEMORY_URL`, read from `process.env` when the file is
+  loaded and **never** from the file (it only has `${VAR}`). They come from the `api-runtime` scope of 1Password; none is required: a
+  server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
+  environment plus what its entry declares, never the keys of the worker.
+- **The app tools**: the `app` capability connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`; the
+  MCP acts as the owner of the run. Each call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what
+  was written. What a call touched is recorded as `entity.touched` in the log.
+- **The box**: the `coder` gets the `workspace` capability (files, shell and browser) through `AGENT_BOX_URL`, one HTTP request per
+  call. Without a box, or with the box down when the run opens, it runs as `researcher`. What the worker does on each failure is in
+  [the box runbook](./agent-box.md), "The worker side".
+- **Codemode**: the script runs in the worker; the `bash` and the `$keep` of a script go to the box
+  ([ADR 0054](../adr/0054-codemode-no-worker.md)).
+- **Interruptions**: a deploy in the middle of a run puts the job back in the queue and does not spend an attempt (see "Attempts
+  and interruptions" below); the resumed run reads the transcript, repeats the pending tool calls with the same keys and goes on.
+- **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
+  The box has none of them.
 
 ## Scheduled tasks
 
@@ -86,6 +124,33 @@ research sub-agent; no MCP, no tool that creates or edits scheduled tasks). It a
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
 run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
 per attempt, so the worst case is 3 per attempt of an execution, 12 in all.
+
+## Attempts and interruptions
+
+Each job in `agent_jobs` has two counters, and only one of them is the job's fault:
+
+- `attempts` (up to `max_attempts`, 3 by default) counts the times the job really ran and failed. A real error (the model,
+  a tool, a `RunFailedError` that can be retried) spends one: `complete` puts the job back in the queue with a growing
+  delay while attempts are left, and fails it on the last. This is unchanged.
+- `interruptions` (up to `max_interruptions`, 10 by default, set per job at enqueue) counts the times infrastructure took
+  the job away, and **does not spend an attempt**. Two things interrupt a job:
+  - **Shutdown.** On `SIGTERM` the worker aborts what it runs with `WorkerShutdownError` and calls `jobs.release`: the job
+    goes back to `queued` at once (no waiting for the lease), the attempt is given back, one interruption is added and
+    the run log gets a `job.released` update (`reason: "shutdown"`). Another worker, or this one after the restart,
+    claims it in the next poll.
+  - **Expired lease** (`jobs.recover`, the worker died or hung without releasing): the same, with a `job.lease_expired`
+    update.
+- Past the limit the job and its run fail with `Too many interruptions (limit N)`, so a job that keeps taking the worker down
+  cannot block the queue. The ceiling is inclusive: with the default `max_interruptions` = 10 the job survives 10 interruptions
+  and fails on the 11th.
+- A cancel request wins over both: a job with `cancel_requested` ends `cancelled` instead of going back to the queue, and no
+  interruption is added.
+- It holds for every kind of job. The transcription request, reserved over HTTP by the local service, keeps its own limit of
+  `TRANSCRIPTION_MAX_ATTEMPTS` reservations: it enqueues with `max_interruptions` one below that, so a lease that expires
+  on the last reservation still fails it.
+
+So three deploys in a row in the middle of a long run leave `attempts` where it was (0 while queued, 1 when claimed again),
+and a job that fails for real three times still fails on the third. Migration `0007` adds the two columns.
 
 ## Cancelling across processes
 
@@ -124,4 +189,8 @@ pipeline lock: `flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`.
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the same pod or, when the container is down, from the
   volume.
+- `ops/production/apps.template.yaml` gives the API pod `BRAID_MCP_URL` (the `mcp` Service) and `AGENT_BOX_URL`
+  (`http://agent-box.braid.svc.cluster.local:3800`, the Service of `ops/production/agent-box.yaml`, which is applied by hand). The
+  box accepts only the API pod. `AGENT_RUN_TOKEN_SECRET` is not in the manifest: it is the same value in the `api-runtime`,
+  `mcp-runtime` and `agent-box-runtime` scopes of 1Password. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - The memory limit is 1280Mi for the two processes (request 384Mi).

@@ -42,3 +42,4 @@ next-env.d.ts
 
 # Arquivos temporarios de analise arquitetural (grafo de conhecimento): gerados, 49 MB, nao sao codigo
 .ua/
+.codemode/

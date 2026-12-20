@@ -8,6 +8,8 @@ export const updateRecurrenceOperation = {
   path: "/api/recurrences/:recurrenceId",
   status: 204,
   authentication: "gateway-session",
+  // A retomada de uma execucao do agente repete a chamada com a mesma revisao: a chave devolve o primeiro resultado (ADR 0053).
+  idempotent: true,
 } as const satisfies ApiRouteOperation;
 
 /** `PATCH /api/recurrences/:recurrenceId`: a serie do caminho muda de hoje em diante. */

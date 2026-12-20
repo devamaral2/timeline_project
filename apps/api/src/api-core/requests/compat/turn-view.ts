@@ -137,7 +137,15 @@ function responderOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatu
 }
 
 function usageOf(run: CompatRun, folded: FoldedUpdates): { inputTokens: number; outputTokens: number; costUsd: number } {
-  if (run.kind !== "local-chat-turn") return folded.usage;
+  if (run.kind !== "local-chat-turn") {
+    // O resumo de uma compactacao gasta tokens e dinheiro do turno, mesmo sem ser rodada.
+    const { inputTokens, outputTokens, costUsd } = folded.compactionUsage;
+    return {
+      inputTokens: folded.usage.inputTokens + inputTokens,
+      outputTokens: folded.usage.outputTokens + outputTokens,
+      costUsd: folded.usage.costUsd + costUsd,
+    };
+  }
   const usage = ((run.payload as { usage?: LocalUsage } | null)?.usage ?? {}) as LocalUsage;
   return { inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0, costUsd: usage.costUsd ?? 0 };
 }

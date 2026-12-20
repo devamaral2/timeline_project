@@ -36,8 +36,25 @@ Os scopes de produção são:
 - `web-build`: `BACKEND_URL=http://api.braid.svc.cluster.local:3001` e
   `AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002`.
 - `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY`, `MCP_OWNER_USER_ID` e,
-  em produção, `API_SERVICE_URL=http://api.braid.svc.cluster.local:3001`.
+  em produção, `API_SERVICE_URL=http://api.braid.svc.cluster.local:3001`. Opcional:
+  `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker): com ele o MCP
+  também serve as execuções do agente geral do worker (ADR 0053), agindo como o usuário do
+  token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
 
+- `agent-box-runtime`: só `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker
+  e do MCP), com que o box do coder (`apps/agent-box`) confere o token por execução que o
+  worker assina. Opcional para o carregador; sem o segredo o box não sobe, e `pnpm dev`
+  segue sem ele. O laço, o modelo, as chaves dos provedores e os MCPs externos são do worker
+  (escopo padrão), não do box. Ver [o runbook do box](./agent-box.md).
+- **As chaves do agente geral são do worker** (escopo `api-runtime`, o mesmo da API): as dos
+  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), as dos MCPs
+  externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
+  `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) e o segredo `AGENT_RUN_TOKEN_SECRET`. Nenhuma é
+  obrigatória: o servidor MCP sem a variável fica de fora da execução
+  (`capability.unavailable`). `BRAID_MCP_URL` e `AGENT_BOX_URL` dispensam o 1Password em
+  produção: o manifesto do pod da API os traz (`ops/production/apps.template.yaml`). O box
+  (`agent-box-runtime`) só tem o segredo do token, nenhuma chave de modelo nem de MCP. Ver
+  [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
 - `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
   `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
   ajustes opcionais. É do serviço local de transcrição, que roda no computador de

@@ -11,8 +11,13 @@ const schema = z.object({
   API_SERVICE_URL: z.string().url(),
   /** Chave que a API exige do gateway (`x-auth-gateway-key`). */
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32),
-  /** O dono: todas as ferramentas agem sobre os dados deste usuario, e so dele. */
+  /** O dono: as ferramentas chamadas com o `MCP_TOKEN` agem sobre os dados deste usuario, e so dele. */
   MCP_OWNER_USER_ID: z.string().min(1),
+  /**
+   * O segredo com que o worker assina o token de cada execucao do agente geral, no worker (ADR 0053). Sem ele, so o `MCP_TOKEN` do dono
+   * entra. Gerado por ambiente; igual no worker e aqui; nunca o mesmo do `MCP_TOKEN`.
+   */
+  AGENT_RUN_TOKEN_SECRET: z.string().min(32).optional(),
 });
 
 export type McpConfig = z.infer<typeof schema>;

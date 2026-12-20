@@ -38,4 +38,16 @@ describe("o pacote construido", () => {
     expect(smoke.stdout).toContain("catalog: ok");
     expect(smoke.stdout).toContain("structured: ok");
   });
+
+  it("o runtime carrega sem o banco (o laco do agente no worker)", () => {
+    const build = run(process.execPath, [resolve(packageDir, "../../node_modules/typescript/bin/tsc"), "-p", "tsconfig.build.json"]);
+    expect(build.stdout + build.stderr).toBe("");
+    expect(build.status).toBe(0);
+
+    const smoke = run(process.execPath, ["scripts/smoke-dist-runtime.cjs"]);
+
+    expect(smoke.stderr).toBe("");
+    expect(smoke.status).toBe(0);
+    expect(smoke.stdout).toContain("runtime: ok");
+  });
 });

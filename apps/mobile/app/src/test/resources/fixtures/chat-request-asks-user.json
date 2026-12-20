@@ -1,0 +1,28 @@
+{
+  "id": "R00000000000000000000000A1",
+  "kind": "request",
+  "route": "steps",
+  "status": "waiting",
+  "title": "Criar a reunião de sexta",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:48:09.000Z",
+  "text": "Criar a reunião de sexta",
+  "steps": [
+    {
+      "id": "s1",
+      "agent": "router",
+      "label": "Entendendo o pedido",
+      "status": "completed"
+    }
+  ],
+  "entities": [],
+  "message": "Qual dos seus repositórios você quer baixar?"
+}

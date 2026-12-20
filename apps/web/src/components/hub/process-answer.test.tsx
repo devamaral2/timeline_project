@@ -103,3 +103,13 @@ test("a resposta é lida como markdown, como a fala do agente: negrito e lista v
   expect(within(item).getByText("Brasil").tagName).toBe("STRONG");
   expect(within(item).getAllByRole("listitem")).toHaveLength(2);
 });
+
+test("o pedido parado numa pergunta do agente (ADR 0046, `waiting` com a mensagem) mostra a pergunta como a resposta", () => {
+  renderAnswer({ request: { ...base, status: "waiting", message: "Qual repositório você quer baixar?" } });
+  expect(screen.getByText("Qual repositório você quer baixar?")).toBeTruthy();
+});
+
+test("`waiting` sem mensagem é um pedido que ainda espera algo: a conversa não mostra nada dele", () => {
+  renderAnswer({ request: { ...base, status: "waiting" } });
+  expect(screen.queryByRole("listitem")).toBeNull();
+});

@@ -36,6 +36,12 @@ spec:
           env:
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
+            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime e no agent-box-runtime).
+            - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # O box do coder (ops/production/agent-box.yaml, aplicado a mao): arquivos e shell do papel coder. Sem o box no ar o coder roda
+            # como researcher (role.applied: box_unavailable).
+            - {name: AGENT_BOX_URL, value: http://agent-box.braid.svc.cluster.local:3800}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}

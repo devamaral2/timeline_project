@@ -1,0 +1,24 @@
+#!/bin/bash
+# O Chromium visivel do webtop, aberto pelo autostart do XFCE e reaberto se fechar: arvore de acessibilidade ligada (o
+# agent-desktop le a pagina por ela) e porta de depuracao 9222 no loopback do container (o browser-mcp se prende a ela).
+# Perfil proprio (o Chromium 136+ ignora a porta no perfil padrao), no /config, que guarda os logins entre reinicios.
+set -u
+
+PROFILE="${CHROMIUM_PROFILE:-$HOME/.config/chromium-agente}"
+mkdir -p "$PROFILE"
+export ACCESSIBILITY_ENABLED=1
+
+while true; do
+  rm -f "$PROFILE"/Singleton*
+  # /usr/bin/chromium e o wrapper do webtop: acrescenta --no-first-run e, com seccomp, --no-sandbox --test-type.
+  /usr/bin/chromium \
+    --user-data-dir="$PROFILE" \
+    --remote-debugging-port=9222 \
+    --force-renderer-accessibility \
+    --no-default-browser-check --hide-crash-restore-bubble \
+    --disable-features=Translate \
+    --lang=pt-BR --accept-lang=pt-BR \
+    --start-maximized \
+    about:blank >/dev/null 2>&1
+  sleep 2
+done

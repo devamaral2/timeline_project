@@ -1,4 +1,4 @@
-import { ROUTING_CONFIG, RoutingUnavailableError, type StructuredCompletion } from "@repo/routing";
+import { QUESTION_NAMES, type QuestionName, ROUTING_CONFIG, RoutingUnavailableError, type StructuredCompletion } from "@repo/routing";
 import { z } from "zod";
 
 /** Onde o JEV mora: o endereco e o modelo da roteadora. Nao e um provedor do pi. */
@@ -36,7 +36,15 @@ export function createJevCompletion(options: JevCompletionOptions = {}): Structu
     const timeout = AbortSignal.timeout(request.timeoutMs ?? ROUTING_CONFIG.timeoutMs);
     const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
     try {
-      const questions = Object.fromEntries(Object.entries(ROUTING_CONFIG.questions).map(([name, question]) => [name, { type: "choice", ...question }]));
+      // So as perguntas que a chamada pede: a de destino sozinha, as cinco juntas ou so as duas de papel (ADR 0051).
+      const asked = request.questions ?? QUESTION_NAMES;
+      const questions = Object.fromEntries(
+        asked.map((name) => {
+          const question = (ROUTING_CONFIG.questions as Record<string, (typeof ROUTING_CONFIG.questions)[QuestionName] | undefined>)[name];
+          if (!question) throw new RoutingUnavailableError("provider");
+          return [name, { type: "choice", ...question }];
+        }),
+      );
       const send = options.fetch ?? globalThis.fetch;
       const response = await send(JEV_ENDPOINT, {
         method: "POST",

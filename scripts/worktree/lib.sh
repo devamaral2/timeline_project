@@ -20,6 +20,25 @@ find_mcp_port() {
   printf '%s' "$port"
 }
 
+# O box do coder (apps/agent-box) de toda worktree escuta nesta faixa. A primeira porta e a da principal.
+AGENT_BOX_PORT_FIRST=3800
+AGENT_BOX_PORT_LAST=3899
+
+agent_box_port_in_range() {
+  [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge "$AGENT_BOX_PORT_FIRST" ] && [ "$1" -le "$AGENT_BOX_PORT_LAST" ]
+}
+
+# Porta livre e nao reservada para o box de uma worktree secundaria (nunca a da principal).
+find_agent_box_port() {
+  local port
+  port="$(find_unreserved_port $((AGENT_BOX_PORT_FIRST + 1)))"
+  if ! agent_box_port_in_range "$port"; then
+    echo "Sem porta livre para o box do coder entre $((AGENT_BOX_PORT_FIRST + 1)) e ${AGENT_BOX_PORT_LAST}; remova worktrees que nao usa." >&2
+    return 1
+  fi
+  printf '%s' "$port"
+}
+
 # Grava KEY=value num arquivo de env, trocando a linha que ja houver.
 set_env_var() {
   local file="$1" key="$2" value="$3" tmp
@@ -86,7 +105,7 @@ worktree_slugs() {
 reserved_ports() {
   local path
   while read -r path; do
-    for key in WEB_PORT API_PORT AUTH_PORT MCP_PORT; do
+    for key in WEB_PORT API_PORT AUTH_PORT MCP_PORT AGENT_BOX_PORT; do
       read_env_var "$path/.env.local" "$key"
     done
   done < <(git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}')

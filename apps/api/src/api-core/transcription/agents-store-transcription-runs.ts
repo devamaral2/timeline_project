@@ -8,6 +8,7 @@ import {
   markTranscriptionPlaced,
   openTranscriptionRun,
 } from "@repo/agents/store";
+import type { TranscriptionPlacement, TranscriptionRunsPort } from "@repo/domain";
 import { HttpError } from "../../common/http-errors";
 import {
   type FailedTranscription,
@@ -17,7 +18,6 @@ import {
   TRANSCRIPTION_DELIVERED_PHASE,
   TRANSCRIPTION_FORMAT_RUN_KIND,
   TRANSCRIPTION_LEASE_MS,
-  TRANSCRIPTION_MAX_ATTEMPTS,
   TRANSCRIPTION_RUN_KIND,
   TranscriptionLeaseLostError,
   type TranscriptionPlace,
@@ -221,3 +221,26 @@ export const unavailableTranscriptionRuns: TranscriptionRuns = {
   open: unavailable, placed: unavailable, reserve: unavailable, unnoticed: unavailable, noticePlaced: unavailable,
   renew: unavailable, holding: unavailable, accept: unavailable, reject: unavailable, openOf: unavailable, cancel: unavailable,
 };
+
+/**
+ * A porta das execucoes `transcription` que o lote do agente usa (`apply_changes`, ADR 0053), sobre o `agents.db`: abrir
+ * (idempotente por dia e video), marcar como gravada e descartar a que o reenvio de uma chamada abriu a toa. E a mesma do
+ * worker (`createTranscriptionRunsPort`), que a API nao pode importar; as duas dividem so as funcoes de `@repo/agents/store`.
+ */
+export function createTranscriptionRunsPort(store: AgentsStore): TranscriptionRunsPort {
+  return {
+    async open(userId, input) {
+      const { run, created } = await openTranscriptionRun(store, userId, input);
+      const meta = run.meta as { readingTaskId?: string; artifactId?: string };
+      const placement: TranscriptionPlacement | undefined =
+        meta.readingTaskId && meta.artifactId ? { readingTaskId: meta.readingTaskId, artifactId: meta.artifactId } : undefined;
+      return { requestId: run.id, created, ...(placement ? { placement } : {}) };
+    },
+    async placed(userId, requestId, place) {
+      await markTranscriptionPlaced(store, userId, requestId, place);
+    },
+    async discard(userId, requestId) {
+      await store.jobs.requestCancel(requestId, userId, { immediate: true });
+    },
+  };
+}

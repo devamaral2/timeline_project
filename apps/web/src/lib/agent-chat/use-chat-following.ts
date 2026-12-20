@@ -9,7 +9,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, RESUMABLE, endCode, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
-import { agentOf } from "./chat-turns";
+import { agentOf, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
@@ -133,10 +133,10 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       commitTraces((current) =>
         current.map((entry) =>
           entry.id === id
-            ? { ...entry, route, running: isOpenRequest(view.status), trace: view.trace ?? null, ...(view.cache ? { cache: view.cache } : {}) }
+            ? { ...entry, route, running: turnRunning(view), trace: view.trace ?? null, ...(view.cache ? { cache: view.cache } : {}) }
             : entry));
       const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : undefined;
-      if (label && isOpenRequest(view.status) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
+      if (label && turnRunning(view) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
       }
       // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
@@ -144,7 +144,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         const steps = agentChatStepsOf(view.trace?.entries);
         if (steps.length > 0) {
           const stepsId = `${id}-steps`;
-          const message: AgentChatMessage = { id: stepsId, role: "agent-steps", steps, running: isOpenRequest(view.status) };
+          const message: AgentChatMessage = { id: stepsId, role: "agent-steps", steps, running: turnRunning(view) };
           commitMessages((current) =>
             current.some((entry) => entry.id === stepsId)
               ? current.map((entry) => (entry.id === stepsId ? message : entry))
@@ -155,11 +155,14 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
     [commitMessages, commitPending, commitReview, commitTraces, pendingRef, reviewSavingRef],
   );
 
-  /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */
+  /**
+   * O pedido terminou: feito (com a agenda atualizada se algo mudou), parado numa pergunta do agente (a pergunta e a fala
+   * dele, e a mensagem seguinte responde), ou falhou / foi cancelado.
+   */
   const finishRequest = useCallback(
     (id: string, view: RequestDto) => {
       applyView(id, view);
-      if (isSuccessRequestStatus(view.status)) {
+      if (turnAnswered(view)) {
         followingRef.current.delete(id);
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {
@@ -199,7 +202,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           failures = 0;
           if (isClaudeCode(view.model)) deadline = started + CLAUDE_CODE_TIMEOUT_MS;
           if (disposedRef.current || !followingRef.current.has(id)) return;
-          if (!isOpenRequest(view.status)) {
+          if (!turnRunning(view)) {
             finishRequest(id, view);
             return;
           }

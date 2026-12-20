@@ -117,7 +117,7 @@ describe("descrição das operações", () => {
       parameters: Array<{ in: string; name: string }>;
       responses: Record<string, { content?: unknown }>;
     };
-    expect(update.parameters.map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(["path:taskId"]);
+    expect(update.parameters.map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(["path:taskId", "header:Idempotency-Key"]);
     expect(update.responses["204"].content).toBeUndefined();
     expect(Object.keys(update.responses)).toEqual(expect.arrayContaining(["404", "409"]));
 

@@ -226,6 +226,11 @@ function thinkingOf(content: unknown): string {
  */
 function toUpdate(entry: RunLogEntry): AgentRunUpdateRecord | undefined {
   const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type === "compaction") {
+    // O resumo fica no log do runtime (e de la que a retomada o le); o cliente recebe so os tamanhos.
+    const { tokensBefore, tokensAfter, trigger } = (entry.payload ?? {}) as Record<string, unknown>;
+    return { ...base, type: "compaction", data: { tokensBefore, tokensAfter, trigger } };
+  }
   if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
   const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
   if (!message || message.role === "system") return undefined;

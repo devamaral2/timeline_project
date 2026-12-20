@@ -21,6 +21,7 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
@@ -31,6 +32,9 @@ const packageAliases = {
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
+  // O laco do agente no worker (ADR 0050): o runtime sem banco.
+  "@repo/agents/runtime/testing": resolve("./packages/agents/src/runtime-testing.ts"),
+  "@repo/agents/runtime": resolve("./packages/agents/src/runtime.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
   // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
   "@repo/routing": resolve("./packages/routing/src/index.ts"),
@@ -112,9 +116,21 @@ export default defineWorkspace([
     },
   },
   {
+    // So o token por execucao vem de um pacote (`@repo/runtime/run-token`).
+    resolve: { alias: packageAliases },
     test: {
       name: "mcp",
       root: "./apps/mcp",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    // O box do coder (ADR 0050): servidor MCP de ferramentas; so o token por execucao vem de um pacote (`@repo/runtime/run-token`).
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agent-box",
+      root: "./apps/agent-box",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },

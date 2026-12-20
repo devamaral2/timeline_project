@@ -1,12 +1,14 @@
 import {
   completeStructured,
   DEFAULT_EFFORT,
+  type HistorySettings,
   type JobContext,
   LeaseLostError,
   type ModelChoice,
   type ModelSelection,
   ModelUnavailableError,
   resolveBuiltinModel,
+  resolveHistorySettings,
   type ResolvedModel,
   RunCancelledError,
   RunFailedError,
@@ -17,16 +19,11 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
-import {
-  type ChatTurnPayload,
-  type HistoryEntry,
-  HISTORY_TURNS,
-  type ProviderTurns,
-  type TurnContext,
-  type TurnModel,
-} from "./destination";
+import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
+import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
+import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 
 export interface TurnContextInput {
@@ -42,14 +39,13 @@ export interface TurnContextInput {
   fallback?: ModelSelection;
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
   resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
-}
-
-/** Quantas execucoes da conversa se olham para achar as `HISTORY_TURNS` trocas que terminaram. */
-const HISTORY_LOOKBACK = 200;
-
-function textField(value: unknown): string | undefined {
-  const text = (value as { text?: unknown } | null | undefined)?.text;
-  return typeof text === "string" && text !== "" ? text : undefined;
+  /** Papeis, skills, MCPs externos e MCP do app do agente geral (lidos na partida do worker); sem ele, so os papeis e as skills. */
+  generalAgent?: GeneralAgentEnvironment;
+  /**
+   * O orcamento do historico da conversa (`historyBudgetTokens`) e o gatilho do resumo (`summaryTriggerTokens`); o que faltar
+   * fica no padrao. E o parametro por onde o catalogo de papeis (#393) liga valores proprios a cada papel.
+   */
+  history?: Partial<HistorySettings>;
 }
 
 function createTurnModel(input: TurnContextInput): TurnModel {
@@ -81,13 +77,15 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal });
   const model = createTurnModel(input);
   const projects = new SqliteProjectQuery(input.appDatabase);
+  const historySettings = resolveHistorySettings(input.history);
 
-  return {
+  const ctx: TurnContext = {
     run,
     turn: input.turn,
     store,
     signal,
     updates,
+    generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     model,
     providers: input.providers,
     domain: {
@@ -116,19 +114,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           projectExists: async (userId, projectId) => (await projects.find(userId, projectId)) !== undefined,
         }),
     },
-    async history() {
-      if (!run.conversationId) return [];
-      const runs = await store.runs.list(run.userId, { conversationId: run.conversationId, kind: run.kind, order: "desc", limit: HISTORY_LOOKBACK });
-      const entries: HistoryEntry[][] = [];
-      for (const earlier of runs) {
-        if (entries.length === HISTORY_TURNS) break;
-        if (earlier.id >= run.id || earlier.status !== "succeeded") continue;
-        const question = textField(earlier.payload);
-        const answer = textField(earlier.result);
-        if (question && answer) entries.push([{ role: "user", text: question }, { role: "assistant", text: answer }]);
-      }
-      return entries.reverse().flat();
-    },
+    history: () => loadHistory(ctx, historySettings),
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
     },
@@ -141,4 +127,5 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
+  return ctx;
 }

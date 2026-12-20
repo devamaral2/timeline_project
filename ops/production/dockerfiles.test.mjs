@@ -1,4 +1,4 @@
-// Os quatro Dockerfiles de servico repetem a base do Node, a versao do pnpm e a do turbo. Este teste falha quando uma
+// Os cinco Dockerfiles de servico repetem a base do Node, a versao do pnpm e a do turbo. Este teste falha quando uma
 // delas muda num arquivo e nao nos outros, ou quando se afasta do package.json / pnpm-lock.yaml de verdade.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -7,14 +7,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SERVICES = ["api", "auth", "mcp", "web"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-box"];
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
 
 /** O valor padrao de um `ARG NAME=valor`. */
 const argDefault = (text, name) => text.match(new RegExp(`^ARG ${name}=(\\S+)\\s*$`, "m"))?.[1];
 
-test("os quatro Dockerfiles usam a mesma base do Node, fixada por digest", () => {
+test("os cinco Dockerfiles usam a mesma base do Node, fixada por digest", () => {
   const images = SERVICES.map((name) => argDefault(dockerfiles[name], "NODE_IMAGE"));
   for (const [index, image] of images.entries()) {
     assert.match(image ?? "", /^node:[\w.-]+@sha256:[0-9a-f]{64}$/, `${SERVICES[index]}: NODE_IMAGE sem digest`);
@@ -51,4 +51,27 @@ test("o estagio final de cada imagem termina com um USER numerico", () => {
     const finalStage = dockerfiles[name].slice(dockerfiles[name].lastIndexOf("AS runner"));
     assert.match(finalStage, /^USER \d+(:\d+)?\s*$/m, `${name}: o USER numerico precisa estar no estagio runner`);
   }
+});
+
+test("a imagem da API leva as tres pastas que o agente com papel do worker le do disco, e o .dockerignore deixa passar o AGENTS.md dos papeis", () => {
+  const dockerfile = dockerfiles.api;
+  for (const folder of ["roles", "config", "skills"]) {
+    assert.match(dockerfile, new RegExp(`^COPY .*--from=pruner /app/apps/worker/${folder} \\./apps/worker/${folder}$`, "m"), folder);
+  }
+  // O .dockerignore tira todo AGENTS.md do contexto; sem a excecao a imagem sobe sem as instrucoes dos papeis e o worker nao parte.
+  const ignore = read(".dockerignore").split("\n");
+  assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/worker/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
+});
+
+test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (moram no worker), nem o runtime e o banco dos agentes", () => {
+  const dockerfile = dockerfiles["agent-box"];
+  for (const folder of ["roles", "config", "skills"]) assert.doesNotMatch(dockerfile, new RegExp(`apps/agent-box/${folder}`), folder);
+  assert.doesNotMatch(dockerfile, /packages\/agents/, "o box nao carrega @repo/agents");
+  // O token por execucao vem de @repo/runtime: o dist do pacote tem de ir para o runner.
+  assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=agent-box-runtime$/m);
+});
+
+test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {
+  assert.match(dockerfiles.mcp, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
 });
