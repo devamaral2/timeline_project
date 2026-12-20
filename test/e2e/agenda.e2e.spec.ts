@@ -36,10 +36,15 @@ function monthTitle(dayKey: string): string {
   return `${pt(dayKey, { month: "long" })} ${dayKey.slice(0, 4)}`;
 }
 
-/** Um dia a ~10 dias de hoje (SP) que não é a borda do mês: o dia anterior e o seguinte ficam no mesmo calendário. */
+/**
+ * Um dia a ~10 dias de hoje (SP) que não é a borda do mês, para o dia anterior e o seguinte ficarem no mesmo calendário, nem
+ * um domingo, o primeiro dia da semana na tela: o dia anterior cairia na semana passada e não seria listado.
+ */
 function anchorDay(): string {
   let day = shiftDay(todayInTimeline(), 10);
-  while (Number(day.slice(8, 10)) < 3 || Number(day.slice(8, 10)) > 26) day = shiftDay(day, 1);
+  while (Number(day.slice(8, 10)) < 3 || Number(day.slice(8, 10)) > 26 || new Date(`${day}T12:00:00Z`).getUTCDay() === 0) {
+    day = shiftDay(day, 1);
+  }
   return day;
 }
 

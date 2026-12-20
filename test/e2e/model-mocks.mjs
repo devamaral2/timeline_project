@@ -11,7 +11,7 @@ import { http, HttpResponse } from "msw";
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
 //      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
-//      sai de AGENT_SCRIPTS (abaixo): casa pela PRIMEIRA mensagem da pessoa na conversa e cada rodada do modelo e um passo do
+//      sai de AGENT_SCRIPTS (abaixo): casa pelo texto da pessoa (no chat, o da mensagem atual; numa execucao, o prompt) e cada rodada do modelo e um passo do
 //      roteiro, escolhido pelo numero de mensagens do assistente que ja estao no pedido. Veja "COMO ROTEIRIZAR".
 //
 // FALHA: uma mensagem com a palavra FAILURE_WORD faz o modelo falhar sempre (HTTP 400), e a execucao termina `failed`.
@@ -37,8 +37,8 @@ export const AGENT_MODEL = "openai/gpt-4o-mini";
 export const AGENT_DEFAULT_ANSWER = "Resposta simulada do agente.";
 
 /**
- * COMO ROTEIRIZAR O MODELO DO AGENTE. Um roteiro e `{ match, steps }`: `match` e testado contra o texto da primeira mensagem
- * da pessoa na conversa (o prompt da execucao, ou o primeiro turno de um chat); o primeiro roteiro que casa vence e, sem
+ * COMO ROTEIRIZAR O MODELO DO AGENTE. Um roteiro e `{ match, steps }`: `match` e testado contra o texto da pessoa
+ * (o prompt da execucao, ou a mensagem atual de um chat); o primeiro roteiro que casa vence e, sem
  * nenhum, o agente responde AGENT_DEFAULT_ANSWER. `steps[n]` e a resposta do modelo na rodada `n` (n = quantas mensagens do
  * assistente o pedido ja carrega: 0 na primeira chamada, 1 depois da primeira rodada de ferramentas...); passada a ultima, o
  * agente responde AGENT_DEFAULT_ANSWER. Cada passo aceita:
@@ -174,11 +174,15 @@ export const AGENT_SCRIPTS = [
 const stampOf = (prompt) => /(\d{6,})\s*$/.exec(prompt)?.[1] ?? "";
 const resolved = (value, prompt) => (typeof value === "function" ? value(prompt) : value);
 
+// No chat, o worker manda numa mensagem so as trocas anteriores, a linha `Now:` e o texto da pessoa (`agentMessage`, em
+// `chat-turn/route.ts`). O roteiro casa com o texto da pessoa: com o resto, a conversa anterior casaria no lugar dele e o
+// `Now:` faria cada nova tentativa parecer um pedido diferente.
+const BEFORE_CHAT_TEXT = /^(?:# Conversa anterior\n[\s\S]*\n\n)?Now: [^\n]*, time zone [^\n]*\.\n+/;
+
 function firstUserText(messages) {
-  const first = messages.find((message) => message.role === "user");
-  if (typeof first?.content === "string") return first.content;
-  if (Array.isArray(first?.content)) return first.content.map((part) => part?.text ?? "").join("");
-  return "";
+  const content = messages.find((message) => message.role === "user")?.content;
+  const text = Array.isArray(content) ? content.map((part) => part?.text ?? "").join("") : typeof content === "string" ? content : "";
+  return text.replace(BEFORE_CHAT_TEXT, "");
 }
 
 /** O titulo que o modelo simulado da a toda conversa (a chamada estruturada `chat_title` do worker). */
