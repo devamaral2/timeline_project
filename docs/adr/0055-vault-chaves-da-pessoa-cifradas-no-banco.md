@@ -35,10 +35,11 @@ Três caminhos foram comparados:
 
 1. **Caminho 1: AES-256-GCM no `app.db`, chave mestra fora do banco.** A tabela `vault_keys` (migration em
    `packages/domain`) guarda, por `(user_id, name)`: `ciphertext`, `nonce` (12 bytes aleatórios por gravação),
-   `key_version`, `hint` (o começo e o final da chave, decisão 4), `validated_at`, `rejected_at`, `created_at` e
-   `updated_at`. O `name` vem de uma lista fixa no código: um por provedor de modelos, mais `composio` (decisão 10). O
-   dado autenticado (AAD) do GCM é `user_id:name`: um texto cifrado copiado para a linha de outro usuário ou de outra
-   chave não decifra. A chave em texto nunca é gravada.
+   `key_version`, `hint_ciphertext` e `hint_nonce` (o começo e o final da chave, cifrados à parte, decisão 4),
+   `validated_at`, `rejected_at`, `created_at` e `updated_at`. O `name` vem de uma lista fixa no código: um por provedor
+   de modelos, mais `composio` (decisão 10). O dado autenticado (AAD) do GCM é `user_id:name` para a chave e
+   `user_id:name:hint` para o trecho: um texto cifrado copiado para a linha de outro usuário, de outra chave ou para a
+   outra coluna não decifra. Nenhum caractere da chave é gravado em claro.
 2. **A chave mestra é um segredo novo**, `VAULT_MASTER_KEY`, no formato `v1:<32 bytes em base64>` e com mais
    versões separadas por vírgula durante uma troca. A primeira é a que cifra, e qualquer uma decifra a linha da sua
    versão. O caminho é o dos outros segredos:
@@ -59,8 +60,10 @@ Três caminhos foram comparados:
      `validatedAt` e `source` (`user` | `env` | `none`). Nenhum campo traz a chave.
    - **O que a tela mostra de uma chave salva** é o `hint`: os 4 primeiros e os 4 últimos caracteres (`sk-o…9f2c`), para
      a pessoa reconhecê-la depois. Uma chave com menos de 24 caracteres não mostra nenhum, porque oito seriam uma parte
-     grande demais dela. O `hint` é calculado na gravação e guardado em claro, ao lado do texto cifrado. Nenhuma rota,
-     nem para o dono, devolve mais que isso: quem perdeu a chave gera outra no provedor.
+     grande demais dela. O `hint` é calculado na gravação e cifrado à parte, com a mesma chave mestra. Para montar a
+     lista, a API decifra só os trechos, nunca a chave inteira: a chave só é decifrada no worker, na hora de usar. O
+     trecho segue a regra da decisão 7 e não vai para log nem update. Nenhuma rota, nem para o dono, devolve mais que
+     isso: quem perdeu a chave gera outra no provedor.
    - `PUT /:name` com `{ value }`: primeiro a API testa a chave numa chamada barata ao serviço dela (OpenRouter
      `GET /api/v1/key`, Anthropic e OpenAI `GET /v1/models`, Composio uma listagem de contas conectadas com limite 1). O
      endereço de cada serviço é fixo no código, e o cliente só escolhe o nome da chave, nunca uma URL. A chamada tem prazo de 5 s e não repete. A rota aceita 10 gravações por hora
@@ -109,7 +112,7 @@ Três caminhos foram comparados:
    - Para restaurar um `app.db` de antes da troca, a `v1` volta do arquivo ao segredo como segunda versão,
      `pnpm vault:rotate` recifra as linhas, e a `v1` sai de novo.
    - Esse passo entra no runbook de backup junto com a implementação.
-   - A recifragem troca cada linha só se ela ainda tem a versão e o `updated_at` que o comando leu. Se a pessoa gravou ou
+   - A recifragem troca a chave e o trecho de cada linha juntos, e só se ela ainda tem a versão e o `updated_at` que o comando leu. Se a pessoa gravou ou
      apagou a chave no meio da troca, a linha fica como ela deixou. Rodar o comando de novo retoma de onde parou. A
      versão antiga só sai do segredo quando nenhuma linha a usa mais.
    - O resolvedor separa "não tem chave" (nenhuma linha) de "não decifra" (versão ausente ou AAD errado). O segundo
@@ -130,9 +133,11 @@ Três caminhos foram comparados:
     - Vale a regra da decisão 5: só o dono, sem chave cadastrada, usa a `COMPOSIO_API_KEY` do ambiente. Quem não é o
       dono e não cadastrou a chave vê em Conexões o pedido da chave, e as ferramentas dizem que o Composio não está
       configurado para aquela pessoa.
-    - O catálogo de serviços, as ferramentas de cada serviço e o guia inicial são iguais em qualquer projeto. Continuam
-      lidos com a chave do ambiente e guardados no cache de todos. Sem a chave do ambiente, a leitura usa a chave de quem
-      pede.
+    - Sem chave, a tela Conexões mostra só o campo da chave: nem o catálogo de serviços aparece. Com a chave, o
+      catálogo, as ferramentas de cada serviço e as contas são lidos com a chave de quem pede, e o cache do catálogo
+      (ADR 0049, decisão 3) passa a ser por pessoa: um projeto pode ter serviços que os outros não têm.
+    - O guia inicial continua um por serviço, para todos (ADR 0049, decisão 8). Quem o gera lê as ferramentas com a
+      chave de quem abriu o serviço, e a tela só o mostra a quem tem o serviço no próprio projeto.
 
 ## Fora do escopo
 
@@ -143,8 +148,7 @@ Três caminhos foram comparados:
 
 ## Consequências
 
-- Uma cópia vazada do `app.db` sozinha não revela chave nenhuma, só o `hint` de cada uma: até oito caracteres, dos
-  quais os primeiros costumam ser o prefixo público do provedor. Quem tiver o banco **e** a chave mestra lê todas, e há
+- Uma cópia vazada do `app.db` sozinha não revela chave nenhuma, nem o trecho que a tela mostra. Quem tiver o banco **e** a chave mestra lê todas, e há
   dois lugares onde os dois estão juntos:
   - o ambiente do contêiner (acesso ao pod);
   - o pacote de backup, que leva o acesso ao 1Password (o Secret do k8s e a pasta `private/`) ao lado dos bancos.
