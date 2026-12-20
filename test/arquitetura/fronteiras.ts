@@ -47,6 +47,8 @@ const NOMES: Record<string, string> = {
   "apps/web": "@repo/web",
   // O box do coder (ADR 0050), o servidor MCP das ferramentas de arquivo e shell.
   "apps/agent-box": "@repo/agent-box",
+  // O controlador dos boxes (ADR 0056), que cria o box de cada usuario.
+  "apps/box-controller": "@repo/box-controller",
 };
 
 const PI = "@earendil-works";
@@ -69,6 +71,16 @@ const REGRAS: readonly Regra[] = [
     areas: ["packages/agents", "packages/domain", "packages/sqlite", "apps/api", "apps/worker", "apps/mcp", "apps/auth", "apps/web"],
     modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
   },
+  // O controlador dos boxes (ADR 0056) so fala com o Kubernetes: nenhum banco, nenhum agente, nenhum outro app, e o box nao o
+  // importa (nem ele importa o box). O nome, o endereco e o segredo de cada box vem de `@repo/runtime/user-box`.
+  {
+    area: "apps/box-controller",
+    areas: ["packages/agents", "packages/domain", "packages/sqlite", "apps/api", "apps/worker", "apps/mcp", "apps/auth", "apps/web", "apps/agent-box"],
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  { area: "apps/agent-box", areas: ["apps/box-controller"] },
+  { area: "apps/worker", areas: ["apps/box-controller"] },
+  { area: "apps/auth", areas: ["apps/box-controller", "apps/agent-box"] },
   // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
   // encontram no main.ts. O dominio do worker nao carrega os agentes nem o pi, e o `runtime` compartilhado nao
   // conhece nenhum contexto (a dependencia vai dos contextos para ele).

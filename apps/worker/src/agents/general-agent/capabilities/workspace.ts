@@ -37,9 +37,9 @@ export interface BoxTuning {
 }
 
 export interface OpenBoxOptions extends BoxTuning {
-  /** O endereco do box (`AGENT_BOX_URL`), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
+  /** O endereco do box do usuario (o diretorio de boxes o da, ADR 0056), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
   url: string;
-  /** O token da execucao que o worker assina (`run-token.ts`, papel `coder`, com o projeto): o box so aceita esse. */
+  /** O token da execucao que o worker assina com o segredo do box do usuario (`run-token.ts`, papel `coder`, com o projeto): o box so aceita esse. */
   token: string;
   runId: string;
 }
@@ -120,7 +120,7 @@ async function withOutageRetry<T>(
   }
 }
 
-/** O endereco de um caminho do box a partir do `AGENT_BOX_URL`, que nao leva caminho. */
+/** O endereco de um caminho do box a partir do endereco dele, que nao leva caminho. */
 const boxUrl = (base: string, path: string): URL => new URL(path, base.endsWith("/") ? base : `${base}/`);
 
 /** Para onde vai a chamada MCP: o endpoint do box, o token da execucao e o `fetch` do transporte. */

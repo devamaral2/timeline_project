@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import { createUserBoxDirectory, type UserBoxDirectory } from "./capabilities/box-directory";
 import type { BoxTuning } from "./capabilities/workspace";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
 import { assertRoleSkills } from "./skills/role-skills";
@@ -29,11 +30,12 @@ export interface GeneralAgentEnvironment {
   /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
   runToken?: { secret: string; ttlMs?: number };
   /**
-   * O box do `coder` (`AGENT_BOX_URL`, ADR 0050): com ele e o segredo dos tokens o `coder` ganha a capability `workspace`; sem um dos
-   * dois, ou com o box fora do ar ao abrir a execucao, roda como `researcher`. `retryMs` e quanto uma chamada espera o box voltar
-   * (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao abrir; os prazos de `BoxTuning` so os testes mudam.
+   * Os boxes dos usuarios (ADR 0050, ADR 0056): o diretorio diz o endereco e o segredo do box do usuario da execucao. Com ele o
+   * `coder` ganha a capability `workspace`; sem ele, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda
+   * como `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
+   * abrir; os prazos de `BoxTuning` so os testes mudam.
    */
-  box?: { url: string } & BoxTuning;
+  box?: { directory: UserBoxDirectory } & BoxTuning;
   /** Prazo para conectar ao MCP do app e listar as tools. */
   appConnectTimeoutMs?: number;
   /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */
@@ -42,8 +44,12 @@ export interface GeneralAgentEnvironment {
 
 export interface LoadGeneralAgentEnvironmentOptions {
   appMcpUrl?: string;
-  /** O endereco do box do coder (`AGENT_BOX_URL`). */
-  boxUrl?: string;
+  /** O segredo mestre dos boxes (`AGENT_BOX_MASTER_SECRET`): sem ele nao ha box para ninguem. */
+  boxMasterSecret?: string;
+  /** O namespace dos boxes no cluster (`AGENT_BOX_NAMESPACE`). */
+  boxNamespace?: string;
+  /** O box no computador do dono (`AGENT_LOCAL_BOX_URL`, modo local). */
+  localBoxUrl?: string;
   runTokenSecret?: string;
   runTokenTtlMs?: number;
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
@@ -86,7 +92,17 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
     ...base,
     mcp,
     ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
-    ...(options.boxUrl ? { box: { url: options.boxUrl } } : {}),
+    ...(options.boxMasterSecret && (options.boxNamespace || options.localBoxUrl)
+      ? {
+          box: {
+            directory: createUserBoxDirectory({
+              masterSecret: options.boxMasterSecret,
+              ...(options.boxNamespace ? { namespace: options.boxNamespace } : {}),
+              ...(options.localBoxUrl ? { localUrl: options.localBoxUrl } : {}),
+            }),
+          },
+        }
+      : {}),
     ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
   };
 }

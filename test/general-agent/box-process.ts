@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { signRunToken } from "@repo/runtime/run-token";
+import { deriveUserBoxSecret } from "@repo/runtime/user-box";
 
 /**
  * SO PARA TESTES: o box do coder (`apps/agent-box`) como um processo de verdade, numa pasta temporaria e com
@@ -12,10 +13,15 @@ import { signRunToken } from "@repo/runtime/run-token";
  */
 const BOX_DIR = resolve(__dirname, "../../apps/agent-box");
 
-export const BOX_SECRET = "b".repeat(40);
+/** O segredo mestre dos boxes nos testes: o worker e o box derivam dele o segredo do box do dono (ADR 0056). */
+export const BOX_MASTER_SECRET = "b".repeat(40);
+/** O segredo dos tokens do MCP do app nos testes, outro que o mestre dos boxes. */
+export const BOX_SECRET = "r".repeat(40);
+/** O dono padrao do box dos testes. */
+export const BOX_OWNER = "u1";
 
 export interface BoxProcess {
-  /** O endereco do box, sem o caminho: o que o worker recebe em `AGENT_BOX_URL`. */
+  /** O endereco do box, sem o caminho: o que o worker recebe em `AGENT_LOCAL_BOX_URL`. */
   url: string;
   /** `WORKSPACE_ROOT`: a pasta de cada projeto fica aqui. */
   root: string;
@@ -23,7 +29,9 @@ export interface BoxProcess {
   kill(): Promise<void>;
   /** Mata o processo (se ainda vive) e apaga a pasta. */
   stop(): Promise<void>;
-  /** Um token por execucao como o worker o assina. */
+  /** O dono do box (`AGENT_BOX_OWNER_USER_ID`). */
+  owner: string;
+  /** Um token por execucao como o worker o assina: com o segredo do box de `userId` (padrao: o dono). */
   token(input: { runId: string; projectId: string; userId?: string }): string;
 }
 
@@ -66,7 +74,8 @@ export function findChromium(): string {
   return found;
 }
 
-export async function startBox(options: { idleMs?: number; maxRuns?: number; chromium?: string } = {}): Promise<BoxProcess> {
+export async function startBox(options: { idleMs?: number; maxRuns?: number; chromium?: string; owner?: string } = {}): Promise<BoxProcess> {
+  const owner = options.owner ?? BOX_OWNER;
   const root = mkdtempSync(join(tmpdir(), "box-e2e-"));
   const port = await freePort();
   let log = "";
@@ -78,7 +87,8 @@ export async function startBox(options: { idleMs?: number; maxRuns?: number; chr
       HOME: process.env.HOME,
       AGENT_BOX_PORT: String(port),
       AGENT_BOX_HOST: "127.0.0.1",
-      AGENT_RUN_TOKEN_SECRET: BOX_SECRET,
+      AGENT_BOX_OWNER_USER_ID: owner,
+      AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(BOX_MASTER_SECRET, owner),
       WORKSPACE_ROOT: root,
       AGENT_BOX_ALLOW_HOST: "1",
       ...(options.idleMs ? { AGENT_BOX_IDLE_MS: String(options.idleMs) } : {}),
@@ -107,12 +117,14 @@ export async function startBox(options: { idleMs?: number; maxRuns?: number; chr
   return {
     url: base,
     root,
+    owner,
     kill,
     async stop() {
       await kill();
       rmSync(root, { recursive: true, force: true });
     },
-    token: ({ runId, projectId, userId }) => signRunToken({ secret: BOX_SECRET, userId: userId ?? "u1", runId, projectId, role: "coder" }),
+    token: ({ runId, projectId, userId }) =>
+      signRunToken({ secret: deriveUserBoxSecret(BOX_MASTER_SECRET, userId ?? owner), userId: userId ?? owner, runId, projectId, role: "coder" }),
   };
 }
 

@@ -32,8 +32,9 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
-  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o box do `coder` (`AGENT_BOX_URL`). `mountRole` o le para
-  montar o papel que a roteadora escolheu; `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o diretorio dos boxes dos usuarios (`AGENT_BOX_MASTER_SECRET` com
+  `AGENT_BOX_NAMESPACE` ou `AGENT_LOCAL_BOX_URL`, ADR 0057). `mountRole` o le para montar o papel que a roteadora escolheu;
+  `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
 - `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada
@@ -126,8 +127,8 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
 
 - **Com papel** (`runRole`): o Bonsai escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
   (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
-  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box (`apps/agent-box`, por
-  `AGENT_BOX_URL`); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
+  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
+  (`apps/agent-box`, ADR 0056); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
 - **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
   dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.

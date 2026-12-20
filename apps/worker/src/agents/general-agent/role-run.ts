@@ -77,9 +77,11 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
  * codemode com as tools das capabilities ativas e, por ultimo, a lista de skills. A capability `app` e o MCP do app (ADR 0053) com o
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
- * O `coder` ganha as maos no box (`AGENT_BOX_URL`, ADR 0050): a capability `workspace` e o `AGENTS.md` do repositorio, que fecha o prompt
- * depois das skills. Sem o endereco do box, sem o segredo dos tokens ou sem projeto, ou com o box fora do ar ao abrir a execucao, o
- * papel que exige o `workspace` roda como `researcher`, com `role.applied` (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
+ * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0056): a capability `workspace` e o `AGENTS.md` do repositorio,
+ * que fecha o prompt depois das skills. O endereco e o segredo do box saem do `userId` da execucao pelo diretorio de boxes, e o token
+ * do coder e assinado com o segredo daquele box: o de outro usuario nao o aceita. Sem box para o usuario ou sem projeto, ou com o box
+ * fora do ar (ou recusando o token) ao abrir a execucao, o papel que exige o `workspace` roda como `researcher`, com `role.applied`
+ * (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
  */
 export async function mountRole(options: MountRoleOptions): Promise<MountedRole> {
   const { environment: env, run, signal } = options;
@@ -88,13 +90,16 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
   let box: BoxSession | undefined;
   let missing: DowngradeReason | undefined;
   if (env.roles.get(options.requested).requires?.includes("workspace")) {
-    if (!env.box || !env.runToken || !run.projectId) missing = "no_workspace";
+    const target = env.box && run.projectId ? env.box.directory.resolve(run.userId) : undefined;
+    if (!env.box || !target) missing = "no_workspace";
     else {
+      const { directory: _directory, ...tuning } = env.box;
       try {
         box = await openBox({
-          ...env.box,
-          // O box confere o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-          token: runTokenOf(env.runToken, run, "coder"),
+          ...tuning,
+          url: target.url,
+          // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
+          token: runTokenOf({ secret: target.secret, ttlMs: env.runToken?.ttlMs }, run, "coder"),
           runId: run.id,
         });
       } catch {

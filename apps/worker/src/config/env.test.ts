@@ -52,11 +52,19 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
   });
 
-  test("AGENT_BOX_URL e o box do coder: lido como esta, recusado se nao for http(s)", () => {
-    expect(getWorkerEnv({ AGENT_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ boxUrl: "http://127.0.0.1:3800" });
-    expect(getWorkerEnv({ AGENT_BOX_URL: " " }).agentRun).toEqual({});
-    expect(() => getWorkerEnv({ AGENT_BOX_URL: "ws://box" })).toThrow("AGENT_BOX_URL");
-    expect(() => getWorkerEnv({ AGENT_BOX_URL: "nao-e-url" })).toThrow("AGENT_BOX_URL");
+  test("AGENT_LOCAL_BOX_URL e o box local do coder: lido como esta, recusado se nao for http(s)", () => {
+    expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ localBoxUrl: "http://127.0.0.1:3800" });
+    expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: " " }).agentRun).toEqual({});
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "ws://box" })).toThrow("AGENT_LOCAL_BOX_URL");
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "nao-e-url" })).toThrow("AGENT_LOCAL_BOX_URL");
+  });
+
+  test("os boxes por usuario: segredo mestre de 32+ caracteres, diferente do segredo do MCP, e namespace que e rotulo DNS", () => {
+    const master = "m".repeat(40);
+    expect(getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_BOX_NAMESPACE: "braid-boxes" }).agentRun).toEqual({ boxMasterSecret: master, boxNamespace: "braid-boxes" });
+    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: "curto" })).toThrow("AGENT_BOX_MASTER_SECRET");
+    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_RUN_TOKEN_SECRET: master })).toThrow("diferente");
+    expect(() => getWorkerEnv({ AGENT_BOX_NAMESPACE: "Braid_Boxes" })).toThrow("AGENT_BOX_NAMESPACE");
   });
 
   test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s)", () => {
