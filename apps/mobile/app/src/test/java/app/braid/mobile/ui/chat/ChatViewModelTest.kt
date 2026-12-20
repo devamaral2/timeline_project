@@ -228,7 +228,10 @@ class ChatViewModelTest {
 
             assertEquals("Qual dos seus repositórios você quer baixar?", processText(box.request!!))
             assertTrue(processAnswerShows(box.request))
-            assertFalse(chat.state.value.messages.any { it is ChatMessage.Error })
+            assertFalse(
+                chat.state.value.messages
+                    .any { it is ChatMessage.Error },
+            )
             assertEquals(1, backend.requestsTo("GET", firstPath).size)
 
             chat.send("timeline_project")
