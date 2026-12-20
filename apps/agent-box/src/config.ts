@@ -1,13 +1,38 @@
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { z } from "zod";
+import type { BoxLayout } from "./box/box";
 
 const schema = z.object({
   /** Em desenvolvimento a porta fica entre 3800 e 3899 (`scripts/dev.mjs`); na imagem do box fica numa porta fixa. */
   AGENT_BOX_PORT: z.coerce.number().int().positive().default(3800),
   // 127.0.0.1 por padrao; no container o compose define 0.0.0.0 e so a porta do box e exposta ao worker.
   AGENT_BOX_HOST: z.string().min(1).default("127.0.0.1"),
-  /** O segredo com que o worker assina o token por execucao (o mesmo `AGENT_RUN_TOKEN_SECRET` do worker e do `apps/mcp`). */
-  AGENT_RUN_TOKEN_SECRET: z.string().min(32),
+  /**
+   * O dono do box (ADR 0057): o id do usuario a quem este box pertence. O box so atende token desse usuario; o de qualquer outro volta
+   * 403, mesmo assinado com o segredo certo.
+   */
+  AGENT_BOX_OWNER_USER_ID: z.string().trim().min(1),
+  /**
+   * O segredo deste box, derivado do segredo mestre pelo id do dono (`deriveUserBoxSecret` de `@repo/runtime/user-box`). O worker
+   * assina o token por execucao do coder com ele. Nao e o `AGENT_RUN_TOKEN_SECRET` (o do MCP do app) nem o mestre: um box tomado nao
+   * assina token que outro box ou o MCP do app aceitem.
+   */
+  AGENT_BOX_TOKEN_SECRET: z.string().min(32),
+  /**
+   * `container` (padrao): o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, e so dentro de um container.
+   * `local`: o box no computador do dono, com acesso completo, como um harness comum: o diretorio de trabalho e `AGENT_BOX_LOCAL_ROOT`
+   * e os caminhos absolutos valem em qualquer lugar da maquina.
+   */
+  AGENT_BOX_MODE: z.enum(["container", "local"]).default("container"),
+  /** No modo `local`, o diretorio de trabalho do coder. Padrao: a pasta pessoal do dono. */
+  AGENT_BOX_LOCAL_ROOT: z.string().min(1).optional(),
+  /**
+   * Onde o box guarda o diario, as posses e as saidas longas. Padrao: `WORKSPACE_ROOT/.box` no modo `container`; no modo `local`,
+   * `$XDG_STATE_HOME/braid-agent-box` (ou `~/.local/state/braid-agent-box`), fora dos arquivos do dono.
+   */
+  AGENT_BOX_STATE_DIR: z.string().min(1).optional(),
   /** A raiz dos workspaces: uma pasta por projeto, e o estado do box (diario, posses) em `.box/`. */
   WORKSPACE_ROOT: z.string().min(1).default("/workspace"),
   /**
@@ -29,7 +54,14 @@ const schema = z.object({
 export interface AgentBoxConfig {
   port: number;
   host: string;
-  runTokenSecret: string;
+  /** O usuario dono do box (`AGENT_BOX_OWNER_USER_ID`). */
+  ownerUserId: string;
+  /** O segredo deste box (`AGENT_BOX_TOKEN_SECRET`). */
+  tokenSecret: string;
+  mode: "container" | "local";
+  layout: BoxLayout;
+  /** A pasta do estado do box (diario, posses, saidas longas). */
+  stateRoot: string;
   workspaceRoot: string;
   idleMs: number;
   maxRuns: number;
@@ -90,20 +122,33 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     throw new Error(`Invalid agent box configuration: ${fields}`);
   }
   const env = parsed.data;
-  // Arquivos e shell sem a caixa seriam os do host do dono: so com um container de verdade, ou com o aval explicito do dev.
-  const allowHost = env.AGENT_BOX_ALLOW_HOST === "1";
+  const local = env.AGENT_BOX_MODE === "local";
+  // Arquivos e shell sem a caixa seriam os do host do dono: so com um container de verdade, com o aval explicito do dev, ou no modo
+  // `local`, que e justamente o box no computador do dono (o aval e escolher o modo).
+  const allowHost = local || env.AGENT_BOX_ALLOW_HOST === "1";
   const containerExists = options.containerExists ?? (() => insideContainer(options.probe));
   const tools: AgentBoxConfig["tools"] =
     allowHost || containerExists()
       ? { enabled: true }
       : {
           enabled: false,
-          reason: `this process is not inside a container (none of ${CONTAINER_MARKERS.join(", ")}, a kubepods/containerd/docker cgroup at ${INIT_CGROUP} or KUBERNETES_SERVICE_HOST) and AGENT_BOX_ALLOW_HOST is not 1: the box serves only /health, with no files or shell`,
+          reason: `this process is not inside a container (none of ${CONTAINER_MARKERS.join(", ")}, a kubepods/containerd/docker cgroup at ${INIT_CGROUP} or KUBERNETES_SERVICE_HOST), AGENT_BOX_ALLOW_HOST is not 1 and AGENT_BOX_MODE is not local: the box serves only /health, with no files or shell`,
         };
+  const home = source.HOME || homedir();
+  const layout: BoxLayout = local ? { kind: "local", folder: resolve(env.AGENT_BOX_LOCAL_ROOT ?? home) } : { kind: "projects" };
+  const stateRoot = env.AGENT_BOX_STATE_DIR
+    ? resolve(env.AGENT_BOX_STATE_DIR)
+    : local
+      ? join(source.XDG_STATE_HOME || join(home, ".local", "state"), "braid-agent-box")
+      : join(env.WORKSPACE_ROOT, ".box");
   return {
     port: env.AGENT_BOX_PORT,
     host: env.AGENT_BOX_HOST,
-    runTokenSecret: env.AGENT_RUN_TOKEN_SECRET,
+    ownerUserId: env.AGENT_BOX_OWNER_USER_ID,
+    tokenSecret: env.AGENT_BOX_TOKEN_SECRET,
+    mode: env.AGENT_BOX_MODE,
+    layout,
+    stateRoot,
     workspaceRoot: env.WORKSPACE_ROOT,
     idleMs: env.AGENT_BOX_IDLE_MS,
     maxRuns: env.AGENT_BOX_MAX_RUNS,

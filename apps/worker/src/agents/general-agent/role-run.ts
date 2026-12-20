@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
@@ -8,6 +8,7 @@ import { type BoxSession, openBox } from "./capabilities/workspace";
 import type { TouchedEntity } from "./capabilities/touched";
 import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
+import type { InternetSource } from "../injection-guard/guard";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
@@ -19,7 +20,7 @@ export type RoleUpdate = McpUpdate | { type: "role.applied"; requested: AgentRol
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
-  /** O papel que o JEV escolheu (`recordedRole`). O papel que roda pode ser outro: `applyRole` o diz. */
+  /** O papel que a roteadora escolheu (`recordedRole`). O papel que roda pode ser outro: `applyRole` o diz. */
   requested: AgentRole;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
@@ -32,6 +33,11 @@ export interface MountRoleOptions {
   model: Pick<ResolvedModel, "model" | "streamFn">;
   run: { id: string; userId: string; projectId?: string | null };
   signal: AbortSignal;
+  /**
+   * O sanitizador do que entra da internet (ADR 0057): a web, os MCPs externos e o navegador do box passam pelo Bonsai antes do
+   * modelo. Sem ele, as tools vao como vieram.
+   */
+  guardInternet?: (capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean) => AgentCapability;
   /** Grava no log da execucao o que a montagem conta; chamado em ordem, e a montagem espera por cada gravacao. */
   record(update: RoleUpdate): Promise<void>;
   /** Grava o que as tools do app tocaram (`entity.touched`), como o `domain-capability` grava (`storeRunUpdates`). */
@@ -72,14 +78,16 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
 }
 
 /**
- * O que uma execucao do agente geral usa, montado no worker (ADR 0050, ADR 0051): aplica o papel escolhido pelo JEV, escolhe as
+ * O que uma execucao do agente geral usa, montado no worker (ADR 0050, ADR 0051): aplica o papel escolhido pela roteadora, escolhe as
  * capabilities dele na ordem fixa do catalogo (a ordem do prompt, e portanto do cache), conecta os MCPs externos do papel, monta o
  * codemode com as tools das capabilities ativas e, por ultimo, a lista de skills. A capability `app` e o MCP do app (ADR 0053) com o
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
- * O `coder` ganha as maos no box (`AGENT_BOX_URL`, ADR 0050): a capability `workspace` e o `AGENTS.md` do repositorio, que fecha o prompt
- * depois das skills. Sem o endereco do box, sem o segredo dos tokens ou sem projeto, ou com o box fora do ar ao abrir a execucao, o
- * papel que exige o `workspace` roda como `researcher`, com `role.applied` (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
+ * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0057): a capability `workspace` e o `AGENTS.md` do repositorio,
+ * que fecha o prompt depois das skills. O endereco e o segredo do box saem do `userId` da execucao pelo diretorio de boxes, e o token
+ * do coder e assinado com o segredo daquele box: o de outro usuario nao o aceita. Sem box para o usuario ou sem projeto, ou com o box
+ * fora do ar (ou recusando o token) ao abrir a execucao, o papel que exige o `workspace` roda como `researcher`, com `role.applied`
+ * (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
  */
 export async function mountRole(options: MountRoleOptions): Promise<MountedRole> {
   const { environment: env, run, signal } = options;
@@ -88,13 +96,16 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
   let box: BoxSession | undefined;
   let missing: DowngradeReason | undefined;
   if (env.roles.get(options.requested).requires?.includes("workspace")) {
-    if (!env.box || !env.runToken || !run.projectId) missing = "no_workspace";
+    const target = env.box && run.projectId ? env.box.directory.resolve(run.userId) : undefined;
+    if (!env.box || !target) missing = "no_workspace";
     else {
+      const { directory: _directory, ...tuning } = env.box;
       try {
         box = await openBox({
-          ...env.box,
-          // O box confere o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-          token: runTokenOf(env.runToken, run, "coder"),
+          ...tuning,
+          url: target.url,
+          // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
+          token: runTokenOf({ secret: target.secret, ttlMs: env.runToken?.ttlMs }, run, "coder"),
           runId: run.id,
         });
       } catch {
@@ -161,7 +172,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       opened.push(app);
     }
 
-    const catalog = [...createCapabilityCatalog(options.model), ...(options.askUser ? [options.askUser] : [])];
+    const guard = options.guardInternet ?? ((capability: AgentCapability) => capability);
+    const catalog = [...createCapabilityCatalog(options.model, (capability) => guard(capability, "web")), ...(options.askUser ? [options.askUser] : [])];
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
     const appTools = new Set((app?.tools ?? []).map((tool) => tool.name));
@@ -189,12 +201,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       );
       opened.push(mcp);
       for (const update of updates) await options.record(update);
+      // Os MCPs externos (busca, raspagem, GitHub) trazem conteudo de fora.
+      mcp = guard(mcp, "mcp");
     }
 
     // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
     // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
-    const workspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    // Do box, so o navegador traz pagina da internet; os arquivos e o shell sao do proprio workspace.
+    const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    const workspace = boxWorkspace ? guard(boxWorkspace, "browser", (tool) => tool.name.startsWith("browser_")) : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
       const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];

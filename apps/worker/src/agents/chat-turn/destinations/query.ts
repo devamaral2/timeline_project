@@ -1,5 +1,8 @@
 import { RunFailedError } from "@repo/agents";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
+import type { BonsaiCompletion } from "@repo/routing";
+import { bonsaiConfigured, createBonsaiCompletion } from "../bonsai/bonsai-client";
+import { fastQuery } from "../bonsai/fast-query";
 import type { Destination } from "../destination";
 import { streamAtEffort } from "../model/reasoning";
 import { queryInstructions, queryPrompt } from "../query/query-prompt";
@@ -12,14 +15,29 @@ const QUERY_STEP = { id: "query", agent: "query", label: "Consultando dados" } a
 const MAX_TURNS = 8;
 
 /**
- * A consulta: o modelo recebe a ferramenta `query_sql` (um SELECT somente-leitura sobre a copia das linhas do usuario) e
+ * A consulta. Primeiro o caminho rapido do Bonsai (ADR 0056, `fastQuery`): um comando curto escolhe um SELECT pronto e a
+ * resposta sai das linhas, sem modelo. O que nao cabe num comando segue o agente de consulta: o modelo recebe a ferramenta
+ * `query_sql` (um SELECT somente-leitura sobre a copia das linhas do usuario) e
  * responde em texto; o passo `query` fecha com `result {columns, rows, truncated}` da ultima consulta que deu certo
  * (o `RequestStepDto.result`). Nao escreve em `app.db`: a capability de dominio nem e ligada. Sem consulta que tenha dado
  * certo, o passo e a execucao falham com `query_rejected`, como o passo do pipeline antigo.
  */
-export const queryDestination: Destination = {
-  name: "query",
-  async run(ctx) {
+export function createQueryDestination(options: { bonsai?: BonsaiCompletion } = {}): Destination {
+  const configured = createBonsaiCompletion();
+  // Sem `BONSAI_URL` neste ambiente o caminho rapido nem comeca (nao le contexto nem chama a rede).
+  const pick = () => options.bonsai ?? (bonsaiConfigured() ? configured : undefined);
+  return {
+    name: "query",
+    async run(ctx) {
+      const bonsai = pick();
+      const fast = bonsai ? await fastQuery(ctx, bonsai) : undefined;
+      if (fast) return fast;
+      return modelQuery(ctx);
+    },
+  };
+}
+
+async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
     const resolved = await ctx.model.resolve();
     // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
     const streamFn = await streamAtEffort(resolved);
@@ -45,5 +63,6 @@ export const queryDestination: Destination = {
       await step.finish("completed", { result });
       return { text: answer.text };
     });
-  },
-};
+}
+
+export const queryDestination: Destination = createQueryDestination();

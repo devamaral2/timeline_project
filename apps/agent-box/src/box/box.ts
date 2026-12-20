@@ -11,7 +11,17 @@ import type { BoxTool } from "../workspace/tool";
 import { createWorkspaceTools, type WorkspaceTools } from "../workspace/workspace-tools";
 import { type CallResult, Journal } from "./journal";
 import { Posses } from "./posses";
-import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePaths, type StatePaths } from "./state";
+import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePathsAt, type StatePaths } from "./state";
+
+/**
+ * Como o box arruma os arquivos (ADR 0057). `projects`: o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, as
+ * ferramentas de arquivo presas a ela. `local`: o box no computador do dono, com acesso completo como num harness comum; o
+ * diretorio de trabalho e `folder`, os caminhos absolutos valem na maquina inteira e uma execucao por vez tem a posse.
+ */
+export type BoxLayout = { kind: "projects" } | { kind: "local"; folder: string };
+
+/** A chave da posse no modo `local`: uma pasta so, uma execucao por vez, qualquer que seja o projeto. */
+const LOCAL_POSSE = "local";
 
 /** O que o modelo recebe quando o box reiniciou com a chamada no ar: o comando pode ter rodado, e o resultado se perdeu. */
 export const INTERRUPTED_MESSAGE = "A chamada foi interrompida por um reinício do box; o resultado é desconhecido: confira o estado antes de repetir.";
@@ -31,6 +41,20 @@ export interface BoxOptions {
   bootId?: string;
   /** O navegador do coder (as tools `browser_*`, ticket #417): o Chromium que o Playwright MCP usa. */
   browser?: BrowserOptions;
+  /** Padrao: `{ kind: "projects" }`. */
+  layout?: BoxLayout;
+  /** Onde fica o estado do box (diario, posses, saidas longas). Padrao: `WORKSPACE_ROOT/.box`. */
+  stateRoot?: string;
+}
+
+/** Onde uma chamada trabalha: a pasta, a chave da posse e a raiz que prende as ferramentas de arquivo. */
+interface Workspace {
+  folder: string;
+  posse: string;
+  /** A raiz das ferramentas de arquivo: a pasta do projeto, ou `/` no modo `local` (acesso completo). */
+  root: string;
+  /** A pasta das saidas do navegador: a do projeto na nuvem; no modo `local`, dentro do estado, fora dos arquivos do dono. */
+  browserFolder: (runId: string) => string;
 }
 
 /** Quem chama e o que quer: tudo vem do token e do cabecalho, nunca de um argumento da ferramenta. */
@@ -50,7 +74,7 @@ export interface ToolDefinition {
 }
 
 interface Session {
-  projectId: string;
+  posse: string;
   workspace: WorkspaceTools;
   /** As tools do workspace e as `browser_*` desta execucao. */
   tools: BoxTool[];
@@ -58,7 +82,7 @@ interface Session {
 
 /** O navegador de uma execucao: o processo (que so sobe na primeira chamada) e o projeto de que a posse depende. */
 interface RunBrowser {
-  projectId: string;
+  posse: string;
   process: BrowserProcess;
 }
 
@@ -91,7 +115,7 @@ export class Box {
   constructor(private readonly options: BoxOptions) {
     this.now = options.now ?? Date.now;
     this.bootId = options.bootId ?? randomUUID();
-    this.state = statePaths(options.workspaceRoot);
+    this.state = statePathsAt(options.stateRoot ?? join(options.workspaceRoot, STATE_FOLDER));
     this.journal = new Journal(this.state.journal, this.bootId, this.now);
     this.posses = new Posses({
       folder: this.state.posses,
@@ -110,7 +134,7 @@ export class Box {
   /** As ferramentas que o box oferece (o `tools/list`), as mesmas para toda execucao. */
   async toolDefinitions(): Promise<ToolDefinition[]> {
     this.definitions ??= (async () => {
-      const catalog = await createWorkspaceTools({ root: join(this.options.workspaceRoot, STATE_FOLDER), spillDir: join(this.state.spill, "catalog") });
+      const catalog = await createWorkspaceTools({ root: this.state.spill, spillDir: join(this.state.spill, "catalog") });
       return catalog.tools.map(({ name, description, parameters }) => ({ name, description, parameters }));
     })();
     const browser = (await this.browserDefinitions()).map(({ name, description, parameters }) => ({ name, description, parameters }));
@@ -158,11 +182,37 @@ export class Box {
     return started;
   }
 
+  /** O modo `local` (acesso completo na pasta do dono) ou o `projects` (uma pasta por projeto). */
+  get layout(): BoxLayout {
+    return this.options.layout ?? { kind: "projects" };
+  }
+
+  /** Onde a execucao trabalha, a partir do projeto do token (nunca de um argumento da ferramenta). */
+  private workspaceOf(projectId: string | undefined): Workspace | { error: string } {
+    const { layout } = this;
+    if (layout.kind === "local") {
+      return {
+        folder: layout.folder,
+        posse: LOCAL_POSSE,
+        root: "/",
+        browserFolder: (runId) => join(this.state.spill, fileKey(runId), "browser"),
+      };
+    }
+    const found = projectFolder(this.options.workspaceRoot, projectId);
+    if ("error" in found) return found;
+    return { folder: found.folder, posse: projectId as string, root: found.folder, browserFolder: () => found.folder };
+  }
+
+  /** A chave da posse de uma execucao: o projeto, ou a unica do modo `local`. */
+  private posseOf(projectId: string | undefined): string | undefined {
+    return this.layout.kind === "local" ? LOCAL_POSSE : projectId;
+  }
+
   private async execute(call: ToolCall): Promise<CallResult> {
     const { runId, key } = call;
-    const folder = projectFolder(this.options.workspaceRoot, call.projectId);
-    if ("error" in folder) return failure(folder.error);
-    const projectId = call.projectId as string;
+    const workspace = this.workspaceOf(call.projectId);
+    if ("error" in workspace) return failure(workspace.error);
+    const posse = workspace.posse;
 
     if (key !== undefined) {
       const entry = await this.journal.read(runId, key);
@@ -176,10 +226,10 @@ export class Box {
       }
     }
 
-    const busy = await this.posses.acquire(projectId, runId);
+    const busy = await this.posses.acquire(posse, runId);
     if (busy) return failure(busy);
 
-    const session = await this.sessionOf(runId, projectId, folder.folder);
+    const session = await this.sessionOf(runId, workspace);
     const tool = session.tools.find((candidate) => candidate.name === call.name);
     if (!tool) return failure(`O box não tem a ferramenta "${call.name}".`);
 
@@ -197,7 +247,7 @@ export class Box {
     } finally {
       calls.delete(controller);
       if (calls.size === 0) this.active.delete(runId);
-      await this.posses.renew(projectId, runId);
+      await this.posses.renew(posse, runId);
     }
   }
 
@@ -210,19 +260,28 @@ export class Box {
     }
   }
 
-  private sessionOf(runId: string, projectId: string, folder: string): Promise<Session> {
+  private sessionOf(runId: string, place: Workspace): Promise<Session> {
+    const { folder, posse } = place;
     let session = this.sessions.get(runId);
     if (!session) {
       session = (async () => {
         await mkdir(folder, { recursive: true });
+        const browserFolder = place.browserFolder(runId);
+        await mkdir(browserFolder, { recursive: true });
         // Uma pasta de saidas longas por execucao e por vida do box: `bash-001.log` de antes de um restart nao e sobrescrito, e o
         // modelo ainda le o arquivo de que a transcricao fala (a pasta da execucao inteira e de leitura).
         const runSpill = join(this.state.spill, fileKey(runId));
         const spillDir = join(runSpill, this.bootId);
-        const workspace = await createWorkspaceTools({ root: folder, env: this.options.env, spillDir, readOnlyRoots: [runSpill] });
+        const workspace = await createWorkspaceTools({
+          root: place.root,
+          ...(place.root === folder ? {} : { cwd: folder }),
+          env: this.options.env,
+          spillDir,
+          readOnlyRoots: [runSpill],
+        });
         // O navegador da execucao: o processo so sobe na primeira chamada de uma tool `browser_*`.
-        const browserTools = createBrowserTools(await this.browserDefinitions(), () => this.browserOf(runId, projectId, folder), createOutputSpill(spillDir));
-        return { projectId, workspace, tools: [...workspace.tools, ...browserTools] };
+        const browserTools = createBrowserTools(await this.browserDefinitions(), () => this.browserOf(runId, posse, browserFolder), createOutputSpill(spillDir));
+        return { posse, workspace, tools: [...workspace.tools, ...browserTools] };
       })();
       this.sessions.set(runId, session);
       session.catch(() => this.sessions.delete(runId));
@@ -231,10 +290,10 @@ export class Box {
   }
 
   /** O navegador da execucao (um por `runId`); o processo dele so sobe na primeira chamada. */
-  private browserOf(runId: string, projectId: string, folder: string): BrowserProcess {
+  private browserOf(runId: string, posse: string, folder: string): BrowserProcess {
     let found = this.browsers.get(runId);
     if (!found) {
-      found = { projectId, process: new BrowserProcess({ ...this.options.browser, folder, env: this.options.env ?? process.env }) };
+      found = { posse, process: new BrowserProcess({ ...this.options.browser, folder, env: this.options.env ?? process.env }) };
       this.browsers.set(runId, found);
     }
     return found.process;
@@ -253,8 +312,8 @@ export class Box {
 
   /** Fecha o navegador de toda execucao cuja posse venceu ou passou a outra: a posse so e conferida quando alguem chama o box. */
   async sweepBrowsers(): Promise<void> {
-    for (const [runId, { projectId }] of [...this.browsers]) {
-      if (!(await this.posses.holds(projectId, runId))) await this.closeBrowser(runId);
+    for (const [runId, { posse }] of [...this.browsers]) {
+      if (!(await this.posses.holds(posse, runId))) await this.closeBrowser(runId);
     }
   }
 
@@ -291,15 +350,16 @@ export class Box {
   }
 
   private async releasePosse(runId: string, projectId: string | undefined): Promise<boolean> {
-    return projectId === undefined ? false : this.posses.release(projectId, runId);
+    const posse = this.posseOf(projectId);
+    return posse === undefined ? false : this.posses.release(posse, runId);
   }
 
   /** `GET /v1/workspace/instructions`: o `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, se houver. */
   async repositoryInstructions(projectId: string | undefined): Promise<RepositoryInstructions | undefined> {
-    const folder = projectFolder(this.options.workspaceRoot, projectId);
-    if ("error" in folder) return undefined;
+    const workspace = this.workspaceOf(projectId);
+    if ("error" in workspace) return undefined;
     try {
-      return await loadRepositoryInstructions(await createWorkspacePaths({ root: folder.folder }));
+      return await loadRepositoryInstructions(await createWorkspacePaths({ root: workspace.folder }));
     } catch {
       // O projeto ainda nao tem pasta (nenhuma chamada de ferramenta ate agora): nao ha instrucoes.
       return undefined;

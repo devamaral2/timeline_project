@@ -50,9 +50,12 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
 | `BRAID_MCP_URL` | none | The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
-| `AGENT_RUN_TOKEN_SECRET` | none | 32+ characters. The worker signs the per-run token with it (`@repo/runtime/run-token`); the MCP of the app and the box check it with the same value. Without it the role has no app tools and the `coder` has no box. |
+| `AGENT_RUN_TOKEN_SECRET` | none | 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
-| `AGENT_BOX_URL` | none | The address of the box of the `coder` (`apps/agent-box`), no path. Without it the `coder` runs as `researcher`. See [the box runbook](./agent-box.md). |
+| `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
+| `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
+| `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
+| `AGENT_INJECTION_GUARD` | none | The internet sanitizer (ADR 0057): web, external MCPs, the box's `browser_*` tools and Gmail go through the Bonsai (`BONSAI_URL`), which answers only yes or no on prompt injection. Empty: on when `BONSAI_URL` is set. `required`: always on, and without the Bonsai the content is withheld. `off`. On a yes the run fails with `PromptInjectionError` and is not retried. Production uses `required`. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
@@ -65,7 +68,8 @@ message) and never stops the worker. They come from the `api-runtime` scope of 1
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `JEV_API_KEY` | routing of the chat turn | The JEV router (`api.typesafe.ai`). Without it every turn goes to the general agent. |
+| `BONSAI_URL` | routing of the chat turn and the fast database path | The Bonsai 9B router (`apps/bonsai`, ADR 0056). Without it every turn goes to the general agent (the sensitive-data pattern filter still runs) and query and write use only the environment model. |
+| `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
@@ -94,8 +98,10 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **The app tools**: the `app` capability connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`; the
   MCP acts as the owner of the run. Each call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what
   was written. What a call touched is recorded as `entity.touched` in the log.
-- **The box**: the `coder` gets the `workspace` capability (files, shell and browser) through `AGENT_BOX_URL`, one HTTP request per
-  call. Without a box, or with the box down when the run opens, it runs as `researcher`. What the worker does on each failure is in
+- **The box**: the `coder` gets the `workspace` capability (files, shell and browser) from the box of the user of the run (ADR 0057),
+  one HTTP request per call, with a token signed with the secret of that box. The general agent has no shell and writes nothing to
+  disk in the worker. Without a box for the user, or with the box down (or refusing the token) when the run opens, it runs as
+  `researcher`. What the worker does on each failure is in
   [the box runbook](./agent-box.md), "The worker side".
 - **Codemode**: the script runs in the worker; the `bash` and the `$keep` of a script go to the box
   ([ADR 0054](../adr/0054-codemode-no-worker.md)).
@@ -189,8 +195,8 @@ pipeline lock: `flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`.
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the same pod or, when the container is down, from the
   volume.
-- `ops/production/apps.template.yaml` gives the API pod `BRAID_MCP_URL` (the `mcp` Service) and `AGENT_BOX_URL`
-  (`http://agent-box.braid.svc.cluster.local:3800`, the Service of `ops/production/agent-box.yaml`, which is applied by hand). The
-  box accepts only the API pod. `AGENT_RUN_TOKEN_SECRET` is not in the manifest: it is the same value in the `api-runtime`,
-  `mcp-runtime` and `agent-box-runtime` scopes of 1Password. `ops/production/agent-wiring.test.mjs` checks the wiring.
+- `ops/production/apps.template.yaml` gives the API pod `BRAID_MCP_URL` (the `mcp` Service) and `AGENT_BOX_NAMESPACE=braid-boxes`
+  (the boxes of `ops/production/box-controller.yaml`, applied by hand). Only the API pod reaches a box. `AGENT_RUN_TOKEN_SECRET` and
+  `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `api-runtime` and `mcp-runtime`, the second in
+  `api-runtime` and `box-controller-runtime`. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - The memory limit is 1280Mi for the two processes (request 384Mi).

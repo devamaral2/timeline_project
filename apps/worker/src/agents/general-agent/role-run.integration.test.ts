@@ -1,6 +1,7 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openTurnHost, type TurnHost } from "../chat-turn/test-host";
+import { createUserBoxDirectory } from "./capabilities/box-directory";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "./environment";
 import { parseMcpConfig, type McpServerSpec } from "./mcp/config";
 import { loadPiMcp } from "./mcp/pi-mcp";
@@ -13,7 +14,7 @@ import { assertRoleSkills } from "./skills/role-skills";
 import { createSkillCatalog, type Skill } from "./skills/skills";
 
 /**
- * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: o JEV escolhe o papel, o worker
+ * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: o Bonsai escolhe o papel, o worker
  * monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, `ask_user`, app por MCP) e o laco e o `runAgent`
  * do worker, com o modelo roteirizado do pi. Os cenarios sao os do TDD (`docs/tdd/servico-do-agente.md`), sobre o `agents.db` de verdade.
  */
@@ -30,6 +31,9 @@ afterEach(async () => {
 
 const USER = "u1";
 const RUN_TOKEN_SECRET = "r".repeat(32);
+const BOX_MASTER_SECRET = "x".repeat(40);
+/** O box do usuario em `url` (o diretorio no modo local), com os prazos de teste que vierem. */
+const boxAt = (url: string, tuning: Record<string, unknown> = {}) => ({ directory: createUserBoxDirectory({ masterSecret: BOX_MASTER_SECRET, localUrl: url }), ...tuning });
 
 type Seen = ReturnType<typeof systemSeenBy>;
 
@@ -40,7 +44,7 @@ const unavailableOf = (updates: { type: string; payload: unknown }[]) =>
   updates.filter((update) => update.type === "capability.unavailable").map((update) => (update.payload as { name: string }).name);
 
 interface RunOptions {
-  /** As respostas "yes" do JEV; sem elas o JEV diz "no" a tudo (organizador). */
+  /** As chaves do Bonsai de mentira; sem elas ele responde `conversa` (organizador). */
   yes?: Record<string, number>;
   /** O turno de uma conversa (com `ask_user`) ou a execucao sem conversa. */
   conversation?: boolean;
@@ -77,7 +81,7 @@ async function missingEnvRuntime(overrides: Record<string, unknown> = {}): Promi
   return { specs, env: {}, cache: new ToolListCache(), connectTimeoutMs: 1500, closeTimeoutMs: 500 };
 }
 
-describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
+describe("o papel que o Bonsai escolheu: o que o modelo recebe", () => {
   it("organizador: as instrucoes do papel abrem o prompt e so as tools dele (sem internet, sem sub-agente)", async () => {
     const { run: finished, seen, log } = await run();
 
@@ -105,7 +109,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     expect(log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "mcp", reason: "not_configured" });
   });
 
-  it("coder roda como researcher (sem AGENT_BOX_URL): role.applied diz por que, o prompt avisa que nao ha arquivos e nao ha tools de workspace", async () => {
+  it("coder roda como researcher (sem box configurado): role.applied diz por que, o prompt avisa que nao ha arquivos e nao ha tools de workspace", async () => {
     const { run: finished, seen, log } = await run({ yes: { code: 0.99 } });
 
     expect(finished.status).toBe("succeeded");
@@ -129,7 +133,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     const { run: finished, seen, log } = await run({
       yes: { code: 0.99 },
       projectId: "proj-a",
-      environment: { box: { url, connectTimeoutMs: 1000 }, runToken: { secret: RUN_TOKEN_SECRET } },
+      environment: { box: boxAt(url, { connectTimeoutMs: 1000 }), runToken: { secret: RUN_TOKEN_SECRET } },
     });
 
     expect(finished.status).toBe("succeeded");
@@ -143,17 +147,17 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     const box = await startFakeHttpMcp([]);
     fakes.push(box);
 
-    const { log } = await run({ yes: { code: 0.99 }, environment: { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } } });
+    const { log } = await run({ yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } } });
 
     expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
     expect(box.headers).toEqual([]);
   });
 
-  it("coder com o box e sem o segredo dos tokens roda como researcher (no_workspace)", async () => {
+  it("coder de um usuario sem box (o diretorio nao acha nenhum) roda como researcher (no_workspace)", async () => {
     const box = await startFakeHttpMcp([]);
     fakes.push(box);
 
-    const { log } = await run({ yes: { code: 0.99 }, projectId: "proj-a", environment: { box: { url: new URL(box.url).origin } } });
+    const { log } = await run({ yes: { code: 0.99 }, projectId: "proj-a", environment: { box: { directory: { resolve: () => undefined } } } });
 
     expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
     expect(box.headers).toEqual([]);
@@ -162,7 +166,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
   it("o organizador e o researcher nunca falam com o box, mesmo configurado", async () => {
     const box = await startFakeHttpMcp([]);
     fakes.push(box);
-    const environment = { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } };
+    const environment = { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } };
 
     await run({ projectId: "proj-a", environment });
     await run({ projectId: "proj-a", environment, yes: { web: 0.99 } });
@@ -195,7 +199,7 @@ describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
     ]);
     const id = await enqueue({ projectId: "proj-a" });
 
-    const finished = await host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment: { box: { url: new URL(box.url).origin }, runToken: { secret: RUN_TOKEN_SECRET } } }));
+    const finished = await host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } } }));
 
     expect(finished.status).toBe("succeeded");
     expect(seen?.tools).toEqual(expect.arrayContaining(["read", "bash", "codemode"]));

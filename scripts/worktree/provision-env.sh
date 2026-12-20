@@ -231,7 +231,7 @@ Worktree '$SLUG' pronta e rodando.
   login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
-  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box do coder, MCP em /mcp; sobe com AGENT_RUN_TOKEN_SECRET)
+  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; sobe com AGENT_BOX_MASTER_SECRET)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

@@ -115,8 +115,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       OPENROUTER_API_KEY: "e2e-mocked-key",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
-      // O chat segue JEV -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
-      JEV_API_KEY: "e2e-mocked-key",
+      // O chat segue Bonsai -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
+      BONSAI_URL: "http://bonsai.e2e.invalid",
       // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` nao vale para eles. Vazio, a variavel
       // do arquivo nao a substitui.
       MCP_OWNER_USER_ID: "",

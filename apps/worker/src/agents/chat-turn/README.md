@@ -32,8 +32,9 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
-  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o box do `coder` (`AGENT_BOX_URL`). `mountRole` o le para
-  montar o papel que o JEV escolheu; `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o diretorio dos boxes dos usuarios (`AGENT_BOX_MASTER_SECRET` com
+  `AGENT_BOX_NAMESPACE` ou `AGENT_LOCAL_BOX_URL`, ADR 0057). `mountRole` o le para montar o papel que a roteadora escolheu;
+  `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
 - `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada
@@ -63,7 +64,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 
 | Fatia | Arquivo | O que e |
 | --- | --- | --- |
-| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `jev/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
+| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `bonsai/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
 | S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
@@ -81,21 +82,30 @@ para escolher o destino:
 
 - rota `model` do payload: destino `model`, sem roteadora e **sem** `routing.decision` (o contrato da decisao so tem
   `query|write|config|agent`);
-- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o JEV nao e chamado;
-- senao `decideRoute` (`@repo/routing`) com o JEV como porta (`jev/jev-completion.ts`): um unico `yes` certo escolhe
-  `query`, `write` ou `config`; nenhum `yes`, `yes` incerto, mais de um `yes` ou JEV fora do ar vao ao `agent`;
+- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Bonsai nao e chamado;
+- senao `decideRoute` (`@repo/routing`) com o Bonsai como porta (`bonsai/bonsai-client.ts`, ADR 0056): o filtro de padroes e
+  o rotulo `SENSIVEL` falham a execucao com `sensitive_data` (sem nova tentativa, sem `routing.decision`); `consulta`,
+  `registro` e `config` escolhem o destino; `conversa`, `internet`, `codigo` e `internet+codigo` vao ao `agent` com as
+  ferramentas (`tools`) e o papel delas (`role`); Bonsai fora do ar ou rotulo desconhecido vao ao `agent` como `researcher`;
 - `config` sem modo modelo (sem escolha do usuario nem `AGENT_LLM_*`, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
-  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda as respostas e o modelo do JEV;
+  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo do Bonsai;
 - grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
 
 O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12). **Quem le o texto do usuario usa
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 
-**JEV (`jev/jev-completion.ts`).** E HTTP, nao um provedor do pi: POST `https://api.typesafe.ai/v1/systemone` com
-`{ model: "jev-latest", state, questions }` (as perguntas `choice` de `ROUTING_CONFIG`) e `Authorization: Bearer JEV_API_KEY`,
-8000 ms. `JEV_API_KEY` e lida do ambiente do **worker** a cada chamada; sem ela a roteadora responde `agent` com
-`reason: "jev_no_api_key"`. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
+**Bonsai (`bonsai/bonsai-client.ts`).** E HTTP, nao um provedor do pi: POST `<BONSAI_URL>/v1/complete` (o servidor de
+`apps/bonsai`) com `{ system, user, choices | grammar, max_tokens }` e, se houver, `Authorization: Bearer BONSAI_TOKEN`.
+`BONSAI_URL` e lida do ambiente do **worker** a cada chamada; sem ela a roteadora responde `agent` com
+`reason: "bonsai_no_url"`. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
+
+**Caminho rapido do banco (`bonsai/fast-query.ts`, `bonsai/fast-write.ts`).** Os destinos `query` e `write` perguntam antes ao
+Bonsai um comando curto, preso por gramatica (`db-intent.ts` de `@repo/routing`): `agenda | amanha`, `pendentes | Casa`,
+`criar | Dentista | amanha | 09:00 | -`, `concluir | #2`... A consulta vira um SELECT pronto no mesmo executor do agente de
+consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de `apply_changes` da capability de dominio, no passo
+`entity`, com a chave `bonsai-write:<runId>`. A resposta e uma frase montada do resultado, sem modelo. `outro`, um `#n` fora da
+lista, um projeto que nao existe no `mover` ou o Bonsai fora do ar seguem o agente de consulta ou de escrita de antes.
 
 **Titulo (`title/chat-title.ts`, `ensureChatTitle`).** Roda junto com a escolha do destino, para qualquer destino (inclusive
 `model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo
@@ -115,10 +125,10 @@ primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("An
 O destino `agent` tem um so laco, o `ctx.runAgent` do worker, que grava a transcricao e o log e e dono da posse do job, do
 cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`):
 
-- **Com papel** (`runRole`): o JEV escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
+- **Com papel** (`runRole`): o Bonsai escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
   (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
-  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box (`apps/agent-box`, por
-  `AGENT_BOX_URL`); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
+  do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
+  (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
 - **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
   dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.
@@ -145,6 +155,14 @@ na `ConversationActionsFromUseCases` da API:
   (retomada do runtime) devolve o resultado guardado e nao regrava, entao nao desfaz o que a pessoa mudou no app antes da retomada.
   As gravacoes sao absolutas e, como o titulo, usam `store.conversations.update` (a tool call e cercada por `tool.started` e
   `tool.finished`, conferidos pelo lease). Nao ha tipo de atualizacao novo no log: a mudanca aparece na leitura da conversa.
+
+## O sanitizador do que entra da internet (`../injection-guard/`, ADR 0057)
+
+`context.ts` cria um `createInjectionTripwire` por turno (o agendado faz o mesmo em `scheduled-run.ts`) e passa `guardInternet` no
+`TurnContext`. Quem monta ferramentas que trazem conteudo de fora as embrulha: a web (`createCapabilityCatalog`), os MCPs externos e
+as `browser_*` do box (`mountRole`) e o Gmail (`destinations/agent.ts`, `model/pi-turn.ts`). Cada resultado vai ao Bonsai, que
+responde so sim ou nao. No sim a tool falha e o sinal da execucao aborta com `PromptInjectionError` (o `runAgent` recebe
+`AbortSignal.any` do sinal do turno com o do tripwire); sem resposta, o conteudo e retido. `AGENT_INJECTION_GUARD` liga e desliga.
 
 ## A pergunta ao usuario (`ask-user/`, ADR 0046 item 8)
 

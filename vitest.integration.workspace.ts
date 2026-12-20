@@ -23,6 +23,7 @@ const packageAliases = {
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
   "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
+  "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),

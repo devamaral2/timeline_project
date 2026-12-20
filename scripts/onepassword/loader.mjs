@@ -33,11 +33,16 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-  // O box do coder (ADR 0050): sem o endereco o `coder` roda como `researcher`.
-  "AGENT_BOX_URL",
+  // O box do coder no computador do dono (ADR 0057, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
+  "AGENT_LOCAL_BOX_URL",
+  // O segredo mestre dos boxes (ADR 0057): o worker deriva dele o segredo do box de cada usuario. Sem ele o `coder` roda como
+  // `researcher`. Nao e o AGENT_RUN_TOKEN_SECRET (o do MCP do app).
+  "AGENT_BOX_MASTER_SECRET",
   // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
+  // O sanitizador do que entra da internet (ADR 0057): vazio segue o BONSAI_URL; o manifesto de producao pede required.
+  "AGENT_INJECTION_GUARD",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
@@ -50,7 +55,11 @@ const SCOPES = Object.freeze({
       "OPENROUTER_API_KEY",
       "AGENT_FILES_DIR",
       "AGENT_CONFIG_OWNER_USER_ID",
-      "JEV_API_KEY",
+      // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
+      "BONSAI_URL",
+      "BONSAI_TOKEN",
+      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required; aqui so para nao recusar um valor.
+      "AGENT_INJECTION_GUARD",
       // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
@@ -62,8 +71,9 @@ const SCOPES = Object.freeze({
       // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
       // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
       "AGENT_RUN_TOKEN_SECRET",
-      // O box do coder (AGENT_BOX_URL): sem ele o coder roda como researcher.
-      "AGENT_BOX_URL",
+      // Os boxes dos usuarios (ADR 0057): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
+      // sai do id do usuario e do AGENT_BOX_NAMESPACE do manifesto. Sem o segredo o coder roda como researcher.
+      "AGENT_BOX_MASTER_SECRET",
       ...MCP_SERVER_KEYS,
     ],
   },
@@ -84,6 +94,10 @@ const SCOPES = Object.freeze({
       "AUTH_PASSWORD_EMAIL_LIMIT",
       "AUTH_PASSWORD_IP_LIMIT",
       "AUTH_PASSWORD_WINDOW_SECONDS",
+      // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem eles os pedidos
+      // ficam guardados na tabela user_box_requests ate o controlador existir.
+      "BOX_CONTROLLER_URL",
+      "BOX_CONTROLLER_TOKEN",
     ],
   },
   // Servidor MCP da agenda, que o Claude Code usa para criar entidades (ADR 004). Age sempre como
@@ -94,12 +108,12 @@ const SCOPES = Object.freeze({
     // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do agente geral do worker; sem ele, so o dono.
     optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
   },
-  // Box do coder (apps/agent-box, ADR 0050): servidor MCP das ferramentas de arquivo e shell. Confere o token por execucao que o
-  // worker assina, entao so precisa do `AGENT_RUN_TOKEN_SECRET`: o laco, o modelo e as chaves dos provedores sao do worker. Sem o
-  // segredo o box nao sobe, e `pnpm dev` segue sem ele.
-  "agent-box-runtime": {
-    required: [],
-    optional: ["AGENT_RUN_TOKEN_SECRET"],
+  // O controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede. Precisa do segredo mestre
+  // (para gravar no Secret de cada box o segredo derivado dele) e do token que o auth apresenta. O box em si nao carrega o 1Password:
+  // o dono e o segredo dele vem do Secret que o controlador cria.
+  "box-controller-runtime": {
+    required: ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"],
+    optional: [],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
   // dispositivo formam o destino de producao; sem eles o servico atende so as worktrees desta maquina, que ele
@@ -143,8 +157,11 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "MCP_OWNER_USER_ID",
   // Por worktree: a porta do box do coder (faixa 3800-3899).
   "AGENT_BOX_PORT",
-  // O endereco do box da worktree: sem ele o `.env.local` deriva da AGENT_BOX_PORT (`applyLocalOverrides`).
-  "AGENT_BOX_URL",
+  // O endereco do box local da worktree: sem ele o `.env.local` deriva da AGENT_BOX_PORT (`applyLocalOverrides`).
+  "AGENT_LOCAL_BOX_URL",
+  // O dono do box local de `pnpm dev` (o id do usuario) e a pasta onde ele trabalha.
+  "AGENT_BOX_LOCAL_OWNER_USER_ID",
+  "AGENT_BOX_LOCAL_ROOT",
   // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o worker traz as ferramentas do app.
   "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
@@ -198,9 +215,9 @@ export function applyLocalOverrides(environment, overrides) {
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
   }
-  // O box de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
-  if (overrides.AGENT_BOX_PORT && !overrides.AGENT_BOX_URL) {
-    env.AGENT_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
+  // O box local de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
+  if (overrides.AGENT_BOX_PORT && !overrides.AGENT_LOCAL_BOX_URL) {
+    env.AGENT_LOCAL_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
   }
   // O MCP do app de uma worktree tambem: o worker traz as ferramentas do app do MCP desta worktree, nao do da principal.
   if (overrides.MCP_PORT && !overrides.BRAID_MCP_URL) {

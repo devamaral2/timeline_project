@@ -1,0 +1,2 @@
+# O servidor do Bonsai (ADR 0056). A 0.3.38 traz um llama.cpp com o suporte da PrismML ao Q2_0.
+llama-cpp-python==0.3.38

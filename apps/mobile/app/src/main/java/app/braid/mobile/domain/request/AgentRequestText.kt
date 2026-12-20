@@ -60,6 +60,8 @@ private val FAILURE_TEXTS =
         "invalid_input" to "Não consegui ler essa mensagem. Tente escrever de outro jeito.",
         "forbidden" to "Você não tem permissão para acessar esses dados.",
         "limit_reached" to "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
+        "sensitive_data" to
+            "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
         "conflict" to "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
         "unavailable" to "A IA está indisponível agora. Tente de novo em instantes.",
         "cancelled" to "Pedido cancelado.",

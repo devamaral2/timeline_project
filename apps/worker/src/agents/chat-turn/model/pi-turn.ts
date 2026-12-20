@@ -20,7 +20,8 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
   const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
+  // O Gmail traz conteudo de fora: passa pelo Bonsai antes do modelo (ADR 0057).
+  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = createTurnUsageRecorder(ctx, choice, resolved.model);
   await recordAnsweredBy(ctx, choice);
   try {

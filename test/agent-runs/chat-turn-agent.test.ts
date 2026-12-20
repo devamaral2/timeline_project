@@ -1,7 +1,7 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import { CHAT_TITLE_ANSWER } from "../e2e/model-mocks.mjs";
+import { BONSAI_TEST_URL, CHAT_TITLE_ANSWER } from "../e2e/model-mocks.mjs";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { namedDestination } from "../../apps/worker/src/agents/chat-turn/test-host";
 import { agentDestination } from "../../apps/worker/src/agents/chat-turn/destinations/agent";
@@ -9,27 +9,27 @@ import { type ApiWorkerSeam, type DetailDto, startApiWorkerSeam, startHttpModelM
 
 /**
  * O turno de conversa de ponta a ponta com a roteadora e o agente geral de verdade, na costura API + worker: a execucao entra no
- * `agents.db`, o worker a roteia pelo JEV (HTTP simulado por MSW, o mesmo mock do e2e), roda o agente geral com o modelo
+ * `agents.db`, o worker a roteia pelo Bonsai (HTTP simulado por MSW, o mesmo mock do e2e), roda o agente geral com o modelo
  * roteirizado do pi e a API entrega o log. Ainda nao ha rota que crie turnos (S20): o turno e enfileirado pelo store.
  */
 let seam: ApiWorkerSeam;
 let stopMock: () => void;
 const stores: AgentsStore[] = [];
-const previousKey = process.env.JEV_API_KEY;
+const previousUrl = process.env.BONSAI_URL;
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
   seam = await startApiWorkerSeam();
-  // A API de teste zera as chaves ao subir; a do JEV volta aqui, para o worker (mesmo processo) a ler a cada turno.
-  process.env.JEV_API_KEY = "e2e-mocked-key";
+  // O endereco do Bonsai de mentira, para o worker (mesmo processo) o ler a cada turno.
+  process.env.BONSAI_URL = BONSAI_TEST_URL;
 }, 120_000);
 afterEach(() => seam.stopWorkers());
 afterAll(async () => {
   for (const store of stores) store.database.close();
   await seam?.close();
   stopMock?.();
-  if (previousKey === undefined) delete process.env.JEV_API_KEY;
-  else process.env.JEV_API_KEY = previousKey;
+  if (previousUrl === undefined) delete process.env.BONSAI_URL;
+  else process.env.BONSAI_URL = previousUrl;
 });
 
 function enqueuer() {
@@ -56,7 +56,7 @@ const decisionOf = async (user: string, runId: string) => {
   return found[0]?.data as Record<string, unknown>;
 };
 
-test("o JEV responde no a tudo: o agente geral responde, a decisao do JEV fica no log e a conversa ganha titulo", async () => {
+test("o Bonsai responde conversa: o agente geral responde, a decisao do Bonsai fica no log e a conversa ganha titulo", async () => {
   const user = "ct-user-1";
   const { store, conversation, runs } = await chat(user, ["me conta uma curiosidade"]);
   const { faux, ai, model, streamFn } = await createFauxModel();
@@ -67,16 +67,16 @@ test("o JEV responde no a tudo: o agente geral responde, a decisao do JEV fica n
 
   expect(detail.status).toBe("succeeded");
   expect((await store.runs.get(runs[0]?.id ?? ""))?.result).toMatchObject({ text: "O mel nunca estraga." });
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "jev", model: "jev-e2e" });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "bonsai", model: "bonsai-e2e", tools: "nenhuma", role: "organizador" });
   const types = (await updatesOf(user, runs[0]?.id ?? "")).map((update) => update.type);
   expect(types).toEqual(expect.arrayContaining(["run.queued", "routing.decision", "title", "progress", "message"]));
   expect(types.at(-1)).toBe("run.finished");
   expect((await store.conversations.get(conversation.id, user))?.title).toBe("Curiosidades");
 });
 
-test("um pedido jev-query vai ao destino de consulta: o JEV de verdade (HTTP) escolheu, com a decisao valida no log", async () => {
+test("um pedido bonsai-consulta vai ao destino de consulta: o Bonsai (HTTP) escolheu, com a decisao valida no log", async () => {
   const user = "ct-user-2";
-  const { runs } = await chat(user, ["jev-query o que tenho amanha?"], "Ja tem nome");
+  const { runs } = await chat(user, ["bonsai-consulta o que tenho amanha?"], "Ja tem nome");
   await seam.startWorker({
     resolved: await createFauxModel(),
     chatTurn: { destinations: [namedDestination("query", "consulta feita"), agentDestination] },
@@ -85,12 +85,12 @@ test("um pedido jev-query vai ao destino de consulta: o JEV de verdade (HTTP) es
   const detail = await seam.finished(user, runs[0]?.id ?? "");
 
   expect(detail.status).toBe("succeeded");
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "query", source: "jev", model: "jev-e2e", confidence: 1 });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "query", source: "bonsai", model: "bonsai-e2e", confidence: 1, label: "consulta" });
 });
 
-test("o prefixo fallback: pula o JEV, mesmo quando o JEV mandaria o pedido a outro destino", async () => {
+test("o prefixo fallback: pula o Bonsai, mesmo quando o Bonsai mandaria o pedido a outro destino", async () => {
   const user = "ct-user-3";
-  const { store, runs } = await chat(user, ["fallback: jev-query o que tenho amanha?"], "Ja tem nome");
+  const { store, runs } = await chat(user, ["fallback: bonsai-consulta o que tenho amanha?"], "Ja tem nome");
   const { faux, ai, model, streamFn } = await createFauxModel();
   faux.setResponses([ai.fauxAssistantMessage("Resposta direta.")]);
   await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never, chatTurn: { destinations: [namedDestination("query", "NAO"), agentDestination] } });
@@ -102,9 +102,9 @@ test("o prefixo fallback: pula o JEV, mesmo quando o JEV mandaria o pedido a out
   expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "forced", model: null });
 });
 
-test("JEV fora do ar (503): o agente geral responde e a decisao diz por que", async () => {
+test("Bonsai fora do ar (503): o agente geral responde e a decisao diz por que", async () => {
   const user = "ct-user-4";
-  const { store, runs } = await chat(user, ["jev-fora uma pergunta"], "Ja tem nome");
+  const { store, runs } = await chat(user, ["bonsai-fora uma pergunta"], "Ja tem nome");
   const { faux, ai, model, streamFn } = await createFauxModel();
   faux.setResponses([ai.fauxAssistantMessage("Respondi mesmo assim.")]);
   await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
@@ -113,36 +113,41 @@ test("JEV fora do ar (503): o agente geral responde e a decisao diz por que", as
 
   expect(detail.status).toBe("succeeded");
   expect((await store.runs.get(runs[0]?.id ?? ""))?.result).toMatchObject({ text: "Respondi mesmo assim." });
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_provider", model: null });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "fallback", reason: "bonsai_provider", model: null });
 });
 
-test("sem JEV_API_KEY o agente geral responde, sem chamar a rede", async () => {
+test("sem BONSAI_URL o agente geral responde, sem chamar a rede", async () => {
   const user = "ct-user-5";
-  const { runs } = await chat(user, ["jev-query o que tenho amanha?"], "Ja tem nome");
+  const { runs } = await chat(user, ["bonsai-consulta o que tenho amanha?"], "Ja tem nome");
   const { faux, ai, model, streamFn } = await createFauxModel();
-  faux.setResponses([ai.fauxAssistantMessage("Sem JEV.")]);
-  delete process.env.JEV_API_KEY;
+  faux.setResponses([ai.fauxAssistantMessage("Sem Bonsai.")]);
+  delete process.env.BONSAI_URL;
   try {
     await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
     const detail = await seam.finished(user, runs[0]?.id ?? "");
     expect(detail.status).toBe("succeeded");
   } finally {
-    process.env.JEV_API_KEY = "e2e-mocked-key";
+    process.env.BONSAI_URL = BONSAI_TEST_URL;
   }
 
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "fallback", reason: "jev_no_api_key" });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "fallback", reason: "bonsai_no_url", role: "researcher" });
 });
 
-test("um yes incerto do JEV vai ao agente geral, como fallback", async () => {
+test("o Bonsai ve uma senha: o turno falha com sensitive_data e a API entrega o codigo do erro", async () => {
   const user = "ct-user-6";
-  const { runs } = await chat(user, ["jev-query jev-incerto o que tenho amanha?"], "Ja tem nome");
+  const { runs } = await chat(user, ["bonsai-sensivel minha senha do banco e Tigre#2024"], "Ja tem nome");
   const { faux, ai, model, streamFn } = await createFauxModel();
-  faux.setResponses([ai.fauxAssistantMessage("Nao tenho certeza do que voce quer.")]);
+  faux.setResponses([ai.fauxAssistantMessage("nunca")]);
   await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
 
-  await seam.finished(user, runs[0]?.id ?? "");
+  const detail = await seam.finished(user, runs[0]?.id ?? "");
 
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "fallback", reason: "uncertain" });
+  expect(detail.status).toBe("failed");
+  const types = (await updatesOf(user, runs[0]?.id ?? "")).map((update) => update.type);
+  expect(types).not.toContain("routing.decision");
+  expect(types).not.toContain("message");
+  const finished = (await updatesOf(user, runs[0]?.id ?? "")).find((update) => update.type === "run.finished");
+  expect(finished?.data).toMatchObject({ status: "failed", error: expect.stringMatching(/^sensitive_data:/) });
 });
 
 test("a conversa de dois turnos: o segundo ve o primeiro, e o titulo nasce uma vez", async () => {
@@ -207,5 +212,5 @@ test("com o modelo por HTTP (o mock do e2e): resposta do roteiro, titulo pela fe
   expect((await store.conversations.get(conversation.id, user))?.title).toBe(CHAT_TITLE_ANSWER);
   const types = (await updatesOf(user, runs[0]?.id ?? "")).map((update) => update.type);
   expect(types).toEqual(expect.arrayContaining(["routing.decision", "title", "answered.by", "usage"]));
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ source: "jev", model: "jev-e2e" });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ source: "bonsai", model: "bonsai-e2e" });
 });

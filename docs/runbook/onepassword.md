@@ -41,19 +41,22 @@ Os scopes de produção são:
   também serve as execuções do agente geral do worker (ADR 0053), agindo como o usuário do
   token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
 
-- `agent-box-runtime`: só `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker
-  e do MCP), com que o box do coder (`apps/agent-box`) confere o token por execução que o
-  worker assina. Opcional para o carregador; sem o segredo o box não sobe, e `pnpm dev`
-  segue sem ele. O laço, o modelo, as chaves dos provedores e os MCPs externos são do worker
-  (escopo padrão), não do box. Ver [o runbook do box](./agent-box.md).
+- `box-controller-runtime`: `AGENT_BOX_MASTER_SECRET` (32+ caracteres, o mesmo valor do
+  `api-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
+  `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
+  box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
+  [o runbook do box](./agent-box.md).
+- `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
+  pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `api-runtime`, o mesmo da API): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), as dos MCPs
   externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
-  `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) e o segredo `AGENT_RUN_TOKEN_SECRET`. Nenhuma é
-  obrigatória: o servidor MCP sem a variável fica de fora da execução
-  (`capability.unavailable`). `BRAID_MCP_URL` e `AGENT_BOX_URL` dispensam o 1Password em
-  produção: o manifesto do pod da API os traz (`ops/production/apps.template.yaml`). O box
-  (`agent-box-runtime`) só tem o segredo do token, nenhuma chave de modelo nem de MCP. Ver
+  `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
+  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória: o servidor MCP sem a variável
+  fica de fora da execução (`capability.unavailable`). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
+  dispensam o 1Password em produção: o manifesto do pod da API os traz
+  (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
+  nenhuma chave de modelo, de MCP nem do 1Password. Ver
   [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
 - `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
   `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e

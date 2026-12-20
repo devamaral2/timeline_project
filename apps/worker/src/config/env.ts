@@ -1,6 +1,7 @@
 import { agentsCancelPollMs, agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
 import { DEPLOY_SWEEP_INTERVAL_MS } from "@repo/domain";
 import { appDatabasePath } from "@repo/domain/persistence";
+import { injectionGuardMode } from "../agents/injection-guard/mode";
 
 export interface WorkerEnv {
   /** `app.db` (o `api.sqlite`): `API_DATABASE_PATH`, o mesmo valor da API. */
@@ -27,12 +28,18 @@ export interface WorkerEnv {
   /**
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
-   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. `AGENT_BOX_URL` e o box do `coder`
-   * (`apps/agent-box`, sem o caminho): com ele e o segredo o `coder` tem arquivos e shell; sem ele roda como `researcher`
+   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o box do usuario da execucao
+   * (ADR 0057): `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de cada box) com `AGENT_BOX_NAMESPACE` (o namespace dos boxes
+   * no cluster) ou `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho). Sem o segredo e um dos dois, o `coder` roda como `researcher`
    * (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
-  agentRun: { appMcpUrl?: string; boxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  /**
+   * O sanitizador do que entra da internet (ADR 0057, `AGENT_INJECTION_GUARD`): `on` passa a web, os MCPs externos, o navegador do box
+   * e o Gmail pelo Bonsai antes do modelo. Lido aqui para um valor errado derrubar a subida.
+   */
+  injectionGuard: "on" | "off";
+  agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
 type Source = Record<string, string | undefined>;
@@ -50,7 +57,7 @@ function text(source: Source, key: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-/** Uma URL http(s) opcional (`BRAID_MCP_URL`, `AGENT_BOX_URL`); um valor que nao vale derruba a subida. */
+/** Uma URL http(s) opcional (`BRAID_MCP_URL`, `AGENT_LOCAL_BOX_URL`); um valor que nao vale derruba a subida. */
 function httpUrl(source: Source, name: string): string | undefined {
   const value = text(source, name);
   if (value === undefined) return undefined;
@@ -65,15 +72,29 @@ function httpUrl(source: Source, name: string): string | undefined {
 /** O MCP do app, o box e o segredo dos tokens por execucao; um valor que nao vale derruba a subida. */
 function agentRun(source: Source): WorkerEnv["agentRun"] {
   const appMcpUrl = httpUrl(source, "BRAID_MCP_URL");
-  const boxUrl = httpUrl(source, "AGENT_BOX_URL");
+  const localBoxUrl = httpUrl(source, "AGENT_LOCAL_BOX_URL");
+  const boxNamespace = text(source, "AGENT_BOX_NAMESPACE");
+  if (boxNamespace !== undefined && !/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(boxNamespace)) {
+    throw new Error(`AGENT_BOX_NAMESPACE precisa ser um rotulo DNS (recebi "${boxNamespace}")`);
+  }
+  const boxMasterSecret = text(source, "AGENT_BOX_MASTER_SECRET");
+  if (boxMasterSecret !== undefined && boxMasterSecret.length < 32) {
+    throw new Error("AGENT_BOX_MASTER_SECRET precisa ter pelo menos 32 caracteres");
+  }
   const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
   if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
     throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
   }
+  // O segredo do box de um usuario nao pode ser o mesmo do MCP do app: um box tomado assinaria token aceito pelo MCP.
+  if (boxMasterSecret !== undefined && boxMasterSecret === runTokenSecret) {
+    throw new Error("AGENT_BOX_MASTER_SECRET precisa ser diferente do AGENT_RUN_TOKEN_SECRET");
+  }
   const ttl = text(source, "AGENT_RUN_TOKEN_TTL_MS");
   return {
     ...(appMcpUrl === undefined ? {} : { appMcpUrl }),
-    ...(boxUrl === undefined ? {} : { boxUrl }),
+    ...(boxMasterSecret === undefined ? {} : { boxMasterSecret }),
+    ...(boxNamespace === undefined ? {} : { boxNamespace }),
+    ...(localBoxUrl === undefined ? {} : { localBoxUrl }),
     ...(runTokenSecret === undefined ? {} : { runTokenSecret }),
     ...(ttl === undefined ? {} : { runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) }),
   };
@@ -92,6 +113,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
+    injectionGuard: injectionGuardMode(source),
     agentRun: agentRun(source),
   };
 }

@@ -1,0 +1,81 @@
+import { deriveUserBoxSecret, userBoxId } from "@repo/runtime/user-box";
+import { describe, expect, it } from "vitest";
+import type { BoxSpec } from "./config";
+import { BOX_ID_LABEL, BOX_OWNER_ANNOTATION, type KubeObject, userBoxManifests } from "./manifests";
+
+const MASTER = "m".repeat(40);
+const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "3Gi", cpuLimit: "2" };
+const of = (objects: KubeObject[], kind: string) => objects.find((object) => object.kind === kind) as KubeObject & Record<string, any>;
+
+describe("os objetos do box de um usuario (ADR 0057)", () => {
+  it("Secret, volume, Deployment e Service, todos com o nome do box do usuario, no namespace dos boxes", () => {
+    const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
+    const name = userBoxId("user-a");
+
+    expect(objects.map((object) => `${object.kind}/${object.metadata.name}`)).toEqual([
+      `Secret/${name}`,
+      `PersistentVolumeClaim/${name}-workspace`,
+      `Deployment/${name}`,
+      `Service/${name}`,
+    ]);
+    for (const object of objects) {
+      expect(object.metadata.namespace).toBe("braid-boxes");
+      expect(object.metadata.annotations?.[BOX_OWNER_ANNOTATION]).toBe("user-a");
+    }
+  });
+
+  it("o Secret leva o dono e o segredo DESTE box, nunca o segredo mestre", () => {
+    const secret = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }), "Secret");
+
+    expect(secret.stringData).toEqual({ AGENT_BOX_OWNER_USER_ID: "user-a", AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(MASTER, "user-a") });
+    expect(JSON.stringify(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }))).not.toContain(MASTER);
+  });
+
+  it("dois usuarios nao dividem nada: nome, volume, Secret, seletor do Service e segredo sao de cada um", () => {
+    const a = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
+    const b = userBoxManifests({ userId: "user-b", masterSecret: MASTER, spec });
+
+    const names = (objects: KubeObject[]) => objects.map((object) => object.metadata.name);
+    expect(names(a).filter((name) => names(b).includes(name))).toEqual([]);
+    expect(of(a, "Service").spec.selector).toEqual({ [BOX_ID_LABEL]: userBoxId("user-a") });
+    expect(of(b, "Service").spec.selector).toEqual({ [BOX_ID_LABEL]: userBoxId("user-b") });
+    expect(of(a, "Deployment").spec.selector.matchLabels).toEqual({ [BOX_ID_LABEL]: userBoxId("user-a") });
+    const claim = (objects: KubeObject[]) => of(objects, "Deployment").spec.template.spec.volumes.find((volume: any) => volume.persistentVolumeClaim).persistentVolumeClaim.claimName;
+    expect(claim(a)).toBe(`${userBoxId("user-a")}-workspace`);
+    expect(claim(b)).toBe(`${userBoxId("user-b")}-workspace`);
+    expect(of(a, "Deployment").spec.template.spec.containers[0].envFrom).toEqual([{ secretRef: { name: userBoxId("user-a") } }]);
+    expect(of(a, "Secret").stringData.AGENT_BOX_TOKEN_SECRET).not.toBe(of(b, "Secret").stringData.AGENT_BOX_TOKEN_SECRET);
+  });
+
+  it("o pod do box nao fala com o Kubernetes, nao ve os outros servicos, nao e root e so grava nos volumes dele", () => {
+    const pod = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }), "Deployment").spec.template.spec;
+    const container = pod.containers[0];
+
+    expect(pod.automountServiceAccountToken).toBe(false);
+    expect(pod.enableServiceLinks).toBe(false);
+    expect(pod.securityContext.runAsNonRoot).toBe(true);
+    expect(container.securityContext).toMatchObject({ runAsNonRoot: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } });
+    expect(container.env).toEqual([{ name: "AGENT_BOX_MODE", value: "container" }]);
+    expect(container.image).toBe("braid-agent-box:abc");
+    expect(pod.volumes.some((volume: any) => volume.hostPath)).toBe(false);
+  });
+
+  it("um id hostil nao vira outro nome, outro namespace nem outro caminho", () => {
+    for (const hostile of ["../user-b", "user-a/other", "UPPER", "a".repeat(128)]) {
+      for (const object of userBoxManifests({ userId: hostile, masterSecret: MASTER, spec })) {
+        expect(object.metadata.namespace).toBe("braid-boxes");
+        expect(object.metadata.name).toMatch(/^box-[0-9a-f]{24}(-workspace)?$/);
+      }
+    }
+  });
+
+  it("o box pausado fica sem pod, mas com o mesmo volume e o mesmo Secret", () => {
+    const running = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
+    const paused = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, state: "paused" });
+
+    expect(of(running, "Deployment").spec.replicas).toBe(1);
+    expect(of(paused, "Deployment").spec.replicas).toBe(0);
+    expect(of(paused, "PersistentVolumeClaim")).toEqual(of(running, "PersistentVolumeClaim"));
+    expect(of(paused, "Secret")).toEqual(of(running, "Secret"));
+  });
+});

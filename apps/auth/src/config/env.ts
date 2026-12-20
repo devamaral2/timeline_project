@@ -18,6 +18,11 @@ export interface RuntimeEnv {
   apiServiceUrl: string;
   keyEncryptionKey: Buffer;
   internalServiceKey?: string;
+  /**
+   * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
+   * `user_box_requests` e saem quando ele for configurado.
+   */
+  boxController?: { url: URL; token: string };
   passwordBlocklistTimeoutMs: number;
   limits: {
     passwordEmail: { attempts: number; windowSeconds: number };
@@ -30,6 +35,7 @@ const runtimeKeys = [
   "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL",
+  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
 ] as const;
@@ -49,6 +55,8 @@ const runtimeSchema = z.object({
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
   AUTH_INTERNAL_SERVICE_KEY: nonEmpty.min(32).optional(),
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
+  BOX_CONTROLLER_URL: nonEmpty.optional(),
+  BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
   AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS: positiveInteger.default(2000),
   AUTH_PASSWORD_EMAIL_LIMIT: positiveInteger.default(5),
   AUTH_PASSWORD_IP_LIMIT: positiveInteger.default(30),
@@ -84,6 +92,11 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     API_SERVICE_URL: source.API_SERVICE_URL,
   });
   const keyEncryptionKey = parseCanonicalKey(raw.AUTH_KEY_ENCRYPTION_KEY);
+  // O manifesto traz o endereco e o 1Password o token: sem um dos dois o auth sobe sem entregar os pedidos, que ficam guardados.
+  const boxController =
+    raw.BOX_CONTROLLER_URL && raw.BOX_CONTROLLER_TOKEN
+      ? Object.freeze({ url: parseUrl(raw.BOX_CONTROLLER_URL, "BOX_CONTROLLER_URL"), token: raw.BOX_CONTROLLER_TOKEN })
+      : undefined;
   const limits = Object.freeze({
     passwordEmail: Object.freeze({ attempts: raw.AUTH_PASSWORD_EMAIL_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
     passwordIp: Object.freeze({ attempts: raw.AUTH_PASSWORD_IP_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
@@ -101,6 +114,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     apiServiceUrl: raw.API_SERVICE_URL,
     keyEncryptionKey,
     internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
+    ...(boxController ? { boxController } : {}),
     passwordBlocklistTimeoutMs: raw.AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS,
     limits,
   });

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { ROUTER_LABEL_NAMES } from "./config";
 import { routerArtifacts } from "./router-artifacts";
 
 describe("routerArtifacts", () => {
-  it("escreve o artefato unico com os parametros e as tres perguntas", () => {
+  it("escreve o artefato unico com os rotulos, o que fazem e o texto de sistema", () => {
     const specs = routerArtifacts();
-    expect(specs.map((spec) => [spec.name, spec.tags])).toEqual([["JEV · Despacho", ["jev", "despacho"]]]);
+    expect(specs.map((spec) => [spec.name, spec.tags])).toEqual([["Bonsai · Despacho", ["bonsai", "despacho"]]]);
     const body = specs[0]?.body ?? "";
-    expect(body).toContain("Certeza mínima: 0.7");
-    for (const question of ["query", "write", "config"]) expect(body).toContain(`### \`${question}\``);
-    expect(body).toContain("- **yes**:");
-    expect(body).toContain("agente geral");
-    expect(body).not.toMatch(/Hermes|schedule|conversation_/);
+    for (const label of ROUTER_LABEL_NAMES) expect(body).toContain(`- **${label}**:`);
+    expect(body).toContain("sensitive_data");
+    expect(body).toContain("papel `coder`");
+    expect(body).not.toMatch(/JEV|Hermes/);
   });
 });

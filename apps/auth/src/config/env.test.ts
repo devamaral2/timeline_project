@@ -46,6 +46,17 @@ describe("auth environment", () => {
     } finally { process.chdir(originalCwd); }
   });
 
+  it("reads the box controller (ADR 0057) only as a pair: URL and a 32+ character token; half of it is no controller", () => {
+    expect(getRuntimeEnv(base()).boxController).toBeUndefined();
+    const token = "c".repeat(40);
+    const env = getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810", BOX_CONTROLLER_TOKEN: token }));
+    expect(env.boxController?.url.href).toBe("http://box-controller:3810/");
+    expect(env.boxController?.token).toBe(token);
+    expect(getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810" })).boxController).toBeUndefined();
+    expect(getRuntimeEnv(base({ BOX_CONTROLLER_TOKEN: token })).boxController).toBeUndefined();
+    expect(() => getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://x", BOX_CONTROLLER_TOKEN: "curto" }))).toThrow();
+  });
+
   it("uses password-login defaults without any MFA or SMTP configuration", () => {
     const env = getRuntimeEnv(base());
     expect(env.host).toBe("127.0.0.1");

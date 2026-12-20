@@ -10,7 +10,7 @@ import { ASK_USER_CAPABILITY } from "../../chat-turn/ask-user/ask-user";
 import { CODEMODE_CAPABILITY } from "../codemode/capability";
 import { MCP_CAPABILITY } from "../mcp/capability";
 
-/** A capability do box (arquivos e shell, `capabilities/workspace.ts`): sem `AGENT_BOX_URL` ou com o box fora do ar, o `coder` roda como `researcher` (`applyRole`). */
+/** A capability do box (arquivos e shell, `capabilities/workspace.ts`): sem box para o usuario da execucao (ADR 0057) ou com o box fora do ar, o `coder` roda como `researcher` (`applyRole`). */
 export const WORKSPACE_CAPABILITY = "workspace";
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -24,8 +24,9 @@ export type CatalogContext = Pick<ResolvedModel, "model" | "streamFn">;
  * com `web-access`). O `ask-user` e o do turno (`chat-turn/ask-user`, que guarda a pergunta em `run.meta`); as de dominio chegam
  * pelo MCP do app (`app.ts`, ADR 0053). Devolve todas; a execucao ativa as que o papel pede.
  */
-export function createCapabilityCatalog(context: CatalogContext): AgentCapability[] {
-  const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
+export function createCapabilityCatalog(context: CatalogContext, guard: (capability: AgentCapability) => AgentCapability = (capability) => capability): AgentCapability[] {
+  // A web passa pelo sanitizador (ADR 0057) antes de ir ao sub-agente: o que ele le tambem e conferido.
+  const web = guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }));
   // O sub-agente delega pesquisa na web; nao escreve em lugar nenhum.
   const subAgent = createSubAgentCapability({ model: context.model, streamFn: context.streamFn, capabilities: [web], allow: [web.name] });
   return [web, subAgent];

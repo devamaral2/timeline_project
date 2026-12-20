@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { insideContainer as detectContainer, readConfig, type ContainerProbe } from "./config";
 
-const base = { AGENT_RUN_TOKEN_SECRET: "t".repeat(32) };
+const base = { AGENT_BOX_TOKEN_SECRET: "t".repeat(32), AGENT_BOX_OWNER_USER_ID: "u-1" };
 const inContainer = { containerExists: () => true };
 const onTheHost = { containerExists: () => false };
 
@@ -60,10 +60,31 @@ describe("a configuracao do box", () => {
     expect(asked).toBe(0);
   });
 
-  it("o segredo do token por execucao e obrigatorio e tem 32 caracteres ou mais, e o erro nao o mostra", () => {
-    expect(() => readConfig({})).toThrow(/AGENT_RUN_TOKEN_SECRET/);
-    expect(() => readConfig({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow(/AGENT_RUN_TOKEN_SECRET/);
-    expect(() => readConfig({ AGENT_RUN_TOKEN_SECRET: "curto" })).not.toThrow(/curto/);
+  it("o segredo do box e obrigatorio e tem 32 caracteres ou mais, e o erro nao o mostra", () => {
+    expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1" })).toThrow(/AGENT_BOX_TOKEN_SECRET/);
+    expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1", AGENT_BOX_TOKEN_SECRET: "curto" })).toThrow(/AGENT_BOX_TOKEN_SECRET/);
+    expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1", AGENT_BOX_TOKEN_SECRET: "curto" })).not.toThrow(/curto/);
+  });
+
+  it("o dono do box e obrigatorio: um box sem dono nao sobe", () => {
+    expect(() => readConfig({ AGENT_BOX_TOKEN_SECRET: "t".repeat(32) }, inContainer)).toThrow(/AGENT_BOX_OWNER_USER_ID/);
+    expect(() => readConfig({ ...base, AGENT_BOX_OWNER_USER_ID: "  " }, inContainer)).toThrow(/AGENT_BOX_OWNER_USER_ID/);
+    expect(readConfig(base, inContainer).ownerUserId).toBe("u-1");
+  });
+
+  it("no modo container o estado fica em WORKSPACE_ROOT/.box e cada projeto tem a pasta dele", () => {
+    expect(readConfig(base, inContainer)).toMatchObject({ mode: "container", layout: { kind: "projects" }, stateRoot: "/workspace/.box" });
+  });
+
+  it("o modo local liga as ferramentas no host, na pasta pessoal por padrao, com o estado fora dela", () => {
+    const config = readConfig({ ...base, AGENT_BOX_MODE: "local", HOME: "/home/dono" }, onTheHost);
+    expect(config.tools).toEqual({ enabled: true });
+    expect(config.layout).toEqual({ kind: "local", folder: "/home/dono" });
+    expect(config.stateRoot).toBe("/home/dono/.local/state/braid-agent-box");
+    expect(readConfig({ ...base, AGENT_BOX_MODE: "local", AGENT_BOX_LOCAL_ROOT: "/srv/codigo", AGENT_BOX_STATE_DIR: "/tmp/estado" }, onTheHost)).toMatchObject({
+      layout: { kind: "local", folder: "/srv/codigo" },
+      stateRoot: "/tmp/estado",
+    });
   });
 });
 

@@ -39,7 +39,7 @@ async function turn(text: string, payload: Record<string, unknown> = {}, convers
   return run.id;
 }
 
-test("o texto final do agente e o resultado do turno, e o turno fecha concluido com o papel do JEV (na duvida, researcher: web, sub-agente, codemode e skills a mao)", async () => {
+test("o texto final do agente e o resultado do turno, e o turno fecha concluido com o papel da roteadora (na duvida, researcher: web, sub-agente, codemode e skills a mao)", async () => {
   const { faux: script, ai, options } = await faux();
   let seen: ReturnType<typeof systemSeenBy> | undefined;
   script.setResponses([

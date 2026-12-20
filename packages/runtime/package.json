@@ -12,6 +12,10 @@
     "./run-token": {
       "types": "./dist/run-token.d.ts",
       "default": "./dist/run-token.js"
+    },
+    "./user-box": {
+      "types": "./dist/user-box.d.ts",
+      "default": "./dist/user-box.js"
     }
   },
   "files": [

@@ -17,6 +17,8 @@ import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
+import { createInjectionTripwire, type InjectionGuard } from "../injection-guard/guard";
+import { injectionGuardFromEnv } from "../injection-guard/from-env";
 
 export { SCHEDULED_RUN_KIND };
 
@@ -24,6 +26,8 @@ export interface ScheduledRunHandlerOptions {
   workspace: AgentWorkspace;
   /** O modelo do ambiente do worker (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`), o mesmo do agente geral. */
   agent?: AgentModelConfig;
+  /** O sanitizador do que entra da internet (ADR 0057). Sem valor, o do ambiente; `null` desliga. */
+  injectionGuard?: InjectionGuard | null;
 }
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -77,7 +81,9 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       model: options.agent?.provider && options.agent.model ? artifactModelOf(options.agent.provider, options.agent.model) : undefined,
       updates: storeRunUpdates({ store, runId: run.id, fence }),
     });
-    const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
+    // A web passa pelo Bonsai antes do modelo (ADR 0057): no primeiro sim de prompt injection a execucao para.
+    const tripwire = createInjectionTripwire(options.injectionGuard === null ? undefined : (options.injectionGuard ?? injectionGuardFromEnv()));
+    const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
     // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
@@ -85,7 +91,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       store,
       runId: run.id,
       fence,
-      signal,
+      signal: AbortSignal.any([signal, tripwire.signal]),
       model: resolved.model,
       streamFn: resolved.streamFn,
       instructions: scheduledRunInstructions({

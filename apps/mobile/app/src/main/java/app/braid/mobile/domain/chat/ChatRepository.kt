@@ -13,6 +13,7 @@ enum class ChatFailureCode(
     InvalidInput("invalid_input"),
     Forbidden("forbidden"),
     LimitReached("limit_reached"),
+    SensitiveData("sensitive_data"),
     Conflict("conflict"),
     Unavailable("unavailable"),
     Cancelled("cancelled"),

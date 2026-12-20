@@ -1,5 +1,8 @@
 import { artifactModelOf } from "@repo/domain";
 import { isCatalogProvider, type ModelChoice, RunFailedError } from "@repo/agents";
+import type { BonsaiCompletion } from "@repo/routing";
+import { bonsaiConfigured, createBonsaiCompletion } from "../bonsai/bonsai-client";
+import { fastWrite } from "../bonsai/fast-write";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
@@ -68,10 +71,30 @@ async function run(ctx: TurnContext) {
 }
 
 /**
- * A escrita de entidades: o modelo recebe o pedido e a lista curta do que ja existe (o contexto do `entity` do pipeline
+ * A escrita de entidades. Primeiro o caminho rapido do Bonsai (ADR 0056, `fastWrite`): um comando curto vira UMA chamada de
+ * `apply_changes`, no passo `entity`, e a resposta e uma frase pronta. O que nao cabe num comando segue o agente de escrita:
+ * o modelo recebe o pedido e a lista curta do que ja existe (o contexto do `entity` do pipeline
  * antigo, mais as series com o id) e grava tudo numa chamada de `apply_changes` da capability de dominio, que cria e
  * altera em lote (tudo ou nada), marca cada linha com a execucao e a chave de idempotencia e registra o `entity.touched`.
  * O passo `entity` fecha concluido se o lote entrou; sem lote gravado ele e a execucao falham com `empty`, como o passo
  * do pipeline antigo. A resposta do modelo e o texto do turno.
  */
-export const writeDestination: Destination = { name: "write", run };
+export function createWriteDestination(options: { bonsai?: BonsaiCompletion } = {}): Destination {
+  const configured = createBonsaiCompletion();
+  // Sem `BONSAI_URL` neste ambiente o caminho rapido nem comeca (nao le contexto nem chama a rede).
+  const pick = () => options.bonsai ?? (bonsaiConfigured() ? configured : undefined);
+  return {
+    name: "write",
+    async run(ctx) {
+      // Ja gravado pelo agente de escrita numa tentativa anterior: segue com ele, para nao gravar duas vezes.
+      const bonsai = pick();
+      if (bonsai && appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+        const fast = await fastWrite(ctx, bonsai, WRITE_STEP);
+        if (fast) return fast;
+      }
+      return run(ctx);
+    },
+  };
+}
+
+export const writeDestination: Destination = createWriteDestination();

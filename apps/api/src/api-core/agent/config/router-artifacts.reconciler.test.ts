@@ -14,12 +14,12 @@ function setup(owner: string | null = "owner", specs = routerArtifacts) {
 }
 
 describe("routerArtifacts", () => {
-  it("writes the one JEV artifact with its parameters and the three questions", () => {
+  it("writes the one Bonsai artifact with its labels and system text", () => {
     const specs = routerArtifacts();
-    expect(specs.map((spec) => spec.name)).toEqual(["JEV · Despacho"]);
-    expect(specs[0]?.body).toContain("Certeza mínima: 0.7");
-    for (const question of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`### \`${question}\``);
-    expect(specs[0]?.body).toContain("- **yes**:");
+    expect(specs.map((spec) => spec.name)).toEqual(["Bonsai · Despacho"]);
+    expect(specs[0]?.body).toContain("sensitive_data");
+    for (const destination of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`destino \`${destination}\``);
+    expect(specs[0]?.body).toContain("- **internet+codigo**:");
   });
 });
 
@@ -29,7 +29,7 @@ describe("RouterArtifactsReconciler", () => {
     await reconciler.sync();
     await reconciler.sync();
     expect(stored.map((artifact) => [artifact.type, artifact.userId])).toEqual([["router", "owner"]]);
-    expect(stored[0]?.tags).toEqual(["router", "jev", "despacho"]);
+    expect(stored[0]?.tags).toEqual(["router", "bonsai", "despacho"]);
   });
 
   it("rewrites the text when the config changed", async () => {

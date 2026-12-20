@@ -1,6 +1,7 @@
 import type {
   AgentRunSetup,
   AgentCapability,
+  AnyAgentTool,
   CompleteStructuredInput,
   CompleteStructuredResult,
   ModelChoice,
@@ -12,6 +13,7 @@ import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@r
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
+import type { InternetSource } from "../injection-guard/guard";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { z } from "zod";
 
@@ -193,8 +195,16 @@ export interface TurnContext {
    * `LeaseLostError` se outra tentativa o assumiu e `RunCancelledError` se pediram o cancelamento.
    */
   confirmLease(): Promise<void>;
-  /** Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). */
+  /**
+   * Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). O sinal tambem aborta no primeiro
+   * prompt injection que o sanitizador (`guardInternet`) achar: a execucao falha com `PromptInjectionError`.
+   */
   runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
+  /**
+   * A capability com as tools que trazem conteudo da internet passando pelo Bonsai antes do modelo (ADR 0057): no `sim` o turno
+   * para. `only` escolhe quais tools (padrao: todas). Sem sanitizador ligado, devolve a capability como veio.
+   */
+  guardInternet(capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean): AgentCapability;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
   completeStructured<S extends z.ZodType>(
     input: Omit<CompleteStructuredInput<S>, "run">,

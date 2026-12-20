@@ -24,7 +24,7 @@ export interface RoleHarness {
   store: AgentsStore;
   temp: TempAgentsDatabase;
   clock: { now: number };
-  /** O handler do `chat-turn` com o modelo roteirizado, o JEV de mentira e o ambiente do agente geral dado. */
+  /** O handler do `chat-turn` com o modelo roteirizado, o Bonsai de mentira e o ambiente do agente geral dado. */
   options(model: Awaited<ReturnType<typeof createFauxModel>>, options?: RoleTurnOptions): Partial<ChatTurnHandlerOptions>;
   /** Enfileira o turno de uma conversa (ou a execucao sem conversa) e devolve o id da execucao. */
   enqueue(options?: Parameters<typeof enqueueRoleTurn>[1]): Promise<string>;

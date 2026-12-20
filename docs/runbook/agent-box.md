@@ -1,7 +1,10 @@
 # The agent box (`apps/agent-box`)
 
-Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), spec #412. This page is what you need to run the
-box, to call it and to read what it keeps on disk.
+Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0057](../adr/0057-um-box-por-usuario.md), spec
+#412. This page is what you need to run the box, to call it and to read what it keeps on disk.
+
+**Every user has their own box** (ADR 0057): in the cloud, a container that `apps/box-controller` creates when the user is created;
+on the owner's computer, the same server in **local mode**, with full access to the owner's files. A box serves only its owner.
 
 The box is the container where the `coder` role works. It is an **MCP server over streamable HTTP** (`POST /mcp`, no MCP session)
 that only runs the tools that need isolation: `read` (text and images), `write`, `edit`, `bash`, `grep`, `find`, `ls`. The loop of
@@ -12,10 +15,16 @@ The box also carries **the browser of the `coder`**: the `browser_*` tools (see 
 
 ## Credential
 
-`Authorization: Bearer <per-run token>`: the token the worker signs with `AGENT_RUN_TOKEN_SECRET` (claims `userId`, `runId`,
-`projectId`, `role`, `exp`; `@repo/runtime/run-token`, the same module the MCP of the app uses). No valid token is `401`; a token of
-a role other than `coder` is `403`. Only `GET /health` is open. The project, the run and the role of a call come from the token,
-never from a tool argument; a token without a project (or with an id that is not a folder name) is a tool error.
+`Authorization: Bearer <per-run token>`: the token the worker signs with **the secret of this box** (claims `userId`, `runId`,
+`projectId`, `role`, `exp`; `@repo/runtime/run-token`, the same format the MCP of the app uses). The secret of a box is
+`deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, ownerUserId)` (`@repo/runtime/user-box`): the box gets only its own
+(`AGENT_BOX_TOKEN_SECRET`), never the master and never `AGENT_RUN_TOKEN_SECRET`, so a box that is taken over cannot sign a token that
+another box or the MCP of the app accepts.
+
+No valid token is `401` (a token for another user's box does not even verify: the secrets differ). A token that verifies but whose
+`userId` is not `AGENT_BOX_OWNER_USER_ID` is `403 not_the_owner`; a token of a role other than `coder` is `403`. A box without an
+owner does not start. Only `GET /health` is open. The project, the run and the role of a call come from the token, never from a tool
+argument; a token without a project (or with an id that is not a folder name) is a tool error.
 
 ## Routes
 
@@ -31,10 +40,18 @@ never from a tool argument; a token without a project (or with an id that is not
 
 ## The workspace
 
-`WORKSPACE_ROOT/<projectId>`, created at the first call. The file tools never leave it (no `..`, no symlink out, no absolute path
+**Container mode** (`AGENT_BOX_MODE=container`, the default, the cloud box of a user): `WORKSPACE_ROOT/<projectId>`, created at the
+first call. The file tools never leave it (no `..`, no symlink out, no absolute path
 elsewhere). The state of the box is in `WORKSPACE_ROOT/.box/` (journal, ownership, long outputs), outside every project, so the file
 tools do not reach it. **`bash` is not confined**: a command can `cd ..` into another project or into `.box`; the container is the
-boundary, and the destructive-command gate (`rm -rf` outside `/tmp`, `sudo`, `git push --force`...) still applies.
+boundary, and the destructive-command gate (`rm -rf` outside `/tmp`, `sudo`, `git push --force`...) still applies. The container
+holds only the projects of its owner.
+
+**Local mode** (`AGENT_BOX_MODE=local`, the box on the owner's computer): full access, like a common harness. The working directory
+of `bash` and of relative paths is `AGENT_BOX_LOCAL_ROOT` (default: the owner's home), and absolute paths anywhere on the machine
+work. One run at a time owns the box (whatever the project). The state of the box (journal, ownership, long outputs, browser files)
+goes to `AGENT_BOX_STATE_DIR` (default `$XDG_STATE_HOME/braid-agent-box` or `~/.local/state/braid-agent-box`), outside the owner's
+files. The destructive-command gate still applies. Local mode turns the tools on outside a container: choosing it is the consent.
 
 ## The browser
 
@@ -92,47 +109,69 @@ acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; ab
 ## Running it
 
 ```sh
-# pnpm dev starts it when AGENT_RUN_TOKEN_SECRET is there: AGENT_BOX_PORT (3800-3899), workspace in .data/agent-box-workspace
+# pnpm dev starts it in LOCAL mode when AGENT_BOX_MASTER_SECRET is there: port AGENT_BOX_PORT (3800-3899), owner
+# AGENT_BOX_LOCAL_OWNER_USER_ID (default: the MCP_OWNER_USER_ID of the worktree), working directory AGENT_BOX_LOCAL_ROOT (default: ~).
 # The image (git, ripgrep, fd, Chromium); the compose file publishes 127.0.0.1:3800:
-AGENT_RUN_TOKEN_SECRET=$(openssl rand -hex 24) docker compose -f apps/agent-box/compose.yaml up --build
+AGENT_BOX_OWNER_USER_ID=<user id> AGENT_BOX_TOKEN_SECRET=<derived secret> docker compose -f apps/agent-box/compose.yaml up --build
 curl http://127.0.0.1:3800/health
 ```
 
-The tools exist only inside a container (`/.dockerenv`, `/run/.containerenv`, the cgroup of process 1 or
-`KUBERNETES_SERVICE_HOST`) or with `AGENT_BOX_ALLOW_HOST=1` (`pnpm dev` and the tests). Otherwise the box starts with `/health`
-only and logs why. Production is `ops/production/agent-box.yaml` (applied by hand, like `ai-memory.yaml`).
+In container mode the tools exist only inside a container (`/.dockerenv`, `/run/.containerenv`, the cgroup of process 1 or
+`KUBERNETES_SERVICE_HOST`) or with `AGENT_BOX_ALLOW_HOST=1` (the tests). Otherwise the box starts with `/health` only and logs why.
 
-Variables: `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `AGENT_RUN_TOKEN_SECRET`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`,
-`AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`, `AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
+Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_TOKEN_SECRET`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
+`AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`, `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`,
+`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
 
-**The box has one secret: `AGENT_RUN_TOKEN_SECRET`** (the `agent-box-runtime` scope of 1Password, the same value as the worker's and
-the MCP's). It has no model key, no MCP key and no database: those are the worker's. Each worktree has its own port
-(`AGENT_BOX_PORT`, 3800-3899, written by `pnpm worktree:new`), and `pnpm dev` starts the box when the secret is there.
+**The box has one secret, its own** (`AGENT_BOX_TOKEN_SECRET`), and does not load 1Password: in the cloud the owner and the secret
+come from the Kubernetes Secret the controller creates for that user. It has no model key, no MCP key, no 1Password token and no
+database: those are the worker's.
 
-### Production
+### Production: one box per user
 
-`ops/production/agent-box.yaml` (applied by hand after review; the release does not build or apply it): a Deployment of one replica
-(`Recreate`, the volume is RWO), a 5 Gi workspace volume, the Service `agent-box` on 3800 and the NetworkPolicy
-`agent-box-from-api-only`, which lets in only pods labelled `app: api`, port 3800. The worker lives in the API pod, so that is the one
-door; the box calls nobody, so it needs no egress rule. The API pod gets `AGENT_BOX_URL=http://agent-box.braid.svc.cluster.local:3800`
-and `BRAID_MCP_URL` from `ops/production/apps.template.yaml`; `AGENT_RUN_TOKEN_SECRET` comes from 1Password in the three scopes
-(`api-runtime`, `mcp-runtime`, `agent-box-runtime`). Until the box is applied, `AGENT_BOX_URL` points at nothing and the `coder`
-runs as `researcher` (`box_unavailable`). Order: set the secret in the three scopes, build and import `braid-agent-box:<sha>`, replace
-`REPLACE_SHA`, `kubectl apply -f ops/production/agent-box.yaml`, then check `GET /health` from the API pod.
-`ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the address, the port and the policy.
+`ops/production/box-controller.yaml` (applied by hand after review; the release does not build or apply it):
+
+1. **The auth asks.** Migration `0003_box_do_usuario.sql` adds `user_box_requests` and a trigger: every `INSERT INTO users` (invite,
+   admin bootstrap, `create-admin`, the copy from Postgres) writes a request in the same transaction; the users that already exist
+   get one too. The auth (`features/user-box`) delivers pending requests to the controller every 5 s (`BOX_CONTROLLER_URL`,
+   `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the token the requests wait in the table. Each request carries
+   a state: `paused` when the user is `suspended` or `disabled`, `running` otherwise; a status change reopens the user's request in
+   the same trigger. Every time the auth starts, it reopens every request, so a user who has no box gets one.
+2. **The controller creates.** `apps/box-controller` (`POST /v1/boxes {userId, state}`, Bearer `BOX_CONTROLLER_TOKEN`) applies, by
+   server-side apply in the namespace `braid-boxes`, the four objects of that user, all named `box-<hash of the user id>`
+   (`userBoxId`): a Secret with the owner and the derived secret, a 5 Gi volume, a Deployment (one pod, `Recreate`, no service account
+   token, no service links, non-root, read-only root filesystem; `replicas: 0` when paused) and a Service. Applying again changes nothing. Its service account
+   can only `get`, `create` and `patch` those four kinds, only in `braid-boxes`.
+3. **The worker finds it.** The API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `api-runtime`).
+   For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
+   that box. A run never gets the address or the secret of another user's box.
+4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
+   only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
+   the auth or the Kubernetes API. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security
+   profile.
+
+Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
+`BOX_CONTROLLER_TOKEN` in `box-controller-runtime` and `auth-runtime`; build and import `braid-agent-box:<sha>` and
+`braid-box-controller:<sha>`; replace `REPLACE_SHA`; `kubectl apply -f ops/production/box-controller.yaml`; deploy the auth (it
+migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc` and `GET /health` of a box from the API pod.
+`ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
+
+To move every existing box to a new image, restart the auth: it reopens every request and the controller re-applies each box (the
+volumes stay). A removed user keeps the volume for now (see Known limits).
 
 ## The worker side (`coder`)
 
-The worker reaches the box with `AGENT_BOX_URL` (the address only, no path: `http://127.0.0.1:3800`) and signs the token with
-`AGENT_RUN_TOKEN_SECRET`. With both, a run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
+The worker finds the box of the user of the run through the box directory (`capabilities/box-directory.ts`): with
+`AGENT_BOX_MASTER_SECRET` and either `AGENT_LOCAL_BOX_URL` (the local box; it wins when set) or `AGENT_BOX_NAMESPACE` (the cloud
+boxes). It signs the token with the secret of that box. A run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
 the instructions of the `initialize`, `GET /v1/workspace/instructions`) and gets the `workspace` capability: the tools of the box,
 each call with the token of the run (role `coder`, the `projectId` of the run) and `idempotency-key: <runId>:<toolCallId>` (inside a
 codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository goes at the end of the prompt, after the skills.
 
 | Situation | What happens |
 | --- | --- |
-| no `AGENT_BOX_URL`, no secret, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
-| the box does not answer when the run opens | same, `reason: "box_unavailable"` |
+| no master secret, no namespace nor local box, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
+| the box does not answer when the run opens, or refuses the token (another user's local box: `403`) | same, `reason: "box_unavailable"` |
 | the box goes down during a call | the call retries with a short wait for up to 30 s, then it is a tool error ("O box não respondeu; a chamada pode ter rodado ou não"); the run goes on |
 | a request outlives its deadline with the box alive (the client's `RequestTimeout`, or the `headersTimeout`/`bodyTimeout` of the Node `fetch`, about 300 s) | the worker asks `GET /health`; if the box answers, it re-attaches with the same key (the box waits for the call in flight through the journal) and this does not count in the 30 s of downtime. Only the tool's own deadline (the `timeout` of the `bash` plus 60 s) gives up, with the tool error "O comando passou do prazo" |
 | the box answers an error that is not a drop (4xx, a protocol error, a tool error) | no retry: it goes to the model as a tool error. Only network errors (refused or dropped connection, `fetch failed`, `ECONN*`, `UND_ERR_SOCKET`) and HTTP 5xx count as a drop |
@@ -143,10 +182,18 @@ codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository 
 
 Only the `coder` opens the box: the `organizador` and the `researcher` never call it. The destructive-command gate is the box's,
 also for the `bash` of a codemode script; the `$keep` of a script writes through the `write` of the box, in `.codemode/<toolCallId>/`
-of the project workspace. In `pnpm dev` of a worktree `AGENT_BOX_URL` comes from the `AGENT_BOX_PORT` of its `.env.local`.
+of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` comes from the `AGENT_BOX_PORT` of its `.env.local`.
 
 ## Known limits
 
+- **A box is paused, never removed.** A suspended or disabled user's box is paused (`replicas: 0`, the volume stays), and a status
+  change back resumes it. A deleted user keeps the volume until someone removes it by hand, and nothing pauses an idle box yet.
+- **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
+  a `curl` in `bash` reaches the model unchecked.
+- **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
+  production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
+  tunnel), not built yet.
+- **No visible desktop yet.** The box runs a headless Chromium per run; there is no noVNC or display the owner can watch.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
@@ -157,8 +204,16 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_BOX_URL` comes from
 
 ## Tests
 
+Isolation between users: `apps/agent-box/src/server.test.ts` ("o box e de um usuario so") starts two real boxes with two owners and
+two secrets and shows that a token of one never opens the other; `packages/runtime/src/user-box.test.ts` and
+`apps/worker/src/agents/general-agent/capabilities/box-directory.test.ts` cover the names, the addresses and the secrets;
+`apps/box-controller/src/*.test.ts` covers the objects of each user (nothing shared) and the controller's HTTP door;
+`apps/auth/src/db/migrations.integration.test.ts` and `features/user-box/*.test.ts` cover the request written with the user and its
+delivery; `test/arquitetura/agente-sem-maos-no-worker.test.ts` keeps `child_process` and writes to disk out of the general agent in
+the worker.
+
 `test/general-agent/coder-box.test.ts` starts the box as a real process and runs the `coder` against it through the worker: reading,
-writing and `bash`, the box dying in the middle of a `bash`, the worker shutting down in the middle of a long `bash` (the command runs
+writing and `bash`, a run of another user (refused, runs as `researcher`, nothing touched), the box dying in the middle of a `bash`, the worker shutting down in the middle of a long `bash` (the command runs
 once), the owner's cancellation, the codemode. `apps/agent-box/src/server.test.ts` starts a real box over a temporary folder and talks to it over HTTP: the token, each tool, the
 confinement, the journal (once, wait, restart, client gone), cancellation, ownership and the cap.
 `apps/agent-box/src/server.browser.test.ts` does the same with a real Chromium (`AGENT_BOX_TEST_CHROMIUM`, `/usr/bin/chromium` or the

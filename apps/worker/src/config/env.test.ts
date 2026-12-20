@@ -15,6 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
+      injectionGuard: "off",
       agentRun: {},
     });
   });
@@ -40,6 +41,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
       scheduledSweepMs: 5000,
+      injectionGuard: "off",
       agentRun: {},
     });
   });
@@ -52,11 +54,27 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
   });
 
-  test("AGENT_BOX_URL e o box do coder: lido como esta, recusado se nao for http(s)", () => {
-    expect(getWorkerEnv({ AGENT_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ boxUrl: "http://127.0.0.1:3800" });
-    expect(getWorkerEnv({ AGENT_BOX_URL: " " }).agentRun).toEqual({});
-    expect(() => getWorkerEnv({ AGENT_BOX_URL: "ws://box" })).toThrow("AGENT_BOX_URL");
-    expect(() => getWorkerEnv({ AGENT_BOX_URL: "nao-e-url" })).toThrow("AGENT_BOX_URL");
+  test("AGENT_INJECTION_GUARD: sem valor segue o BONSAI_URL, required liga sempre, off desliga, outro valor derruba (ADR 0057)", () => {
+    expect(getWorkerEnv({}).injectionGuard).toBe("off");
+    expect(getWorkerEnv({ BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("on");
+    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "required" }).injectionGuard).toBe("on");
+    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "off", BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("off");
+    expect(() => getWorkerEnv({ AGENT_INJECTION_GUARD: "sempre" })).toThrow("AGENT_INJECTION_GUARD");
+  });
+
+  test("AGENT_LOCAL_BOX_URL e o box local do coder: lido como esta, recusado se nao for http(s)", () => {
+    expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ localBoxUrl: "http://127.0.0.1:3800" });
+    expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: " " }).agentRun).toEqual({});
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "ws://box" })).toThrow("AGENT_LOCAL_BOX_URL");
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "nao-e-url" })).toThrow("AGENT_LOCAL_BOX_URL");
+  });
+
+  test("os boxes por usuario: segredo mestre de 32+ caracteres, diferente do segredo do MCP, e namespace que e rotulo DNS", () => {
+    const master = "m".repeat(40);
+    expect(getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_BOX_NAMESPACE: "braid-boxes" }).agentRun).toEqual({ boxMasterSecret: master, boxNamespace: "braid-boxes" });
+    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: "curto" })).toThrow("AGENT_BOX_MASTER_SECRET");
+    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_RUN_TOKEN_SECRET: master })).toThrow("diferente");
+    expect(() => getWorkerEnv({ AGENT_BOX_NAMESPACE: "Braid_Boxes" })).toThrow("AGENT_BOX_NAMESPACE");
   });
 
   test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s)", () => {

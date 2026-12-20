@@ -50,7 +50,7 @@ async function start(options: { idleMs?: number } = {}): Promise<{ url: string; 
     browser: { executablePath: CHROMIUM },
   });
   await box.init();
-  const service = createAgentBox({ box, runTokenSecret: SECRET, now: () => clock.value });
+  const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   started.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
