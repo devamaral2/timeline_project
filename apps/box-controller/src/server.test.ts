@@ -20,7 +20,8 @@ async function start(ensure = async (userId: string, state: "running" | "paused"
   return { url: `http://127.0.0.1:${await service.listen()}`, asked };
 }
 
-const post = (url: string, body: unknown, token: string | undefined = TOKEN) =>
+// `null` manda sem cabecalho (um `undefined` cairia no padrao e mandaria o token certo).
+const post = (url: string, body: unknown, token: string | null = TOKEN) =>
   fetch(`${url}/v1/boxes`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
@@ -50,7 +51,7 @@ describe("o servidor do controlador", () => {
   it("sem token, com outro token ou com GET: nada e criado", async () => {
     const { url, asked } = await start();
 
-    expect((await post(url, { userId: "user-a" }, undefined)).status).toBe(401);
+    expect((await post(url, { userId: "user-a" }, null)).status).toBe(401);
     expect((await post(url, { userId: "user-a" }, "x".repeat(40))).status).toBe(401);
     expect((await fetch(`${url}/v1/boxes`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(405);
     expect(asked).toEqual([]);
