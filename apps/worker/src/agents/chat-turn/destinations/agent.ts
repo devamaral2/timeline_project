@@ -49,7 +49,7 @@ function agentMessage(input: { text: string; history: readonly HistoryEntry[]; n
 const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
 /**
- * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: o JEV escolheu o papel
+ * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: a roteadora escolheu o papel
  * (`recordedRole`, ADR 0051) e `mountRole` monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
@@ -148,7 +148,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
 /**
  * O agente geral como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita, configuracao) pegou, o pedido
- * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o papel que o JEV escolheu (`recordedRole`, ADR
+ * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o papel que a roteadora escolheu (`recordedRole`, ADR
  * 0051: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
  * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto

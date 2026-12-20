@@ -91,18 +91,25 @@ export const agentRunUpdateDataSchemas = {
   "routing.decision": z.object({
     destination: routingDestinationSchema,
     confidence: z.number().min(0).max(1),
-    /** Por pergunta (`query`, `write`, `config` e, no destino `agent`, `web` e `code`); vazio quando a roteadora nao foi consultada. */
+    /** Por pergunta, nos logs do JEV; o Bonsai responde um rotulo (`label`), entao fica vazio. */
     answers: z.record(z.string(), routingAnswerSchema),
     latencyMs: count,
     /** O modelo da roteadora; `null` quando ela nao foi consultada. */
     model: z.string().nullable(),
-    /** `jev`: a roteadora decidiu; `forced`: o usuario escolheu o destino; `fallback`: ela falhou ou ficou em duvida. */
-    source: z.enum(["jev", "forced", "fallback"]),
+    /**
+     * `bonsai`: a roteadora (o Bonsai, ADR 0056) decidiu; `forced`: o usuario escolheu o destino; `fallback`: ela falhou ou
+     * ficou em duvida. `jev` so aparece nos logs de antes da troca (ADR 0020).
+     */
+    source: z.enum(["bonsai", "jev", "forced", "fallback"]),
     reason: z.string().optional(),
     /** So no destino `agent` (ADR 0051): o papel do agente geral. Ausente nos outros destinos e nos logs de antes dos papeis. */
     role: agentRoleSchema.optional(),
-    /** Quem escolheu o papel: `jev` (as respostas `web` e `code`), `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
-    roleSource: z.enum(["jev", "forced", "fallback"]).optional(),
+    /** Quem escolheu o papel: `bonsai` (as ferramentas que ele escolheu), `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
+    roleSource: z.enum(["bonsai", "jev", "forced", "fallback"]).optional(),
+    /** O rotulo que o Bonsai deu (`consulta`, `registro`, `config`, `conversa`, `internet`, `codigo`, `internet+codigo`). */
+    label: z.string().optional(),
+    /** No destino `agent`: as ferramentas que o Bonsai escolheu para o proximo agente; o papel sai delas. */
+    tools: z.enum(["nenhuma", "internet", "codigo", "ambos"]).optional(),
   }).strict(),
   /** Um passo do pedido (`RequestStepDto`): o mesmo `id` abre e fecha. */
   "step.started": stepShape(),

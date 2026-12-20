@@ -65,7 +65,8 @@ message) and never stops the worker. They come from the `api-runtime` scope of 1
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `JEV_API_KEY` | routing of the chat turn | The JEV router (`api.typesafe.ai`). Without it every turn goes to the general agent. |
+| `BONSAI_URL` | routing of the chat turn and the fast database path | The Bonsai 9B router (`apps/bonsai`, ADR 0056). Without it every turn goes to the general agent (the sensitive-data pattern filter still runs) and query and write use only the environment model. |
+| `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |

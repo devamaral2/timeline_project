@@ -1,4 +1,5 @@
-import { QUESTION_NAMES, ROUTING_CONFIG } from "./config";
+import { ROUTER_LABELS, ROUTER_SYSTEM_PROMPT, ROUTING_CONFIG, SENSITIVE_LABEL } from "./config";
+import { roleForTools } from "./role";
 
 /** O texto de um artefato `router` do dono, escrito a partir dos mesmos parametros que a roteadora usa. */
 export interface RouterArtifactSpec {
@@ -7,30 +8,31 @@ export interface RouterArtifactSpec {
   tags: string[];
 }
 
-const bullets = (record: Record<string, string>) =>
-  Object.entries(record)
-    .map(([key, text]) => `- **${key}**: ${text}`)
-    .join("\n");
+function labelLine(label: string, meaning: (typeof ROUTER_LABELS)[keyof typeof ROUTER_LABELS]): string {
+  if ("sensitive" in meaning) return `- **${label}**: dado sensível no pedido; a execução falha com \`sensitive_data\``;
+  if (meaning.destination !== "agent") return `- **${label}**: destino \`${meaning.destination}\``;
+  return `- **${label}**: agente geral, ferramentas \`${meaning.tools}\`, papel \`${roleForTools(meaning.tools)}\``;
+}
 
 /**
- * O artefato `router` da roteadora de entrada: as perguntas que escolhem o destino do pedido e a certeza minima. So
- * monta o texto; quem o grava e mantem em dia (o worker, com o repositorio de artefatos do dominio) nao e este pacote.
+ * O artefato `router` da roteadora de entrada (o Bonsai, ADR 0056): os rotulos, o que cada um faz e o texto de sistema. So
+ * monta o texto; quem o grava e mantem em dia (a API, com o repositorio de artefatos do dominio) nao e este pacote.
  */
 export function routerArtifacts(): RouterArtifactSpec[] {
-  const questions = QUESTION_NAMES.map((name) => {
-    const question = ROUTING_CONFIG.questions[name];
-    return `### \`${name}\`\n\n${question.instructions}\n\n${bullets(question.criteria)}`;
-  }).join("\n\n");
   return [
     {
-      name: "JEV · Despacho",
-      tags: ["jev", "despacho"],
+      name: "Bonsai · Despacho",
+      tags: ["bonsai", "despacho"],
       body: [
-        "# JEV · Despacho",
-        "Uma chamada com três perguntas de sim ou não, respondidas pelo modelo com a probabilidade de cada escolha. Um único `yes` certo escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades e `config` ao modo modelo. Sem nenhum `yes`, com um `yes` incerto, com mais de um ou com a roteadora fora do ar, o pedido vai ao agente geral.",
-        `- Timeout: ${ROUTING_CONFIG.timeoutMs} ms\n- Certeza mínima: ${ROUTING_CONFIG.minCertainty}`,
-        "## Perguntas",
-        questions,
+        "# Bonsai · Despacho",
+        `Uma chamada ao Bonsai 2 Ternary 9B, sem pensar, com a resposta presa a um rótulo. Antes dela, um filtro de padrões (cartão, CPF, chaves e tokens, chave privada, URL com senha) já barra o pedido. \`${SENSITIVE_LABEL}\` vira erro; \`consulta\` e \`registro\` vão ao caminho rápido do banco; o resto vai ao agente geral com as ferramentas escolhidas. Com o Bonsai fora do ar, o pedido vai ao agente geral como researcher.`,
+        `- Timeout: ${ROUTING_CONFIG.timeoutMs} ms`,
+        "## Rótulos",
+        Object.entries(ROUTER_LABELS)
+          .map(([label, meaning]) => labelLine(label, meaning))
+          .join("\n"),
+        "## Texto de sistema",
+        ROUTER_SYSTEM_PROMPT,
       ].join("\n\n"),
     },
   ];

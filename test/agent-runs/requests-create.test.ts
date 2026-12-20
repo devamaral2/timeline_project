@@ -5,32 +5,33 @@ import { requestSchema } from "@repo/contracts/schemas";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import type { Destination } from "../../apps/worker/src/agents/chat-turn/destination";
 import { createFauxProvider } from "../../apps/worker/src/agents/chat-turn/model/faux-providers";
+import { BONSAI_TEST_URL } from "../e2e/model-mocks.mjs";
 import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } from "../integration/api-worker-seam";
 
 /**
  * A criacao dos pedidos de chat de ponta a ponta na costura API + worker (S20, spec #346): `POST /api/requests` e
- * `POST /api/requests/model` criam o turno `chat-turn` no `agents.db`, o worker (destinos de producao, JEV simulado por HTTP
+ * `POST /api/requests/model` criam o turno `chat-turn` no `agents.db`, o worker (destinos de producao, Bonsai simulado por HTTP
  * e modelo roteirizado do pi) o roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. Desde a S22b
  * (#352) esse e o unico caminho de criacao da API.
  */
 let seam: ApiWorkerSeam;
 let stopMock: () => void;
 const stores: AgentsStore[] = [];
-const previousJev = process.env.JEV_API_KEY;
+const previousBonsai = process.env.BONSAI_URL;
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
   seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
-  // A API de teste zera as chaves ao subir; a do JEV volta aqui, para o worker (mesmo processo) a ler a cada turno.
-  process.env.JEV_API_KEY = "e2e-mocked-key";
+  // O endereco do Bonsai de mentira, para o worker (mesmo processo) o ler a cada turno.
+  process.env.BONSAI_URL = BONSAI_TEST_URL;
 }, 120_000);
 afterEach(() => seam.stopWorkers());
 afterAll(async () => {
   for (const store of stores) store.database.close();
   await seam?.close();
   stopMock?.();
-  if (previousJev === undefined) delete process.env.JEV_API_KEY;
-  else process.env.JEV_API_KEY = previousJev;
+  if (previousBonsai === undefined) delete process.env.BONSAI_URL;
+  else process.env.BONSAI_URL = previousBonsai;
 });
 
 const store = (): AgentsStore => {
@@ -92,6 +93,20 @@ test("POST /api/requests: 202 com o id da conversa, o worker roteia, o agente ge
   });
   const listed = (await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json;
   expect(listed.map((item) => item.id)).toEqual([started.json.requestId]);
+});
+
+test("dado sensivel no pedido: o pedido falha com o codigo sensitive_data no contrato dos clientes, sem chamar modelo", async () => {
+  const user = newUser();
+  const { faux, ai, model, streamFn } = await createFauxModel();
+  faux.setResponses([ai.fauxAssistantMessage("nunca")]);
+  await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
+
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "paga a conta com o cartão 4111 1111 1111 1111", clientMessageId: "msg-1" });
+
+  expect(started.status).toBe(202);
+  const dto = await settled(user, started.json.requestId);
+  expect(requestSchema.safeParse(dto).success).toBe(true);
+  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data" });
 });
 
 test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escolhido e a ferramenta de dominio escreve", async () => {

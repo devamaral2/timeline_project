@@ -252,7 +252,7 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
    `POST /api/ai/config/edit-request` and the skill/agent edits of `/api/requests/edit` answer 404 / fail (see above).
    `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
 2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
-   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `JEV_API_KEY` (routing; without it every
+   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `BONSAI_URL` (routing; without it every
    turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
    the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `api-runtime` scope of 1Password
    before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
@@ -570,7 +570,7 @@ repeated here.
    folder into the backup. Until then `agent-file-edit` runs fail without retries and `POST /api/ai/config/edit-request` answers 404.
    See "Production prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
-   `AGENT_LLM_MODEL`), `JEV_API_KEY`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
+   `AGENT_LLM_MODEL`), `BONSAI_URL`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
    variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
    `api-runtime` scope of 1Password, which the worker shares with the API.
 3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the

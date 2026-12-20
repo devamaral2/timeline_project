@@ -19,7 +19,7 @@ export type RoleUpdate = McpUpdate | { type: "role.applied"; requested: AgentRol
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
-  /** O papel que o JEV escolheu (`recordedRole`). O papel que roda pode ser outro: `applyRole` o diz. */
+  /** O papel que a roteadora escolheu (`recordedRole`). O papel que roda pode ser outro: `applyRole` o diz. */
   requested: AgentRole;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
@@ -72,7 +72,7 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
 }
 
 /**
- * O que uma execucao do agente geral usa, montado no worker (ADR 0050, ADR 0051): aplica o papel escolhido pelo JEV, escolhe as
+ * O que uma execucao do agente geral usa, montado no worker (ADR 0050, ADR 0051): aplica o papel escolhido pela roteadora, escolhe as
  * capabilities dele na ordem fixa do catalogo (a ordem do prompt, e portanto do cache), conecta os MCPs externos do papel, monta o
  * codemode com as tools das capabilities ativas e, por ultimo, a lista de skills. A capability `app` e o MCP do app (ADR 0053) com o
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.

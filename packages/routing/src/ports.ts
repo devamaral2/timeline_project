@@ -1,8 +1,8 @@
 import type { z } from "zod";
 
 /**
- * O que a roteadora pede ao modelo: uma chamada com a resposta presa a um schema. O worker a liga a
- * `completeStructured` de `@repo/agents` (modelo, chave e orcamento de tempo ficam la); este pacote so conhece a forma.
+ * Uma chamada com a resposta presa a um schema (a mesma forma da porta de `@repo/voice`). O worker a liga a
+ * `completeStructured` de `@repo/agents`; o titulo da conversa e os testes do agente a usam. A roteadora usa o Bonsai.
  */
 export interface StructuredRequest<S extends z.ZodType> {
   system: string;
@@ -10,11 +10,6 @@ export interface StructuredRequest<S extends z.ZodType> {
   prompt: string;
   /** O schema da resposta; tem de descrever um objeto. */
   schema: S;
-  /**
-   * As perguntas de sim ou nao que a chamada faz, pelo nome (`ROUTING_CONFIG.questions`). Uma porta que consulta um servico de
-   * perguntas (o JEV) manda so estas; sem o campo, as tres perguntas de destino.
-   */
-  questions?: readonly string[];
   toolName?: string;
   toolDescription?: string;
   /** O orcamento da chamada inteira; estourou, a porta lanca. */
@@ -37,9 +32,9 @@ export type StructuredCompletion = <S extends z.ZodType>(
 /** O relogio: milissegundos desde a epoca. Mede a latencia e dá a hora que a roteadora ve no pedido. */
 export type Clock = () => number;
 
-/** A roteadora nao pode responder: o worker lanca isto da porta quando sabe o motivo. Qualquer outro erro vira `jev_error`. */
+/** A roteadora nao pode responder: o worker lanca isto da porta quando sabe o motivo (sem `BONSAI_URL`, servidor fora do ar). Qualquer outro erro vira `bonsai_error`. */
 export class RoutingUnavailableError extends Error {
-  constructor(readonly reason: "no_api_key" | "provider") {
+  constructor(readonly reason: "no_url" | "provider") {
     super("Roteadora indisponivel");
     this.name = "RoutingUnavailableError";
   }

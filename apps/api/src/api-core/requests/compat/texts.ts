@@ -31,6 +31,7 @@ export const ROUTE_LABELS: Record<string, string> = {
 
 /** Por que o destino nao veio da roteadora. */
 export const ROUTING_SOURCE_LABELS: Record<string, string> = {
+  bonsai: "a roteadora decidiu",
   jev: "a roteadora decidiu",
   forced: "escolha direta do usuário",
   fallback: "a roteadora falhou ou ficou em dúvida",
@@ -53,7 +54,7 @@ export function toolLabel(name: string): string {
 
 export const ENTITY_LABELS: Record<"task" | "artifact", string> = { task: "Tarefa", artifact: "Artefato" };
 
-const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"];
+const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal"];
 
 /**
  * O codigo do erro de um pedido que nao terminou bem. `cancelled` e o do status; um erro que e (ou comeca com, antes de

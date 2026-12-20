@@ -13,7 +13,7 @@ import { assertRoleSkills } from "./skills/role-skills";
 import { createSkillCatalog, type Skill } from "./skills/skills";
 
 /**
- * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: o JEV escolhe o papel, o worker
+ * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: o Bonsai escolhe o papel, o worker
  * monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, `ask_user`, app por MCP) e o laco e o `runAgent`
  * do worker, com o modelo roteirizado do pi. Os cenarios sao os do TDD (`docs/tdd/servico-do-agente.md`), sobre o `agents.db` de verdade.
  */
@@ -40,7 +40,7 @@ const unavailableOf = (updates: { type: string; payload: unknown }[]) =>
   updates.filter((update) => update.type === "capability.unavailable").map((update) => (update.payload as { name: string }).name);
 
 interface RunOptions {
-  /** As respostas "yes" do JEV; sem elas o JEV diz "no" a tudo (organizador). */
+  /** As chaves do Bonsai de mentira; sem elas ele responde `conversa` (organizador). */
   yes?: Record<string, number>;
   /** O turno de uma conversa (com `ask_user`) ou a execucao sem conversa. */
   conversation?: boolean;
@@ -77,7 +77,7 @@ async function missingEnvRuntime(overrides: Record<string, unknown> = {}): Promi
   return { specs, env: {}, cache: new ToolListCache(), connectTimeoutMs: 1500, closeTimeoutMs: 500 };
 }
 
-describe("o papel que o JEV escolheu: o que o modelo recebe", () => {
+describe("o papel que o Bonsai escolheu: o que o modelo recebe", () => {
   it("organizador: as instrucoes do papel abrem o prompt e so as tools dele (sem internet, sem sub-agente)", async () => {
     const { run: finished, seen, log } = await run();
 

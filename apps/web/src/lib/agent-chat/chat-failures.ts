@@ -8,6 +8,7 @@ export type ChatFailureCode =
   | "invalid_input"
   | "forbidden"
   | "limit_reached"
+  | "sensitive_data"
   | "conflict"
   | "unavailable"
   | "cancelled"
@@ -21,6 +22,7 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   invalid_input: "Não consegui ler essa mensagem. Tente escrever de outro jeito.",
   forbidden: "Você não tem permissão para acessar esses dados.",
   limit_reached: "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
+  sensitive_data: "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
   unavailable: "A IA está indisponível agora. Tente de novo em instantes.",
   cancelled: "Pedido cancelado.",

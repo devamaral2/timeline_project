@@ -1,6 +1,6 @@
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import type { StructuredCompletion } from "@repo/routing";
+import type { BonsaiCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { createResolveDestination } from "../route";
@@ -20,11 +20,8 @@ beforeEach(() => host.reset());
 
 const USER = "u1";
 
-/** A roteadora responde `no` a tudo: o turno vai ao agente geral; o que o teste olha e o titulo. */
-const allNo = (async () => ({
-  model: "jev-teste",
-  value: { answers: Object.fromEntries(["query", "write", "config"].map((name) => [name, { choice: "no", probability: 0.99 }])) },
-})) as unknown as StructuredCompletion;
+/** A roteadora manda tudo ao agente geral (`conversa`); o que o teste olha e o titulo. */
+const allNo: BonsaiCompletion = async () => ({ model: "bonsai-teste", text: "conversa" });
 const resolver = createResolveDestination({ complete: allNo });
 
 async function modelOptions(...replies: string[]): Promise<{ options: Partial<ChatTurnHandlerOptions>; seen: () => number }> {

@@ -78,7 +78,7 @@ const REGRAS: readonly Regra[] = [
   // O pi e so ESM, o dominio e puro e o @composio/core fica isolado em `@repo/connections`: a API e o dominio nao os carregam.
   { area: "apps/api", areas: [], modulos: [PI, COMPOSIO] },
   { area: "packages/domain", areas: [], modulos: [PI, COMPOSIO] },
-  // O roteamento (JEV) e a voz so conhecem portas injetadas pelo worker: nem o dominio, nem os agentes, nem banco algum
+  // O roteamento (Bonsai) e a voz so conhecem portas injetadas pelo worker: nem o dominio, nem os agentes, nem banco algum
   // (o rastro deles e atualizacao de execucao no agents.db, escrita por quem os chama), nem o pi, e nenhum app.
   ...["packages/routing", "packages/voice"].map(
     (area): Regra => ({

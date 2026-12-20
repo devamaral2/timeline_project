@@ -50,7 +50,9 @@ const SCOPES = Object.freeze({
       "OPENROUTER_API_KEY",
       "AGENT_FILES_DIR",
       "AGENT_CONFIG_OWNER_USER_ID",
-      "JEV_API_KEY",
+      // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
+      "BONSAI_URL",
+      "BONSAI_TOKEN",
       // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",

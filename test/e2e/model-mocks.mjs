@@ -5,9 +5,9 @@ import { http, HttpResponse } from "msw";
 //
 // O que acontece quando uma mensagem sai do chat do web (desde o corte da S22b, #352): a API abre um turno `chat-turn` no
 // `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
-//   1. JEV de entrada (POST api.typesafe.ai/v1/systemone, `JEV_API_KEY`): responde `no` a todas as perguntas, e o turno
-//      cai no agente geral. As palavras `jev-query`, `jev-write`, `jev-config`, `jev-incerto` e `jev-fora` escolhem outro
-//      destino (ver `JEV_ROUTE_WORDS`).
+//   1. Bonsai de entrada (POST <BONSAI_URL>/v1/complete): responde `conversa`, e o turno cai no agente geral. As palavras
+//      `bonsai-consulta`, `bonsai-registro`, `bonsai-config`, `bonsai-sensivel` e `bonsai-fora` escolhem outra resposta
+//      (ver `BONSAI_ROUTE_WORDS`).
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
 //      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
@@ -302,18 +302,20 @@ async function agentCompletionResponse(body, signal) {
   return HttpResponse.json(agentCompletion(step));
 }
 
-const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
+/** O servidor do Bonsai dos testes (`BONSAI_URL`); nada sai da maquina. */
+export const BONSAI_TEST_URL = "http://bonsai.e2e.invalid";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe a resposta do JEV. `jev-query`,
-// `jev-write` e `jev-config` respondem `yes` so naquela pergunta; `jev-incerto` junto faz esse `yes` vir incerto;
-// `jev-fora` faz o JEV responder 503. Sem palavra, todas `no` (o pedido vai ao agente geral).
-const JEV_ROUTE_WORDS = [
-  { word: /jev-query/i, route: "query" },
-  { word: /jev-write/i, route: "write" },
-  { word: /jev-config/i, route: "config" },
+// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo do Bonsai.
+// `bonsai-consulta`, `bonsai-registro` e `bonsai-config` escolhem o destino; `bonsai-sensivel` responde SENSIVEL (o turno falha
+// com `sensitive_data`); `bonsai-fora` faz o Bonsai responder 503. Sem palavra, `conversa` (o agente geral, organizador).
+// O comando curto do caminho rapido do banco (o pedido que tem gramatica) e sempre `outro`: o destino segue com o modelo.
+const BONSAI_ROUTE_WORDS = [
+  { word: /bonsai-consulta/i, label: "consulta" },
+  { word: /bonsai-registro/i, label: "registro" },
+  { word: /bonsai-config/i, label: "config" },
+  { word: /bonsai-sensivel/i, label: "SENSIVEL" },
 ];
-const JEV_UNCERTAIN_WORD = /jev-incerto/i;
-const JEV_DOWN_WORD = /jev-fora/i;
+const BONSAI_DOWN_WORD = /bonsai-fora/i;
 let counter = 0;
 
 const sleep = (ms, signal) =>
@@ -323,22 +325,13 @@ const sleep = (ms, signal) =>
   });
 
 export const modelMockHandlers = () => [
-  http.post(JEV_ENDPOINT, async ({ request }) => {
-    const { state, questions = {} } = await request.json();
-    const message = String(state?.message ?? "");
-    // JEV fora do ar: o roteamento cai no agente geral (`reason: jev_provider`).
-    if (JEV_DOWN_WORD.test(message)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
-    const uncertain = JEV_UNCERTAIN_WORD.test(message);
-    const routed = JEV_ROUTE_WORDS.find(({ word }) => word.test(message))?.route;
-    const answers = Object.fromEntries(
-      Object.keys(questions).map((name) => {
-        const choice = name === routed ? "yes" : "no";
-        // Incerto: o `yes` do destino vem com probabilidade 0,6, abaixo do minimo (0,85): a decisao cai no agente geral.
-        const probability = uncertain && name === routed ? 0.6 : 1;
-        return [name, { type: "choice", choice, confidence: probability, probabilities: { [choice]: probability } }];
-      }),
-    );
-    return HttpResponse.json({ model: "jev-e2e", answers });
+  http.post(`${BONSAI_TEST_URL}/v1/complete`, async ({ request }) => {
+    const { user = "", choices } = await request.json();
+    // Bonsai fora do ar: o roteamento cai no agente geral (`reason: bonsai_provider`).
+    if (BONSAI_DOWN_WORD.test(user)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
+    if (!choices) return HttpResponse.json({ model: "bonsai-e2e", text: "outro" });
+    const label = BONSAI_ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
+    return HttpResponse.json({ model: "bonsai-e2e", text: label });
   }),
   // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe.
   http.post(OPENROUTER_ENDPOINT, async ({ request }) => agentCompletionResponse(await request.json(), request.signal)),

@@ -30,6 +30,8 @@ export type RequestErrorCode =
   | "invalid_input"
   | "forbidden"
   | "limit_reached"
+  /** A roteadora (o Bonsai, ADR 0056) viu uma senha, chave ou dado pessoal no pedido: nada seguiu adiante. */
+  | "sensitive_data"
   | "conflict"
   | "unavailable"
   | "cancelled"

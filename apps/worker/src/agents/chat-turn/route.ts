@@ -1,18 +1,17 @@
 import { RunFailedError } from "@repo/agents";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import { type Clock, decideRoute, forcedDecision, type RoutingDecision, type StructuredCompletion, toRunUpdate } from "@repo/routing";
+import { type BonsaiCompletion, type Clock, decideRoute, forcedDecision, type RoutingDecision, SensitiveDataError, toRunUpdate } from "@repo/routing";
 import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
-import { createJevCompletion } from "./jev/jev-completion";
-import { formatNow } from "./time";
+import { createBonsaiCompletion } from "./bonsai/bonsai-client";
 import { ensureChatTitle } from "./title/chat-title";
 
 /** Escolhe o nome do destino do turno. Pode gravar `routing.decision` e passos pelo `ctx`. */
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
 
 export interface ResolveDestinationDeps {
-  /** A chamada ao JEV: a porta `StructuredCompletion` da roteadora. */
-  complete: StructuredCompletion;
+  /** A chamada ao Bonsai: a porta da roteadora (e do caminho rapido do banco). */
+  complete: BonsaiCompletion;
   /** O relogio que mede a latencia da roteadora; padrao `Date.now`. */
   clock?: Clock;
 }
@@ -35,20 +34,28 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
   }
 }
 
+/** O codigo de erro da execucao barrada por dado sensivel: o que a aplicacao reconhece (`run.finished.error`, `agent_runs.error`). */
+export const SENSITIVE_DATA_ERROR = "sensitive_data";
+
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
-  // O destino `agent` roda sempre um papel no worker (ADR 0050, ADR 0051): a roteadora escolhe o papel junto com o destino.
-  const withRole = true;
-  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent", { withRole });
+  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
 
   await ctx.setPhase("routing");
-  const asked = ctx.run.createdAt;
-  const decision = await decideRoute(
-    { message: promptOf(ctx.turn.text), screen: ctx.turn.context ?? null, askedAt: asked, nowLocal: formatNow(asked) },
-    { complete: deps.complete, clock: deps.clock, signal: ctx.signal, withRole },
-  );
+  let decision: RoutingDecision;
+  try {
+    decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete: deps.complete, clock: deps.clock, signal: ctx.signal });
+  } catch (error) {
+    // Dado sensivel no pedido (o filtro de padroes ou o rotulo SENSIVEL do Bonsai): a execucao falha sem nova tentativa e
+    // nada do pedido segue para modelo, ferramenta ou banco.
+    if (error instanceof SensitiveDataError) {
+      await ctx.setPhase(null);
+      throw new RunFailedError(error.message, false);
+    }
+    throw error;
+  }
   // A configuracao entrega o turno ao modo modelo; sem ele neste ambiente o agente geral responde, como o despacho antigo fazia.
   if (decision.destination === "config" && !(await modelModeAvailable(ctx))) {
-    return { ...decision, destination: "agent", confidence: 0, source: "fallback", reason: "model_unavailable" };
+    return { ...decision, destination: "agent", confidence: 0, source: "fallback", reason: "model_unavailable", role: "researcher", roleSource: "fallback" };
   }
   return decision;
 }
@@ -101,5 +108,5 @@ export function createResolveDestination(deps: ResolveDestinationDeps): ResolveD
   return async (ctx) => (await Promise.all([route(ctx), ensureChatTitle(ctx)]))[0];
 }
 
-/** O padrao de producao: a roteadora e o JEV de verdade (`JEV_API_KEY` lida do ambiente a cada turno; sem ela, agente geral). */
-export const defaultResolveDestination: ResolveDestination = createResolveDestination({ complete: createJevCompletion() });
+/** O padrao de producao: a roteadora e o Bonsai de verdade (`BONSAI_URL` lida do ambiente a cada turno; sem ela, agente geral). */
+export const defaultResolveDestination: ResolveDestination = createResolveDestination({ complete: createBonsaiCompletion() });
