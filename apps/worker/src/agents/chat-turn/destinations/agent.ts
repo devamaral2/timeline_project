@@ -75,6 +75,8 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
     model: { model: resolved.model, streamFn },
     run: ctx.run,
     signal: ctx.signal,
+    // O que entra da internet (a web, os MCPs externos, o navegador do box) passa pelo Bonsai antes do modelo (ADR 0057).
+    guardInternet: ctx.guardInternet,
     record: (update) => {
       const { type, ...data } = update;
       return ctx.updates.write(type, data as never);
@@ -116,12 +118,13 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const streamFn = await streamAtEffort(resolved);
 
   const domain = ctx.domain.capability();
-  const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
+  // A web e o Gmail trazem conteudo de fora: passam pelo Bonsai antes do modelo (ADR 0057), tambem o que o sub-agente le.
+  const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
   const history = await ctx.history();
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
+  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
   const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
   if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);

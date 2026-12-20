@@ -34,6 +34,10 @@ _Avoid_: tarefa relatada, relato (que é a chamada, não a execução)
 A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto, com as ferramentas do próximo agente: nenhuma, internet, código ou as duas, que dão o **Papel**). Antes de tudo, um filtro de padrões e o Bonsai 2 Ternary 9B (servidor `apps/bonsai`, ADR 0056) barram o pedido com dado sensível (senha, chave, token, CPF, cartão): a execução falha com `sensitive_data` e nada segue adiante. O Bonsai responde um rótulo só; sem `BONSAI_URL`, com falha ou com rótulo desconhecido, o destino é o **Agente geral** como `researcher`. A decisão fica no log como a **Atualização** `routing.decision`. Não acontece quando a pessoa escolheu um modelo nem com o prefixo `fallback:`. É o pacote `packages/routing`; até a ADR 0056 era o JEV.
 _Avoid_: agente de roteamento, roteador, classificador, despacho
 
+**Sanitizador (Bonsai)**:
+A checagem de prompt injection de todo conteúdo que entra da internet antes de o modelo do **Agente geral** ler: o resultado da web, dos MCPs externos, do navegador do box e do Gmail vai ao Bonsai, que responde só `sim` ou `não` e não tem permissão para nada. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Ligado por `AGENT_INJECTION_GUARD` (ADR 0057).
+_Avoid_: filtro, moderação
+
 **Agente de escrita**:
 O destino `write` do **Roteamento (Bonsai)**: um agente só que, numa chamada, cria e altera tarefas, artefatos e séries do pedido num lote que vale inteiro ou não vale (`apply_changes`), e liga o que nasce ao que pertence (o alimento à refeição, a anotação à tarefa).
 _Avoid_: agente de entidade, especialista, skill

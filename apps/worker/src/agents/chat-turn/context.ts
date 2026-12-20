@@ -25,6 +25,8 @@ import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "..
 import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
+import { createInjectionTripwire, type InjectionGuard } from "../injection-guard/guard";
+import { injectionGuardFromEnv } from "../injection-guard/from-env";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -46,6 +48,11 @@ export interface TurnContextInput {
    * fica no padrao. E o parametro por onde o catalogo de papeis (#393) liga valores proprios a cada papel.
    */
   history?: Partial<HistorySettings>;
+  /**
+   * O sanitizador do que entra da internet (ADR 0057): o Bonsai diz sim ou nao para prompt injection. Sem valor, o do ambiente
+   * (`AGENT_INJECTION_GUARD`, `BONSAI_URL`); `null` desliga.
+   */
+  injectionGuard?: InjectionGuard | null;
 }
 
 function createTurnModel(input: TurnContextInput): TurnModel {
@@ -78,6 +85,9 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const model = createTurnModel(input);
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
+  // O primeiro sim do Bonsai aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
+  const tripwire = createInjectionTripwire(input.injectionGuard === null ? undefined : (input.injectionGuard ?? injectionGuardFromEnv()));
+  const agentSignal = AbortSignal.any([signal, tripwire.signal]);
 
   const ctx: TurnContext = {
     run,
@@ -124,7 +134,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
-    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal, finalAnswer: () => askedQuestion(store, run) }),
+    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal: agentSignal, finalAnswer: () => askedQuestion(store, run) }),
+    guardInternet: (capability, source, only) => tripwire.guard(capability, source, only),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
   return ctx;

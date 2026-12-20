@@ -15,6 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
+      injectionGuard: "off",
       agentRun: {},
     });
   });
@@ -40,6 +41,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
       scheduledSweepMs: 5000,
+      injectionGuard: "off",
       agentRun: {},
     });
   });
@@ -50,6 +52,14 @@ describe("o ambiente do worker", () => {
       getWorkerEnv({ BRAID_MCP_URL: "http://127.0.0.1:3003/mcp", AGENT_RUN_TOKEN_SECRET: "r".repeat(32), AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun,
     ).toEqual({ appMcpUrl: "http://127.0.0.1:3003/mcp", runTokenSecret: "r".repeat(32), runTokenTtlMs: 7_200_000 });
     expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
+  });
+
+  test("AGENT_INJECTION_GUARD: sem valor segue o BONSAI_URL, required liga sempre, off desliga, outro valor derruba (ADR 0057)", () => {
+    expect(getWorkerEnv({}).injectionGuard).toBe("off");
+    expect(getWorkerEnv({ BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("on");
+    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "required" }).injectionGuard).toBe("on");
+    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "off", BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("off");
+    expect(() => getWorkerEnv({ AGENT_INJECTION_GUARD: "sempre" })).toThrow("AGENT_INJECTION_GUARD");
   });
 
   test("AGENT_LOCAL_BOX_URL e o box local do coder: lido como esta, recusado se nao for http(s)", () => {

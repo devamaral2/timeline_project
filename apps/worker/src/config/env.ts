@@ -1,6 +1,7 @@
 import { agentsCancelPollMs, agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
 import { DEPLOY_SWEEP_INTERVAL_MS } from "@repo/domain";
 import { appDatabasePath } from "@repo/domain/persistence";
+import { injectionGuardMode } from "../agents/injection-guard/mode";
 
 export interface WorkerEnv {
   /** `app.db` (o `api.sqlite`): `API_DATABASE_PATH`, o mesmo valor da API. */
@@ -33,6 +34,11 @@ export interface WorkerEnv {
    * (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
+  /**
+   * O sanitizador do que entra da internet (ADR 0057, `AGENT_INJECTION_GUARD`): `on` passa a web, os MCPs externos, o navegador do box
+   * e o Gmail pelo Bonsai antes do modelo. Lido aqui para um valor errado derrubar a subida.
+   */
+  injectionGuard: "on" | "off";
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
@@ -107,6 +113,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
+    injectionGuard: injectionGuardMode(source),
     agentRun: agentRun(source),
   };
 }

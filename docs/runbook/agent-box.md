@@ -134,11 +134,13 @@ database: those are the worker's.
 1. **The auth asks.** Migration `0003_box_do_usuario.sql` adds `user_box_requests` and a trigger: every `INSERT INTO users` (invite,
    admin bootstrap, `create-admin`, the copy from Postgres) writes a request in the same transaction; the users that already exist
    get one too. The auth (`features/user-box`) delivers pending requests to the controller every 5 s (`BOX_CONTROLLER_URL`,
-   `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the token the requests wait in the table.
-2. **The controller creates.** `apps/box-controller` (`POST /v1/boxes {userId}`, Bearer `BOX_CONTROLLER_TOKEN`) applies, by
+   `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the token the requests wait in the table. Each request carries
+   a state: `paused` when the user is `suspended` or `disabled`, `running` otherwise; a status change reopens the user's request in
+   the same trigger. Every time the auth starts, it reopens every request, so a user who has no box gets one.
+2. **The controller creates.** `apps/box-controller` (`POST /v1/boxes {userId, state}`, Bearer `BOX_CONTROLLER_TOKEN`) applies, by
    server-side apply in the namespace `braid-boxes`, the four objects of that user, all named `box-<hash of the user id>`
    (`userBoxId`): a Secret with the owner and the derived secret, a 5 Gi volume, a Deployment (one pod, `Recreate`, no service account
-   token, no service links, non-root, read-only root filesystem) and a Service. Applying again changes nothing. Its service account
+   token, no service links, non-root, read-only root filesystem; `replicas: 0` when paused) and a Service. Applying again changes nothing. Its service account
    can only `get`, `create` and `patch` those four kinds, only in `braid-boxes`.
 3. **The worker finds it.** The API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `api-runtime`).
    For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
@@ -154,8 +156,8 @@ Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtim
 migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc` and `GET /health` of a box from the API pod.
 `ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
 
-To move every existing box to a new image: `UPDATE user_box_requests SET delivered_at = NULL;` in the auth database (the controller
-re-applies each box; the volumes stay). A suspended or removed user keeps the box for now (see Known limits).
+To move every existing box to a new image, restart the auth: it reopens every request and the controller re-applies each box (the
+volumes stay). A removed user keeps the volume for now (see Known limits).
 
 ## The worker side (`coder`)
 
@@ -184,8 +186,10 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 ## Known limits
 
-- **The user's box is created, never removed or paused.** A suspended, disabled or deleted user keeps the box (and its volume) until
-  someone scales it down by hand; the worker never sends a run of that user, but the box stays up.
+- **A box is paused, never removed.** A suspended or disabled user's box is paused (`replicas: 0`, the volume stays), and a status
+  change back resumes it. A deleted user keeps the volume until someone removes it by hand, and nothing pauses an idle box yet.
+- **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
+  a `curl` in `bash` reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.

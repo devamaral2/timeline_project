@@ -24,8 +24,9 @@ export type CatalogContext = Pick<ResolvedModel, "model" | "streamFn">;
  * com `web-access`). O `ask-user` e o do turno (`chat-turn/ask-user`, que guarda a pergunta em `run.meta`); as de dominio chegam
  * pelo MCP do app (`app.ts`, ADR 0053). Devolve todas; a execucao ativa as que o papel pede.
  */
-export function createCapabilityCatalog(context: CatalogContext): AgentCapability[] {
-  const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
+export function createCapabilityCatalog(context: CatalogContext, guard: (capability: AgentCapability) => AgentCapability = (capability) => capability): AgentCapability[] {
+  // A web passa pelo sanitizador (ADR 0057) antes de ir ao sub-agente: o que ele le tambem e conferido.
+  const web = guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }));
   // O sub-agente delega pesquisa na web; nao escreve em lugar nenhum.
   const subAgent = createSubAgentCapability({ model: context.model, streamFn: context.streamFn, capabilities: [web], allow: [web.name] });
   return [web, subAgent];

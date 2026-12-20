@@ -55,6 +55,7 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
+| `AGENT_INJECTION_GUARD` | none | The internet sanitizer (ADR 0057): web, external MCPs, the box's `browser_*` tools and Gmail go through the Bonsai (`BONSAI_URL`), which answers only yes or no on prompt injection. Empty: on when `BONSAI_URL` is set. `required`: always on, and without the Bonsai the content is withheld. `off`. On a yes the run fails with `PromptInjectionError` and is not retried. Production uses `required`. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |

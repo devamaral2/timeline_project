@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
@@ -8,6 +8,7 @@ import { type BoxSession, openBox } from "./capabilities/workspace";
 import type { TouchedEntity } from "./capabilities/touched";
 import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
+import type { InternetSource } from "../injection-guard/guard";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
@@ -32,6 +33,11 @@ export interface MountRoleOptions {
   model: Pick<ResolvedModel, "model" | "streamFn">;
   run: { id: string; userId: string; projectId?: string | null };
   signal: AbortSignal;
+  /**
+   * O sanitizador do que entra da internet (ADR 0057): a web, os MCPs externos e o navegador do box passam pelo Bonsai antes do
+   * modelo. Sem ele, as tools vao como vieram.
+   */
+  guardInternet?: (capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean) => AgentCapability;
   /** Grava no log da execucao o que a montagem conta; chamado em ordem, e a montagem espera por cada gravacao. */
   record(update: RoleUpdate): Promise<void>;
   /** Grava o que as tools do app tocaram (`entity.touched`), como o `domain-capability` grava (`storeRunUpdates`). */
@@ -166,7 +172,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       opened.push(app);
     }
 
-    const catalog = [...createCapabilityCatalog(options.model), ...(options.askUser ? [options.askUser] : [])];
+    const guard = options.guardInternet ?? ((capability: AgentCapability) => capability);
+    const catalog = [...createCapabilityCatalog(options.model, (capability) => guard(capability, "web")), ...(options.askUser ? [options.askUser] : [])];
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
     const appTools = new Set((app?.tools ?? []).map((tool) => tool.name));
@@ -194,12 +201,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       );
       opened.push(mcp);
       for (const update of updates) await options.record(update);
+      // Os MCPs externos (busca, raspagem, GitHub) trazem conteudo de fora.
+      mcp = guard(mcp, "mcp");
     }
 
     // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
     // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
-    const workspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    // Do box, so o navegador traz pagina da internet; os arquivos e o shell sao do proprio workspace.
+    const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    const workspace = boxWorkspace ? guard(boxWorkspace, "browser", (tool) => tool.name.startsWith("browser_")) : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
       const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];

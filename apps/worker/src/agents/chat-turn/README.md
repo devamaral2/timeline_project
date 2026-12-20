@@ -156,6 +156,14 @@ na `ConversationActionsFromUseCases` da API:
   As gravacoes sao absolutas e, como o titulo, usam `store.conversations.update` (a tool call e cercada por `tool.started` e
   `tool.finished`, conferidos pelo lease). Nao ha tipo de atualizacao novo no log: a mudanca aparece na leitura da conversa.
 
+## O sanitizador do que entra da internet (`../injection-guard/`, ADR 0057)
+
+`context.ts` cria um `createInjectionTripwire` por turno (o agendado faz o mesmo em `scheduled-run.ts`) e passa `guardInternet` no
+`TurnContext`. Quem monta ferramentas que trazem conteudo de fora as embrulha: a web (`createCapabilityCatalog`), os MCPs externos e
+as `browser_*` do box (`mountRole`) e o Gmail (`destinations/agent.ts`, `model/pi-turn.ts`). Cada resultado vai ao Bonsai, que
+responde so sim ou nao. No sim a tool falha e o sinal da execucao aborta com `PromptInjectionError` (o `runAgent` recebe
+`AbortSignal.any` do sinal do turno com o do tripwire); sem resposta, o conteudo e retido. `AGENT_INJECTION_GUARD` liga e desliga.
+
 ## A pergunta ao usuario (`ask-user/`, ADR 0046 item 8)
 
 `ask_user({ question })` e a capability `ask-user`, na mesma lista de `chatCapabilities` (agente geral, escrita e modo modelo do pi;

@@ -41,6 +41,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
+  // O sanitizador do que entra da internet (ADR 0057): vazio segue o BONSAI_URL; o manifesto de producao pede required.
+  "AGENT_INJECTION_GUARD",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
@@ -56,6 +58,8 @@ const SCOPES = Object.freeze({
       // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
       "BONSAI_URL",
       "BONSAI_TOKEN",
+      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required; aqui so para nao recusar um valor.
+      "AGENT_INJECTION_GUARD",
       // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",

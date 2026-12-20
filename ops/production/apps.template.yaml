@@ -43,6 +43,9 @@ spec:
             # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
             # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            # O sanitizador do que entra da internet (ADR 0057): sempre ligado. Sem o Bonsai no ar o conteudo de fora (web, MCPs
+            # externos, navegador do box, Gmail) nao chega ao modelo; com um sim do Bonsai a execucao para.
+            - {name: AGENT_INJECTION_GUARD, value: required}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
