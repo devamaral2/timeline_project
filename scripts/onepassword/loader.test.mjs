@@ -101,10 +101,10 @@ test("derives API_SERVICE_URL from a local API_PORT override", () => {
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
-test("derives AGENT_BOX_URL from a local AGENT_BOX_PORT override, unless the override gives the URL", () => {
-  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801" }).AGENT_BOX_URL, "http://127.0.0.1:3801");
-  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801", AGENT_BOX_URL: "http://box:3800" }).AGENT_BOX_URL, "http://box:3800");
-  assert.equal(applyLocalOverrides({}, {}).AGENT_BOX_URL, undefined);
+test("derives AGENT_LOCAL_BOX_URL from a local AGENT_BOX_PORT override, unless the override gives the URL", () => {
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801" }).AGENT_LOCAL_BOX_URL, "http://127.0.0.1:3801");
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801", AGENT_LOCAL_BOX_URL: "http://box:3800" }).AGENT_LOCAL_BOX_URL, "http://box:3800");
+  assert.equal(applyLocalOverrides({}, {}).AGENT_LOCAL_BOX_URL, undefined);
 });
 
 test("derives BRAID_MCP_URL from a local MCP_PORT override, over the 1Password value, unless the override gives the URL", () => {
@@ -260,9 +260,21 @@ test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
 
-test("the agent box scope loads only the run token secret and requires nothing: the loop, the model and the provider keys are the worker's", () => {
-  assert.deepEqual(scopeKeys("agent-box-runtime").required, []);
-  assert.deepEqual(scopeKeys("agent-box-runtime").optional, ["AGENT_RUN_TOKEN_SECRET"]);
+test("the box controller scope needs only the box master secret and its own token: no model, MCP or run token key (ADR 0056)", () => {
+  assert.deepEqual(scopeKeys("box-controller-runtime").required, ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"]);
+  assert.deepEqual(scopeKeys("box-controller-runtime").optional, []);
+});
+
+test("there is no 1Password scope for the user box: its owner and secret come from the Secret the controller creates", () => {
+  assert.throws(() => scopeKeys("agent-box-runtime"));
+});
+
+test("the box master secret is optional for the worker (default and api scopes) and never in the MCP scope", () => {
+  for (const scope of [defaultScope(), scopeKeys("api-runtime")]) {
+    assert.ok(scope.optional.includes("AGENT_BOX_MASTER_SECRET"));
+    assert.ok(!scope.required.includes("AGENT_BOX_MASTER_SECRET"));
+  }
+  assert.ok(!scopeKeys("mcp-runtime").optional.includes("AGENT_BOX_MASTER_SECRET"));
 });
 
 test("the default scope loads the external MCP keys when present but requires none", () => {
@@ -281,10 +293,10 @@ test("the api scope (API and worker) loads the run token secret and the external
   }
 });
 
-test("the run token secret is optional for the worker (default scope), for the MCP and for the agent box", () => {
+test("the run token secret is optional for the worker (default scope) and for the MCP", () => {
   assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
   assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
-  for (const scope of ["mcp-runtime", "agent-box-runtime"]) {
+  for (const scope of ["mcp-runtime"]) {
     assert.ok(scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
     assert.ok(!scopeKeys(scope).required.includes("AGENT_RUN_TOKEN_SECRET"), scope);
   }

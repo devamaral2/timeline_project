@@ -1,5 +1,6 @@
-// O agente geral roda no worker, que mora no pod da API (ADR 0050). Este teste confere a fiacao dos manifestos: o pod da API recebe
-// o endereco do box e o do MCP do app, e o box so aceita entrada vinda do pod da API, na porta em que escuta.
+// O agente geral roda no worker, que mora no pod da API (ADR 0050), e cada usuario tem o proprio box (ADR 0056). Este teste confere
+// a fiacao dos manifestos: o pod da API acha os boxes pelo namespace deles e alcanca o MCP do app; o auth pede o box de cada usuario
+// ao controlador; so o pod da API entra num box, um box nao alcanca outro, e o controlador so mexe no namespace dos boxes.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,35 +10,68 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const apps = read("ops/production/apps.template.yaml");
-const box = read("ops/production/agent-box.yaml");
+const boxes = read("ops/production/box-controller.yaml");
 
-/** O valor literal de uma variavel do container da API (`- {name: X, value: ...}`). */
-const envOf = (name) => apps.match(new RegExp(`\\{name: ${name}, value: ([^}\\s]+)\\}`))?.[1];
+/** O valor literal de uma variavel de um manifesto (`- {name: X, value: ...}`). */
+const envOf = (text, name) => text.match(new RegExp(`\\{name: ${name}, value: ([^}\\s]+)\\}`))?.[1];
+/** Um documento YAML do arquivo pelo `kind` e pelo `name`. */
+const documentOf = (text, kind, name) => text.split(/^---$/m).find((doc) => doc.includes(`kind: ${kind}\n`) && new RegExp(`^  name: ${name}$`, "m").test(doc)) ?? "";
 
-test("o pod da API recebe o endereco interno do box na porta em que ele escuta", () => {
+test("o pod da API acha os boxes pelo namespace deles, o mesmo em que o controlador os cria; o box compartilhado nao existe mais", () => {
+  assert.equal(envOf(apps, "AGENT_BOX_NAMESPACE"), "braid-boxes");
+  assert.equal(envOf(boxes, "AGENT_BOX_NAMESPACE"), "braid-boxes");
+  assert.equal(envOf(apps, "AGENT_BOX_URL"), undefined);
+  assert.match(boxes, /^kind: Namespace\nmetadata:\n  name: braid-boxes\n/m);
+});
+
+test("a porta do box e a mesma no Dockerfile, no modulo do nome e na NetworkPolicy", () => {
   const port = read("apps/agent-box/Dockerfile").match(/^ENV AGENT_BOX_PORT=(\d+)$/m)?.[1];
-  assert.ok(port, "o Dockerfile do box define AGENT_BOX_PORT");
-  assert.equal(envOf("AGENT_BOX_URL"), `http://agent-box.braid.svc.cluster.local:${port}`);
-  assert.match(box, /kind: Service\nmetadata:\n  name: agent-box\n  namespace: braid\n/);
-  assert.match(box, new RegExp(`ports:\\n    - \\{port: ${port}, targetPort: ${port}\\}`));
+  assert.equal(port, read("packages/runtime/src/user-box.ts").match(/^export const USER_BOX_PORT = (\d+);$/m)?.[1]);
+  assert.match(documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"), new RegExp(`- \\{protocol: TCP, port: ${port}\\}`));
 });
 
 test("o pod da API recebe o endereco do MCP do app, o mesmo do servico `mcp`", () => {
-  assert.equal(envOf("BRAID_MCP_URL"), "http://mcp.braid.svc.cluster.local:3003/mcp");
-  assert.equal(envOf("BRAID_MCP_URL"), envOf("MCP_URL"));
+  assert.equal(envOf(apps, "BRAID_MCP_URL"), "http://mcp.braid.svc.cluster.local:3003/mcp");
+  assert.equal(envOf(apps, "BRAID_MCP_URL"), envOf(apps, "MCP_URL"));
 });
 
-test("o box so aceita entrada do pod da API, na porta dele", () => {
-  assert.match(box, /name: agent-box-from-api-only/);
-  assert.match(box, /policyTypes: \[Ingress\]\n  ingress:\n    - from:\n        - podSelector:\n            matchLabels: \{app: api\}\n      ports:\n        - \{protocol: TCP, port: 3800\}/);
+test("o auth pede os boxes ao Service do controlador, e so o pod do auth chega a ele", () => {
+  assert.equal(envOf(apps, "BOX_CONTROLLER_URL"), "http://box-controller.braid.svc.cluster.local:3810");
+  assert.match(documentOf(boxes, "Service", "box-controller"), /namespace: braid\n[\s\S]*- \{port: 3810, targetPort: 3810\}/);
+  assert.match(
+    documentOf(boxes, "NetworkPolicy", "box-controller-from-auth-only"),
+    /podSelector:\n    matchLabels: \{app: box-controller\}\n  policyTypes: \[Ingress\]\n  ingress:\n    - from:\n        - podSelector:\n            matchLabels: \{app: auth\}/,
+  );
 });
 
-test("o segredo dos tokens por execucao e dos tres lados, e nenhuma chave de modelo vai ao box", () => {
+test("no namespace dos boxes tudo e negado, menos o pod da API entrando e o box saindo para a internet publica", () => {
+  assert.match(documentOf(boxes, "NetworkPolicy", "default-deny"), /podSelector: \{\}\n  policyTypes: \[Ingress, Egress\]/);
+  assert.match(
+    documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"),
+    /- from:\n        - namespaceSelector:\n            matchLabels: \{kubernetes.io\/metadata.name: braid\}\n          podSelector:\n            matchLabels: \{app: api\}/,
+  );
+  const egress = documentOf(boxes, "NetworkPolicy", "boxes-egress-internet-only");
+  for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(egress.includes(range), range);
+});
+
+test("o controlador so cria e atualiza os quatro tipos do box, so no namespace dos boxes: sem list, watch, delete nem curinga", () => {
+  const role = documentOf(boxes, "Role", "box-controller");
+  assert.match(role, /namespace: braid-boxes/);
+  const rules = role.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+  assert.deepEqual([...rules.matchAll(/verbs: \[([^\]]*)\]/g)].map((match) => match[1]), ["get, create, patch", "get, create, patch"]);
+  assert.deepEqual([...rules.matchAll(/resources: \[([^\]]*)\]/g)].map((match) => match[1]), ["secrets, persistentvolumeclaims, services", "deployments"]);
+  assert.doesNotMatch(rules, /\*/);
+  assert.doesNotMatch(boxes, /kind: ClusterRole/);
+  assert.match(documentOf(boxes, "RoleBinding", "box-controller"), /namespace: braid-boxes[\s\S]*name: box-controller\n    namespace: braid/);
+});
+
+test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o controlador nao tem chave de modelo nem o segredo do MCP", () => {
   const loader = read("scripts/onepassword/loader.mjs");
-  for (const scope of ["api-runtime", "mcp-runtime", "agent-box-runtime"]) {
-    const block = loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))?.[0] ?? "";
-    assert.match(block, /AGENT_RUN_TOKEN_SECRET/, scope);
-  }
-  const boxScope = loader.match(/"agent-box-runtime": \{[\s\S]*?\n  \},/)?.[0] ?? "";
-  assert.doesNotMatch(boxScope, /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL/);
+  const scope = (name) => loader.match(new RegExp(`"${name}": \\{[\\s\\S]*?\\n  \\},`))?.[0] ?? "";
+  assert.match(scope("api-runtime"), /AGENT_BOX_MASTER_SECRET/);
+  assert.match(scope("box-controller-runtime"), /AGENT_BOX_MASTER_SECRET/);
+  assert.doesNotMatch(scope("mcp-runtime"), /AGENT_BOX_MASTER_SECRET/);
+  assert.doesNotMatch(scope("box-controller-runtime"), /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL|AGENT_RUN_TOKEN_SECRET/);
+  assert.equal(scope("agent-box-runtime"), "");
+  for (const name of ["api-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
 });

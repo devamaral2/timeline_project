@@ -1,0 +1,185 @@
+# Os boxes dos usuarios (ADR 0056): um container por usuario, criado quando o usuario nasce, e o controlador que os cria.
+# NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
+# constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
+#
+# Como as pecas se ligam:
+# - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e o entrega ao controlador
+#   (BOX_CONTROLLER_URL, BOX_CONTROLLER_TOKEN). So o pod do auth chega ao controlador.
+# - O controlador (namespace braid, onde esta o onepassword-loader) aplica no namespace braid-boxes o Secret, o volume, o Deployment
+#   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so cria e atualiza esses quatro
+#   tipos, e so no braid-boxes: nao lista, nao le Secret de outro namespace e nao apaga nada.
+# - O worker (pod da API) acha o box do usuario da execucao pelo nome derivado do id dele (AGENT_BOX_NAMESPACE=braid-boxes) e
+#   assina o token do coder com o segredo daquele box. O box confere a assinatura e o dono.
+# - A rede: so o pod da API chega aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
+#   ao Kubernetes (so a internet publica e o DNS). As imagens: braid-box-controller:<sha> e braid-agent-box:<sha>, importadas no k3s
+#   como as outras (`k3s ctr images import`); o release ainda nao as constroi.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: braid-boxes
+  labels:
+    # Os pods dos boxes seguem o perfil restrito: sem root, sem capabilities, seccomp padrao, sem escalar privilegio.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: box-controller
+  namespace: braid
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: box-controller
+  namespace: braid-boxes
+rules:
+  # Server-side apply: `create` para o primeiro, `patch` para os seguintes, `get` para o apply ler o atual. Sem list, watch nem delete.
+  - apiGroups: [""]
+    resources: [secrets, persistentvolumeclaims, services]
+    verbs: [get, create, patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: box-controller
+  namespace: braid-boxes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: box-controller
+subjects:
+  - kind: ServiceAccount
+    name: box-controller
+    namespace: braid
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: box-controller
+  namespace: braid
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: box-controller}
+  template:
+    metadata:
+      labels: {app: box-controller}
+    spec:
+      serviceAccountName: box-controller
+      containers:
+        - name: box-controller
+          image: braid-box-controller:REPLACE_SHA
+          imagePullPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          env:
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            - {name: AGENT_BOX_IMAGE, value: braid-agent-box:REPLACE_SHA}
+            - {name: AGENT_BOX_IMAGE_PULL_POLICY, value: Never}
+            - {name: AGENT_BOX_STORAGE, value: 5Gi}
+          # AGENT_BOX_MASTER_SECRET e BOX_CONTROLLER_TOKEN vem do 1Password (scope box-controller-runtime, da imagem).
+          envFrom:
+            - secretRef: {name: onepassword-loader}
+          ports:
+            - {containerPort: 3810}
+          readinessProbe:
+            httpGet: {path: /health, port: 3810}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 3810}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 192Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: box-controller
+  namespace: braid
+spec:
+  type: ClusterIP
+  selector: {app: box-controller}
+  ports:
+    - {port: 3810, targetPort: 3810}
+---
+# auth -> controlador: so o pod do auth pede box.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: box-controller-from-auth-only
+  namespace: braid
+spec:
+  podSelector:
+    matchLabels: {app: box-controller}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3810}
+---
+# Nada entra nem sai do namespace dos boxes sem uma regra abaixo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: braid-boxes
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# worker (pod da API, namespace braid) -> box de qualquer usuario, so na porta do box. Um box nao aceita outro box.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: boxes-from-api-only
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: agent-box}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: braid}
+          podSelector:
+            matchLabels: {app: api}
+      ports:
+        - {protocol: TCP, port: 3800}
+---
+# box -> internet publica e DNS. As faixas privadas ficam de fora: um box nao alcanca outro box, os servicos do cluster, o
+# Kubernetes nem a rede da VPS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: boxes-egress-internet-only
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: agent-box}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]

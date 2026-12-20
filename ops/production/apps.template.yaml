@@ -37,11 +37,12 @@ spec:
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
-            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime e no agent-box-runtime).
+            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime).
             - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # O box do coder (ops/production/agent-box.yaml, aplicado a mao): arquivos e shell do papel coder. Sem o box no ar o coder roda
-            # como researcher (role.applied: box_unavailable).
-            - {name: AGENT_BOX_URL, value: http://agent-box.braid.svc.cluster.local:3800}
+            # Os boxes dos usuarios (ADR 0056, ops/production/box-controller.yaml, aplicado a mao): o worker acha o box do usuario da
+            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
+            # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
@@ -184,6 +185,9 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           env:
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
+            # O pedido do box de cada usuario novo (ADR 0056) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
+            # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
+            - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
           volumeMounts:
             - {name: data, mountPath: /data}
           envFrom:

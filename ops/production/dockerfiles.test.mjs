@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SERVICES = ["api", "auth", "mcp", "web", "agent-box"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-box", "box-controller"];
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const dockerfiles = Object.fromEntries(SERVICES.map((name) => [name, read(`apps/${name}/Dockerfile`)]));
 
@@ -69,7 +69,16 @@ test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (mo
   assert.doesNotMatch(dockerfile, /packages\/agents/, "o box nao carrega @repo/agents");
   // O token por execucao vem de @repo/runtime: o dist do pacote tem de ir para o runner.
   assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
-  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=agent-box-runtime$/m);
+  // O box de cada usuario nao carrega o 1Password (ADR 0056): o dono e o segredo dele vem do Secret que o controlador cria.
+  assert.doesNotMatch(dockerfile, /ONEPASSWORD_SCOPE/);
+  assert.doesNotMatch(dockerfile, /scripts\/onepassword/);
+  assert.match(dockerfile, /^CMD \["node", "\/app\/apps\/agent-box\/dist\/main\.js"\]$/m);
+});
+
+test("a imagem do controlador dos boxes leva o dist de @repo/runtime e o escopo proprio do 1Password", () => {
+  const dockerfile = dockerfiles["box-controller"];
+  assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=box-controller-runtime$/m);
 });
 
 test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {

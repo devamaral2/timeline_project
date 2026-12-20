@@ -34,6 +34,9 @@ import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-in
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
+import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
+import { UserBoxDispatcher } from "./features/user-box/user-box-dispatcher";
+import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -215,11 +218,21 @@ export async function startAuth(
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
+  // O box de cada usuario novo (ADR 0056): os pedidos que o gatilho grava junto com o usuario saem daqui para o box-controller.
+  const userBoxes = env.boxController
+    ? new UserBoxDispatcher({
+        requests: new UserBoxRequestRepository(core.database),
+        controller: new HttpBoxControllerClient(env.boxController),
+        clock: core.clock,
+        log: (message) => process.stderr.write(`${message}\n`),
+      })
+    : undefined;
   let closed = false;
 
   const close = async (): Promise<void> => {
     if (closed) return;
     closed = true;
+    await userBoxes?.stop();
     upgradeProxy.detach(http.server);
     try {
       await http.close();
@@ -238,6 +251,7 @@ export async function startAuth(
     upgradeProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
+    userBoxes?.start();
     return { url, core, http, close };
   } catch (error) {
     await close().catch(() => undefined);
