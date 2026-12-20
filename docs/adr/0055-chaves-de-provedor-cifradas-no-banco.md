@@ -42,7 +42,8 @@ Três caminhos foram comparados:
    - a fonte é um item do 1Password;
    - o carregador (`scripts/onepassword/loader.mjs`) o põe só no escopo `api-runtime` (API e worker moram no mesmo
      contêiner, ADR 0038), nunca no web nem no auth;
-   - o deploy o grava no Secret `timeline-secrets` do k8s, e o contêiner o recebe como variável de ambiente.
+   - o carregador o busca no 1Password quando o contêiner sobe e o entrega como variável de ambiente. Nenhum Secret do
+     k8s guarda a chave mestra: o cluster guarda só o acesso ao 1Password (Secret `onepassword-loader`).
 
    Sem ela, a tela diz que as chaves não estão configuradas e as rotas de escrita respondem 404. A regra da decisão 5
    continua valendo: só o dono usa a chave do ambiente, e os outros usuários ficam sem modelos.
@@ -95,10 +96,10 @@ Três caminhos foram comparados:
    mascarada. Nenhum prompt recebe a chave.
 8. **Trocar a chave mestra:** o segredo passa a `v2:…,v1:…`, e as gravações novas saem em `v2`.
    `pnpm provider-keys:rotate` recifra as linhas `v1` em `v2`. Depois disso, a `v1` sai do segredo.
-   - Um backup de antes da troca continua legível: o pacote de `ops/production/backup.sh` leva o Secret
-     `timeline-secrets` junto com os bancos, ou seja, a chave mestra daquele momento.
-   - Restaurar o pacote inteiro restaura banco e chave juntos.
-   - Para restaurar só o `app.db` antigo sobre o Secret atual, a `v1` do pacote volta ao segredo como segunda versão,
+   - A versão que vai sair do segredo é arquivada antes no 1Password, num item fora do Environment. O backup não leva
+     chave mestra nenhuma: o pacote de `ops/production/backup.sh` traz os bancos e o acesso ao 1Password, que só entrega
+     a versão atual.
+   - Para restaurar um `app.db` de antes da troca, a `v1` volta do arquivo ao segredo como segunda versão,
      `pnpm provider-keys:rotate` recifra as linhas, e a `v1` sai de novo.
    - Esse passo entra no runbook de backup junto com a implementação.
    - A recifragem troca cada linha só se ela ainda tem a versão e o `updated_at` que o comando leu. Se a pessoa gravou ou
@@ -124,19 +125,21 @@ Três caminhos foram comparados:
 - Uma cópia vazada do `app.db` sozinha não revela chave nenhuma. Quem tiver o banco **e** a chave mestra lê todas, e há
   dois lugares onde os dois estão juntos:
   - o ambiente do contêiner (acesso ao pod);
-  - o pacote de backup, que leva o Secret do k8s e a pasta `private/` ao lado dos bancos.
+  - o pacote de backup, que leva o acesso ao 1Password (o Secret do k8s e a pasta `private/`) ao lado dos bancos.
 
-  Quem lê o conteúdo de um pacote decifra as chaves daquela cópia sem precisar do pod. Separar o banco da chave mestra
-  dentro do backup não resolveria isso, porque a credencial que busca o segredo no 1Password na hora do deploy também
-  precisa estar no servidor. Este ADR aceita esse limite e trata o pacote com o mesmo cuidado do acesso ao pod:
+  Quem lê o conteúdo de um pacote busca com esse acesso a chave mestra atual e, se a cópia for dessa versão, decifra as
+  chaves dela sem precisar do pod. O acesso ao 1Password precisa estar no servidor, para o carregador, e o backup o leva
+  para que a VPS possa ser refeita. Este ADR aceita esse limite e trata o pacote com o mesmo cuidado do acesso ao pod:
   - o pacote sai cifrado (`openssl` com a senha do backup);
   - a senha fica no servidor e no 1Password, nunca junto das cópias levadas para fora;
   - uma chave exposta é revogada no provedor, porque continua valendo lá até ser revogada.
 
-  Por esse mesmo limite, o segredo mestre fica num só escopo.
-- Perder `PROVIDER_KEYS_MASTER` invalida todas as chaves cadastradas, e cada pessoa cola a sua de novo. A fonte é o
-  item do 1Password, e a segunda cópia é o Secret dentro de cada pacote de backup. Nenhum outro lugar guarda o segredo,
-  nem arquivo no repositório nem `.env.local`.
+  Por esse mesmo limite, o segredo mestre fica num só escopo. O escopo diz a quem o carregador entrega a chave, não quem
+  consegue buscá-la: hoje o mesmo acesso ao 1Password lê o Environment inteiro. Isolar a chave pede um acesso por serviço,
+  o que este ADR não cobre.
+- Perder `PROVIDER_KEYS_MASTER` invalida todas as chaves cadastradas, e cada pessoa cola a sua de novo. Só o 1Password
+  guarda o segredo (a versão atual no Environment, as anteriores arquivadas): o backup não o leva, e nenhum arquivo no
+  repositório nem `.env.local` o contém.
 - Não existe auditoria por leitura. Ficam o `validated_at`, o `rejected_at` e o uso registrado nas execuções. Se um dia isso não bastar, o
   `ProviderKeyResolver` é a única costura a trocar por um cofre (caminho 2) sem mexer na tela, nas rotas nem no worker.
 - Quem não é o dono e hoje usa os agentes perde o acesso aos modelos até cadastrar uma chave. Uma tarefa agendada dessa
