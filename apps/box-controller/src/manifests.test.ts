@@ -68,4 +68,14 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
       }
     }
   });
+
+  it("o box pausado fica sem pod, mas com o mesmo volume e o mesmo Secret", () => {
+    const running = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
+    const paused = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, state: "paused" });
+
+    expect(of(running, "Deployment").spec.replicas).toBe(1);
+    expect(of(paused, "Deployment").spec.replicas).toBe(0);
+    expect(of(paused, "PersistentVolumeClaim")).toEqual(of(running, "PersistentVolumeClaim"));
+    expect(of(paused, "Secret")).toEqual(of(running, "Secret"));
+  });
 });

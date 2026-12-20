@@ -23,7 +23,7 @@ describe("o provisionamento do box de um usuario", () => {
     const box = await provisioner.ensure("user-a");
 
     const name = userBoxId("user-a");
-    expect(box).toEqual({ boxId: name, url: `http://${name}.braid-boxes.svc.cluster.local:3800` });
+    expect(box).toEqual({ boxId: name, url: `http://${name}.braid-boxes.svc.cluster.local:3800`, state: "running" });
     expect(calls.map((call) => `${call.method} ${call.path.split("?")[0]}`)).toEqual([
       `PATCH /api/v1/namespaces/braid-boxes/secrets/${name}`,
       `PATCH /api/v1/namespaces/braid-boxes/persistentvolumeclaims/${name}-workspace`,

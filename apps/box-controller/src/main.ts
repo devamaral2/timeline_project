@@ -19,7 +19,7 @@ async function bootstrap(): Promise<void> {
     host: config.host,
     port: config.port,
     token: config.token,
-    ensure: (userId) => provisioner.ensure(userId),
+    ensure: (userId, state) => provisioner.ensure(userId, state),
     log: (message) => console.log(message),
   });
   const port = await service.listen();

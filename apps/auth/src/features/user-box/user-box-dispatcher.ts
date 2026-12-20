@@ -3,7 +3,7 @@ import type { BoxController } from "./box-controller.client";
 import type { UserBoxRequestRepository } from "./user-box-requests.repository";
 
 export interface UserBoxDispatcherOptions {
-  requests: Pick<UserBoxRequestRepository, "pending" | "markDelivered" | "markFailed">;
+  requests: Pick<UserBoxRequestRepository, "pending" | "markDelivered" | "markFailed" | "requeueAll">;
   controller: BoxController;
   clock: Clock;
   /** De quanto em quanto tempo olha os pedidos pendentes. Padrao: 5 s. */
@@ -16,9 +16,10 @@ export interface UserBoxDispatcherOptions {
 }
 
 /**
- * Entrega ao apps/box-controller o pedido de box de cada usuario novo (ADR 0057). O pedido mora no banco do auth desde a
- * transacao que criou o usuario, entao uma queda do auth ou do controlador nao perde nada: o que nao foi entregue volta na proxima
- * rodada. O controlador cria o box idempotente.
+ * Entrega ao apps/box-controller o pedido de box de cada usuario (ADR 0057): no ar para quem esta ativo ou convidado, pausado
+ * para quem foi suspenso ou desativado. O pedido mora no banco do auth desde a transacao que criou o usuario ou mudou o status dele,
+ * entao uma queda do auth ou do controlador nao perde nada: o que nao foi entregue volta na proxima rodada. Na subida
+ * (`start`) todos os pedidos reabrem, e o usuario sem box ganha um. O controlador aplica o box idempotente.
  */
 export class UserBoxDispatcher {
   private timer: NodeJS.Timeout | undefined;
@@ -37,16 +38,16 @@ export class UserBoxDispatcher {
   private async deliver(): Promise<number> {
     const { requests, controller, clock } = this.options;
     let delivered = 0;
-    let pending: string[];
+    let pending: Awaited<ReturnType<typeof requests.pending>>;
     try {
       pending = await requests.pending(clock.now(), this.options.retryAfterMs ?? 30_000, this.options.batch ?? 20);
     } catch (error) {
       this.options.log?.(`[user-box] nao leu os pedidos: ${error instanceof Error ? error.message : String(error)}`);
       return 0;
     }
-    for (const userId of pending) {
+    for (const { userId, state } of pending) {
       try {
-        await controller.requestBox(userId);
+        await controller.requestBox(userId, state);
         await requests.markDelivered(userId, clock.now());
         delivered += 1;
       } catch (error) {
@@ -58,10 +59,13 @@ export class UserBoxDispatcher {
     return delivered;
   }
 
-  /** Comeca a rodar de `intervalMs` em `intervalMs`, sem segurar o processo vivo. */
+  /** Na subida: reabre todos os pedidos e comeca a rodar de `intervalMs` em `intervalMs`, sem segurar o processo vivo. */
   start(): void {
     if (this.timer) return;
-    void this.runOnce();
+    void this.options.requests
+      .requeueAll()
+      .catch((error: unknown) => this.options.log?.(`[user-box] nao reabriu os pedidos: ${error instanceof Error ? error.message : String(error)}`))
+      .then(() => this.runOnce());
     this.timer = setInterval(() => void this.runOnce(), this.options.intervalMs ?? 5_000);
     this.timer.unref();
   }

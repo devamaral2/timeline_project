@@ -34,7 +34,8 @@ describe("o despachante do box de cada usuario (ADR 0057)", () => {
     const dispatcher = new UserBoxDispatcher({
       requests: new UserBoxRequestRepository(db),
       controller: {
-        requestBox: async (userId) => {
+        requestBox: async (userId, state) => {
+          expect(state).toBe("running");
           asked.push(userId);
           if (userId === "b" && failB) throw new Error("box-controller answered 503");
         },
@@ -74,5 +75,48 @@ describe("o despachante do box de cada usuario (ADR 0057)", () => {
     await insertUser("novo", clock.now());
     expect(await dispatcher.runOnce()).toBe(1);
     expect(asked).toEqual(["novo"]);
+  });
+
+  it("suspender ou desativar o usuario pausa o box; reativar o poe no ar de novo", async () => {
+    fixture = await createAuthTestDatabase();
+    const db = fixture.open();
+    const clock = new MovableClock(new Date("2026-12-20T12:00:00.000Z"));
+    await insertUser("a", clock.now());
+    const asked: string[] = [];
+    const dispatcher = new UserBoxDispatcher({ requests: new UserBoxRequestRepository(db), controller: { requestBox: async (id, state) => void asked.push(`${id}:${state}`) }, clock });
+
+    await dispatcher.runOnce();
+    await db.query("UPDATE users SET status = 'suspended' WHERE id = 'a'");
+    await dispatcher.runOnce();
+    await db.query("UPDATE users SET name = 'Outro nome' WHERE id = 'a'");
+    await dispatcher.runOnce();
+    await db.query("UPDATE users SET status = 'disabled' WHERE id = 'a'");
+    await dispatcher.runOnce();
+    await db.query("UPDATE users SET status = 'pending_invite' WHERE id = 'a'");
+    await dispatcher.runOnce();
+
+    // Mudar so o nome nao reabre o pedido.
+    expect(asked).toEqual(["a:running", "a:paused", "a:paused", "a:running"]);
+  });
+
+  it("na subida todo usuario volta a ser pedido, inclusive o que perdeu o pedido, cada um no estado do status", async () => {
+    fixture = await createAuthTestDatabase();
+    const db = fixture.open();
+    const clock = new MovableClock(new Date("2026-12-20T12:00:00.000Z"));
+    await insertUser("a", clock.now());
+    await insertUser("b", clock.now());
+    await db.query("UPDATE users SET status = 'disabled' WHERE id = 'b'");
+    const asked: string[] = [];
+    const requests = new UserBoxRequestRepository(db);
+    const dispatcher = new UserBoxDispatcher({ requests, controller: { requestBox: async (id, state) => void asked.push(`${id}:${state}`) }, clock });
+    await dispatcher.runOnce();
+    // Um pedido que sumiu (apagado a mao): a subida cria de novo.
+    await db.query("DELETE FROM user_box_requests WHERE user_id = 'a'");
+    asked.length = 0;
+
+    await requests.requeueAll();
+    await dispatcher.runOnce();
+
+    expect(asked.sort()).toEqual(["a:running", "b:paused"]);
   });
 });

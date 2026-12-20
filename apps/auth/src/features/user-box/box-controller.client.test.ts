@@ -13,13 +13,13 @@ describe("o cliente do box-controller", () => {
       }) as unknown as typeof fetch,
     });
 
-    await client.requestBox("user-a");
+    await client.requestBox("user-a", "running");
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe("http://box-controller.braid.svc.cluster.local:3810/v1/boxes");
     expect(calls[0]?.init.method).toBe("POST");
     expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe(`Bearer ${"t".repeat(40)}`);
-    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ userId: "user-a" });
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ userId: "user-a", state: "running" });
   });
 
   it("uma resposta que nao e 2xx e erro, sem o corpo da resposta", async () => {
@@ -29,7 +29,7 @@ describe("o cliente do box-controller", () => {
       fetch: (async () => new Response("segredo do outro lado", { status: 500 })) as unknown as typeof fetch,
     });
 
-    await expect(client.requestBox("user-a")).rejects.toThrow("box-controller answered 500");
-    await expect(client.requestBox("user-a")).rejects.not.toThrow(/segredo/);
+    await expect(client.requestBox("user-a", "paused")).rejects.toThrow("box-controller answered 500");
+    await expect(client.requestBox("user-a", "paused")).rejects.not.toThrow(/segredo/);
   });
 });

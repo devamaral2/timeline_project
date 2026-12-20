@@ -7,13 +7,13 @@ afterEach(async () => {
   for (const service of open.splice(0)) await service.close();
 });
 
-async function start(ensure = async (userId: string) => ({ boxId: `box-of-${userId}`, url: `http://box-of-${userId}` })) {
+async function start(ensure = async (userId: string, state: "running" | "paused") => ({ boxId: `box-of-${userId}`, url: `http://box-of-${userId}`, state })) {
   const asked: string[] = [];
   const service = createBoxControllerServer({
     token: TOKEN,
-    ensure: async (userId) => {
-      asked.push(userId);
-      return ensure(userId);
+    ensure: async (userId, state) => {
+      asked.push(`${userId}:${state}`);
+      return ensure(userId, state);
     },
   });
   open.push(service);
@@ -34,8 +34,17 @@ describe("o servidor do controlador", () => {
     const response = await post(url, { userId: "user-a" });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, boxId: "box-of-user-a", url: "http://box-of-user-a" });
-    expect(asked).toEqual(["user-a"]);
+    expect(await response.json()).toEqual({ ok: true, boxId: "box-of-user-a", url: "http://box-of-user-a", state: "running" });
+    expect(asked).toEqual(["user-a:running"]);
+  });
+
+  it("pausa e volta o box pelo estado pedido; outro estado e 400", async () => {
+    const { url, asked } = await start();
+
+    expect((await post(url, { userId: "user-a", state: "paused" })).status).toBe(200);
+    expect((await post(url, { userId: "user-a", state: "running" })).status).toBe(200);
+    expect((await post(url, { userId: "user-a", state: "deleted" })).status).toBe(400);
+    expect(asked).toEqual(["user-a:paused", "user-a:running"]);
   });
 
   it("sem token, com outro token ou com GET: nada e criado", async () => {
