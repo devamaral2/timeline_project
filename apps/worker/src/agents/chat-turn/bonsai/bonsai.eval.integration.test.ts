@@ -19,7 +19,9 @@ import { createTranscriptionRunsPort } from "../../reported-runs/transcription/t
 import { createQueryDestination } from "../destinations/query";
 import { createWriteDestination } from "../destinations/write";
 import { writeFileSync } from "node:fs";
-import { decideRoute, localDay, localInstant, resolveDay, SensitiveDataError } from "@repo/routing";
+import { completeStructured, resolveBuiltinModel } from "@repo/agents";
+import { z } from "zod";
+import { type BonsaiCompletion, decideRoute, localDay, localInstant, resolveDay, SensitiveDataError } from "@repo/routing";
 import { createResolveDestination } from "../route";
 import { namedDestination } from "../test-host";
 import { createBonsaiCompletion } from "./bonsai-client";
@@ -32,7 +34,36 @@ import { DB_CASES, ROUTER_CASES, type RouterExpected } from "./eval-cases";
  * cada uma. Com `BONSAI_EVAL_OUT`, grava o resultado em JSON nesse caminho.
  */
 const URL_ = process.env.BONSAI_EVAL_URL;
-const real = createBonsaiCompletion({ url: () => URL_ });
+/**
+ * Para comparar, o mesmo servico com um modelo do catalogo do pi no lugar do Bonsai: `BONSAI_EVAL_MODEL=anthropic/claude-haiku-5-5`
+ * (com `ANTHROPIC_API_KEY`) ou `openrouter/anthropic/claude-haiku-5.5` (com `OPENROUTER_API_KEY`). Mesmos textos de sistema,
+ * mesmos casos e mesmos parsers; a resposta vem por ferramenta com schema (`completeStructured`), nao por gramatica.
+ */
+const MODEL_ = process.env.BONSAI_EVAL_MODEL;
+
+function catalogPort(selection: string): BonsaiCompletion {
+  const [provider, ...rest] = selection.split("/");
+  const resolved = resolveBuiltinModel({ provider: provider ?? "", model: rest.join("/") });
+  return async (request) => {
+    const model = await resolved;
+    const schema = request.choices
+      ? z.object({ label: z.enum(request.choices as [string, ...string[]]) })
+      : z.object({ line: z.string().describe("A linha do comando, exatamente no formato dos comandos acima.") });
+    const result = await completeStructured({
+      model,
+      system: request.system,
+      messages: [{ role: "user", content: request.user }],
+      schema,
+      effort: "low",
+      ...(request.signal ? { signal: request.signal } : {}),
+      timeoutMs: 60_000,
+    });
+    const value = result.value as { label?: string; line?: string };
+    return { text: value.label ?? value.line ?? "", model: result.model };
+  };
+}
+
+const real: BonsaiCompletion = MODEL_ ? catalogPort(MODEL_) : createBonsaiCompletion({ url: () => URL_ });
 const results: Record<string, unknown> = {};
 let app: SqliteTestContext;
 let workspace: AgentWorkspace;
@@ -110,7 +141,7 @@ const toolsOf: Record<string, RouterExpected> = { conversa: "nenhuma", internet:
 const RANK: Record<string, number> = { nenhuma: 0, internet: 1, codigo: 2, ambos: 2 };
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-describe.skipIf(!URL_)("avaliacao do Bonsai de verdade", () => {
+describe.skipIf(!URL_ && !MODEL_)("avaliacao do Bonsai de verdade (ou do modelo de BONSAI_EVAL_MODEL)", () => {
   test("a roteadora: dado sensivel, destino e ferramentas", async () => {
     await decideRoute({ message: "aquecendo" }, { complete: real, clock: Date.now }).catch(() => undefined);
     const rows: { text: string; set: string; expected: string; got: string; ms: number; detector?: string }[] = [];
