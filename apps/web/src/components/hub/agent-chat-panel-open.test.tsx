@@ -319,3 +319,23 @@ test("uma conversa que nao e local segue com o campo ligado", async () => {
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
   expect(screen.queryByText(/Só o computador de origem continua esta conversa/)).not.toBeInTheDocument();
 });
+
+test("a conversa parada numa pergunta do agente mostra a pergunta, não fica rodando, e a mensagem seguinte responde nela", async () => {
+  const question = "Qual dos seus repositórios você quer baixar?";
+  seed({
+    status: "waiting", message: question,
+    turns: [turn({ id: "t1", runId: "run-1", status: "waiting", text: "baixe meu repositório", message: question, finishedAt: undefined })],
+  });
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+
+  const log = screen.getByRole("log");
+  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", question]);
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  fireEvent.change(textbox, { target: { value: "timeline_project" } });
+  fireEvent.submit(textbox.closest("form") as HTMLFormElement);
+  await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname === "/api/requests")).toBe(true));
+  expect(api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests")?.body).toMatchObject({ text: "timeline_project", sessionId: CHAT });
+});

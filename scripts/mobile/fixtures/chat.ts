@@ -99,6 +99,15 @@ const failed = request({
   steps: [{ id: "s1", agent: "router", label: "Entendendo o pedido", status: "failed" }],
 });
 
+/** O agente parou numa pergunta (ADR 0046): a execucao `awaiting_user` chega a API de pedidos como `waiting`, com a pergunta. */
+const asksUser = request({
+  ...queued,
+  status: "waiting",
+  updatedAt: "2026-09-14T14:48:09.000Z",
+  steps: [{ id: "s1", agent: "router", label: "Entendendo o pedido", status: "completed" }],
+  message: "Qual dos seus repositórios você quer baixar?",
+});
+
 const cancelled = request({ ...queued, status: "cancelled", errorCode: "cancelled", steps: [{ id: "s1", agent: "router", label: "Entendendo o pedido", status: "cancelled" }] });
 
 const agentTrace = (status: "running" | "done", withAnswer: boolean) => ({
@@ -376,6 +385,7 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-request-query": queryDone,
     "chat-request-failed": failed,
     "chat-request-cancelled": cancelled,
+    "chat-request-asks-user": asksUser,
     "chat-model-accepted": modelAccepted,
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,

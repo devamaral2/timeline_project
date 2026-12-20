@@ -1,3 +1,4 @@
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import type { AnswerAgent } from "./chat-types";
@@ -58,4 +59,23 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
  */
 export function agentOf(route: RequestDto["route"]): AnswerAgent | null {
   return route === "model" || route === "local" ? route : null;
+}
+
+/**
+ * O turno parou numa pergunta do agente (ADR 0046): a execucao `awaiting_user` chega a API de pedidos como `waiting`, com a
+ * pergunta na mensagem. Para o chat a vez e da pessoa: o turno sai do acompanhamento, a pergunta entra como a fala do
+ * agente e a mensagem seguinte da conversa e a resposta. `waiting` sem mensagem (um turno que ainda espera algo) segue aberto.
+ */
+export function asksUser(view: Pick<RequestDto, "status" | "message">): boolean {
+  return view.status === "waiting" && Boolean(view.message?.trim());
+}
+
+/** O turno ainda anda: o chat segue relendo e a linha de status mostra o passo. Parado numa pergunta, nao anda. */
+export function turnRunning(view: Pick<RequestDto, "status" | "message">): boolean {
+  return isOpenRequest(view.status) && !asksUser(view);
+}
+
+/** O turno terminou com uma fala do agente: a resposta, ou a pergunta que ele fez a pessoa. */
+export function turnAnswered(view: Pick<RequestDto, "status" | "message">): boolean {
+  return isSuccessRequestStatus(view.status) || asksUser(view);
 }

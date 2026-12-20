@@ -11,6 +11,8 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.isTurnAnswered
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import kotlinx.coroutines.CancellationException
@@ -57,7 +59,7 @@ internal class ChatFollower(
                 // O turno do Claude Code da assinatura roda ferramentas por até 30 minutos (ADR 0037): o chat espera mais.
                 if (isClaudeCode(view.model)) limit = polling.claudeCodeTimeoutMs
                 if (id !in following) return
-                if (!isOpenAgentStatus(view.status)) {
+                if (!isTurnRunning(view.status, view.message)) {
                     finishRequest(id, view)
                     return
                 }
@@ -107,7 +109,7 @@ internal class ChatFollower(
                 val steps = agentChatStepsOf(view.entries)
                 if (steps.isNotEmpty()) {
                     val stepsId = "$id-steps"
-                    val message = ChatMessage.AgentSteps(stepsId, steps, isOpenAgentStatus(view.status))
+                    val message = ChatMessage.AgentSteps(stepsId, steps, isTurnRunning(view.status, view.message))
                     messages =
                         if (messages.any { it.id == stepsId }) {
                             messages.map {
@@ -137,7 +139,7 @@ internal class ChatFollower(
                         ) {
                             it.copy(
                                 route = agent?.route ?: RequestRoute.Steps,
-                                running = isOpenAgentStatus(view.status),
+                                running = isTurnRunning(view.status, view.message),
                                 trace = view.trace,
                                 cache = view.cache ?: it.cache,
                             )
@@ -146,7 +148,7 @@ internal class ChatFollower(
                         }
                     },
                 pending =
-                    if (label != null && isOpenAgentStatus(view.status) && pending?.id == id && pending.label != label) {
+                    if (label != null && isTurnRunning(view.status, view.message) && pending?.id == id && pending.label != label) {
                         pending.copy(label = label)
                     } else {
                         pending
@@ -155,13 +157,16 @@ internal class ChatFollower(
         }
     }
 
-    /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */
+    /**
+     * O pedido terminou: feito (com a agenda atualizada se algo mudou), parado numa pergunta do agente (a pergunta é a fala
+     * dele, e a mensagem seguinte responde), ou falhou / foi cancelado.
+     */
     fun finishRequest(
         id: String,
         view: AgentRequest,
     ) {
         applyView(id, view)
-        if (isSuccessAgentStatus(view.status)) {
+        if (isTurnAnswered(view.status, view.message)) {
             following -= id
             store.commit { current ->
                 val answer =

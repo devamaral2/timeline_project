@@ -13,10 +13,11 @@ import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.isTurnAnswered
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.isOpenAgentStatus
-import app.braid.mobile.domain.task.isSuccessAgentStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.update
@@ -141,8 +142,9 @@ internal class ChatConversations(
         val opened = mutableListOf<ChatMessage>()
         for (turn in turns) {
             val agent = ChatAgent.of(turn.route)
-            val open = isOpenAgentStatus(turn.status)
-            val success = isSuccessAgentStatus(turn.status)
+            val open = isTurnRunning(turn.status, turn.message)
+            // A resposta do agente, ou a pergunta em que ele parou (a vez é da pessoa).
+            val success = isTurnAnswered(turn.status, turn.message)
             val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
             val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
             opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped)
@@ -158,7 +160,7 @@ internal class ChatConversations(
                     ChatMessage.Error("${turn.id}-error", notice ?: chatFailureText(code), turn.text, turn.id, reuseMessageId = false)
             }
         }
-        val tail = turns.lastOrNull()?.takeIf { isOpenAgentStatus(it.status) }
+        val tail = turns.lastOrNull()?.takeIf { isTurnRunning(it.status, it.message) }
         // O chat local só se lê: a rota do primeiro turno é a da conversa inteira, e não é um modo em que se escreve.
         val local = mode == ChatAgent.Local
         val shownMode = if (local) null else mode
@@ -172,7 +174,7 @@ internal class ChatConversations(
                             turn.id,
                             turn.text,
                             ChatAgent.of(turn.route)?.route ?: RequestRoute.Steps,
-                            isOpenAgentStatus(turn.status),
+                            isTurnRunning(turn.status, turn.message),
                             turn.trace,
                             turn.cache,
                         )

@@ -217,6 +217,26 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `an agent that stops on a question shows it, frees the field and the next message answers in the same conversation`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("chat-request-asks-user"))
+            val chat = newViewModel(ChatPolling(intervalMs = 1_000, timeoutMs = 3_000))
+
+            chat.send("baixe meu repositório")
+            val box = chat.until { it.pending == null && it.messages.size == 2 }.messages[1] as ChatMessage.Process
+
+            assertEquals("Qual dos seus repositórios você quer baixar?", processText(box.request!!))
+            assertTrue(processAnswerShows(box.request))
+            assertFalse(chat.state.value.messages.any { it is ChatMessage.Error })
+            assertEquals(1, backend.requestsTo("GET", firstPath).size)
+
+            chat.send("timeline_project")
+            chat.until { it.pending == null && it.messages.size == 4 }
+            assertEquals(first, bodyOf(backend.requestsTo("POST", requestsPath)[1]).string("sessionId"))
+        }
+
+    @Test
     fun `a query step shows its table and the final answer`() =
         runTest {
             serveAccepted()

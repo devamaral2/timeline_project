@@ -775,3 +775,17 @@ test("a faixa tambem aparece na conversa nova depois da primeira mensagem, e a r
   await waitFor(() => expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument());
   expect(within(screen.getByRole("log")).queryByText("Voos achados.")).not.toBeInTheDocument();
 });
+
+test("o agente que para numa pergunta (`waiting` com a mensagem) mostra a pergunta e libera o campo, sem dar a conexão como caída", async () => {
+  render(<Harness />);
+  ask("baixe meu repositório");
+  await answer(1, { status: "waiting", message: "Qual repositório você quer baixar?" });
+
+  await waitFor(() => expect(screen.getByText("Qual repositório você quer baixar?")).toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/A conexão caiu/)).not.toBeInTheDocument();
+
+  ask("timeline_project");
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  expect(requestPosts()[1]?.body).toMatchObject({ text: "timeline_project", sessionId: [...requests().keys()][0] });
+});

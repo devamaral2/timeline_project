@@ -1,6 +1,5 @@
 "use client";
 
-import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -10,7 +9,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
-import { agentOf, turnView, turnsOf } from "./chat-turns";
+import { agentOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { EFFORT_LABELS, modelName, providerName } from "./model-selection";
 import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
@@ -132,8 +131,9 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       turns.forEach((turn) => {
         const as = turnView(view, turn);
         const agent = agentOf(turn.route);
-        const running = isOpenRequest(turn.status);
-        const success = isSuccessRequestStatus(turn.status);
+        const running = turnRunning(turn);
+        // A resposta do agente, ou a pergunta em que ele parou (a vez e da pessoa).
+        const success = turnAnswered(turn);
         const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
         const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
         opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
@@ -155,14 +155,14 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           id: turn.id,
           request: turn.text,
           route: agentOf(turn.route) ?? "steps",
-          running: isOpenRequest(turn.status),
+          running: turnRunning(turn),
           trace: turn.trace ?? null,
           ...(turn.cache ? { cache: turn.cache } : {}),
         })));
 
       // Um turno em andamento (o ultimo) segue como um recem-enviado: o passo vai na linha de status.
       const tail = turns[last];
-      if (tail && isOpenRequest(tail.status)) {
+      if (tail && turnRunning(tail)) {
         const tailView = turnView(view, tail);
         const agent = agentOf(tail.route);
         followingRef.current.add(tail.id);
