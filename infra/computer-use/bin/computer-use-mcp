@@ -1,0 +1,21 @@
+#!/bin/sh
+# O servidor MCP do agent-desktop (computer use pela arvore de acessibilidade) dentro da sessao grafica do container.
+# O worker o chama com `docker exec -i <container> computer-use-mcp`: o exec nao herda o DISPLAY nem o barramento D-Bus
+# da sessao, entao este script le os dois do arquivo que a sessao escreveu ao subir (session-env).
+set -eu
+
+env_file="${AGENT_SESSION_ENV:-/tmp/agent-session/env}"
+
+i=0
+until [ -s "$env_file" ]; do
+  i=$((i + 1))
+  [ "$i" -le 50 ] || { echo "computer-use-mcp: a sessao grafica nao subiu ($env_file)" >&2; exit 1; }
+  sleep 0.2
+done
+. "$env_file"
+
+# O agent-desktop recusa um diretorio de estado que o grupo ou os outros leem.
+mkdir -p "$HOME/.agent-desktop"
+chmod 700 "$HOME/.agent-desktop"
+
+exec agent-desktop mcp "$@"

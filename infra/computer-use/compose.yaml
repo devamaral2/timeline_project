@@ -1,0 +1,43 @@
+# As duas telas do agente para testes locais (computer use + navegador). O worker as alcanca por `docker exec`, com os
+# nomes destes containers em COMPUTER_USE_DESKTOP_CONTAINER e COMPUTER_USE_WEBTOP_CONTAINER. Ver README.md.
+#   docker compose -f infra/computer-use/compose.yaml up -d --build
+name: computer-use
+
+services:
+  agent-desktop-box:
+    build:
+      context: .
+      dockerfile: agent-desktop-box/Dockerfile
+    image: braid/agent-desktop-box:local
+    container_name: agent-desktop-box
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      SCREEN: 1440x900x24
+    ports:
+      # noVNC: http://localhost:6080/vnc.html (sem senha, por isso so no loopback do host)
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - agent-desktop-box-home:/home/agent
+
+  webtop:
+    build:
+      context: .
+      dockerfile: webtop/Dockerfile
+    image: braid/agent-webtop:local
+    container_name: agent-webtop
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+    ports:
+      # A tela pelo navegador: https://localhost:6443 (certificado autoassinado, sem senha, so no loopback do host)
+      - "127.0.0.1:6443:3001"
+    volumes:
+      - agent-webtop-config:/config
+
+volumes:
+  agent-desktop-box-home:
+  agent-webtop-config:

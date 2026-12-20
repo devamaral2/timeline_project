@@ -10,8 +10,22 @@ describe("config/mcp.json", () => {
   it("declara os servidores da spec e nenhum segredo: so ${VAR} ou texto publico", async () => {
     const specs = readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
 
-    // Sem `playwright`: o navegador roda no box (ticket 417), nunca no worker.
-    expect([...specs.keys()].sort()).toEqual(["ai-memory", "braid", "context7", "exa", "firecrawl", "github"]);
+    // Sem `playwright`: o navegador sem tela roda no box (ticket 417), e os das telas (`*-browser`) nos containers de computer use,
+    // nunca no worker.
+    expect([...specs.keys()].sort()).toEqual([
+      "ai-memory",
+      "braid",
+      "context7",
+      "desktop",
+      "desktop-browser",
+      "desktop-shell",
+      "exa",
+      "firecrawl",
+      "github",
+      "webtop",
+      "webtop-browser",
+      "webtop-shell",
+    ]);
     expect(specs.get("firecrawl")?.kind).toBe("stdio");
     expect(specs.get("exa")?.kind).toBe("http");
     expect(specs.get("braid")).toMatchObject({ prefixTools: false });
@@ -44,6 +58,13 @@ describe("config/mcp.json", () => {
     expect(missing("firecrawl")).toEqual({ ok: false, missing: ["FIRECRAWL_API_KEY"] });
     expect(missing("ai-memory")).toEqual({ ok: false, missing: ["AI_MEMORY_URL"] });
     expect(missing("braid")).toMatchObject({ ok: false, missing: expect.arrayContaining(["BRAID_MCP_URL", "BRAID_MCP_TOKEN"]) });
+    // As telas de computer use so existem onde o container foi nomeado (testes locais); em producao ficam de fora.
+    expect(missing("desktop")).toEqual({ ok: false, missing: ["COMPUTER_USE_DESKTOP_CONTAINER"] });
+    expect(missing("desktop-browser")).toEqual({ ok: false, missing: ["COMPUTER_USE_DESKTOP_CONTAINER"] });
+    expect(missing("webtop")).toEqual({ ok: false, missing: ["COMPUTER_USE_WEBTOP_CONTAINER"] });
+    expect(missing("webtop-browser")).toEqual({ ok: false, missing: ["COMPUTER_USE_WEBTOP_CONTAINER"] });
+    expect(missing("desktop-shell")).toEqual({ ok: false, missing: ["COMPUTER_USE_DESKTOP_CONTAINER"] });
+    expect(missing("webtop-shell")).toEqual({ ok: false, missing: ["COMPUTER_USE_WEBTOP_CONTAINER"] });
     expect(missing("context7")).toMatchObject({ ok: true });
   });
 });

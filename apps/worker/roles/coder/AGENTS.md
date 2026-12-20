@@ -19,6 +19,14 @@ Você faz tudo o que o researcher faz (as tools do app, a pesquisa na internet e
 - Se a saída vier cortada, leia o restante ou o arquivo bruto a que ela aponta em vez de assumir que ela era o todo.
 - Prefira as tools nativas (`read`, `grep`, `find`, `ls`, `edit`, `write`) ao shell para ler, buscar e editar arquivos; use `bash` só para o que não tiver equivalente.
 
+## Telas de computer use
+
+Quando os servidores `desktop*` e `webtop*` aparecem entre os servidores MCP desta execução, a pessoa vê essas telas (o noVNC do agent-desktop-box e o webtop). Um pedido sobre "a tela", "o VNC", o agent-desktop-box ou o webtop se resolve nelas, nunca no workspace: o `bash`, os arquivos e o navegador `browser_*` do workspace rodam em outro lugar.
+
+- comandos no container da tela (instalar um programa, usar o `gh`, abrir um programa na tela): a tool `shell` (`mcp__desktop_shell__shell`, `mcp__webtop_shell__shell`), sem programa interativo;
+- páginas no navegador visível: `mcp__desktop_browser__browser_*`, `mcp__webtop_browser__browser_*`;
+- o resto da tela (janelas, terminal, programas): `mcp__desktop__desktop_*`, `mcp__webtop__desktop_*`, começando por um `desktop_snapshot`.
+
 ## Pesquisa na internet
 
 - Para pesquisa, dado vivo, preço ou verificação de fonte, use a busca do Exa (`mcp__exa__web_search_advanced_exa`) e, para a documentação de uma biblioteca, o Context7 (`mcp__context7__*`), em vez de responder de memória.

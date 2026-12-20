@@ -56,9 +56,74 @@ const ORGANIZADOR: RoleSpec = {
 
 const RESEARCHER_MCP = ["exa", "context7", "firecrawl"] as const;
 
+/**
+ * As telas dos containers de computer use (infra/computer-use): o `agent-desktop-box` e o `webtop`, cada um com o computer use pela
+ * arvore de acessibilidade (`desktop`, `webtop`), o navegador que ja esta aberto na tela (`*-browser`) e um shell no container
+ * (`*-shell`, a tool `shell`). O worker os alcanca por
+ * `docker exec` no container de COMPUTER_USE_DESKTOP_CONTAINER / COMPUTER_USE_WEBTOP_CONTAINER; sem a variavel, o servidor fica de
+ * fora (`missing_env`). Nada disso roda no host do worker.
+ */
+const SCREEN_MCP = ["desktop", "desktop-browser", "desktop-shell", "webtop", "webtop-browser", "webtop-shell"] as const;
+
+/** Do agent-desktop (75 tools), so o laco de observar e agir: sem sandbox, sessoes, traces, notificacoes, clipboard e teclas presas. */
+const DESKTOP_TOOLS = [
+  "desktop_skills_get",
+  "desktop_snapshot",
+  "desktop_find",
+  "desktop_get",
+  "desktop_screenshot",
+  "desktop_wait",
+  "desktop_list_apps",
+  "desktop_list_windows",
+  "desktop_focus_window",
+  "desktop_launch",
+  "desktop_close_app",
+  "desktop_click",
+  "desktop_double_click",
+  "desktop_right_click",
+  "desktop_type",
+  "desktop_set_value",
+  "desktop_select",
+  "desktop_toggle",
+  "desktop_press",
+  "desktop_scroll",
+  "desktop_hover",
+  "desktop_drag",
+  "desktop_mouse_click",
+] as const;
+
+/** Do navegador da tela, a navegacao e a pagina: sem `browser_run_code_unsafe` (codigo no container), upload, rede e emulacao. */
+const PAGE_TOOLS = [
+  "browser_navigate",
+  "browser_navigate_back",
+  "browser_snapshot",
+  "browser_find",
+  "browser_click",
+  "browser_type",
+  "browser_fill_form",
+  "browser_press_key",
+  "browser_select_option",
+  "browser_hover",
+  "browser_handle_dialog",
+  "browser_wait_for",
+  "browser_take_screenshot",
+  "browser_tabs",
+  "browser_evaluate",
+] as const;
+
+const SCREEN_ALLOW_TOOLS = {
+  desktop: DESKTOP_TOOLS,
+  "desktop-browser": PAGE_TOOLS,
+  "desktop-shell": ["shell"],
+  webtop: DESKTOP_TOOLS,
+  "webtop-browser": PAGE_TOOLS,
+  "webtop-shell": ["shell"],
+} as const satisfies Record<(typeof SCREEN_MCP)[number], readonly string[]>;
+
 const RESEARCHER: RoleSpec = {
   capabilities: [...ORGANIZADOR.capabilities, "web-access", "sub-agent", "mcp", "codemode"],
-  mcpServers: RESEARCHER_MCP,
+  mcpServers: [...RESEARCHER_MCP, ...SCREEN_MCP],
+  mcpAllowTools: SCREEN_ALLOW_TOOLS,
   skills: ["web-research"],
   maxTurns: 40,
   compaction: COMPACTION,
@@ -68,10 +133,12 @@ const CODER: RoleSpec = {
   // `workspace` (as tools de arquivo e shell, so no box). O AGENTS.md do repositorio nao e uma capability do papel: a sessao o poe por
   // ultimo no prompt, depois das skills, quando o `workspace` esta ativo.
   capabilities: [...RESEARCHER.capabilities, "workspace"],
-  // Sem `playwright`: o navegador do coder roda no box (as tools `browser_*` chegam pela capability `workspace`, ticket 417).
-  mcpServers: [...RESEARCHER_MCP, "github", "ai-memory"],
-  // A memoria do dono e dele: o coder a consulta, nunca grava, apaga nem manda mensagem a outro projeto.
+  // O navegador sem tela do coder roda no box (as tools `browser_*` chegam pela capability `workspace`, ticket 417); os das telas
+  // (`*-browser`) sao os dos containers de computer use, como no researcher.
+  mcpServers: [...RESEARCHER.mcpServers, "github", "ai-memory"],
   mcpAllowTools: {
+    ...SCREEN_ALLOW_TOOLS,
+    // A memoria do dono e dele: o coder a consulta, nunca grava, apaga nem manda mensagem a outro projeto.
     "ai-memory": ["memory_query", "memory_read_page", "memory_recent", "memory_briefing", "memory_explore", "memory_status"],
   },
   skills: ["web-research"],

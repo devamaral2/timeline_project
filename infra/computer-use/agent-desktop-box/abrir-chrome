@@ -1,0 +1,25 @@
+#!/bin/bash
+# O Chrome visivel da tela, sempre aberto: com a arvore de acessibilidade ligada (o agent-desktop le a pagina por ela) e
+# a porta de depuracao 9222 no loopback do container (o browser-mcp se prende a ela). O Chrome 136+ ignora a porta no
+# perfil padrao, por isso o perfil proprio, que fica no volume do home e guarda os logins entre reinicios.
+set -u
+
+PROFILE="${CHROME_PROFILE:-$HOME/.config/chrome-agente}"
+mkdir -p "$PROFILE"
+export ACCESSIBILITY_ENABLED=1
+
+while true; do
+  rm -f "$PROFILE"/Singleton*
+  google-chrome \
+    --user-data-dir="$PROFILE" \
+    --remote-debugging-port=9222 \
+    --force-renderer-accessibility \
+    --no-sandbox --test-type \
+    --no-first-run --no-default-browser-check --hide-crash-restore-bubble \
+    --password-store=basic \
+    --disable-features=Translate \
+    --lang=pt-BR --accept-lang=pt-BR \
+    --start-maximized \
+    about:blank >/dev/null 2>&1
+  sleep 2
+done

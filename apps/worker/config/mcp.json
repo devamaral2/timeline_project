@@ -34,6 +34,42 @@
       "url": "${AI_MEMORY_URL}",
       "description": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools."
     },
+    "desktop": {
+      "command": "docker",
+      "args": ["exec", "-i", "${COMPUTER_USE_DESKTOP_CONTAINER}", "computer-use-mcp", "--headed"],
+      "timeout": 120,
+      "description": "Computer use on the agent-desktop-box screen (a Linux desktop in a container with a visible Google Chrome whose logins persist), through the accessibility tree: desktop_snapshot returns refs, then act on a ref (desktop_click, desktop_type, desktop_press). Call desktop_skills_get with {\"name\":\"desktop\"} before the first action. The owner can watch this screen. Its files live in that container, not in the project workspace."
+    },
+    "desktop-browser": {
+      "command": "docker",
+      "args": ["exec", "-i", "${COMPUTER_USE_DESKTOP_CONTAINER}", "browser-mcp"],
+      "timeout": 120,
+      "description": "The Chrome already open on the agent-desktop-box screen, driven page by page: browser_navigate, browser_snapshot (element refs), browser_click, browser_type, browser_take_screenshot. Same browser and screen as the `desktop` server, with the same logins; use `desktop` for what is outside the page."
+    },
+    "desktop-shell": {
+      "command": "docker",
+      "args": ["exec", "-i", "${COMPUTER_USE_DESKTOP_CONTAINER}", "shell-mcp"],
+      "timeout": 900,
+      "description": "A bash shell inside the agent-desktop-box container (user `agent`, no sudo; gh and git installed): run commands there, such as installing a tool in ~/.local/bin or using gh. A GUI program started from it opens on that screen. Files here live in that container, not in the project workspace."
+    },
+    "webtop": {
+      "command": "docker",
+      "args": ["exec", "-i", "-u", "abc", "${COMPUTER_USE_WEBTOP_CONTAINER}", "computer-use-mcp", "--headed"],
+      "timeout": 120,
+      "description": "Computer use on the webtop screen (a full Ubuntu XFCE desktop in a container, with a visible Chromium, terminal and desktop apps), through the accessibility tree; the same tools as the `desktop` server. Call desktop_skills_get with {\"name\":\"desktop\"} before the first action. The owner can watch this screen. Its files live in that container, not in the project workspace."
+    },
+    "webtop-browser": {
+      "command": "docker",
+      "args": ["exec", "-i", "-u", "abc", "${COMPUTER_USE_WEBTOP_CONTAINER}", "browser-mcp"],
+      "timeout": 120,
+      "description": "The Chromium already open on the webtop screen, driven page by page: browser_navigate, browser_snapshot (element refs), browser_click, browser_type, browser_take_screenshot. Same browser and screen as the `webtop` server, with the same logins; use `webtop` for what is outside the page."
+    },
+    "webtop-shell": {
+      "command": "docker",
+      "args": ["exec", "-i", "-u", "abc", "${COMPUTER_USE_WEBTOP_CONTAINER}", "shell-mcp"],
+      "timeout": 900,
+      "description": "A bash shell inside the webtop container (user `abc`, with passwordless sudo and apt; gh and git installed): run commands there. A GUI program started from it opens on the webtop screen. Files here live in that container, not in the project workspace."
+    },
     "braid": {
       "url": "${BRAID_MCP_URL}",
       "headers": { "Authorization": "Bearer ${BRAID_MCP_TOKEN}" },
