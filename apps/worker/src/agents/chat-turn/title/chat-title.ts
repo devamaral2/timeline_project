@@ -55,7 +55,7 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
     const fromFirst = !first || first.id === ctx.run.id || textWasAccepted(first);
     const message = promptOf(fromFirst && refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
 
-    const model = await ctx.model.resolve();
+    const model = await ctx.model.resolve(undefined, { step: false });
     const { value } = await ctx.completeStructured({
       model,
       system: chatTitleSystem(ctx.run.createdAt),

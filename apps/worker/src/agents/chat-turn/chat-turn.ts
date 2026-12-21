@@ -1,4 +1,4 @@
-import { awaitingUser, type HistorySettings, type JobHandler, RunFailedError } from "@repo/agents";
+import { awaitingUser, decideModel, DEFAULT_EFFORT, FREE_PROVIDER, type HistorySettings, type JobHandler, type ModelChoice, type ModelDecision, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
@@ -7,6 +7,7 @@ import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
+import { type FreeRun, type FreeUsageOptions, openFreeRun } from "../free-usage/free-run";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { createPersonModels, modelStateSources, type PersonModels } from "../model-choice/person-models";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
@@ -54,6 +55,14 @@ export interface ChatTurnHandlerOptions {
   freeSchema?: SchemaCompletion;
   /** A porta das chaves da pessoa (`run-keys/`). Sem valor, a do `app.db` sem o chaveiro: quem tem chave salva nao a usa. */
   openKeys?: OpenRunKeys;
+  /** O uso gratis (spec #436): a chave do app, para as execucoes que a API registrou como gratis. */
+  freeUsage?: FreeUsageOptions;
+}
+
+/** A decisao de um pedido registrado como gratis: a mesma `decideModel`, com o uso gratis como a escolha. */
+function freeTurnDecision(free: FreeRun, wanted: ModelChoice | undefined): ModelDecision {
+  const conversation = { provider: FREE_PROVIDER, model: free.model, effort: wanted?.effort ?? DEFAULT_EFFORT };
+  return decideModel({ conversation, free: { model: free.model }, connected: [], catalog: [] });
 }
 
 /**
@@ -78,10 +87,11 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
     // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446).
     refuseSensitiveData(turn.text);
     const models = options.models ?? createPersonModels(modelStateSources(job.store, options.appDatabase));
-    const decision = await models.decide(job.run.userId, turn.model);
     // A porta e da execucao: o que sai dela (resultado ou erro) sai mascarado, e no fim as chaves sao esquecidas.
     const keys = openKeys(job.run);
     const { outcome, question } = await usingRunKeys(keys, async (): Promise<{ outcome: unknown; question?: string }> => {
+      const free = await openFreeRun(job, options.freeUsage ?? {}, (value) => keys.hide(value));
+      const decision = free ? freeTurnDecision(free, turn.model) : await models.decide(job.run.userId, turn.model);
       const ctx = createTurnContext({
         job,
         turn,
@@ -90,6 +100,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         providers,
         decision,
         models,
+        free,
         generalAgent: options.generalAgent,
         history: options.history,
         freeModel,
@@ -98,14 +109,25 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       });
       // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
       // `claude_code` tem o `/compact` dele e a conversa dele fica la.
-      const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
-      if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
-      const destination = destinations.require(await resolveDestination(ctx));
-      const outcome = await destination.run(ctx);
-      if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
-        throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
+      const work = async (): Promise<{ outcome: unknown; question?: string }> => {
+        const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
+        if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
+        const destination = destinations.require(await resolveDestination(ctx));
+        const outcome = await destination.run(ctx);
+        if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
+          throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
+        }
+        return { outcome, question: await askedQuestion(job.store, job.run) };
+      };
+      // O teto do pedido gratis falha a execucao com o motivo dele, ainda que um destino tenha engolido o erro da chamada.
+      try {
+        const done = await work();
+        free?.signal.throwIfAborted();
+        return done;
+      } catch (error) {
+        free?.signal.throwIfAborted();
+        throw error;
       }
-      return { outcome, question: await askedQuestion(job.store, job.run) };
     });
     // O agente parou numa pergunta (`ask_user`, ADR 0046): o turno acaba com ela como resposta e a execucao fica Aguardando resposta.
     return question === undefined ? outcome : awaitingUser({ ...(outcome as object), text: question });

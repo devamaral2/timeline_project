@@ -302,13 +302,13 @@ test("the default scope loads the external MCP keys when present but requires no
 // Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
 // variavel nova passa por aqui.
 const API_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN",
-  "OPENAI_API_KEY", "OPENROUTER_API_KEY",
+  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "FREE_MODEL",
+  "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
 ];
 const WORKER_KEYS = [
   "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
   "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
@@ -324,7 +324,7 @@ test("each of the two containers receives only the variables of its own contract
   const api = await load({ scope: "api-runtime", environment: everything });
   const worker = await load({ scope: "worker-runtime", environment: everything });
 
-  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY"]) {
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY"]) {
     assert.equal(api[key], undefined, key);
   }
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {

@@ -1,4 +1,4 @@
-import { checkProviderKey, readModelState } from "@repo/agents";
+import { checkProviderKey, freeUsageSettings, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
@@ -24,6 +24,11 @@ async function bootstrap(): Promise<void> {
   const logger = new Logger("Worker");
   // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho.
   delete process.env.FREE_MODEL_API_KEY;
+  // Sem o modelo ou o limite, nao ha uso gratis (spec #436). Sem a chave a API, que nao a recebe, ainda conta o pedido como gratis
+  // e ele falha aqui: o terminal avisa dos dois.
+  const free = freeUsageSettings(process.env);
+  if (free.warning) logger.warn(free.warning);
+  else if (!env.freeModel.apiKey) logger.warn("Uso grátis configurado sem FREE_MODEL_API_KEY no worker: os pedidos grátis vão falhar");
   // A privada do vault tambem: vira o chaveiro aqui e sai do ambiente.
   const vaultKeyring = takeVaultKeyring(process.env, logger);
 
@@ -69,6 +74,7 @@ async function bootstrap(): Promise<void> {
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
         freeSchema: createFreeSchemaModel(env.freeModel),
+        freeUsage: { apiKey: env.freeModel.apiKey },
         vaultKeyring,
       }),
       createDomainContext({
