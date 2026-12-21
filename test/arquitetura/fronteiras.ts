@@ -40,6 +40,7 @@ const NOMES: Record<string, string> = {
   "packages/claude-code": "@repo/claude-code",
   "packages/connections": "@repo/connections",
   "packages/runtime": "@repo/runtime",
+  "packages/sanitizer": "@repo/sanitizer",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
   "apps/mcp": "@repo/mcp",
@@ -99,6 +100,27 @@ const REGRAS: readonly Regra[] = [
       modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
     }),
   ),
+  // O sanitizador de dado sensivel (#446) e so padroes sobre texto, para rodar antes de qualquer chamada externa em quem o
+  // chamar: nenhum outro pacote nem app, nenhum banco, nenhum modelo e nada do Node (arquivo, rede, processo).
+  {
+    area: "packages/sanitizer",
+    areas: [
+      "packages/domain",
+      "packages/agents",
+      "packages/contracts",
+      "packages/sqlite",
+      "packages/routing",
+      "packages/voice",
+      "packages/runtime",
+      "packages/claude-code",
+      "packages/agent-files",
+      "packages/connections",
+      "apps/api",
+      "apps/worker",
+    ],
+    modulos: [PI, COMPOSIO, "@anthropic-ai", "openai", "better-sqlite3", "sqlite3", ...builtinModules],
+    semNode: true,
+  },
   // O Claude Code da assinatura (ADR 0037) e usado pela API e pelo worker, entao nao conhece nenhum dos dois nem o dominio,
   // os agentes, o banco ou o pi: so o Agent SDK, os contratos e o runtime.
   {

@@ -24,6 +24,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `packages/agents` | O runtime de agentes e o `agents.db` (execuções, atualizações, jobs, conversas, agendamentos). | TypeScript, pi-ai, SQLite |
 | `packages/routing` | O roteamento JEV (sim ou não por destino), puro, com portas injetadas. | TypeScript |
 | `packages/voice` | Da frase falada ao comando, puro. | TypeScript |
+| `packages/sanitizer` | Recusa e mascara dado sensível por padrões, sem modelo nem rede. | TypeScript |
 | `packages/agent-files` | A pasta de skills e agentes em markdown (`AGENT_FILES_DIR`), com backup antes de escrever. | TypeScript |
 | `packages/claude-code` | O Claude Code da assinatura, usado pela API (opções) e pelo worker (turno `claude_code`). | TypeScript |
 | `packages/sqlite` | Cliente SQLite dividido entre API e auth: template `sql`, codecs, escritor único e migrador (`@repo/sqlite`). | TypeScript |

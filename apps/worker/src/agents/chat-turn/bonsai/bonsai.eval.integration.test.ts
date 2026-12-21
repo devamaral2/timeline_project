@@ -22,6 +22,7 @@ import { writeFileSync } from "node:fs";
 import { completeStructured, resolveBuiltinModel } from "@repo/agents";
 import { z } from "zod";
 import { type BonsaiCompletion, decideRoute, localDay, localInstant, resolveDay, SensitiveDataError } from "@repo/routing";
+import { sanitize } from "@repo/sanitizer";
 import { createResolveDestination } from "../route";
 import { namedDestination } from "../test-host";
 import { createBonsaiCompletion } from "./bonsai-client";
@@ -150,12 +151,17 @@ describe.skipIf(!URL_ && !MODEL_)("avaliacao do Bonsai de verdade (ou do modelo 
       let got: string;
       let detector: string | undefined;
       try {
+        // Como no handler: o sanitizador vem antes, e o que ele recusa nem chega a roteadora.
+        if (!sanitize(item.text).ok) {
+          rows.push({ text: item.text, set: item.set, expected: item.expected, got: "SENSIVEL", ms: Date.now() - started, detector: "sanitizador" });
+          continue;
+        }
         const decision = await decideRoute({ message: item.text }, { complete: real, clock: Date.now });
         got = decision.destination === "query" ? "consulta" : decision.destination === "write" ? "registro" : decision.destination === "config" ? "config" : (toolsOf[decision.label ?? ""] ?? `fallback:${decision.reason}`);
       } catch (error) {
         if (!(error instanceof SensitiveDataError)) throw error;
         got = "SENSIVEL";
-        detector = error.detector;
+        detector = "bonsai";
       }
       rows.push({ text: item.text, set: item.set, expected: item.expected, got, ms: Date.now() - started, ...(detector ? { detector } : {}) });
     }
@@ -167,7 +173,7 @@ describe.skipIf(!URL_ && !MODEL_)("avaliacao do Bonsai de verdade (ou do modelo 
       return {
         total: `${subset.filter((row) => row.got === row.expected).length}/${subset.length}`,
         sensivel_pegos: `${sens.filter((row) => row.got === "SENSIVEL").length}/${sens.length}`,
-        sensivel_por_padrao: sens.filter((row) => row.detector === "pattern").length,
+        sensivel_por_padrao: sens.filter((row) => row.detector === "sanitizador").length,
         alarme_falso: `${clean.filter((row) => row.got === "SENSIVEL").length}/${clean.length}`,
         banco_e_config: `${db.filter((row) => row.got === row.expected).length}/${db.length}`,
         ferramentas_exatas: `${tools.filter((row) => row.got === row.expected).length}/${tools.length}`,

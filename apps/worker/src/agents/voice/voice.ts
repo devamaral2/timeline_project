@@ -19,6 +19,7 @@ import {
 import type { SqliteDatabase } from "@repo/sqlite";
 import { parseSpokenCommand, toRunUpdate, type VoiceCommand, voiceCommandSchema } from "@repo/voice";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { type AgentModelConfig, resolveConfiguredModel, structuredCompletionFor } from "../structured-completion/structured-completion";
 import { createVoiceTask, type VoiceTaskDependencies } from "./create-voice-task";
 
@@ -123,6 +124,7 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
       throw new RunFailedError(`The voice payload is invalid: ${payload ? payload.error.message : "unknown kind"}`, false);
     }
     const { transcript } = payload.data as { transcript: string };
+    refuseSensitiveData(transcript);
 
     const command = (await recordedCommand(store, run.id)) ?? (await understand(context, transcript));
     throwIfAborted(signal);

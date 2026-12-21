@@ -5,6 +5,7 @@ import type { AgentWorkspace } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { askedQuestion } from "./ask-user/ask-user";
 import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
@@ -58,9 +59,12 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
     if (!parsed?.success) {
       throw new RunFailedError(`The chat-turn payload is invalid: ${parsed ? parsed.error.message : "unknown kind"}`, false);
     }
+    const turn = parsed.data as ChatTurnPayload;
+    // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446).
+    refuseSensitiveData(turn.text);
     const ctx = createTurnContext({
       job,
-      turn: parsed.data as ChatTurnPayload,
+      turn,
       workspace: options.workspace,
       appDatabase: options.appDatabase,
       providers,

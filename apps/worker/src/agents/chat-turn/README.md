@@ -83,8 +83,10 @@ para escolher o destino:
 - rota `model` do payload: destino `model`, sem roteadora e **sem** `routing.decision` (o contrato da decisao so tem
   `query|write|config|agent`);
 - texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Bonsai nao e chamado;
-- senao `decideRoute` (`@repo/routing`) com o Bonsai como porta (`bonsai/bonsai-client.ts`, ADR 0056): o filtro de padroes e
-  o rotulo `SENSIVEL` falham a execucao com `sensitive_data` (sem nova tentativa, sem `routing.decision`); `consulta`,
+- antes de tudo, no handler, o sanitizador (`@repo/sanitizer`) falha com `sensitive_data` o texto com dado sensivel, em
+  qualquer rota (`../sensitive-data`);
+- senao `decideRoute` (`@repo/routing`) com o Bonsai como porta (`bonsai/bonsai-client.ts`, ADR 0056): o rotulo `SENSIVEL`
+  falha a execucao com `sensitive_data` (sem nova tentativa, sem `routing.decision`); `consulta`,
   `registro` e `config` escolhem o destino; `conversa`, `internet`, `codigo` e `internet+codigo` vao ao `agent` com as
   ferramentas (`tools`) e o papel delas (`role`); Bonsai fora do ar ou rotulo desconhecido vao ao `agent` como `researcher`;
 - `config` sem modo modelo (sem escolha do usuario nem `AGENT_LLM_*`, ou o pi nao resolve o modelo/credencial) vira `agent`, numa

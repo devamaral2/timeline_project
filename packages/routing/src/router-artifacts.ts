@@ -25,7 +25,7 @@ export function routerArtifacts(): RouterArtifactSpec[] {
       tags: ["bonsai", "despacho"],
       body: [
         "# Bonsai · Despacho",
-        `Uma chamada ao Bonsai 2 Ternary 9B, sem pensar, com a resposta presa a um rótulo. Antes dela, um filtro de padrões (cartão, CPF, chaves e tokens, chave privada, URL com senha) já barra o pedido. \`${SENSITIVE_LABEL}\` vira erro; \`consulta\` e \`registro\` vão ao caminho rápido do banco; o resto vai ao agente geral com as ferramentas escolhidas. Com o Bonsai fora do ar, o pedido vai ao agente geral como researcher.`,
+        `Uma chamada ao Bonsai 2 Ternary 9B, sem pensar, com a resposta presa a um rótulo. Antes dela, o sanitizador (\`@repo/sanitizer\`) já recusa o pedido com o valor de uma senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF. \`${SENSITIVE_LABEL}\` vira erro; \`consulta\` e \`registro\` vão ao caminho rápido do banco; o resto vai ao agente geral com as ferramentas escolhidas. Com o Bonsai fora do ar, o pedido vai ao agente geral como researcher.`,
         `- Timeout: ${ROUTING_CONFIG.timeoutMs} ms`,
         "## Rótulos",
         Object.entries(ROUTER_LABELS)

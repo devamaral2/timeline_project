@@ -44,6 +44,7 @@ import type { z } from "zod";
 import { agentWriteKey } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import type { TouchedEntity } from "../domain-capability/run-updates-port";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { type AgentModelConfig, resolveConfiguredModel, toRunFailure } from "../structured-completion/structured-completion";
 import { artifactPlan, type EditPlan, foodPlan, hasChanges, sleepPlan, taskPlan, trainingPlan } from "./plan";
 import { describeTargetedEdit, type EditAgent, STEP_LABEL, systemPromptFor, TOOL_NAME } from "./prompts";
@@ -202,6 +203,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       throw new RunFailedError(`invalid_input: The entity-edit payload is invalid: ${payload ? payload.error.message : "unknown kind"}`, false);
     }
     const request = payload.data as EditPayload;
+    refuseSensitiveData(request.text);
 
     async function write<T extends keyof typeof agentRunUpdateDataSchemas>(type: T, data: AgentRunUpdateData<T>): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);

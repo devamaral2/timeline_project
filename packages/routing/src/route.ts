@@ -4,7 +4,7 @@ import { type AgentTools, ROUTER_LABEL_NAMES, ROUTER_LABELS, ROUTER_SYSTEM_PROMP
 import type { Clock } from "./ports";
 import { RoutingUnavailableError } from "./ports";
 import { type AgentRole, roleForTools } from "./role";
-import { findSensitivePattern, SensitiveDataError } from "./sensitive";
+import { SensitiveDataError } from "./sensitive";
 
 export type RoutingDestination = "query" | "write" | "config" | "agent";
 
@@ -63,18 +63,14 @@ function isLabel(text: string): text is RouterLabel {
 
 /**
  * Decide o que fazer com o pedido, nesta ordem:
- * 1. dado sensivel: o filtro de padroes (`findSensitivePattern`) e, depois, o rotulo `SENSIVEL` do Bonsai lancam
- *    `SensitiveDataError`; quem chama transforma em erro da execucao;
+ * 1. o rotulo `SENSIVEL` do Bonsai lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
  * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao;
  * 3. o resto vai ao agente geral, com as ferramentas que o Bonsai escolheu (`tools`) e o papel delas (`role`).
- * O Bonsai fora do ar (ou um rotulo que nao existe) manda ao agente geral como `researcher`, com a razao: o filtro de
- * padroes ja rodou, mas o que so o Bonsai pega (uma senha solta) passa nesse caso. Nao escreve nada: o worker grava
+ * O Bonsai fora do ar (ou um rotulo que nao existe) manda ao agente geral como `researcher`, com a razao. O sanitizador
+ * ja rodou em quem chama (#446), mas o que so o Bonsai pega passa nesse caso. Nao escreve nada: o worker grava
  * `toRunUpdate(decision)` na execucao.
  */
 export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promise<RoutingDecision> {
-  const pattern = findSensitivePattern(input.message);
-  if (pattern) throw new SensitiveDataError("pattern", pattern);
-
   const startedAt = deps.clock();
   let text: string;
   let model: string;
@@ -98,7 +94,7 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   if (!isLabel(text)) return fallback(latencyMs, model, "bonsai_label");
   const label: RouterLabel = text;
   const meaning = ROUTER_LABELS[label];
-  if ("sensitive" in meaning) throw new SensitiveDataError("bonsai");
+  if ("sensitive" in meaning) throw new SensitiveDataError();
   const base: Omit<RoutingDecision, "destination"> = { confidence: 1, answers: {}, latencyMs, model, source: "bonsai", label };
   if (meaning.destination !== "agent") return { ...base, destination: meaning.destination };
   return { ...base, destination: "agent", tools: meaning.tools, role: roleForTools(meaning.tools), roleSource: "bonsai" };

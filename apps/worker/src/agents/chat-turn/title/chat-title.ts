@@ -1,5 +1,6 @@
 import { LeaseLostError, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import { z } from "zod";
+import { refusalOf } from "../../sensitive-data/sensitive-data";
 import { promptOf } from "../commands";
 import type { TurnContext } from "../destination";
 import { CHAT_TITLE_TIMEOUT_MS, CHAT_TITLE_TOOL, chatTitleSystem, chatTitleUser } from "../prompts/chat-title";
@@ -41,8 +42,9 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
     if (!conversation) return;
     const [first] = await ctx.store.runs.list(userId, { conversationId, kind: ctx.run.kind, order: "asc", limit: 1 });
     const firstText = textOf(first?.payload) ?? ctx.turn.text;
-    const message = promptOf(firstText);
-    if (conversation.title && conversation.title !== chatTitleOf(message) && conversation.title !== chatTitleOf(firstText)) return;
+    if (conversation.title && conversation.title !== chatTitleOf(promptOf(firstText)) && conversation.title !== chatTitleOf(firstText)) return;
+    // O primeiro turno pode ter sido recusado pelo sanitizador (#446): o nome sai entao do turno atual, que ja passou.
+    const message = promptOf(refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
 
     const model = await ctx.model.resolve(ctx.model.fallback);
     const { value } = await ctx.completeStructured({

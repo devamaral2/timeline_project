@@ -34,9 +34,6 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
   }
 }
 
-/** O codigo de erro da execucao barrada por dado sensivel: o que a aplicacao reconhece (`run.finished.error`, `agent_runs.error`). */
-export const SENSITIVE_DATA_ERROR = "sensitive_data";
-
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
   if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
 
@@ -45,8 +42,8 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   try {
     decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete: deps.complete, clock: deps.clock, signal: ctx.signal });
   } catch (error) {
-    // Dado sensivel no pedido (o filtro de padroes ou o rotulo SENSIVEL do Bonsai): a execucao falha sem nova tentativa e
-    // nada do pedido segue para modelo, ferramenta ou banco.
+    // O rotulo SENSIVEL do Bonsai (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
+    // e escolhido.
     if (error instanceof SensitiveDataError) {
       await ctx.setPhase(null);
       throw new RunFailedError(error.message, false);

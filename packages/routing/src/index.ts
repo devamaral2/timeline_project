@@ -48,4 +48,4 @@ export {
 } from "./route";
 export { toRunUpdate, type RoutingDecisionPayload, type RoutingRunUpdate } from "./run-update";
 export { routerArtifacts, type RouterArtifactSpec } from "./router-artifacts";
-export { findSensitivePattern, SensitiveDataError, type SensitiveKind } from "./sensitive";
+export { SensitiveDataError } from "./sensitive";

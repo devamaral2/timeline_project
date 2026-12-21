@@ -14,6 +14,7 @@ import { type AgentFileData, isAgentFileArtifactType } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { createAgentFilesCapability } from "./agent-files-capability";
 import { AGENT_FILE_EDIT_INSTRUCTIONS, agentFileEditPrompt } from "./instructions";
@@ -68,6 +69,7 @@ export function createAgentFileEditHandler(options: AgentFileEditHandlerOptions)
     const parsed = parseAgentRunPayload(AGENT_FILE_EDIT_KIND, run.payload);
     if (!parsed?.success) throw refuse(`The agent-file-edit payload is invalid: ${parsed ? parsed.error.message : "unknown kind"}`);
     const { path, request } = parsed.data as { path: string; request: string };
+    refuseSensitiveData(request);
 
     // So o dono altera a configuracao do agente (ADR 0004): sem a variavel ninguem altera, como na rota.
     const owner = ownerUserId();

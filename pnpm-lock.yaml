@@ -404,6 +404,9 @@ importers:
       '@repo/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
+      '@repo/sanitizer':
+        specifier: workspace:*
+        version: link:../../packages/sanitizer
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
@@ -581,6 +584,18 @@ importers:
         version: 5.9.3
 
   packages/runtime:
+    devDependencies:
+      '@repo/normalization':
+        specifier: workspace:*
+        version: link:../normalization
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/sanitizer:
     devDependencies:
       '@repo/normalization':
         specifier: workspace:*

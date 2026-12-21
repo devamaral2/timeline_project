@@ -1,0 +1,28 @@
+{
+  "name": "@repo/sanitizer",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke": "node -e \"const r=require('./dist');for(const n of ['sanitize','maskSensitiveData','sensitiveDataMessage'])if(!r[n])throw new Error(n)\""
+  },
+  "devDependencies": {
+    "@repo/normalization": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}
