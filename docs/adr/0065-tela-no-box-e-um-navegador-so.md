@@ -30,10 +30,30 @@ A spec #433 pede que o box vire o **computador** da pessoa: arquivos, terminal, 
 6. **Nada muda no isolamento.** Mesmo perfil `restricted`, sem root, sem capabilities, seccomp padrão, raiz só leitura, sem conta de
    serviço, mesma rede e mesmo Service. O X só tem soquete local e nenhum processo da tela recebe o segredo do box.
 
+## Ver a tela pelo app (#441)
+
+O caminho é `app → auth → API → computador`: só o pod da API entra num box (ADR 0057), a rede não muda e nenhuma porta é publicada.
+
+1. **No box**, um quarto processo supervisionado, o `x11vnc`, mostra o `:99` só num soquete unix, com `-viewonly`. Quem chega de
+   fora entra por `GET /v1/screen` (WebSocket na porta 3800), e o box lê o RFB do cliente: passam o aperto de mão e os pedidos de
+   imagem; mouse, teclado e área de transferência são descartados, e qualquer outra coisa fecha a conexão. **A leitura é do box**, não
+   da página.
+2. **Credencial própria.** A tela tem o seu segredo por pessoa (`AGENT_BOX_SCREEN_SECRET`): o token de uma execução não a abre, e a
+   credencial dela não chama ferramenta. A API não recebe o segredo mestre: o carregador deriva dele a **raiz da tela**
+   (`AGENT_SCREEN_ROOT_SECRET`), que só abre telas. O token vale um minuto e só serve para abrir. É o mecanismo de agora, atrás de uma
+   função em cada ponta; o ticket #445 o troca pelo token assinado pelo auth (spec #431).
+3. **No auth**, a identidade vem só da sessão. Como o navegador não manda `Authorization` num WebSocket, a sessão pede um **bilhete**
+   de uso único, que vale 15 segundos e sai preso a um cookie `HttpOnly`; ele vai no subprotocolo, nunca no endereço. Link da agenda,
+   chave de dispositivo, chave de acesso e token de execução não pedem bilhete. A tela aberta é conferida a cada 2 segundos: sair da
+   conta, ser suspenso ou perder o papel a fecha.
+
+Descartado: a API guardar o segredo mestre (ela passaria a assinar token de ferramentas de qualquer box); o bilhete na URL (iria para
+o log de quem estiver no caminho); confiar no `viewOnly` do noVNC ou só no `-viewonly` do `x11vnc`.
+
 ## O que muda na ADR 0057
 
-- A frase "A tela visível do desktop (noVNC) fica fora desta decisão" deixa de valer para a tela em si; ver a tela pelo app continua
-  fora (spec #433, tickets seguintes).
+- A frase "A tela visível do desktop (noVNC) fica fora desta decisão" deixa de valer: a tela existe e a pessoa a vê pelo app.
+- O box ganhou a rota `/v1/screen`, e a API passou a falar com o box (só essa rota).
 - O `emptyDir` da pasta pessoal saiu do Deployment; o pedido de memória do pod passou de 512 MiB para 768 MiB.
 
 ## Consequências

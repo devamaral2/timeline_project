@@ -32,6 +32,7 @@ argument; a token without a project (or with an id that is not a folder name) is
 | --- | --- |
 | `GET /health` | `{ "ok": true }`, no credential; with a screen also `"screen": "starting"` or `"ready"` |
 | `POST /mcp` | the MCP: `tools/list`, `tools/call`. One `tools/call` per request when `idempotency-key` is sent |
+| `GET /v1/screen` | the screen (ADR 0065): a WebSocket (RFB) or, without upgrade, `{ "screen": "starting" \| "ready" }`. Takes the **screen credential**, not a run token; view only. See "Ver a tela pelo app" |
 | `POST /v1/runs/self/cancel` | kills the commands in flight of the run in the token and releases its workspace |
 | `POST /v1/runs/self/release` | only releases the workspace (the run ended) |
 | `GET /v1/workspace/instructions` | `{ text, files, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repository in the project workspace, or `204` |
@@ -94,9 +95,10 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 
 | Processo | O que é | Quando cai |
 | --- | --- | --- |
-| `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros dois saem e sobem de novo depois dele |
+| `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros três saem e sobem de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
 | `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` | só ele volta, com o mesmo perfil |
+| `x11vnc` | mostra o `:99` só para ver, num soquete unix em `/tmp/agent-box-screen`, sem porta TCP | só ele volta; quem olhava reconecta. Não conta para o `"screen": "ready"` |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
 No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subindo de novo`.
@@ -121,7 +123,41 @@ que o teste de fumaça lê.
 1,6 a 2,1 s depois do `docker run`; tela parada em cerca de 290 MiB pelo `docker stats` (a spec mediu 660 MB noutro desenho). O pod
 pede 768 MiB, e o limite é `AGENT_BOX_MEMORY_LIMIT` do controlador. No k3s some o tempo de agendar o pod e das sondas.
 
-**Ainda não há** como ver a tela pelo app, nem servidor VNC, D-Bus ou árvore de acessibilidade.
+**Ainda não há** como assumir o controle da tela (ticket #438), nem D-Bus ou árvore de acessibilidade.
+
+## Ver a tela pelo app
+
+Configurações > **Computador** mostra a tela do computador da própria pessoa (ADR 0065). O caminho:
+
+1. O web pede `POST /api/computer/screen-ticket` ao auth, com a sessão: um **bilhete** de uso único, 15 s, preso ao cookie
+   `braid_screen_<id>`.
+2. O web abre o WebSocket `/api/computer/screen` com os subprotocolos `binary` e `bilhete.<bilhete>`. O auth troca o bilhete pela
+   identidade da sessão e encaminha à API; a tela aberta cai quando a sessão, a conta ou o papel deixam de valer.
+3. A API abre `/v1/screen` no box daquela pessoa (`AGENT_LOCAL_BOX_URL`, ou o Service dela em `AGENT_BOX_NAMESPACE`) com a
+   **credencial da tela**: um token de um minuto assinado com o segredo da tela da pessoa
+   (`@repo/runtime/screen-token`), derivado de `AGENT_SCREEN_ROOT_SECRET`, que o carregador do 1Password calcula do mestre. A API
+   nunca recebe o mestre. O box guarda só o seu (`AGENT_BOX_SCREEN_SECRET`), que o controlador põe no Secret dele.
+4. O box deixa passar do cliente só o aperto de mão e os pedidos de imagem: mouse, teclado e área de transferência são descartados.
+
+`GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo). Nada acorda um computador
+pausado ainda (ticket #442): a página diz que não há computador e tenta de novo. Nem bilhete nem imagem vão para log.
+
+Um box criado antes desta versão não tem o segredo da tela até o controlador aplicar o Secret de novo (o `ensure` reaplica, e a
+anotação do pod muda e o reinicia).
+
+**Em desenvolvimento.** O box do `pnpm dev` é local e não tem tela. Para ver uma, suba o box do compose (imagem, na porta 3900) para o
+dono da worktree e aponte o `pnpm dev` para ele:
+
+```sh
+pnpm turbo run build --filter=@repo/runtime
+pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs        # up --build -d; os segredos não aparecem
+# no .env.local da worktree:  AGENT_LOCAL_BOX_URL=http://127.0.0.1:3900
+pnpm dev
+pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs down   # no fim
+```
+
+Entre com o usuário dono (o `admin@admin.com` da worktree) e abra Configurações > Computador. Com o box do compose no lugar do local,
+o `coder` também passa a trabalhar nele, e a tela mostra o que ele faz.
 
 ## The journal
 
@@ -345,8 +381,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
-- **The screen is not shown in the app yet.** The cloud box has a visible desktop (ADR 0065), but nothing serves it outside the
-  container; local mode has no screen at all.
+- **The screen is view only** (taking control is ticket #438) and Android does not show it yet (ticket #443); local mode has no
+  screen at all.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
