@@ -278,6 +278,8 @@ spec:
             - {name: AUTH_HOST, value: "0.0.0.0"}
             - {name: AUTH_PORT, value: "3002"}
             - {name: API_SERVICE_URL, value: http://api.braid.svc.cluster.local:3001}
+            # O `/mcp` publico, com a chave de acesso ja conferida (ADR 0060).
+            - {name: MCP_SERVICE_URL, value: http://mcp.braid.svc.cluster.local:3003}
             # O endereco publico do web: o deploy troca REPLACE_DOMAIN pelo dominio da instalacao, como nos Ingress.
             - {name: AUTH_WEB_APP_URL, value: https://web.REPLACE_DOMAIN}
             # Limites do login por senha.
@@ -332,9 +334,9 @@ spec:
   ports:
     - {port: 3002, targetPort: 3002}
 ---
-# Servidor MCP da agenda (ADR 004): cria, le e edita entidades do dono, sem apagar.
-# Alcancavel apenas pelos pods da API, que o usa no modo Claude do chat
-# (ADR 0019; NetworkPolicy abaixo); sem Ingress.
+# Servidor MCP do app (ADR 004): cria, le e edita entidades da pessoa, sem apagar.
+# Alcancavel apenas pelos pods da API, que o usa no chat e no agente geral, e do auth, que entrega a ele o
+# `https://api.<dominio>/mcp` depois de conferir a chave de acesso (ADR 0060; NetworkPolicy abaixo); sem Ingress proprio.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -366,6 +368,8 @@ spec:
             - {name: MCP_HOST, value: "0.0.0.0"}
             - {name: MCP_PORT, value: "3003"}
             - {name: API_SERVICE_URL, value: http://api.braid.svc.cluster.local:3001}
+            # Com a chave de acesso de uma pessoa o MCP chama a API de volta pelo auth (ADR 0060).
+            - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
           envFrom:
             - secretRef: {name: onepassword-loader}
           ports:
@@ -418,16 +422,18 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mcp-from-api-only
+  name: mcp-from-api-and-auth-only
   namespace: braid
 spec:
   podSelector:
     matchLabels: {app: mcp}
   policyTypes: [Ingress]
-  # Antes se chamava mcp-from-hermes-only e tambem aceitava o pod do Hermes. O deploy-release.sh apaga o objeto antigo.
+  # Antes se chamava mcp-from-api-only e, antes disso, mcp-from-hermes-only. O deploy-release.sh apaga os objetos antigos.
   ingress:
     - from:
         - podSelector:
             matchLabels: {app: api}
+        - podSelector:
+            matchLabels: {app: auth}
       ports:
         - {protocol: TCP, port: 3003}
