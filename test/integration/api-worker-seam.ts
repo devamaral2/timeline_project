@@ -146,9 +146,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       API_DATABASE_PATH: appDb.path,
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
-      OPENROUTER_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-      OPENAI_API_KEY: "",
       WORKER_AGENTS_LEASE_MS: String(leaseMs),
       WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
       ...options.apiEnv,
@@ -291,17 +288,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
 /**
  * O mock HTTP do modelo (o mesmo `model-mocks.mjs` do e2e) servido por MSW neste processo, para o provedor `openrouter` do
  * pi-ai que o worker resolve de verdade (`startWorker({ http: true })`). O que nao e do mock passa adiante (a API de teste
- * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e. Devolve o que
+ * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e, entregue ao pi pelo andaime (`resolveProviderModel`), nunca pelo ambiente (#487). Devolve o que
  * desfaz tudo: chame no `afterAll`.
  */
 export function startHttpModelMock(): () => void {
-  const previous = process.env.OPENROUTER_API_KEY;
-  process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
   const server = setupServer(...modelMockHandlers());
   server.listen({ onUnhandledRequest: "bypass" });
-  return () => {
-    server.close();
-    if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
-    else process.env.OPENROUTER_API_KEY = previous;
-  };
+  return () => server.close();
 }

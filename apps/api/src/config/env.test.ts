@@ -3,9 +3,19 @@ import { expect, test, vi } from "vitest";
 import { getDatabaseEnv, getServerEnv } from "./env";
 
 test("reads server env from process env by key", () => {
-  vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
+  vi.stubEnv("API_PORT", "3456");
 
-  expect(getServerEnv()).toMatchObject({ OPENROUTER_API_KEY: "test-openrouter-key" });
+  expect(getServerEnv()).toMatchObject({ API_PORT: 3456 });
+});
+
+test("nenhuma chave de provedor do ambiente entra na configuracao da API (#487)", () => {
+  const providerKeys = { OPENROUTER_API_KEY: "or-no-ambiente", ANTHROPIC_API_KEY: "an-no-ambiente", OPENAI_API_KEY: "oa-no-ambiente" };
+  for (const [key, value] of Object.entries(providerKeys)) vi.stubEnv(key, value);
+
+  const env = getServerEnv(providerKeys);
+
+  expect(Object.keys(env).filter((key) => /API_KEY$/.test(key))).toEqual([]);
+  expect(JSON.stringify(env)).not.toContain("no-ambiente");
 });
 
 test("falls back to port 3001 when API_PORT is unset", () => {

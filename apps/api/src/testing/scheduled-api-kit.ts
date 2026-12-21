@@ -39,9 +39,6 @@ export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?
   const app: ApiTestApp = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     API_HOST: "0.0.0.0",
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
     MCP_OWNER_USER_ID: options.mcpOwner ?? "",
   }, { clock: options.clock, agentsDatabasePath: agentsPath });
 

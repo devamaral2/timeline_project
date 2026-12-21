@@ -20,10 +20,6 @@ test("a lista fechada, por Environment", () => {
 test("o que ainda esta em uso fica separado da lista final, com a issue que o tira", () => {
   assert.deepEqual(IN_TRANSITION, {
     431: ["MCP_OWNER_USER_ID"],
-    434: [
-      "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
-      "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
-    ],
     461: [
       "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
       "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",

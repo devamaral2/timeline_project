@@ -58,9 +58,6 @@ beforeAll(async () => {
     API_DATABASE_PATH: appDb.path,
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: dir,
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   }, { agentsDatabasePath: agentsPath });
   // O MCP sobe antes do auth (o auth precisa do endereco dele para o `/mcp` publico); o endereco do auth entra na configuracao depois.
   const mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });

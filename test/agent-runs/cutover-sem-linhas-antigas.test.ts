@@ -20,7 +20,7 @@ const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" 
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
-  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
+  seam = await startApiWorkerSeam({ leaseMs: 6000 });
   agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
 }, 120_000);
 afterEach(() => seam.stopWorkers());

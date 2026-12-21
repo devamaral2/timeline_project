@@ -99,9 +99,6 @@ beforeAll(async () => {
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     API_HOST: "0.0.0.0",
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 180_000);
 

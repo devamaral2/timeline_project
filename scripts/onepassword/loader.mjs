@@ -19,15 +19,10 @@ const INITIAL_VALUES = {
   // ADR 0005: pasta de skills e agentes que o agente le e edita.
   AGENT_FILES_DIR: resolve(homedir(), ".braid", "agent-files"),
 };
-// Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir.
-// O modo modelo (ADR 0019) liga cada provedor cuja chave existe; o token do MCP liga as ferramentas da agenda dele.
-const MCP_SERVER_KEYS = [
-  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
-];
+// Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir. Nenhuma chave de
+// provedor de modelo nem de MCP externo vem daqui (#487): cada pessoa salva as suas no Vault.
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
-  "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_OWNER_USER_ID",
-  // Modelo do agente geral do worker (e do guia inicial das Conexoes): sem o par, o worker sobe e recusa as execucoes.
-  "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL",
+  "MCP_OWNER_USER_ID",
   // API e auth em SQLite (ADR 0024 e 0025): o Postgres antigo so serve a copia unica dos dados do auth e ao teardown
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
@@ -39,8 +34,6 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
   // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
-  // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
-  ...MCP_SERVER_KEYS,
 ]);
 const SCOPES = Object.freeze({
   // A API e o worker sao dois containers do mesmo pod (ADR 0058), cada um com o proprio contrato: so o que o codigo dele le.
@@ -50,10 +43,7 @@ const SCOPES = Object.freeze({
     // Enderecos nao sao daqui: vem do manifesto (environments.mjs).
     required: [],
     optional: [
-      // Modo modelo do chat (ADR 0019): as chaves dos provedores e o dono que ele representa (pendente do dono, #431).
-      "OPENROUTER_API_KEY",
-      "ANTHROPIC_API_KEY",
-      "OPENAI_API_KEY",
+      // O dono da maquina (pendente do dono, #431). Nenhuma chave de provedor chega aqui: a da pessoa vem do Vault (#487).
       "MCP_OWNER_USER_ID",
       "AGENT_CONFIG_OWNER_USER_ID",
       // O uso gratis (spec #436): o modelo e o total de pedidos por pessoa, que nao sao segredo. A chave deles,
@@ -65,10 +55,7 @@ const SCOPES = Object.freeze({
   "worker-runtime": {
     required: [],
     optional: [
-      // Os provedores de modelo do agente geral e o dono da configuracao do agente.
-      "OPENROUTER_API_KEY",
-      "ANTHROPIC_API_KEY",
-      "OPENAI_API_KEY",
+      // O dono da configuracao do agente. As chaves de provedor e de MCP externo sao da pessoa, no Vault (#487).
       "AGENT_CONFIG_OWNER_USER_ID",
       // O modelo barato na nuvem, da roteadora, do caminho rapido do banco e da conferencia do que entra de fora: a chave e o id
       // do modelo. Sem a chave o turno vai ao agente geral e o conteudo de fora fica retido. As mesmas duas, com o
@@ -80,9 +67,6 @@ const SCOPES = Object.freeze({
       "VAULT_PRIVATE_KEY",
       // Pendente do dono (#431): o `claude_code` (ADR 0037) e o dono da maquina.
       "MCP_OWNER_USER_ID",
-      // O agente geral com papeis (ADR 0050): as chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de
-      // fora da execucao; nenhuma e obrigatoria.
-      ...MCP_SERVER_KEYS,
     ],
   },
   "auth-runtime": {

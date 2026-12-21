@@ -280,25 +280,31 @@ test("the content check key and model are optional for the worker (default and w
   }
 });
 
-test("the default scope loads the external MCP keys when present but requires none", () => {
-  const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL"];
-  for (const key of keys) {
-    assert.ok(defaultScope().optional.includes(key), key);
-    assert.ok(!defaultScope().required.includes(key), key);
+// #487: nenhuma chave de provedor de modelo nem de MCP externo vem do ambiente da instalacao; cada pessoa salva as suas no Vault.
+const REMOVED_PROVIDER_KEYS = [
+  "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
+];
+
+test("no scope asks 1Password for a provider or external service key, and the loader ignores them if they are there (#487)", async () => {
+  for (const scope of [...scopeNames(), "default"]) {
+    const { required, optional } = scope === "default" ? defaultScope() : scopeKeys(scope);
+    for (const key of REMOVED_PROVIDER_KEYS) {
+      assert.ok(!required.includes(key) && !optional.includes(key), `${scope}: ${key}`);
+    }
+  }
+  const environment = { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", ...Object.fromEntries(REMOVED_PROVIDER_KEYS.map((key) => [key, "no-environment"])) };
+  for (const scope of [undefined, "api-runtime", "worker-runtime"]) {
+    const env = await load({ scope, environment });
+    for (const key of REMOVED_PROVIDER_KEYS) assert.equal(env[key], undefined, `${scope}: ${key}`);
   }
 });
 
 // Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
 // variavel nova passa por aqui.
-const API_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "FREE_MODEL",
-  "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
-];
+const API_KEYS = ["AGENT_CONFIG_OWNER_USER_ID", "FREE_MODEL", "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID"];
 const WORKER_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "AI_MEMORY_URL",
-  "ANTHROPIC_API_KEY", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "OPENAI_API_KEY",
-  "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
+  "AGENT_CONFIG_OWNER_USER_ID", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
 
@@ -313,7 +319,7 @@ test("each of the two containers receives only the variables of its own contract
   const api = await load({ scope: "api-runtime", environment: everything });
   const worker = await load({ scope: "worker-runtime", environment: everything });
 
-  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY"]) {
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY"]) {
     assert.equal(api[key], undefined, key);
   }
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
@@ -341,7 +347,7 @@ test("the vault pair is optional, and a throwaway pair in .env.local wins over t
   for (const key of ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY"]) assert.ok(defaultScope().optional.includes(key), key);
 
   const env = await load({
-    environment: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", OPENROUTER_API_KEY: "k", VAULT_PRIVATE_KEY: "v1:do-environment" },
+    environment: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", VAULT_PRIVATE_KEY: "v1:do-environment" },
     localOverrides: { VAULT_PUBLIC_KEY: "v1:publica-local", VAULT_PRIVATE_KEY: "v1:privada-local" },
   });
   assert.equal(env.VAULT_PUBLIC_KEY, "v1:publica-local");
@@ -356,7 +362,6 @@ test("without a scope, only secrets have to be in 1Password", () => {
   assert.deepEqual(missing.sort(), [
     "ADMIN_PASSWORD",
     "AUTH_KEY_ENCRYPTION_KEY",
-    "OPENROUTER_API_KEY",
   ]);
 });
 

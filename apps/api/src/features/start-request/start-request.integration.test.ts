@@ -109,7 +109,6 @@ test.each([
 });
 
 test("um provedor sem chave e aceito: a falta dela e o erro proprio da execucao", async () => {
-  vi.stubEnv("OPENAI_API_KEY", "");
   const app = setup();
 
   expect((await post(app, { ...body, model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } })).status).toBe(202);

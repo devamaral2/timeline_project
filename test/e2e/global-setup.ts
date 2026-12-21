@@ -127,7 +127,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
       AUTH_INTERNAL_PORT: "",
       AUTH_INTERNAL_URL: "",
-      OPENROUTER_API_KEY: "e2e-mocked-key",
       // A roteadora e a conferencia do que entra de fora tambem sao simuladas: sem a chave o pedido iria sempre ao agente geral
       // e o conteudo ficaria retido.
       FREE_MODEL_API_KEY: "e2e-mocked-key",

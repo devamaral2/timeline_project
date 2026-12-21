@@ -87,9 +87,6 @@ beforeAll(async () => {
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     // O worker não deve reclamar os jobs criados durante a linha de base.
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 120_000);
 

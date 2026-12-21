@@ -274,7 +274,7 @@ const invalid = "Entrada inválida; `error` diz o campo.";
 const stale = "`expectedRevision` não é mais a revisão atual: alguém editou antes.";
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
-const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const modelOff = "O modo modelo está desligado para esta pessoa: nenhum provedor ligado com uma chave dela no Vault.";
 const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
 const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
 

@@ -27,10 +27,6 @@ export const API_COPY = Object.freeze(["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
 export const IN_TRANSITION = Object.freeze({
   // MCP_OWNER_USER_ID fica pendente do dono (#431): fora do MCP ele ainda diz quem e o dono da maquina.
   431: Object.freeze(["MCP_OWNER_USER_ID"]),
-  434: Object.freeze([
-    "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
-    "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
-  ]),
   // O dono das notas de skills (decisao 3 na #430) e o que sobrou do Postgres antigo.
   461: Object.freeze([
     "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",

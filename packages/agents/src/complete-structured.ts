@@ -60,7 +60,7 @@ export interface UsageLog {
 }
 
 export interface CompleteStructuredInput<S extends z.ZodType> {
-  /** O modelo e como chama-lo (`resolveModelSelection`, `resolveBuiltinModel`). */
+  /** O modelo e como chama-lo (`resolveProviderModel`). */
   model: ResolvedModel;
   system: string;
   messages: readonly (UserTurn | Message)[];

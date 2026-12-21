@@ -43,7 +43,6 @@ beforeAll(async () => {
       API_DATABASE_PATH: ctx.path,
       AGENT_CONFIG_OWNER_USER_ID: OWNER,
       AGENT_FILES_DIR: join(dir, "files"),
-      ANTHROPIC_API_KEY: "sk-test-key",
     },
     {
       agentsDatabasePath,

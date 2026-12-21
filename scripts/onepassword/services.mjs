@@ -14,8 +14,7 @@ export const DEV_SERVICES = Object.freeze({
   // A API recebe de worker_dev so a copia que nao e segredo (#489).
   api: [...keysOf("api-runtime"), ...API_COPY],
   auth: [...keysOf("auth-runtime"), ...ENVIRONMENTS.auth_dev],
-  // AGENT_LLM_*: o worker as le, e em desenvolvimento elas vem do 1Password, fora do contrato de producao dele.
-  worker: [...keysOf("worker-runtime"), ...ENVIRONMENTS.worker_dev, "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL"],
+  worker: [...keysOf("worker-runtime"), ...ENVIRONMENTS.worker_dev],
   // O MCP nao tem segredo proprio: so a configuracao versionada (porta, enderecos).
   mcp: [],
   // O box local e de um usuario so: sem AGENT_BOX_LOCAL_OWNER_USER_ID, o dono dele e o MCP_OWNER_USER_ID (pendente do dono, #431),

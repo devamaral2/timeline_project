@@ -13,7 +13,7 @@ const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker-xyz", WORKER_OP_
 
 const OLD_VALUES = {
   AUTH_KEY_ENCRYPTION_KEY: "kek-antiga", ADMIN_PASSWORD: "senha-antiga", MCP_OWNER_USER_ID: "dono",
-  OPENROUTER_API_KEY: "openrouter", FREE_MODEL_API_KEY: "free-antiga",
+  FREE_MODEL_API_KEY: "free-antiga",
 };
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
 const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" };
@@ -84,7 +84,8 @@ test("com os dois pares, cada Environment e lido com o proprio token e entrega s
   assert.equal(env.ADMIN_PASSWORD, "senha-nova");
   assert.equal(env.VAULT_PRIVATE_KEY, "vault-nova");
   assert.equal(env.FREE_REQUEST_LIMIT, "20");
-  assert.equal(env.OPENROUTER_API_KEY, "openrouter");
+  assert.equal(env.MCP_OWNER_USER_ID, "dono");
+  assert.equal(env.OPENROUTER_API_KEY, undefined, "chave de provedor no Environment antigo nao entra mais (#487)");
   assert.equal(env.DESCONHECIDA, undefined);
   assert.deepEqual(fake.reads.sort(), ["id-antigo-xyz", "id-auth-xyz", "id-worker-xyz"]);
 });
@@ -129,9 +130,8 @@ test("o que falta e dito por variavel e Environment, sem valor nem id", async ()
   const failing = [
     [{ ...LEGACY, ...AUTH, ...WORKER }, { auth: {} }, [/ADMIN_PASSWORD: falta no Environment auth_dev/]],
     [LEGACY, { old: { ADMIN_PASSWORD: "senha-antiga" } }, [
-      /AUTH_KEY_ENCRYPTION_KEY: falta no Environment antigo/, /AUTH_OP_ENVIRONMENT_ID/, /OPENROUTER_API_KEY: falta no Environment antigo/,
+      /AUTH_KEY_ENCRYPTION_KEY: falta no Environment antigo/, /AUTH_OP_ENVIRONMENT_ID/,
     ]],
-    [{ ...AUTH, ...WORKER }, {}, [/Nenhum par|nenhum par|OP_SERVICE_ACCOUNT_TOKEN.*OP_ENVIRONMENT_ID/]],
   ];
   for (const [source, environments, patterns] of failing) {
     await assert.rejects(load(source, environments), (cause) => {
@@ -140,6 +140,16 @@ test("o que falta e dito por variavel e Environment, sem valor nem id", async ()
       return true;
     });
   }
+});
+
+test("sem nenhuma chave de provedor a exigir, os dois pares novos bastam: o Environment antigo nao e lido (#487)", async () => {
+  const fake = onePassword();
+
+  const { env } = await loadOnePasswordEnvironment({ ...AUTH, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
+
+  assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek-nova");
+  assert.equal(env.VAULT_PRIVATE_KEY, "vault-nova");
+  assert.deepEqual(fake.reads.sort(), ["id-auth-xyz", "id-worker-xyz"]);
 });
 
 test("um par pela metade diz qual metade falta", async () => {

@@ -75,7 +75,6 @@ test("reenviar o clientMessageId devolve o mesmo pedido; a mensagem com a sessao
 });
 
 test("com as ferramentas da agenda ligadas, cada pessoa fala com o proprio modelo, sem chave de provedor no ambiente", async () => {
-  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
   vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
   const app = setup();
 
@@ -124,7 +123,6 @@ test("outro usuario no corpo e 403 e a sessao de outro usuario e 404", async () 
 describe("o Claude Code da assinatura (ADR 0037)", () => {
   const claude = { ...body, model: { provider: "claude_code", model: "default", effort: "medium" } };
   const noKeys = () => {
-    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
     vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   };
 

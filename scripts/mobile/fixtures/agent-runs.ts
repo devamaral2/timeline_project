@@ -182,7 +182,7 @@ const fullLog = updatesPage([
   { seq: 10, type: "message", data: { role: "system", text: "ignorada" } },
   { seq: 11, type: "text", data: { delta: "Mais um detalhe" } },
   // Do servico do agente (ADR 0050): nenhum cliente os mostra, e a conversa passa por eles sem mudar (o rascunho fica).
-  { seq: 12, type: "capability.unavailable", data: { name: "mcp:exa", reason: "missing_env: EXA_API_KEY" } },
+  { seq: 12, type: "capability.unavailable", data: { name: "mcp:exa", reason: "not_connected" } },
   { seq: 13, type: "mcp.connected", data: { server: "context7", tools: 2 } },
   // Os papeis do agente geral (ADR 0051): o papel entra na decisao da roteadora e `role.applied` conta quando ele nao coube.
   { seq: 14, type: "role.applied", data: { requested: "coder", applied: "researcher", reason: "no_workspace" } },

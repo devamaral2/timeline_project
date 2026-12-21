@@ -62,9 +62,6 @@ beforeAll(async () => {
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     API_HOST: "0.0.0.0",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
-    OPENROUTER_API_KEY: "",
   }, { agentsDatabasePath: agentsPath });
 }, 180_000);
 

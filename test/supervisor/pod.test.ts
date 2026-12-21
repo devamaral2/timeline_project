@@ -78,10 +78,7 @@ const processEnv = (extra: Record<string, string> = {}): Record<string, string |
   API_PORT: String(port),
   AGENT_FILES_DIR: join(dir, "agent-files"),
   // O `.env.local` da raiz nao vale aqui: um valor ja definido (mesmo vazio) ganha dele.
-  OPENROUTER_API_KEY: "",
   FREE_MODEL_API_KEY: "",
-  ANTHROPIC_API_KEY: "",
-  OPENAI_API_KEY: "",
   WORKER_AGENTS_POLL_MS: "50",
   WORKER_DEPLOY_SWEEP_MS: "100",
   WORKER_ALIVE_FILE: aliveFile,

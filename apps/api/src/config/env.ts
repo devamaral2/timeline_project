@@ -6,15 +6,12 @@ const serverSchema = z.object({
   // Interface em que a API escuta. Fora do cluster so vale o loopback (o padrao): quem a alcanca e o auth, na mesma maquina, e
   // o celular entra pelo auth. No cluster o container usa `0.0.0.0` e a NetworkPolicy deixa chegar so o pod do auth.
   API_HOST: z.string().min(1).default("127.0.0.1"),
-  OPENROUTER_API_KEY: z.string().min(1).optional(),
   // Dono da configuracao editavel do agente (ADR 0004). Sem valor, ninguem altera a configuracao.
   AGENT_CONFIG_OWNER_USER_ID: z.string().min(1).optional(),
   // Pasta de skills e agentes que o agente le e edita (ADR 0005). Sem valor, vale o padrao de fabrica.
   AGENT_FILES_DIR: z.string().min(1).optional(),
-  // Modo modelo do chat (ADR 0019): `POST /api/requests/model`. Cada chave liga um provedor no seletor (o OpenRouter
-  // usa a `OPENROUTER_API_KEY` de cima); sem nenhuma, as rotas do modo respondem 404.
-  ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  OPENAI_API_KEY: z.string().min(1).optional(),
+  // Nenhuma chave de provedor de modelo vem do ambiente (#487, ADR 0067): o modo modelo (`POST /api/requests/model`) liga os provedores
+  // pelas chaves que a pessoa salvou no Vault.
   // Pendente do dono (#431): o dono da maquina que usa o modo modelo e o claude_code. Nao ha substituto escolhido ainda.
   MCP_OWNER_USER_ID: z.string().min(1).optional(),
   // Claude Code com a assinatura (ADR 0037): o provedor `claude_code` do modo modelo roda o `claude` desta maquina,
@@ -58,11 +55,8 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
   return serverSchema.parse({
     API_PORT: read("API_PORT"),
     API_HOST: read("API_HOST"),
-    OPENROUTER_API_KEY: read("OPENROUTER_API_KEY"),
     AGENT_CONFIG_OWNER_USER_ID: read("AGENT_CONFIG_OWNER_USER_ID"),
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
-    ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
-    OPENAI_API_KEY: read("OPENAI_API_KEY"),
     MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
