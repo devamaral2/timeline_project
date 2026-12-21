@@ -2,10 +2,12 @@ import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
+import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
-import { createWorkerFreeModel } from "./agents/free-model/free-model";
+import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
+import { createHttpKeyChecker } from "./domain/vault-key-check/key-checker";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
 
 /**
@@ -21,6 +23,8 @@ async function bootstrap(): Promise<void> {
   // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho, servidor MCP nem um
   // `${VAR}` do `config/mcp.json`.
   delete process.env.FREE_MODEL_API_KEY;
+  // A privada do vault tambem: vira o chaveiro aqui e sai do ambiente.
+  const vaultKeyring = takeVaultKeyring(process.env, logger);
 
   const appDatabase = openUpToDateAppDatabase(env.appDatabasePath);
   let agentsDatabase: ReturnType<typeof openUpToDateAgentsDatabase>;
@@ -56,8 +60,13 @@ async function bootstrap(): Promise<void> {
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
+        freeSchema: createFreeSchemaModel(env.freeModel),
       }),
-      createDomainContext({ database: appDatabase, logger }),
+      createDomainContext({
+        database: appDatabase,
+        logger,
+        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl }) },
+      }),
     ],
     databases: [agentsDatabase, appDatabase],
     logger,

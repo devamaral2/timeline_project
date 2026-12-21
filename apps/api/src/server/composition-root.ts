@@ -1,13 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "@repo/agent-files";
 import { AgentWorkspace } from "@repo/domain";
+import { loadVaultPublicKey, VaultError, type VaultPublicKey } from "@repo/vault/seal";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import type { LogSink } from "@repo/runtime";
+import { Logger, type LogSink } from "@repo/runtime";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -125,6 +126,8 @@ import {
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
+import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
+import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
@@ -185,6 +188,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { ComposioConnectionsGateway } from "@repo/connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -239,6 +243,17 @@ export interface CreateApiRuntimeOptions {
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+}
+
+/** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
+function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger("Vault")): VaultPublicKey | undefined {
+  try {
+    return loadVaultPublicKey(value);
+  } catch (error) {
+    if (!(error instanceof VaultError)) throw error;
+    logger.warn(error.message);
+    return undefined;
+  }
 }
 
 /**
@@ -323,6 +338,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // Conexoes do Composio: sem `COMPOSIO_API_KEY`, nao ha gateway e as rotas dizem que o Composio nao esta configurado.
     const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
+    // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
+    const vault = new VaultKeysUseCase(new SqliteVaultKeyStore(database), vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger));
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -452,6 +469,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents)),
       startComposioConnectionRoute(new StartComposioConnectionUseCase(composio)),
       deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(composio)),
+      listVaultKeysRoute(vault),
+      saveVaultKeyRoute(vault),
+      deleteVaultKeyRoute(vault),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),

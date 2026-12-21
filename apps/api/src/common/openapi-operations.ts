@@ -1,6 +1,9 @@
 import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
+  saveVaultKeyInputSchema,
+  vaultEntrySchema,
+  vaultSchema,
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdateSchema,
@@ -95,6 +98,9 @@ const agentFileSchema = z.object({
 
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
+  SaveVaultKeyInput: saveVaultKeyInputSchema,
+  VaultEntry: vaultEntrySchema,
+  Vault: vaultSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -193,6 +199,7 @@ export const documentedTags = [
   { name: "Locais", description: "Busca de locais para o campo de local da tarefa." },
   { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
+  { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
   { name: "Séries", description: "Regras de repetição e o que cada ocorrência copia." },
@@ -530,6 +537,35 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Só a conta do próprio usuário. Remover a conexão no Composio não revoga todas as permissões no serviço.",
     success: { status: 204, description: "A conta foi desconectada." },
     errors: { 404: "Conta não encontrada ou Composio não configurado." },
+  },
+
+  "GET /api/ai/vault": {
+    tag: "Vault",
+    summary: "Lista as chaves que a pessoa guardou",
+    description: "Um item por serviço da lista fixa, com a chave em vigor (`current`) e a nova ainda não aceita (`candidate`). Nenhum campo traz a chave: só os 4 últimos caracteres. `ready` é `false` quando o par do vault não está configurado. Só sessão: chave de acesso e chamada interna recebem 403.",
+    success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
+  },
+
+  "PUT /api/ai/vault/{name}": {
+    tag: "Vault",
+    summary: "Salva uma chave",
+    description: "A API cifra a chave, grava e deixa na fila para o worker conferir. A anterior continua valendo até a nova ser aceita. Só sessão.",
+    body: "SaveVaultKeyInput",
+    success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
+    errors: {
+      400: invalid,
+      404: "Nome fora da lista.",
+      429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
+      503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
+    },
+  },
+
+  "DELETE /api/ai/vault/{name}": {
+    tag: "Vault",
+    summary: "Apaga uma chave",
+    description: "Remove a chave em vigor e a que esperava conferência. Só sessão.",
+    success: { status: 204, description: "A chave foi apagada, ou já não havia." },
+    errors: { 404: "Nome fora da lista." },
   },
 
   "GET /api/artifacts": {

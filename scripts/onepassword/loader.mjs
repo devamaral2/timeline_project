@@ -2,14 +2,15 @@ import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { accessNames, accessPrefix } from "./access.mjs";
+import { setTimeout as delay } from "node:timers/promises";
+import { accessNames, accessPrefix, isAccessName } from "./access.mjs";
 import { ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
 /** Os Environments de desenvolvimento, um por servico, cada um com o proprio par de acesso (#457). */
 const DEV_ENVIRONMENTS = Object.freeze(["auth_dev", "worker_dev"]);
-/** O par sem prefixo e o Environment de antes: o unico de producao, do MCP, do transcritor e do pipeline, e o da transicao. */
+/** O par sem prefixo e o Environment de antes: o unico de producao e do MCP, e o da transicao. */
 const LEGACY = "antigo";
 const INITIAL_VALUES = {
   API_PORT: "3001",
@@ -30,10 +31,6 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "COMPOSIO_API_KEY",
   // Modelo do agente geral do worker (e do guia inicial das Conexoes): sem o par, o worker sobe e recusa as execucoes.
   "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL",
-  // Servico local de transcricao (apps/transcriber): roda no computador de casa, nao em `pnpm dev`.
-  "TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN",
-  // Pipeline local (scripts/pipeline): o relato do deploy so liga quando o par existe; nao e de `pnpm dev`.
-  "DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY",
   // API e auth em SQLite (ADR 0024 e 0025): o Postgres antigo so serve a copia unica dos dados do auth e ao teardown
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
@@ -48,8 +45,9 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "AGENT_RUN_TOKEN_SECRET",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   "FREE_MODEL_API_KEY", "FREE_MODEL",
-  // O resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
-  "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
+  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
+  // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
+  "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
   // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
   "AGENT_INJECTION_GUARD",
   // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
@@ -92,6 +90,8 @@ const SCOPES = Object.freeze({
       // retido.
       "FREE_MODEL_API_KEY",
       "FREE_MODEL",
+      // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
+      "VAULT_PRIVATE_KEY",
       // Sem efeito desde #447: o manifesto ainda o traz, e o que ele traz vence; aqui so para nao recusar um valor.
       "AGENT_INJECTION_GUARD",
       // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
@@ -131,29 +131,21 @@ const SCOPES = Object.freeze({
     required: ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"],
     optional: [],
   },
-  // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029). O endereco do gateway e a chave de
-  // dispositivo formam o destino de producao; sem eles o servico atende so as worktrees desta maquina, que ele
-  // descobre sozinho. A chave so serve em /api/transcription-worker/*. HF_TOKEN e do pyannote (Hugging Face).
-  "transcriber-runtime": {
-    required: [],
-    optional: [
-      "TRANSCRIBER_API_URL",
-      "TRANSCRIBER_DEVICE_KEY",
-      "HF_TOKEN",
-      "TRANSCRIBER_MAX_DURATION_HOURS",
-      "TRANSCRIBER_MAX_AUDIO_MB",
-      "TRANSCRIBER_CACHE_DIR",
-      "TRANSCRIBER_CACHE_DAYS",
-      "TRANSCRIBER_POLL_SECONDS",
-    ],
-  },
-  // Relator do pipeline local (scripts/pipeline/report.mjs, ADR 0031): o endereco do gateway (Auth) e a chave de
-  // dispositivo com a permissao `deploy:report` formam o destino de producao. O pipeline carrega este escopo DENTRO do
-  // proprio processo (com prazo), nao por `secrets:exec`: uma queda do 1Password so desliga o relato.
-  "pipeline-runtime": {
-    required: [],
-    optional: ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"],
-  },
+  // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029) e relator do pipeline local
+  // (scripts/pipeline/report.mjs, ADR 0031), os dois no computador do dono. Cada um le so o proprio Environment, com o
+  // proprio par de acesso (#459, `SERVICE_SCOPES`). A chave de dispositivo liga o destino de producao; o endereco e
+  // versionado (scripts/production-gateway.json). HF_TOKEN e do pyannote (Hugging Face). O pipeline carrega o escopo
+  // dele DENTRO do proprio processo (com prazo), nao por `secrets:exec`: uma queda do 1Password so desliga o relato.
+  "transcriber-runtime": { required: [], optional: ENVIRONMENTS.transcriber_prod },
+  "pipeline-runtime": { required: [], optional: ENVIRONMENTS.pipeline_prod },
+});
+/**
+ * Os escopos com Environment proprio (#459). Com `soft`, uma falha do 1Password nao impede o processo de subir: o
+ * transcritor atende as worktrees sem a chave de producao.
+ */
+const SERVICE_SCOPES = Object.freeze({
+  "transcriber-runtime": Object.freeze({ environment: "transcriber_prod", soft: true }),
+  "pipeline-runtime": Object.freeze({ environment: "pipeline_prod", soft: false }),
 });
 /**
  * A raiz da tela dos computadores (ADR 0065): so abre telas. Sai do segredo mestre dos boxes por HMAC, a mesma conta de
@@ -200,6 +192,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "AUTH_SERVICE_URL",
   "API_SERVICE_URL",
   "AUTH_INTERNAL_SERVICE_KEY",
+  // Um par descartavel do vault no `.env.local` da worktree vale sobre o do Environment e o da configuracao.
+  "VAULT_PUBLIC_KEY",
+  "VAULT_PRIVATE_KEY",
   "COMPOSE_PROJECT_NAME",
 ]);
 
@@ -393,6 +388,43 @@ async function readDevelopment(source, options) {
   return { variables, report, owned, legacy };
 }
 
+/**
+ * Transcritor e pipeline (#459): o Environment do servico com o par dele e, so enquanto ele nao existir, o antigo com o par
+ * antigo. Nos dois casos, so os nomes da lista do servico: o outro servico nao e lido nem precisa de acesso.
+ */
+async function readServiceScope(name, source, options) {
+  const dedicated = readAccess(source, accessPrefix(name));
+  const access = dedicated ?? readAccess(source, "");
+  if (!access) {
+    throw error(
+      `nenhum par de acesso de ${name} está definido. Defina ${pairOf(name)} ou, enquanto durar a transição, ${pairOf(LEGACY)}`,
+      pairOf(name).split(", "),
+    );
+  }
+  const from = dedicated ? name : LEGACY;
+  const variables = await readWith(access, from, new Set(ENVIRONMENTS[name]), options);
+  const report = dedicated
+    ? [{
+        name,
+        configured: true,
+        resolved: ENVIRONMENTS[name].filter((key) => variables.get(key)),
+        missing: ENVIRONMENTS[name].filter((key) => !variables.get(key)),
+      }]
+    : [];
+  return { variables, report, owned: new Set(), legacy: dedicated ? null : access, service: name, from };
+}
+
+/** O que o servico nao vai ter, pelo nome e pelo Environment. */
+function serviceWarnings(environment, { service, from }) {
+  const warnings = [];
+  if (from === LEGACY) {
+    warnings.push(`aviso: o par de ${service} (${pairOf(service)}) não está definido; usando o Environment antigo`);
+  }
+  const absent = ENVIRONMENTS[service].filter((key) => !environment[key]);
+  if (absent.length > 0) warnings.push(`aviso: falta ${absent.join(", ")} no Environment ${from}`);
+  return warnings.map((warning) => `[1Password] ${warning}`);
+}
+
 /** Onde uma variavel que falta deveria estar, so com nomes. */
 function whereMissing(key, { report, owned, legacy }) {
   const environment = DEV_ENVIRONMENTS.find((name) => ENVIRONMENTS[name].includes(key));
@@ -467,8 +499,9 @@ function developmentWarnings(environment, { report }) {
  * Le o 1Password e monta o ambiente, sem recusar o que falta: `missing` traz os nomes obrigatorios que nada resolveu e
  * `report`, por Environment, os nomes resolvidos e os que faltam (`secrets:check`).
  *
- * Com scope (producao, e o MCP e o transcritor no computador), le so o Environment antigo e o que o processo ja recebeu vence:
- * o manifesto nunca e trocado pelo Environment nem por um valor local do carregador. Sem scope (`pnpm dev`), valem os
+ * Com scope (producao, e o MCP, o transcritor e o pipeline no computador), o que o processo ja recebeu vence: o manifesto
+ * nunca e trocado pelo Environment nem por um valor local do carregador. O transcritor e o pipeline leem o proprio
+ * Environment (`readServiceScope`); os outros escopos, o antigo. Sem scope (`pnpm dev`), valem os
  * Environments, o .env.local da worktree e os padroes do projeto. `client`, `createClient` e `localOverrides` so sao passados
  * pelos testes.
  */
@@ -478,7 +511,9 @@ export async function inspectOnePasswordEnvironment(source = process.env, { loca
   const keys = [...new Set([...definition.required, ...definition.optional])];
 
   let read;
-  if (scope) {
+  if (scope && SERVICE_SCOPES[scope]) {
+    read = await readServiceScope(SERVICE_SCOPES[scope].environment, source, options);
+  } else if (scope) {
     const access = readAccess(source, "");
     if (!access) {
       const { token } = accessNames();
@@ -530,7 +565,7 @@ export async function inspectOnePasswordEnvironment(source = process.env, { loca
     keys,
     report,
     missing,
-    warnings: scope ? [] : developmentWarnings(environment, read),
+    warnings: read.service ? serviceWarnings(environment, read) : scope ? [] : developmentWarnings(environment, read),
     read,
   };
 }
@@ -545,11 +580,63 @@ export function requireComplete({ missing, read }, scope) {
   );
 }
 
-export async function loadOnePasswordEnvironment(source = process.env, options = {}) {
+async function loadComplete(source, options) {
   const inspected = await inspectOnePasswordEnvironment(source, options);
   requireComplete(inspected, source.ONEPASSWORD_SCOPE);
-  const { env, keys, warnings } = inspected;
-  return { env, keys, warnings };
+  const { env, keys, warnings, read } = inspected;
+  return { env, keys, warnings, ...(read.from ? { environment: read.from } : {}) };
+}
+
+async function withDeadline(promise, ms) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(error(`o 1Password não respondeu em ${Math.round(ms / 1000)} s`)), ms);
+  });
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A mensagem de uma falha sem token nem id, mesmo que o SDK os repita ao criar o cliente. */
+function withoutAccessValues(message, source) {
+  let text = message.replace(/^\[1Password\] /, "");
+  for (const [name, value] of Object.entries(source)) if (value && isAccessName(name)) text = text.replaceAll(value, "<oculto>");
+  return text;
+}
+
+/**
+ * O transcritor sobe mesmo sem o 1Password (#459): tenta algumas vezes (no login a rede pode nao ter subido) e, sem
+ * resposta, segue com o que o processo ja tem, avisando. Um par que falta nao muda com o tempo e nao e repetido.
+ */
+async function loadOrGoWithout(source, name, { deadlineMs = 20_000, retryDelaysMs = [5_000, 15_000], sleep = delay, ...options }) {
+  let failure;
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+    if (attempt > 0) await sleep(retryDelaysMs[attempt - 1]);
+    try {
+      return await withDeadline(loadComplete(source, options), deadlineMs);
+    } catch (cause) {
+      failure = cause;
+      if (cause?.missing) break;
+    }
+  }
+  const env = { ...source };
+  delete env.ONEPASSWORD_SCOPE;
+  const reason = withoutAccessValues(String(failure?.message ?? failure), source);
+  return {
+    env,
+    keys: ENVIRONMENTS[name],
+    warnings: [
+      `[1Password] aviso: ${reason}; sem ${name}, o serviço sobe sem a chave de produção. Depois de corrigir, reinicie-o.`,
+    ],
+  };
+}
+
+/** `client`, `createClient`, `localOverrides`, `sleep`, `deadlineMs` e `retryDelaysMs` so sao passados pelos testes. */
+export async function loadOnePasswordEnvironment(source = process.env, options = {}) {
+  const service = SERVICE_SCOPES[source.ONEPASSWORD_SCOPE];
+  return service?.soft ? loadOrGoWithout(source, service.environment, options) : loadComplete(source, options);
 }
 
 export function rootPath() {

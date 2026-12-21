@@ -43,6 +43,8 @@ const serverSchema = z.object({
   AGENT_SCREEN_ROOT_SECRET: z.string().min(32).optional(),
   AGENT_BOX_NAMESPACE: z.string().min(1).optional(),
   AGENT_LOCAL_BOX_URL: z.string().url().optional(),
+  // A chave publica do vault (ADR 0066, `vN:<chave>`): nao e segredo e a API so cifra com ela. Sem ela, o vault nao esta pronto.
+  VAULT_PUBLIC_KEY: z.string().min(1).optional(),
   NODE_ENV: z.string().optional(),
 });
 
@@ -80,6 +82,7 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     AGENT_SCREEN_ROOT_SECRET: read("AGENT_SCREEN_ROOT_SECRET"),
     AGENT_BOX_NAMESPACE: read("AGENT_BOX_NAMESPACE"),
     AGENT_LOCAL_BOX_URL: read("AGENT_LOCAL_BOX_URL"),
+    VAULT_PUBLIC_KEY: read("VAULT_PUBLIC_KEY"),
     NODE_ENV: read("NODE_ENV"),
   });
 }

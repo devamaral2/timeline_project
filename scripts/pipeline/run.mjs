@@ -16,8 +16,8 @@
 // Variaveis: BRAID_DEPLOY_HOST (padrao braid-deploy, um Host do ~/.ssh/config que entra como gha-deploy), BRAID_PIPELINE_DIR (clone de
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
 //
-// Relato: numa execucao que implanta, o andamento sobe para o Braid (report.mjs) quando DEPLOY_REPORT_API_URL e
-// DEPLOY_REPORT_DEVICE_KEY existem (no ambiente ou no 1Password, escopo pipeline-runtime). Nunca muda o resultado.
+// Relato: numa execucao que implanta, o andamento sobe para o Braid (report.mjs) quando ha DEPLOY_REPORT_DEVICE_KEY, lida de
+// `pipeline_prod` com o par PIPELINE_OP_… (ou dada no ambiente com DEPLOY_REPORT_API_URL, num teste). Nunca muda o resultado.
 // SIGTERM/SIGINT relatam a execucao como `interrupted` antes de sair (reportInterruptions): o primeiro sinal tambem cancela
 // o trabalho (as etapas em andamento recebem SIGTERM e nenhuma etapa nova inicia) e o segundo sai na hora.
 
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
 import { withE2eTrace } from "./e2e-trace.mjs";
 import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
-import { createDeployReporter, reportsRun, resolveReportTarget, triggerOf, withoutReportSecrets } from "./report.mjs";
+import { accessTokens, createDeployReporter, reportsRun, resolveReportTarget, triggerOf, withoutReportSecrets } from "./report.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
 
@@ -314,7 +314,7 @@ export function startDeployReport(options, logDir, { target } = {}) {
       }),
     runId: randomUUID(),
     trigger: triggerOf(options),
-    secrets: [process.env.OP_SERVICE_ACCOUNT_TOKEN],
+    secrets: accessTokens(process.env),
     logDir,
   });
 }
