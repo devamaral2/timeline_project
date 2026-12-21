@@ -1,17 +1,12 @@
 import type { ModelEffort, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 
-/** Onde o aparelho guarda a escolha do modo modelo. */
-export const MODEL_SELECTION_KEY = "braid.model-selection";
-
 export const EFFORT_LABELS: Record<ModelEffort, string> = { low: "Baixo", medium: "Médio", high: "Alto", max: "Máximo" };
 
-/** O que o aparelho guarda: a escolha atual e o ultimo modelo de cada provedor (a troca de provedor o retoma). */
+/** A escolha em memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
 export interface StoredModelSelection {
   current: ModelSelection;
   models: Partial<Record<ModelProvider, string>>;
 }
-
-const EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 
 /** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor que a pessoa nao ligou. */
 export function providerOffText(provider: ModelProvider): string {
@@ -47,45 +42,22 @@ export function isClaudeCode(selection: Pick<ModelSelection, "provider"> | null 
   return selection?.provider === "claude_code";
 }
 
-/** O catalogo de provedores e o do servidor (spec #434): quem confere se o guardado ainda vale e `resolveSelection`. */
-function isProvider(value: unknown): value is ModelProvider {
-  return typeof value === "string" && value.length > 0;
+/**
+ * O catálogo de provedores e o do servidor (spec #434): a escolha inicial é o padrão da pessoa (`options.default`),
+ * não uma escolha guardada no aparelho; quem confere se uma escolha da conversa ainda vale é `resolveSelection`.
+ */
+/** O modelo que o seletor marca como padrão da pessoa. */
+export function isDefaultModel(options: ModelOptionsDto, selection: Pick<ModelSelection, "provider" | "model">): boolean {
+  return options.default.provider === selection.provider && options.default.model === selection.model;
 }
 
-function isEffort(value: unknown): value is ModelEffort {
-  return typeof value === "string" && (EFFORTS as readonly string[]).includes(value);
-}
-
-/** Le a escolha guardada. Qualquer falha (sem armazenamento, texto quebrado, forma errada) vira `null`. */
-export function readStoredSelection(): StoredModelSelection | null {
-  try {
-    const raw = window.localStorage.getItem(MODEL_SELECTION_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { current, models } = parsed as { current?: Partial<ModelSelection>; models?: Record<string, unknown> };
-    if (!current || !isProvider(current.provider) || typeof current.model !== "string" || !isEffort(current.effort)) return null;
-    const remembered: StoredModelSelection["models"] = {};
-    for (const [provider, model] of Object.entries(models ?? {})) {
-      if (typeof model === "string") remembered[provider] = model;
-    }
-    return { current: { provider: current.provider, model: current.model, effort: current.effort }, models: remembered };
-  } catch {
-    return null;
-  }
-}
-
-export function writeStoredSelection(state: StoredModelSelection): void {
-  try {
-    window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify(state));
-  } catch {
-    // Sem armazenamento a escolha vale so ate fechar a pagina.
-  }
+export function defaultSelectionState(options: ModelOptionsDto): StoredModelSelection {
+  return { current: options.default, models: { [options.default.provider]: options.default.model } };
 }
 
 /**
- * Confere a escolha guardada contra o que o servidor oferece: provedor desconhecido volta ao padrao do servidor;
- * modelo desconhecido vira o padrao do provedor; esforco desconhecido, o do padrao. Sem nada guardado, o padrao.
+ * Confere a escolha da conversa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
+ * modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do padrão. Sem escolha, o padrão.
  */
 export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSelection | null): StoredModelSelection {
   const models = stored?.models ?? {};

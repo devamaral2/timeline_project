@@ -42,7 +42,7 @@ export function useAgentChat({
   const session = useChatSession(onEntitiesChanged);
   const following = useChatFollowing(session, processPollMs);
   const { send, retry } = useChatSending(session, following, { userId, context });
-  const { openConversation, startNewConversation, showConversationModel, recover, toggleReview } = useChatConversation(session, following, userId);
+  const { openConversation, startNewConversation, recover, toggleReview } = useChatConversation(session, following, userId);
 
   return {
     messages: session.messages,
@@ -69,8 +69,6 @@ export function useAgentChat({
     /** O modelo que a conversa da tela fixou no primeiro turno (o seletor so vale para a primeira mensagem), ou `undefined`. */
     conversationModel: session.conversationModel,
     conversationRoute: session.conversationRoute,
-    /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */
-    showConversationModel,
     ready: Boolean(userId),
     /** Quem esta no chat; `null` sem sessao. O que se le por conta (os comandos do Claude Code) usa este id. */
     userId: userId ?? null,

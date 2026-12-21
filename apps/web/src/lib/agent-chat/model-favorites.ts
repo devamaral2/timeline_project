@@ -26,6 +26,8 @@ export interface ModelRow {
   favorite: boolean;
   /** É a escolha atual: o mesmo provedor e o mesmo modelo. */
   selected: boolean;
+  /** É o padrão da pessoa no servidor (`options.default`). */
+  default: boolean;
 }
 
 const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter"];
@@ -77,6 +79,7 @@ export function modelRows(
     ...model,
     favorite: isFavorite(favorites, model.provider, model.id),
     selected: model.provider === selection.provider && model.id === selection.model,
+    default: options.default.provider === model.provider && options.default.model === model.id,
   }));
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, agentRunErrorText, agentRunModelError, isOpenAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -15,6 +15,7 @@ import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { refusalText } from "@/lib/agent-chat/chat-failures";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { startThread } from "@/lib/assistant/thread-store";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
@@ -90,6 +91,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
   const kind = runKindMeta(detail.kind);
   const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
   const failure = agentRunErrorText(rawFailure) ?? rawFailure;
+  const modelFailure = rawFailure ? agentRunModelError(rawFailure) : undefined;
   const title = runTitle(detail, { title: timeline.title, meta: runMeta(detail) });
   const situation = hasSituation({ kind: detail.kind, status }) ? situations.situationOf({ ...detail, status }) : null;
   const live = liveText(phase, timeline);
@@ -207,6 +209,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>
+          {modelFailure ? <Link href={modelSettingsHref(userId)} className={styles.cancel}>{MODEL_SETTINGS_LINK_TEXT}</Link> : null}
           <button type="button" className={styles.cancel} disabled={retrying} onClick={() => void retry()}>{retrying ? "Abrindo…" : "Tentar novamente"}</button>
         </div>
       ) : null}

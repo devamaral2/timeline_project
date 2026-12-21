@@ -3,7 +3,6 @@ import type { RequestDto } from "@repo/contracts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { advanceRequest, requestsArea } from "@/test/fake-api/requests";
 import { EntityAiEditBar } from "./EntityAiEditBar";
 
@@ -184,7 +183,7 @@ test("o campo nao mostra o modelo; /model abre a folha da escolha sem virar pedi
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
 
-test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no proximo pedido e fica no aparelho", async () => {
+test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no proximo pedido", async () => {
   serve("on");
   setup();
   await optionsRead();
@@ -207,8 +206,6 @@ test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no 
   fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
   fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
   expect(form).toHaveAttribute("data-model-open", "false");
-  expect(JSON.parse(window.localStorage.getItem(MODEL_SELECTION_KEY) ?? "null").current)
-    .toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "max" });
 
   command("resuma");
   await waitFor(() => expect(editCall()).toBeDefined());

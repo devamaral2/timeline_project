@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { RequestDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { MODEL_FAVORITES_KEY } from "@/lib/agent-chat/model-favorites";
-import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
@@ -43,7 +42,6 @@ const tab = (name: string) => within(screen.getByRole("group", { name: "Provedor
 /** As linhas da lista de modelos: o nome (na aba de favoritos, o nome e o provedor). */
 const models = () => [...document.querySelectorAll<HTMLElement>("[data-model-row]")].map((row) => row.getAttribute("aria-label") ?? row.textContent);
 const closeSheet = () => fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
-const savedChoice = () => JSON.parse(window.localStorage.getItem(MODEL_SELECTION_KEY) ?? "{}").current;
 const field = () => screen.getByRole("textbox", { name: "Mensagem para a IA" });
 const form = () => field().closest("form");
 const modeName = () => screen.getByRole("heading", { level: 2 });
@@ -124,7 +122,7 @@ test("in a new chat /model opens the panel and the pick goes with the next reque
   expect(modelPosts()).toHaveLength(0);
 });
 
-test("in a conversation that already started /model says which model it uses instead of opening the sheet", async () => {
+test("in a conversation that already started /model opens the sheet and switches only that conversation", async () => {
   await enterModelMode();
   ask("oi");
   await waitFor(() => expect(modelPosts()).toHaveLength(1));
@@ -133,14 +131,26 @@ test("in a conversation that already started /model says which model it uses ins
   await waitFor(() => expect(screen.getByText("Oi!")).toBeInTheDocument());
 
   ask("/model");
+  expect(sheet()).toBeInTheDocument();
+  expect(form()).toHaveAttribute("data-model-open", "true");
+  // A folha abre na escolha atual da conversa, e o padrão continua marcado nela.
+  expect(tab("Anthropic")).toHaveAttribute("aria-pressed", "true");
+  const sonnet = screen.getByRole("button", { name: "Sonnet 5.5" });
+  expect(sonnet).toHaveAttribute("aria-pressed", "true");
+  expect(within(sonnet.parentElement as HTMLElement).getByText("Padrão")).toBeInTheDocument();
 
-  expect(sheet()).toBeNull();
-  expect(form()).toHaveAttribute("data-model-open", "false");
-  expect(screen.getByText(/Esta conversa usa Sonnet 5\.5/)).toBeInTheDocument();
-  expect(modelPosts()).toHaveLength(1);
+  fireEvent.click(tab("OpenAI"));
+  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
+  closeSheet();
+
+  ask("e amanhã?");
+  await waitFor(() => expect(modelPosts()).toHaveLength(2));
+  expect(modelPosts()[1]?.body).toMatchObject({
+    text: "e amanhã?", sessionId: id, model: { provider: "openai", model: "gpt-6.2-mini", effort: "medium" },
+  });
 });
 
-test("with no provider key in this environment the field has no choice and keeps the send button beside the text", async () => {
+test("with no provider key in this environment the chat explains, leads to Settings and /model is not sent as a message", async () => {
   api = createFakeApi({ areas: [requestsArea()] });
   net.authedFetch.mockImplementation(api.authedFetch);
   render(<Harness />);
@@ -148,6 +158,13 @@ test("with no provider key in this environment the field has no choice and keeps
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
   expect(form()).toHaveAttribute("data-model", "false");
   expect(field().parentElement).toContainElement(screen.getByRole("button", { name: "Enviar mensagem" }));
+  expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/vault");
+
+  ask("/model");
+  expect(field()).toHaveValue("");
+  expect(sheet()).toBeNull();
+  expect(api.calls.some((call) => call.method === "POST")).toBe(false);
 });
 
 test("the sheet starts closed: it is not on the page", async () => {
@@ -168,7 +185,10 @@ test("the open sheet shows the provider tabs, the models with the current choice
   expect(tab("Favoritos")).toHaveAttribute("aria-pressed", "false");
 
   expect(models()).toEqual(["Opus 5.5", "Sonnet 5.5"]);
-  expect(within(screen.getByRole("group", { name: "Modelos" })).getByRole("button", { name: "Sonnet 5.5" })).toHaveAttribute("aria-pressed", "true");
+  const sonnetRow = screen.getByRole("button", { name: "Sonnet 5.5" }).parentElement as HTMLElement;
+  expect(within(sonnetRow).getByText("Padrão")).toBeInTheDocument();
+  expect(within(screen.getByRole("button", { name: "Opus 5.5" }).parentElement as HTMLElement).queryByText("Padrão")).toBeNull();
+  expect(screen.getByRole("button", { name: "Sonnet 5.5" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("searchbox", { name: "Buscar modelo" })).toHaveValue("");
 
   const effort = screen.getByRole("group", { name: "Esforço" });
@@ -186,13 +206,16 @@ test("a tab only shows its list; the choice changes when a model is tapped, at o
   fireEvent.click(tab("OpenAI"));
   expect(tab("OpenAI")).toHaveAttribute("aria-pressed", "true");
   expect(models()).toEqual(["GPT 6.2 Sol", "GPT 6.2 Mini"]);
-  // Olhar outro provedor não troca nada: nenhuma linha dele está marcada e a escolha guardada segue a mesma.
+  // Olhar outro provedor não troca nada: nenhuma linha dele está marcada e a escolha segue a mesma.
   expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
-  expect(savedChoice()).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
+  fireEvent.click(tab("Anthropic"));
+  expect(screen.getByRole("button", { name: "Sonnet 5.5" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(tab("OpenAI"));
 
   fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
   fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
-  expect(savedChoice()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "max" });
+  expect(screen.getByRole("button", { name: "GPT 6.2 Mini" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Máximo" })).toHaveAttribute("aria-pressed", "true");
   // Escolher não fecha a folha.
   expect(sheet()).toBeInTheDocument();
 
@@ -222,7 +245,7 @@ test("the star keeps a model in the favorites tab, on the device, and picking th
   fireEvent.click(tab("OpenAI"));
   fireEvent.click(screen.getByRole("button", { name: "Favoritar: GPT 6.2 Mini" }));
   // Favoritar não escolhe.
-  expect(savedChoice()).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
+  expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
   expect(JSON.parse(window.localStorage.getItem(MODEL_FAVORITES_KEY) ?? "[]")).toEqual([
     { provider: "anthropic", model: "claude-opus-5-5" },
     { provider: "openai", model: "gpt-6.2-mini" },
@@ -232,7 +255,6 @@ test("the star keeps a model in the favorites tab, on the device, and picking th
   fireEvent.click(tab("Favoritos"));
   expect(models()).toEqual(["Opus 5.5, Anthropic", "GPT 6.2 Mini, OpenAI"]);
   fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini, OpenAI" }));
-  expect(savedChoice()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "medium" });
   expect(screen.getByRole("button", { name: "GPT 6.2 Mini, OpenAI" })).toHaveAttribute("aria-pressed", "true");
 
   fireEvent.click(screen.getByRole("button", { name: "Tirar dos favoritos: GPT 6.2 Mini" }));
@@ -286,18 +308,23 @@ test("a message goes with the picked model and its answer carries the footer", a
   expect(within(log).getByText("gpt 6.2 sol · alto · openai")).toBeInTheDocument();
 });
 
-test("only the providers with a key are offered, and a saved choice outside the options is corrected", async () => {
+test("only the providers with a key are offered, and the person's default is marked", async () => {
   const options = modelOptionsFixture();
-  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: { ...options, providers: [options.providers[0], options.providers[2]] as never } })] });
+  const modelOptions = {
+    ...options,
+    providers: [options.providers[0], options.providers[2]] as never,
+    default: { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" } as const,
+  };
+  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions })] });
   net.authedFetch.mockImplementation(api.authedFetch);
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({ current: { provider: "openrouter", model: "x", effort: "low" }, models: {} }));
   await enterModelMode("/modelo");
   openPanel();
 
   expect(tabs()).toEqual(["Favoritos", "Anthropic", "OpenRouter"]);
   expect(tab("OpenRouter")).toHaveAttribute("aria-pressed", "true");
-  // O modelo desconhecido vira o padrao do provedor; o esforco guardado vale.
-  expect(within(screen.getByRole("group", { name: "Modelos" })).getByRole("button", { name: "Gemini 4 Neon" })).toHaveAttribute("aria-pressed", "true");
+  const gemini = within(screen.getByRole("group", { name: "Modelos" })).getByRole("button", { name: "Gemini 4 Neon" });
+  expect(gemini).toHaveAttribute("aria-pressed", "true");
+  expect(within(gemini.parentElement as HTMLElement).getByText("Padrão")).toBeInTheDocument();
   expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Baixo" })).toHaveAttribute("aria-pressed", "true");
 });
 

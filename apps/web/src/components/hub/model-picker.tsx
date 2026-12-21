@@ -246,7 +246,7 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
                   type="button"
                   className={styles.pick}
                   data-model-row
-                  aria-label={tab === "favorites" ? `${row.name}, ${providerName(options, row.provider)}` : undefined}
+                  aria-label={tab === "favorites" ? `${row.name}, ${providerName(options, row.provider)}` : row.name}
                   aria-pressed={row.selected}
                   onClick={() => controls.chooseModel(row.id, row.provider)}
                 >
@@ -254,6 +254,7 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
                   <span className={styles.name}>{row.name}</span>
                   {tab === "favorites" ? <span className={styles.via}>{row.provider}</span> : null}
                 </button>
+                {row.default ? <span className={styles.defaultTag} data-model-default>Padrão</span> : null}
                 <button
                   type="button"
                   className={styles.star}

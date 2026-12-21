@@ -1,10 +1,9 @@
 import { sensitiveDataText, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto } from "@repo/contracts";
-import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
@@ -293,11 +292,12 @@ test("an unknown slash command is just a message", async () => {
 });
 
 test("with the Claude subscription chosen the slash list adds Claude Code commands: Enter or Tab completes, the whole name sends", async () => {
-  const modelOptions = modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] });
+  const modelOptions = modelOptionsFixture({
+    providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER],
+    default: { provider: "claude_code", model: "default", effort: "medium" },
+  });
   api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions }), transcriptionArea] });
   net.authedFetch.mockImplementation(api.authedFetch);
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({ current: { provider: "claude_code", model: "default", effort: "medium" }, models: {} }));
-  onTestFinished(() => window.localStorage.removeItem(MODEL_SELECTION_KEY));
   render(<Harness onCommand={vi.fn()} />);
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
 
@@ -384,11 +384,26 @@ test("com o modo modelo desligado, /modelo avisa e o chat segue no assistente da
   render(<Harness />);
   ask("/modelo oi");
 
-  await waitFor(() => expect(screen.getByText(/O modo modelo está desligado/)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument());
   expect(modelPosts()).toHaveLength(0);
   expect(requestPosts()).toHaveLength(0);
   // O topo do chat volta a dizer "Assistente".
   expect(screen.getByText("Assistente", { selector: "h2" })).toBeInTheDocument();
+});
+
+test.each([
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Provedores."],
+] as const)("o erro %s do modelo tem texto proprio e o atalho para Configuracoes", async (code, message) => {
+  render(<Harness />);
+  ask("oi");
+  await answer(1, { status: "failed", errorCode: code, message });
+
+  const log = screen.getByRole("log");
+  await waitFor(() => expect(within(log).getByText(message)).toBeInTheDocument());
+  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/vault");
+  expect(within(log).queryByText(new RegExp(code))).toBeNull();
 });
 
 /** O microfone do navegador, de mentira: guarda as sessões abertas e deixa o teste dizer o que foi ouvido. */
