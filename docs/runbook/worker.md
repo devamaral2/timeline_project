@@ -225,6 +225,14 @@ says `free`, with `provider.data_collection: "deny"` and `provider.zdr: true`, a
 (`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`. A run that fails for
 a reason of the app gives the slot back (`refunded_at`, ADR 0068): the limit counts only the free records without it.
 
+**The administrator (#492)** has no limit and may use any OpenRouter model with the app's key. The role always comes from the
+auth: in requests the API reads `x-auth-admin` (session only) and writes `credential = 'admin'` in the usage record (no slot, no
+step ceiling); a person who is not an administrator and asks for another app model gets 403 `admin_only_model`. For the runs
+the worker creates (scheduled dispatches, a transcription an agent asks for) it asks the auth `POST /internal/admin` on each
+dispatch (needs `AUTH_INTERNAL_URL`; without it, or when the auth does not answer, the person follows the common rule and the
+terminal says "tratada como pessoa comum" / "sem AUTH_INTERNAL_URL"). Before using the app's key with a model other than
+`FREE_MODEL` the worker asks again, and a run whose person stopped being an administrator fails with `admin_only_model`.
+
 To see what a person has used:
 
 ```sql
