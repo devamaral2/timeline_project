@@ -114,6 +114,20 @@ class ConnectionsViewModelTest {
         }
 
     @Test
+    fun `a connect refused for lack of the person's key shows what is missing`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.ready()
+            backend.route("POST", LIST, status(409))
+            backend.route("GET", LIST, fixture("connections-unconfigured"))
+
+            viewModel.connect("github")
+
+            val state = viewModel.state.first { it.phase == ConnectionsPhase.Unconfigured && it.busy == null }
+            assertTrue(state.connections.isEmpty())
+        }
+
+    @Test
     fun `an empty account list is ready, with no notice`() =
         runTest {
             backend.route("GET", LIST, fixture("connections-empty"))

@@ -11,6 +11,8 @@ import { useReadOnly } from "@/lib/session/read-only-store";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
+  ComposioKeyMissing,
+  isKeyMissing,
   returnNotice,
   safeHttpUrl,
   ToolkitLogo,
@@ -90,11 +92,16 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     const timer = window.setTimeout(() => {
       searchConnectionToolkits(query).then(
         (found) => { if (!cancelled) { setToolkits(found); setSearchFailed(false); } },
-        () => { if (!cancelled) setSearchFailed(true); },
+        (error) => {
+          if (cancelled) return;
+          // A chave deixou de valer depois da leitura das contas: a carga nova mostra o que falta.
+          if (isKeyMissing(error)) void load();
+          else setSearchFailed(true);
+        },
       );
     }, query ? SEARCH_DELAY_MS : 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, state, catalogRound]);
+  }, [query, state, catalogRound, load]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -125,7 +132,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
         return;
       }
       window.location.assign(targetUrl);
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
       setBusy(null);
     }
@@ -144,7 +152,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       setNotice({ ok: true, text: `${connection.toolkit.name} desconectado.` });
       // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
       void load();
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível desconectar. Tente novamente." });
     } finally {
       setBusy(null);
@@ -179,7 +188,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   if (state !== "ready") {
     return (
       <DetailFrame {...frame} lead={lead}>
-        {state === "unconfigured" ? <DetailMessage>O Composio não está configurado neste servidor: falta a chave do projeto (COMPOSIO_API_KEY).</DetailMessage>
+        {state === "unconfigured" ? <ComposioKeyMissing userId={userId} />
           : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
           : <DetailMessage>Carregando conexões…</DetailMessage>}
       </DetailFrame>

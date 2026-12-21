@@ -90,6 +90,8 @@ export interface StartWorkerOptions {
   vaultKeyring?: Parameters<typeof createAgentsContext>[0]["vaultKeyring"];
   /** O uso gratis (spec #436): a chave do app que o worker leu do ambiente. */
   freeUsage?: Parameters<typeof createAgentsContext>[0]["freeUsage"];
+  /** So dos testes: o modelo das execucoes que nao sao conversa, por cima do padrao do andaime. */
+  models?: Parameters<typeof createAgentsContext>[0]["models"];
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
   chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
@@ -240,7 +242,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
         pollMs: workerOptions.pollMs ?? 15,
         // Sem o par do vault, o modelo do teste e o padrao de qualquer pessoa, em toda execucao.
-        ...(workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
+        ...(workerOptions.models ? { models: workerOptions.models } : workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
         handlers: workerOptions.handlers,
         chatTurn: workerOptions.chatTurn,
         vaultKeyring: workerOptions.vaultKeyring,

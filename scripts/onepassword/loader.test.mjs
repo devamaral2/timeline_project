@@ -291,12 +291,12 @@ test("the default scope loads the external MCP keys when present but requires no
 // Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
 // variavel nova passa por aqui.
 const API_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "COMPOSIO_API_KEY", "FREE_MODEL",
+  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "FREE_MODEL",
   "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
 ];
 const WORKER_KEYS = [
   "AGENT_CONFIG_OWNER_USER_ID", "AI_MEMORY_URL",
-  "ANTHROPIC_API_KEY", "COMPOSIO_API_KEY", "EXA_API_KEY",
+  "ANTHROPIC_API_KEY", "EXA_API_KEY",
   "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];

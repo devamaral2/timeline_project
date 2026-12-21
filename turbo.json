@@ -55,7 +55,6 @@
     "BRAID_CLAUDE_CWD",
     "FREE_MODEL",
     "VAULT_PUBLIC_KEY",
-    "COMPOSIO_API_KEY",
     "WEB_PORT",
     "AUTH_PORT",
     "AUTH_HOST",

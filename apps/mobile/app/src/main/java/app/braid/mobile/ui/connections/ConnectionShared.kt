@@ -59,6 +59,7 @@ import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.label
 import app.braid.mobile.ui.settings.SettingsIcons
+import app.braid.mobile.ui.taskdetail.Message
 import coil3.compose.SubcomposeAsyncImage
 import java.net.URL
 import java.time.Instant
@@ -219,6 +220,15 @@ internal fun EditorialNotice(notice: ConnectionsNotice) {
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
         )
+    }
+}
+
+/** No lugar da tela, sem chave: o que falta e o caminho até o Vault. Nem o catálogo aparece. */
+@Composable
+internal fun ComposioKeyMissing(onOpenVault: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Message(COMPOSIO_KEY_MISSING)
+        EditorialActionButton(label = "Abrir o Vault", enabled = true, tone = ActionTone.BrandOutline, onClick = onOpenVault)
     }
 }
 

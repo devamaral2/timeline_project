@@ -26,7 +26,7 @@ data class Connection(
     val alias: String?,
 )
 
-/** As contas do usuário; [configured] é falso quando o servidor não tem a chave do Composio. */
+/** As contas do usuário; [configured] é falso quando ele não tem a própria chave do Composio no Vault. */
 data class ConnectionsOverview(
     val configured: Boolean,
     val connections: List<Connection>,
@@ -140,7 +140,12 @@ data class ToolkitDetail(
     fun toToolkit(): Toolkit = Toolkit(slug = slug, name = name, logo = logo, description = description)
 }
 
-/** O serviço não existe no Composio ou o Composio não está configurado neste servidor. */
+/** A pessoa não tem uma chave do Composio utilizável no Vault (409 nas rotas de Conexões). */
+class ConnectionKeyMissingException(
+    cause: Throwable? = null,
+) : Exception("Falta a sua chave do Composio.", cause)
+
+/** O serviço não existe no projeto do Composio da pessoa. */
 class ToolkitNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Serviço não encontrado.", cause)

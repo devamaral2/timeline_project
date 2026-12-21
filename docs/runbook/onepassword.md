@@ -243,7 +243,7 @@ manifests de `ops/production`):
 
 - `api-runtime` (o container `api`): `AUTH_INTERNAL_SERVICE_KEY` (o banco é um arquivo SQLite no volume do pod, sem
   segredo; ADR 0024). Opcionais: as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OPENAI_API_KEY`), `MCP_TOKEN`, `MCP_OWNER_USER_ID`, `AGENT_CONFIG_OWNER_USER_ID` e `COMPOSIO_API_KEY`.
+  `OPENAI_API_KEY`), `MCP_TOKEN`, `MCP_OWNER_USER_ID` e `AGENT_CONFIG_OWNER_USER_ID`.
 - `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
   obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
 - `auth-runtime`: `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_INTERNAL_SERVICE_KEY`.
@@ -265,7 +265,7 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
-  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `COMPOSIO_API_KEY`,
+  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
   `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
   fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
   dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
