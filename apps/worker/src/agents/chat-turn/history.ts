@@ -57,7 +57,7 @@ async function unsummarizedTurns(ctx: TurnContext, summary: ConversationSummary 
  */
 async function summarize(ctx: TurnContext, input: { turns: readonly HistoryTurn[]; previous?: ConversationSummary; instructions?: string }): Promise<ConversationSummary> {
   // O modelo do turno (o `claude_code` nao e do pi: vale o padrao da pessoa).
-  const resolved = await ctx.model.resolve();
+  const resolved = await ctx.model.resolve(undefined, { step: false });
   const choice = ctx.model.choice as NonNullable<TurnContext["model"]["choice"]>;
   const last = input.turns.at(-1);
   if (!last) throw new Error("There are no turns to summarize");

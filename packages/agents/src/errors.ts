@@ -64,3 +64,13 @@ export class ThreadNotFoundError extends Error {
     this.name = "ThreadNotFoundError";
   }
 }
+
+/**
+ * A pessoa ja usou todos os pedidos gratis (spec #436): nada e criado. Subir `FREE_REQUEST_LIMIT` libera na hora do reinicio.
+ */
+export class FreeLimitReachedError extends Error {
+  constructor(readonly used: number, readonly limit: number) {
+    super(`Free request limit reached: ${used} of ${limit}`);
+    this.name = "FreeLimitReachedError";
+  }
+}

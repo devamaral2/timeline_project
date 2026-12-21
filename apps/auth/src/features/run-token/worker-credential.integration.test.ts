@@ -8,7 +8,8 @@ import { createTestApp, type TestApp } from "../../testing/create-test-app";
 /**
  * A credencial de conta de servico do Kubernetes na porta interna do auth (ADR 0069), com um emissor do Kubernetes de mentira: ele
  * publica o JWKS e assina os tokens como o cluster. O auth real emite o token por execucao para o worker e recusa credencial
- * ausente, vencida, de outra audiencia, de outra conta de servico, de outro namespace ou assinada por outra chave.
+ * ausente, vencida, de outra audiencia, de outra conta de servico, de outro namespace ou assinada por outra chave. O pedido do
+ * computador da pessoa (ADR 0064) passa pela mesma conferencia.
  */
 
 const ISSUER = "https://kubernetes.default.svc.cluster.local";
@@ -83,6 +84,40 @@ describe("a credencial de servico do worker na porta interna do auth (ADR 0069)"
     return id;
   }
 
+  const REFUSED: [string, string | undefined][] = [
+    ["ausente", undefined],
+    ["vencida", "expired"],
+    ["de outra audiencia", "audience"],
+    ["de outra conta de servico", "account"],
+    ["de outro namespace", "namespace"],
+    ["assinada por outra chave", "other-key"],
+    ["com cabecalho malformado", "garbage"],
+  ];
+
+  function refusedCredential(kind: string | undefined): string | undefined {
+    return (
+      kind === undefined
+      ? undefined
+      : kind === "expired"
+        ? issuer.sign({ exp: Math.floor(Date.now() / 1000) - 60 })
+        : kind === "audience"
+          ? issuer.sign({ aud: ["braid-api"] })
+          : kind === "account"
+            ? issuer.sign({
+                sub: `system:serviceaccount:${NAMESPACE}:outro-worker`,
+                "kubernetes.io": { namespace: NAMESPACE, serviceaccount: { name: "outro-worker", uid: "uid-2" } },
+              })
+            : kind === "namespace"
+              ? issuer.sign({
+                  sub: `system:serviceaccount:outro:${SERVICE_ACCOUNT}`,
+                  "kubernetes.io": { namespace: "outro", serviceaccount: { name: SERVICE_ACCOUNT, uid: "uid-3" } },
+                })
+              : kind === "other-key"
+                ? issuer.signWithOtherKey()
+                : "isto.nao.e.jwt"
+    );
+  }
+
   const askWith = (credential: string | undefined, body: object = {}) =>
     fetch(`${internalUrl()}/internal/run-tokens`, {
       method: "POST",
@@ -122,40 +157,37 @@ describe("a credencial de servico do worker na porta interna do auth (ADR 0069)"
     expect(body.expiresIn).toBe(600);
   });
 
-  it.each([
-    ["ausente", undefined],
-    ["vencida", "expired"],
-    ["de outra audiencia", "audience"],
-    ["de outra conta de servico", "account"],
-    ["de outro namespace", "namespace"],
-    ["assinada por outra chave", "other-key"],
-    ["com cabecalho malformado", "garbage"],
-  ])("recusa credencial %s, sem emitir token", async (_name, kind) => {
-    const credential =
-      kind === undefined
-        ? undefined
-        : kind === "expired"
-          ? issuer.sign({ exp: Math.floor(Date.now() / 1000) - 60 })
-          : kind === "audience"
-            ? issuer.sign({ aud: ["braid-api"] })
-            : kind === "account"
-              ? issuer.sign({
-                  sub: `system:serviceaccount:${NAMESPACE}:outro-worker`,
-                  "kubernetes.io": { namespace: NAMESPACE, serviceaccount: { name: "outro-worker", uid: "uid-2" } },
-                })
-              : kind === "namespace"
-                ? issuer.sign({
-                    sub: `system:serviceaccount:outro:${SERVICE_ACCOUNT}`,
-                    "kubernetes.io": { namespace: "outro", serviceaccount: { name: SERVICE_ACCOUNT, uid: "uid-3" } },
-                  })
-                : kind === "other-key"
-                  ? issuer.signWithOtherKey()
-                  : "isto.nao.e.jwt";
-
-    const response = await askWith(credential);
+  it.each(REFUSED)("recusa credencial %s, sem emitir token", async (_name, kind) => {
+    const response = await askWith(refusedCredential(kind));
 
     expect(response.status).toBe(401);
     expect(await response.text()).toBe("");
+  });
+
+  const COMPUTER_REQUESTS = [
+    ["/internal/computers/uses", 200],
+    ["/internal/computers/uses/release", 204],
+  ] as const;
+  const askComputer = (path: string, credential: string | undefined, base = internalUrl()) =>
+    fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(credential === undefined ? {} : { authorization: `Bearer ${credential}` }) },
+      body: JSON.stringify({ userId, useId: "run-1" }),
+    });
+
+  it.each(REFUSED)("recusa o pedido de computador com a credencial %s", async (_name, kind) => {
+    for (const [path] of COMPUTER_REQUESTS) {
+      const response = await askComputer(path, refusedCredential(kind));
+      expect(response.status, path).toBe(401);
+      expect(await response.text(), path).toBe("");
+    }
+  });
+
+  it("atende o pedido de computador do worker, e a porta publica nao tem a rota nem com a credencial dele", async () => {
+    for (const [path, status] of COMPUTER_REQUESTS) {
+      expect((await askComputer(path, issuer.sign())).status, path).toBe(status);
+      expect((await askComputer(path, issuer.sign(), app.url)).status, path).toBe(404);
+    }
   });
 
   it("a credencial nao vale como sessao publica, e a rota de emissao continua 404 na porta publica", async () => {

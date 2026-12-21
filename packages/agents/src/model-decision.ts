@@ -8,6 +8,11 @@ import { DEFAULT_EFFORT, MODEL_EFFORTS, type ModelChoice, type ModelEffort } fro
 /** O Claude Code da assinatura (ADR 0037) nao passa pelo pi nem tem chave no vault: nas chamadas do pi, nao e uma escolha. */
 const CLAUDE_CODE_PROVIDER = "claude_code";
 
+/** O id que o seletor usa para o uso gratis (spec #436): uma escolha propria, distinta do OpenRouter com a chave da pessoa. */
+export const FREE_PROVIDER = "free";
+/** Quem atende o modelo gratis, com a chave do app. */
+export const FREE_MODEL_PROVIDER = "openrouter";
+
 /** Os `code` do erro proprio. O texto do erro da execucao comeca com `<code>: ` (`modelDecisionError`). */
 export const MODEL_KEY_MISSING_CODE = "model_key_missing";
 export const MODEL_KEY_REFUSED_CODE = "model_key_refused";
@@ -37,9 +42,9 @@ export interface VaultKeyLike {
 }
 
 /**
- * O que decide a chamada. `conversation` e a escolha da conversa (`payload.model`), `default` o padrao da pessoa. Uma
- * escolha presente que nao da para usar falha: nunca se cai na seguinte (o uso gratis, da #436, entra depois do padrao e
- * so quando nao ha escolha nenhuma).
+ * O que decide a chamada. `conversation` e a escolha da conversa (`payload.model`), `default` o padrao da pessoa e `free`
+ * o modelo do uso gratis, quando ele esta disponivel (spec #436). Uma escolha presente que nao da para usar falha: nunca se
+ * cai na seguinte, e o gratis so entra quando nao ha escolha nenhuma (ou quando e ele o escolhido).
  */
 export interface ModelDecisionInput {
   conversation?: ModelChoice | undefined;
@@ -49,11 +54,12 @@ export interface ModelDecisionInput {
   /** Os provedores cuja unica chave foi recusada. */
   refused?: readonly string[];
   catalog: readonly DecisionProvider[];
+  free?: { model: string } | undefined;
 }
 
-export type ModelDecisionSource = "conversation" | "default";
-/** De quem e a credencial usada. Hoje so a da propria pessoa; o uso gratis (#436) acrescenta as dele. */
-export type ModelCredentialOwner = "person";
+export type ModelDecisionSource = "conversation" | "default" | "free";
+/** De quem e a credencial usada: a da propria pessoa ou a do app (o uso gratis, spec #436). */
+export type ModelCredentialOwner = "person" | "app";
 
 export type ModelDecision =
   | {
@@ -73,11 +79,19 @@ export type ModelDecision =
 
 const providerById = (catalog: readonly DecisionProvider[], id: string) => catalog.find((provider) => provider.id === id);
 
+function freeDecision(model: string, effort: ModelEffort, source: ModelDecisionSource): ModelDecision {
+  return { ok: true, choice: { provider: FREE_MODEL_PROVIDER, model, effort }, source, credential: { owner: "app", provider: FREE_MODEL_PROVIDER } };
+}
+
 /** A decisao de uma chamada. */
 export function decideModel(input: ModelDecisionInput): ModelDecision {
   const conversation = input.conversation?.provider === CLAUDE_CODE_PROVIDER ? undefined : input.conversation;
+  if (conversation?.provider === FREE_PROVIDER) {
+    if (input.free) return freeDecision(input.free.model, conversation.effort, "conversation");
+    return { ok: false, reason: "retired", source: "conversation", choice: conversation, providerName: "Uso grátis" };
+  }
   const choice = conversation ?? input.default;
-  if (!choice) return { ok: false, reason: "not_configured" };
+  if (!choice) return input.free ? freeDecision(input.free.model, DEFAULT_EFFORT, "free") : { ok: false, reason: "not_configured" };
   const source: ModelDecisionSource = conversation ? "conversation" : "default";
 
   const provider = providerById(input.catalog, choice.provider);

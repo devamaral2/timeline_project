@@ -7,7 +7,7 @@ import { expect, type Page } from "@playwright/test";
 import { ScreenControl } from "../../apps/agent-box/src/screen/control";
 import { type Color, type FakeVnc, startFakeVnc } from "../../apps/agent-box/src/screen/testing";
 import { type AgentBox, createAgentBox } from "../../apps/agent-box/src/server";
-import { deriveUserScreenSecret } from "../../packages/runtime/src/screen-token";
+import { createAuthPublicKeys, jwksFetcher } from "../../packages/runtime/src/auth-run-token";
 import { blockExternalBrowserRequests } from "./browser-network";
 import type { E2eUser } from "./create-file-user";
 import { signInThroughScreen } from "./login-screen";
@@ -17,7 +17,7 @@ import { webUrl } from "./web-url";
 /**
  * A tela do computador pelo caminho inteiro (app → auth → API → box, ADR 0065), com duas pessoas e dois boxes de verdade. So o
  * x11vnc e de mentira: cada box pinta a tela de uma cor. O roteador faz o papel do DNS dos boxes: leva cada pedido da API ao box
- * da pessoa do token, e cada box confere a credencial com o segredo dele.
+ * da pessoa da credencial, e cada box a confere com as chaves publicas do auth.
  */
 const { test } = signedInTest(__filename);
 test.describe.configure({ mode: "serial" });
@@ -43,7 +43,7 @@ let router: Server | undefined;
 function userOf(request: IncomingMessage): string {
   const payload = request.headers.authorization?.split(".")[1] ?? "";
   try {
-    return String((JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { userId?: unknown }).userId ?? "");
+    return String((JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: unknown }).sub ?? "");
   } catch {
     return "";
   }
@@ -93,7 +93,8 @@ async function startBox(user: E2eUser, color: Color): Promise<void> {
   const vnc = await startFakeVnc(socket, color);
   const service = createAgentBox({
     ownerUserId: user.id,
-    viewer: { secret: deriveUserScreenSecret(process.env.E2E_SCREEN_ROOT_SECRET!, user.id), vncSocket: socket, status: () => "ready", control: new ScreenControl({ graceMs: 60_000 }) },
+    authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(`${process.env.E2E_AUTH_URL}/.well-known/jwks.json`) }),
+    viewer: { vncSocket: socket, status: () => "ready", control: new ScreenControl({ graceMs: 60_000 }) },
   });
   boxes.set(user.id, { service, port: await service.listen(), dir, socket, vnc });
 }

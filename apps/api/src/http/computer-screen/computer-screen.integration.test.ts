@@ -7,25 +7,28 @@ import { join } from "node:path";
 import type { Duplex } from "node:stream";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
-import { deriveUserScreenSecret, verifyScreenToken } from "@repo/runtime/screen-token";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 
 /**
- * A tela do computador pela API (ADR 0065): ela so atende a sessao que o auth encaminha, assina a credencial da tela da pessoa da
- * sessao e liga o WebSocket ao box dela. O box de mentira e o da Ana: confere a credencial como o de verdade.
+ * A tela do computador pela API (ADR 0065): ela so atende a sessao que o auth encaminha, repassa ao box da pessoa a credencial da
+ * tela que o auth assinou (ela nao tem segredo nem assina nada) e liga o WebSocket. O box de mentira e o da Ana: so aceita a
+ * credencial dela. Quem confere a assinatura e o box de verdade (`apps/agent-box/src/server.viewer.test.ts`).
  */
 
 const GATEWAY_KEY = "computer-screen-gateway-key-32-bytes";
-const ROOT = "raiz-da-tela-dos-testes-com-32-caracteres";
 const ANA = "user-ana";
 const BRUNO = "user-bruno";
 
+const credentialOf = (userId: string) => `credencial-da-tela-de-${userId}`;
+
+/** Os cabecalhos que o auth manda numa sessao, com a credencial da tela que ele assinou. */
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
   "x-auth-user-id": userId,
   "x-auth-session-id": `session-${userId}`,
   "x-auth-credential": "session",
+  "x-auth-screen-credential": credentialOf(userId),
 });
 
 /** O box da Ana: a credencial de outra pessoa e recusada. */
@@ -35,8 +38,7 @@ async function startAnaBox() {
   const sockets = new Set<Duplex>();
   const allowed = (request: IncomingMessage) => {
     seen.push(request.headers);
-    const token = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
-    return verifyScreenToken(token, deriveUserScreenSecret(ROOT, ANA)) !== undefined;
+    return request.headers.authorization === `Bearer ${credentialOf(ANA)}`;
   };
   const server = createServer((request, response) => {
     if (!allowed(request)) return void response.writeHead(403).end();
@@ -116,7 +118,7 @@ describe("tela do computador na API", () => {
     agentsDir = mkdtempSync(join(tmpdir(), "computer-screen-agents-"));
     openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
     app = await createApiTestApp(
-      { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, AGENT_SCREEN_ROOT_SECRET: ROOT, AGENT_LOCAL_BOX_URL: box.url },
+      { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, AGENT_LOCAL_BOX_URL: box.url },
       { agentsDatabasePath: join(agentsDir, "agents.sqlite") },
     );
   }, 180_000);
@@ -141,7 +143,16 @@ describe("tela do computador na API", () => {
     expect(JSON.parse(asked.body)).toEqual({ state: "unavailable", reason: "local_mode" });
   });
 
-  it("liga o WebSocket ao box da pessoa com a credencial da tela, sem levar o que o auth mandou", async () => {
+  it("sem a credencial do auth nao chama o box: nem o estado, nem o WebSocket", async () => {
+    box.seen.length = 0;
+    const { "x-auth-screen-credential": _screen, ...without } = session(ANA);
+
+    await expect(state(without)).resolves.toEqual({ status: 200, body: JSON.stringify({ state: "unavailable", reason: "local_mode" }) });
+    expect(await openScreen(app.url, without)).toBeUndefined();
+    expect(box.seen).toHaveLength(0);
+  });
+
+  it("liga o WebSocket ao box da pessoa com a credencial que o auth mandou, sem levar o resto", async () => {
     box.seen.length = 0;
     const screen = await openScreen(app.url, session(ANA));
 
@@ -151,8 +162,8 @@ describe("tela do computador na API", () => {
     await until(() => box.received().includes("do-navegador"));
     const sent = JSON.stringify(box.seen);
     expect(sent).not.toContain(GATEWAY_KEY);
-    expect(sent).not.toContain("x-auth-user-id");
-    expect(sent).not.toContain(ROOT);
+    expect(sent).not.toContain("x-auth-");
+    expect(box.seen[0]?.authorization).toBe(`Bearer ${credentialOf(ANA)}`);
 
     screen!.socket.end();
     await until(() => box.open() === 0);

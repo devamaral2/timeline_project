@@ -1,3 +1,4 @@
+import type { UsageReservation } from "@repo/agents/store";
 import type { AgentRunStatus } from "@repo/contracts";
 import type { AgentRunPayload } from "@repo/contracts/agent-runs";
 
@@ -48,6 +49,8 @@ export interface CreateAgentRunRequest {
   projectId?: string;
   /** Faz da execucao mais uma desta thread (a do usuario). `ThreadNotFound`: o cliente a trata como 404. */
   threadId?: string;
+  /** O registro de uso do pedido (spec #436); no gratis sem vaga, `403` `free_limit_reached` e nada e criado. */
+  usage?: UsageReservation;
 }
 
 /** Mais um turno de uma conversa que ja existe. */
@@ -60,6 +63,8 @@ export interface CreateAgentTurnRequest {
    * chamada e um turno novo.
    */
   idempotencyKey?: string;
+  /** O registro de uso do pedido (ver `CreateAgentRunRequest.usage`). */
+  usage?: UsageReservation;
 }
 
 /** O turno de conversa (`chat-turn`) que a API cria: o texto, a rota e o que o worker precisa dele. */
@@ -82,6 +87,8 @@ export interface CreateConversationTurnRequest {
   /** A identidade do turno (o `clientMessageId`): repetir o mesmo devolve o turno que ja existe. */
   turnId: string;
   payload: ChatTurnInput;
+  /** O registro de uso do pedido (ver `CreateAgentRunRequest.usage`). */
+  usage?: UsageReservation;
 }
 
 export interface ConversationTurn {
