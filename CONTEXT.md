@@ -71,7 +71,7 @@ Um job tirado do worker pela infraestrutura, e não por falha dele: o desligamen
 _Avoid_: falha, tentativa
 
 **Token por execução**:
-O `Bearer` que o worker assina com `AGENT_RUN_TOKEN_SECRET` para cada execução (`userId`, `runId`, `projectId`, `role`, `exp`). O `apps/mcp` e o **Box do coder** o conferem com o mesmo módulo (`@repo/runtime/run-token`); o projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento.
+O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino só (o MCP do app ou o computador da pessoa). O projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento. O auth o assina com a chave da sessão, de tipo próprio, por pouco tempo, e o worker o renova enquanto a execução vive; quem recebe confere com a chave pública (`@repo/runtime/auth-run-token`, ADR 0061). Até os chamadores trocarem, o `apps/mcp` e o **Box do coder** ainda conferem o que o worker assina com segredo combinado (`@repo/runtime/run-token`, ADR 0053).
 _Avoid_: chave da API, sessão
 
 **Papel** (`role`):
