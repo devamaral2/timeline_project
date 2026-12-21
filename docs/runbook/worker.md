@@ -78,8 +78,8 @@ volume of the databases at `/data`.
 1. **`migrate`** (`initContainer`, `node scripts/db/migrate.cjs`): applies the migrations of `app.db` (the old `api.sqlite`) and then
    of `agents.db`, once per pod start. If it fails neither of the other two starts: the pod stays in `Init:CrashLoopBackOff` and
    Kubernetes repeats the step. `pnpm db:migrate` runs the same script. It has no secrets.
-2. **`api`** (the `CMD` of the image: `node scripts/onepassword/exec.mjs node apps/api/dist/main.js`, scope `api-runtime`) and
-   **`worker`** (`node scripts/onepassword/exec.mjs node apps/worker/dist/main.js`, scope `worker-runtime`) start side by side. Both
+2. **`api`** (the `CMD` of the image: `node apps/api/dist/main.js`, no secret) and
+   **`worker`** (`node apps/worker/dist/main.js`, with the Secret `worker-secrets`, mandatory) start side by side. Both
    only open the files, already migrated, and refuse a file that does not exist, has a pending migration or comes from a newer
    build. Neither migrates, so there is no startup race.
 
@@ -94,7 +94,7 @@ rewrites the file named by `WORKER_ALIVE_FILE` (`/tmp/worker-alive`), and the pr
 than a minute old. So a loop that stops (the process still up, the database locked for good) restarts the worker, not only a dead
 process. A round only claims the jobs and lets them run, so a long job does not age the file.
 
-**Shutdown.** Kubernetes sends `SIGTERM` to both containers; `exec.mjs` forwards it to its child and exits the way the child did.
+**Shutdown.** Kubernetes sends `SIGTERM` to both containers; each process handles it itself.
 The worker puts the job in progress back in the queue (see "Attempts and interruptions"). Whoever is still up after 30 seconds
 (`terminationGracePeriodSeconds`) gets `SIGKILL`, and the job comes back when its lease expires.
 
@@ -128,11 +128,11 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 ### Read at each run, not at startup
 
 The worker reads these from `process.env` when a run needs them, so a missing one fails that run (non-retryable, with a clear
-message) and never stops the worker. They come from the `worker-runtime` scope of 1Password.
+message) and never stops the worker. They come from the Secret `worker-secrets`, which `pnpm secrets:push worker` writes from the `worker_prod` Environment ([1Password](./onepassword.md)).
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
+| `AGENT_FILES_DIR` | `agent-file-edit` | The skill and agent folder (the same value the API reads). Who may edit is whoever has the `admin` role: the worker asks the auth (`POST /internal/admin`). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_PORT`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token the auth signs; without it the turn runs without the app tools. |
 

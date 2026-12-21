@@ -288,7 +288,7 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
    (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
-   the backup. `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
+   the backup. Whoever edits skills and agents needs the `admin` role (it replaced `AGENT_CONFIG_OWNER_USER_ID`, #461).
 2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
    see "The model" below). The worker still needs `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
    turn goes to the general agent) and, for the `claude_code` provider, the `MCP_*`/`BRAID_CLAUDE_*` variables listed in
@@ -386,10 +386,9 @@ with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_
 file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
 compromise the flow of the requests.
 
-- The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
-  already declared in `turbo.json` and `.env.example`; in production the owner comes from the `api-runtime` and `worker-runtime`
-  scopes of 1Password and the folder from the manifest). Without
-  the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
+- The worker reads `AGENT_FILES_DIR` at each run (the same variable the API reads; declared in `turbo.json` and `.env.example`;
+  in production the folder comes from the manifest). Without the folder, or when the run's user does not have the `admin` role
+  (the worker asks the auth, `createAdminCheck`), the run fails without retries and nothing is written.
 - Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files (`hermes/` is the historical name of the folder inside `AGENT_FILES_DIR`, kept because artifacts store those paths) the folder tracks can be read or
   written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
   only the run's `path`, never creates a file and refuses a text that loses the `---` header.
@@ -419,8 +418,8 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
 - Runs of these kinds have no conversation and no `concurrency_key`: two open ones run in parallel (the legacy routes had no
   "one open request" rule either). `GET /api/requests/:id` and the list show them (`agent-file-edit` joined `voice`,
   `entity-edit` and `food-generation` in `REQUEST_RUN_KINDS`: kind `request`, route `steps`; the final text is the model's answer).
-- What the legacy routes checked on entry stays on entry: the body `userId` is the caller (403), the owner for the skill and agent
-  targets and for `edit-request` (`AGENT_CONFIG_OWNER_USER_ID`, 403 before any read), `model` against the provider keys and the
+- What the legacy routes checked on entry stays on entry: the body `userId` is the caller (403), the `admin` role for the skill and agent
+  targets and for `edit-request` (403 before any read), `model` against the provider keys and the
   list (400), `edit-request` path not in the folder (404) or refused by the service (400). What the legacy worker decided later
   stays with the worker: an entity that does not exist, is another user's or is a pending food still answers 202 and the request
   ends `failed` with `invalid_input` / `conflict`. A `skill_artifact` / `agent_artifact` whose artifact is not the caller's, has
@@ -608,7 +607,7 @@ repeated here.
 
 **Before the first deploy**
 
-1. `AGENT_CONFIG_OWNER_USER_ID` set, the skill and agent files in `/data/agent-files` (the folder both containers get as
+1. The owner's account with the `admin` role, the skill and agent files in `/data/agent-files` (the folder both containers get as
    `AGENT_FILES_DIR`), and `ops/production/backup.sh` taking the folder into the backup (not done yet). See "Production
    prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs `VAULT_PRIVATE_KEY` (each person's model key), `FREE_MODEL_API_KEY` (and `FREE_MODEL`) and, for the

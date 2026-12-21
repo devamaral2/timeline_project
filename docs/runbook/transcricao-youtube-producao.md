@@ -47,7 +47,7 @@ então o item "rodar o sync das skills" da nota deixou de ser pendência manual.
 | `~/.config/braid-transcriber/op.env` | **Não existe** (só é preciso na opção 2 do C5) | pasta ausente |
 | `braid-transcriber.service` instalado | Sim, **desativado** até o build novo na `main` | `systemctl --user is-enabled` |
 | Unidade de teste `braid-transcriber-fichas-b` | Não está mais carregada | `systemctl --user list-units` |
-| `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` | No shell **e no gerenciador de usuário do systemd** (vêm de `~/.config/uwsm/env.d/90-secrets`) | presença conferida sem imprimir |
+| `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN` e `TRANSCRIBER_OP_ENVIRONMENT_ID` | Só em `~/.config/braid-transcriber/op.env` (o par sem prefixo, do Environment antigo, não vale mais) | presença conferida sem imprimir |
 | Linger do usuário | `yes` | `loginctl show-user` (o serviço sobe no boot, sem login) |
 | `TRANSCRIBER_API_URL` no Environment local | **Ausente** | presença conferida sem imprimir |
 | `TRANSCRIBER_DEVICE_KEY` no Environment local | Presente; **não conferido se foi emitida em produção** | presença conferida sem imprimir |
@@ -240,7 +240,7 @@ que têm a própria chave (ADR 0029, seção 3).
 Há três lugares diferentes. Trocar um pelo outro é o erro mais provável.
 
 **Lugar 1: Environment de produção no 1Password** (o que os pods da VPS leem pelo Secret
-`onepassword-loader`).
+`worker-secrets`, enviado por `pnpm secrets:push worker`).
 
 | Variável | Escopo do carregador | Por que existe | Valor |
 | --- | --- | --- | --- |
@@ -266,8 +266,8 @@ O endereço do gateway não é variável do 1Password: é o de `scripts/producti
 **Lugar 3: o acesso do serviço**, `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN` e `TRANSCRIBER_OP_ENVIRONMENT_ID`, de uma
 Service Account com leitura de `transcriber_prod` e de mais nada. Ele fica só em
 `~/.config/braid-transcriber/op.env` (`600`), que a unidade lê: o serviço roda sem ninguém para aprovar. Não ponha esse
-par no `~/.config/uwsm/env.d/90-secrets`, de onde as worktrees o leriam. Enquanto ele não existir, o serviço aceita o
-par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) e avisa no log. A chave de dispositivo de produção nunca é
+par no `~/.config/uwsm/env.d/90-secrets`, de onde as worktrees o leriam. Sem ele o serviço não lê o Environment: o par sem prefixo
+(`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) não vale mais. A chave de dispositivo de produção nunca é
 escrita em disco.
 
 **Fora do 1Password, na própria unidade** (`Environment=` em
@@ -309,7 +309,7 @@ transcritor só enxerga os pedidos **dessa conta**.
 
 ```bash
 read -rp "E-mail da sua conta de produção: " OWNER_EMAIL
-kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js issue --email "$OWNER_EMAIL" --label "pc de casa"
+kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js issue --email "$OWNER_EMAIL" --label "pc de casa"
 unset OWNER_EMAIL
 ```
 
@@ -560,7 +560,7 @@ systemctl --user disable --now braid-transcriber
 Revogar a chave, na VPS, com o `keyId` do A5 (vale no pedido seguinte):
 
 ```bash
-kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id KEY_ID
+kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js revoke --id KEY_ID
 ```
 
 Depois apague `TRANSCRIBER_DEVICE_KEY` de `transcriber_prod` ou troque pela nova. Para cortar o acesso ao 1Password,

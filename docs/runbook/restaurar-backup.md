@@ -13,9 +13,8 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 
 - o `bundle.tar.gz.enc` e o `.sha256` dele, copiados para fora do servidor antigo ([passo 20](./deploy-k3s.md));
 - a **passphrase do backup**, do seu gerenciador de senhas. Sem ela o pacote não abre;
-- o 1Password no seu computador, com `auth_prod` e `worker_prod`; enquanto o caminho antigo existir, também o Environment
-  antigo e o token da Service Account dele. Se a [troca](./troca-segredos-por-servico.md) ainda não foi feita, só o antigo:
-  pule o `pnpm secrets:push` do passo 8;
+- o 1Password no seu computador, com `auth_prod` e `worker_prod` ([a troca](./troca-segredos-por-servico.md) feita): nenhum
+  valor sai do servidor antigo, e o servidor novo não lê o 1Password;
 - acesso ao GitHub e à conta da Cloudflare.
 
 ## O que não volta
@@ -34,7 +33,6 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 | Chave SSH do deploy (GitHub Actions e pipeline) | a privada continua no GitHub e no seu computador; o servidor recebe só a pública | 4 e 10 |
 | Senha do Grafana | uma nova | 5 |
 | Token do túnel (`cloudflared-token`) | do painel da Cloudflare | 5 |
-| Token do 1Password (`onepassword-loader`), só enquanto o caminho antigo existir | da Service Account | 5 |
 | `auth-secrets`, `worker-secrets` e o ConfigMap `api-config` | `pnpm secrets:push`, no seu computador | 8 |
 | `ai-memory-env` | o token guardado no gerenciador de senhas, ou um novo com os clientes atualizados ([A4](./ai-memory-vps.md)) | 9 |
 | Secrets dos computadores (`braid-boxes`) | o controlador os recria do segredo mestre | 10 |
@@ -117,12 +115,9 @@ git -C /opt/braid/src checkout --detach "$SHA"
 
 Sem `release.env` no pacote, fique na `main` e grave `export SHA=<commit>` nesse arquivo.
 
-Um commit anterior à separação dos segredos (#451) só sobe com `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`,
-`AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL` no Environment antigo, além do token e
-do `OP_ENVIRONMENT_ID` do passo 5.
-
-Depois de **20/01/2027**, um commit anterior ao #450 não lê mais o 1Password e não sobe. Se o pacote for de um deles, não
-volte o código: fique na `main`, grave o commit dela no `release.env` e siga; as migrations trazem os bancos adiante.
+Um commit anterior ao #461 ainda sobe com o carregador do 1Password e com os Environments antigos, que este roteiro não
+recria (e, depois de **20/01/2027**, um anterior ao #450 nem lê mais o 1Password). Se o pacote for de um deles, não volte o
+código: fique na `main`, grave o commit dela no `release.env` e siga; as migrations trazem os bancos adiante.
 
 ```bash
 printf 'export SHA=%q\n' "$(git -C /opt/braid/src rev-parse HEAD)" > /opt/braid/release.env
@@ -149,9 +144,8 @@ kubectl -n edge create secret generic cloudflared-token --from-file=token=/opt/b
 rm /opt/braid/private/tunnel-token
 ```
 
-**Enquanto o caminho antigo existir**, os pods ainda exigem o Secret `onepassword-loader`. Crie-o como em
-[1Password: ambiente de produção (caminho antigo)](./onepassword.md#ambiente-de-produção-caminho-antigo), com o
-`OP_ENVIRONMENT_ID` que o `env.sh` trouxe. Quando os manifests do commit restaurado não citarem `onepassword-loader`, pule.
+Nenhum Secret do 1Password entra aqui: os pods não o leem. Os da aplicação (`auth-secrets` e `worker-secrets`) vêm do seu
+computador, no passo 8.
 
 ## 6. Construir as imagens
 
@@ -210,7 +204,13 @@ pnpm secrets:push
 O comando pede a aprovação no aplicativo do 1Password, mostra só nomes e reinicia o que recebeu
 ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)). Os valores têm de ser **os mesmos de antes**:
 `AUTH_KEY_ENCRYPTION_KEY` abre as chaves de assinatura do `auth.sqlite`, e `VAULT_PRIVATE_KEY` abre o que as pessoas salvaram
-no vault. Num commit anterior a esse comando, os valores vêm só do `onepassword-loader` e o envio não muda nada.
+no vault.
+
+Os Secrets são obrigatórios: até este envio, os pods do auth e da API esperam por eles
+(`CreateContainerConfigError: secret "…" not found`) e sobem sozinhos quando o Secret aparece. Por isso o primeiro envio pode
+dizer `auth não ficou pronto`, `worker não ficou pronto` ou `api não ficou pronto`, e os valores **já estão no cluster**: veja
+`kubectl -n braid get pods` no servidor e rode `pnpm secrets:push` de novo, que reinicia o que ficou marcado como pendente e
+fecha com tudo pronto.
 
 **Servidor:**
 

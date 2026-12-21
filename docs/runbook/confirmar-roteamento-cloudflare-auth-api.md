@@ -977,7 +977,7 @@ O trecho deve ficar dentro de `spec.template.spec.containers` do Deployment
     - { name: AUTH_PORT, value: '3002' }
     - { name: AUTH_HOST, value: '0.0.0.0' }
   envFrom:
-    - secretRef: { name: onepassword-loader }
+    - secretRef: { name: auth-secrets }
 ```
 
 Essa verificação evita a repetição do erro `AUTH_PORT: expected number,

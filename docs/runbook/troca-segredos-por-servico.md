@@ -154,7 +154,7 @@ pnpm secrets:push auth
 
 - o login funciona. Se o auth não voltar, ou o login falhar, o valor não é o mesmo: volte atrás.
 
-**Voltar atrás**, no servidor (o serviço volta a ler o Environment antigo):
+**Voltar atrás**, no servidor (**só enquanto o #461 não estiver no ar**: o serviço volta a ler o Environment antigo; depois dele, apagar o Secret derruba o serviço):
 
 ```bash
 kubectl -n braid delete secret auth-secrets && kubectl -n braid rollout restart deployment/auth
@@ -179,7 +179,7 @@ kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$FREE_MODEL" && echo 
 
 Esperado, nesta ordem: `presente`, `ausente`, `presente`. Mande uma mensagem no chat e veja a resposta.
 
-**Voltar atrás**, no servidor:
+**Voltar atrás**, no servidor (também só antes do #461):
 
 ```bash
 kubectl -n braid delete secret worker-secrets && kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'
@@ -215,7 +215,7 @@ Web e MCP não têm segredo próprio: não há o que enviar.
 **Confira:** num terminal novo, `pnpm secrets:check` mostra `faltam: nenhuma` para `auth_dev` e para `worker_dev`, sem o aviso
 de par não definido. Numa worktree nova, o app sobe e o `admin@admin.com` entra.
 
-**Voltar atrás:** tire as quatro variáveis novas do arquivo e abra um terminal novo. O par antigo volta a valer.
+**Voltar atrás:** tire as quatro variáveis novas do arquivo e abra um terminal novo. O par antigo volta a valer, até o #461 entrar: depois dele nada o aceita, e é o par novo que falta que a mensagem aponta.
 
 ## 4. Passar o transcritor e o pipeline para os acessos próprios
 
@@ -253,6 +253,7 @@ passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo 
 - [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente),
   com cada pessoa já com a própria chave do Composio no Vault e as contas religadas no projeto dela (as contas do projeto antigo
   não vêm junto; apagá-las, e a chave antiga, é passo do dono);
+- [ ] a sua conta tem o papel `admin`: quem edita skills e agentes passa a ser quem o tem (a variável `AGENT_CONFIG_OWNER_USER_ID` sai no #461), e sem o papel as telas de configuração do agente respondem 403;
 - [ ] no PR do #461, a sua confirmação de que a troca foi feita.
 
 Enquanto aquelas specs não entrarem, as variáveis delas continuam só no Environment antigo. O #461 é sempre uma **segunda
@@ -276,14 +277,18 @@ entre elas.
    rm /opt/braid/private/onepassword-token
    ```
 
-3. Tire `OP_ENVIRONMENT_ID` do `/opt/braid/env.sh`, e o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) do
+3. O PostgreSQL antigo saiu do deploy e do backup (#461). Se o cluster ainda tiver o `postgres` (StatefulSet, Service e volume) ou o
+   Secret `postgres-env`, confira que nada os usa e remova-os: `kubectl -n braid delete secret postgres-env` e o resto, com o
+   cuidado de guardar antes um `pg_dump` se quiser o banco. O repositório não os apaga.
+4. Tire `OP_ENVIRONMENT_ID` do `/opt/braid/env.sh`, e o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) do
    arquivo da sessão nos seus computadores, pelo editor.
 
 **Confira:** `kubectl -n braid get secrets` não lista `onepassword-loader`; depois de um reinício do servidor os pods voltam
 sozinhos; `pnpm secrets:check` num terminal novo, `pnpm secrets:push` e os dois serviços de casa funcionam.
 
 **Voltar atrás:** crie uma Service Account nova para o Environment antigo, que ainda existe, e, numa versão anterior ao #461,
-recrie o Secret ([caminho antigo](./onepassword.md#ambiente-de-produção-caminho-antigo)).
+recrie o Secret `onepassword-loader` como o `onepassword.md` daquele commit descreve (o caminho antigo não está mais neste
+runbook).
 
 ### 5.2 Apagar
 
