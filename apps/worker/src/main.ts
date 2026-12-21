@@ -1,3 +1,4 @@
+import { checkProviderKey } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
@@ -66,7 +67,7 @@ async function bootstrap(): Promise<void> {
       createDomainContext({
         database: appDatabase,
         logger,
-        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl }) },
+        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl, providers: checkProviderKey }) },
       }),
     ],
     databases: [agentsDatabase, appDatabase],

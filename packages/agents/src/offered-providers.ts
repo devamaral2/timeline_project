@@ -1,0 +1,64 @@
+/**
+ * Os provedores de modelos que a pessoa pode ligar com a propria chave (spec #434): os do pi que pedem um dado so. So o
+ * worker carrega isto; a API le o retrato publicado (`provider-catalog-repository.ts`).
+ */
+import { loadProviders } from "./builtin-model";
+import type { ModelEffort } from "./model-catalog";
+import { type Api, loadPi, type Model, type Pi, type Provider } from "./pi";
+import type { ProviderModelSnapshot, ProviderSnapshot } from "./provider-catalog-repository";
+
+export interface OfferedProvider {
+  provider: Provider;
+  /** So os modelos de conversa; nunca vazio. */
+  models: Model<Api>[];
+}
+
+/** Fora por nome, com o motivo: o pi ate aceita so uma chave de alguns, mas ela nao basta ou nao e uma chave de API. */
+const NOT_OFFERED: Record<string, string> = {
+  "amazon-bedrock": "pede a regiao e credenciais da AWS",
+  azure: "pede o endereco do recurso",
+  "cloudflare-ai-gateway": "pede os ids da conta e do gateway",
+  "cloudflare-workers-ai": "pede o id da conta",
+  "google-vertex": "pede o projeto e a regiao",
+  "github-copilot": "login de assinatura",
+  "openai-codex": "login de assinatura",
+};
+
+/** As variantes `:batch` do OpenRouter nao conversam. */
+function chatModels(pi: Pi, provider: Provider): Model<Api>[] {
+  return provider
+    .getModels()
+    .filter((model): model is Model<Api> => pi.ai.getModelType(model) === "chat" && !model.id.endsWith(":batch"));
+}
+
+export async function offeredProviders(): Promise<OfferedProvider[]> {
+  const [{ builtinProviders }, pi] = await Promise.all([loadProviders(), loadPi()]);
+  return builtinProviders().flatMap((provider) => {
+    if (Object.hasOwn(NOT_OFFERED, provider.id) || !provider.auth.apiKey) return [];
+    const models = chatModels(pi, provider);
+    // O endereco e o do pi, pronto: um com `{...}` ou vazio pede um dado a mais, que a pessoa nao informa.
+    const usable = models.length > 0 && models.every((model) => /^https:\/\/[^{}]+$/.test(model.baseUrl));
+    return usable ? [{ provider, models }] : [];
+  });
+}
+
+function effortsOf(pi: Pi, model: Model<Api>): ModelEffort[] {
+  const levels = new Set<string>(pi.ai.getSupportedThinkingLevels(model));
+  const efforts: ModelEffort[] = (["low", "medium", "high"] as const).filter((level) => levels.has(level));
+  // O maximo do seletor e o nivel mais alto que o modelo tiver acima de `high`; o pi ajusta `max` para `xhigh`.
+  if (levels.has("xhigh") || levels.has("max")) efforts.push("max");
+  return efforts;
+}
+
+/** O que o worker publica: provedores e modelos em ordem de nome, sem endereco, custo nem nada de credencial. */
+export async function providerSnapshot(): Promise<ProviderSnapshot[]> {
+  const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
+  const byName = <T extends { name: string }>(left: T, right: T) => left.name.localeCompare(right.name, "pt-BR");
+  return offered
+    .map(({ provider, models }) => ({
+      id: provider.id,
+      name: provider.name,
+      models: models.map((model): ProviderModelSnapshot => ({ id: model.id, name: model.name, efforts: effortsOf(pi, model) })).sort(byName),
+    }))
+    .sort(byName);
+}

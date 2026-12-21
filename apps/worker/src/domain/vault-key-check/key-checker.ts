@@ -62,12 +62,23 @@ export interface HttpKeyCheckerOptions {
   /** So dos testes: troca o endereco fixo de um servico pelo de um de mentira. Nada do ambiente chega aqui. */
   endpoints?: Partial<Record<VaultKeyName, string>>;
   timeoutMs?: number;
+  /**
+   * A conferencia dos provedores do catalogo (spec #434), para o nome que nao e de servico. E do contexto `agents`, que carrega
+   * o pi: o `main.ts` a entrega.
+   */
+  providers?: (name: string, value: string) => Promise<VaultCheckResult>;
 }
 
 export function createHttpKeyChecker(options: HttpKeyCheckerOptions = {}): VaultKeyChecker {
   return {
     async check(name, value) {
-      if (!Object.hasOwn(PROBES, name)) return "unreachable";
+      if (!Object.hasOwn(PROBES, name)) {
+        try {
+          return (await options.providers?.(name, value)) ?? "unreachable";
+        } catch {
+          return "unreachable";
+        }
+      }
       const probe = PROBES[name as VaultKeyName];
       const url = options.endpoints?.[name as VaultKeyName] ?? probe.url ?? (name === "ai-memory" ? options.aiMemoryUrl : undefined);
       if (!url) return "unreachable";

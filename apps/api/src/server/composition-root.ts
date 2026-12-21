@@ -126,6 +126,8 @@ import {
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
+import { listProvidersRoute } from "../features/providers/providers.route";
+import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
 import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
@@ -333,7 +335,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
     // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
-    const vault = new VaultKeysUseCase(new SqliteVaultKeyStore(database), vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger));
+    // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
+    const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
+    const vault = new VaultKeysUseCase(
+      new SqliteVaultKeyStore(database),
+      vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
+      async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
+    );
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -463,6 +471,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listVaultKeysRoute(vault),
       saveVaultKeyRoute(vault),
       deleteVaultKeyRoute(vault),
+      listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
