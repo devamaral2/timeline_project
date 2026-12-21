@@ -26,6 +26,7 @@ import app.braid.mobile.domain.providers.providerPending
 import app.braid.mobile.domain.providers.providerStatusAnnouncements
 import app.braid.mobile.domain.providers.routerSaveProblemText
 import app.braid.mobile.domain.providers.usableModels
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VaultInvalidKeyException
@@ -66,6 +67,8 @@ data class ProvidersUiState(
     val catalog: ProvidersCatalog? = null,
     val defaultModel: DefaultModel? = null,
     val routerModel: RouterModel? = null,
+    /** O uso grátis (spec #436); `null` quando não deu para ler, e a tela segue sem a seção. */
+    val freeUsage: FreeUsage? = null,
     val query: String = "",
     /** O digitado e ainda não enviado, por provedor. */
     val drafts: Map<String, SecretDraft> = emptyMap(),
@@ -415,13 +418,16 @@ class ProvidersViewModel
         private suspend fun load() {
             val started = ++round
             try {
-                val (catalog, defaults, router) =
+                val read =
                     coroutineScope {
                         val catalog = async { providers.catalog() }
                         val defaults = async { providers.defaultModel() }
                         val router = async { providers.routerModel() }
-                        Triple(catalog.await(), defaults.await(), router.await())
+                        // Ler o uso grátis é um extra: se falhar, a tela dos provedores segue sem a seção.
+                        val free = async { providers.freeUsage() }
+                        ProvidersRead(catalog.await(), defaults.await(), router.await(), free.await())
                     }
+                val (catalog, defaults, router, free) = read
                 if (started == round) {
                     mutableState.update { state ->
                         val before = state.catalog
@@ -438,6 +444,7 @@ class ProvidersViewModel
                             catalog = catalog,
                             defaultModel = defaults,
                             routerModel = router,
+                            freeUsage = free,
                             listError = null,
                             announcement = if (changes.isEmpty()) state.announcement else changes.joinToString(" "),
                         )
@@ -466,6 +473,14 @@ class ProvidersViewModel
             polling.sync(active = { visible && mutableState.value.pending }) { load() }
         }
     }
+
+/** O que uma leitura da tela traz: o catálogo, os dois modelos e o uso grátis (`null` quando não deu para ler). */
+private data class ProvidersRead(
+    val catalog: ProvidersCatalog,
+    val defaults: DefaultModel,
+    val router: RouterModel,
+    val free: FreeUsage?,
+)
 
 private fun ProvidersUiState.withProvider(
     id: String,

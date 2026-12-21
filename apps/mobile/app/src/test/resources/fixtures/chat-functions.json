@@ -4097,6 +4097,30 @@
     },
     {
       "args": [
+        "free_limit_reached"
+      ],
+      "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+    },
+    {
+      "args": [
+        "free_step_limit"
+      ],
+      "result": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "free_unavailable"
+      ],
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "admin_only_model"
+      ],
+      "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
         "conflict"
       ],
       "result": "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo."

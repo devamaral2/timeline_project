@@ -33,6 +33,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -220,5 +222,27 @@ class ChatTranscriptionTest {
 
             val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
             assertEquals(chatFailureText(ChatFailureCode.ConnectionFailed), (failed.messages.last() as ChatMessage.Error).text)
+        }
+
+    @Test
+    fun `the end of the free usage on a video link says the text of the server and offers the shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("free-limit-refusal", 403))
+            val chat = newViewModel()
+
+            chat.send(video)
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.messages.last() as ChatMessage.Error
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                error.text,
+            )
+            assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
         }
 }

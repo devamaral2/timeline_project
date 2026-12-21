@@ -1,5 +1,6 @@
 package app.braid.mobile.data.providers
 
+import app.braid.mobile.data.requests.FreeUsageDto
 import app.braid.mobile.data.vault.VaultKeyDto
 import app.braid.mobile.data.vault.toDomain
 import app.braid.mobile.domain.providers.DefaultChoice
@@ -42,6 +43,10 @@ interface ProvidersApi {
     /** Volta ao modelo do app. */
     @DELETE("api/ai/router-model")
     suspend fun clearRouterModel(): RouterModelDto
+
+    /** Quanto do total de pedidos grátis a pessoa já usou; o administrador não tem limite (spec #436). */
+    @GET("api/ai/free-usage")
+    suspend fun freeUsage(): FreeUsageDto
 }
 
 /** `providersSchema` do `packages/contracts`. */

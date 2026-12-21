@@ -80,4 +80,6 @@ data class ModelOptions(
     val providers: List<ModelProviderOption>,
     val efforts: List<ModelEffort>,
     val default: ModelSelection,
+    /** O uso grátis da pessoa (spec #436), quando o ambiente o tem: o provedor `free` está em [providers] enquanto há saldo. */
+    val free: FreeUsage? = null,
 )

@@ -594,9 +594,11 @@ private fun ModelRowItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (showProvider) {
+            // O modelo grátis diz o que resta ("restam 7") onde os favoritos dizem o provedor, e também no provedor dele.
+            val side = row.remainingText ?: row.provider.code.takeIf { showProvider }
+            if (side != null) {
                 Text(
-                    text = row.provider.code,
+                    text = side,
                     color = scheme.onSurfaceVariant,
                     fontFamily = BraidMonoFont,
                     fontSize = 11.sp,

@@ -13,8 +13,11 @@ import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.ModelSelectionStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.start
+import app.braid.mobile.domain.request.FREE_PROVIDER
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -1312,5 +1315,160 @@ class ChatViewModelTest {
 
             val off = chat.until { it.model.status == ModelSelectorStatus.Off }
             assertNull(off.picker)
+        }
+
+    private val freeUsagePath = "/api/ai/free-usage"
+
+    /** Espera as opções do modelo terem sido lidas [count] vezes (a releitura por trás não bloqueia o chat). */
+    private suspend fun awaitOptionReads(count: Int) =
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) {
+                while (backend.requestsTo("GET", optionsPath).size < count) delay(5)
+            }
+        }
+
+    @Test
+    fun `the end of the free usage on the start shows the text of the server with the total, and the shortcut`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-with-key"))
+            backend.route("POST", requestsPath, fixture("free-limit-refusal", 403))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.string("error"), error.text)
+            assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+            // O total acabou: o seletor deixa de oferecer o modelo grátis, então relê as opções por trás.
+            awaitOptionReads(2)
+        }
+
+    @Test
+    fun `the model of the app that only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            backend.route("POST", requestsPath, fixture("admin-only-model-refusal", 403))
+            val chat = newViewModel()
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.string("error"), error.text)
+            assertEquals(ChatFailureCode.AdminOnlyModel, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `a 403 that is not about the free usage keeps the text of the permission`() =
+        runTest {
+            backend.route("POST", requestsPath, status(403))
+            val chat = newViewModel()
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(ChatFailureCode.Forbidden, error.failureCode)
+            assertEquals(chatFailureText(ChatFailureCode.Forbidden), error.text)
+            assertFalse(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `a run that reached the step limit of the free usage shows the text of the server and the shortcut`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("free-step-limit-request"))
+            val chat = newViewModel()
+
+            chat.send("faça tudo")
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("free-step-limit-request").jsonObject.string("message"), error.text)
+            assertEquals(ChatFailureCode.FreeStepLimit, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `when a request ends the picker reads the balance again, because it spent or gave back one free request`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-with-key"))
+            serveSteps()
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+            assertEquals(1, backend.requestsTo("GET", optionsPath).size)
+
+            chat.send("primeira")
+            chat.until { it.pending == null && it.messages.size >= 2 }
+
+            awaitOptionReads(2)
+        }
+
+    @Test
+    fun `without free usage in the environment the end of a request does not read the options again`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            serveSteps()
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("primeira")
+            chat.until { it.pending == null && it.messages.size >= 2 }
+            withContext(Dispatchers.Default) { delay(300) }
+
+            assertEquals(1, backend.requestsTo("GET", optionsPath).size)
+        }
+
+    @Test
+    fun `the free model is the default of whoever has no key, and the options carry what remains`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-only"))
+            val chat = newViewModel()
+            chat.open()
+
+            val shown = chat.until { it.picker != null }
+
+            assertEquals(FREE_PROVIDER, shown.picker?.selection?.provider)
+            assertEquals(FreeUsage.Limited("~deepseek/deepseek-flash-latest", 3, 10, 7), shown.picker?.options?.free)
+        }
+
+    @Test
+    fun `without a provider and with the free usage spent the chat says so`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404))
+            backend.route("GET", freeUsagePath, fixture("free-usage-spent"))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.model.status == ModelSelectorStatus.Off && it.model.free != null }
+
+            chat.send("/modelo")
+            val off = chat.until { it.pending == null && it.messages.size == 2 }
+
+            assertEquals(
+                "Você já usou os seus 10 pedidos grátis e nenhum provedor está ligado. " +
+                    "Salve a chave de um provedor em Configurações para usar o modelo no chat.",
+                (off.last() as ChatMessage.Assistant).text,
+            )
+        }
+
+    @Test
+    fun `without a provider and with free usage left the notice is the usual one`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404))
+            backend.route("GET", freeUsagePath, fixture("free-usage-some"))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.model.status == ModelSelectorStatus.Off }
+
+            chat.send("/modelo")
+            val off = chat.until { it.pending == null && it.messages.size == 2 }
+
+            assertEquals(MODEL_OFF_TEXT, (off.last() as ChatMessage.Assistant).text)
         }
 }

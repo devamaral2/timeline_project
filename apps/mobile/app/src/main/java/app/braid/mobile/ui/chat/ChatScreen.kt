@@ -87,7 +87,6 @@ import app.braid.mobile.domain.chat.ChatCommandItem
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
-import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
@@ -98,6 +97,7 @@ import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.appendTranscript
+import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.isModelCommand
 import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.task.TaskSituation
@@ -915,7 +915,7 @@ private fun ChatField(
         // Sem nenhum provedor ligado o seletor não existe: o campo explica e leva a Configurações, em vez de sumir sem aviso.
         if (state.model.status == ModelSelectorStatus.Off && state.ready && !state.readOnly) {
             Column(Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text(text = MODEL_OFF_TEXT, color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(text = chatOffText(state.model.free), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
                 onOpenProviders?.let { ModelSettingsLink(it) }
             }
         }

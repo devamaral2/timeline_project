@@ -1,9 +1,11 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.isModelSettingsCode
 import app.braid.mobile.domain.task.TaskSituation
 
 /** Por que um pedido falhou ou não chegou; cada código tem o seu texto em [chatFailureText]. */
@@ -17,6 +19,10 @@ enum class ChatFailureCode(
     ModelKeyMissing("model_key_missing"),
     ModelKeyRefused("model_key_refused"),
     ModelRetired("model_retired"),
+    FreeLimitReached("free_limit_reached"),
+    FreeStepLimit("free_step_limit"),
+    FreeUnavailable("free_unavailable"),
+    AdminOnlyModel("admin_only_model"),
     PromptInjection("prompt_injection"),
     Conflict("conflict"),
     Unavailable("unavailable"),
@@ -34,8 +40,11 @@ enum class ChatFailureCode(
      */
     val resumable: Boolean get() = this == ConnectionFailed || this == ConnectionLost || this == SessionExpired
 
-    /** Os erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado): a conversa oferece o atalho para Configurações. */
-    val modelSettings: Boolean get() = this == ModelKeyMissing || this == ModelKeyRefused || this == ModelRetired
+    /**
+     * Os erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado) e do uso grátis (total esgotado, teto de
+     * passos, app sem a chave grátis, modelo só do administrador): a conversa oferece o atalho para Configurações → Provedores.
+     */
+    val modelSettings: Boolean get() = isModelSettingsCode(code)
 
     companion object {
         fun fromCode(code: String?): ChatFailureCode = entries.firstOrNull { it.code == code } ?: Internal
@@ -78,6 +87,12 @@ interface ChatRepository {
 
     /** Os provedores, os modelos e a escolha padrão deste ambiente. Sem provedor com chave, sobe [ModelOffException]. */
     suspend fun modelOptions(): ModelOptions
+
+    /**
+     * O uso grátis da pessoa (`GET /api/ai/free-usage`, spec #436): o que o chat precisa saber quando não há provedor ligado
+     * (o total acabou?). Qualquer falha vale `null`: o aviso comum.
+     */
+    suspend fun freeUsage(): FreeUsage?
 
     /**
      * Os comandos `/` do Claude Code da assinatura (ADR 0037): nativos, skills e comandos de plugins que a conversa do app

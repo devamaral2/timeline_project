@@ -1,0 +1,33 @@
+{
+  "providers": [
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "~deepseek/deepseek-flash-latest",
+          "name": "Modelo grátis"
+        }
+      ],
+      "defaultModel": "~deepseek/deepseek-flash-latest"
+    }
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high",
+    "max"
+  ],
+  "default": {
+    "provider": "free",
+    "model": "~deepseek/deepseek-flash-latest",
+    "effort": "medium"
+  },
+  "free": {
+    "status": "limited",
+    "model": "~deepseek/deepseek-flash-latest",
+    "used": 3,
+    "limit": 10,
+    "remaining": 7
+  }
+}

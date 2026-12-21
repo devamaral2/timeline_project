@@ -16,6 +16,6 @@ fun agentRunErrorText(error: String): String =
 
 /**
  * As falhas em que o `message` do pedido diz o que o código sozinho não diz: o tipo do dado, a origem do conteúdo e o
- * provedor do modelo da pessoa.
+ * provedor do modelo da pessoa e, nos erros do uso grátis, o total.
  */
 fun explainedByServer(code: String?): Boolean = code == SENSITIVE_DATA_CODE || code == PROMPT_INJECTION_CODE || isModelSettingsCode(code)

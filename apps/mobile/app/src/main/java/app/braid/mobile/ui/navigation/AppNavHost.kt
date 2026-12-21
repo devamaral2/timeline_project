@@ -356,6 +356,7 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                     )
                 }
                 composable<TaskEditRoute> {
@@ -393,6 +394,7 @@ fun AppNavHost(
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                         // Excluída, as execuções vão junto: voltar poderia cair numa delas.
                         onDeleted = {
                             if (!navController.popBackStack<ThreadsRoute>(inclusive = false)) {
@@ -439,6 +441,7 @@ fun AppNavHost(
                     ThreadConversationPage(
                         onBack = { navController.popBackStack() },
                         onOpenComputer = { navController.navigate(ComputerRoute()) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                         // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
                         onOpenConversation = { conversationId, runId, focus ->
                             menuOpen = false

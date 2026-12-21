@@ -3,6 +3,7 @@ package app.braid.mobile.data.providers
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.http.HTTP_UNAUTHORIZED
 import app.braid.mobile.data.http.refusedInput
+import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.DefaultModel
 import app.braid.mobile.domain.providers.ProviderChoiceRefusedException
@@ -11,6 +12,8 @@ import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
 import app.braid.mobile.domain.providers.RouterChoice
 import app.braid.mobile.domain.providers.RouterModel
+import app.braid.mobile.domain.request.FreeUsage
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -61,4 +64,13 @@ class DefaultProvidersRepository
         override suspend fun setRouterModel(choice: RouterChoice): RouterModel = refusing { api.setRouterModel(choice.toDto()).toDomain() }
 
         override suspend fun clearRouterModel(): RouterModel = expiring { api.clearRouterModel().toDomain() }
+
+        override suspend fun freeUsage(): FreeUsage? =
+            try {
+                api.freeUsage().toDomain()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
     }
