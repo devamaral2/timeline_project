@@ -30,7 +30,7 @@ export interface ComposioConnectionDto {
   createdAt: string;
 }
 
-/** `GET /api/ai/connections`. Sem `COMPOSIO_API_KEY` no ambiente, `configured` e `false` e a lista vem vazia. */
+/** `GET /api/ai/connections`. Sem a chave do Composio da pessoa no Vault, `configured` e `false` e a lista vem vazia. */
 export interface ComposioConnectionsDto {
   configured: boolean;
   connections: ComposioConnectionDto[];

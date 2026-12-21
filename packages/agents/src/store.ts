@@ -4,6 +4,7 @@
  */
 export * from "./agents-repository";
 export * from "./agents-store";
+export * from "./composio-requests-repository";
 export * from "./composio-toolkit-guides-repository";
 export * from "./conversations-repository";
 export * from "./database";

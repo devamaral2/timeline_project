@@ -194,7 +194,7 @@ import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { SqliteModelPreferenceStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
-import { ComposioConnectionsGateway } from "@repo/connections";
+import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
@@ -340,8 +340,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getProjectMarkCatalog = new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database));
     const suggestTags = new SuggestTagsUseCase(tagRepository);
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
-    // Conexoes do Composio: sem `COMPOSIO_API_KEY`, nao ha gateway e as rotas dizem que o Composio nao esta configurado.
-    const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
     // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
     // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
@@ -355,6 +353,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const vaultKeys = new SqliteVaultKeyStore(database);
     const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
+    // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
+    const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);

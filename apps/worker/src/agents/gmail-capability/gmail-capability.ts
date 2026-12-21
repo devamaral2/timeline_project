@@ -7,8 +7,8 @@ export const SEARCH_EMAILS_TOOL = "search_emails";
 export const READ_EMAIL_TOOL = "read_email";
 export const DRAFT_EMAIL_TOOL = "draft_email";
 
-/** O que a ferramenta devolve quando nao ha chave do Composio: nem a da pessoa no Vault nem a do ambiente do worker. */
-export const GMAIL_NOT_CONFIGURED = "O Gmail não está configurado neste ambiente (falta COMPOSIO_API_KEY). Diga isso ao dono.";
+/** O que a ferramenta devolve quando a pessoa nao tem chave do Composio em uso no Vault. */
+export const GMAIL_NOT_CONFIGURED = "O Composio não está configurado para você: falta a sua chave no Vault (Configurações → Vault). Diga isso à pessoa.";
 
 /** A porta nao tem chave do Composio para esta execucao: a ferramenta responde `GMAIL_NOT_CONFIGURED`. */
 export class GmailNotConfiguredError extends Error {}

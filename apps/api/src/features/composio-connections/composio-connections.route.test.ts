@@ -21,6 +21,7 @@ import {
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
+import type { PersonConnections } from "./person-connections";
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
@@ -140,14 +141,15 @@ afterEach(() => {
 });
 
 function appWith(gateway: ConnectionsGateway | undefined, agents?: AgentsStore) {
+  const connections: PersonConnections = { forUser: async () => gateway };
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),
-    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(gateway)),
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents)),
-    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents)),
-    startComposioConnectionRoute(new StartComposioConnectionUseCase(gateway)),
-    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(gateway)),
+    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(connections)),
+    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(connections)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents)),
+    startComposioConnectionRoute(new StartComposioConnectionUseCase(connections)),
+    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(connections)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
@@ -169,7 +171,7 @@ test("GET /api/ai/connections lists the user's accounts with the service name, w
   await app.close();
 });
 
-test("without the Composio key the list says it is not configured and the other routes answer 404", async () => {
+test("without the person's Composio key the list says it is not configured and the other routes answer 409", async () => {
   const app = appWith(undefined);
 
   const list = await app.inject({ method: "GET", url: "/api/ai/connections", headers: session });
@@ -179,7 +181,7 @@ test("without the Composio key the list says it is not configured and the other 
   const remove = await app.inject({ method: "DELETE", url: "/api/ai/connections/ca_gmail", headers: session });
 
   expect(JSON.parse(list.body)).toEqual({ configured: false, connections: [] });
-  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([404, 404, 404, 404]);
+  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([409, 409, 409, 409]);
   await app.close();
 });
 

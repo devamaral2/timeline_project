@@ -494,7 +494,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/connections": {
     tag: "Conexões",
     summary: "Lista as contas conectadas no Composio",
-    description: "As contas de serviços externos que o usuário ligou no Composio, com o `user_id` igual ao id dele no app. Sem `COMPOSIO_API_KEY` no ambiente, `configured` é `false` e a lista vem vazia.",
+    description: "As contas de serviços externos que o usuário ligou no Composio, com o `user_id` igual ao id dele no app. Sem a chave do Composio da pessoa no Vault, `configured` é `false` e a lista vem vazia; as demais rotas respondem 409.",
     success: { status: 200, description: "As contas do usuário.", schema: "ComposioConnections" },
   },
 

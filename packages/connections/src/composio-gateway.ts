@@ -1,5 +1,6 @@
 import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
 import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
+import { composioHttpStatus } from "./http-status";
 import {
   classifyToolAccess,
   extractToolParams,
@@ -36,8 +37,8 @@ interface RawTool {
 }
 
 /**
- * Quanto tempo o detalhe e as ferramentas de um servico ficam guardados no processo. Sao do catalogo (iguais para todo
- * usuario) e mudam pouco; sem isso cada abertura do detalhe do GitHub trazia 1.300 ferramentas do Composio.
+ * Quanto tempo o detalhe e as ferramentas de um servico ficam guardados no processo. Sao do catalogo do projeto do Composio
+ * de cada pessoa e mudam pouco; sem isso cada abertura do detalhe do GitHub trazia 1.300 ferramentas do Composio.
  */
 export const CATALOG_CACHE_TTL_MS = 60 * 60 * 1000;
 /** Cada pagina de ferramentas espera no maximo isto, com uma nova tentativa; o padrao do cliente e 1 min com duas. */
@@ -99,6 +100,11 @@ export interface ComposioConnectionsGatewayOptions {
   /** O relogio do cache do catalogo; os testes passam um controlado. */
   now?: () => number;
   catalogCacheTtlMs?: number;
+  /**
+   * Onde o catalogo fica guardado. Cada pessoa tem o seu (#476): o gateway nasce a cada pedido com a chave dela, e o cache,
+   * que so guarda o que o Composio devolveu, sobrevive a ele. Sem ele, o cache e do proprio gateway.
+   */
+  cache?: CatalogCache;
 }
 
 interface CatalogEntry {
@@ -106,18 +112,30 @@ interface CatalogEntry {
   expiresAt: number;
 }
 
+export interface CatalogCache {
+  entries: Map<string, CatalogEntry>;
+  inFlight: Map<string, Promise<unknown>>;
+}
+
+export function createCatalogCache(): CatalogCache {
+  return { entries: new Map(), inFlight: new Map() };
+}
+
 /** O adaptador de conexoes e catalogo sobre o SDK `@composio/core`, carregado so quando a chave existe. */
 export class ComposioConnectionsGateway implements ConnectionsGateway {
   private readonly composio: () => Promise<Composio>;
   private readonly now: () => number;
   private readonly catalogCacheTtlMs: number;
-  private readonly catalog = new Map<string, CatalogEntry>();
-  private readonly catalogInFlight = new Map<string, Promise<unknown>>();
+  private readonly catalog: CatalogCache["entries"];
+  private readonly catalogInFlight: CatalogCache["inFlight"];
 
   constructor(apiKey: string, options: ComposioConnectionsGatewayOptions = {}) {
     this.composio = createLazyComposioClient(apiKey);
     this.now = options.now ?? Date.now;
     this.catalogCacheTtlMs = options.catalogCacheTtlMs ?? CATALOG_CACHE_TTL_MS;
+    const cache = options.cache ?? createCatalogCache();
+    this.catalog = cache.entries;
+    this.catalogInFlight = cache.inFlight;
   }
 
   /**
@@ -135,7 +153,8 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
         return value;
       })
       .catch((error: unknown) => {
-        if (entry) return entry.value as T;
+        // Uma chave recusada nao e uma falha passageira: nada de servir o catalogo dela.
+        if (entry && composioHttpStatus(error) !== 401) return entry.value as T;
         throw error;
       })
       .finally(() => {
@@ -289,10 +308,4 @@ export class ComposioToolExecutor implements ExternalToolExecutor {
     if (result.successful === false) throw new Error(result.error ?? `${tool} failed`);
     return result.data;
   }
-}
-
-/** O executor do ambiente: so com `COMPOSIO_API_KEY`; sem ela as ferramentas dizem que o servico nao esta configurado. */
-export function composioToolExecutorFromEnv(env: Record<string, string | undefined> = process.env): ExternalToolExecutor | undefined {
-  const key = env.COMPOSIO_API_KEY;
-  return key ? new ComposioToolExecutor(key) : undefined;
 }
