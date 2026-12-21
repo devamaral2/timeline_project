@@ -1,7 +1,6 @@
 import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, providerKeysFromEnv, readModelState,
-  selectionProblem as sharedSelectionProblem, type CatalogHttp,
+  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
@@ -9,13 +8,9 @@ import { getServerEnv, type ServerEnv } from "../../config/env";
 /**
  * Os modelos que o chat aceita e o seletor oferece (spec #434, #479): os provedores do catalogo publicado pelo worker que a
  * pessoa ligou com a propria chave, e o Claude Code da assinatura por cima, com a lista que o proprio `claude` anuncia
- * (ADR 0037): sem ele com login, o provedor nao aparece. A edicao pelo agente ainda confere com as chaves da instalacao
- * (`selectionProblem`), ate o #480.
+ * (ADR 0037): sem ele com login, o provedor nao aparece.
  */
 const CLAUDE_CODE_NAME = "Claude (assinatura)";
-
-const keysOf = (env: ServerEnv) =>
-  providerKeysFromEnv({ ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, OPENAI_API_KEY: env.OPENAI_API_KEY, OPENROUTER_API_KEY: env.OPENROUTER_API_KEY });
 
 /** O pedaco do catalogo publicado que as rotas do chat leem. */
 export type PublishedProviders = readonly { id: string; name: string; defaultModel?: string; models: readonly { id: string; name: string }[] }[];
@@ -97,13 +92,12 @@ export async function modelOptions(
   };
 }
 
-/** Por que uma escolha nao vale nas chaves da instalacao; `undefined` quando vale. So a edicao pelo agente (ate o #480). */
-export async function selectionProblem(
+/** Por que uma escolha do Claude Code da assinatura nao vale; `undefined` quando vale. */
+export async function claudeCodeSelectionProblem(
   selection: ModelSelection,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
 ): Promise<string | undefined> {
-  if (selection.provider !== "claude_code") return sharedSelectionProblem(selection, keysOf(env), lists);
   if (!claudeCodeEnabled(env)) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
   const models = await lists.models("claude_code");
   if (models.length === 0) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
@@ -128,7 +122,7 @@ export async function chatSelectionProblem(
     return free?.model === selection.model ? undefined : { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
   }
   if (selection.provider === "claude_code") {
-    const message = await selectionProblem(selection, env, lists);
+    const message = await claudeCodeSelectionProblem(selection, env, lists);
     return message ? { message } : undefined;
   }
   if (!published) return undefined;
@@ -138,4 +132,15 @@ export async function chatSelectionProblem(
     code: MODEL_RETIRED_CODE,
     message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${selection.provider} não está disponível.`,
   };
+}
+
+/** A escolha de um pedido de edicao: a mesma do chat, sem o uso gratis, que so chega a este caminho no #491. */
+export async function editSelectionProblem(
+  selection: ModelSelection,
+  published: PublishedProviders | undefined,
+  env: ServerEnv = getServerEnv(),
+  lists: ModelLists = sharedLists,
+): Promise<{ message: string; code?: string } | undefined> {
+  if (selection.provider === FREE_PROVIDER) return { code: MODEL_RETIRED_CODE, message: "O uso grátis ainda não vale para a edição pelo agente." };
+  return chatSelectionProblem(selection, published, env, lists);
 }

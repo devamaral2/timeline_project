@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("the example text of the name fits a 375px screen", { tag: "@mobile-only" }, async ({ page, owner }) => {
   await page.setViewportSize({ width: 375, height: 812 });

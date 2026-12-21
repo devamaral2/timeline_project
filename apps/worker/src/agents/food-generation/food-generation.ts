@@ -20,7 +20,8 @@ import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { parseFoodDescription } from "@repo/voice";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { type AgentModelConfig, resolveConfiguredModel, structuredCompletionFor } from "../structured-completion/structured-completion";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { structuredCompletionFor } from "../structured-completion/structured-completion";
 
 /** O tipo de execucao e de job da geracao dos nutrientes de um alimento: e por ele que o worker acha este handler. */
 export const FOOD_GENERATION_KIND = "food-generation";
@@ -28,11 +29,9 @@ export const FOOD_GENERATION_KIND = "food-generation";
 /** O orcamento da chamada ao modelo que estima a refeicao (com as repeticoes do runtime): a receita e mais longa que um comando. */
 const ESTIMATE_TIMEOUT_MS = 120_000;
 
-export interface FoodGenerationHandlerOptions {
+export interface FoodGenerationHandlerOptions extends PersonRunOptions {
   /** O `app.db`: o alimento pendente mora nele. */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente do worker (o mesmo do agente geral). */
-  agent?: AgentModelConfig;
   timeoutMs?: number;
 }
 
@@ -118,16 +117,17 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
 
     try {
-      const model = await resolveConfiguredModel(options.agent ?? {});
-      const complete = structuredCompletionFor({
-        model,
-        store,
-        runId: run.id,
-        fence,
-        signal,
-        timeoutMs: options.timeoutMs ?? ESTIMATE_TIMEOUT_MS,
+      const estimate = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
+        const complete = structuredCompletionFor({
+          model,
+          store,
+          runId: run.id,
+          fence,
+          signal: modelSignal,
+          timeoutMs: options.timeoutMs ?? ESTIMATE_TIMEOUT_MS,
+        });
+        return parseFoodDescription(payload.description, { complete });
       });
-      const estimate = await parseFoodDescription(payload.description, { complete });
       const items: FoodItem[] = estimate.items.map((item) => ({
         id: randomUUID(),
         name: item.food,

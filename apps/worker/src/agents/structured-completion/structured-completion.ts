@@ -1,40 +1,13 @@
 import {
   completeStructured,
   type JobFence,
-  type ModelSelection,
   ModelUnavailableError,
-  resolveBuiltinModel,
   type ResolvedModel,
   RunFailedError,
   StructuredCompletionError,
 } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import type { StructuredCompletion } from "@repo/voice";
-
-/** O modelo do ambiente do worker (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`) e como ele sai do catalogo; o mesmo do agente geral. */
-export interface AgentModelConfig {
-  provider?: string;
-  model?: string;
-  /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
-  resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
-}
-
-export const NO_MODEL_CONFIGURED =
-  "No LLM is configured for the agent: set AGENT_LLM_PROVIDER and AGENT_LLM_MODEL in the worker environment, with the credentials of that provider";
-
-/**
- * O modelo da execucao, do ambiente do worker. Faltando um dos dois ou nao podendo ser usado (fora do catalogo, sem chave),
- * a execucao falha com a razao e sem nova tentativa: repetir nao muda nada, e o worker segue de pe.
- */
-export async function resolveConfiguredModel(config: AgentModelConfig): Promise<ResolvedModel> {
-  const { provider, model } = config;
-  if (!provider || !model) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
-  try {
-    return await (config.resolveModel ?? resolveBuiltinModel)({ provider, model });
-  } catch (error) {
-    throw toRunFailure(error);
-  }
-}
 
 /**
  * Como uma falha da chamada ao modelo fecha a execucao: `StructuredCompletionError` diz sozinha se repetir pode dar certo,

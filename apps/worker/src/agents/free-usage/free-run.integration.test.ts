@@ -9,6 +9,7 @@ import { openTurnHost, type TurnHost } from "../chat-turn/test-host";
 import { ensureChatTitle } from "../chat-turn/title/chat-title";
 import type { ChatTurnHandlerOptions } from "../chat-turn/chat-turn";
 import { createGeneralAgentHandler } from "../general-agent/general-agent";
+import { fixedModels } from "../model-choice/testing";
 import { createRunKeys, type OpenRunKeys } from "../run-keys/run-keys";
 import type { FreeUsageOptions } from "./free-run";
 
@@ -175,7 +176,7 @@ describe("o que nao foi registrado como gratis nunca usa a chave do app", () => 
 describe("a execucao solta do agente geral", () => {
   async function runGeneral(usage: typeof free | { credential: "own" }) {
     const { run } = await host.store.enqueueRun({ userId: USER, kind: "general-agent", payload: { prompt: "oi" }, usage });
-    const handler = createGeneralAgentHandler({ workspace: host.workspace, openKeys: openKeys(), freeUsage });
+    const handler = createGeneralAgentHandler({ workspace: host.workspace, models: fixedModels({}), openKeys: openKeys(), freeUsage });
     const worker = new AgentWorker({ store: host.store, handlers: { "general-agent": handler }, heartbeatMs: 0 });
     await worker.tick();
     await worker.idle();

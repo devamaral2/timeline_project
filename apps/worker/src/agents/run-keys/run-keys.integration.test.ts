@@ -160,7 +160,7 @@ async function runAgents(model: Faux, runIds: string[], options: { concurrency?:
     logger: new Logger("Worker"),
     pollMs: 10,
     concurrency: options.concurrency ?? 1,
-    agent: { provider: "teste", model: "faux", resolveModel: model.resolveModel },
+    models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }),
     scheduled: { sweepMs: 60_000 },
     freeModel: fakeContentModel(guarded),
     vaultKeyring: keyring,
@@ -269,7 +269,7 @@ describe("uma execucao completa com a chave da pessoa", () => {
       appDatabase: app.database,
       logger: new Logger("Worker"),
       pollMs: 10,
-      agent: { provider: "teste", model: "faux", resolveModel: model.resolveModel },
+      models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }),
       scheduled: { sweepMs: 60_000 },
       freeModel: fakeContentModel(),
       vaultKeyring: keyring,
@@ -497,7 +497,7 @@ describe("a execucao agendada", () => {
         projects: new SqliteProjectQuery(app.db),
         batchWriter: new SqliteEntityBatchWriter(app.db),
       }),
-      agent: { provider: "teste", model: "faux", resolveModel: model.resolveModel },
+      models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }),
       freeModel: fakeContentModel(),
       openKeys: (run) => {
         const keys = openKeys(run);

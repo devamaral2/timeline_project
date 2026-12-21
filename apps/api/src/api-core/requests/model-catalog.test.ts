@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "@repo/claude-code";
-import { CatalogModelLists, chatSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders, selectionProblem } from "./model-catalog";
+import { CatalogModelLists, chatSelectionProblem, claudeCodeSelectionProblem, editSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders } from "./model-catalog";
 
 const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });
 
@@ -62,12 +62,16 @@ describe("as opcoes do modo modelo", () => {
     expect(await chatSelectionProblem({ ...choice, provider: "azure" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
   });
 
-  test("a edicao pelo agente ainda confere com as chaves da instalacao, so a lista curada na Anthropic e na OpenAI", async () => {
-    const both = env({ ANTHROPIC_API_KEY: "sk" });
-    const { lists } = routerLists(ok);
-    expect(await selectionProblem({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" }, both, lists)).toBeUndefined();
-    expect(await selectionProblem({ provider: "openai", model: "gpt-6.2-sol", effort: "high" }, both, lists)).toContain("não está ligado");
-    expect(await selectionProblem({ provider: "anthropic", model: "claude-opus-1", effort: "high" }, both, lists)).toContain("não está na lista");
+  test("na edicao pelo agente vale a regra do chat, sem o uso gratis, que ainda nao chegou a ela", async () => {
+    const lists = routerLists(ok).lists;
+    const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
+    const free = env({ FREE_USAGE: "on", OPENROUTER_API_KEY: "or" });
+    expect(await editSelectionProblem(choice, CATALOG, env({}), lists)).toBeUndefined();
+    expect(await editSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
+    expect(await editSelectionProblem({ ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" }, CATALOG, free, lists)).toEqual({
+      code: "model_retired",
+      message: "O uso grátis ainda não vale para a edição pelo agente.",
+    });
   });
 });
 
@@ -84,13 +88,6 @@ describe("a lista do OpenRouter", () => {
     advance(60 * 60 * 1000 + 1);
     await lists.models("openrouter");
     expect(request).toHaveBeenCalledTimes(2);
-  });
-
-  test("qualquer modelo da lista dele vale na edicao pelo agente", async () => {
-    const router = env({ OPENROUTER_API_KEY: "or" });
-    const { lists } = routerLists(ok);
-    expect(await selectionProblem({ provider: "openrouter", model: "anthropic/claude-sonnet-5.5", effort: "max" }, router, lists)).toBeUndefined();
-    expect(await selectionProblem({ provider: "openrouter", model: "google/gemini-omni-1.2-flash", effort: "max" }, router, lists)).toContain("não está na lista");
   });
 
   test("fora do ar, vale a lista curada e a consulta volta em um minuto", async () => {
@@ -126,8 +123,8 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
     const alone = await modelOptions(NOBODY, "dono", dev(), claudeLists(SUBSCRIBED));
     expect(alone?.default).toEqual({ provider: "claude_code", model: "default", effort: "medium" });
-    expect(await selectionProblem({ provider: "claude_code", model: "opus", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toBeUndefined();
-    expect(await selectionProblem({ provider: "claude_code", model: "gpt", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toContain("não está na lista");
+    expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "opus", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toBeUndefined();
+    expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "gpt", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toContain("não está na lista");
   });
 
   test("sem login na assinatura ele sai do seletor e a escolha dele nao vale", async () => {
@@ -135,7 +132,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     const options = await modelOptions(WITH_GROQ, "dono", dev(), off);
     expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
     expect(await modelOptions(NOBODY, "dono", dev(), off)).toBeUndefined();
-    expect(await selectionProblem({ provider: "claude_code", model: "default", effort: "high" }, dev(), off)).toContain("não está ligado");
+    expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "default", effort: "high" }, dev(), off)).toContain("não está ligado");
   });
 
   test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue; so o dono o ve", async () => {

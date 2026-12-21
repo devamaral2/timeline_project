@@ -15,7 +15,8 @@ import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
-import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { withRunKeys } from "../run-keys/run-keys";
 import { createAgentFilesCapability } from "./agent-files-capability";
 import { AGENT_FILE_EDIT_INSTRUCTIONS, agentFileEditPrompt } from "./instructions";
 
@@ -25,11 +26,9 @@ export const AGENT_FILE_EDIT_KIND = "agent-file-edit";
 /** A frase de andamento: o rotulo do que o agente faz primeiro (ADR 0005, decisao 6). */
 export const AGENT_FILE_EDIT_PROGRESS = "Avaliando o impacto da mudanca";
 
-export interface AgentFileEditHandlerOptions {
+export interface AgentFileEditHandlerOptions extends PersonRunOptions {
   /** O `app.db`: o artefato que aponta para o arquivo mora nele (o reconciliador da API o mantem). */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente do worker (o mesmo do agente geral). */
-  agent?: AgentModelConfig;
   /** A pasta das skills e dos agentes (`AGENT_FILES_DIR`), lida a cada execucao. Padrao: o ambiente do processo. */
   filesDir?: () => string | undefined;
   /** O dono (`AGENT_CONFIG_OWNER_USER_ID`), lido a cada execucao: so ele edita a configuracao do agente (ADR 0004). */
@@ -99,7 +98,6 @@ export function createAgentFileEditHandler(options: AgentFileEditHandlerOptions)
       const log = updatesWriter(context);
       await log.once("progress", { text: AGENT_FILE_EDIT_PROGRESS });
 
-      const model = await resolveConfiguredModel(options.agent ?? {});
       const capability = createAgentFilesCapability({ files, editable: [path] });
       const recordTouched = async () => {
         await files.reload();
@@ -108,39 +106,37 @@ export function createAgentFileEditHandler(options: AgentFileEditHandlerOptions)
         return true;
       };
 
-      let result: Awaited<ReturnType<typeof runAgent>>;
-      try {
-        result = await runAgent({
-          store,
-          runId: run.id,
-          fence,
-          signal,
-          model: model.model,
-          streamFn: model.streamFn,
-          instructions: AGENT_FILE_EDIT_INSTRUCTIONS,
-          capabilities: [capability],
-          active: [capability.name],
-          prompt: agentFileEditPrompt(path, request),
-          maxTurns: options.maxTurns,
-        });
-      } catch (error) {
-        // Editou e a execucao caiu depois (cancelada, o provedor): o arquivo mudou, e o registro nao pode faltar. Sem o job nao se grava.
-        if (!(error instanceof LeaseLostError || error instanceof WorkerShutdownError)) await recordTouched().catch(() => undefined);
-        throw error;
-      }
+      return await withPersonModel(options, context, async ({ model, choice, keys, signal: modelSignal }) => {
+        let result: Awaited<ReturnType<typeof runAgent>>;
+        try {
+          const setup = {
+            model: model.model,
+            streamFn: model.streamFn,
+            instructions: AGENT_FILE_EDIT_INSTRUCTIONS,
+            capabilities: [capability],
+            active: [capability.name],
+            prompt: agentFileEditPrompt(path, request),
+          };
+          result = await runAgent({ ...withRunKeys(setup, keys), store, runId: run.id, fence, signal: modelSignal, maxTurns: options.maxTurns });
+        } catch (error) {
+          // Editou e a execucao caiu depois (cancelada, o provedor): o arquivo mudou, e o registro nao pode faltar. Sem o job nao se grava.
+          if (!(error instanceof LeaseLostError || error instanceof WorkerShutdownError)) await recordTouched().catch(() => undefined);
+          throw error;
+        }
 
-      const edited = await recordTouched();
-      const { provider, model: modelName } = options.agent ?? {};
-      if (provider && modelName && isCatalogProvider(provider)) {
-        await log.once("usage", {
-          provider,
-          model: modelName,
-          inputTokens: result.usage.input,
-          outputTokens: result.usage.output,
-          costUsd: result.usage.cost,
-        });
-      }
-      return { outcome: edited ? "edited" : "declined", path, text: result.text };
+        const edited = await recordTouched();
+        const { provider, model: modelName } = choice;
+        if (isCatalogProvider(provider)) {
+          await log.once("usage", {
+            provider,
+            model: modelName,
+            inputTokens: result.usage.input,
+            outputTokens: result.usage.output,
+            costUsd: result.usage.cost,
+          });
+        }
+        return { outcome: edited ? ("edited" as const) : ("declined" as const), path, text: result.text };
+      });
     } finally {
       files.stop();
     }

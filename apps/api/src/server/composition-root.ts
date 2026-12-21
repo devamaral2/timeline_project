@@ -179,7 +179,7 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { freeUsageSettings } from "@repo/agents/catalog";
+import { decideModel, freeUsageSettings, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
@@ -357,6 +357,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const vaultKeys = new SqliteVaultKeyStore(database);
     const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
+    const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     // O uso gratis (spec #436, ADR 0068): sem o modelo ou com o limite invalido, nao ha pedido gratis e o terminal diz por que.
     const freeUsage = freeUsageSettings(serverEnv);
     if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
@@ -486,8 +487,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listComposioConnectionsRoute(new ListComposioConnectionsUseCase(composio)),
       // Estatica antes de `/api/ai/connections/toolkits/:slug` e `/api/ai/connections/:connectionId`.
       searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(composio)),
-      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio, agents)),
-      refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents)),
+      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio, agents, guideModelProblem)),
+      refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents, guideModelProblem)),
       startComposioConnectionRoute(new StartComposioConnectionUseCase(composio)),
       deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(composio)),
       listVaultKeysRoute(vault),
@@ -511,7 +512,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),
       startRequestRoute(chatRequests, modelSources.catalog),
-      startEditRequestRoute(standaloneRequests),
+      startEditRequestRoute(standaloneRequests, modelSources.catalog),
       startModelRequestRoute(chatRequests, modelSources.catalog),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.

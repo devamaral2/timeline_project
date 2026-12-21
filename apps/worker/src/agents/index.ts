@@ -1,4 +1,4 @@
-import type { JobHandler, ModelSelection, ResolvedModel } from "@repo/agents";
+import type { JobHandler } from "@repo/agents";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { ComposioConnectionsGateway, type ConnectionsGateway } from "@repo/connections";
 import { AgentWorkspace } from "@repo/domain";
@@ -35,6 +35,7 @@ import { createTranscriptionRunsPort } from "./reported-runs/transcription/trans
 import { createExpiredLeasesFeature } from "./reported-runs/transcription/expired-leases";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
 import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
+import { createPersonModels, modelStateSources, type PersonModels } from "./model-choice/person-models";
 import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
@@ -55,8 +56,8 @@ export interface AgentsContextOptions {
   aliveFile?: string;
   /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
   reportedRunsSweepMs?: number;
-  /** O modelo do agente geral. Ausente, o worker sobe e recusa as execucoes dele. */
-  agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
+  /** So dos testes: quem decide e resolve o modelo de cada pessoa. O padrao e o catalogo publicado e o vault (spec #434). */
+  models?: PersonModels;
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
   handlers?: Readonly<Record<string, JobHandler>>;
   /** O ambiente do agente geral com papeis (papeis, skills, MCPs externos, MCP do app), lido na partida; sem ele, so papeis e skills. */
@@ -100,13 +101,13 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
     places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
-  if (!options.agent?.provider || !options.agent.model) {
-    options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
-  }
   const connections =
     options.connections ??
     (process.env.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(process.env.COMPOSIO_API_KEY) : undefined);
   const openKeys = createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), keyring: options.vaultKeyring, logger: options.logger });
+  // O modelo de tudo o que roda em nome de alguem: o padrao da pessoa, com a chave dela (spec #434).
+  const models = options.models ?? createPersonModels(modelStateSources(options.store, options.appDatabase));
+  const person = { models, openKeys };
   return {
     name: "agents",
     features: [
@@ -115,18 +116,15 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       createAgentJobsFeature({
         store: options.store,
         handlers: {
-          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, openKeys, freeUsage: options.freeUsage, ...options.agent }),
-          [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({
-            writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
-            resolveModel: options.agent?.resolveModel,
-          }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, freeUsage: options.freeUsage, ...options.chatTurn }),
-          [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
-          [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
-          [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
-          [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
-          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent, freeModel: options.freeModel, openKeys }),
-          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, agent: options.agent }),
+          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, freeUsage: options.freeUsage, ...person }),
+          [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({ writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), ...person }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, freeUsage: options.freeUsage, openKeys, models: options.models, ...options.chatTurn }),
+          [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
+          [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
+          [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
+          [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, ...person }),
+          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
+          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, ...person }),
           ...options.handlers,
         },
         logger: options.logger,

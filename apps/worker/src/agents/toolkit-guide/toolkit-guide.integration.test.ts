@@ -4,6 +4,7 @@ import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/te
 import type { ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
 import type { ComposioToolDto } from "@repo/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fixedPerson } from "../model-choice/testing";
 import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND, type ToolkitGuideCompleteStructured } from "./toolkit-guide";
 
 let temp: TempAgentsDatabase;
@@ -121,7 +122,7 @@ describe("toolkit-guide worker handler", () => {
     const claimed = await claimGuideJob("gmail");
     const handler = createToolkitGuideHandler({
       gateway: fakeGateway(),
-      agent: FAKE_AGENT, completeStructured: completeFake,
+      ...fixedPerson(FAKE_AGENT), completeStructured: completeFake,
       now: () => new Date("2026-12-16T15:00:00.000Z"),
     });
 
@@ -156,7 +157,7 @@ describe("toolkit-guide worker handler", () => {
     })) as unknown as ToolkitGuideCompleteStructured;
 
     const claimed = await claimGuideJob("gmail");
-    await createToolkitGuideHandler({ gateway: fakeGateway(), agent: FAKE_AGENT, completeStructured: completeFake })(jobContext(claimed));
+    await createToolkitGuideHandler({ gateway: fakeGateway(), ...fixedPerson(FAKE_AGENT), completeStructured: completeFake })(jobContext(claimed));
 
     expect((await store.toolkitGuides.get("gmail"))?.guide?.officialMcpDocUrl).toBe(expected);
   });
@@ -173,7 +174,7 @@ describe("toolkit-guide worker handler", () => {
     const claimed = await claimGuideJob("gmail");
     const handler = createToolkitGuideHandler({
       gateway: fakeGateway(),
-      agent: FAKE_AGENT, completeStructured: completeFake,
+      ...fixedPerson(FAKE_AGENT), completeStructured: completeFake,
     });
 
     await handler(jobContext(claimed));
@@ -187,7 +188,7 @@ describe("toolkit-guide worker handler", () => {
   test("falha definitiva (gateway ausente, toolkit inexistente ou erro nao repetivel) marca status failed", async () => {
     const missingGatewayJob = await claimGuideJob("gmail", { dedupeKey: "k1" });
     await expect(
-      createToolkitGuideHandler({ gateway: undefined })(jobContext(missingGatewayJob)),
+      createToolkitGuideHandler({ gateway: undefined, ...fixedPerson({}) })(jobContext(missingGatewayJob)),
     ).rejects.toMatchObject({ name: "RunFailedError", retryable: false });
     expect(await store.toolkitGuides.get("gmail")).toMatchObject({
       status: "failed",
@@ -197,7 +198,7 @@ describe("toolkit-guide worker handler", () => {
 
     const missingToolkitJob = await claimGuideJob("unknown", { dedupeKey: "k2" });
     await expect(
-      createToolkitGuideHandler({ gateway: fakeGateway() })(jobContext(missingToolkitJob)),
+      createToolkitGuideHandler({ gateway: fakeGateway(), ...fixedPerson({}) })(jobContext(missingToolkitJob)),
     ).rejects.toMatchObject({ name: "RunFailedError", retryable: false });
     expect(await store.toolkitGuides.get("unknown")).toMatchObject({
       status: "failed",
@@ -210,7 +211,7 @@ describe("toolkit-guide worker handler", () => {
       throw new StructuredCompletionError("invalid", "Resposta inválida", { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, costUsd: 0 }, false);
     }) as unknown as ToolkitGuideCompleteStructured;
     await expect(
-      createToolkitGuideHandler({ gateway: fakeGateway(), agent: FAKE_AGENT, completeStructured: failingStructured })(jobContext(invalidOutputJob)),
+      createToolkitGuideHandler({ gateway: fakeGateway(), ...fixedPerson(FAKE_AGENT), completeStructured: failingStructured })(jobContext(invalidOutputJob)),
     ).rejects.toBeInstanceOf(RunFailedError);
     expect(await store.toolkitGuides.get("gmail")).toMatchObject({
       status: "failed",
@@ -228,7 +229,7 @@ describe("toolkit-guide worker handler", () => {
     }) as unknown as ToolkitGuideCompleteStructured;
 
     await expect(
-      createToolkitGuideHandler({ gateway: fakeGateway(), agent: FAKE_AGENT, completeStructured: completeFake })(
+      createToolkitGuideHandler({ gateway: fakeGateway(), ...fixedPerson(FAKE_AGENT), completeStructured: completeFake })(
         jobContext(claimed, controller.signal),
       ),
     ).rejects.toBeInstanceOf(RunCancelledError);
@@ -244,7 +245,7 @@ describe("toolkit-guide worker handler", () => {
     const claimed = await claimGuideJob("gmail");
     const handler = createToolkitGuideHandler({
       gateway: fakeGateway(),
-      agent: FAKE_AGENT, completeStructured: vi.fn(async () => {
+      ...fixedPerson(FAKE_AGENT), completeStructured: vi.fn(async () => {
         // Outro job assumiu ou o lease expirou durante a chamada.
         await store.toolkitGuides.beginGeneration("gmail", "newer-run");
         return {
@@ -268,7 +269,7 @@ describe("toolkit-guide worker handler", () => {
     await expect(
       createToolkitGuideHandler({
         gateway: fakeGateway(),
-        agent: FAKE_AGENT, completeStructured: vi.fn(async () => ({
+        ...fixedPerson(FAKE_AGENT), completeStructured: vi.fn(async () => ({
           value: sampleOutput,
           attempts: 1,
           usage: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0, costUsd: 0 },
