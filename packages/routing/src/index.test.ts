@@ -7,7 +7,7 @@ describe("@repo/routing", () => {
   });
 
   it("expoe a decisao, a atualizacao da execucao e as portas", () => {
-    for (const name of ["decideRoute", "forcedDecision", "toRunUpdate", "RoutingUnavailableError", "ROUTING_CONFIG", "routerArtifacts", "SensitiveDataError", "parseWriteIntent", "parseQueryIntent"]) {
+    for (const name of ["decideRoute", "forcedDecision", "toRunUpdate", "ROUTING_CONFIG", "routerArtifacts", "SensitiveDataError", "writeIntentSchema", "queryIntentSchema"]) {
       expect(routing, name).toHaveProperty(name);
     }
   });

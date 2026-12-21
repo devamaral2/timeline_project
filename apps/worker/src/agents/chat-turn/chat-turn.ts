@@ -2,7 +2,7 @@ import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelectio
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
-import type { ChoiceCompletion } from "@repo/routing";
+import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
@@ -43,6 +43,8 @@ export interface ChatTurnHandlerOptions {
    * agente geral e o conteudo de fora fica retido.
    */
   freeModel?: ChoiceCompletion;
+  /** O mesmo modelo na forma do esquema: o caminho rapido do banco. Sem valor, o pedido segue o agente do destino. */
+  freeSchema?: SchemaCompletion;
 }
 
 /**
@@ -78,6 +80,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       generalAgent: options.generalAgent,
       history: options.history,
       freeModel,
+      freeSchema: options.freeSchema,
     });
     // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
     // `claude_code` tem o `/compact` dele e a conversa dele fica la.

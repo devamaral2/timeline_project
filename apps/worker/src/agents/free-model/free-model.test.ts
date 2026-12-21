@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFreeModel, createWorkerFreeModel, DEFAULT_FREE_MODEL, FREE_MODEL_TIMEOUT_MS } from "./free-model";
+import { z } from "zod";
+import { createFreeModel, createFreeSchemaModel, createWorkerFreeModel, DEFAULT_FREE_MODEL, FREE_MODEL_TIMEOUT_MS, SCHEMA_FORMAT_NAME } from "./free-model";
 
 const KEY = "sk-or-sentinela-que-nao-vaza";
 const CHOICES = ["sim", "não"] as const;
@@ -172,5 +173,104 @@ describe("createWorkerFreeModel: a porta do worker", () => {
     const warn = vi.fn();
     createWorkerFreeModel({ apiKey: KEY }, { warn });
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+const FIELDS = z
+  .strictObject({ dia: z.string().nullable(), quantos: z.number() })
+  .superRefine((fields, context) => {
+    if (fields.dia === "nunca") context.addIssue({ code: "custom", path: ["dia"], message: "dia invalido" });
+  })
+  .transform((fields) => ({ day: fields.dia, count: fields.quantos }));
+const fill = { system: "sistema fixo", user: "um texto", schema: FIELDS };
+const fieldsReply = (fields: unknown) => reply(JSON.stringify(fields));
+
+describe("createFreeSchemaModel: a forma do esquema, com as mesmas regras", () => {
+  it("pede o JSON Schema da entrada com as mesmas condicoes, sem raciocinio e sem ferramentas, e devolve o convertido", async () => {
+    const send = fetchOf(() => fieldsReply({ dia: "hoje", quantos: 2 }));
+
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: send })(fill)).toEqual({ answer: { day: "hoje", count: 2 }, model: "modelo/usado" });
+
+    const request = sent(send);
+    expect(request.url).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect(request.headers).toEqual({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" });
+    expect(request.body).toEqual({
+      model: DEFAULT_FREE_MODEL,
+      messages: [
+        { role: "system", content: "sistema fixo" },
+        { role: "user", content: "um texto" },
+      ],
+      provider: { data_collection: "deny", zdr: true, require_parameters: true },
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: SCHEMA_FORMAT_NAME,
+          strict: true,
+          schema: {
+            type: "object",
+            properties: { dia: { anyOf: [{ type: "string" }, { type: "null" }] }, quantos: { type: "number" } },
+            required: ["dia", "quantos"],
+            additionalProperties: false,
+          },
+        },
+      },
+      reasoning: { effort: "none" },
+      max_tokens: 512,
+    });
+  });
+
+  it("o teto de tokens, o modelo e a chave da chamada valem sobre os da porta", async () => {
+    const send = fetchOf(() => fieldsReply({ dia: null, quantos: 1 }));
+    await createFreeSchemaModel({ apiKey: KEY, model: "do/ambiente", fetch: send })({ ...fill, maxTokens: 64, model: "da/pessoa", apiKey: "chave-da-pessoa" });
+
+    expect(sent(send).body).toMatchObject({ model: "da/pessoa", max_tokens: 64 });
+    expect(sent(send).headers.Authorization).toBe("Bearer chave-da-pessoa");
+  });
+
+  it.each([
+    ["campo a mais", () => fieldsReply({ dia: null, quantos: 1, porque: "x" }), "out_of_list"],
+    ["campo faltando", () => fieldsReply({ dia: null }), "out_of_list"],
+    ["tipo errado", () => fieldsReply({ dia: null, quantos: "1" }), "out_of_list"],
+    ["recusado pela conferencia do app", () => fieldsReply({ dia: "nunca", quantos: 1 }), "out_of_list"],
+    ["texto fora do formato", () => reply('Claro! {"dia":null,"quantos":1}'), "out_of_list"],
+    ["resposta cortada", () => reply('{"dia":null,"quan'), "out_of_list"],
+    ["sem escolha nenhuma", () => new Response("{}"), "out_of_list"],
+    ["erro do servico", () => new Response("falhou", { status: 500 }), "unavailable"],
+    ["erro dentro de um 200", () => new Response('{"error":{"message":"x"}}'), "unavailable"],
+    ["nenhum provedor atende as condicoes", () => new Response("{}", { status: 404 }), "no_provider"],
+  ])("%s: tenta mais uma vez e desiste, sempre com as mesmas condicoes", async (_name, respond, reason) => {
+    const send = fetchOf(respond);
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: send })(fill)).toEqual({ answer: null, reason });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(sent(send, 1).body).toEqual(sent(send, 0).body);
+  });
+
+  it("a nova tentativa que da certo vale", async () => {
+    const send = fetchOf(
+      () => fieldsReply({}),
+      () => fieldsReply({ dia: null, quantos: 3 }),
+    );
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: send })(fill)).toEqual({ answer: { day: null, count: 3 }, model: "modelo/usado" });
+  });
+
+  it("sem chave nao ha chamada; prazo e cancelamento dizem o motivo", async () => {
+    const never = hanging();
+    expect(await createFreeSchemaModel({ fetch: never })(fill)).toEqual({ answer: null, reason: "no_key" });
+    expect(never).not.toHaveBeenCalled();
+
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: never })({ ...fill, timeoutMs: 10 })).toEqual({ answer: null, reason: "timeout" });
+    expect(never).toHaveBeenCalledTimes(2);
+
+    const controller = new AbortController();
+    const pending = createFreeSchemaModel({ apiKey: KEY, fetch: never })({ ...fill, signal: controller.signal });
+    controller.abort(new Error("cancelada"));
+    expect(await pending).toEqual({ answer: null, reason: "cancelled" });
+    expect(never).toHaveBeenCalledTimes(3);
+  });
+
+  it("nunca lanca, nem com um esquema que o JSON Schema nao representa, e a chave nao aparece no resultado", async () => {
+    const send = vi.fn<Fetch>(async () => Promise.reject(new TypeError(`Headers.append: "Bearer ${KEY}" is an invalid header value.`)));
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: send })(fill)).toEqual({ answer: null, reason: "unavailable" });
+    expect(await createFreeSchemaModel({ apiKey: KEY, fetch: send })({ ...fill, schema: z.strictObject({ quando: z.date() }) })).toEqual({ answer: null, reason: "unavailable" });
   });
 });

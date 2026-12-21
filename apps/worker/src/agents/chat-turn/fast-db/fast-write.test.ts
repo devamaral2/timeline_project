@@ -13,6 +13,8 @@ describe("grounded", () => {
     expect(check("Corrida toda segunda e quarta às 7h", { op: "series", name: "Corrida", weekdays: ["segunda", "quarta"], time: "07:00" })).toBe(true);
     expect(check("Passa o jantar para sexta no mesmo horário", { op: "reschedule", target: 1, day: "sexta", time: "20:00" })).toBe(true);
     expect(check("Já paguei o aluguel.", { op: "complete", target: 1 })).toBe(true);
+    expect(check("Move o jantar para o projeto Casa", { op: "move", target: 1, project: "Casa" })).toBe(true);
+    expect(check("Anota no diário que choveu", { op: "note", text: "choveu", project: "diario" })).toBe(true);
   });
 
   it("recusa hora, dia ou projeto inventados e a pergunta que viraria conclusao", () => {
@@ -22,6 +24,12 @@ describe("grounded", () => {
     expect(check("Cria comprar tinta", { op: "create", name: "Comprar tinta", project: "Reforma" })).toBe(false);
     expect(check("Eu já paguei o aluguel?", { op: "complete", target: 1 })).toBe(false);
     expect(check("Muda o jantar para amanhã", { op: "reschedule", target: 1, day: "amanha", time: "21:00" })).toBe(false);
+    // Um projeto que existe, mas que o pedido nao diz (nem dentro de outra palavra), tambem e inventado.
+    expect(check("Cria comprar tinta", { op: "create", name: "Comprar tinta", project: "Casa" })).toBe(false);
+    expect(check("Cria o convite do casamento", { op: "create", name: "Convite", project: "Casa" })).toBe(false);
+    expect(check("Anota a senha do portão", { op: "note", text: "x", project: "Casa" })).toBe(false);
+    expect(check("Move o jantar", { op: "move", target: 1, project: "Casa" })).toBe(false);
+    expect(check("Já paguei o aluguel? marca aí", { op: "cancel", target: 1 })).toBe(false);
   });
 });
 

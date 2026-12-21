@@ -111,7 +111,7 @@ function heldDatabase(real: SqliteDatabase, mode: "before" | "after", skip = 0) 
       const value = Reflect.get(target, property, target) as unknown;
       if (property !== "transaction") return typeof value === "function" ? value.bind(target) : value;
       return async (...args: unknown[]) => {
-        // As primeiras `skip` transacoes passam (a leitura dos projetos do contexto abre uma): a seguinte e a do lote.
+        // As primeiras `skip` transacoes passam (cada leitura dos projetos do contexto abre uma): a seguinte e a do lote.
         const hold = toSkip === 0 && first;
         if (toSkip > 0) toSkip -= 1;
         else first = false;
@@ -138,7 +138,8 @@ describe("queda do worker no meio da escrita", () => {
     resolved.faux.setResponses([toolCall(resolved, { tasks: [{ name: "Estudar", status: "todo" }], series: BATCH.series }, "call-1")]);
     const { run } = await store.enqueueRun({ userId: user, kind: "chat-turn", payload: { text: "quero estudar e corrida toda segunda e quarta", route: "steps" } });
     const heldDb = openUpToDateAppDatabase(seam.appDb.path);
-    const held = heldDatabase(heldDb, mode, 1);
+    // Duas leituras antes do lote: a do caminho rapido (sem chave, ele deixa o pedido ao agente) e a do agente de escrita.
+    const held = heldDatabase(heldDb, mode, 2);
     const workerA = await seam.startWorker({ resolved, appDatabase: held.database, chatTurn: WRITE_TURNS });
     await held.reached;
     // A cai: o agents.db dele fecha, nada renova o lease. O app.db segue aberto (um processo atrasado, nao morto).
