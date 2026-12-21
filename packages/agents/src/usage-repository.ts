@@ -10,6 +10,7 @@ import { FreeLimitReachedError } from "./errors";
 import { freeSlotVerdict, type RunEnd } from "./free-slot";
 import type { StoreContext } from "./store-context";
 import { type UsageCredential, usageTable } from "./tables";
+import { TRANSCRIPTION_FORMAT_RUN_KIND, TRANSCRIPTION_RUN_KIND } from "./transcription-run";
 
 /** O que o pedido vai usar, decidido por quem o cria. */
 export type UsageReservation =
@@ -31,13 +32,24 @@ export interface UsageRecord {
   createdAt: Date;
   /** Quando a vaga gratis voltou; `null` no que ainda conta (e no que nunca foi gratis). */
   refundedAt: Date | null;
+  /** `false`: o gratis o atende sem gastar vaga (a mensagem que virou transcricao, o calculo de um alimento). */
+  counted: boolean;
+}
+
+/** O registro que o gratis atende sem gastar vaga (ver `UsageRepository.cover`). */
+export interface CoveredUsage {
+  runId: string;
+  userId: string;
+  kind: string;
+  provider: string;
+  model: string;
 }
 
 const decoder = rowDecoder(usageTable.columns);
 
-/** Quantos pedidos gratis a pessoa ja usou: os devolvidos nao contam. */
+/** Quantos pedidos gratis a pessoa ja usou: os devolvidos e os que nao gastam vaga nao contam. */
 async function freeUsedIn(tx: SqlExecutor, userId: string): Promise<number> {
-  const row = await tx.get<{ n: number }>(sql`SELECT count(*) AS n FROM agent_usage WHERE user_id = ${userId} AND credential = 'free' AND refunded_at IS NULL`);
+  const row = await tx.get<{ n: number }>(sql`SELECT count(*) AS n FROM agent_usage WHERE user_id = ${userId} AND credential = 'free' AND refunded_at IS NULL AND counted = 1`);
   return row?.n ?? 0;
 }
 
@@ -55,8 +67,18 @@ export async function freeRefusalIn(tx: Tx, userId: string, usage: UsageReservat
  * Grava o registro da execucao que nasce, na transacao de quem a cria. No gratis, sem vaga lanca `FreeLimitReachedError` e a
  * transacao inteira volta: o `BEGIN IMMEDIATE` serializa a contagem e a gravacao, tambem entre processos.
  */
-export async function reserveUsageIn(tx: Tx, entry: { runId: string; userId: string; kind: string; usage: UsageReservation }, at: Date): Promise<void> {
+export async function reserveUsageIn(
+  tx: Tx,
+  entry: { runId: string; userId: string; kind: string; usage: UsageReservation; covers?: string | undefined },
+  at: Date,
+): Promise<void> {
   const { usage } = entry;
+  // O mesmo pedido em outra execucao (a mensagem que e so o link): quem conta passa a ser esta.
+  if (entry.covers !== undefined && usage.credential === "free") {
+    await tx.execute(
+      sql`UPDATE agent_usage SET counted = 0 WHERE run_id = ${entry.covers} AND user_id = ${entry.userId} AND credential = 'free' AND refunded_at IS NULL`,
+    );
+  }
   const refusal = await freeRefusalIn(tx, entry.userId, usage);
   if (refusal) throw refusal;
   await tx.execute(
@@ -70,6 +92,7 @@ export async function reserveUsageIn(tx: Tx, entry: { runId: string; userId: str
       steps: 0,
       createdAt: at,
       refundedAt: null,
+      counted: true,
     }),
   );
 }
@@ -77,17 +100,25 @@ export async function reserveUsageIn(tx: Tx, entry: { runId: string; userId: str
 /**
  * A execucao acabou: se a classificacao mandar, a vaga gratis volta e o registro fica marcado. **Chame dentro da transacao
  * que grava o fim** (a queda no meio desfaz as duas coisas). Uma vez so: o registro ja marcado nao muda, e o que nao e
- * `free` nunca e marcado.
+ * `free` ou nao conta nunca e marcado.
+ *
+ * A transcricao so gasta a vaga com o documento pronto: o registro e o do pedido (`transcription`), e tanto o fim dele quanto
+ * o da formatacao (`transcription-format`, que nao tem registro proprio) que nao seja concluida o devolvem.
  */
 export async function refundFreeSlotIn(tx: Tx, context: StoreContext, runId: string, end: RunEnd, at: Date): Promise<void> {
-  const record = await tx.get<{ kind: string; steps: number }>(
-    sql`SELECT kind, steps FROM agent_usage WHERE run_id = ${runId} AND credential = 'free' AND refunded_at IS NULL`,
+  const record = await tx.get<{ runId: string; kind: string; steps: number }>(
+    sql`SELECT run_id AS "runId", kind, steps FROM agent_usage
+      WHERE credential = 'free' AND refunded_at IS NULL AND counted = 1 AND run_id = coalesce(
+        (SELECT json_extract(payload, '$.transcriptionRunId') FROM agent_runs WHERE id = ${runId} AND kind = ${TRANSCRIPTION_FORMAT_RUN_KIND}),
+        ${runId}
+      )`,
   );
   if (!record) return;
-  const verdict = freeSlotVerdict({ ...end, steps: record.steps });
+  const verdict =
+    record.kind === TRANSCRIPTION_RUN_KIND ? { refund: end.status !== "succeeded" } : freeSlotVerdict({ ...end, steps: record.steps });
   if (!verdict.refund) return;
-  await tx.execute(sql`UPDATE agent_usage SET refunded_at = ${at} WHERE run_id = ${runId}`);
-  if (verdict.unclassified !== undefined) {
+  await tx.execute(sql`UPDATE agent_usage SET refunded_at = ${at} WHERE run_id = ${record.runId}`);
+  if ("unclassified" in verdict && verdict.unclassified !== undefined) {
     context.warn(`Vaga gratis devolvida por um motivo sem classificacao: execucao=${runId} tipo=${record.kind} motivo=${verdict.unclassified}`);
   }
 }
@@ -102,6 +133,18 @@ export class UsageRepository {
 
   async freeUsed(userId: string): Promise<number> {
     return freeUsedIn(this.context.database, userId);
+  }
+
+  /**
+   * Registra como `free`, sem gastar vaga, a execucao que o gratis atende por outro motivo que um pedido dela: o calculo de um
+   * alimento. A que ja tem registro fica com o dela.
+   */
+  async cover({ runId, userId, kind, provider, model }: CoveredUsage): Promise<void> {
+    await this.context.database.execute(
+      sql`INSERT INTO agent_usage (run_id, user_id, kind, credential, provider, model, steps, created_at, counted)
+        VALUES (${runId}, ${userId}, ${kind}, 'free', ${provider}, ${model}, 0, ${this.context.now()}, 0)
+        ON CONFLICT (run_id) DO NOTHING`,
+    );
   }
 
   /**

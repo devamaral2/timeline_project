@@ -41,6 +41,8 @@ export interface EnqueueRunInput {
    * gratis, sem vaga, `FreeLimitReachedError` e nada e criado.
    */
   usage?: UsageReservation;
+  /** A execucao cujo pedido e este mesmo (a mensagem que e so o link de um video): o registro dela deixa de contar. */
+  usageCovers?: string;
 }
 
 export interface EnqueuedRun {
@@ -59,7 +61,9 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   if (existing) return { ...existing, created: false };
   const runId = context.newId();
   const jobId = context.newId();
-  if (input.usage) await reserveUsageIn(tx, { runId, userId: input.userId, kind: input.kind, usage: input.usage }, at);
+  if (input.usage) {
+    await reserveUsageIn(tx, { runId, userId: input.userId, kind: input.kind, usage: input.usage, covers: input.usageCovers }, at);
+  }
   await insertRun(tx, {
     id: runId,
     userId: input.userId,
