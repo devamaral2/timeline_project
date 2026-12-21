@@ -191,7 +191,8 @@ To see the states: `SELECT user_id, state, reason, attempts, last_error FROM use
 Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
 `BOX_CONTROLLER_TOKEN` in `box-controller-runtime` and `auth-runtime`; build and import `braid-agent-box:<sha>` and
 `braid-box-controller:<sha>`; replace `REPLACE_SHA`; `kubectl apply -f ops/production/box-controller.yaml`; deploy the auth (it
-migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc` and `GET /health` of a box from the API pod.
+migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc`: every computer is there and asleep (`0/0` replicas), so `GET /health`
+of a box only answers after a `wake`.
 `ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
 
 To move every existing box to a new image, restart the auth: it reopens every request and the controller re-applies each box (the

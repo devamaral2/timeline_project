@@ -19,13 +19,14 @@ const MAX_BODY_BYTES = 4 * 1024;
 const USER_ID = /^[\x21-\x7e]{1,128}$/;
 
 /** Cada operacao do contrato e o que ela responde. */
-const OPERATIONS = new Map<string, (computers: ComputerHost, userId: string) => Promise<object>>([
+type Operation = (computers: ComputerHost, userId: string) => Promise<object | void>;
+const OPERATIONS = new Map<string, Operation>([
   ["ensure", (computers, userId) => computers.ensure(userId)],
   ["wake", (computers, userId) => computers.wake(userId)],
-  ["pause", async (computers, userId) => void (await computers.pause(userId))],
-  ["delete", async (computers, userId) => void (await computers.delete(userId))],
+  ["pause", (computers, userId) => computers.pause(userId)],
+  ["delete", (computers, userId) => computers.delete(userId)],
   ["address", async (computers, userId) => ({ address: (await computers.address(userId)) ?? null })],
-] as [string, (computers: ComputerHost, userId: string) => Promise<object>][]);
+]);
 
 function reply(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
