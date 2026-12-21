@@ -207,11 +207,10 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `COMPOSIO_API_KEY`,
   `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), as dos MCPs
-  externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
-  `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
-  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória: o servidor MCP sem a variável
-  fica de fora da execução (`capability.unavailable`). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
+  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
+  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
+  `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
+  chave no Vault (saem no #487). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
   dispensam o 1Password em produção: o manifesto do pod da API os traz
   (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
   nenhuma chave de modelo, de MCP nem do 1Password. Ver
