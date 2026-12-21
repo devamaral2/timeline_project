@@ -1102,3 +1102,29 @@ export const vaultEntrySchema = z
   .strict();
 
 export const vaultSchema = z.object({ ready: z.boolean(), keys: z.array(vaultEntrySchema) }).strict();
+
+/** O que o `PUT` devolve: o nome e de um servico ou o id de um provedor do catalogo. */
+export const savedVaultEntrySchema = vaultEntrySchema.extend({ name: z.string() });
+
+const providerModelSchema = z
+  .object({ id: z.string(), name: z.string(), efforts: z.array(z.enum(["low", "medium", "high", "max"])) })
+  .strict();
+
+export const providersSchema = z
+  .object({
+    published: z.boolean(),
+    ready: z.boolean(),
+    providers: z.array(
+      z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          models: z.array(providerModelSchema),
+          connected: z.boolean(),
+          current: vaultKeySchema.nullable(),
+          candidate: vaultKeySchema.nullable(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();

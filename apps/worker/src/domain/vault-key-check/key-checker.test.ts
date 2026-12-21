@@ -88,3 +88,30 @@ describe("a conferencia por HTTP", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("um nome que nao e de servico e o id de um provedor do catalogo", () => {
+  test("vai para a conferencia dos provedores, e um servico nunca vai", async () => {
+    serve(status(200));
+    const asked: string[] = [];
+    const checker = createHttpKeyChecker({
+      providers: async (name, value) => {
+        asked.push(`${name} ${value === SECRET}`);
+        return "refused";
+      },
+    });
+
+    expect(await checker.check("groq", SECRET)).toBe("refused");
+    expect(await checker.check("openai", SECRET)).toBe("accepted");
+    expect(asked).toEqual(["groq true"]);
+  });
+
+  test("sem a conferencia dos provedores, ou se ela lanca, e 'sem resposta'", async () => {
+    expect(await createHttpKeyChecker().check("groq", SECRET)).toBe("unreachable");
+    const broken = createHttpKeyChecker({
+      providers: async () => {
+        throw new Error(SECRET);
+      },
+    });
+    await expect(broken.check("groq", SECRET)).resolves.toBe("unreachable");
+  });
+});

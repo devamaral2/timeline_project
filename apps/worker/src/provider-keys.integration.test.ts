@@ -1,0 +1,104 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkProviderKey } from "@repo/agents";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { generateVaultKeyPair } from "@repo/vault/keygen";
+import { loadVaultKeyring } from "@repo/vault/open";
+import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createProviderCatalogFeature } from "./agents/provider-catalog/provider-catalog";
+import { createHttpKeyChecker } from "./domain/vault-key-check/key-checker";
+import { checkDueVaultKeys } from "./domain/vault-key-check/vault-key-check";
+
+/**
+ * Uma chave de provedor novo de ponta a ponta no worker (spec #434): o retrato publicado, a linha cifrada como a API a grava
+ * e a conferencia como o `main.ts` a monta, com um provedor de mentira no lugar da rede.
+ */
+
+const SECRET = "gsk-sentinela-do-provedor-0123456789";
+const pair = generateVaultKeyPair(1);
+
+let ctx: SqliteTestContext;
+let dir: string;
+let agents: AgentsStore;
+const logs: string[] = [];
+const logger = { warn: (message: string) => logs.push(message), error: (message: string) => logs.push(message) };
+
+beforeAll(async () => {
+  ctx = await createSqliteTestContext();
+  dir = mkdtempSync(join(tmpdir(), "provider-keys-"));
+  agents = new AgentsStore(openAgentsDatabase(join(dir, "agents.sqlite")));
+}, 30_000);
+
+afterEach(() => vi.unstubAllGlobals());
+
+afterAll(async () => {
+  await agents?.database.close();
+  await ctx?.stop();
+  if (dir) rmSync(dir, { recursive: true, force: true });
+});
+
+describe("os provedores no worker", () => {
+  it("a subida publica o retrato", async () => {
+    expect(await agents.providerCatalog.read()).toBeUndefined();
+
+    await createProviderCatalogFeature({ store: agents, logger }).start();
+
+    const published = await agents.providerCatalog.read();
+    expect(published?.map((provider) => provider.id)).toContain("groq");
+    expect(published?.map((provider) => provider.id)).not.toContain("azure");
+  });
+
+  it("uma publicacao que falha nao derruba o worker e deixa o retrato anterior", async () => {
+    const failing = createProviderCatalogFeature({
+      store: agents,
+      logger,
+      snapshot: async () => {
+        throw new Error("pi nao carregou");
+      },
+    });
+
+    await expect(Promise.resolve(failing.start())).resolves.toBeUndefined();
+
+    expect(logs.at(-1)).toContain("pi nao carregou");
+    expect(await agents.providerCatalog.read()).not.toBeUndefined();
+  });
+
+  it.each([
+    ["aceita", 200, "current", "valid"],
+    ["recusa", 401, "candidate", "rejected"],
+  ])("a chave que o provedor %s", async (_case, status, slot, expected) => {
+    const store = new SqliteVaultKeyStore(ctx.db);
+    const now = new Date();
+    await ctx.reset();
+    await store.saveCandidate({
+      userId: "ana",
+      name: "groq",
+      sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId: "ana", name: "groq" }, SECRET),
+      lastFour: "6789",
+      now,
+      limit: { max: 10, windowMs: 3_600_000 },
+    });
+    const sent: { url: string; authorization: string | null }[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      sent.push({ url: request.url, authorization: request.headers.get("authorization") });
+      return new Response("{}", { status, headers: { "content-type": "application/json" } });
+    });
+
+    await checkDueVaultKeys({
+      store,
+      keyring: loadVaultKeyring(pair.privateKey),
+      checker: createHttpKeyChecker({ providers: checkProviderKey }),
+      logger,
+      clock: () => now,
+    });
+
+    expect(sent).toEqual([{ url: "https://api.groq.com/openai/v1/chat/completions", authorization: `Bearer ${SECRET}` }]);
+    expect(await store.list("ana")).toMatchObject([{ name: "groq", slot, status: expected }]);
+    expect(logs.join("\n")).not.toContain("sentinela");
+  });
+});

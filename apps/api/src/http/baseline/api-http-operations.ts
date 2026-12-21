@@ -56,6 +56,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/vault", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/ai/vault/{name}", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/ai/vault/{name}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/providers", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
 
   { method: "GET", path: "/api/artifacts", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/artifacts", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },

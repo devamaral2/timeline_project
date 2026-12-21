@@ -32,6 +32,7 @@ import { createTranscriptionRunsPort } from "./reported-runs/transcription/trans
 import { createExpiredLeasesFeature } from "./reported-runs/transcription/expired-leases";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
 import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
+import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
@@ -131,6 +132,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
+      createProviderCatalogFeature({ store: options.store, logger: options.logger }),
     ],
   };
 }
