@@ -98,12 +98,23 @@ test("nenhum app pede ao turbo o par de acesso", () => {
   }
 });
 
-test("o turbo entrega aos processos do dev as variaveis novas do worker_dev", () => {
-  const turbo = JSON.parse(readFileSync(join(root, "turbo.json"), "utf8"));
-  const passed = new Set([...turbo.globalEnv, ...turbo.globalPassThroughEnv]);
-  for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT", "AUTH_KEY_ENCRYPTION_KEY"]) {
-    assert.ok(passed.has(name), name);
+test("o turbo entrega as variaveis novas de worker_dev so ao dev de quem as tem na lista", () => {
+  const json = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
+  const { globalEnv, globalPassThroughEnv = [] } = json("turbo.json");
+  const passedTo = (app) => {
+    try {
+      return json(`apps/${app}/turbo.json`).tasks.dev.passThroughEnv;
+    } catch {
+      return [];
+    }
+  };
+  // A chave do vault nao entra em tarefa nenhuma alem do dev do worker: nem nos builds, nem nos outros apps.
+  for (const name of ["VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT"]) assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);
+  for (const service of Object.keys(EXPECTED)) {
+    assert.equal(passedTo(service).includes("VAULT_PRIVATE_KEY"), service === "worker", service);
+    assert.equal(passedTo(service).includes("FREE_REQUEST_LIMIT"), ["api", "worker"].includes(service), service);
   }
+  for (const name of ["FREE_MODEL_API_KEY", "FREE_MODEL", "AUTH_KEY_ENCRYPTION_KEY"]) assert.ok(globalEnv.includes(name), name);
 });
 
 test("do 1Password ate o processo: o que o Environment tem fora da lista dele nao chega a ninguem", async () => {
