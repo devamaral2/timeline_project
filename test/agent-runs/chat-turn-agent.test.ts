@@ -1,6 +1,7 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { CHAT_TITLE_ANSWER } from "../e2e/model-mocks.mjs";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { namedDestination } from "../../apps/worker/src/agents/chat-turn/test-host";
@@ -131,7 +132,8 @@ test("sem FREE_MODEL_API_KEY o agente geral responde, sem chamar a roteadora", a
 
 test("a roteadora ve uma senha: o turno falha com sensitive_data e a API entrega o codigo do erro", async () => {
   const user = "ct-user-6";
-  const { runs } = await chat(user, ["rota-sensivel minha senha do banco e Tigre#2024"], "Ja tem nome");
+  // O sanitizador deixa este texto passar: quem recusa e a roteadora.
+  const { runs } = await chat(user, ["rota-sensivel meu login é rafa e a senha é a mesma de sempre"], "Ja tem nome");
   const { faux, ai, model, streamFn } = await createFauxModel();
   faux.setResponses([ai.fauxAssistantMessage("nunca")]);
   await startWorker({ resolved: { faux, ai, model, streamFn } as never });
@@ -143,7 +145,8 @@ test("a roteadora ve uma senha: o turno falha com sensitive_data e a API entrega
   expect(types).not.toContain("routing.decision");
   expect(types).not.toContain("message");
   const finished = (await updatesOf(user, runs[0]?.id ?? "")).find((update) => update.type === "run.finished");
-  expect(finished?.data).toMatchObject({ status: "failed", error: expect.stringMatching(/^sensitive_data:/) });
+  expect(finished?.data).toMatchObject({ status: "failed" });
+  expect(parseSensitiveDataMessage((finished?.data as { error: string }).error)).toBe(UNTYPED_SENSITIVE_KIND);
 });
 
 test("a conversa de dois turnos: o segundo ve o primeiro, e o titulo nasce uma vez", async () => {
