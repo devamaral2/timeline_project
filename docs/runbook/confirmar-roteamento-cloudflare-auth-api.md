@@ -708,7 +708,16 @@ Resultado esperado:
 401
 ```
 
-Isso prova que até uma chamada interna precisa da identidade adicionada pelo
+Agora prove que um pod que não é o Auth nem o MCP não consegue abrir conexão com a API:
+
+```bash
+kubectl -n braid exec deployment/web -- node -e 'fetch("http://api:3001/api/tasks",{signal:AbortSignal.timeout(5000)}).then(r=>console.log("ALCANCOU",r.status)).catch(()=>console.log("bloqueado"))'
+```
+
+Resultado esperado: `bloqueado`. Se sair `ALCANCOU`, confira a NetworkPolicy
+`api-from-auth-and-mcp-only`. O deploy repete essa prova a cada release.
+
+O 401 acima prova que até uma chamada interna precisa da identidade adicionada pelo
 Auth gateway. Não tente passar manualmente `x-auth-gateway-key` e não imprima a
 chave interna.
 

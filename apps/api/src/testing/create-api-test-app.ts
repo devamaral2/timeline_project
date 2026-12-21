@@ -10,8 +10,7 @@ export type ApiTestEnv = Record<string, string>;
 
 /**
  * Sobe a API como o `main.ts` sobe: o runtime do composition root e o mesmo
- * Fastify, com o parser de corpo, o error handler, a documentacao e o CORS
- * decididos pelo ambiente. A unica diferenca e a porta efemera no loopback.
+ * Fastify, com o parser de corpo, o error handler e a documentacao. A unica diferenca e a porta efemera no loopback.
  */
 export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "agentsDatabasePath" | "agentRunUpdates"> = {}): Promise<ApiTestApp> {
   const previous = new Map<string, string | undefined>();

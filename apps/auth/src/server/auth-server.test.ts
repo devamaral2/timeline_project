@@ -89,6 +89,31 @@ describe("Auth Fastify server", () => {
     expect(ready.headers.get("x-correlation-id")).toMatch(ULID);
   });
 
+  it("sends the security headers and never allows another origin, on success, error and preflight", async () => {
+    const base = await start([
+      { method: "GET", path: "/testing/boom", handler: async () => { throw new Error("boom"); } },
+    ]);
+    const origin = { origin: "https://example.com" };
+
+    const responses = {
+      success: await fetch(`${base}/health/live`, { headers: origin }),
+      docs: await fetch(`${base}/docs`, { headers: origin }),
+      error: await fetch(`${base}/testing/boom`, { headers: origin }),
+      notFound: await fetch(`${base}/nope`, { headers: origin }),
+      preflight: await fetch(`${base}/auth/login`, {
+        method: "OPTIONS",
+        headers: { ...origin, "access-control-request-method": "POST", "access-control-request-headers": "authorization" },
+      }),
+    };
+    expect(Object.values(responses).map((response) => response.status)).toEqual([200, 200, 500, 404, 404]);
+    for (const [name, response] of Object.entries(responses)) {
+      expect(response.headers.get("x-content-type-options"), name).toBe("nosniff");
+      expect(response.headers.get("x-frame-options"), name).toBe("DENY");
+      expect(response.headers.get("content-security-policy"), name).toContain("frame-ancestors 'none'");
+      expect(response.headers.get("access-control-allow-origin"), name).toBeNull();
+    }
+  });
+
   it("preserves correlation id, IP and user agent in the request context", async () => {
     const route: AuthRoute = {
       method: "GET",

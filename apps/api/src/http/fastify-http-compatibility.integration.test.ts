@@ -64,7 +64,7 @@ beforeAll(async () => {
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-    // Fora do loopback o CORS liga, como no main.ts.
+    // O bind do container: nem fora do loopback a API libera outra origem.
     API_HOST: "0.0.0.0",
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
@@ -110,7 +110,7 @@ describe("servidor Fastify", () => {
     expect(unknownMethod.json).toEqual({ error: "Cannot PUT /api/tasks" });
   });
 
-  test("o trailing slash, o HEAD e o CORS seguem a linha de base", async () => {
+  test("o trailing slash e o HEAD seguem a linha de base", async () => {
     const user = newUser();
 
     const slash = await call("GET", "/api/tasks/", { headers: session(user) });
@@ -120,18 +120,21 @@ describe("servidor Fastify", () => {
     const head = await call("HEAD", "/api/tasks", { headers: session(user) });
     expect(head.status).toBe(200);
     expect(head.text).toBe("");
+  });
+
+  test("nenhuma resposta libera outra origem, nem o preflight", async () => {
+    const user = newUser();
 
     const preflight = await call("OPTIONS", "/api/tasks", {
       headers: { origin: ORIGIN, "access-control-request-method": "GET" },
     });
-    expect(preflight.status).toBe(204);
-    expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+    expect(preflight.status).toBe(404);
+    expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+    expect(preflight.headers.get("access-control-allow-headers")).toBeNull();
 
-    const migrated = await call("GET", "/api/tasks", { headers: { ...session(user), origin: ORIGIN } });
-    expect(migrated.headers.get("access-control-allow-origin")).toBe("*");
-
-    const tags = await call("GET", "/api/tags?query=cas", { headers: { ...session(user), origin: ORIGIN } });
-    expect(tags.headers.get("access-control-allow-origin")).toBe("*");
+    const agenda = await call("GET", "/api/tasks", { headers: { ...session(user), origin: ORIGIN } });
+    expect(agenda.status).toBe(200);
+    expect(agenda.headers.get("access-control-allow-origin")).toBeNull();
   });
 });
 

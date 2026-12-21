@@ -8,9 +8,8 @@ import { createApiRuntime } from "./server/composition-root";
  * do servidor, e quem fala com ele e o Next, na mesma maquina, via rewrite de
  * /api/*.
  *
- * `API_HOST=0.0.0.0` abre a API para a rede local. E o modo de desenvolvimento
- * do app mobile: o celular nao consegue alcancar o loopback da sua maquina, e
- * e nesse modo que o CORS liga.
+ * `API_HOST=0.0.0.0` abre a porta para a rede: e o que o container usa, e la quem
+ * limita o acesso e a NetworkPolicy (`ops/production/apps.template.yaml`).
  */
 async function bootstrap(): Promise<void> {
   // Antes de qualquer coisa que leia process.env — os gateways resolvem as

@@ -187,7 +187,6 @@ describe("pedido de transcrição", () => {
     const first = await call("POST", "/api/tasks/transcription-requests", { headers, body });
     expect(first.status).toBe(200);
     expect(first.json).toMatchObject({ created: true, requestId: expect.any(String) });
-    expect(first.headers.get("access-control-allow-origin")).toBe("*");
 
     const again = await call("POST", "/api/tasks/transcription-requests", { headers, body });
     expect(again.status).toBe(200);

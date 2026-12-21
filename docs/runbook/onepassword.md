@@ -33,7 +33,7 @@ Os scopes de produção são:
 - `auth-runtime`: `NODE_ENV`, `AUTH_DATABASE_URL`, `AUTH_ISSUER`,
   `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`,
   `AUTH_AUDIENCE`, `API_SERVICE_URL`, a chave interna e os limites de senha.
-- `web-build`: `BACKEND_URL=http://api.braid.svc.cluster.local:3001` e
+- `web-build`: `BACKEND_URL=http://auth.braid.svc.cluster.local:3002` (o gateway, nunca a API) e
   `AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002`.
 - `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY`, `MCP_OWNER_USER_ID` e,
   em produção, `API_SERVICE_URL=http://api.braid.svc.cluster.local:3001`.
