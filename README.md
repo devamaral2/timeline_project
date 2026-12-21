@@ -59,6 +59,7 @@ Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `us
 
 ### Regras de escrita
 
+- Para ligar o seu agente (Claude Code, Codex ou outro) ao MCP com a chave de acesso, veja `docs/runbook/mcp.md`.
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
 - Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há uma exceção. Um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa. Para conferir a revisão do artefato, edite-o direto em `PATCH /api/artifacts/:artifactId`.
 - Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma execução `food-generation` que calcula os nutrientes no worker. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.

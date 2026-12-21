@@ -55,7 +55,9 @@ ENV ONEPASSWORD_SCOPE=mcp-runtime
 WORKDIR /app
 COPY --link --from=prod-deps /app/ ./
 
-# O token por execucao vem de `@repo/runtime/run-token` (o mesmo modulo do worker e do box): so o dist do pacote.
+# O alcance da chave de acesso e o teto do corpo vem de `@repo/contracts` (os mesmos do auth); o token por execucao, de
+# `@repo/runtime/run-token` (o mesmo modulo do worker e do box). So o dist dos pacotes.
+COPY --link --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/apps/mcp/dist ./apps/mcp/dist
 COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
