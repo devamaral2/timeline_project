@@ -26,8 +26,6 @@ const MCP_SERVER_KEYS = [
 ];
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
-  // Conexoes do Composio (`/api/ai/connections`): sem a chave, a pagina diz que o Composio nao esta configurado.
-  "COMPOSIO_API_KEY",
   // Modelo do agente geral do worker (e do guia inicial das Conexoes): sem o par, o worker sobe e recusa as execucoes.
   "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL",
   // API e auth em SQLite (ADR 0024 e 0025): o Postgres antigo so serve a copia unica dos dados do auth e ao teardown
@@ -65,18 +63,15 @@ const SCOPES = Object.freeze({
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
       "AGENT_CONFIG_OWNER_USER_ID",
-      // Conexoes do Composio (`/api/ai/connections`).
-      "COMPOSIO_API_KEY",
     ],
   },
   "worker-runtime": {
     required: [],
     optional: [
-      // Os provedores de modelo do agente geral, as conexoes do Composio e o dono da configuracao do agente.
+      // Os provedores de modelo do agente geral e o dono da configuracao do agente.
       "OPENROUTER_API_KEY",
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
-      "COMPOSIO_API_KEY",
       "AGENT_CONFIG_OWNER_USER_ID",
       // O modelo barato na nuvem, da roteadora, do caminho rapido do banco e da conferencia do que entra de fora: a chave e o id
       // do modelo. Sem a chave o turno vai ao agente geral e o conteudo de fora fica retido.
