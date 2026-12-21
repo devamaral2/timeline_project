@@ -10,6 +10,7 @@ import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.endCode
 import app.braid.mobile.domain.request.isTurnAnswered
 import app.braid.mobile.domain.request.isTurnRunning
@@ -186,12 +187,16 @@ internal class ChatFollower(
         }
         // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
         if (view.entities.isNotEmpty()) mutableEntitiesChanged.tryEmit(Unit)
-        // O agente desligado: o servidor escreve o aviso, que diz mais que o texto do código.
-        val notice = if (ChatAgent.of(view.route) != null && view.errorCode == "unavailable") view.message else null
+        // O agente desligado e a recusa por dado sensível: o servidor escreve o aviso, que diz mais que o texto do código.
+        val agentOff = ChatAgent.of(view.route) != null && view.errorCode == "unavailable"
+        val notice = if (agentOff || view.errorCode == SENSITIVE_DATA_CODE) view.message else null
         fail(id, ChatFailureCode.fromCode(endCode(view.status) ?: view.errorCode), notice)
     }
 
-    /** [text] troca o texto do código pelo que o servidor escreveu (o aviso do agente desligado). */
+    /**
+     * [text] troca o texto do código pelo que o servidor escreveu (o aviso do agente desligado, o da recusa). Recusada por
+     * dado sensível, a mensagem não tem "Tentar de novo": o que foi escrito volta ao campo, para a pessoa corrigir.
+     */
     fun fail(
         id: String,
         code: ChatFailureCode,
@@ -201,10 +206,12 @@ internal class ChatFollower(
         following -= id
         // Cancelar ou parar o pedido não é falha da mensagem: ela segue sem a marca de "não enviada".
         val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
+        val refused = code == ChatFailureCode.SensitiveData
         store.commit { current ->
             val request = current.messages.firstOrNull { it.id == id } as? ChatMessage.User
             current.copy(
                 pending = if (current.pending?.id == id) null else current.pending,
+                refusedText = if (refused && request != null) store.typedAs(request.text) else current.refusedText,
                 messages =
                     current.messages.map {
                         if (it.id == id && it is ChatMessage.User && !stopped) it.copy(failed = true) else it
@@ -212,7 +219,7 @@ internal class ChatFollower(
                         ChatMessage.Error(
                             id = "$id-error",
                             text = text ?: chatFailureText(code),
-                            retryText = request?.text.orEmpty(),
+                            retryText = if (refused) "" else request?.text.orEmpty(),
                             messageId = id,
                             reuseMessageId = code.resumable,
                         ),

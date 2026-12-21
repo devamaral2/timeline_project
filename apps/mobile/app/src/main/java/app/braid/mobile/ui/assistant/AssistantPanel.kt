@@ -60,6 +60,7 @@ import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
+import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.ui.chat.BotState
@@ -138,6 +139,12 @@ fun AssistantPanel(
             text = it
             chat.syncDraft(it)
         }
+    }
+    LaunchedEffect(state.refusedText) {
+        val refused = state.refusedText ?: return@LaunchedEffect
+        text = restoreRefused(text, refused)
+        chat.syncDraft(text)
+        chat.consumeRefusedText()
     }
     LaunchedEffect(state.voice.askPermission) {
         if (state.voice.askPermission) {

@@ -23,6 +23,8 @@ const MESSAGES = {
 export function scheduledTaskFailure(cause: unknown, action: keyof typeof MESSAGES): string {
   const { forbidden, failed } = MESSAGES[action];
   if (!(cause instanceof ApiRequestError)) return failed;
+  // A recusa por dado sensivel vem com o texto pronto, com o tipo.
+  if (cause.userText) return cause.userText;
   // O 409 sem o código do teto é o da mesma `Idempotency-Key` ainda em andamento: o formulário guarda a chave.
   if (cause.kind === "conflict") return cause.code === SCHEDULED_LIMIT_CODE ? LIMIT_MESSAGE : PENDING_MESSAGE;
   if (cause.kind === "forbidden") return forbidden;

@@ -35,7 +35,7 @@ A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só con
 _Avoid_: agente de roteamento, roteador, classificador, despacho
 
 **Sanitizador**:
-A checagem por padrões, sem modelo, do texto que uma pessoa manda antes de qualquer chamada externa: o valor real de senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF faz o pedido ser recusado com `sensitive_data`, dizendo o tipo e nunca o valor. Falar de senha, citar um caminho ou o nome de uma variável e dar um exemplo genérico não recusa. Nos registros, o mesmo pacote mascara com padrões mais largos, que nunca recusam. É o pacote `packages/sanitizer`; substitui o filtro de padrões do **Roteamento**.
+A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na API antes de gravar o pedido e de novo no worker antes de qualquer chamada externa: o valor real de senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF faz o pedido ser recusado com `sensitive_data`, dizendo o tipo e nunca o valor. Falar de senha, citar um caminho ou o nome de uma variável e dar um exemplo genérico não recusa. Nos registros, o mesmo pacote mascara com padrões mais largos, que nunca recusam. É o pacote `packages/sanitizer`; substitui o filtro de padrões do **Roteamento**.
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:

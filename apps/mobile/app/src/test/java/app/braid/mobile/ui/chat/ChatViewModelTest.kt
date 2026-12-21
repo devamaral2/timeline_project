@@ -17,6 +17,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
@@ -1242,5 +1243,39 @@ class ChatViewModelTest {
                     .last() as ChatMessage.Assistant
             assertTrue(notice.text.contains("Sonnet 5.5"))
             assertTrue(notice.text.contains("conversa nova"))
+        }
+
+    @Test
+    fun `a request refused for sensitive data says the kind, has no retry and hands the text back`() =
+        runTest {
+            backend.route("POST", requestsPath, fixture("sensitive-data-refusal", 400))
+            val chat = newViewModel()
+
+            chat.send("minha senha é abacaxi123")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(sensitiveDataText("password"), error.text)
+            assertEquals("", error.retryText)
+            assertEquals("minha senha é abacaxi123", refused.refusedText)
+
+            chat.consumeRefusedText()
+            assertNull(chat.state.value.refusedText)
+        }
+
+    @Test
+    fun `the refusal of the worker shows the text of the server and hands the message back`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("sensitive-data-refused-request"))
+            val chat = newViewModel()
+
+            chat.send("o cartão é este")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(sensitiveDataText("card"), error.text)
+            assertEquals("", error.retryText)
+            assertEquals("o cartão é este", refused.refusedText)
         }
 }

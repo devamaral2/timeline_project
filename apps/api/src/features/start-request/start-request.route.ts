@@ -1,6 +1,7 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { selectionProblem } from "../../api-core/requests/model-catalog";
 import { startRequestBody } from "../../api-core/requests/request-input.schemas";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { StartChatRequests } from "../../api-core/requests/start-chat-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
@@ -23,6 +24,7 @@ export function startRequestRoute(chat: Pick<StartChatRequests, "start">): ApiRo
     handler: async ({ body, actor }) => {
       const parsed = startRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
+      refuseSensitiveData(parsed.data.text);
       const problem = parsed.data.model && (await selectionProblem(parsed.data.model));
       if (problem) throw new InvalidInputError(problem);
       return { requestId: await chat.start(parsed.data, actor) };

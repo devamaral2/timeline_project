@@ -35,6 +35,8 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
   const sessionRef = useRef<string | undefined>(undefined);
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [pending, setPending] = useState<AgentChatPending | null>(null);
+  /** A mensagem que a recusa por dado sensivel devolveu, para o campo a mostrar de novo; um objeto novo a cada recusa. */
+  const [refused, commitRefused] = useState<{ id: string; sent: string } | null>(null);
   const [traces, setTraces] = useState<AgentChatTrace[]>([]);
   const tracesRef = useRef(traces);
   const messagesRef = useRef(messages);
@@ -155,6 +157,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     disposedRef, agentModeRef, agentMode, commitAgentMode, model, sessionRef,
     messages, messagesRef, commitMessages, setMessages,
     pending, pendingRef, commitPending,
+    refused, commitRefused,
     traces, tracesRef, commitTraces, setTraces, showTrace,
     followingRef, recoveringRef, deferredRef, onEntitiesChangedRef, epochRef, backgroundRef,
     others, setOthers,
