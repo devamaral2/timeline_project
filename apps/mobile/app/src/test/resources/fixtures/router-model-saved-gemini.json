@@ -1,0 +1,10 @@
+{
+  "model": {
+    "provider": "openrouter",
+    "model": "google/gemini-4-neon"
+  },
+  "status": "ready",
+  "providers": [
+    "openrouter"
+  ]
+}
