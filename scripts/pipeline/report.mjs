@@ -13,13 +13,19 @@
 // ARQUIVO, e manda o texto ja redigido. O arquivo no disco e a fonte: uma queda de rede so atrasa. O instantaneo final
 // espera o log inteiro subir, porque a API so o aceita com o log que ele declara em `logBytes`.
 
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { accessNames, isAccessName, withoutAccess } from "../onepassword/access.mjs";
 
 const REPORT_PATH = "api/deploy-report/runs";
 const KEY_PREFIX = "bdk_";
 const SCOPE = "pipeline-runtime";
+// O Environment do relator e o prefixo do par de acesso dele (#459); o par sem prefixo e o antigo, da transicao.
+const ENVIRONMENT = "pipeline_prod";
+const PAIR = accessNames("PIPELINE");
+const OLD_PAIR = accessNames();
 const URL_VAR = "DEPLOY_REPORT_API_URL";
 const KEY_VAR = "DEPLOY_REPORT_DEVICE_KEY";
 const MIN_SECRET_LENGTH = 6;
@@ -48,11 +54,19 @@ export function reportsRun(options) {
 }
 
 /**
- * O ambiente das etapas do pipeline (testes, deploy, APK) sem o 1Password e sem o destino do relato: so o relator os
- * usa, e as etapas rodavam sem eles antes do relato existir (o `op.env` do servico os poe no ambiente do processo).
+ * O ambiente das etapas do pipeline (testes, deploy, APK) sem o 1Password (nenhum par de acesso, de servico nenhum) e sem
+ * as variaveis do relator e do transcritor: o `op.env` do servico e a sessao grafica poem o que tiverem no ambiente deste
+ * processo, e nenhuma etapa precisa disso.
  */
 export function withoutReportSecrets(env) {
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(OP_|DEPLOY_REPORT_)/.test(name)));
+  return Object.fromEntries(
+    Object.entries(withoutAccess(env)).filter(([name]) => !/^(OP_|DEPLOY_REPORT_|TRANSCRIBER_)/.test(name) && name !== "HF_TOKEN"),
+  );
+}
+
+/** Os tokens de acesso ao 1Password presentes em `env`, para o relator os esconder de avisos e logs. */
+export function accessTokens(env) {
+  return Object.entries(env).filter(([name, value]) => value && isAccessName(name) && name.endsWith("TOKEN")).map(([, value]) => value);
 }
 
 export const triggerOf = (options) => (options.ifChanged ? "timer" : "manual");
@@ -65,15 +79,33 @@ function isLoopback(hostname) {
   return octets !== null && Number(octets[1]) === 127 && octets.slice(1).every((octet) => Number(octet) <= 255);
 }
 
+/** O endereco publico do gateway, versionado (scripts/production-gateway.json), o mesmo do transcritor. */
+export function productionGatewayUrl() {
+  return JSON.parse(readFileSync(new URL("../production-gateway.json", import.meta.url), "utf8")).url;
+}
+
+/** Numa worktree ligada o `.git` e um arquivo; na principal e no clone do pipeline, uma pasta. */
+export function isLinkedWorktree(root = fileURLToPath(new URL("../..", import.meta.url))) {
+  try {
+    return statSync(join(root, ".git")).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /**
- * O par endereco da API + chave de dispositivo, lido de um ambiente.
+ * O destino do relato num ambiente. A chave liga; o endereco e o do ambiente (um gateway local, num teste) ou, sem ele,
+ * `defaultUrl`. Numa worktree ligada so vale loopback.
+ * @param {Record<string, string | undefined>} env
+ * @param {{ defaultUrl?: string, linkedWorktree?: boolean }} [options]
  * @returns {{ state: "ready", url: string, key: string } | { state: "absent" } | { state: "partial", missing: string[] } | { state: "invalid", reason: string }}
  */
-export function readReportTarget(env) {
-  const url = (env[URL_VAR] ?? "").trim();
+export function readReportTarget(env, { defaultUrl = "", linkedWorktree = false } = {}) {
+  const given = (env[URL_VAR] ?? "").trim();
   const key = (env[KEY_VAR] ?? "").trim();
-  if (!url && !key) return { state: "absent" };
-  if (!url || !key) return { state: "partial", missing: [url ? KEY_VAR : URL_VAR] };
+  if (!key) return given ? { state: "partial", missing: [KEY_VAR] } : { state: "absent" };
+  const url = given || defaultUrl;
+  if (!url) return { state: "partial", missing: [URL_VAR] };
   let parsed;
   try {
     parsed = new URL(url);
@@ -87,6 +119,9 @@ export function readReportTarget(env) {
   if (parsed.protocol === "http:" && !isLoopback(parsed.hostname)) {
     return { state: "invalid", reason: `${URL_VAR} precisa ser https: http so vale em loopback (localhost, 127.0.0.1, [::1])` };
   }
+  if (linkedWorktree && !isLoopback(parsed.hostname)) {
+    return { state: "invalid", reason: `uma worktree nao envia nada a producao: ${URL_VAR} precisa ser um endereco local` };
+  }
   if (!key.startsWith(KEY_PREFIX)) return { state: "invalid", reason: `${KEY_VAR} precisa comecar com ${KEY_PREFIX}` };
   return { state: "ready", url: url.replace(/\/+$/, ""), key };
 }
@@ -97,12 +132,13 @@ async function loadFromOnePassword(source) {
 }
 
 /**
- * Resolve o destino do relato: primeiro pelo ambiente; na falta, pelo carregador do 1Password, no escopo
- * `pipeline-runtime`, DENTRO deste processo e com prazo duro. Uma queda do 1Password so desliga o relato: nunca
- * bloqueia o deploy, e as variaveis carregadas nao entram no ambiente dos testes. Devolve `null` (com um aviso) quando
- * nao ha destino.
+ * Resolve o destino do relato. Uma chave ja no ambiente (worktree, teste) vale com o endereco que vier junto, e nunca com o
+ * de producao. Sem ela, a chave vem de `pipeline_prod` (par `PIPELINE_OP_…`; na transicao, o antigo), pelo carregador,
+ * DENTRO deste processo e com prazo duro, e vai ao endereco versionado. Uma queda do 1Password so desliga o relato: nunca
+ * bloqueia o deploy, e as variaveis carregadas nao entram no ambiente dos testes. Uma worktree ligada nao le a chave de
+ * producao. Devolve `null` (com um aviso) quando nao ha destino.
  *
- * @param {{ env?: Record<string, string | undefined>, warn?: (message: string) => void, loadEnvironment?: (source: object) => Promise<{ env: Record<string, string | undefined> }>, deadlineMs?: number, onLingering?: () => void }} input
+ * @param {{ env?: Record<string, string | undefined>, warn?: (message: string) => void, loadEnvironment?: (source: object) => Promise<{ env: Record<string, string | undefined>, environment?: string }>, deadlineMs?: number, onLingering?: () => void, linkedWorktree?: boolean }} input
  *   `onLingering` e chamado quando o prazo estoura com o carregador ainda pendurado: quem chamou pode precisar forcar a saida.
  */
 export async function resolveReportTarget({
@@ -111,27 +147,28 @@ export async function resolveReportTarget({
   loadEnvironment = loadFromOnePassword,
   deadlineMs = 15_000,
   onLingering,
+  linkedWorktree = isLinkedWorktree(),
 } = {}) {
-  const interpret = (read, fromOnePassword, loaded) => {
-    if (read.state === "ready") return { url: read.url, key: read.key, secrets: loadedSecrets(loaded) };
-    if (read.state === "partial") safeWarn(warn, `configuracao incompleta: falta ${read.missing[0]}; o deploy segue sem relato.`);
-    else if (read.state === "invalid") safeWarn(warn, `${read.reason}; o deploy segue sem relato.`);
-    else {
-      const where = fromOnePassword ? "o Environment do 1Password nao tem" : "sem";
-      safeWarn(warn, `${where} ${URL_VAR} e ${KEY_VAR}; o deploy segue sem relato.`);
-    }
+  const off = (reason) => {
+    safeWarn(warn, `${reason}; o deploy segue sem relato.`);
     return null;
   };
 
-  const direct = readReportTarget(env);
-  if (direct.state !== "absent") return interpret(direct, false);
-  if (!env.OP_SERVICE_ACCOUNT_TOKEN || !env.OP_ENVIRONMENT_ID) return interpret(direct, false);
+  if ((env[KEY_VAR] ?? "").trim()) {
+    const direct = readReportTarget(env, { linkedWorktree });
+    if (direct.state === "ready") return { url: direct.url, key: direct.key, secrets: [] };
+    return off(direct.state === "partial" ? `configuracao incompleta: falta ${direct.missing[0]}` : direct.reason);
+  }
+  if (linkedWorktree) return off(`sem ${KEY_VAR} no ambiente, e uma worktree nao le a chave de producao`);
+  if (![PAIR, OLD_PAIR].some((pair) => Object.values(pair).some((name) => env[name]))) {
+    return off(`sem ${KEY_VAR} e sem o par de acesso de ${ENVIRONMENT} (${Object.values(PAIR).join(", ")})`);
+  }
 
   let timer;
   const deadline = new Promise((resolve) => {
     timer = setTimeout(resolve, deadlineMs, DEADLINE);
   });
-  const secrets = [env.OP_SERVICE_ACCOUNT_TOKEN];
+  const secrets = accessTokens(env);
   // Copia agora: quem chamou pode mexer no ambiente enquanto o 1Password responde.
   const source = { ...env, ONEPASSWORD_SCOPE: SCOPE };
   try {
@@ -140,10 +177,17 @@ export async function resolveReportTarget({
       try {
         onLingering?.();
       } catch {}
-      safeWarn(warn, `o 1Password nao respondeu no prazo (${Math.round(deadlineMs / 1000)}s); o deploy segue sem relato.`);
-      return null;
+      return off(`o 1Password nao respondeu no prazo (${Math.round(deadlineMs / 1000)}s)`);
     }
-    return interpret(readReportTarget(loaded?.env ?? {}), true, loaded);
+    const old = loaded?.environment === "antigo";
+    const read = readReportTarget(loaded?.env ?? {}, { defaultUrl: productionGatewayUrl() });
+    if (read.state === "invalid") return off(read.reason);
+    if (read.state !== "ready") {
+      const where = old ? `antigo (o par de ${ENVIRONMENT} nao esta definido)` : ENVIRONMENT;
+      return off(`falta ${KEY_VAR} no Environment ${where}`);
+    }
+    if (old) safeWarn(warn, `o par de ${ENVIRONMENT} (${Object.values(PAIR).join(", ")}) nao esta definido; usando o Environment antigo.`);
+    return { url: read.url, key: read.key, secrets: loadedSecrets(loaded) };
   } catch (error) {
     // O carregador usa o SDK do 1Password, que so existe depois do `pnpm install` do clone: na primeira execucao de um
     // clone novo o `install` roda DEPOIS desta resolucao, e o relato so volta na execucao seguinte.
@@ -151,8 +195,7 @@ export async function resolveReportTarget({
       safeWarn(warn, "o carregador do 1Password precisa das dependencias do clone (pnpm install), que esta execucao ainda esta instalando; o deploy segue sem relato e ele volta na proxima execucao.");
       return null;
     }
-    safeWarn(warn, `${redact(String(error?.message ?? error), secrets)}; o deploy segue sem relato.`);
-    return null;
+    return off(redact(String(error?.message ?? error), secrets));
   } finally {
     clearTimeout(timer);
   }

@@ -43,6 +43,8 @@ export interface WorkerEnv {
    * sobe, avisa no terminal e o conteudo de fora fica retido.
    */
   freeModel: { apiKey?: string; model?: string };
+  /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`): a chave dele, que e de cada pessoa, e conferida nele. */
+  aiMemoryUrl?: string;
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
@@ -135,6 +137,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
+    aiMemoryUrl: text(source, "AI_MEMORY_URL"),
     agentRun: agentRun(source),
     ...authIssuer(source),
   };

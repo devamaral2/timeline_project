@@ -95,7 +95,7 @@ export function authenticateRequest(
   authentication: ApiAuthentication,
   headers: Readonly<Record<string, HeaderValue>>,
   internalServiceKey: string | undefined,
-  options: { sharedRead?: boolean; accessKey?: boolean } = {},
+  options: { sharedRead?: boolean; accessKey?: boolean; sessionOnly?: boolean } = {},
 ): AuthenticatedUser {
   if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
     const device = authentication === "deploy-device-key"
@@ -108,5 +108,6 @@ export function authenticateRequest(
   if (headerReader(headers)(DEVICE_PERMISSIONS_HEADER)) throw new HttpError(403, "Forbidden");
   if (actor.shared && !options.sharedRead) throw new HttpError(403, "Forbidden");
   if (actsForPerson(actor) && !options.accessKey) throw new HttpError(403, "Forbidden");
+  if (options.sessionOnly && actor.credential !== "session") throw new HttpError(403, "Forbidden");
   return actor;
 }

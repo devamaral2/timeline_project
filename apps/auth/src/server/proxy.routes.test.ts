@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
 import {
+  DEPLOY_REPORT_PERMISSION,
   DEPLOY_LOG_BODY_LIMIT_BYTES,
   DEPLOY_LOG_CHUNK_MAX_BYTES,
   DEPLOY_REPORT_BODY_LIMIT_BYTES,
@@ -200,6 +201,35 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
     expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
     expect(forwarded?.headers.authorization).toBeUndefined();
+  });
+
+  // Transcritor e pipeline têm cada um a própria chave (#459): revogar ou vazar uma não abre as rotas do outro.
+  it.each<{ permission: DeviceKeyIdentity["permission"]; own: string[]; other: string[][] }>([
+    {
+      permission: TRANSCRIPTION_WORK_PERMISSION,
+      own: ["POST", "/api/transcription-worker/next"],
+      other: [["PUT", "/api/deploy-report/runs/run-1"], ["PUT", "/api/deploy-report/runs/run-1/steps/deploy/log"]],
+    },
+    {
+      permission: DEPLOY_REPORT_PERMISSION,
+      own: ["PUT", "/api/deploy-report/runs/run-1"],
+      other: [["POST", "/api/transcription-worker/next"], ["POST", "/api/transcription-worker/deliver"]],
+    },
+  ])("aceita a chave $permission só nas rotas do serviço dela", async ({ permission, own, other }) => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url, deviceKey: { ...owner, permission } });
+    const call = ([method, path]: string[]) =>
+      fetch(`${proxy?.base}${path}`, {
+        method,
+        headers: { authorization: "Bearer bdk_valid", "content-type": "application/json" },
+        body: "{}",
+      });
+
+    for (const route of other) expect((await call(route)).status).toBe(403);
+    expect(upstream.requests).toEqual([]);
+
+    expect((await call(own)).status).toBe(200);
+    expect(upstream.requests).toHaveLength(1);
   });
 
   it("recusa sessão comum na porta da chave e a chave na porta da sessão", async () => {

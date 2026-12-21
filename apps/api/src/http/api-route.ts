@@ -44,6 +44,13 @@ export interface ApiRouteOperation {
   idempotent?: boolean;
   /** A leitura tambem atende o visitante com o link da agenda (ADR 0027). Sem isto, ele recebe 403. */
   sharedRead?: boolean;
+  /**
+   * So a sessao de uma pessoa, como o auth a disse (`x-auth-credential: session`): a chave de acesso e uma chamada interna sem
+   * credencial (o MCP, o worker) recebem 403 (ADR 0066).
+   */
+  sessionOnly?: boolean;
+  /** O corpo traz um segredo: um JSON invalido responde sem repetir nada do que veio. */
+  secretBody?: boolean;
 }
 
 /** Uma operacao declarada mais o handler que a executa. `Result` e o que o handler devolve. */

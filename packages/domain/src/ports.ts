@@ -17,5 +17,6 @@ export type * from "./recurrences/ports/recurrence-repository";
 export type * from "./agent/ports/scoped-sql-query";
 export type * from "./agent/ports/entity-batch-writer";
 export type * from "./idempotency/ports/idempotency-store";
+export type * from "./vault/ports/vault-key-store";
 export type * from "./agent/ports/created-by-run-query";
 export type * from "./agent/ports/transcription-planner";
