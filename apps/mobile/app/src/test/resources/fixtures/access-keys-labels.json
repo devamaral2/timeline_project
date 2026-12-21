@@ -1,0 +1,160 @@
+{
+  "timeZone": "America/Sao_Paulo",
+  "now": "2026-12-20T15:00:00.000Z",
+  "isExpired": [
+    {
+      "args": [
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "2026-10-01T12:00:00.000Z"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "2026-12-20T15:00:00.000Z"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "2027-01-05T02:00:00.000Z"
+      ],
+      "result": false
+    }
+  ],
+  "expiryLabel": [
+    {
+      "args": [
+        null
+      ],
+      "result": "Não vence"
+    },
+    {
+      "args": [
+        "2026-10-01T12:00:00.000Z"
+      ],
+      "result": "Vencida em 01/10/2026"
+    },
+    {
+      "args": [
+        "2026-12-20T15:00:00.000Z"
+      ],
+      "result": "Vencida em 20/12/2026"
+    },
+    {
+      "args": [
+        "2027-01-05T02:00:00.000Z"
+      ],
+      "result": "Vale até 04/01/2027"
+    }
+  ],
+  "lastUsedLabel": [
+    {
+      "args": [
+        null
+      ],
+      "result": "Nunca usada"
+    },
+    {
+      "args": [
+        "2026-12-19T02:30:00.000Z"
+      ],
+      "result": "Último uso: 18/12/2026 às 23:30"
+    },
+    {
+      "args": [
+        "2026-03-05T03:00:00.000Z"
+      ],
+      "result": "Último uso: 05/03/2026 às 00:00"
+    }
+  ],
+  "createdLabel": [
+    {
+      "args": [
+        "2026-10-01T12:00:00.000Z"
+      ],
+      "result": "Criada em 01/10/2026"
+    },
+    {
+      "args": [
+        "2026-12-20T15:00:00.000Z"
+      ],
+      "result": "Criada em 20/12/2026"
+    },
+    {
+      "args": [
+        "2027-01-05T02:00:00.000Z"
+      ],
+      "result": "Criada em 04/01/2027"
+    }
+  ],
+  "expiryFrom": [
+    {
+      "args": [
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        30
+      ],
+      "result": "2027-01-19T15:00:00.000Z"
+    },
+    {
+      "args": [
+        90
+      ],
+      "result": "2027-03-20T15:00:00.000Z"
+    },
+    {
+      "args": [
+        365
+      ],
+      "result": "2027-12-20T15:00:00.000Z"
+    }
+  ],
+  "waitLabel": [
+    {
+      "args": [
+        null
+      ],
+      "result": "um pouco"
+    },
+    {
+      "args": [
+        1
+      ],
+      "result": "1 minuto"
+    },
+    {
+      "args": [
+        60
+      ],
+      "result": "1 minuto"
+    },
+    {
+      "args": [
+        61
+      ],
+      "result": "2 minutos"
+    },
+    {
+      "args": [
+        900
+      ],
+      "result": "15 minutos"
+    },
+    {
+      "args": [
+        3600
+      ],
+      "result": "60 minutos"
+    }
+  ]
+}
