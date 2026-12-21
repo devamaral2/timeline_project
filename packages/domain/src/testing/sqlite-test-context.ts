@@ -20,6 +20,8 @@ export interface SqliteTestContext {
 // Das folhas para as raizes; as chaves estrangeiras ficam desligadas so durante a limpeza.
 const TABLES = [
   "idempotency_keys",
+  "vault_keys",
+  "vault_saves",
   "task_tags",
   "artifact_tags",
   "task_task_relation",

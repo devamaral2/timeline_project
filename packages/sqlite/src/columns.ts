@@ -87,6 +87,15 @@ const timestamp = column<Date>({
   encode: (value) => encodeParam(value),
 });
 
+/** Bytes crus (`BLOB`), como o texto cifrado do vault. */
+const blob = column<Uint8Array>({
+  decode: (raw, name) => {
+    if (!(raw instanceof Uint8Array)) throw new RowDecodeError(name, "blob", raw);
+    return raw;
+  },
+  encode: (value) => value,
+});
+
 function json<T = unknown>(): Column<T> {
   return column<T>({
     decode: (raw, name) => {
@@ -115,6 +124,7 @@ export const c = {
   integer,
   real,
   boolean,
+  blob,
   timestamp,
   /** Dia (`YYYY-MM-DD`) e hora do dia (`HH:MM:SS`) ficam em texto, como o dominio ja os usa. */
   day: text,
