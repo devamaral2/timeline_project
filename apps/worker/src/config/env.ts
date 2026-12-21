@@ -35,16 +35,14 @@ export interface WorkerEnv {
    * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o computador do usuario
    * da execucao (ADR 0057, ADR 0064): na nuvem o worker o pede ao auth (`AUTH_INTERNAL_URL`, abaixo), que o liga e responde o
    * endereco; no modo local, `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho), com o token do auth ou o de
-   * `AGENT_BOX_MASTER_SECRET`. Sem nenhum, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). As chaves dos MCPs externos
-   * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
+   * `AGENT_BOX_MASTER_SECRET`. Sem nenhum, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). Os MCPs externos usam a
+   * chave que a pessoa salvou no vault e os enderecos de `config/mcp.json`: nada deles vem do ambiente.
    */
   /**
    * O modelo barato na nuvem (`FREE_MODEL_API_KEY` e `FREE_MODEL`, spec #432), que confere o conteudo de fora. Sem a chave o worker
    * sobe, avisa no terminal e o conteudo de fora fica retido.
    */
   freeModel: { apiKey?: string; model?: string };
-  /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`): a chave dele, que e de cada pessoa, e conferida nele. */
-  aiMemoryUrl?: string;
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
@@ -137,7 +135,6 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
-    aiMemoryUrl: text(source, "AI_MEMORY_URL"),
     agentRun: agentRun(source),
     ...authIssuer(source),
   };

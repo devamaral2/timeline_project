@@ -2,10 +2,9 @@ import type { AgentRole } from "@repo/contracts/agent-runs";
 import type { McpServerSpec } from "./config";
 import type { ToolListCache } from "./tool-list-cache";
 
-/** O que o worker sabe dos servidores MCP: o `config/mcp.json` lido, o ambiente dos `${VAR}` e a lista de tools em memoria. */
+/** O que o worker sabe dos servidores MCP: o `config/mcp.json` lido e a lista de tools em memoria. */
 export interface McpRuntime {
   specs: ReadonlyMap<string, McpServerSpec>;
-  env: Readonly<Record<string, string | undefined>>;
   cache: ToolListCache;
   /**
    * Os servidores que uma execucao conecta, quando o ambiente os fixa (testes). Sem a funcao, valem os do papel aplicado
@@ -13,7 +12,6 @@ export interface McpRuntime {
    */
   serversFor?(role: AgentRole): readonly string[];
   connectTimeoutMs?: number;
-  closeTimeoutMs?: number;
 }
 
 /** O servidor do app: as tools dele sao da capability `app` (fase 3), nao da `mcp`. */

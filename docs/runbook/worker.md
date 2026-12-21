@@ -41,8 +41,9 @@ loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snaps
 enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
 result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
 
-Today one use: the Gmail tools of a chat turn use the person's Composio key. Without one they still use `COMPOSIO_API_KEY` of the
-worker (until #476). Scheduled runs have the door but mount no tool that uses it.
+Two uses: the Gmail tools of a chat turn use the person's Composio key (without one they still use `COMPOSIO_API_KEY` of the
+worker, until #476), and the external MCPs of the general agent use the person's `exa`, `firecrawl`, `github` and `ai-memory` keys
+(see "The general agent, with roles"). Scheduled runs have the door but mount no tool that uses it.
 
 A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
 attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
@@ -137,11 +138,17 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
   (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders
   next to `dist/`.
-- **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): the keys are `EXA_API_KEY`,
-  `FIRECRAWL_API_KEY` (`FIRECRAWL_API_URL` optional), `GITHUB_MCP_TOKEN` and `AI_MEMORY_URL`, read from `process.env` when the file is
-  loaded and **never** from the file (it only has `${VAR}`). They come from the `worker-runtime` scope of 1Password; none is required: a
-  server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
-  environment plus what its entry declares, never the keys of the worker.
+- **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): all remote, over HTTP. The worker
+  starts no third-party program for them, and a `command` entry in the file stops the boot. `exa`, `firecrawl`, `github` and
+  `ai-memory` use the key the owner of the run saved in the Vault under the same name (`vaultKey` in the file), sent only in a
+  header (`${VAULT_KEY}`), through the door of the section above; `context7` needs none. Nothing of them comes from the
+  environment. Without a key the server is left out of the run (`capability.unavailable`, reason `not_connected`). The HTTP 401 of
+  a server marks the key as `rejected` and fails the run; a key already rejected fails every run that would connect that server
+  (roles `researcher` and `coder`), until the person saves another or deletes it. The hosted Firecrawl does not answer 401 to a
+  bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
+  Requests with a key never follow a redirect.
+- **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
+  repository is public). The Vault checks the person's key against the same address. `AI_MEMORY_URL` is no longer read.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
   auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
   expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being

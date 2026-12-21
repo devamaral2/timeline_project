@@ -21,8 +21,7 @@ async function bootstrap(): Promise<void> {
   loadRootEnv();
   const env = getWorkerEnv();
   const logger = new Logger("Worker");
-  // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho, servidor MCP nem um
-  // `${VAR}` do `config/mcp.json`.
+  // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho.
   delete process.env.FREE_MODEL_API_KEY;
   // A privada do vault tambem: vira o chaveiro aqui e sai do ambiente.
   const vaultKeyring = takeVaultKeyring(process.env, logger);
@@ -37,7 +36,7 @@ async function bootstrap(): Promise<void> {
   }
 
   // Os papeis, as skills e o `config/mcp.json` do agente geral sao lidos na partida: um arquivo que falta derruba a subida, e nao a
-  // primeira execucao. O ambiente do processo e de onde saem as chaves dos MCPs externos (`${VAR}`).
+  // primeira execucao. Os MCPs externos usam a chave de cada pessoa, do vault: nada do ambiente chega a eles.
   let generalAgent: Awaited<ReturnType<typeof loadGeneralAgentEnvironment>>;
   try {
     generalAgent = await loadGeneralAgentEnvironment({
@@ -45,7 +44,6 @@ async function bootstrap(): Promise<void> {
       authInternalUrl: env.authInternalUrl,
       authServiceUrl: env.authServiceUrl,
       authCredentialFile: env.authCredentialFile,
-      env: process.env,
     });
   } catch (error) {
     agentsDatabase.close();
@@ -73,7 +71,8 @@ async function bootstrap(): Promise<void> {
       createDomainContext({
         database: appDatabase,
         logger,
-        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl, providers: checkProviderKey }) },
+        // A chave do ai-memory e conferida no mesmo endereco em que ela e usada, o versionado em `config/mcp.json`.
+        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: checkProviderKey }) },
       }),
     ],
     databases: [agentsDatabase, appDatabase],

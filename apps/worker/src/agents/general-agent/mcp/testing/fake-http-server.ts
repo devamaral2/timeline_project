@@ -22,7 +22,20 @@ export interface FakeHttpServer {
   close(): Promise<void>;
 }
 
-export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number; instructions?: string; screenWaiting?: () => boolean } = {}): Promise<FakeHttpServer> {
+export interface FakeHttpOptions {
+  port?: number;
+  instructions?: string;
+  screenWaiting?: () => boolean;
+  /** O servidor que confere a credencial: o status (401, 403...) com que recusa este pedido, ou nada para o aceitar. */
+  deny?(headers: IncomingMessage["headers"], method: string): number | undefined;
+}
+
+/** `tools` pode depender de quem pede (os cabecalhos), como um servico em que cada conta ve as proprias ferramentas. */
+export async function startFakeHttpMcp(
+  tools: readonly FakeHttpTool[] | ((headers: IncomingMessage["headers"]) => readonly FakeHttpTool[]),
+  options: FakeHttpOptions = {},
+): Promise<FakeHttpServer> {
+  const toolsOf = (sent: IncomingMessage["headers"]) => (typeof tools === "function" ? tools(sent) : tools);
   const headers: IncomingMessage["headers"][] = [];
   let listCalls = 0;
   const server: Server = createServer((request, response) => {
@@ -45,15 +58,20 @@ export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: 
       if (body.trim() === "") return void response.writeHead(202).end();
       const message = JSON.parse(body) as { id?: number; method: string; params?: { protocolVersion?: string; name?: string; arguments?: Record<string, unknown> } };
       if (message.id === undefined) return void response.writeHead(202).end();
+      const denied = options.deny?.(request.headers, message.method);
+      // Como um servico de verdade mal-comportado, o corpo do erro repete a credencial recebida.
+      if (denied !== undefined) {
+        return void response.writeHead(denied, { "content-type": "text/plain" }).end(`denied: ${String(request.headers.authorization ?? request.headers["x-api-key"])}`);
+      }
       const reply = (result: unknown) => response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }));
       switch (message.method) {
         case "initialize":
           return reply({ protocolVersion: message.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fake-http", version: "1.0.0" } });
         case "tools/list":
           listCalls += 1;
-          return reply({ tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} }, ...(tool.annotations ? { annotations: tool.annotations } : {}) })) });
+          return reply({ tools: toolsOf(request.headers).map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} }, ...(tool.annotations ? { annotations: tool.annotations } : {}) })) });
         case "tools/call": {
-          const tool = tools.find((candidate) => candidate.name === message.params?.name);
+          const tool = toolsOf(request.headers).find((candidate) => candidate.name === message.params?.name);
           if (!tool) return reply({ content: [{ type: "text", text: "unknown tool" }], isError: true });
           return void Promise.resolve(tool.call(message.params?.arguments ?? {})).then(reply);
         }

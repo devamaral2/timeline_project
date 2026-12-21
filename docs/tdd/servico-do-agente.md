@@ -215,15 +215,15 @@ dele. O perfil por projeto, quando vier, só poderá **restringir** um papel (ti
 
 #### 4.1 Cliente MCP no worker (capability `mcp`)
 
-- `@earendil-works/pi-mcp` na **mesma versão** do `pi-agent-core` (1.9.1), com `McpClient`, `StdioTransport` e
-  `StreamableHttpTransport`.
-- **Configuração**: `apps/worker/config/mcp.json`, versionado, no formato do `~/.pi/agent/mcp.json`, mas **sem segredo**. Os
-  valores vêm do ambiente do worker por `${VAR}` (1Password, escopo `api-runtime`).
-  - Servidores: `exa` (HTTP), `context7` (HTTP), `firecrawl` (stdio `npx firecrawl-mcp`), `github` (HTTP com token pessoal no
-    cabeçalho, sem OAuth), `ai-memory` (HTTP, por `AI_MEMORY_URL`), `braid` (o `apps/mcp`, item 4.2). O `playwright` saiu: o navegador
-    é do box.
-  - Servidor com variável faltando fica indisponível: a capability não entra, e o worker grava
-    `update { type: "capability.unavailable", name, reason: "missing_env" }`. Isso não é erro.
+- `@earendil-works/pi-mcp` na **mesma versão** do `pi-agent-core` (1.9.1), com `McpClient` e `StreamableHttpTransport`.
+- **Configuração**: `apps/worker/config/mcp.json`, versionado, no formato do `~/.pi/agent/mcp.json`, mas **sem segredo**. O servidor
+  que pede chave diz em `vaultKey` qual é a do vault, e ela entra no lugar de `${VAULT_KEY}`, num cabeçalho, na hora de conectar:
+  é sempre a de quem é dono da execução. Nada vem do ambiente do worker.
+  - Servidores, todos remotos por HTTP: `exa`, `context7` (sem chave), `firecrawl`, `github` (token pessoal no cabeçalho, sem
+    OAuth), `ai-memory` (o endereço da instalação, sem credencial), `braid` (o `apps/mcp`, item 4.2). O `playwright` saiu: o
+    navegador é do box. O worker não inicia processo para servidor MCP (#486).
+  - Servidor sem a chave da pessoa fica indisponível: não entra, e o worker grava
+    `update { type: "capability.unavailable", name, reason: "not_connected" }`. Isso não é erro.
 - **Nomes**: `mcp__<servidor>__<tool>` (o `createMcpToolName` do pacote, que também cuida do limite de 64 caracteres e das
   colisões). O servidor `braid` é exceção: as tools dele entram sem prefixo (`create_task`, `list_artifacts`…), porque são as tools
   do domínio.
@@ -232,8 +232,7 @@ dele. O perfil por projeto, quando vier, só poderá **restringir** um papel (ti
   não mudar entre execuções e o cache de prompt valer.
 - **Saída**: o corte de `limitMcpContent` (`MCP_OUTPUT_MAX_BYTES`, 20 KB). Acima dele, o resultado diz quantos bytes foram
   cortados e como pedir menos.
-- **Processos stdio**: um por servidor, por execução, com um ambiente mínimo (nunca as chaves do worker) mais o que a entrada do
-  `mcp.json` declara. São encerrados no `dispose` da capability e mortos com a árvore de processos se não saírem em 5 s.
+- **Chave recusada**: só o HTTP 401 do servidor a marca como recusada e falha a execução.
 
 #### 4.2 O MCP do app (`apps/mcp`) para o agente e para pessoas de fora
 
@@ -383,7 +382,7 @@ do ambiente) e esta documentação.
    faltam e a capability `app`. Depende de 2.
 4. **Papéis e JEV**: catálogo de papéis, instruções por papel, as perguntas `web` e `code` com a medição e `role.applied`.
    Depende de 2 e 3.
-5. **Cliente MCP externo**: `pi-mcp`, `config/mcp.json`, HTTP e stdio, indisponibilidade e cache da lista de tools. Depende
+5. **Cliente MCP externo**: `pi-mcp`, `config/mcp.json`, HTTP, indisponibilidade e cache da lista de tools. Depende
    de 2.
 6. **Skills**: `skills/`, `read_skill` e as skills escolhidas. Depende de 4.
 7. **Compactação na execução**: `transformContext`, a atualização `compaction`, a retomada a partir do resumo, o estouro e a aba
@@ -411,7 +410,7 @@ do ambiente) e esta documentação.
 - **Compactação**:
   - testes de unidade do ponto de corte (nunca separa `toolUse` de `toolResult`) e da contagem;
   - teste de integração que compacta, derruba o worker e confere se a retomada monta o mesmo contexto.
-- **MCP**: um servidor MCP falso em processo (HTTP e stdio), servidor fora do ar, variável faltando, corte da saída.
+- **MCP**: um servidor MCP falso em processo (HTTP), servidor fora do ar, chave faltando ou recusada, corte da saída.
 - **Papéis**: o invariante das tools e `decideRole` com a tabela de casos. As frases do JEV rodam no modelo de verdade só na
   medição (item 3.3), fora do CI.
 - **Fronteiras**: `test/arquitetura` cobre o que o box pode importar (nada de `@repo/agents`, domínio, pi nem outro app).
