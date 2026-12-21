@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { Server as McpServer } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { type RunTokenClaims } from "@repo/runtime/run-token";
+import type { RunTokenClaims } from "@repo/runtime/run-token";
 import { verifyScreenToken } from "@repo/runtime/screen-token";
 import type { Box } from "./box/box";
 import { type BoxCredentialOptions, checkCredential } from "./credential";

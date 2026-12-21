@@ -1,6 +1,8 @@
+import { generateKeyPairSync, sign } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createAuthPublicKeys } from "@repo/runtime/auth-run-token";
 import { signRunToken } from "@repo/runtime/run-token";
 import { deriveScreenRootSecret, deriveUserScreenSecret, signScreenToken } from "@repo/runtime/screen-token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +18,18 @@ const ROOT = deriveScreenRootSecret("m".repeat(40));
 const SECRET = deriveUserScreenSecret(ROOT, "u-1");
 const TOOL_SECRET = "s".repeat(40);
 
+/** Um token por execucao assinado pelo auth (ADR 0061), como o box o recebe depois do #468. */
+const AUTH_KEY = (() => {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  return { privateKey, jwks: async () => ({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1" }] }) };
+})();
+function authRunToken(userId = "u-1"): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "k1" })}.${part({ sub: userId, run: "r-1", role: "coder", prj: "p-1", aud: "computer", iat: now, exp: now + 600, jti: "j-1" })}`;
+  return `${input}.${sign(null, Buffer.from(input), AUTH_KEY.privateKey).toString("base64url")}`;
+}
+
 let dir: string;
 let vnc: FakeVnc;
 let service: AgentBox;
@@ -28,6 +42,7 @@ beforeEach(async () => {
   service = createAgentBox({
     ownerUserId: "u-1",
     tokenSecret: TOOL_SECRET,
+    authKeys: createAuthPublicKeys({ fetchJwks: AUTH_KEY.jwks }),
     viewer: { secret: SECRET, vncSocket: join(dir, "vnc.sock"), status: () => "ready", pingMs: 50 },
   });
   base = `127.0.0.1:${await service.listen()}`;
@@ -110,6 +125,7 @@ describe("a rota da tela", () => {
     ["sem credencial", undefined, 401],
     ["com o token de uma execucao", signRunToken({ secret: TOOL_SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
     ["com o token de uma execucao assinado com o segredo da tela", signRunToken({ secret: SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
+    ["com o token de uma execucao assinado pelo auth", authRunToken(), 401],
     ["com a tela de outra pessoa, assinada com o segredo dela", signScreenToken({ secret: deriveUserScreenSecret(ROOT, "u-2"), userId: "u-2" }), 401],
     ["com o nome de outra pessoa assinado com este segredo", signScreenToken({ secret: SECRET, userId: "u-2" }), 403],
     ["com um token vencido", signScreenToken({ secret: SECRET, userId: "u-1", now: Date.now() - 120_000 }), 401],
