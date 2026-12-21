@@ -30,7 +30,7 @@ describe("backup.sh com kubectl de mentira", () => {
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, postgres = false, real = false } = {}) => {
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, real = false } = {}) => {
     for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
     for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(root, "pods"));
@@ -38,7 +38,6 @@ describe("backup.sh com kubectl de mentira", () => {
     write(join(root, "state-api"), api);
     write(join(root, "state-auth"), auth);
     write(join(root, "helper"), helper);
-    write(join(root, "postgres"), postgres ? "up" : "gone");
     // Com `real`, o que sai do pod sao os arquivos SQLite de `fixtures/`; sem ele, um texto que diz de onde a copia saiu.
     write(join(root, "real"), real ? "sim" : "nao");
     const run = spawnSync("bash", [join(root, "backup.sh")], {
@@ -170,12 +169,6 @@ if [[ "$args" == *"delete pod"* ]]; then
   exit 0
 fi
 if [[ "$args" == *" wait "* ]]; then [[ "$(cat "$STUB_ROOT/helper")" != never-ready ]] || exit 1; exit 0; fi
-if [[ "$args" == *"get pod postgres-0"* ]]; then [[ "$(cat "$STUB_ROOT/postgres")" == up ]]; exit; fi
-# Como o pg_dumpall de verdade: sem \`--no-role-passwords\`, o resumo da senha de cada papel vai junto.
-if [[ "$args" == *" pg_dumpall "* ]]; then
-  if [[ "$args" == *"--no-role-passwords"* ]]; then echo "CREATE ROLE braid;"; else echo "ALTER ROLE braid PASSWORD '${SENTINEL}';"; fi
-  exit 0
-fi
 if [[ "$args" == *" get secret"* ]]; then echo "kind: Secret"; echo "data: {token: ${SENTINEL}}"; fi
 exit 0
 `,
@@ -258,11 +251,11 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
 
   test("o pacote leva os bancos, os manifests e a configuracao, e nenhum Secret do cluster nem arquivo de credencial", () => {
     rmSync(join(box, "backups"), { recursive: true, force: true });
-    const result = backup({ postgres: true });
+    const result = backup();
     assert.equal(result.status, 0, result.stderr);
     const stamp = newest();
     const files = everything();
-    for (const name of ["api.sqlite", "agents.sqlite", "auth.sqlite", "globals.sql"]) assert.ok(files.has(`backups/${stamp}/${name}`), name);
+    for (const name of ["api.sqlite", "agents.sqlite", "auth.sqlite"]) assert.ok(files.has(`backups/${stamp}/${name}`), name);
     for (const name of ["env.sh", "release.env", "k3s-version.txt", "monitoring-version.txt", "k8s/apps.yaml", "bin/braid-deploy"]) {
       assert.ok(files.has(name), `falta ${name} no pacote: ${[...files.keys()]}`);
     }

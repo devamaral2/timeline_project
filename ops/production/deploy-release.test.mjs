@@ -189,7 +189,6 @@ if [[ "$*" == *"exec deploy/api -c worker"* ]]; then cat "$STUB_ROOT/worker-toke
 if [[ "$*" == *"get pods -l app="*"jsonpath"* && "$*" != *terminated.message* ]]; then echo pod-x; fi
 if [[ "$*" == *"get pod pod-x"*".ready}"* ]]; then cat "$STUB_ROOT/statuses"; fi
 if [[ "$*" == *"get pod pod-x"*"waiting.message"* && "$*" != *".ready}"* ]]; then cat "$STUB_ROOT/waiting"; fi
-if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
 if [[ "$*" == *"svc traefik"* ]]; then echo 10.0.0.1; fi
 if [[ "$*" == *"exec deploy/"*"node:net"* ]]; then
   state=$(cat "$STUB_ROOT/api-port-\${4#deploy/}")

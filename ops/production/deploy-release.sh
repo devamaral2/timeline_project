@@ -141,27 +141,6 @@ for app in auth web; do
   fi
 done
 
-# Virada do auth para SQLite (ADR 0025): o primeiro pod sobe com o arquivo sem usuarios. Enquanto o Postgres antigo
-# existir, os dados de acesso vem dele uma vez (usuarios, papeis, chaves de dispositivo e de assinatura, auditoria) e o
-# auth reinicia. Com usuarios no arquivo, o passo nao faz nada. A senha do Postgres vai pela entrada padrao.
-auth_users() {
-  kubectl -n braid exec deploy/auth -- node -e '
-    const db = new (process.getBuiltinModule("node:sqlite").DatabaseSync)(process.env.AUTH_DATABASE_PATH, { readOnly: true });
-    console.log(db.prepare("SELECT count(*) AS n FROM users").get().n);'
-}
-if kubectl -n braid get svc postgres >/dev/null 2>&1 && [[ "$(auth_users)" == "0" ]]; then
-  OWNER_PW=$(kubectl -n braid get secret postgres-env -o "jsonpath={.data.AUTH_OWNER_PASSWORD}" | base64 -d)
-  printf 'postgres://auth_owner:%s@postgres.braid.svc.cluster.local:5432/braid_auth' "$OWNER_PW" \
-    | kubectl -n braid exec -i deploy/auth -- node apps/auth/dist/db/copy-from-postgres.cli.js --url-from-stdin
-  unset OWNER_PW
-  kubectl -n braid rollout restart deployment/auth
-  if ! kubectl -n braid rollout status deployment/auth --timeout=300s; then
-    rollout_diagnostics auth
-    exit 1
-  fi
-  echo "Auth: dados copiados do Postgres para o SQLite ($(auth_users) usuario(s))."
-fi
-
 # O MCP atende os agentes das pessoas (ADR 0060) e o do app; web, auth e API nao dependem dele. Se nao
 # subir, avisa e segue: nao trava a release das aplicacoes. O MCP nao tem segredo: confira o log do pod.
 MCP_READY=1
