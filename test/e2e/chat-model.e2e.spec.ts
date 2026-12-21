@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
-import { chat } from "./chat";
+import { chat, sendChatMessage } from "./chat";
 import { connectModel } from "./connect-model";
-import { AGENT_DEFAULT_ANSWER, AGENT_MODEL, AGENT_PROVIDER } from "./model-mocks.mjs";
+import { AGENT_DEFAULT_ANSWER, AGENT_MODEL, AGENT_PROVIDER, FREE_REQUEST_LIMIT } from "./model-mocks.mjs";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
@@ -78,11 +78,19 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
 });
 
 test("sem provedor ligado o chat explica e leva a Configurações, na tela de Provedores", async ({ otherPage, other }) => {
-  // A outra pessoa do arquivo não tem chave: as opções são dela, não as do dono conectado no outro teste.
+  // A outra pessoa do arquivo não tem chave: as opções são dela, não as do dono conectado no outro teste. Com o uso grátis
+  // (spec #436) ela ainda conversa no modelo do app; o aviso de "sem provedor" só vale depois de gastar o total.
+  await sendChatMessage(otherPage, other.id, "primeira mensagem sem chave");
+  await expect(chat(otherPage).getByRole("log").getByText(AGENT_DEFAULT_ANSWER)).toBeVisible({ timeout: 25_000 });
+  for (let used = 1; used < FREE_REQUEST_LIMIT; used += 1) {
+    await chat(otherPage).getByRole("textbox", { name: "Mensagem para a IA" }).fill(`mensagem ${used + 1} sem chave`);
+    await chat(otherPage).getByRole("button", { name: "Enviar mensagem" }).click();
+    await expect(chat(otherPage).getByRole("log").getByText(AGENT_DEFAULT_ANSWER)).toHaveCount(used + 1, { timeout: 25_000 });
+  }
   await otherPage.goto(webUrl(`/${other.id}`));
   await otherPage.getByRole("button", { name: "Buscar e criar" }).click();
   const otherChat = chat(otherPage);
-  await expect(otherChat.getByText(/Nenhum provedor de modelos está ligado/)).toBeVisible();
+  await expect(otherChat.getByText(/nenhum provedor está ligado/)).toBeVisible({ timeout: 15_000 });
   const link = otherChat.getByRole("link", { name: "Abrir Configurações" });
   await expect(link).toHaveAttribute("href", `/${other.id}/provedores`);
 
