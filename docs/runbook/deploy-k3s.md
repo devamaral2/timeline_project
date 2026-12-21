@@ -1326,10 +1326,10 @@ compatível com a release anterior.
 
 Uma vez só, **antes** de a versão sem o modelo local chegar à `main` (o pipeline publica sozinho):
 
-1. No computador, confira que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem, com valor, no ambiente de produção do worker: o
-   Environment `worker_prod`, seguido de `pnpm secrets:push worker`, ou, enquanto ele não existir, o Environment antigo do
-   1Password. Sem a chave o app sobe, mas todo turno vai ao agente geral e o conteúdo de fora não chega ao agente. Não
-   imprima os valores.
+1. No aplicativo do 1Password, confira que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem, com valor, no Environment de
+   produção antigo e, se já o criou, em `worker_prod` (o roteiro inteiro está em
+   [troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)). Sem a chave o app sobe, mas todo
+   turno vai ao agente geral e o conteúdo de fora não chega ao agente. Não imprima os valores.
 2. Depois que a versão nova estiver no ar, apague as variáveis antigas listadas em "Passo do dono" da
    [ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono). Elas não têm mais efeito.
 
