@@ -34,6 +34,7 @@ import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agent-runs.module.css";
 import { PanePanel, PaneTabs } from "./PaneTabs";
 import { RunConversation } from "./RunConversation";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { RunKindBody } from "./RunKindBody";
 import { RunKindMark } from "./RunKindMark";
 import { processCount, RunProcess } from "./RunProcess";
@@ -198,6 +199,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       }
     >
       {notice ? <DetailMessage alert={notice.alert}>{notice.text}</DetailMessage> : null}
+      {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, LogOut, Moon, Plug, Sun, SunMoon } from "lucide-react";
+import { ChevronRight, LogOut, Monitor, Moon, Plug, Sun, SunMoon } from "lucide-react";
 import Link from "next/link";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
@@ -13,7 +13,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência, conexões e conta, as opções do antigo menu do cabeçalho. */
+/** A tela "Configurações" do painel: aparência, computador, conexões e conta, as opções do antigo menu do cabeçalho. */
 export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
@@ -34,6 +34,13 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         ))}
       </fieldset>
       {user && !user.readOnly ? <ShareLinkSetting /> : null}
+      {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/computador`} className={styles.settingsLink} onClick={onNavigate}>
+          <Monitor aria-hidden />
+          <span>Computador<small>A tela do computador do agente, ao vivo</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
       {user && !user.readOnly ? (
         <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink} onClick={onNavigate}>
           <Plug aria-hidden />

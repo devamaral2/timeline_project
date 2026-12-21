@@ -7,6 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
+import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
@@ -44,6 +45,7 @@ const declaredRoutes: string[] = [
   ...Object.values(tasksRoutes),
   ...Object.values(placesRoutes),
   ...Object.values(connectionsRoutes),
+  ...Object.values(computerRoutes),
   ...Object.values(projectsRoutes),
   ...Object.values(recurrencesRoutes),
   ...Object.values(requestsRoutes),
@@ -160,6 +162,9 @@ const cases: Case[] = [
     refreshConnectionToolkitGuide: () => refreshConnectionToolkitGuide("ID"),
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
     deleteConnection: () => deleteConnection("ID"),
+  }),
+  ...casesOf("computador", computerRoutes, {
+    getComputerScreenState: () => getComputerScreenState(),
   }),
   ...casesOf("locais", placesRoutes, {
     searchPlaces: () => searchPlaces("av paulista"),

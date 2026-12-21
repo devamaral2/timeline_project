@@ -1,5 +1,6 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
 import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
+import { usesComputerScreen } from "@repo/contracts/computer-screen";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -149,6 +150,8 @@ export type Timeline = {
   touched: TouchedEntity[];
   usage: RunUsage | null;
   answeredBy: AnsweredBy | null;
+  /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
+  usesScreen?: true;
 };
 
 export function emptyTimeline(): Timeline {
@@ -205,7 +208,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, pending: "" };
     case "tool.started": {
       const entry: ToolEntry = { kind: "tool", seq: update.seq, toolCallId: String(data.toolCallId), name: String(data.name), state: "running" };
-      return { ...base, entries: [...state.entries, entry] };
+      return { ...base, ...(usesComputerScreen(entry.name, data.args) ? { usesScreen: true as const } : {}), entries: [...state.entries, entry] };
     }
     case "tool.finished": {
       const toolCallId = String(data.toolCallId);
