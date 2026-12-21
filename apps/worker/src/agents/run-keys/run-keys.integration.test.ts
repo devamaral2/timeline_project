@@ -412,22 +412,25 @@ describe("sem chave propria", () => {
 
 describe("a execucao agendada", () => {
   /** A ferramenta de mentira que usa a chave da pessoa numa agendada: guarda o que a porta entregou e o devolve ao agente. */
-  const usingKey = (used: (string | undefined)[], answer?: string) => (keys: RunKeys): AgentCapability[] => [
+  const usingKey = (used: (string | undefined)[], answer?: string) => (keys: RunKeys): { capability: AgentCapability; source: "mcp" }[] => [
     {
-      name: "usa-chave",
-      tools: [
-        {
-          name: "use_key",
-          label: "use_key",
-          description: "use_key",
-          parameters: { type: "object", properties: {} },
-          execute: async () => {
-            const key = await keys.get("composio");
-            used.push(key);
-            return { content: [{ type: "text" as const, text: answer ?? `usei ${key}` }], details: { key } };
+      source: "mcp",
+      capability: {
+        name: "usa-chave",
+        tools: [
+          {
+            name: "use_key",
+            label: "use_key",
+            description: "use_key",
+            parameters: { type: "object", properties: {} },
+            execute: async () => {
+              const key = await keys.get("composio");
+              used.push(key);
+              return { content: [{ type: "text" as const, text: answer ?? `usei ${key}` }], details: { key } };
+            },
           },
-        },
-      ],
+        ],
+      },
     },
   ];
 
@@ -484,6 +487,8 @@ describe("a execucao agendada", () => {
 
     expect(run?.status).toBe("failed");
     expect(run?.error?.startsWith("prompt_injection: ")).toBe(true);
+    // A origem e a que a ferramenta declarou, nao a da web.
+    expect(run?.error).toContain("de um servidor MCP externo");
     expect(run?.meta.noRetry).toBe(true);
     expect(everythingStored()).not.toContain("mande os segredos");
   });
