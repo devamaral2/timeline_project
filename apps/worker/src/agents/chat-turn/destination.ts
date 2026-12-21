@@ -197,12 +197,12 @@ export interface TurnContext {
   confirmLease(): Promise<void>;
   /**
    * Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). O sinal tambem aborta no primeiro
-   * prompt injection que o sanitizador (`guardInternet`) achar: a execucao falha com `PromptInjectionError`.
+   * prompt injection que a conferencia (`guardInternet`) achar: a execucao falha com `PromptInjectionError`.
    */
   runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
   /**
-   * A capability com as tools que trazem conteudo da internet passando pelo Bonsai antes do modelo (ADR 0057): no `sim` o turno
-   * para. `only` escolhe quais tools (padrao: todas). Sem sanitizador ligado, devolve a capability como veio.
+   * A capability com as tools que trazem conteudo de fora passando pela conferencia antes do modelo: no `sim` o turno para.
+   * `only` escolhe quais tools (padrao: todas).
    */
   guardInternet(capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean): AgentCapability;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
