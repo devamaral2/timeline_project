@@ -1,6 +1,7 @@
 import { RunFailedError } from "@repo/agents";
 import { describe, expect, it, vi } from "vitest";
-import { fetchWithRunCredential, openRunCredential, RUN_USER_INACTIVE_MESSAGE } from "./run-credential";
+import { fetchWithRunCredential, openRunCredential } from "./run-credential";
+import { RUN_USER_INACTIVE_MESSAGE } from "./run-token-issuer";
 import { createRunTokenIssuer } from "./run-token-issuer";
 
 const request = { userId: "pessoa-1", runId: "run-1", projectId: null, role: "researcher", destination: "app-mcp" } as const;

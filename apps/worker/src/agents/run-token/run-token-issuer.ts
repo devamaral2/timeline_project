@@ -1,3 +1,4 @@
+import { RunFailedError } from "@repo/agents";
 import type { RunTokenDestination } from "@repo/runtime/auth-run-token";
 import type { RunTokenRole } from "@repo/runtime/run-token";
 
@@ -18,11 +19,14 @@ export interface RunTokenRequest {
   destination: RunTokenDestination;
 }
 
+/** O motivo com que a execucao termina quando o auth deixa de emitir o token dela. */
+export const RUN_USER_INACTIVE_MESSAGE = "A execução parou: a conta desta pessoa não está mais ativa.";
+
 /** O auth recusou a pessoa (suspensa, desativada ou inexistente): a execucao para, sem nova tentativa. */
-export class RunTokenRefusedError extends Error {
+export class RunTokenRefusedError extends RunFailedError {
   readonly reason = "user_inactive";
   constructor() {
-    super("O auth recusou o token da execucao: a pessoa nao esta ativa.");
+    super(RUN_USER_INACTIVE_MESSAGE, false);
     this.name = "RunTokenRefusedError";
   }
 }

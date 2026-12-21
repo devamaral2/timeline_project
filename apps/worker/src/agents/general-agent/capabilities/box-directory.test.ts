@@ -20,7 +20,7 @@ describe("o diretorio de boxes por usuario (ADR 0057)", () => {
     const directory = createUserBoxDirectory({ masterSecret: MASTER, namespace: "braid-boxes" });
     const a = directory.resolve("user-a");
     const b = directory.resolve("user-b");
-    if (!a || !b) throw new Error("sem box");
+    if (!a?.secret || !b?.secret) throw new Error("sem box");
     const token = signRunToken({ secret: a.secret, userId: "user-a", runId: "r", projectId: "p", role: "coder" });
 
     expect(verifyRunToken(token, a.secret)?.userId).toBe("user-a");
@@ -31,6 +31,10 @@ describe("o diretorio de boxes por usuario (ADR 0057)", () => {
     const directory = createUserBoxDirectory({ masterSecret: MASTER, namespace: "braid-boxes", localUrl: "http://127.0.0.1:3801" });
 
     expect(directory.resolve("user-a")).toEqual({ kind: "local", url: "http://127.0.0.1:3801", secret: deriveUserBoxSecret(MASTER, "user-a") });
+  });
+
+  it("sem o segredo mestre o box segue tendo endereco: o token vem do auth (ADR 0061)", () => {
+    expect(createUserBoxDirectory({ namespace: "braid-boxes" }).resolve("user-a")).toEqual({ kind: "cloud", url: `http://${userBoxId("user-a")}.braid-boxes.svc.cluster.local:3800` });
   });
 
   it("sem namespace e sem box local nao ha box; sem usuario tambem nao", () => {

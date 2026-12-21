@@ -50,6 +50,19 @@ describe("a configuracao do controlador", () => {
     expect(revision({ AGENT_BOX_MEMORY_LIMIT: "4Gi" })).not.toBe(revision());
   });
 
+  it("os dois enderecos do JWKS do auth: o de dentro para o controlador, o publico para os computadores (ADR 0061)", () => {
+    const inside = "http://auth.braid.svc.cluster.local:3002/.well-known/jwks.json";
+    const outside = "https://auth.example.com/.well-known/jwks.json";
+    const config = readConfig({ ...base, BOX_CONTROLLER_AUTH_JWKS_URL: inside, AGENT_BOX_AUTH_JWKS_URL: outside });
+
+    expect(config.authJwksUrl).toBe(inside);
+    expect(config.box.authJwksUrl).toBe(outside);
+    // O computador so e reaplicado pelo que chega a ele.
+    expect(config.revision).not.toBe(readConfig(base).revision);
+    expect(readConfig({ ...base, BOX_CONTROLLER_AUTH_JWKS_URL: inside }).revision).toBe(readConfig(base).revision);
+    for (const name of ["BOX_CONTROLLER_AUTH_JWKS_URL", "AGENT_BOX_AUTH_JWKS_URL"]) expect(() => readConfig({ ...base, [name]: "file:///etc/passwd" })).toThrow(name);
+  });
+
   it("o namespace precisa ser um rotulo DNS", () => {
     expect(() => readConfig({ ...base, AGENT_BOX_NAMESPACE: "Braid_Boxes" })).toThrow(/AGENT_BOX_NAMESPACE/);
   });

@@ -1,4 +1,3 @@
-import { RunFailedError } from "@repo/agents";
 import { isNetworkError } from "../general-agent/capabilities/mcp-http";
 import { RunTokenRefusedError, type RunTokenIssuer, type RunTokenLease, type RunTokenRequest } from "./run-token-issuer";
 
@@ -7,15 +6,12 @@ import { RunTokenRefusedError, type RunTokenIssuer, type RunTokenLease, type Run
  * execucao quando o auth recusa a pessoa. Quem abre fecha (`close`) e junta `refused` ao sinal da execucao.
  */
 
-/** O motivo com que a execucao termina quando o auth deixa de emitir o token dela. */
-export const RUN_USER_INACTIVE_MESSAGE = "A execução parou: a conta desta pessoa não está mais ativa.";
-
 export interface RunCredential {
   /** O token valido agora. */
   token(): Promise<string>;
   /** O destino recusou o token: pede outro ao auth. Se a pessoa deixou de estar ativa, lanca o motivo e aborta `refused`. */
   renew(): Promise<void>;
-  /** Aborta quando o auth recusa a pessoa; a razao e um `RunFailedError` sem nova tentativa, com o motivo para a tela. */
+  /** Aborta quando o auth recusa a pessoa; a razao e o `RunTokenRefusedError`, sem nova tentativa, com o motivo para a tela. */
   readonly refused: AbortSignal;
   close(): void;
 }
@@ -23,7 +19,7 @@ export interface RunCredential {
 export function openRunCredential(issuer: RunTokenIssuer, request: RunTokenRequest, options: { signal?: AbortSignal } = {}): RunCredential {
   const refusal = new AbortController();
   const refuse = () => {
-    if (!refusal.signal.aborted) refusal.abort(new RunFailedError(RUN_USER_INACTIVE_MESSAGE, false));
+    if (!refusal.signal.aborted) refusal.abort(new RunTokenRefusedError());
   };
   const open = (): RunTokenLease => {
     const lease = issuer.lease(request, options);
