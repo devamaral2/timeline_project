@@ -102,9 +102,9 @@ const sampleOutput = {
 };
 
 /** Quem abriu o servico tem (ou nao) uma chave do Composio em uso no Vault; o gateway nasce dela. */
-function person(gateway: ConnectionsGateway = fakeGateway(), key: string | undefined = "ck_de_mentira_0123456789") {
+function person(gateway: ConnectionsGateway = fakeGateway(), key: string | null = "ck_de_mentira_0123456789") {
   return {
-    openKeys: (() => ({ get: async () => key, refused: async () => undefined, mask: new SecretMask(), signal: new AbortController().signal, dispose: () => undefined })) as OpenRunKeys,
+    openKeys: (() => ({ get: async () => key ?? undefined, refused: async () => undefined, hide: () => undefined, mask: new SecretMask(), signal: new AbortController().signal, dispose: () => undefined })) as OpenRunKeys,
     gateways: () => gateway,
   };
 }
@@ -197,7 +197,7 @@ describe("toolkit-guide worker handler", () => {
   test("falha definitiva (quem abriu sem chave, toolkit inexistente ou erro nao repetivel) marca status failed", async () => {
     const missingKeyJob = await claimGuideJob("gmail", { dedupeKey: "k1" });
     await expect(
-      createToolkitGuideHandler({ ...person(fakeGateway(), undefined) })(jobContext(missingKeyJob)),
+      createToolkitGuideHandler({ ...person(fakeGateway(), null) })(jobContext(missingKeyJob)),
     ).rejects.toMatchObject({ name: "RunFailedError", retryable: false });
     expect(await store.toolkitGuides.get("gmail")).toMatchObject({
       status: "failed",

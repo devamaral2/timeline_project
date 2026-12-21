@@ -477,7 +477,7 @@ test("refresh accepts 3 per service in 7 days and answers 429 with the next date
   await app.close();
 });
 
-test("failed guide returns error and recovers on refresh; missing toolkit or unconfigured Composio returns 404", async () => {
+test("failed guide returns error and recovers on refresh; missing toolkit returns 404 and a person without a key 409", async () => {
   tempAgents = openTempAgentsStore();
   const agents = tempAgents.store;
   const app = appWith(new FakeComposio(), agents);
@@ -517,7 +517,7 @@ test("failed guide returns error and recovers on refresh; missing toolkit or unc
     url: "/api/ai/connections/toolkits/gmail/guide/refresh",
     headers: session,
   });
-  expect(unconfigured.statusCode).toBe(404);
+  expect(unconfigured.statusCode).toBe(409);
   await unconfiguredApp.close();
 });
 
