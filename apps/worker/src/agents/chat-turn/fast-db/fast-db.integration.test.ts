@@ -215,6 +215,18 @@ describe("escrita rapida", () => {
     expect((await tasks("name")).rows).toEqual([{ name: "Do agente" }, { name: "Treino" }]);
   });
 
+  test("remarcar para depois do prazo que ficaria: o dominio recusaria, entao o pedido segue o agente de escrita", async () => {
+    const deadline = new Date().toISOString();
+    app.database.handle.exec(`INSERT INTO tasks (id, project_id, user_id, kind, status, name, estimated_finish_at) VALUES ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Relatorio', '${deadline}');`);
+    reply = { op: "horario", task: "Relatorio", dia: "amanha", hora: "15:00" };
+    faux.faux.setResponses(agentWrites("Do agente"));
+    const run = await runTurn("remarca o relatorio para amanhã às 15h");
+
+    expect(run.status).toBe("succeeded");
+    expect(run.result).toEqual({ text: "Feito." });
+    expect((await tasks("name, started_at")).rows).toEqual([expect.objectContaining({ name: "Do agente" }), { name: "Relatorio", started_at: null }]);
+  });
+
   test("uma pergunta nao conclui a tarefa, mesmo quando o modelo manda concluir", async () => {
     app.database.handle.exec(`INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Pagar o aluguel', NULL);`);
     reply = { op: "concluir", task: "Pagar o aluguel" };

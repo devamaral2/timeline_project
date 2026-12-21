@@ -143,6 +143,8 @@ export function applyChangesOf(intent: WriteIntent, input: { candidates: readonl
       // Mantem a duracao que a tarefa tinha.
       const duration = current && task.estimatedFinishAt ? Date.parse(task.estimatedFinishAt) - current.getTime() : undefined;
       const finish = duration !== undefined && duration > 0 ? { estimatedFinishAt: new Date(Date.parse(startedAt) + duration).toISOString() } : {};
+      // Sem duracao para manter, o fim (ou o prazo) antigo ficaria e o dominio pode recusar o inicio novo: e do agente de escrita.
+      if (task.estimatedFinishAt && !finish.estimatedFinishAt) return undefined;
       return { taskEdits: [{ id: task.id, startedAt, ...finish }] };
     }
     case "move": {
