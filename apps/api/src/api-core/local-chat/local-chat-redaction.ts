@@ -1,4 +1,6 @@
 import type { LocalChatReport } from "@repo/contracts";
+import { LOCAL_CHAT_LIMITS } from "@repo/contracts/schemas";
+import { maskSensitiveData } from "@repo/sanitizer";
 
 /**
  * A redacao dos segredos conhecidos do relato do chat local (ADR 0032), a mesma do relato de deploy (ADR 0031, decisao 19)
@@ -39,19 +41,25 @@ export function redactSecrets(text: string): string {
   return out.replace(ASSIGNED_SECRET, (_whole, name: string, separator: string) => `${name}${separator}${REDACTION}`);
 }
 
+/**
+ * As regras do desktop e, por cima, o grupo "mascarar" do sanitizador (#448), que pega o que elas nao tem (CPF, cartao,
+ * senha em frase). A marca pode ser maior que o trecho, entao o resultado volta a caber no teto do campo.
+ */
+const hide = (text: string, max: number): string => maskSensitiveData(redactSecrets(text)).slice(0, max);
+
 /** O relato sem segredos nos campos de texto livre; o resto passa como veio. */
 export function redactLocalChatReport(report: LocalChatReport): LocalChatReport {
   return {
     ...report,
-    ...(report.title !== undefined ? { title: redactSecrets(report.title) } : {}),
+    ...(report.title !== undefined ? { title: hide(report.title, LOCAL_CHAT_LIMITS.titleChars) } : {}),
     turns: report.turns.map((turn) => ({
       ...turn,
-      message: redactSecrets(turn.message),
-      ...(turn.answer !== undefined ? { answer: redactSecrets(turn.answer) } : {}),
+      message: hide(turn.message, LOCAL_CHAT_LIMITS.messageChars),
+      ...(turn.answer !== undefined ? { answer: hide(turn.answer, LOCAL_CHAT_LIMITS.answerChars) } : {}),
       ...(turn.trace ? {
         trace: turn.trace.map((item) => ({
-          tool: redactSecrets(item.tool),
-          ...(item.summary !== undefined ? { summary: redactSecrets(item.summary) } : {}),
+          tool: hide(item.tool, LOCAL_CHAT_LIMITS.toolChars),
+          ...(item.summary !== undefined ? { summary: hide(item.summary, LOCAL_CHAT_LIMITS.summaryChars) } : {}),
         })),
       } : {}),
     })),

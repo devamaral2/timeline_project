@@ -12,6 +12,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.editEntityTypeOfArtifact
+import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.speech.SpeechError
 import app.braid.mobile.support.FakeMicrophone
 import app.braid.mobile.support.FakeSpeechRecognizer
@@ -664,5 +665,34 @@ class EntityEditViewModelTest {
             assertFalse(speech.listening)
             assertFalse(viewModel.state.value.voice.listening)
             assertEquals("", viewModel.state.value.draft)
+        }
+
+    @Test
+    fun `a request refused for sensitive data keeps the text and says the kind`() =
+        runTest {
+            backend.route("POST", editPath, fixture("sensitive-data-refusal", code = 400))
+            val viewModel = newViewModel()
+
+            viewModel.onDraftChange("anote a senha")
+            viewModel.submit()
+            val state = viewModel.until { it.phase == EditPhase.Failed }
+
+            assertEquals(sensitiveDataText("password"), state.error)
+            assertEquals("anote a senha", state.draft)
+        }
+
+    @Test
+    fun `the refusal of the worker hands the text back to the field`() =
+        runTest {
+            backend.route("GET", requestPath, fixture("sensitive-data-refused-request"))
+            val viewModel = newViewModel()
+
+            viewModel.onDraftChange("anote o cartão")
+            viewModel.submit()
+            advanceTimeBy(POLL_MS + 1)
+            val state = viewModel.until { it.phase == EditPhase.Failed }
+
+            assertEquals(sensitiveDataText("card"), state.error)
+            assertEquals("anote o cartão", state.draft)
         }
 }

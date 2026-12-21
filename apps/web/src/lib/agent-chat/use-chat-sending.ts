@@ -7,7 +7,7 @@ import { operationId } from "@/lib/api/operation-id";
 import { requestTranscription } from "@/lib/api/transcription";
 import { soleYouTubeVideoLink } from "@/lib/notes/youtube";
 import { TRANSCRIPTION_TEXTS } from "@/lib/transcription/texts";
-import { startFailureCode } from "./chat-failures";
+import { refusalText, startFailureCode } from "./chat-failures";
 import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import {
   LEAVE_TEXT, MODEL_OFF_TEXT, modelEnterText, pendingLabelOf,
@@ -74,7 +74,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           ...(selection ? { model: selection } : {}),
         });
       } catch (error) {
-        fail(id, startFailureCode(error));
+        fail(id, startFailureCode(error), refusalText(error));
         return;
       }
       // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
@@ -170,7 +170,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           commitMessages((current) => [...current, { id: `${id}-${agent}`, role: "assistant", text: MODEL_OFF_TEXT, entities: [] }]);
           return;
         }
-        fail(id, startFailureCode(error));
+        fail(id, startFailureCode(error), refusalText(error));
         return;
       }
       if (epochRef.current !== epoch) {

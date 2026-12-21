@@ -7,6 +7,7 @@ import { ConflictError } from "../../common/http-errors";
 import { type ProjectQuery, ProjectNotFoundError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
+import { refuseSensitiveData } from "../requests/sensitive-data";
 import type { ScheduledTaskStore } from "./scheduled-task-store";
 
 /** O que responder quando a forma da entrada nao vale, pelo campo que falhou. */
@@ -70,6 +71,8 @@ export class CreateScheduledTaskUseCase {
 
   async execute(input: unknown, actor: AuthenticatedUser): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
+    // O nome entra no prompt de sistema e a instrucao vira o pedido: os dois passam pelo sanitizador.
+    refuseSensitiveData(name, description);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);

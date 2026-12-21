@@ -2,6 +2,7 @@ import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { modelModeEnabled, selectionProblem } from "../../api-core/requests/model-catalog";
 import { modelOwnerFor } from "../../api-core/requests/model-owner";
 import { startModelRequestBody } from "../../api-core/requests/request-input.schemas";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { StartChatRequests } from "../../api-core/requests/start-chat-requests";
 import { ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
@@ -28,6 +29,7 @@ export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel
       if (!modelModeEnabled()) throw new NotFoundError();
       const parsed = startModelRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
+      refuseSensitiveData(parsed.data.text);
       const owner = modelOwnerFor(parsed.data.model);
       if (owner !== undefined && actor.userId !== owner) throw new ForbiddenError();
       const problem = await selectionProblem(parsed.data.model);

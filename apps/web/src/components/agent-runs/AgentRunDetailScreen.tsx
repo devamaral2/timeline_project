@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, sensitiveDataRunText } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -14,6 +14,7 @@ import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { startThread } from "@/lib/assistant/thread-store";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
@@ -85,7 +86,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
   const active = isOpenAgentRun(status);
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
-  const failure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
+  const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
+  const failure = sensitiveDataRunText(rawFailure) ?? rawFailure;
   const title = runTitle(detail, { title: timeline.title, meta: runMeta(detail) });
   const situation = hasSituation({ kind: detail.kind, status }) ? situations.situationOf({ ...detail, status }) : null;
   const live = liveText(phase, timeline);
@@ -112,8 +114,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     try {
       const created = await createAgentRun({ prompt: detail.prompt, ...(detail.projectId ? { projectId: detail.projectId } : {}) }, { idempotencyKey: newIdempotencyKey() });
       router.push(`/${userId}/execucoes/${created.id}`);
-    } catch {
-      setNotice({ text: "Não foi possível tentar de novo. Tente mais tarde.", alert: true });
+    } catch (cause) {
+      setNotice({ text: refusalText(cause) ?? "Não foi possível tentar de novo. Tente mais tarde.", alert: true });
       setRetrying(false);
     }
   }

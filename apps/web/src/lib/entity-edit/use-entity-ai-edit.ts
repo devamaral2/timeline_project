@@ -4,7 +4,7 @@ import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestEditEntityType } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { modelSelectionForRequest } from "@/lib/agent-chat/model-selection-store";
-import { agentFailureText, endCode, startFailureCode } from "@/lib/agent-chat/use-agent-chat";
+import { endCode, failedRequestText, startFailureText } from "@/lib/agent-chat/use-agent-chat";
 import { getRequest, startEditRequest } from "@/lib/api/requests";
 import { AGENT_REQUEST_POLL_MS, isOpenRequest } from "@/lib/tasks/agent-request-model";
 
@@ -66,7 +66,7 @@ export function useEntityAiEdit({ userId, entityType, entityId, onEdited, pollMs
       const model = await modelSelectionForRequest();
       requestId = await startEditRequest({ userId, text: trimmed, entityType, entityId, ...(model ? { model } : {}) });
     } catch (cause) {
-      fail(agentFailureText(startFailureCode(cause)));
+      fail(startFailureText(cause));
       return false;
     }
     if (disposed.current) { busy.current = false; return true; }
@@ -88,8 +88,11 @@ export function useEntityAiEdit({ userId, entityType, entityId, onEdited, pollMs
             setPhase("done");
             if (view.entities.length > 0) onEditedRef.current();
           } else {
-            setError(agentFailureText(endCode(view.status) ?? view.errorCode ?? "internal"));
+            const code = endCode(view.status) ?? view.errorCode ?? "internal";
+            setError(failedRequestText(code, view.message));
             setPhase("failed");
+            // Recusado por dado sensivel: nao foi aceito, e o campo devolve o texto para a pessoa corrigir.
+            if (code === "sensitive_data") return false;
           }
           return true;
         }

@@ -191,6 +191,8 @@ data class ChatUiState(
     val conversationRoute: ConversationRoute? = null,
     /** O pedido de abrir a conversa num turno e/ou com o foco no campo; a tela o cumpre uma vez e o consome. */
     val openTarget: ChatOpenTarget? = null,
+    /** O texto recusado por dado sensível, para voltar ao campo; a tela o põe lá uma vez e o consome. */
+    val refusedText: String? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 

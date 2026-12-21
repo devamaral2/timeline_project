@@ -5,6 +5,7 @@ import app.braid.mobile.data.agentfiles.DefaultAgentFileRepository
 import app.braid.mobile.data.requests.DefaultAgentRequestRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.domain.artifact.AgentFileData
+import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.support.FakeMicrophone
 import app.braid.mobile.support.FakeSpeechRecognizer
 import app.braid.mobile.support.TestBackend
@@ -653,5 +654,37 @@ class AgentFileViewModelTest {
 
             assertFalse(speech.listening)
             assertEquals("", viewModel.state.value.edit.draft)
+        }
+
+    @Test
+    fun `a request refused for sensitive data keeps the text of the file field and says the kind`() =
+        runTest {
+            serveOwner()
+            backend.route("POST", editPath, fixture("sensitive-data-refusal", 400))
+            val viewModel = newViewModel()
+            viewModel.ready()
+            viewModel.onDraftChange("guarde a senha")
+
+            viewModel.send()
+            val bar = viewModel.until { !it.edit.sending && it.edit.error != null }.edit
+
+            assertEquals(sensitiveDataText("password"), bar.error)
+            assertEquals("guarde a senha", bar.draft)
+        }
+
+    @Test
+    fun `the refusal of the worker hands the text back to the file field`() =
+        runTest {
+            serveOwner()
+            backend.route("POST", editPath, fixture("sensitive-data-refused-request", 202))
+            val viewModel = newViewModel()
+            viewModel.ready()
+            viewModel.onDraftChange("guarde o cartão")
+
+            viewModel.send()
+            val bar = viewModel.until { it.edit.followed != null && it.edit.draft.isNotEmpty() }.edit
+
+            assertEquals(sensitiveDataText("card"), bar.shown)
+            assertEquals("guarde o cartão", bar.draft)
         }
 }

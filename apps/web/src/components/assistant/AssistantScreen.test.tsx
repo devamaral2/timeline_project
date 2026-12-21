@@ -1,3 +1,4 @@
+import { sensitiveDataText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { startThread, resetThread } from "@/lib/assistant/thread-store";
@@ -199,4 +200,16 @@ test("nova conversa limpa os turnos; falha do servico e turno que sumiu viram av
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: /Turno/ })).toBeNull());
   expect(screen.getByRole("heading", { name: "Do que você precisa?" })).toBeInTheDocument();
+});
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  install();
+  api.failNext("POST", "/api/agent-runs", 400, "sensitive_data", sensitiveDataText("password"));
+  render(<AssistantScreen userId="user-1" />);
+  const input = screen.getByRole("textbox", { name: "Mensagem para o assistente" });
+  fireEvent.change(input, { target: { value: "a senha é abacaxi123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+  expect(await screen.findByText(sensitiveDataText("password"))).toBeInTheDocument();
+  expect(input).toHaveValue("a senha é abacaxi123");
 });

@@ -7,6 +7,7 @@ import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.time.AppClock
@@ -36,6 +37,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -383,5 +385,17 @@ class ScheduledTaskFormViewModelTest {
 
             backend.route("GET", taskPath, status(404))
             newViewModel("task-cron").state.first { it == ScheduledFormUiState.Missing }
+        }
+
+    @Test
+    fun `a scheduled task refused for sensitive data says the kind and keeps the form`() =
+        runTest {
+            backend.route("POST", createPath, fixture("sensitive-data-refusal", code = 400))
+
+            val form = filled().saveAndSettle()
+
+            assertEquals(sensitiveDataText("password"), form.failure)
+            assertEquals("  Revisão da sexta ", form.name)
+            assertFalse(form.done)
         }
 }

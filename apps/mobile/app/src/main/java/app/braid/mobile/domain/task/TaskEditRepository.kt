@@ -37,4 +37,6 @@ interface TaskEditRepository {
 /** A API recusou alguma entrada do formulário (400 ou 422). */
 class InvalidInputException(
     cause: Throwable? = null,
+    /** O texto que o servidor escreveu para a pessoa (a recusa por dado sensível), quando há um. */
+    val text: String? = null,
 ) : Exception("A API recusou alguma entrada.", cause)

@@ -39,6 +39,8 @@ enum class ChatFailureCode(
 class ChatRequestException(
     val failure: ChatFailureCode,
     cause: Throwable? = null,
+    /** O texto que o servidor escreveu para a pessoa, quando ele diz mais que o do código. */
+    val text: String? = null,
 ) : Exception("Pedido ao assistente falhou: ${failure.code}", cause)
 
 interface ChatRepository {

@@ -206,6 +206,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
 
 function sendFailure(error: unknown): string {
   if (error instanceof ApiRequestError) {
+    if (error.userText) return error.userText;
     if (error.kind === "not_found") return "Esse projeto não existe mais. Escolha outro.";
     if (error.kind === "unavailable") return "O serviço de agentes está fora do ar. Tente de novo em instantes.";
     if (error.kind === "invalid_input") return "O pedido não foi aceito. Confira o texto e tente de novo.";
