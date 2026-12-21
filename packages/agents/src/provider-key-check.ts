@@ -34,11 +34,12 @@ function cheapestModel({ models }: OfferedProvider): Model<Api> {
   return [...candidates].sort((left, right) => price(left) - price(right) || left.id.localeCompare(right.id))[0] as Model<Api>;
 }
 
-function resultOf(status: number): ProviderKeyCheck {
+function resultOf(providerId: string, status: number, message: string): ProviderKeyCheck {
   // 402: a chave passou e a conta esta sem credito.
   if ((status >= 200 && status < 300) || status === 402) return "accepted";
-  // So 401 e 403 provam que o provedor recusou a chave; o resto fica por conta das tentativas do worker.
   if (status === 401 || status === 403) return "refused";
+  // O Google responde 400, e nao 401, a uma chave errada.
+  if (providerId === "google" && status === 400 && message.includes("API_KEY_INVALID")) return "refused";
   return "unreachable";
 }
 
@@ -69,12 +70,12 @@ export async function checkProviderKey(
       return response;
     };
 
-    await models.completeSimple(
+    const answer = await models.completeSimple(
       cheapestModel(found),
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
       { apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS) },
     );
-    return status === undefined ? "unreachable" : resultOf(status);
+    return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
     return "unreachable";
   }
