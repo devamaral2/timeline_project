@@ -3,8 +3,9 @@ import type { AgentsStore } from "@repo/agents/store";
 import { type ContentOrigin, type ContentSource, promptInjectionMessage } from "@repo/contracts";
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
 import type { ChoiceCompletion, NoAnswerReason } from "@repo/routing";
-import { type LogSink, Logger, type SecretMask } from "@repo/runtime";
+import { Logger, type LogSink, type SecretMask } from "@repo/runtime";
 import { maskSensitiveData } from "@repo/sanitizer";
+import { BoxNoticeError } from "../general-agent/capabilities/box-notice";
 import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
 
 /**
@@ -261,6 +262,8 @@ export function createInjectionTripwire(check: ContentCheck, options: InjectionT
         halt();
         // Um erro que encerra a execucao e escrito pelo sistema (a chave recusada, por exemplo), nao vem de fora: sobe como veio.
         if (error instanceof RunFailedError) throw error;
+        // O recado do box a uma ferramenta que esperou a pessoa (#438) e um texto do produto, letra por letra: nada dele veio de fora.
+        if (error instanceof BoxNoticeError) throw error;
         // Cancelada, a chamada nao e conferida, e o texto dela tambem nao segue (um script do codemode o leria).
         if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error(ABORTED_MESSAGE);
         const message = error instanceof Error ? error.message : String(error);

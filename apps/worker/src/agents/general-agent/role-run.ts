@@ -1,26 +1,32 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole } from "@repo/contracts/agent-runs";
-import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
-import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
-import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
-import { createCapabilityCatalog, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
-import { type BoxSession, openBox } from "./capabilities/workspace";
-import type { TouchedEntity } from "./capabilities/touched";
-import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
-import type { GeneralAgentEnvironment } from "./environment";
+import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
+import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
 import type { InternetSource } from "../injection-guard/guard";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
 import { type RunTokenIssuer, type RunTokenLease, RunTokenRefusedError } from "../run-token/run-token-issuer";
+import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
+import { createCapabilityCatalog, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
+import type { TouchedEntity } from "./capabilities/touched";
+import { type BoxSession, openBox } from "./capabilities/workspace";
+import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
+import type { GeneralAgentEnvironment } from "./environment";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
 import type { Skill } from "./skills/skills";
 
-/** O que a montagem do papel conta ao log da execucao: o papel que coube e o que ficou de fora (`capability.unavailable`, `mcp.connected`). */
-export type RoleUpdate = McpUpdate | { type: "role.applied"; requested: AgentRole; applied: AgentRole; reason: string };
+/**
+ * O que o papel conta ao log da execucao: na montagem, o papel que coube e o que ficou de fora (`capability.unavailable`,
+ * `mcp.connected`); no meio dela, uma ferramenta da tela que espera a pessoa (`screen.wait`, #438).
+ */
+export type RoleUpdate =
+  | McpUpdate
+  | { type: "role.applied"; requested: AgentRole; applied: AgentRole; reason: string }
+  | { type: "screen.wait"; state: "waiting" | "resumed" };
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
@@ -205,6 +211,7 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
         url: roleBox.url,
         token: lease ? () => (lease as RunTokenLease).token() : async () => signed as string,
         runId: run.id,
+        onScreenWait: (waiting) => options.record({ type: "screen.wait", state: waiting ? "waiting" : "resumed" }),
       });
     } catch (error) {
       lease?.close();
@@ -369,6 +376,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       codemode = await createCodemodeCapability({
         capabilities: others.filter((capability) => names.includes(capability.name)),
         ...(workspace ? { keepDir: keepDirOf } : {}),
+        ...(workspace && box ? { screenWait: box.screenWait } : {}),
       });
       opened.push(codemode);
     }

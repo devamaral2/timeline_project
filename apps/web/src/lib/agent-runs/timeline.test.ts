@@ -106,6 +106,15 @@ test("o computador aparece enquanto liga ou espera vaga, some quando fica pronto
   expect(failed.computer).toEqual({ state: "start_failed" });
 });
 
+test("a espera pela pessoa na tela aparece enquanto dura: some quando volta, quando a execucao acaba ou e retomada", () => {
+  next = 0;
+  const waiting = applyUpdates(emptyTimeline(), [update("screen.wait", { state: "waiting" })]);
+  expect(waiting.waitingScreen).toBe(true);
+  expect(applyUpdates(waiting, [update("screen.wait", { state: "resumed" })]).waitingScreen).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.finished", { status: "cancelled" })]).waitingScreen).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.resumed", { unansweredToolCalls: ["t1"] })]).waitingScreen).toBeUndefined();
+});
+
 test("o fim de uma ferramenta cujo inicio ficou numa tentativa anterior entra como uma linha so", () => {
   next = 0;
   const state = applyUpdates(emptyTimeline(), [update("tool.finished", { toolCallId: "t9", name: "list_tasks", isError: false, replayed: true })]);

@@ -90,7 +90,10 @@ export class ScreenControl {
   take(viewer: ControlViewer): void {
     if (this.closed) return;
     const current = this.claim;
-    if (current?.viewer === viewer) return this.report(current);
+    if (current?.viewer === viewer) {
+      this.report(current);
+      return;
+    }
     this.evict(current, "taken");
     this.claim = { viewer, token: randomBytes(24).toString("base64url"), granted: current?.granted ?? false };
     this.report(this.claim);
@@ -100,7 +103,10 @@ export class ScreenControl {
   /** A pagina reconectou e apresenta o passe: retoma o controle, a menos que outra aba o tenha tomado ou o tempo tenha vencido. */
   resume(viewer: ControlViewer, token: string): void {
     const current = this.claim;
-    if (!current || current.token !== token) return viewer.notify({ state: "viewing", reason: current ? "taken" : "expired" });
+    if (!current || current.token !== token) {
+      viewer.notify({ state: "viewing", reason: current ? "taken" : "expired" });
+      return;
+    }
     if (current.viewer && current.viewer !== viewer) this.evict(current, "taken");
     clearTimeout(current.timer);
     current.viewer = viewer;
@@ -109,7 +115,10 @@ export class ScreenControl {
 
   release(viewer: ControlViewer): void {
     const current = this.claim;
-    if (current?.viewer !== viewer) return viewer.notify({ state: "viewing" });
+    if (current?.viewer !== viewer) {
+      viewer.notify({ state: "viewing" });
+      return;
+    }
     viewer.releaseInput();
     viewer.notify({ state: "viewing", reason: "released" });
     void this.end(current);

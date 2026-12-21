@@ -1,8 +1,11 @@
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import { usesComputerScreen } from "@repo/contracts/computer-screen";
+import { BoxNoticeError, isBoxNotice } from "./box-notice";
 import { WORKSPACE_CAPABILITY } from "./catalog";
 import { callMcpTool, failIfError, idempotencyKeyOf, isFetchOverrun, isNetworkError, type McpHttpTarget, type McpToolResult, withMcpClient } from "./mcp-http";
+import { createScreenWait, type ScreenWait } from "./screen-wait";
 
 /** A capability do prompt que carrega o `AGENTS.md` do repositorio do workspace: sem tools, depois das skills. */
 export const REPOSITORY_INSTRUCTIONS_CAPABILITY = "repository-instructions";
@@ -34,6 +37,8 @@ export interface BoxTuning {
   toolTimeoutMs?: number;
   /** O `fetch` do transporte: por ele os testes reduzem o `headersTimeout` e o `bodyTimeout` do undici. */
   fetch?: typeof fetch;
+  /** De quanto em quanto tempo perguntar se uma chamada da tela espera a pessoa. Padrao: 1 s. */
+  screenPollMs?: number;
 }
 
 export interface OpenBoxOptions extends BoxTuning {
@@ -45,6 +50,8 @@ export interface OpenBoxOptions extends BoxTuning {
    */
   token: () => Promise<string>;
   runId: string;
+  /** Uma ferramenta da tela passou a esperar a pessoa devolver o controle (`true`), ou voltou a andar (`false`). */
+  onScreenWait?: (waiting: boolean) => Promise<void>;
 }
 
 /** O que a execucao tem do box: as tools, o `AGENTS.md` do repositorio e os dois pedidos de controle. */
@@ -53,6 +60,8 @@ export interface BoxSession {
   readonly workspace: AgentCapability;
   /** O `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, quando ha. */
   readonly repository?: AgentCapability;
+  /** Se uma chamada da tela espera a pessoa: quem tem prazo proprio (o codemode) o para enquanto isso. */
+  readonly screenWait: ScreenWait;
   /** `POST /v1/runs/self/cancel`: o dono cancelou, o box mata o comando no ar e larga a posse. Nunca lanca. */
   cancel(): Promise<void>;
   /** `POST /v1/runs/self/release`: a execucao acabou, o box larga a posse do workspace. Nunca lanca. */
@@ -156,12 +165,21 @@ async function boxAnswersHealth(options: OpenBoxOptions, signal: AbortSignal | u
  * requisicao (o do cliente, o do undici) estourar com o box respondendo `/health` e re-anexar, sem contar nos 30 s de queda: o
  * box segura a chamada em curso pelo diario e responde com o resultado dela. So o prazo da propria tool desiste.
  */
-async function callBox(options: OpenBoxOptions, tool: string, params: unknown, key: string, signal: AbortSignal | undefined): Promise<McpToolResult> {
+async function callBox(
+  options: OpenBoxOptions,
+  tool: string,
+  params: unknown,
+  key: string,
+  signal: AbortSignal | undefined,
+  screen: ScreenWait,
+): Promise<McpToolResult> {
   const toolMs = options.toolTimeoutMs ?? callTimeoutMs(tool, params);
   const endsAt = Date.now() + toolMs;
+  // A espera pela pessoa nao conta no prazo da ferramenta.
+  const waitedBefore = screen.waitedMs();
   const result = await withOutageRetry(
     async () => {
-      const remaining = endsAt - Date.now();
+      const remaining = endsAt + screen.waitedMs() - waitedBefore - Date.now();
       if (remaining <= 0) {
         const what = tool === "bash" ? "O comando" : `A chamada de ${tool}`;
         throw new Error(`${what} passou do prazo (${Math.round(toolMs / 1000)} s) sem resposta do box: confira o estado antes de repetir.`);
@@ -177,7 +195,18 @@ async function callBox(options: OpenBoxOptions, tool: string, params: unknown, k
     },
     { retryMs: options.retryMs ?? RETRY_MS, signal, reattach: () => boxAnswersHealth(options, signal) },
   );
+  if (result.isError && isBoxNotice(result.text)) throw new BoxNoticeError(result.text);
   return failIfError(tool, result);
+}
+
+/** `GET /v1/runs/self/screen`: alguma chamada desta execucao espera a pessoa? Sem resposta, ou num box sem a rota, nao. */
+async function boxSaysScreenWaiting(options: OpenBoxOptions): Promise<boolean> {
+  const response = await fetch(boxUrl(options.url, "v1/runs/self/screen"), {
+    headers: { authorization: `Bearer ${await options.token()}` },
+    signal: AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS),
+  });
+  if (!response.ok) return false;
+  return ((await response.json()) as { waiting?: unknown }).waiting === true;
 }
 
 async function control(options: OpenBoxOptions, path: string, lastToken: () => string | undefined): Promise<void> {
@@ -235,13 +264,15 @@ export async function openBox(opening: OpenBoxOptions): Promise<BoxSession> {
     options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
   );
 
+  const screenWait = createScreenWait({ ask: () => boxSaysScreenWaiting(options), onChange: options.onScreenWait, pollMs: options.screenPollMs });
   const tools: AnyAgentTool[] = listed.map((tool) => ({
     name: tool.name,
     label: tool.name,
     description: tool.description ?? tool.name,
     parameters: tool.inputSchema as AnyAgentTool["parameters"],
     execute: async (toolCallId, params, signal) => {
-      const { content } = await callBox(options, tool.name, params, idempotencyKeyOf(options.runId, toolCallId), signal);
+      const call = () => callBox(options, tool.name, params, idempotencyKeyOf(options.runId, toolCallId), signal, screenWait);
+      const { content } = await (usesComputerScreen(tool.name) ? screenWait.during(call, signal) : call());
       return { content, details: null };
     },
   }));
@@ -249,6 +280,7 @@ export async function openBox(opening: OpenBoxOptions): Promise<BoxSession> {
   return {
     workspace: { name: WORKSPACE_CAPABILITY, tools, ...(instructions ? { instruction: instructions } : {}) },
     repository: await repositoryInstructions(options),
+    screenWait,
     cancel: () => control(options, "v1/runs/self/cancel", () => issued),
     release: () => control(options, "v1/runs/self/release", () => issued),
   };

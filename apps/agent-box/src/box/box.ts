@@ -13,12 +13,12 @@ import { createOutputSpill } from "../workspace/output";
 import { createWorkspacePaths } from "../workspace/paths";
 import { loadRepositoryInstructions, type RepositoryInstructions } from "../workspace/repository-instructions";
 import type { BoxTool } from "../workspace/tool";
-import { createWorkspaceTools, SCREEN_INSTRUCTION, type WorkspaceTools, WORKSPACE_INSTRUCTION } from "../workspace/workspace-tools";
+import { createWorkspaceTools, SCREEN_INSTRUCTION, WORKSPACE_INSTRUCTION, type WorkspaceTools } from "../workspace/workspace-tools";
 import { type CallResult, Journal } from "./journal";
 import { Posses } from "./posses";
-import { CANCELLED_WHILE_WAITING_MESSAGE, screenToolKind, STALE_SCREEN_MESSAGE } from "./screen-reading";
+import { CANCELLED_WHILE_WAITING_MESSAGE, STALE_SCREEN_MESSAGE, screenToolKind } from "./screen-reading";
+import { ensureState, fileKey, projectFolder, STATE_FOLDER, type StatePaths, statePathsAt } from "./state";
 import { TypedSecrets } from "./typed-secrets";
-import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePathsAt, type StatePaths } from "./state";
 
 /**
  * Como o box arruma os arquivos (ADR 0057). `projects`: o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, as

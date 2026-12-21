@@ -50,6 +50,8 @@ export interface CodemodeCapabilityOptions {
   keepDir?(toolCallId: string): string | undefined;
   declarationsBudgetChars?: number;
   timeoutMs?: number;
+  /** Com o box: enquanto uma chamada da tela espera a pessoa (#438), o prazo do script para de correr. */
+  screenWait?: { readonly waiting: boolean };
   manifest?: { maxCallLines?: number; maxValueLines?: number };
 }
 
@@ -143,6 +145,23 @@ function formatError(error: { kind: string; name?: string; message: string; stac
       ? "No tool calls were made."
       : `Tool calls made before the failure (they are not undone): ${calls.map((call) => `${call.toolName} (${call.status})`).join(", ")}`;
   return `${head}\n\n${made}`;
+}
+
+/** O tique do prazo que para: curto o bastante para um `timeout_ms` pequeno. */
+const DEADLINE_TICK_MS = 50;
+
+/** O prazo do script contado aqui, e nao na sandbox, para o tempo em que `paused` diz sim nao contar. */
+function pausableDeadline(limitMs: number, paused: () => boolean) {
+  const expired = new AbortController();
+  let ran = 0;
+  let last = Date.now();
+  const timer = setInterval(() => {
+    const now = Date.now();
+    if (!paused()) ran += now - last;
+    last = now;
+    if (ran >= limitMs) expired.abort();
+  }, DEADLINE_TICK_MS);
+  return { signal: expired.signal, limitMs, stop: () => clearInterval(timer) };
 }
 
 function declared(tool: AnyAgentTool): CodemodeTool["inputSchema"] {
@@ -246,16 +265,22 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
       },
     }));
 
+    const limitMs = parsed.options.timeoutMs ?? options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const { screenWait } = options;
+    // Um laco sem `await` continua parado pelo orcamento de interrupcoes da sandbox, com ou sem este prazo.
+    const deadline = screenWait ? pausableDeadline(limitMs, () => screenWait.waiting) : undefined;
     const sandbox = new codemode.InlineCodemodeSandbox({
       tools: sandboxTools,
-      timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs,
       memoryLimitBytes: MEMORY_LIMIT_BYTES,
       wasm: codemode.loadQuickJSWasm(),
     });
     let result: Awaited<ReturnType<typeof sandbox.execute>>;
     try {
-      result = await sandbox.execute(injection.code, { signal, timeoutMs: parsed.options.timeoutMs, store: {} });
+      const stop = deadline ? AbortSignal.any(signal ? [signal, deadline.signal] : [deadline.signal]) : signal;
+      result = await sandbox.execute(injection.code, { signal: stop, timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs, store: {} });
     } finally {
+      deadline?.stop();
       await sandbox.close();
     }
     // O cancelamento da execucao nao e uma falha do script: quem cancelou diz o motivo.
@@ -278,7 +303,11 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
     }
 
     const items = formatOutput(stripped.items);
-    if (!result.ok) items.push({ type: "text", text: `Script error:\n${formatError(result.error, calls)}` });
+    if (!result.ok) {
+      // O prazo daqui chega a sandbox como um abort: quem le o erro precisa saber que foi o prazo.
+      const error = deadline?.signal.aborted ? { kind: "timeout", message: `Execution timed out after ${deadline.limitMs} ms` } : result.error;
+      items.push({ type: "text", text: `Script error:\n${formatError(error, calls)}` });
+    }
     const budgetTokens = parsed.options.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
     const cut = truncateOutput(joinAdjacentText(items), budgetTokens);
     const body = joinAdjacentText(cut.items);

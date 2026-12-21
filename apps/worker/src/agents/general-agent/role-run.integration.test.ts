@@ -1,17 +1,17 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { openTurnHost, type TurnHost } from "../chat-turn/test-host";
 import { createUserBoxDirectory } from "./capabilities/box-directory";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "./environment";
-import { parseMcpConfig, type McpServerSpec } from "./mcp/config";
+import { type McpServerSpec, parseMcpConfig } from "./mcp/config";
 import { loadPiMcp } from "./mcp/pi-mcp";
 import type { McpRuntime } from "./mcp/runtime";
-import { startFakeHttpMcp, type FakeHttpServer } from "./mcp/testing/fake-http-server";
+import { type FakeHttpServer, startFakeHttpMcp } from "./mcp/testing/fake-http-server";
 import { ToolListCache } from "./mcp/tool-list-cache";
-import { enqueueRoleTurn, roleTurnOptions } from "./testing";
 import { createRoleCatalog, loadRoleCatalog, resolveRoleCompaction } from "./roles/catalog";
 import { assertRoleSkills } from "./skills/role-skills";
 import { createSkillCatalog, type Skill } from "./skills/skills";
+import { enqueueRoleTurn, roleTurnOptions } from "./testing";
 
 /**
  * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: a roteadora escolhe o papel, o worker
@@ -210,6 +210,37 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     // Cada chamada leva o token do coder do projeto e a chave `<runId>:<toolCallId>`; a abertura nao leva chave.
     const keys = box.headers.map((headers) => headers["idempotency-key"]).filter(Boolean);
     expect([...new Set(keys)]).toEqual([`${id}:r-1`, `${id}:r-2`]);
+  });
+
+  it("a ferramenta da tela que espera a pessoa (#438): o log diz que esperou e que voltou, e a chamada entrega o resultado", async () => {
+    let held = true;
+    let release = () => undefined as void;
+    const clicked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const box = await startFakeHttpMcp([{ name: "browser_click", call: () => clicked.then(() => text("clicado")) }], { screenWaiting: () => held });
+    fakes.push(box);
+    const model = await createFauxModel();
+    let results: { content: { text?: string }[] }[] = [];
+    model.faux.setResponses([
+      model.ai.fauxAssistantMessage([model.ai.fauxToolCall("browser_click", {}, { id: "c-1" })], { stopReason: "toolUse" }),
+      ((context: { messages: { role: string; content: { text?: string }[] }[] }) => {
+        results = context.messages.filter((message) => message.role === "toolResult");
+        return model.ai.fauxAssistantMessage("pronto");
+      }) as never,
+    ]);
+    const id = await enqueue({ projectId: "proj-a" });
+    const states = async () => (await host.log(id)).filter((entry) => entry.type === "screen.wait").map((entry) => (entry.payload as { state: string }).state);
+    const environment = { box: boxAt(new URL(box.url).origin, { screenPollMs: 20 }), runToken: { secret: RUN_TOKEN_SECRET } };
+
+    const running = host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment }));
+    await vi.waitFor(async () => expect(await states()).toEqual(["waiting"]), { timeout: 15_000 });
+    held = false;
+    release();
+
+    expect((await running).status).toBe("succeeded");
+    expect(await states()).toEqual(["waiting", "resumed"]);
+    expect(results[0]?.content.map((block) => block.text).join("")).toContain("clicado");
   });
 
   it("as capabilities do turno (agendar, ferramentas da conversa) entram depois das do papel", async () => {

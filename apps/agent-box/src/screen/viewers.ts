@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import { connect } from "node:net";
 import type { Duplex } from "node:stream";
 import { type WebSocket, WebSocketServer } from "ws";
-import { type ControlViewer, type ScreenControl } from "./control";
+import type { ControlViewer, ScreenControl } from "./control";
 import { RfbFilter } from "./rfb-filter";
 
 /**

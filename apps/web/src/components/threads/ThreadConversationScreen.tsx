@@ -177,7 +177,7 @@ function RunBlock({ userId, run, number, now, current, onReady }: { userId: stri
         <>
           <RunConversation timeline={timeline} prompt={run.prompt} />
           {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
-          {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
+          {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
           {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{agentRunErrorText(run.error) ?? run.error}</p> : null}
           {!active && !answered && run.status !== "failed" ? <p className={styles.blockNote}>Sem resposta textual registrada.</p> : null}
         </>

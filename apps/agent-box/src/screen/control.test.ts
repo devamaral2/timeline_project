@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ScreenControl, type ControlViewer } from "./control";
 import type { ScreenControlState } from "./control";
+import { type ControlViewer, ScreenControl } from "./control";
 
 /** Quem olha a tela, de mentira: guarda o que o box disse e quantas vezes soltou as teclas. */
 function viewer() {

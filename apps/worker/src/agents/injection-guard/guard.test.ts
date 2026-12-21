@@ -1,15 +1,16 @@
 import { type AgentCapability, type AnyAgentTool, RunFailedError } from "@repo/agents";
 import type { ChoiceCompletion, ChoiceRequest, ChoiceResult, NoAnswerReason } from "@repo/routing";
 import { describe, expect, it, vi } from "vitest";
+import { BoxNoticeError } from "../general-agent/capabilities/box-notice";
 import {
-  chunksOf,
+  addressOf,
   CONTENT_CHECK_CHUNK_CHARS,
   CONTENT_CHECK_CONCURRENCY,
-  addressOf,
   CONTENT_CHECK_OVERLAP_CHARS,
   type ContentCheck,
   type ContentUpdate,
   type ContentVerdict,
+  chunksOf,
   createContentCheck,
   createInjectionTripwire,
   INJECTION_CHOICES,
@@ -261,6 +262,18 @@ describe("createInjectionTripwire", () => {
     expect(error.message).toContain(UNVERIFIED_MESSAGE);
     expect(error.message).toContain(said);
     expect(error.message).not.toContain("mail secreto");
+    expect(tripwire.signal.aborted).toBe(false);
+  });
+
+  it("um recado do proprio box (texto do produto, #438) sobe como veio, sem conferencia", async () => {
+    const check = verdict(injection);
+    const notice = new BoxNoticeError("A pessoa devolveu a tela: leia de novo.");
+    const stale = { ...fakeTool("browser_click", ""), execute: vi.fn(async () => Promise.reject(notice)) };
+    const { tripwire, tool } = guardOne(check, stale as unknown as AnyAgentTool, "browser");
+
+    await expect(run(tool)).rejects.toBe(notice);
+
+    expect(check.inspect).not.toHaveBeenCalled();
     expect(tripwire.signal.aborted).toBe(false);
   });
 

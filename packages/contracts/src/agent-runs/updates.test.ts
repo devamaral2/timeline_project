@@ -38,6 +38,7 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "content.blocked": { source: "web", tool: "web_read", address: "http://exemplo.com/a" },
   "content.withheld": { source: "terminal", tool: "bash", reason: "no_key" },
   // run-agent.ts `sync`
+  "screen.wait": { state: "waiting" },
   "message.discarded": { stopReason: "error", error: "rate limited" },
   // run-agent.ts `emit`
   text: { delta: "Cri" },

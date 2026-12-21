@@ -99,6 +99,11 @@ export const agentRunUpdateDataSchemas = {
     awake: count.optional(),
     max: count.optional(),
   }).strict(),
+  /**
+   * Uma ferramenta da tela da execucao espera a pessoa devolver o controle (`waiting`), ou voltou a andar (`resumed`) (#438). A
+   * conversa mostra a espera com o atalho para a tela; o fim da execucao tambem a encerra.
+   */
+  "screen.wait": z.object({ state: z.enum(["waiting", "resumed"]) }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),
