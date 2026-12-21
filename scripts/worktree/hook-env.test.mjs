@@ -33,7 +33,7 @@ test("so o par antigo no arquivo nao basta, nao e exportado e a mensagem aponta 
   assert.notEqual(status, 0);
   assert.deepEqual(exported, {});
   assert.match(stderr, /AUTH_OP_SERVICE_ACCOUNT_TOKEN/);
-  assert.match(stderr, /par antigo, OP_SERVICE_ACCOUNT_TOKEN e OP_ENVIRONMENT_ID, nao vale mais/);
+  assert.match(stderr, /par sem prefixo, do Environment antigo, nao vale mais/);
   assert.doesNotMatch(stderr, /valor-antigo/);
 });
 

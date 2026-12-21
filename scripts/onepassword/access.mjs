@@ -1,6 +1,7 @@
 /**
  * O par de acesso de cada Environment (spec #430): o token da Service Account e o id do Environment, com o prefixo do servico.
- * `auth_dev` usa `AUTH_OP_…`, `worker_dev` usa `WORKER_OP_…`; o par sem prefixo e o antigo, da transicao. Sem dependencias.
+ * `auth_dev` usa `AUTH_OP_…`, `worker_dev` usa `WORKER_OP_…`, e assim por diante. O par sem prefixo era o do Environment antigo,
+ * que saiu (#461): nada o aceita. Sem dependencias.
  */
 
 /** `auth_dev` → `AUTH`, `transcriber_prod` → `TRANSCRIBER`. */

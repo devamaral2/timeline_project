@@ -35,8 +35,10 @@ if (!owner) skip("sem dono: defina AGENT_BOX_LOCAL_OWNER_USER_ID (ou o MCP_OWNER
 
 const jwksUrl = new URL("/.well-known/jwks.json", process.env.AUTH_SERVICE_URL || `http://127.0.0.1:${process.env.AUTH_PORT || 3002}`).href;
 
-// O box nao herda o token do 1Password nem a chave do modelo da conferencia: so o que e dele.
-const { OP_SERVICE_ACCOUNT_TOKEN: _op, FREE_MODEL_API_KEY: _freeModel, ...inherited } = process.env;
+// O box nao herda o acesso de nenhum Environment do 1Password (`AUTH_OP_…`, `WORKER_OP_…`, …) nem a chave do modelo da conferencia: so o que e dele.
+const inherited = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => name !== "FREE_MODEL_API_KEY" && !/(^|_)OP_(SERVICE_ACCOUNT_TOKEN|ENVIRONMENT_ID)$/.test(name)),
+);
 // `tsx` do node_modules/.bin do box (o `pnpm run dev` o pos no PATH).
 const child = spawn("tsx", ["watch", "src/main.ts"], {
   cwd: appDir,

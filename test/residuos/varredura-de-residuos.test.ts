@@ -79,7 +79,7 @@ describe("varredura de residuos de evento", () => {
   });
 
   it("varre tambem scripts, infra, ambiente da raiz e runbooks", () => {
-    for (const raiz of ["scripts", "infra", ".env.example", "env.tmpl", "docs/runbook", ".agents/docs"]) {
+    for (const raiz of ["scripts", "infra", ".env.example", "docs/runbook", ".agents/docs"]) {
       expect(RAIZES, raiz).toContain(raiz);
     }
   });

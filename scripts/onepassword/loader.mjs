@@ -210,7 +210,7 @@ async function readWith({ token, environmentId }, label, allowed, { client, crea
 const pairOf = (name) => Object.values(accessNames(accessPrefix(name))).join(", ");
 
 /**
- * O par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) abria o Environment antigo, que saiu (#461). Um ambiente que
+ * O par sem prefixo abria o Environment antigo, que saiu (#461): nada mais o le. Um ambiente que
  * ainda o tem recebe o aviso junto da mensagem que aponta os pares novos: ele nao vale mais e pode ser tirado.
  */
 function legacyNote(source) {

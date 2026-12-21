@@ -24,7 +24,7 @@ const REMOVIDOS = [
 ];
 
 const AREAS = ["apps/", "packages/", "ops/production/", "scripts/onepassword/", "scripts/worktree/", "scripts/secrets/", "scripts/bench/", "test/supervisor/"];
-const RAIZES = [".env.example", "env.tmpl", "turbo.json"];
+const RAIZES = [".env.example", "turbo.json"];
 
 /** Testes, helpers de teste, documentacao e artefatos nao entram: o teste e sobre o que o produto le. */
 const foraDoEscopo = (arquivo: string): boolean =>
@@ -46,8 +46,9 @@ const rastreados = (): string[] =>
 const conteudo = (arquivo: string): string => readFileSync(resolve(repositorio, arquivo), "utf8");
 
 /**
- * Pendente do dono (#431): fora do MCP, `MCP_OWNER_USER_ID` ainda diz quem e o dono da maquina. Cada leitor fica nomeado aqui;
- * um leitor novo, ou o nome de volta no MCP, falha o teste.
+ * Pendente do dono (#431): fora do MCP, `MCP_OWNER_USER_ID` ainda diz quem e o dono da maquina (um id, nao um segredo: vem do
+ * `.env.local`, nunca do 1Password; ver `VERSIONED_NAMES`). Cada leitor fica nomeado aqui; um leitor novo, ou o nome de volta no
+ * MCP, falha o teste. O `services.mjs` saiu da lista na #461: o carregador deixou de compor as variaveis do dono por escopo.
  */
 const DONO_DA_MAQUINA: readonly string[] = [
   ".env.example",
@@ -62,7 +63,6 @@ const DONO_DA_MAQUINA: readonly string[] = [
   "packages/claude-code/src/claude-code-env.ts",
   "scripts/onepassword/environments.mjs",
   "scripts/onepassword/loader.mjs",
-  "scripts/onepassword/services.mjs",
   "scripts/worktree/provision-env.sh",
 ];
 

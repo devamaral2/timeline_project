@@ -21,7 +21,8 @@ const fail = (why) => {
 const owner = process.env.AGENT_BOX_LOCAL_OWNER_USER_ID?.trim() || process.env.MCP_OWNER_USER_ID?.trim();
 if (!owner) fail("sem dono: defina AGENT_BOX_LOCAL_OWNER_USER_ID (ou o MCP_OWNER_USER_ID da worktree)");
 
-const { OP_SERVICE_ACCOUNT_TOKEN: _op, ...inherited } = process.env;
+// O box nao herda o acesso de nenhum Environment do 1Password (`AUTH_OP_…`, `WORKER_OP_…`, …): so o que e dele.
+const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/(^|_)OP_(SERVICE_ACCOUNT_TOKEN|ENVIRONMENT_ID)$/.test(name)));
 const args = process.argv.slice(2);
 // O auth do `pnpm dev` escuta no host: o box o alcanca por host.docker.internal (extra_hosts do compose).
 const authPort = process.env.AUTH_PORT || "3002";

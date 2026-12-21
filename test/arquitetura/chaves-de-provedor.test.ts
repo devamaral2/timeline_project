@@ -26,7 +26,7 @@ const REMOVIDOS = [
 ];
 
 const AREAS = ["apps/", "packages/", "ops/", "scripts/"];
-const RAIZES = [".env.example", "env.tmpl", "turbo.json", "package.json", "docker-compose.yml"];
+const RAIZES = [".env.example", "turbo.json", "package.json", "docker-compose.yml"];
 
 /**
  * Onde um nome pode aparecer porque nao e desta instalacao. O Secret `ai-memory-env` e do servico ai-memory (a chave do LLM de
