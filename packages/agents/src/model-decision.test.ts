@@ -165,6 +165,6 @@ describe("o padrao inicial, o que se grava e o estado para a tela", () => {
     const after = await readModelState(sources, "ana");
 
     expect(after.default).toMatchObject({ provider: "anthropic" });
-    expect(decideModel({ default: after.default, ...after })).toMatchObject({ ok: false, reason: "missing_key" });
+    expect(decideModel(after)).toMatchObject({ ok: false, reason: "missing_key" });
   });
 });

@@ -41,11 +41,12 @@ describe("resolveProviderModel", () => {
         { apiKey: KEY, fetch: service.fetch, onKeyRefused: () => { refusals += 1; } },
       );
 
-      const answer = await resolved.streamFn(
+      const stream = await resolved.streamFn(
         resolved.model,
         { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never,
         { maxTokens: 16, maxRetries: 0 },
-      ).result();
+      );
+      const answer = await stream.result();
 
       expect(service.sent.length, provider.id).toBeGreaterThanOrEqual(1);
       const [request] = service.sent as [Sent];
@@ -76,7 +77,8 @@ describe("resolveProviderModel", () => {
       },
     );
 
-    await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxTokens: 16, maxRetries: 0 }).result();
+    const stream = await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxTokens: 16, maxRetries: 0 });
+    await stream.result();
 
     expect(Math.min(refusals, 1)).toBe(expected);
   }, 30_000);
