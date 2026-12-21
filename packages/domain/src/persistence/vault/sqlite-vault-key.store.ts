@@ -8,6 +8,8 @@ import type {
   StoredVaultKey,
   VaultKeyRecord,
   VaultKeyStore,
+  VaultSealed,
+  VaultVersionCount,
 } from "../../vault/ports/vault-key-store";
 
 const sealedRow = rowDecoder({
@@ -130,5 +132,29 @@ export class SqliteVaultKeyStore implements VaultKeyStore {
 
   async postpone(id: string, at: Date | null): Promise<void> {
     await this.db.execute(sql`UPDATE vault_keys SET next_check_at = ${at} WHERE id = ${id} AND status = 'checking'`);
+  }
+
+  versionCounts(): Promise<VaultVersionCount[]> {
+    return this.db.all(
+      sql`SELECT key_version AS "keyVersion", COUNT(*) AS "rows" FROM vault_keys GROUP BY key_version ORDER BY key_version`,
+      rowDecoder({ keyVersion: c.integer, rows: c.integer }),
+    );
+  }
+
+  listByKeyVersion({ keyVersion, afterId = "", limit }: { keyVersion: number; afterId?: string; limit: number }): Promise<StoredVaultKey[]> {
+    return this.db.all(
+      sql`SELECT ${SEALED} FROM vault_keys WHERE key_version = ${keyVersion} AND id > ${afterId} ORDER BY id LIMIT ${limit}`,
+      sealedRow,
+    );
+  }
+
+  async replaceSealed(read: StoredVaultKey, sealed: VaultSealed): Promise<boolean> {
+    const changed = await this.db.execute(
+      sql`UPDATE vault_keys SET key_version = ${sealed.keyVersion}, enc = ${sealed.enc}, ciphertext = ${sealed.ciphertext}
+          WHERE id = ${read.id} AND key_version = ${read.keyVersion} AND enc = ${read.enc} AND ciphertext = ${read.ciphertext}
+          RETURNING id`,
+      rowDecoder({ id: c.text }),
+    );
+    return changed.rows.length > 0;
   }
 }

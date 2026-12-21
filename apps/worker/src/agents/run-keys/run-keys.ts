@@ -3,7 +3,7 @@ import { MODEL_KEY_REFUSED_CODE } from "@repo/contracts";
 import type { VaultKeyName } from "@repo/contracts/vault";
 import type { VaultKeyStore } from "@repo/domain";
 import { type LogSink, maskLogs, SecretMask } from "@repo/runtime";
-import { openSecret, VaultError, type VaultKeyring } from "@repo/vault/open";
+import { openSecret, VaultError, type VaultKeyring, VaultUnknownVersionError } from "@repo/vault/open";
 import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
 
 /**
@@ -49,14 +49,36 @@ export class VaultKeyRefusedError extends RunFailedError {
   }
 }
 
+/**
+ * A chave da pessoa esta cifrada com uma versao do par que este worker nao tem (um banco restaurado de antes da troca, ou a
+ * anterior retirada cedo): a chave existe, e nao e "sem chave". A execucao falha, sem nova tentativa, e a chave nao e marcada.
+ */
+export class VaultKeyVersionUnavailableError extends RunFailedError {
+  constructor(
+    readonly service: RunKeyName,
+    readonly keyVersion: number,
+    /** O nome que a pessoa conhece: o do servico ou o do provedor do modelo. */
+    label: string = SERVICE_NAMES[service] ?? service,
+  ) {
+    super(
+      `Não consegui abrir a sua chave do ${label}: ela foi salva com a versão ${keyVersion} do par do Vault, que este servidor não tem. Avise quem administra o app.`,
+      false,
+    );
+    this.name = "VaultKeyVersionUnavailableError";
+  }
+}
+
 export interface RunKeys {
   /** A mascara da execucao: os valores carregados por ela e os registrados com `mask.add`. */
   readonly mask: SecretMask;
-  /** Aborta com o `VaultKeyRefusedError` na primeira recusa: entra no sinal do laco do agente. */
+  /**
+   * Aborta na primeira recusa (`VaultKeyRefusedError`) ou na primeira chave de uma versao que o worker nao tem
+   * (`VaultKeyVersionUnavailableError`): entra no sinal do laco do agente.
+   */
   readonly signal: AbortSignal;
   /**
    * A chave da pessoa para o servico; `undefined` quando ela nao tem nenhuma em uso. Lanca (e a execucao falha) se a chave dela
-   * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro.
+   * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro, nem se trata como sem chave.
    */
   get(service: RunKeyName, options?: { modelProvider?: string }): Promise<string | undefined>;
   /** Poe na mascara e nos logs um segredo que a execucao usa sem sair do vault (a chave do app do uso gratis, spec #436). */
@@ -89,21 +111,23 @@ interface Loaded {
 export function createRunKeys({ store, keyring, logger, clock = () => new Date() }: RunKeysOptions): OpenRunKeys {
   return ({ userId }) => {
     const mask = new SecretMask();
-    const refusal = new AbortController();
+    const failure = new AbortController();
     const loaded = new Map<RunKeyName, Promise<Loaded | undefined>>();
     /** As chaves pedidas para chamar um modelo, com o nome do provedor: o erro delas e outro. */
     const modelProviders = new Map<RunKeyName, string>();
     let unmaskLogs: (() => void) | undefined;
     let disposed = false;
 
-    const refuse = (service: RunKeyName): VaultKeyRefusedError => {
-      const error = new VaultKeyRefusedError(service, modelProviders.get(service));
-      refusal.abort(error);
+    /** O erro que derruba a execucao mesmo que quem o recebeu o engula (uma ferramenta o devolve ao modelo). */
+    const fatal = <E extends RunFailedError>(error: E): E => {
+      failure.abort(error);
       return error;
     };
+    const refuse = (service: RunKeyName): VaultKeyRefusedError => fatal(new VaultKeyRefusedError(service, modelProviders.get(service)));
+    const nameOf = (service: RunKeyName): string => SERVICE_NAMES[service] ?? modelProviders.get(service) ?? service;
 
     const unreadable = (service: RunKeyName): RunFailedError =>
-      new RunFailedError(`Não consegui abrir a sua chave do ${SERVICE_NAMES[service] ?? modelProviders.get(service) ?? service} no Vault. Avise quem administra o app.`, false);
+      new RunFailedError(`Não consegui abrir a sua chave do ${nameOf(service)} no Vault. Avise quem administra o app.`, false);
 
     const load = async (service: RunKeyName): Promise<Loaded | undefined> => {
       const row = await store.findUsable(userId, service);
@@ -118,6 +142,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
         value = openSecret(keyring, { userId: row.userId, name: row.name }, row);
       } catch (error) {
         logger.error(`vault: a chave ${service} nao abriu (${error instanceof VaultError ? error.code : "unexpected"}, versao ${row.keyVersion} do par)`);
+        if (error instanceof VaultUnknownVersionError) throw fatal(new VaultKeyVersionUnavailableError(service, row.keyVersion, nameOf(service)));
         throw unreadable(service);
       }
       // A execucao pode ter acabado enquanto o banco respondia: entao a chave nao fica em lugar nenhum.
@@ -129,7 +154,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
 
     return {
       mask,
-      signal: refusal.signal,
+      signal: failure.signal,
       hide(value) {
         if (disposed) return;
         mask.add(value);
@@ -138,7 +163,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
       async get(service, options) {
         if (options?.modelProvider !== undefined) modelProviders.set(service, options.modelProvider);
         if (disposed) throw unreadable(service);
-        refusal.signal.throwIfAborted();
+        failure.signal.throwIfAborted();
         let pending = loaded.get(service);
         if (!pending) {
           pending = load(service);
@@ -200,7 +225,7 @@ export function withRunKeys(setup: AgentRunSetup, keys: RunKeys): AgentRunSetup 
 
 /**
  * Roda o trabalho de uma execucao com a porta dela: o que volta e o erro que sobe saem mascarados (o `AgentWorker` os grava e os
- * registra depois), a recusa que alguem engoliu ainda falha a execucao e a porta e sempre fechada.
+ * registra depois), o erro da porta que alguem engoliu (recusa, versao do par) ainda falha a execucao e a porta e sempre fechada.
  */
 export async function usingRunKeys<T>(keys: RunKeys, work: () => Promise<T>): Promise<T> {
   try {
