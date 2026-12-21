@@ -132,6 +132,8 @@ const CASES: Array<[string, Case]> = [
   ["edicao de arquivo de agente", {
     route: "POST /api/ai/config/edit-request", method: "POST", path: () => "/api/ai/config/edit-request",
     body: () => ({ path: "skills/resumo.md", request: `use a chave ${API_KEY}`, clientMessageId: "arquivo-1" }), value: API_KEY, kind: "api_key",
+    // So quem tem o papel admin chega a checagem do texto (#461).
+    headers: { "x-auth-credential": "session", "x-auth-admin": "true" },
   }],
   ["execucao avulsa", {
     route: "POST /api/agent-runs", method: "POST", path: () => "/api/agent-runs",
@@ -159,6 +161,8 @@ const CASES: Array<[string, Case]> = [
 
 describe("a API recusa o dado sensivel antes de gravar", () => {
   test.each(CASES)("%s", async (_label, item) => {
+    // A primeira chamada de quem administra cria os artefatos das skills e dos agentes (#461): isso nao e o que o teste mede.
+    if (item.headers?.["x-auth-admin"]) await call("GET", "/api/ai/config", undefined, item.headers);
     const before = snapshot();
 
     const response = await call(item.method, item.path(), item.body(), item.headers);
