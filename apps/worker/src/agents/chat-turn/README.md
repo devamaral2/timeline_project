@@ -92,7 +92,7 @@ sanitizador, roteadora, agente. O que o handler chama para escolher o destino:
   `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) o pedido vai ao `agent` como
   `researcher`;
 - o titulo da conversa so e pedido ao modelo depois que a roteadora aceitou o texto;
-- `config` sem modo modelo (sem escolha do usuario nem `AGENT_LLM_*`, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
+- `config` sem modo modelo (a pessoa sem modelo que de para usar, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
   unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo da roteadora;
 - grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
 

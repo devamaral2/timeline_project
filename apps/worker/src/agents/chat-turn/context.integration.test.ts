@@ -274,7 +274,7 @@ describe("model", () => {
     const failure = await ctx.model.resolve({ provider: "openai", model: "nao-existe", effort: "high" }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(RunFailedError);
     expect((failure as RunFailedError).retryable).toBe(false);
-    expect((failure as RunFailedError).message).toBe("sem credencial");
+    expect((failure as RunFailedError).message).toBe("model_retired: sem credencial");
   });
 });
 

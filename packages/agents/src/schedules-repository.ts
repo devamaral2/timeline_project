@@ -279,7 +279,7 @@ export class SchedulesRepository {
           sql`UPDATE agent_threads SET situation = 'finished', updated_at = ${at} WHERE routine_agent_id = ${agentId} AND user_id = ${userId}`,
         );
       }
-      return deleteAgentIn(tx, agentId, userId, at, { runs: "keep" });
+      return deleteAgentIn(tx, this.context, agentId, userId, at, { runs: "keep" });
     });
   }
 

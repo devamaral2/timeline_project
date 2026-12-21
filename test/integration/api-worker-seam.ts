@@ -227,15 +227,13 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs, cancelPollMs });
       const appDatabase = openUpToDateAppDatabase(appDb.path);
       const sink = workerOptions.warnings ?? [];
-      let agent: NonNullable<Parameters<typeof createAgentsContext>[0]["agent"]>;
+      let personDefault: Parameters<typeof fixedModels>[0];
       if (workerOptions.http) {
-        // Sem `resolveModel`: o worker resolve o modelo no catalogo do pi-ai, como em producao. A API de teste zera as chaves
-        // de provedor do processo ao subir, entao a de mentira do mock volta aqui (a credencial sai do ambiente do processo).
-        process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
-        agent = { provider: AGENT_PROVIDER, model: AGENT_MODEL };
+        // O modelo sai do catalogo do pi-ai, como em producao, com a chave de mentira que o mock aceita.
+        personDefault = { provider: AGENT_PROVIDER, model: AGENT_MODEL, resolveModel: (selection) => resolveProviderModel(selection, { apiKey: MOCK_API_KEY }) };
       } else if (workerOptions.resolved) {
         const { model, streamFn } = workerOptions.resolved;
-        agent = { provider: "faux", model: "faux", resolveModel: async (_selection: ModelSelection): Promise<ResolvedModel> => ({ model, streamFn }) };
+        personDefault = { provider: "faux", model: "faux", resolveModel: async (_selection: ModelSelection): Promise<ResolvedModel> => ({ model, streamFn }) };
       } else {
         throw new Error("startWorker precisa de `resolved` (modelo roteirizado) ou de `http` (mock HTTP do modelo)");
       }
@@ -244,18 +242,10 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         appDatabase: workerOptions.appDatabase ?? appDatabase,
         logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
         pollMs: workerOptions.pollMs ?? 15,
-        agent,
+        // Sem o par do vault, o modelo do teste e o padrao de qualquer pessoa, em toda execucao.
+        ...(workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
         handlers: workerOptions.handlers,
-        chatTurn: workerOptions.vaultKeyring
-          ? workerOptions.chatTurn
-          : {
-              models: fixedModels({
-                provider: agent.provider,
-                model: agent.model,
-                resolveModel: agent.resolveModel ?? ((selection) => resolveProviderModel(selection, { apiKey: MOCK_API_KEY })),
-              }),
-              ...workerOptions.chatTurn,
-            },
+        chatTurn: workerOptions.chatTurn,
         vaultKeyring: workerOptions.vaultKeyring,
         ...(workerOptions.freeModel ? { freeModel: workerOptions.freeModel } : {}),
         scheduled: workerOptions.scheduled,

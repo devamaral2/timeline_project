@@ -116,8 +116,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
-| `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
-| `AGENT_LLM_MODEL` | none | Model id of the general agent. |
+| `AGENT_LLM_PROVIDER` | none | No longer read by the worker (each run uses the person's model, spec #434). The name stays until #487. |
+| `AGENT_LLM_MODEL` | none | No longer read by the worker. The name stays until #487. |
 | `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
 | `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
@@ -222,12 +222,14 @@ not renew ([ADR 0068](../adr/0068-uso-gratis.md)). The three variables go togeth
 The API writes the usage record (`agent_usage` in `agents.db`, one row per request) in the transaction that creates the run,
 and refuses with 403 `free_limit_reached` when the total is spent. The worker uses the app's key only for a run whose record
 says `free`, with `provider.data_collection: "deny"` and `provider.zdr: true`, and ends it after 30 model calls of the agent
-(`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`.
+(`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`. A run that fails for
+a reason of the app gives the slot back (`refunded_at`, ADR 0068): the limit counts only the free records without it.
 
 To see what a person has used:
 
 ```sql
-SELECT credential, COUNT(*) FROM agent_usage WHERE user_id = '<user id>' GROUP BY credential;
+SELECT credential, refunded_at IS NOT NULL AS given_back, COUNT(*) FROM agent_usage
+WHERE user_id = '<user id>' GROUP BY credential, given_back;
 ```
 
 ## The content check

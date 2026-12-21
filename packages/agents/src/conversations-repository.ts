@@ -1,6 +1,7 @@
 import { jsonMerge, rowDecoder, sql, type SqlFragment, type Tx } from "@repo/sqlite";
 import type { AgentConversation } from "./records";
 import type { StoreContext } from "./store-context";
+import { refundFreeSlotIn } from "./usage-repository";
 import { insertThreadIn } from "./threads-repository";
 import { type ConversationKind, conversationsTable } from "./tables";
 
@@ -132,9 +133,16 @@ export class ConversationsRepository {
     });
   }
 
-  /** Apaga a conversa e a thread dela, e com elas os turnos (as execucoes), o log e os jobs deles. */
+  /**
+   * Apaga a conversa e a thread dela, e com elas os turnos (as execucoes), o log e os jobs deles. O turno ainda aberto acaba
+   * aqui como um cancelamento: a vaga gratis dele volta se o modelo nao foi chamado (o registro de uso nao e apagado).
+   */
   async delete(id: string, userId: string): Promise<boolean> {
     return this.context.database.transaction(async (tx) => {
+      const open = await tx.all<{ id: string }>(
+        sql`SELECT id FROM agent_runs WHERE (conversation_id = ${id} OR thread_id = ${id}) AND user_id = ${userId} AND status IN ('queued', 'running')`,
+      );
+      for (const run of open) await refundFreeSlotIn(tx, this.context, run.id, { status: "cancelled" }, this.context.now());
       const result = await tx.execute(sql`DELETE FROM agent_conversations WHERE id = ${id} AND user_id = ${userId}`);
       await tx.execute(sql`DELETE FROM agent_threads WHERE id = ${id} AND user_id = ${userId}`);
       return result.rowCount > 0;

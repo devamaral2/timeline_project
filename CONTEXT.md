@@ -51,7 +51,7 @@ O destino `query`: lê entidades da agenda com `query_sql` (só leitura, no máx
 _Avoid_: leitor, query
 
 **Agente geral**:
-O agente do worker que atende o destino `agent` do **Roteamento** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. O que ele recebe (**Capabilities**, MCPs, **Skills do papel**, instruções e limites) é o que o **Papel** da execução decide, não "todas as Capabilities": o laço roda no worker, que monta o que o papel pede (as ferramentas do `coder` rodam no **Box do coder**). A conversa com o Gmail ligado segue o caminho de antes dos papéis. No turno de conversa, usa o modelo da conversa ou o **Modelo padrão** da pessoa, com a chave dela; fora da conversa, até o #480, o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel. Na tela ele é só "o agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"); o nome Hermes sobrevive apenas em identificadores e na pasta de dados `hermes/`.
+O agente do worker que atende o destino `agent` do **Roteamento** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. O que ele recebe (**Capabilities**, MCPs, **Skills do papel**, instruções e limites) é o que o **Papel** da execução decide, não "todas as Capabilities": o laço roda no worker, que monta o que o papel pede (as ferramentas do `coder` rodam no **Box do coder**). A conversa com o Gmail ligado segue o caminho de antes dos papéis. No turno de conversa, usa o modelo da conversa ou o **Modelo padrão** da pessoa, com a chave dela; fora da conversa (execução avulsa, tarefa agendada), o **Modelo padrão**. Substitui o agente externo que fazia esse papel. Na tela ele é só "o agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"); o nome Hermes sobrevive apenas em identificadores e na pasta de dados `hermes/`.
 _Avoid_: Hermes, fallback, agente padrão
 
 **Capability**:
@@ -307,7 +307,7 @@ O provedor, o modelo e o esforço que a pessoa escolheu para tudo o que o app fa
 _Avoid_: modelo do ambiente (é o `AGENT_LLM_MODEL`), preferência de IA
 
 **Uso grátis**:
-Os pedidos que o app paga para quem não tem **Chave de provedor**, num modelo que o app escolhe (`FREE_MODEL`), até um total por pessoa que não renova (`FREE_REQUEST_LIMIT`). Vem depois da escolha da **Conversa** e do **Modelo padrão**: um padrão que não dá para usar falha, não cai nele. É também uma escolha própria do seletor de modelos. Cada mensagem ao agente conta um; título, resumo, **Roteamento**, conferência do que vem de fora, nova tentativa e reenvio não contam. Ver a ADR 0068.
+Os pedidos que o app paga para quem não tem **Chave de provedor**, num modelo que o app escolhe (`FREE_MODEL`), até um total por pessoa que não renova (`FREE_REQUEST_LIMIT`). Vem depois da escolha da **Conversa** e do **Modelo padrão**: um padrão que não dá para usar falha, não cai nele. É também uma escolha própria do seletor de modelos. Cada mensagem ao agente conta um; título, resumo, **Roteamento**, conferência do que vem de fora, nova tentativa e reenvio não contam. A falha nossa **devolve a vaga** (o **Registro de uso** fica, marcado); a concluída, a recusa por dado sensível, a parada pela conferência, o teto de passos e o cancelamento depois de o modelo ser chamado não devolvem. Ver a ADR 0068.
 _Avoid_: plano grátis, créditos, cota mensal, trial
 
 **Registro de uso**:

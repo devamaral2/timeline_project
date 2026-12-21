@@ -26,7 +26,8 @@ gasta sem contagem.
    migration `0009`): pessoa, execução, tipo, origem da credencial (`own`, `free`, `admin`), provedor e modelo. O registro, e
    com ele a vaga grátis, nasce **na mesma transação que cria a execução**, antes de qualquer modelo: dois pedidos ao mesmo
    tempo não dividem a última vaga, e o recusado não deixa execução nem conversa. O worker **só usa a chave do app quando o
-   registro da execução diz `free`**; ele não decide isso de novo. Apagar a execução ou a conversa não devolve a vaga.
+   registro da execução diz `free`**; ele não decide isso de novo. Apagar a execução ou a conversa não apaga o registro; a conversa apagada com um
+   turno aberto conta como cancelamento dele.
 6. **No limite, a criação responde 403 com `code: "free_limit_reached"`, `used` e `limit`.** Não é 429: esperar não resolve,
    porque o total não renova.
 7. **Teto de 30 passos** (`FREE_REQUEST_MAX_STEPS`): as chamadas ao modelo do agente de um pedido grátis, somando os
@@ -36,11 +37,31 @@ gasta sem contagem.
    `provider.zdr: true`, como as do modelo barato ([ADR 0062](./0062-sanitizador-e-modelo-barato-na-nuvem.md)). A chave chega
    pela config do worker, sai de `process.env` na partida, entra na máscara da execução e nunca vai a processo filho.
 
+9. **A falha nossa devolve a vaga** (`0010`, coluna `refunded_at`): o registro fica, marcado, e o limite deixa de o contar.
+   A classificação é uma só, para qualquer tipo de pedido (`packages/agents/src/free-slot.ts`), e a marca é gravada **na
+   transação que encerra a execução**, por todos os caminhos (o worker, o cancelamento, as interrupções, o varredor, a
+   conversa apagada): a queda no meio desfaz as duas coisas, e o registro marcado não muda de novo.
+
+   | A execução acabou assim | Vaga |
+   | --- | --- |
+   | concluída (também a que parou numa pergunta) | gasta |
+   | `sensitive_data` (sanitizador ou roteadora), `prompt_injection` | gasta |
+   | teto: `free_step_limit` e o teto de turnos do agente | gasta |
+   | cancelada depois de chamar o modelo do agente (`steps` acima de zero) | gasta |
+   | cancelada antes da primeira chamada (`steps` zero) | volta |
+   | `free_unavailable`, erro, limite ou prazo do provedor depois das novas tentativas | volta |
+   | erro interno do app, interrupções esgotadas, varrida sem sinal | volta |
+   | `invalid_input` (texto grande demais, recusado antes de qualquer modelo) | volta |
+   | motivo que ninguém classificou | volta, e o terminal avisa |
+
+   A conferência de conteúdo que **não respondeu** não para a execução (o conteúdo fica retido e o agente segue): concluída,
+   a vaga é gasta; se a execução falhar depois, vale o motivo da falha. A vaga devolvida não paga mais nenhuma chamada.
+
 ## Consequências
 
 - Nesta etapa só a conversa e a execução do agente geral têm uso grátis. A tarefa agendada, a transcrição, a voz e as edições
   continuam no modelo do ambiente até o #480 e o #491: nenhum deles recebe a chave do app.
-- A execução que falha ainda não devolve a vaga (#490). O administrador ainda segue o limite comum (#492).
+- O administrador ainda segue o limite comum (#492).
 - A API não tem a chave: com o modelo e o limite configurados e sem `FREE_MODEL_API_KEY` no worker, o pedido é contado e
   falha com `free_unavailable`. O worker avisa no terminal ao subir.
 - O total por pessoa não limita o gasto do app com muitas contas. **Ponha um teto de gasto na chave do OpenRouter** usada em

@@ -5,6 +5,7 @@ import type { AgentRun, NewRunEvent } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun, isTerminal } from "./run-insert";
 import type { StoreContext } from "./store-context";
 import { runsTable, type RunStatus } from "./tables";
+import { refundFreeSlotIn } from "./usage-repository";
 
 const projection = runsTable.select();
 const decoder = rowDecoder(runsTable.columns);
@@ -220,6 +221,8 @@ export class RunsRepository {
       if (input.meta !== undefined) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), input.meta)}`);
       await tx.execute(sql`UPDATE agent_runs SET ${sql.join(assignments)} WHERE id = ${runId}`);
       await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: input.status, error: input.error ?? null } }], at);
+      // Quem fecha pelo silencio passa `ifIdleSince`: a falha e nossa.
+      await refundFreeSlotIn(tx, this.context, runId, { status: input.status, error: input.error, exhausted: input.ifIdleSince !== undefined }, at);
       const run = await getRunIn(tx, runId);
       if (!run) throw new Error(`Run ${runId} vanished after settle`);
       return { run, settled: true };

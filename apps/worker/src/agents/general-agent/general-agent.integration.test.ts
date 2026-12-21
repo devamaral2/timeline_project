@@ -1,11 +1,14 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { providerSnapshot } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
+import { SqliteModelPreferenceStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
+import { fixedModels } from "../model-choice/testing";
 
 /**
  * O agente geral inteiro no worker: o job `general-agent` roda o agente com a capability de dominio, o modelo roteirizado
@@ -55,8 +58,8 @@ const finished = async (runId: string) => {
   return run;
 };
 
-async function host(options: Parameters<typeof createAgentsContext>[0]["agent"], run: () => Promise<void>) {
-  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, agent: options });
+async function host(options: Parameters<typeof fixedModels>[0] | undefined, run: () => Promise<void>) {
+  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, ...(options ? { models: fixedModels(options) } : {}) });
   for (const feature of context.features) await feature.start();
   try {
     await run();
@@ -106,15 +109,14 @@ test("a execucao ligada a um projeto cria o que o agente pede dentro dele", asyn
   expect(artifacts.rows).toEqual([{ project_id: "p1", created_by_run_id: run.id }]);
 });
 
-test("sem provedor nem modelo no ambiente, o worker segue de pe e recusa a execucao dizendo o que falta", async () => {
+test("sem modelo padrao, o worker segue de pe e recusa a execucao dizendo o que falta", async () => {
   const { run } = await store.enqueueRun({ userId: "u1", kind: "general-agent", payload: { prompt: "oi" } });
   const other = await store.enqueueRun({ userId: "u1", kind: "general-agent", payload: { prompt: "oi de novo" } });
 
   await host({}, async () => {
     const failed = await finished(run.id);
     expect(failed.status).toBe("failed");
-    expect(failed.error).toMatch(/AGENT_LLM_PROVIDER/);
-    expect(failed.error).toMatch(/AGENT_LLM_MODEL/);
+    expect(failed.error).toMatch(/^model_key_missing: /);
     // Uma recusa sem volta: nao ha nova tentativa, e o laco segue com os jobs seguintes.
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect((await finished(other.run.id)).status).toBe("failed");
@@ -122,14 +124,15 @@ test("sem provedor nem modelo no ambiente, o worker segue de pe e recusa a execu
   expect(await app.query("SELECT 1 FROM tasks")).toMatchObject({ rowCount: 0 });
 });
 
-test("um modelo sem credencial no ambiente tambem e recusado com a razao", async () => {
-  vi.stubEnv("OPENROUTER_API_KEY", "");
+test("um padrao que saiu do catalogo e recusado com a razao", async () => {
+  await store.providerCatalog.publish(await providerSnapshot());
+  await new SqliteModelPreferenceStore(app.database).setIfAbsent("u1", { provider: "groq", model: "nao/existe", effort: "medium" });
   const { run } = await store.enqueueRun({ userId: "u1", kind: "general-agent", payload: { prompt: "oi" } });
 
-  await host({ provider: "openrouter", model: "nao/existe" }, async () => {
+  await host(undefined, async () => {
     const failed = await finished(run.id);
     expect(failed.status).toBe("failed");
-    expect(failed.error).toMatch(/not in the catalog/);
+    expect(failed.error).toMatch(/^model_retired: /);
   });
 });
 

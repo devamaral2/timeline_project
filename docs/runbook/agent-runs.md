@@ -170,7 +170,7 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
-## Free use: refused at creation and stopped by the step ceiling
+## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 
 See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
 
@@ -178,6 +178,11 @@ See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#f
   `{error, code: "free_limit_reached", used, limit}`. No run and no conversation are created.
 - `run.error` starts with `free_step_limit:` (30 model calls of the agent) or `free_unavailable:` (no `FREE_MODEL_API_KEY` in
   the worker). Neither is retried.
+- A free run that ends by a failure of the app gives the slot back, in the transaction that ends the run; the record stays,
+  with `agent_usage.refunded_at`. Which ending spends it and which returns it is the table of ADR 0068
+  (`packages/agents/src/free-slot.ts`). A reason nobody classified returns it and writes
+  `Vaga gratis devolvida por um motivo sem classificacao: execucao=<runId> tipo=<kind> motivo=<code>` in the terminal of the
+  process that ended the run (worker or API).
 
 ## A run stopped by prompt injection (`prompt_injection`)
 
@@ -284,11 +289,10 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
    (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
    the backup. `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
-2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
-   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
-   turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
-   the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `worker-runtime` scope of 1Password
-   before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
+2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
+   see "The model" below). The worker still needs `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
+   turn goes to the general agent) and, for the `claude_code` provider, the `MCP_*`/`BRAID_CLAUDE_*` variables listed in
+   `docs/runbook/worker.md`. Check them in the `worker-runtime` scope of 1Password before the first deploy.
 3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`
    in `GET /api/requests/:id` (the e2e does this against the mocks, production providers were never exercised by the suites).
 
@@ -316,10 +320,14 @@ tool call, hits the same key, and gets the row that already exists. The tests th
 
 ## The model
 
-`AGENT_LLM_PROVIDER` and `AGENT_LLM_MODEL` (a pi provider id and model id; the credential is the provider's usual
-environment variable, e.g. `OPENROUTER_API_KEY`) choose the model of the general agent. With either one missing, the
-worker still starts, logs a warning, and fails each run with a clear, non-retryable error naming the two variables.
-Nothing is read from code; tests use pi's scripted provider.
+Every run that calls a model in someone's name (chat turn, standalone run, scheduled task, voice phrase, AI edit of an item
+and of an agent file, food calculation, transcription formatting, connection guide) uses the model the person chose, with
+their own provider key from the vault (spec #434). Outside a conversation it is their default model; an edit request may
+carry its own choice. The worker resolves it in one place, `apps/worker/src/agents/model-choice/person-run.ts`. Without a
+usable key the run fails once, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of
+`run.error`; a scheduled task records the reason and does not try again. `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL` and the
+provider keys of the environment are not read by these runs. `test/arquitetura/modelo-fixo.test.ts` keeps model names out
+of the code.
 
 ## The `transcription` run (the request) and the `save-content` run
 
@@ -359,8 +367,8 @@ daily reading. The delivery of the transcription (S25) enqueues it. What that de
 - the provisional document in `app.db`, linked to the day's "Leitura diária" (the handler updates it in place; if the
   person deleted it or the reading, the handler creates them again).
 
-The model is fixed (anthropic `claude-haiku-5-5`, effort `medium`), so the worker environment needs `ANTHROPIC_API_KEY`;
-without it every format run fails and leaves the failure notice in the document. A model failure writes the notice
+The model is the requester's default, with their key (see "The model"); without a usable one the run fails with the
+`model_*` error and leaves the failure notice in the document. A model failure writes the notice
 ("Transcrição indisponível: a formatação do resultado falhou."), sets the reading back to `todo` and fails the run with
 the fixed message `A formatação da transcrição falhou` (never the provider text: `run.error` reaches clients). A comments
 summary that fails only drops its section (`result.commentsSummaryFailed`). A cancelled run, a shutdown or a lost lease
@@ -602,9 +610,8 @@ repeated here.
 1. `AGENT_CONFIG_OWNER_USER_ID` set, the skill and agent files in `/data/agent-files` (the folder both containers get as
    `AGENT_FILES_DIR`), and `ops/production/backup.sh` taking the folder into the backup (not done yet). See "Production
    prerequisites (ops)" under "Cutover (S22b)".
-2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
-   `AGENT_LLM_MODEL`), `FREE_MODEL_API_KEY` (and `FREE_MODEL`), `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
-   variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
+2. The worker needs `VAULT_PRIVATE_KEY` (each person's model key), `FREE_MODEL_API_KEY` (and `FREE_MODEL`) and, for the
+   `claude_code` provider, the `MCP_*` and `BRAID_CLAUDE_*` variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
    `worker-runtime` scope of 1Password.
 3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the
    old `mcp-from-hermes-only` right after `kubectl apply` (the policy is now `mcp-from-api-only`). Without it the old policy

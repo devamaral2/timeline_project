@@ -69,7 +69,7 @@ export class AgentsRepository {
    */
   async delete(id: string, userId: string): Promise<boolean> {
     const { database, now } = this.context;
-    return database.transaction((tx) => deleteAgentIn(tx, id, userId, now(), { runs: "keep" }));
+    return database.transaction((tx) => deleteAgentIn(tx, this.context, id, userId, now(), { runs: "keep" }));
   }
 }
 
@@ -78,14 +78,14 @@ export class AgentsRepository {
  * junto) apaga tambem as execucoes que ja nao estao abertas; a que um worker ainda roda fica, sem agente, ate ele ver o
  * cancelamento.
  */
-export async function deleteAgentIn(tx: Tx, id: string, userId: string, at: Date, options: { runs: "keep" | "remove" }): Promise<boolean> {
+export async function deleteAgentIn(tx: Tx, context: StoreContext, id: string, userId: string, at: Date, options: { runs: "keep" | "remove" }): Promise<boolean> {
   const owned = await tx.get(sql`SELECT 1 AS owned FROM agents WHERE id = ${id} AND user_id = ${userId}`);
   if (!owned) return false;
   const open = await tx.all(
     sql`SELECT id FROM agent_runs WHERE agent_id = ${id} AND status IN ('queued', 'running')`,
     rowDecoder({ id: agentsTable.columns.id }),
   );
-  for (const run of open) await requestCancelIn(tx, run.id, userId, at);
+  for (const run of open) await requestCancelIn(tx, context, run.id, userId, at);
   if (options.runs === "remove") {
     await tx.execute(sql`DELETE FROM agent_runs WHERE agent_id = ${id} AND status NOT IN ('queued', 'running')`);
     // A rotina vai junto; a que ainda tem uma execucao em andamento fica ate ela acabar (o worker ainda a le).

@@ -585,3 +585,38 @@ test("atomic enqueue sets run_id before job claim and GET reconciles stale gener
 
   await app.close();
 });
+
+test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfileira, nao o atualiza nem o deixa falho para os outros", async () => {
+  tempAgents = openTempAgentsStore();
+  const agents = tempAgents.store;
+  const gateway = new FakeComposio();
+  const problem = { code: "model_key_missing", message: "Falta a chave do provedor Groq." };
+  const modelProblem = async (userId: string) => (userId === "auth-user-1" ? problem : undefined);
+  const app = createFastifyInstance();
+  registerApiRoutes(app, [
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents, modelProblem)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents, modelProblem)),
+  ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  const other = { ...session, "x-auth-user-id": "other-user" };
+  const open = async (headers: Record<string, string>) =>
+    JSON.parse((await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers })).body).guide;
+
+  expect(await open(session)).toMatchObject({ status: "failed", error: problem.message, content: null });
+  expect(await agents.toolkitGuides.get("gmail")).toBeUndefined();
+
+  const refused = await app.inject({ method: "POST", url: "/api/ai/connections/toolkits/gmail/guide/refresh", headers: session });
+  expect(refused.statusCode).toBe(400);
+  expect(JSON.parse(refused.body)).toMatchObject({ error: problem.message, code: problem.code });
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(0);
+
+  expect((await open(other)).status).toBe("generating");
+  expect(await agents.runs.list("other-user", { kind: "toolkit-guide" })).toHaveLength(1);
+
+  // A chave de quem abriu caiu entre o pedido e o worker: o erro dele nao aparece para os demais.
+  const guide = await agents.toolkitGuides.get("gmail");
+  await agents.toolkitGuides.markFailed("gmail", { error: "model_key_refused: O provedor Groq recusou a sua chave.", runId: guide?.runId ?? undefined });
+  const shown = await open(session);
+  expect(shown.status).toBe("failed");
+  expect(shown.error).not.toContain("Groq");
+  expect(shown.error).not.toContain("model_");
+});

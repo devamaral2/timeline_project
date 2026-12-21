@@ -6,6 +6,8 @@ import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } f
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
 import { signedInTest } from "./signed-in-test";
+import { connectModel } from "./connect-model";
+import { AGENT_PROVIDER } from "./model-mocks.mjs";
 import { webUrl } from "./web-url";
 
 /**
@@ -272,11 +274,14 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const noteName = `Nota da varredura ${stamp}`;
     const noteId = await createNoteThroughApi(page, noteName, "Texto da nota para a varredura.");
     const runPrompt = `Execução da varredura ${stamp}`;
+    // A execução usa o modelo de quem a pede (#480). A chave sai em seguida: as telas do vault e dos provedores são vazias.
+    await connectModel(page);
     const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
     // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
     expect((await waitForRun(runId)).status).toBe("succeeded");
+    expect((await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`))).ok()).toBeTruthy();
     const scheduledName = `Agendada da varredura ${stamp}`;
     const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
       data: {

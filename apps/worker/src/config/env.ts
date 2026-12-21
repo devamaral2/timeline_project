@@ -23,13 +23,6 @@ export interface WorkerEnv {
    */
   aliveFile?: string;
   /**
-   * O provedor e o modelo do agente geral (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`), do catalogo do pi-ai. As credenciais
-   * saem das variaveis do provedor (`OPENROUTER_API_KEY`...). Sem eles, o worker sobe e recusa cada execucao com a
-   * razao: nao ha chave nem modelo no codigo.
-   */
-  agentLlmProvider?: string;
-  agentLlmModel?: string;
-  /**
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
    * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o computador do usuario
@@ -132,8 +125,6 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     deploySweepMs: positiveInteger(source, "WORKER_DEPLOY_SWEEP_MS", DEPLOY_SWEEP_INTERVAL_MS),
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     aliveFile: text(source, "WORKER_ALIVE_FILE"),
-    agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
-    agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
     agentRun: agentRun(source),
     ...authIssuer(source),

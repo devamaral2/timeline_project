@@ -57,7 +57,7 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
-  const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) });
+  const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId), warn: (message) => logger.warn(message) });
 
   const runtime = createWorkerRuntime({
     contexts: [
@@ -69,7 +69,6 @@ async function bootstrap(): Promise<void> {
         concurrency: env.agentsConcurrency,
         aliveFile: env.aliveFile,
         reportedRunsSweepMs: env.deploySweepMs,
-        agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),

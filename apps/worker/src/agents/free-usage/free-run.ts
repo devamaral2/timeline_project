@@ -2,10 +2,7 @@
  * A execucao de um pedido gratis no worker (spec #436, ADR 0068). Quem diz que ela e gratis e o **registro de uso** que a API
  * gravou junto com a execucao: o worker nunca decide isso de novo, entao a chave do app so paga o que foi contado.
  */
-import { FREE_REQUEST_MAX_STEPS, type JobContext, type ResolvedModel, resolveFreeModel, RunFailedError } from "@repo/agents";
-
-export const FREE_UNAVAILABLE_CODE = "free_unavailable";
-export const FREE_STEP_LIMIT_CODE = "free_step_limit";
+import { FREE_REQUEST_MAX_STEPS, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, type JobContext, type ResolvedModel, resolveFreeModel, RunFailedError } from "@repo/agents";
 
 export interface FreeUsageOptions {
   /** `FREE_MODEL_API_KEY`, lida pela config do worker. Sem ela o pedido registrado como gratis falha. */

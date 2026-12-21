@@ -24,5 +24,6 @@ export { JOB_STATUSES, RUN_STATUSES, THREAD_KINDS, THREAD_SITUATIONS, TOOLKIT_GU
 export * from "./threads-repository";
 export * from "./usage-repository";
 export * from "./free-usage";
+export * from "./free-slot";
 export { USAGE_CREDENTIALS, type UsageCredential } from "./tables";
 export * from "./transcription-run";

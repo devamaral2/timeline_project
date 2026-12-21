@@ -5,6 +5,7 @@ import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { agentWriteKey } from "../domain-capability/domain-capability";
+import { fixedPerson } from "../model-choice/testing";
 import { createVoiceHandler, VOICE_KIND } from "./voice";
 
 /**
@@ -59,7 +60,7 @@ function context(accepted: Awaited<ReturnType<typeof accept>>, signal = new Abor
 }
 
 const handler = (extra: Partial<Parameters<typeof createVoiceHandler>[0]> = {}): JobHandler =>
-  createVoiceHandler({ appDatabase: app.database, agent: agent(), ...extra });
+  createVoiceHandler({ appDatabase: app.database, ...fixedPerson(agent()), ...extra });
 
 const tasks = async () => (await app.query<Record<string, unknown>>("SELECT * FROM tasks ORDER BY id")).rows;
 const artifacts = async () =>
@@ -315,12 +316,12 @@ describe("falhas sem nova tentativa", () => {
     expect(await tasks()).toHaveLength(0);
   });
 
-  test("sem modelo no ambiente a execucao e recusada dizendo o que falta", async () => {
+  test("sem modelo padrao a execucao e recusada dizendo o que falta", async () => {
     const accepted = await accept();
-    await expect(createVoiceHandler({ appDatabase: app.database })(context(accepted))).rejects.toMatchObject({
+    await expect(createVoiceHandler({ appDatabase: app.database, ...fixedPerson({}) })(context(accepted))).rejects.toMatchObject({
       name: "RunFailedError",
       retryable: false,
-      message: expect.stringMatching(/AGENT_LLM_PROVIDER/),
+      message: expect.stringMatching(/^model_key_missing: /),
     });
   });
 

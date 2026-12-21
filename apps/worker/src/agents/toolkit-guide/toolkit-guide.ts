@@ -12,8 +12,8 @@ import type { ComposioToolDto, ComposioToolkitGuideContentDto } from "@repo/cont
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { z } from "zod";
 import type { PersonGateways } from "../connections/person-gateways";
-import type { OpenRunKeys } from "../run-keys/run-keys";
-import { type AgentModelConfig, resolveConfiguredModel, toRunFailure } from "../structured-completion/structured-completion";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { toRunFailure } from "../structured-completion/structured-completion";
 
 /** O tipo de execucao e de job da geracao do guia inicial de um toolkit do Composio. */
 export const TOOLKIT_GUIDE_KIND = "toolkit-guide";
@@ -49,13 +49,9 @@ export const toolkitGuideOutputSchema = z
 
 export type ToolkitGuideCompleteStructured = typeof completeStructured;
 
-export interface ToolkitGuideHandlerOptions {
-  /** As chaves de quem abriu o servico (porta `run-keys`): o guia e de todos, mas quem o gera le com a chave dele. */
-  openKeys: OpenRunKeys;
-  /** O gateway do Composio (via `@repo/connections`) com essa chave. */
+export interface ToolkitGuideHandlerOptions extends PersonRunOptions {
+  /** O gateway do Composio (via `@repo/connections`) com a chave de quem abriu o servico. */
   gateways: PersonGateways;
-  /** Configuracao de modelo do worker (`AGENT_LLM_PROVIDER` / `AGENT_LLM_MODEL`). */
-  agent?: AgentModelConfig;
   /** Orcamento da chamada ao modelo. */
   timeoutMs?: number;
   /** Substituicao para testes de integracao sem chamar um LLM real. */
@@ -236,24 +232,24 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
       throwIfAborted(signal);
       const { toolkit, tools } = await readToolkit(options, run.userId, slug, signal);
 
-      const model = await resolveConfiguredModel(options.agent ?? {});
-
-      let generated: Awaited<ReturnType<typeof completeStructured<typeof toolkitGuideOutputSchema>>>;
-      try {
-        generated = await runStructured({
-          model,
-          system: GUIDE_SYSTEM_PROMPT,
-          messages: [{ role: "user", content: buildToolkitGuidePrompt(toolkit, tools) }],
-          schema: toolkitGuideOutputSchema,
-          toolName: "deliver_toolkit_guide",
-          toolDescription: "Entrega o guia inicial em português do serviço do Composio.",
-          signal,
-          timeoutMs: options.timeoutMs ?? GUIDE_TIMEOUT_MS,
-          run: { store, runId: run.id, fence },
-        });
-      } catch (error) {
-        throw toRunFailure(error);
-      }
+      // O guia e de todos: e escrito com o modelo de quem abriu o servico (`run.userId`), com a chave dele.
+      const generated = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
+        try {
+          return await runStructured({
+            model,
+            system: GUIDE_SYSTEM_PROMPT,
+            messages: [{ role: "user", content: buildToolkitGuidePrompt(toolkit, tools) }],
+            schema: toolkitGuideOutputSchema,
+            toolName: "deliver_toolkit_guide",
+            toolDescription: "Entrega o guia inicial em português do serviço do Composio.",
+            signal: modelSignal,
+            timeoutMs: options.timeoutMs ?? GUIDE_TIMEOUT_MS,
+            run: { store, runId: run.id, fence },
+          });
+        } catch (error) {
+          throw toRunFailure(error);
+        }
+      });
 
       throwIfAborted(signal);
       const heartbeat = await store.jobs.heartbeat(fence);
