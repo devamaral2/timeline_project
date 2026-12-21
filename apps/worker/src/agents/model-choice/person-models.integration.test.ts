@@ -17,7 +17,6 @@ import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { checkDueVaultKeys } from "../../domain/vault-key-check/vault-key-check";
 import { createChatTurnHandler } from "../chat-turn/chat-turn";
 import type { ChatTurnPayload } from "../chat-turn/destination";
 import { modelDestination } from "../chat-turn/destinations/model";
@@ -77,9 +76,14 @@ const service: typeof globalThis.fetch = async (input, init) => {
 
 const sources = () => modelStateSources(store, app.database);
 
+/** Grava a chave e a aceita como a conferencia faria (o job dela e do contexto `domain`, que este nao importa). */
 async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>): Promise<void> {
-  await vault.saveCandidate({ userId, name: "groq", sealed: sealSecret(publicKey, { userId, name: "groq" }, value), lastFour: value.slice(-4), now: new Date(), limit: { max: 50, windowMs: 3_600_000 } });
-  await checkDueVaultKeys({ store: vault, keyring, checker: { check: async () => "accepted" }, logger: new Logger("test"), ...(onAccepted ? { onAccepted } : {}) });
+  const limit = { max: 50, windowMs: 3_600_000 };
+  await vault.saveCandidate({ userId, name: "groq", sealed: sealSecret(publicKey, { userId, name: "groq" }, value), lastFour: value.slice(-4), now: new Date(), limit });
+  const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
+  if (!due) throw new Error("a chave gravada nao entrou na fila de conferencia");
+  await vault.accept(due.id, new Date());
+  await onAccepted?.(userId);
 }
 
 async function runTurn(userId: string, projectId: string, text: string, payload: Partial<ChatTurnPayload> = {}): Promise<AgentRun> {
