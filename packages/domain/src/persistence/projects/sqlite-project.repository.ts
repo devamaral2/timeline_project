@@ -37,7 +37,7 @@ export class SqliteProjectRepository implements ProjectRepository {
     });
   }
 
-  async create(userId: string, name: string): Promise<ProjectRef> {
+  async create(userId: string, name: string, createdByRunId?: string): Promise<ProjectRef> {
     return this.db.transaction(async (tx) => {
       // O `diario` nasce antes: o nome dele tambem esta tomado, e criar "Diario" antes de ele existir faria a
       // primeira tarefa sem projeto bater no indice unico.
@@ -47,7 +47,7 @@ export class SqliteProjectRepository implements ProjectRepository {
       if (taken) throw new ProjectNameTakenError(`Project already exists: ${name}`);
 
       const id = ulid();
-      const mark = await insertProject(tx, { id, userId, name, personal: false });
+      const mark = await insertProject(tx, { id, userId, name, personal: false, createdByRunId });
       return { id, name, personal: false, ...mark, glyphChosen: false };
     });
   }

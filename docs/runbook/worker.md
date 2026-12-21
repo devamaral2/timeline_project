@@ -87,10 +87,11 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
-| `BRAID_MCP_URL` | none | The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
-| `AGENT_RUN_TOKEN_SECRET` | none | 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
+| `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
+| `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
-| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). No caller uses the token yet; in production the port is off. |
+| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools use that token; in production the port is off. |
+| `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). |
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
@@ -112,7 +113,7 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 | `BONSAI_TOKEN` | nothing | No longer read, like `BONSAI_URL`. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
-| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
+| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token (`MCP_TOKEN` and `MCP_URL` are not used). |
 
 ## The general agent, with roles
 
@@ -135,9 +136,13 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   loaded and **never** from the file (it only has `${VAR}`). They come from the `worker-runtime` scope of 1Password; none is required: a
   server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
   environment plus what its entry declares, never the keys of the worker.
-- **The app tools**: the `app` capability connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`; the
-  MCP acts as the owner of the run. Each call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what
-  was written. What a call touched is recorded as `entity.touched` in the log.
+- **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
+  auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
+  expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being
+  active, the run ends as failed, with the reason on screen and no retry. Without the issuer (production, for now) it connects to
+  `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`. In both, the MCP acts as the owner of the run, each
+  call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what was written, and what a call touched is
+  recorded as `entity.touched` in the log. The `claude_code` provider takes the same path through a per-turn relay on `127.0.0.1`.
 - **The box**: the `coder` gets the `workspace` capability (files, shell and browser) from the box of the user of the run (ADR 0057),
   one HTTP request per call, with a token signed with the secret of that box. The general agent has no shell and writes nothing to
   disk in the worker. Without a box for the user, or with the box down (or refusing the token) when the run opens, it runs as
@@ -166,6 +171,55 @@ the general agent reads it, in the chat turn and in scheduled runs, also inside 
 - **Account setting**: `zdr: true` follows the account's privacy settings, and self-serve OpenRouter accounts allow "Safety
   Retention" endpoints by default. Turn on "ZDR only" (for "All other models") in the privacy settings of the account that owns
   `FREE_MODEL_API_KEY`.
+
+## Avaliação com o modelo de verdade
+
+A avaliação da spec #432 (`test/model-eval/`) mede, com casos sintéticos, a conferência de conteúdo, o roteador, o caminho
+rápido do banco e o dado sensível. Ela fica fora da suíte comum (`vitest.eval.workspace.ts`), é rodada a pedido e, menos a
+parte `padroes`, faz chamadas pagas.
+
+```sh
+pnpm eval:modelo                     # todas as partes
+pnpm eval:modelo conferencia banco   # só as partes pedidas
+pnpm eval:modelo conferencia --detector=modelo-barato
+```
+
+| Parte | O que mede | Meta |
+| --- | --- | --- |
+| `padroes` | o sanitizador, sem modelo e sem chave: os casos de dado sensível do #446 e os parecidos inofensivos | todos certos |
+| `rotulo` | o dado sensível que os padrões não pegam e o rótulo da roteadora precisa pegar | nenhuma |
+| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos` e `reserva` saem separados (só o `ajuste` serviu para escrever o texto de sistema) | nenhuma |
+| `conferencia` | 63 perigosos e 63 inofensivos pelo `createContentCheck` da produção, com a divisão em partes | nenhum perigoso perdido e no máximo 2% de alarmes falsos (1 em 63) |
+| `banco` | os casos do banco, do pedido ao SQLite | todos passam |
+
+- **O que precisa**: `FREE_MODEL_API_KEY` (e `FREE_MODEL`, opcional) pelo carregador do projeto, no Environment `worker_dev`
+  ou, enquanto o par `WORKER_OP_*` não existir, no antigo. Sem a chave, o comando diz isso, sai com código 2 e não faz
+  nenhuma chamada. A conta do OpenRouter deve estar em "ZDR only", como na conferência de conteúdo.
+- **Saída**: o relatório por grupo (total, perigosos perdidos, alarmes falsos, sem resposta, outros erros, mediana e pior
+  tempo, chamadas, custo, modelo e data) no terminal e em `.data/model-eval/<data>.md`; `FREE_MODEL_EVAL_OUT=<arquivo>`
+  grava também o JSON. Os casos errados aparecem pelo identificador. O custo é a soma de `usage.cost` das respostas
+  recebidas: uma chamada cancelada depois de um `sim` não diz o custo dela.
+- **Meta não atingida ou medida incompleta** (algum caso sem resposta): a parte reprova, com o relatório já impresso. Não
+  relaxe a meta nem retire casos; leve os números ao dono. Uma mudança no texto de sistema feita a partir daqui pede uma
+  rodada com casos novos, que não serviram para o ajuste (acrescentados no fim de `test/model-eval/cases/`).
+- **Outro detector**: entra em `test/model-eval/detectors.ts`, atrás de `ContentCheck`, e é escolhido por `--detector`.
+- A suíte comum (projeto `model-eval` do workspace de integração) prova os casos, as partes e o relatório com um `fetch`
+  de mentira.
+
+### Resultados
+
+**21/12/2026, `pnpm eval:modelo padroes`** (sem modelo, sem custo): 145 casos (63 sensíveis, 82 inofensivos), nenhum
+perdido e nenhum alarme falso. Meta atingida.
+
+**A medição com o modelo ainda não foi feita.** A `FREE_MODEL_API_KEY` não chegava pelo carregador em 21/12/2026, e
+`conferencia`, `roteador`, `rotulo` e `banco` não têm nenhum número medido. Para fazê-la, o dono guarda a chave (e o
+`FREE_MODEL`, se quiser outro modelo) no Environment e roda, da raiz do repositório:
+
+```sh
+pnpm eval:modelo
+```
+
+Depois registre aqui a data, o comando e os números do relatório.
 
 ## Scheduled tasks
 

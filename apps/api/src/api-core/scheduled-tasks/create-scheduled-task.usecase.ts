@@ -69,7 +69,7 @@ export class CreateScheduledTaskUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async execute(input: unknown, actor: AuthenticatedUser): Promise<{ taskId: string }> {
+  async execute(input: unknown, actor: AuthenticatedUser, createdByRunId?: string): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     // O nome entra no prompt de sistema e a instrucao vira o pedido: os dois passam pelo sanitizador.
     refuseSensitiveData(name, description);
@@ -85,6 +85,7 @@ export class CreateScheduledTaskUseCase {
       projectId,
       schedule,
       nextRunAt: nextRunAfter(schedule, now),
+      ...(createdByRunId ? { createdByRunId } : {}),
     }, MAX_ACTIVE_SCHEDULED_TASKS);
     if (result.outcome === "limit") throw scheduledLimitError();
     return { taskId: result.taskId };

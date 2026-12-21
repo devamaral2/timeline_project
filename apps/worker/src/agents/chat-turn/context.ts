@@ -145,7 +145,15 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
-    runAgent: (setup) => runAgent({ ...withRunKeys(setup, keys), store, runId: run.id, fence, signal: agentSignal, finalAnswer: () => askedQuestion(store, run) }),
+    runAgent: (setup, options) =>
+      runAgent({
+        ...withRunKeys(setup, keys),
+        store,
+        runId: run.id,
+        fence,
+        signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
+        finalAnswer: () => askedQuestion(store, run),
+      }),
     // A mascara vem por dentro da conferencia: o que vai ao modelo que confere ja nao tem a chave.
     guardInternet: (capability, source, only) => tripwire.guard(maskCapability(capability, keys.mask), source, only),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),

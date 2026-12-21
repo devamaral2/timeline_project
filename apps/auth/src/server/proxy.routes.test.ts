@@ -126,6 +126,7 @@ async function startProxyServer(input: {
             await input.authorizeShared?.();
           },
           async executeAccessKey() {},
+          async requireActiveUser() {},
         },
         accessKeys: {
           async execute(value) {

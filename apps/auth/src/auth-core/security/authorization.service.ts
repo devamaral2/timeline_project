@@ -63,13 +63,18 @@ export class AuthorizationService {
     }
   }
 
+  /** A pessoa de uma credencial sem sessao continua ativa? A conferencia de cada pedido. */
+  async requireActiveUser(userId: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user || !canSignIn(user)) throw new AuthenticationFailedError("user not active");
+  }
+
   /**
-   * O pedido com chave de acesso (ADR 0060): nao ha sessao, e a chave age sempre como a dona. Vale o que o papel dela pode
-   * agora.
+   * O pedido sem sessao que age sempre como uma pessoa: a chave de acesso (ADR 0060) e o token por execucao (ADR 0061). Vale o
+   * que o papel dela pode agora.
    */
   async executeAccessKey(input: Omit<AccessRequest, "sessionId" | "targetUserId">): Promise<void> {
-    const user = await this.users.findById(input.userId);
-    if (!user || !canSignIn(user)) throw new AuthenticationFailedError("user not active");
+    await this.requireActiveUser(input.userId);
     assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
   }
 

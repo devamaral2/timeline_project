@@ -164,13 +164,13 @@ async function findReplayed(
  * Os projetos novos do lote. Se outro pedido criou um com o mesmo nome entre o agente ler o catalogo e esta
  * gravacao, o lote volta inteiro e o passo falha com `conflict`; pedir de novo acha o projeto que ficou.
  */
-async function insertProjects(tx: Tx, userId: string, created: readonly { id: string; name: string }[]): Promise<void> {
+async function insertProjects(tx: Tx, userId: string, created: readonly { id: string; name: string; createdByRunId?: string }[]): Promise<void> {
   if (created.length === 0) return;
   await ensurePersonalProject(tx, userId);
   for (const project of created) {
     const taken = await tx.get(sql`SELECT id FROM projects WHERE user_id = ${userId} AND lower(name) = lower(${project.name})`);
     if (taken) throw new EntityBatchConflictError(`O projeto ${project.name} ja existe`);
-    await insertProject(tx, { id: project.id, userId, name: project.name, personal: false });
+    await insertProject(tx, { id: project.id, userId, name: project.name, personal: false, createdByRunId: project.createdByRunId });
   }
 }
 

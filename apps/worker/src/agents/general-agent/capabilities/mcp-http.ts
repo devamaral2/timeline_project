@@ -20,9 +20,9 @@ export function idempotencyKeyOf(runId: string, toolCallId: string): string {
 export interface McpHttpTarget {
   /** O endereco do endpoint MCP (`.../mcp`). */
   url: URL | string;
-  /** O token por execucao que o worker assina (`run-token.ts`); vai como `Authorization: Bearer`. */
-  token: string;
-  /** O `fetch` do transporte; so os testes o trocam. */
+  /** O token por execucao que o worker assina (`run-token.ts`); vai como `Authorization: Bearer`. Sem ele, quem poe e o `fetch`. */
+  token?: string;
+  /** O `fetch` do transporte: o do token do auth (`fetchWithRunCredential`), ou o que os testes trocam. */
   fetch?: typeof fetch;
 }
 
@@ -34,7 +34,7 @@ export async function withMcpClient<T>(target: McpHttpTarget, key: string | unde
   const client = new Client({ name: "braid-worker", version: "0.1.0" });
   const transport = new StreamableHTTPClientTransport(new URL(target.url), {
     ...(target.fetch ? { fetch: target.fetch } : {}),
-    requestInit: { headers: { authorization: `Bearer ${target.token}`, ...(key ? { "idempotency-key": key } : {}) } },
+    requestInit: { headers: { ...(target.token ? { authorization: `Bearer ${target.token}` } : {}), ...(key ? { "idempotency-key": key } : {}) } },
   });
   try {
     await client.connect(transport, connectTimeoutMs === undefined ? undefined : { timeout: connectTimeoutMs });
