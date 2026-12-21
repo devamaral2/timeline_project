@@ -1,0 +1,8 @@
+{
+  "default": {
+    "provider": "groq",
+    "model": "velho",
+    "effort": "low"
+  },
+  "status": "retired"
+}

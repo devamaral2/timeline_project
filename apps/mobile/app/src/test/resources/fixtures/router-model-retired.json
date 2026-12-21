@@ -1,0 +1,10 @@
+{
+  "model": {
+    "provider": "openrouter",
+    "model": "sumiu"
+  },
+  "status": "retired",
+  "providers": [
+    "openrouter"
+  ]
+}

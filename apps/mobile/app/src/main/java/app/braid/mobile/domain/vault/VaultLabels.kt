@@ -56,14 +56,15 @@ fun vaultStatusAnnouncements(
     next: List<VaultEntry>,
 ): List<String> {
     val before = previous.associateBy { it.name }
-    return next.mapNotNull { entry -> before[entry.name]?.let { announcement(it, entry) } }
+    return next.mapNotNull { entry -> before[entry.name]?.let { announcement(it, entry, vaultServiceLabel(entry.name)) } }
 }
 
-private fun announcement(
+/** O que mudou na situação das chaves de um serviço entre duas leituras; [service] é o nome que o leitor de tela diz. */
+internal fun announcement(
     old: VaultEntry,
     entry: VaultEntry,
+    service: String,
 ): String? {
-    val service = vaultServiceLabel(entry.name)
     val current = entry.current
     val candidate = entry.candidate
 

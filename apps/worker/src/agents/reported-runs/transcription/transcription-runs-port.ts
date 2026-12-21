@@ -1,4 +1,4 @@
-import { type ReserveUsage } from "@repo/agents/catalog";
+import type { ReserveUsage } from "@repo/agents/catalog";
 import { type AgentsStore, FreeLimitReachedError, freeLimitMessage, markTranscriptionPlaced, openTranscriptionRun } from "@repo/agents/store";
 import type { TranscriptionPlacement, TranscriptionRunsPort } from "@repo/domain";
 

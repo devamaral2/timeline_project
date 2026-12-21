@@ -278,7 +278,9 @@ describe("desligamento", () => {
     const agentsDatabase = openUpToDateAgentsDatabase(agentsPath);
     try {
       const queue = new AgentsStore(agentsDatabase);
-      const { run } = await queue.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "o que tenho para hoje?", route: "steps" } });
+      // Um pedido do uso gratis: sem registro nem chave, o turno falha antes da roteadora e nao ha job em andamento (#491).
+      const usage = { credential: "free", provider: "openrouter", model: "openai/gpt-oss-20b", limit: 1 } as const;
+      const { run } = await queue.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "o que tenho para hoje?", route: "steps" }, usage });
       await until(silent.asked, "o turno em andamento");
       expect((await queue.runs.get(run.id))?.status).toBe("running");
 
