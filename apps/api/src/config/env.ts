@@ -6,8 +6,6 @@ const serverSchema = z.object({
   // Interface em que a API escuta. Fora do cluster so vale o loopback (o padrao): quem a alcanca e o auth, na mesma maquina, e
   // o celular entra pelo auth. No cluster o container usa `0.0.0.0` e a NetworkPolicy deixa chegar so o pod do auth.
   API_HOST: z.string().min(1).default("127.0.0.1"),
-  // Dono da configuracao editavel do agente (ADR 0004). Sem valor, ninguem altera a configuracao.
-  AGENT_CONFIG_OWNER_USER_ID: z.string().min(1).optional(),
   // Pasta de skills e agentes que o agente le e edita (ADR 0005). Sem valor, vale o padrao de fabrica.
   AGENT_FILES_DIR: z.string().min(1).optional(),
   // Nenhuma chave de provedor de modelo vem do ambiente (#487, ADR 0067): o modo modelo (`POST /api/requests/model`) liga os provedores
@@ -55,7 +53,6 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
   return serverSchema.parse({
     API_PORT: read("API_PORT"),
     API_HOST: read("API_HOST"),
-    AGENT_CONFIG_OWNER_USER_ID: read("AGENT_CONFIG_OWNER_USER_ID"),
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
     MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),

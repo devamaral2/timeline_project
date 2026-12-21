@@ -419,3 +419,38 @@ describe("idempotencia declarada", () => {
     await app.close();
   });
 });
+
+describe("quem administra (#461)", () => {
+  const admin = { ...session, "x-auth-credential": "session", "x-auth-admin": "true" };
+  const ping = route({ method: "GET", path: "/api/ping", handler: () => ({ ok: true }) });
+
+  function withAdminHook(onAdmin: (userId: string) => Promise<void>) {
+    const app = createFastifyInstance();
+    registerApiRoutes(app, [ping], { idempotencyStore: new InMemoryIdempotencyStore(), logger: silentLogger, onAdmin });
+    return app;
+  }
+
+  test("a requisicao de quem tem o papel avisa o gancho antes da rota; a de quem nao tem, nao", async () => {
+    const seen: string[] = [];
+    const app = withAdminHook(async (userId) => void seen.push(userId));
+
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: admin })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: { ...session, "x-auth-credential": "session" } })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: session })).statusCode).toBe(200);
+
+    expect(seen).toEqual(["user-1"]);
+    await app.close();
+  });
+
+  test("uma falha do gancho nao derruba a requisicao", async () => {
+    const app = withAdminHook(async () => {
+      throw new Error("banco fora");
+    });
+
+    const response = await app.inject({ method: "GET", url: "/api/ping", headers: admin });
+
+    expect(response.statusCode).toBe(200);
+    expect(await json(response)).toEqual({ ok: true });
+    await app.close();
+  });
+});

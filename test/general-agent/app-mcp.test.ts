@@ -56,7 +56,6 @@ beforeAll(async () => {
   openAgentsDatabase(agentsPath).close();
   api = await createApiTestApp({
     API_DATABASE_PATH: appDb.path,
-    AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: dir,
   }, { agentsDatabasePath: agentsPath });
   // O MCP sobe antes do auth (o auth precisa do endereco dele para o `/mcp` publico); o endereco do auth entra na configuracao depois.

@@ -19,6 +19,11 @@ export interface RegisterApiRoutesOptions {
   logger?: LogSink;
   /** Quantos streams (SSE) a mesma pessoa mantem abertos ao mesmo tempo; o excesso responde 429. Padrao: `MAX_STREAMS_PER_USER`. */
   maxStreamsPerUser?: number;
+  /**
+   * Chamada em toda requisicao de quem tem o papel `admin` (#461), antes da rota: quem administra e quem tem os artefatos de
+   * skills, agentes e roteadoras. Uma falha aqui nao derruba a requisicao.
+   */
+  onAdmin?: (userId: string) => Promise<void>;
 }
 
 /**
@@ -163,6 +168,15 @@ export async function registerDocumentation(
   });
 }
 
+async function notifyAdmin(actor: { userId: string; admin?: boolean }, options: RegisterApiRoutesOptions): Promise<void> {
+  if (actor.admin !== true || !options.onAdmin) return;
+  try {
+    await options.onAdmin(actor.userId);
+  } catch (error) {
+    options.logger?.error("falha ao preparar os artefatos de quem administra", error instanceof Error ? error.stack : String(error));
+  }
+}
+
 async function handleRoute(
   route: ApiRoute,
   request: FastifyRequest,
@@ -175,6 +189,7 @@ async function handleRoute(
     accessKey: opensToAccessKey(route),
     sessionOnly: route.sessionOnly,
   });
+  await notifyAdmin(actor, options);
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,

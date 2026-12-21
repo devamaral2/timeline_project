@@ -1,14 +1,14 @@
 import { AgentFileInputError, AgentFileNotFoundError } from "@repo/agent-files";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { requestAgentFileEditRoute } from "./request-agent-file-edit.route";
 
 /** `POST /api/ai/config/edit-request` sobre o agents.db: o dono, o corpo e a resposta (o pedido inteiro) de antes da #352; a execucao agent-file-edit no lugar do Hermes. */
 let kit: StandaloneCreationKit;
-const OWNER = "owner-1";
+const OWNER = "admin-1";
 const BODY = { path: KNOWN_FILE, request: "seja mais curto", clientMessageId: "edit-1" };
 
 function setup() {
@@ -25,15 +25,13 @@ const kitFiles = () => ({
   },
 });
 
-const post = (app: ReturnType<typeof setup>, user: string, payload: unknown) =>
-  app.inject({ method: "POST", url: "/api/ai/config/edit-request", headers: asUser(user), payload: payload as string });
+const post = (app: ReturnType<typeof setup>, user: string, payload: unknown, admin = true) =>
+  app.inject({ method: "POST", url: "/api/ai/config/edit-request", headers: (admin ? asAdmin : asUser)(user), payload: payload as string });
 
 beforeEach(() => {
   kit = new StandaloneCreationKit();
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
 });
 afterEach(() => {
-  vi.unstubAllEnvs();
   kit.close();
 });
 
@@ -42,7 +40,7 @@ test("a operacao e a de sempre: o documento da API nao muda", () => {
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/ai/config/edit-request", status: 202, authentication: "gateway-session" });
 });
 
-test("o dono abre o pedido: 202 com o pedido inteiro (RequestDto), e a execucao agent-file-edit espera o worker", async () => {
+test("quem administra abre o pedido: 202 com o pedido inteiro (RequestDto), e a execucao agent-file-edit espera o worker", async () => {
   const app = setup();
 
   const response = await post(app, OWNER, BODY);
@@ -65,12 +63,11 @@ test("reenviar o clientMessageId devolve o pedido ja aceito, sem uma segunda exe
   await app.close();
 });
 
-test("quem nao e o dono recebe 403 antes de qualquer leitura; sem a variavel do dono ninguem altera", async () => {
+test("quem nao administra recebe 403 antes de qualquer leitura, mesmo sendo a pessoa do pedido", async () => {
   const app = setup();
 
-  expect((await post(app, "someone-else", BODY)).statusCode).toBe(403);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", "");
-  expect((await post(app, OWNER, BODY)).statusCode).toBe(403);
+  expect((await post(app, "someone-else", BODY, false)).statusCode).toBe(403);
+  expect((await post(app, OWNER, BODY, false)).statusCode).toBe(403);
   expect(await kit.store.runs.list(OWNER, {})).toHaveLength(0);
   await app.close();
 });

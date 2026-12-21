@@ -41,7 +41,6 @@ beforeAll(async () => {
   app = await createApiTestApp(
     {
       API_DATABASE_PATH: ctx.path,
-      AGENT_CONFIG_OWNER_USER_ID: OWNER,
       AGENT_FILES_DIR: join(dir, "files"),
     },
     {

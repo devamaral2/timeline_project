@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
@@ -9,6 +9,8 @@ const OWNER = "owner-1";
 const PATH = "hermes/skills/a/SKILL.md";
 
 const headers = (userId: string) => ({ "x-auth-gateway-key": KEY, "x-auth-user-id": userId });
+// O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
+const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
 
 async function setup() {
   const listBackups = vi.fn(async (path: string) => {
@@ -22,14 +24,11 @@ async function setup() {
   return { app, listBackups };
 }
 
-afterEach(() => vi.unstubAllEnvs());
-
 describe("GET /api/ai/config/backups", () => {
-  test("o dono lista os backups do arquivo, do mais novo para o mais antigo", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+  test("quem administra lista os backups do arquivo, do mais novo para o mais antigo", async () => {
     const { app, listBackups } = await setup();
 
-    const response = await app.inject({ method: "GET", url: `/api/ai/config/backups?path=${PATH}`, headers: headers(OWNER) });
+    const response = await app.inject({ method: "GET", url: `/api/ai/config/backups?path=${PATH}`, headers: adminHeaders(OWNER) });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ backups: [expect.objectContaining({ id: "20260101T000000000Z.bak", path: PATH })] });
@@ -38,19 +37,17 @@ describe("GET /api/ai/config/backups", () => {
   });
 
   test("arquivo desconhecido e 404; caminho invalido e 400", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     const { app } = await setup();
 
-    const missing = await app.inject({ method: "GET", url: "/api/ai/config/backups?path=hermes/agents/x.md", headers: headers(OWNER) });
+    const missing = await app.inject({ method: "GET", url: "/api/ai/config/backups?path=hermes/agents/x.md", headers: adminHeaders(OWNER) });
     expect(missing.statusCode).toBe(404);
 
-    const invalid = await app.inject({ method: "GET", url: "/api/ai/config/backups", headers: headers(OWNER) });
+    const invalid = await app.inject({ method: "GET", url: "/api/ai/config/backups", headers: adminHeaders(OWNER) });
     expect(invalid.statusCode).toBe(400);
     await app.close();
   });
 
-  test("quem nao e o dono recebe 403 sem o servico ser chamado", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+  test("quem nao administra recebe 403 sem o servico ser chamado", async () => {
     const { app, listBackups } = await setup();
 
     const response = await app.inject({ method: "GET", url: `/api/ai/config/backups?path=${PATH}`, headers: headers("someone-else") });

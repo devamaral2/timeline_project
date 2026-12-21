@@ -4,7 +4,7 @@ import { Artifact } from "@repo/domain";
 import type { ArtifactRepository } from "@repo/domain";
 
 /**
- * Mantem os artefatos `router` do dono em dia com a configuracao da roteadora de entrada (`@repo/routing`, a mesma que o
+ * Mantem os artefatos `router` de cada administrador (#461) em dia com a configuracao da roteadora de entrada (`@repo/routing`, a mesma que o
  * worker usa): cria os que faltam e reescreve o texto quando a configuracao mudou. O texto e do servidor, entao os
  * artefatos sao somente leitura. O artefato que a pessoa tem com um nome anterior e atualizado no lugar (mesmo id); nenhum
  * e apagado.
@@ -14,13 +14,15 @@ export class RouterArtifactsReconciler {
 
   constructor(
     private readonly artifacts: Pick<ArtifactRepository, "save" | "update" | "listByUserId">,
-    private readonly ownerUserId: () => string | undefined,
+    private readonly admins: () => readonly string[],
     private readonly specs: () => RouterArtifactSpec[] = routerArtifacts,
   ) {}
 
   async sync(): Promise<void> {
-    const owner = this.ownerUserId();
-    if (!owner) return;
+    for (const admin of this.admins()) await this.syncFor(admin);
+  }
+
+  private async syncFor(owner: string): Promise<void> {
     try {
       const existing = new Map((await this.artifacts.listByUserId(owner, { types: ["router"] })).map((artifact) => [artifact.name, artifact]));
       for (const spec of this.specs()) {

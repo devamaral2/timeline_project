@@ -554,6 +554,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     registerApiRoutes(fastify, routes, {
       idempotencyStore,
       logger: options.logger,
+      onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
     await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.

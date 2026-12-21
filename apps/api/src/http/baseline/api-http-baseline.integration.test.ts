@@ -84,7 +84,6 @@ beforeAll(async () => {
 
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     // O worker não deve reclamar os jobs criados durante a linha de base.
   }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
@@ -173,7 +172,7 @@ describe("status de sucesso", () => {
 
     // O restore não declara status: o 201 é o padrão do POST, herdado da linha de base.
     const restore = await call("POST", "/api/ai/config/restore", {
-      headers: sessionHeaders(OWNER),
+      headers: { ...sessionHeaders(OWNER), "x-auth-credential": "session", "x-auth-admin": "true" },
       body: { path: "hermes/skills/foo/SKILL.md", backupId: "20260101T000000000Z.bak" },
     });
     expect(restore.status).toBe(201);

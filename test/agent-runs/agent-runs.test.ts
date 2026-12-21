@@ -259,7 +259,6 @@ describe("sem o runtime", () => {
   test("a API que nao abriu o agents.db responde 503 em vez de cair", async () => {
     const bare = await createApiTestApp({
       API_DATABASE_PATH: appDb.path,
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: seam.dir,
     });
     try {

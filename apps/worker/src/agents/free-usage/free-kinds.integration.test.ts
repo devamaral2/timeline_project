@@ -51,7 +51,6 @@ beforeEach(async () => {
   await mkdir(join(dir, "hermes/skills/cafe"), { recursive: true });
   await writeFile(join(dir, "hermes/skills/cafe/SKILL.md"), "---\nname: cafe\ndescription: Faz o cafe\n---\n# Cafe\n");
   vi.stubEnv("AGENT_FILES_DIR", dir);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
   appCalls = [];
   isAdmin = false;
   asked = [];
@@ -61,6 +60,8 @@ beforeEach(async () => {
     store,
     appDatabase: app.database,
     logger: new Logger("test"),
+    // Quem pede a edicao do arquivo do agente administra (#461): o gratis e o papel sao perguntas separadas.
+    isAdmin: async (userId) => userId === USER,
     freeUsage: {
       apiKey: APP_KEY,
       settings: { model: MODEL, limit: 1 },

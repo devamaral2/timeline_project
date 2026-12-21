@@ -134,6 +134,9 @@ export interface ApiWorkerSeam {
   close(): Promise<void>;
 }
 
+/** A pessoa que administra nos testes de ponta a ponta da API com o worker: edita skills e agentes (#461). */
+export const SEAM_ADMIN = "seam-owner";
+
 export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Promise<ApiWorkerSeam> {
   const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
   const cancelPollMs = options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS;
@@ -144,7 +147,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   const app = await createApiTestApp(
     {
       API_DATABASE_PATH: appDb.path,
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
       WORKER_AGENTS_LEASE_MS: String(leaseMs),
       WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
@@ -156,9 +158,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
     },
   );
 
+  // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
   const headers = (userId: string): Record<string, string> => ({
     "x-auth-user-id": userId,
     "x-auth-session-id": `session-${userId}`,
+    ...(userId === SEAM_ADMIN ? { "x-auth-credential": "session", "x-auth-admin": "true" } : {}),
   });
 
   async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
@@ -238,6 +242,8 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         appDatabase: workerOptions.appDatabase ?? appDatabase,
         logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
         pollMs: workerOptions.pollMs ?? 15,
+        // O worker pergunta ao auth quem administra (#461); aqui so a pessoa `SEAM_ADMIN` administra.
+        isAdmin: async (userId: string) => userId === SEAM_ADMIN,
         // Sem o par do vault, o modelo do teste e o padrao de qualquer pessoa, em toda execucao.
         ...(workerOptions.models ? { models: workerOptions.models } : workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
         handlers: workerOptions.handlers,

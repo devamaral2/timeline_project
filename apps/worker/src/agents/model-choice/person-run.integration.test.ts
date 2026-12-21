@@ -127,6 +127,8 @@ async function startContext(): Promise<void> {
     logger,
     pollMs: 10,
     vaultKeyring: keyring,
+    // Quem pede a edicao do arquivo do agente administra (#461).
+    isAdmin: async (userId) => userId === USER,
     connections: () => gateway,
     scheduled: { sweepMs: 60_000 },
     models: createPersonModels(modelStateSources(store, app.database), {
@@ -273,7 +275,6 @@ beforeEach(async () => {
   sent = [];
   for (const name of AMBIENT_VARIABLES) vi.stubEnv(name, AMBIENT);
   vi.stubEnv("AGENT_FILES_DIR", filesDir);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
 });
 
 afterEach(async () => {
