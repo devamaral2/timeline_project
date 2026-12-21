@@ -397,6 +397,12 @@ try {
   docker("rm", name);
   const secondReady = await start("b");
   check(true, `tela pronta no conteiner seguinte em ${secondReady} ms`);
+  // Pausar e acordar (ADR 0064) e isto: o conteiner sai, outro sobe com o mesmo volume. A medicao soma a partida ate a tela pronta
+  // e o primeiro quadro que chega a quem olha; o cluster (agendar o pod e as sondas) fica fora dela.
+  since = Date.now();
+  const woken = await viewScreen();
+  check(woken !== undefined, `do acordar ao primeiro quadro da tela: ${secondReady + Date.now() - since} ms (meta da spec: 20 s)`);
+  woken?.close();
   const files = (await ran("run-d", "proj-c", "bash", { command: 'cat "$HOME/nota.txt" app.txt' })).text;
   check(files.includes("meu") && files.includes("codigo"), "o arquivo da pasta pessoal e o do projeto continuam la");
   const logged = await cookiesShown("run-d", "proj-c");
