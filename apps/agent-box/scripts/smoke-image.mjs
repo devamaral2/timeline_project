@@ -401,7 +401,6 @@ async function takeControl() {
   check(answer.isError && /leitura/.test(answer.text), "depois de devolver, o clique que esperou nao acontece: pede uma leitura nova");
 
   const looked = await run("browser_snapshot");
-  console.log("DEBUG", /arrastou:-?\d+|nada$/m.exec(looked.text)?.[0]);
   check(/arrastou:(1[5-9]\d|2\d\d)/.test(looked.text), "a pessoa arrasta");
   const scrolled = (await run("browser_evaluate", { function: "() => String(window.scrollY)" })).text;
   check(!/"0"/.test(scrolled), "a pessoa rola");

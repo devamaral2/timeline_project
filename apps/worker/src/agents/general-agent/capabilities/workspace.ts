@@ -175,11 +175,12 @@ async function callBox(
 ): Promise<McpToolResult> {
   const toolMs = options.toolTimeoutMs ?? callTimeoutMs(tool, params);
   const endsAt = Date.now() + toolMs;
-  // A espera pela pessoa nao conta no prazo da ferramenta.
+  // A espera pela pessoa nao conta no prazo da ferramenta da tela. Arquivos e comandos nao esperam: o prazo deles nao muda.
   const waitedBefore = screen.waitedMs();
+  const waited = () => (usesComputerScreen(tool) ? screen.waitedMs() - waitedBefore : 0);
   const result = await withOutageRetry(
     async () => {
-      const remaining = endsAt + screen.waitedMs() - waitedBefore - Date.now();
+      const remaining = endsAt + waited() - Date.now();
       if (remaining <= 0) {
         const what = tool === "bash" ? "O comando" : `A chamada de ${tool}`;
         throw new Error(`${what} passou do prazo (${Math.round(toolMs / 1000)} s) sem resposta do box: confira o estado antes de repetir.`);

@@ -85,6 +85,14 @@ describe("a ferramenta da tela enquanto a pessoa a controla", () => {
     expect(changes).toEqual([]);
   });
 
+  it("a espera de uma ferramenta da tela nao estica o prazo de um comando que roda ao mesmo tempo", async () => {
+    const { call } = await open([slow("browser_click", 900), slow("bash", 900)], () => true, { toolTimeoutMs: 200 });
+
+    const click = call("browser_click", "c1");
+    await expect(call("bash", "c2")).rejects.toThrow(/passou do prazo|Request timed out/);
+    await expect(click).resolves.toBeDefined();
+  });
+
   it("o recado do box sobre a leitura velha chega como recado do produto; outro erro segue sendo o erro da ferramenta", async () => {
     const tools: FakeHttpTool[] = [
       { name: "browser_click", call: () => text(SCREEN_STALE_MESSAGE, true) },
