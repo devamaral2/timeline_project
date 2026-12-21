@@ -96,7 +96,7 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 | --- | --- | --- |
 | `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros dois saem e sobem de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
-| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` | só ele volta, de onde parou |
+| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` | só ele volta, com o mesmo perfil |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
 No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subindo de novo`.
@@ -105,7 +105,9 @@ No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subin
 (`XDG_RUNTIME_DIR`), `/tmp/cache` e a pasta pessoal `HOME=/workspace/.home`, **no volume**: o perfil do navegador fica em
 `.home/.config/chromium-computador`. Antes de subir o Chromium, o box apaga as travas `Singleton*` do perfil (elas guardam o nome do
 contêiner anterior). Ao desligar, ele fecha o navegador pelo CDP (`Browser.close`): um `SIGTERM` no Chromium perde os cookies
-ainda não gravados.
+ainda não gravados. Depois de um fechamento assim, abas e logins de sessão voltam; depois de uma queda, o Chromium pode abrir a
+página inicial do Debian (`start.duckduckgo.com`) e perder os cookies dos últimos segundos. O cache HTTP fica em `/tmp/cache`; o
+que os sites guardam, inclusive o `CacheStorage` de service workers, é do perfil e fica no volume.
 
 **Ferramentas da tela.** As `browser_*` rodam com um `@playwright/mcp --cdp-endpoint` por execução, preso ao Chromium da tela:
 fechar o processo (`release`, `cancel`, posse vencida) não fecha o navegador. Antes de cada chamada o box traz a aba atual do agente

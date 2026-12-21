@@ -109,7 +109,9 @@ export class ComputerScreen implements BoxScreen {
         // Sem chaveiro no conteiner: os cookies cifrados abrem no conteiner seguinte.
         "--password-store=basic",
         `--disk-cache-dir=${join(cache, "chromium")}`,
-        // Continua de onde parou: abas e logins de sessao voltam depois de uma pausa ou de uma queda.
+        // Os shaders compilados tambem sao cache: nao vao para o perfil, que esta no volume.
+        "--disable-gpu-shader-disk-cache",
+        // Continua de onde parou: depois de um fechamento normal, abas e logins de sessao voltam.
         "--restore-last-session",
         "--hide-crash-restore-bubble",
         "--disable-component-update",
