@@ -10,8 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectMarkCatalog
+import app.braid.mobile.domain.project.glyphFrame
 
 /*
  * A marca do projeto (ADR 0034): o glifo em traço puro na cor do projeto, sem caixa nem borda. O servidor manda o id do
@@ -37,12 +40,13 @@ class ProjectMarkSource(
 
 val LocalProjectMarks = compositionLocalOf { ProjectMarkSource() }
 
-/** Os traços de uma marca, na grade e na espessura do catálogo, e a cor deles no tema. */
+/** Os traços de uma marca, a caixa que os enquadra ([origin] e [grid]), a espessura nela e a cor deles no tema. */
 internal data class ProjectMarkDrawing(
     val parts: List<SvgPart>,
     val color: Color,
     val grid: Float,
     val strokeWidth: Float,
+    val origin: Offset,
 )
 
 /** Nulo quando não há o que desenhar: sem catálogo, glifo que ele não conhece ou projeto ainda não salvo. */
@@ -51,13 +55,38 @@ internal fun projectMarkDrawing(
     catalog: ProjectMarkCatalog?,
     dark: Boolean,
     black: Boolean = false,
+    size: Dp = MarkSize,
 ): ProjectMarkDrawing? {
     val glyph = catalog?.glyph(project.glyph) ?: return null
+    val frame = glyphFrame(glyph.paths, size.value.toDouble(), catalog.grid.toDouble())
     return ProjectMarkDrawing(
         parts = glyph.paths.map { SvgPart(it) },
         color = projectMarkColor(project, dark, black),
-        grid = catalog.grid,
-        strokeWidth = catalog.strokeWidth,
+        grid = frame.side.toFloat(),
+        strokeWidth = frame.strokeWidth.toFloat(),
+        origin = Offset(frame.minX.toFloat(), frame.minY.toFloat()),
+    )
+}
+
+/** Um glifo do catálogo desenhado (`GlyphDrawing` do web): centrado e no mesmo tamanho dos outros. */
+@Composable
+fun ProjectGlyphIcon(
+    paths: List<String>,
+    grid: Float,
+    size: Dp,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val parts = remember(paths) { paths.map { SvgPart(it) } }
+    val frame = remember(paths, size, grid) { glyphFrame(paths, size.value.toDouble(), grid.toDouble()) }
+    SvgIcon(
+        parts = parts,
+        modifier = modifier,
+        size = size,
+        color = color,
+        strokeWidth = frame.strokeWidth.toFloat(),
+        grid = frame.side.toFloat(),
+        origin = Offset(frame.minX.toFloat(), frame.minY.toFloat()),
     )
 }
 
@@ -110,7 +139,8 @@ fun ProjectMark(
     if (glyph != null && marks.catalog?.glyph(glyph) == null) {
         LaunchedEffect(glyph) { marks.onUnknownGlyph(glyph) }
     }
-    val drawing = projectMarkDrawing(project, marks.catalog, LocalBraidDarkTheme.current, LocalBraidBlackTheme.current)
+    val dark = LocalBraidDarkTheme.current
+    val drawing = projectMarkDrawing(project, marks.catalog, dark, LocalBraidBlackTheme.current, size)
     val described =
         modifier.then(
             if (labelled) Modifier.semantics { contentDescription = project.name } else Modifier.clearAndSetSemantics {},
@@ -126,6 +156,7 @@ fun ProjectMark(
         color = drawing.color,
         strokeWidth = drawing.strokeWidth,
         grid = drawing.grid,
+        origin = drawing.origin,
     )
 }
 

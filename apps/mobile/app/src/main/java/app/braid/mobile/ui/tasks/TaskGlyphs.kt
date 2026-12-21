@@ -23,6 +23,7 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.task.REFERENCE_STATUS_NAME
 import app.braid.mobile.domain.task.TaskActor
@@ -119,7 +120,23 @@ fun TaskStatusGlyph(
     )
 }
 
-/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16 (18 no card), no tom apagado; [name] é o que o leitor de tela anuncia. */
+/**
+ * A cor do símbolo de um tipo de tarefa de pessoa, a mesma dos tokens de refeição, sono, treino e do azul de rotina
+ * (o "Só agenda"); o tipo de agente segue apagado, salvo o green da marca no detalhe. Nulo para os tipos sem cor.
+ */
+@Composable
+internal fun taskKindColor(kind: TaskKind): Color? {
+    if (kind.actor != TaskActor.Human) return null
+    return when (kind) {
+        TaskKind.Common -> braidTokens().routine
+        TaskKind.Meal -> documentTokens().meal
+        TaskKind.Sleep -> documentTokens().sleep
+        TaskKind.Training -> documentTokens().training
+        else -> null
+    }
+}
+
+/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16 (18 no card), na cor do tipo de pessoa; [name] é o que o leitor de tela anuncia. */
 @Composable
 fun TaskKindIcon(
     kind: TaskKind,
@@ -130,7 +147,7 @@ fun TaskKindIcon(
     SvgIcon(
         BraidIcons.taskKind(kind.code),
         size = size,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = taskKindColor(kind) ?: MaterialTheme.colorScheme.onSurfaceVariant,
         strokeWidth = 1.9f,
         modifier =
             modifier.semantics {
@@ -152,7 +169,12 @@ fun TaskKindMark(
     brand: Boolean = false,
     showCode: Boolean = true,
 ) {
-    val tone = if (brand && kind.actor == TaskActor.Agent) braidTokens().brand else MaterialTheme.colorScheme.onSurfaceVariant
+    val tone =
+        if (brand && kind.actor == TaskActor.Agent) {
+            braidTokens().brand
+        } else {
+            taskKindColor(kind) ?: MaterialTheme.colorScheme.onSurfaceVariant
+        }
     if (!showCode) {
         SvgIcon(
             BraidIcons.taskKind(kind.code),

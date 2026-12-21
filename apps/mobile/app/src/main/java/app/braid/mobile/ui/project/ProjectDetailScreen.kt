@@ -66,9 +66,9 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.LocalBraidBlackTheme
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.LocalProjectMarks
+import app.braid.mobile.core.designsystem.ProjectGlyphIcon
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
-import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.projectHueColor
 import app.braid.mobile.core.designsystem.projectMarkColor
@@ -77,6 +77,7 @@ import app.braid.mobile.domain.project.ProjectInfo
 import app.braid.mobile.domain.project.markPreview
 import app.braid.mobile.domain.project.projectAppearanceSummary
 import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.tasks.taskKindColor
 import app.braid.mobile.ui.documents.IconLinkRow
 import app.braid.mobile.ui.documents.SavePill
 import app.braid.mobile.ui.documents.TextBox
@@ -275,6 +276,7 @@ private fun Body(
             card.name,
             projectTaskLine(card, state.now),
             onClick = { onOpenTask(card.id) },
+            tint = taskKindColor(card.kind) ?: MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     ProjectListSection(
@@ -455,12 +457,11 @@ private fun AppearanceForm(
                                                         },
                                                 contentAlignment = Alignment.Center,
                                             ) {
-                                                SvgIcon(
-                                                    parts = remember(option) { option.paths.map { SvgPart(it) } },
+                                                ProjectGlyphIcon(
+                                                    paths = option.paths,
+                                                    grid = catalog.grid,
                                                     size = 16.dp,
                                                     color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    strokeWidth = catalog.strokeWidth,
-                                                    grid = catalog.grid,
                                                 )
                                                 if (isSelected) {
                                                     Box(

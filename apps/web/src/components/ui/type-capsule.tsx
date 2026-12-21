@@ -14,9 +14,9 @@ export interface TypeCapsuleProps {
 }
 
 /**
- * A cápsula de tipo das linhas: 20×20, raio 5, fundo e borda na cor do tipo a
- * 14% e 24%. É a mesma na Agenda, na lista de Tarefas e em Artefatos — só o
- * desenho de dentro muda. O nome vai para o leitor de tela, que não vê a cor.
+ * A cápsula de tipo dos artefatos: 20×20, raio 5, sem fundo, com um fio na cor
+ * do tipo a 50% — só o desenho de dentro e o matiz mudam. O nome vai para o
+ * leitor de tela, que não vê a cor.
  */
 export function TypeCapsule({ hue, label, children, className }: TypeCapsuleProps) {
   return (

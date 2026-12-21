@@ -69,6 +69,7 @@ import app.braid.mobile.ui.taskdetail.DetailIcons
 import app.braid.mobile.ui.taskdetail.ModelValue
 import app.braid.mobile.ui.taskdetail.ProviderValue
 import app.braid.mobile.ui.taskdetail.TagText
+import androidx.compose.ui.graphics.Color
 import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
@@ -445,9 +446,10 @@ internal fun IconLinkRow(
     title: String,
     sub: String,
     onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     LinkRow(title, sub, onClick) {
-        SvgIcon(icon, size = 20.dp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clearAndSetSemantics {})
+        SvgIcon(icon, size = 20.dp, color = tint, modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
