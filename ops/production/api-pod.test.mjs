@@ -37,6 +37,7 @@ describe("o pod da API", () => {
     assert.match(dockerfile, /^COPY .*--from=pruner \/app\/scripts\/db \.\/scripts\/db$/m);
     assert.match(dockerfile, /^COPY .*--from=builder \/app\/apps\/worker\/dist \.\/apps\/worker\/dist$/m);
     assert.doesNotMatch(dockerfile, /supervisor/);
+    assert.ok(read(".dockerignore").split("\n").includes("!scripts/db"), "o contexto de build sem scripts/db");
   });
 
   test("os tres montam o mesmo volume em /data, e tudo o que os dois leem e escrevem fica nele", () => {
