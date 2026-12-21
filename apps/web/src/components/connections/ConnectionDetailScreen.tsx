@@ -18,14 +18,16 @@ import styles from "./connection-detail.module.css";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
+  ComposioKeyMissing,
   GUIDE_REFRESH_LIMIT_NOTICE,
   guideRefreshLockLabel,
+  isKeyMissing,
   returnNotice,
   safeHttpUrl,
   ToolkitLogo,
 } from "./connection-shared";
 
-type LoadState = "loading" | "ready" | "not_found" | "error";
+type LoadState = "loading" | "ready" | "unconfigured" | "not_found" | "error";
 type ToolFilterKey = "all" | ComposioToolAccess | "chat";
 
 const GUIDE_POLL_INTERVAL_MS = 2000;
@@ -140,6 +142,10 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       setState("ready");
     } catch (error) {
       if (!mountedRef.current || loadId !== loadIdRef.current) return;
+      if (isKeyMissing(error)) {
+        setState("unconfigured");
+        return;
+      }
       if (error instanceof ApiRequestError && error.kind === "not_found") {
         setState("not_found");
         return;
@@ -189,8 +195,12 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         if (updated.guide.status === "generating") {
           timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
         }
-      } catch {
+      } catch (error) {
         if (cancelled) return;
+        if (isKeyMissing(error)) {
+          setState("unconfigured");
+          return;
+        }
         timer = setTimeout(() => void poll(), GUIDE_POLL_INTERVAL_MS);
       }
     };
@@ -244,6 +254,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         setNotice({ ok: false, text: GUIDE_REFRESH_LIMIT_NOTICE });
         void load();
       } else {
+        if (isKeyMissing(error)) void load();
         setNotice({ ok: false, text: "Não foi possível atualizar o guia inicial. Tente novamente." });
       }
     } finally {
@@ -274,7 +285,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
         return;
       }
       window.location.assign(targetUrl);
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
       setBusy(null);
     }
@@ -297,7 +309,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       setNotice({ ok: true, text: `${toolkitName} desconectado.` });
       // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
       void load();
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível desconectar. Tente novamente." });
     } finally {
       setBusy(null);
@@ -317,8 +330,10 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   if (state !== "ready" || !detail) {
     return (
       <DetailFrame {...frame} lead={topNav}>
-        {state === "not_found" ? (
-          <DetailMessage>Serviço não encontrado ou Composio não configurado neste servidor.</DetailMessage>
+        {state === "unconfigured" ? (
+          <ComposioKeyMissing userId={userId} />
+        ) : state === "not_found" ? (
+          <DetailMessage>Serviço não encontrado no seu projeto do Composio.</DetailMessage>
         ) : state === "error" ? (
           <DetailMessage alert>Não foi possível carregar os detalhes da conexão. Tente novamente.</DetailMessage>
         ) : (
