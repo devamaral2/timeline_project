@@ -199,8 +199,8 @@ again for it. The content reaches neither the agent nor the transcript.
     `Conteudo barrado por prompt injection: execucao=<runId> origem=<source> ferramenta=<tool> endereco=<address>`.
 - When the check gives **no answer** the run goes on without the content: the log gets `content.withheld`
   `{source, tool, address?, reason}` and the worker writes `Conteudo retido sem conferencia: ... motivo=<reason> ...`.
-  Reasons: `no_key` (no `FREE_MODEL_API_KEY`), `no_provider` (none meets the privacy conditions), `unavailable`, `timeout` and
-  `out_of_list` (see the worker runbook).
+  Reasons: `no_key` (no `FREE_MODEL_API_KEY`), `no_provider` (none meets the privacy conditions), `key_refused` (the app's key
+  was refused), `unavailable`, `timeout` and `out_of_list` (see the worker runbook).
 
 `source` is `web`, `mcp`, `browser`, `gmail` or `terminal`. Neither record carries the content; `address` is the URL, path or
 message id the tool was asked for, masked by `@repo/sanitizer`.

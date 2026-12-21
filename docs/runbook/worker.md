@@ -177,6 +177,23 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
   The box has none of them.
 
+## The person's router model
+
+A person may replace the app's model in the chat router and in the fast database path (`GET`, `PUT` and `DELETE
+/api/ai/router-model`, table `router_model_preferences` of `app.db`; spec #434). Without a choice, `FREE_MODEL` and
+`FREE_MODEL_API_KEY` apply. The content check below always uses the app's model. Code:
+`apps/worker/src/agents/model-choice/router-model.ts` and `packages/agents/src/router-model.ts`.
+
+- **Only OpenRouter models are accepted** (`model_privacy_unsupported` otherwise): it is the one provider where every call can
+  require `data_collection: "deny"`, `zdr: true` and `require_parameters: true`. The person's choice gets the same three.
+- The call uses the person's `openrouter` vault key. The app's key is never used in its place.
+- When the key is gone or refused, nothing is sent: the turn goes to the general agent and `routing.decision.reason` is
+  `router_key_missing` or `router_key_refused`; the fast path stores `{skipped: true, reason}` in `agent_runs.meta.fastWrite`.
+- A refusal during the call (401 or 403, which OpenRouter also uses for moderation) is recorded the same way and does not
+  change the key's status in the vault; the model that uses the same key for the run itself marks it.
+- A model that no provider serves under those conditions, or that does not answer in the requested format, behaves like any
+  router failure (`router_no_provider`, `router_out_of_list`): the capability is not checked when the choice is saved.
+
 ## Free use (`FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`)
 
 A person without a provider key talks to the agent for free, on the app's model and key, up to a total per person that does

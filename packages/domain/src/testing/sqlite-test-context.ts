@@ -21,6 +21,7 @@ export interface SqliteTestContext {
 const TABLES = [
   "idempotency_keys",
   "model_preferences",
+  "router_model_preferences",
   "vault_keys",
   "vault_saves",
   "task_tags",

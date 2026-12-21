@@ -115,6 +115,12 @@ describe("createFreeModel: sem resposta", () => {
     expect(sent(send, 1).body.provider).toEqual({ data_collection: "deny", zdr: true, require_parameters: true });
   });
 
+  it.each([401, 403])("chave recusada (%i): motivo proprio, sem nova tentativa (#481)", async (status) => {
+    const send = fetchOf(() => new Response('{"error":{"message":"x"}}', { status }));
+    expect(await createFreeModel({ apiKey: KEY, fetch: send })(ask)).toEqual({ answer: null, reason: "key_refused" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("a nova tentativa que da certo vale", async () => {
     const send = fetchOf(
       () => new Response("x", { status: 502 }),

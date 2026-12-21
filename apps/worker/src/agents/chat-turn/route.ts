@@ -2,6 +2,7 @@ import { RunFailedError } from "@repo/agents";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { type ChoiceCompletion, type Clock, decideRoute, forcedDecision, type RoutingDecision, SensitiveDataError, toRunUpdate } from "@repo/routing";
 import { sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
+import { choiceWithRouter } from "../model-choice/router-model";
 import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
 import { ensureChatTitle } from "./title/chat-title";
@@ -10,7 +11,7 @@ import { ensureChatTitle } from "./title/chat-title";
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
 
 export interface ResolveDestinationDeps {
-  /** O modelo barato na nuvem (`free-model/`): a porta da roteadora. */
+  /** O modelo barato na nuvem (`free-model/`): a porta da roteadora. Quem escolheu outro modelo o usa por ela (#481). */
   complete: ChoiceCompletion;
   /** O relogio que mede a latencia da roteadora; padrao `Date.now`. */
   clock?: Clock;
@@ -38,7 +39,8 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   await ctx.setPhase("routing");
   let decision: RoutingDecision;
   try {
-    decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete: deps.complete, clock: deps.clock, signal: ctx.signal });
+    const complete = choiceWithRouter(deps.complete, () => ctx.routerCredential());
+    decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete, clock: deps.clock, signal: ctx.signal });
   } catch (error) {
     // O rotulo SENSIVEL da roteadora (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
     // e escolhido. Ela nao diz o tipo do dado.

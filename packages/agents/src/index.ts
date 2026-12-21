@@ -16,6 +16,7 @@ export * from "./run-log-writer";
 export * from "./complete-structured";
 export * from "./model-catalog";
 export * from "./model-decision";
+export * from "./router-model";
 export * from "./cache-metrics";
 export * from "./run-loop";
 export * from "./stream-at-effort";
