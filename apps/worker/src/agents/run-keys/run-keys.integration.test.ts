@@ -18,7 +18,7 @@ import { fixedModels } from "../model-choice/testing";
 import { GMAIL_NOT_CONFIGURED } from "../gmail-capability/gmail-capability";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "../scheduled-tasks/scheduled-run";
-import { createRunKeys, type RunKeys } from "./run-keys";
+import { createRunKeys, type RunKeys, VaultKeyVersionUnavailableError } from "./run-keys";
 
 /**
  * A chave do Composio da pessoa dentro de uma execucao de verdade (spec #435): o contexto `agents` do worker, o SDK do Composio e
@@ -135,9 +135,9 @@ afterEach(() => {
   temp.cleanup();
 });
 
-async function saveKey(userId: string, value: string): Promise<void> {
+async function saveKey(userId: string, value: string, sealedWith = publicKey): Promise<void> {
   const now = new Date();
-  await vault.saveCandidate({ userId, name: "composio", sealed: sealSecret(publicKey, { userId, name: "composio" }, value), lastFour: value.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
+  await vault.saveCandidate({ userId, name: "composio", sealed: sealSecret(sealedWith, { userId, name: "composio" }, value), lastFour: value.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
   for (const due of await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 10 })) await vault.accept(due.id, new Date());
 }
 
@@ -375,6 +375,56 @@ describe("a recusa do servico", () => {
 
     expect(done?.status).toBe("failed");
     expect(await statusOf("ana")).toBe("valid");
+  });
+});
+
+describe("a linha numa versao do par que o worker nao tem", () => {
+  const other = loadVaultPublicKey(generateVaultKeyPair(9).publicKey);
+  const MESSAGE =
+    "Não consegui abrir a sua chave do Composio: ela foi salva com a versão 9 do par do Vault, que este servidor não tem. Avise quem administra o app.";
+
+  test("a porta da um erro proprio, e nao 'sem chave'", async () => {
+    await saveKey("ana", ANA_KEY, other);
+    const keys = createRunKeys({ store: vault, keyring, logger: new Logger("Worker") })({ userId: "ana" });
+
+    const failure = await keys.get("composio").then(
+      (value) => value,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(VaultKeyVersionUnavailableError);
+    expect(failure).toMatchObject({ message: MESSAGE, keyVersion: 9, retryable: false });
+    expect(keys.signal.reason).toBe(failure);
+    expect(output.join("\n")).toContain("versao 9 do par");
+    expect(await statusOf("ana")).toBe("valid");
+    keys.dispose();
+  });
+
+  test("a chave de um provedor de modelo diz o nome do provedor", async () => {
+    const value = "sk-ant-de-mentira-0123456789";
+    await vault.saveCandidate({ userId: "ana", name: "anthropic", sealed: sealSecret(other, { userId: "ana", name: "anthropic" }, value), lastFour: "6789", now: new Date(), limit: { max: 50, windowMs: 3_600_000 } });
+    for (const due of await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 10 })) await vault.accept(due.id, new Date());
+    const keys = createRunKeys({ store: vault, keyring, logger: new Logger("Worker") })({ userId: "ana" });
+
+    await expect(keys.get("anthropic", { modelProvider: "Anthropic" })).rejects.toThrow("a sua chave do Anthropic: ela foi salva com a versão 9");
+    keys.dispose();
+  });
+
+  test("a execucao falha dizendo o motivo, sem trocar pela chave do ambiente, e o log traz a versao", async () => {
+    await saveKey("ana", ANA_KEY, other);
+    vi.stubEnv("COMPOSIO_API_KEY", OWNER_KEY);
+    const model = await faux();
+    model.provider.setResponses(searchThenAnswer(model, "nao devia chegar aqui"));
+    const run = await emailTurn("ana");
+
+    const [done] = await runAgents(model, [run.id]);
+
+    expect(done?.status).toBe("failed");
+    expect(done?.error).toBe(MESSAGE);
+    expect(calls).toEqual([]);
+    expect(model.provider.getPendingResponseCount()).toBe(1);
+    expect(output.join("\n")).toContain("versao 9 do par");
+    expect(output.join("\n")).not.toContain(ANA_KEY);
   });
 });
 

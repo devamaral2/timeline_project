@@ -58,7 +58,8 @@ Com um par de chaves, ele não consegue.
     instalação e a chave é de cada pessoa.
 12. **Trocar o par sem pedir que as pessoas salvem de novo**: a API passa a cifrar com a pública nova; o worker recebe a
     privada nova e a anterior, recifra as linhas (só as que não mudaram desde a leitura) e informa quando a anterior pode
-    sair. Versão que o chaveiro não tem é um erro próprio, que aparece no log, e não é "sem chave".
+    sair. Versão que o chaveiro não tem é um erro próprio, que aparece no log, e não é "sem chave". A ordem da troca está no
+    [runbook](../runbook/onepassword.md#trocar-o-par-do-vault).
 13. **Sem par configurado**, a tela diz que o vault não está pronto e nada é gravado. O resto do app funciona.
 14. **Paridade**: a mesma tela no Android.
 

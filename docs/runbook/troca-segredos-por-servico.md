@@ -202,6 +202,8 @@ Quando a tela do Vault existir (#473), salve nela uma chave e veja-a passar a co
 
 **Voltar atrás:** volte `VAULT_PUBLIC_KEY` a vazia e publique: o vault diz que não está pronto e nada é gravado.
 
+Trocar esse par mais tarde é outro roteiro, com ordem própria: [trocar o par do vault](./onepassword.md#trocar-o-par-do-vault).
+
 Web e MCP não têm segredo próprio: não há o que enviar.
 
 ## 3. Passar o desenvolvimento para `auth_dev` e `worker_dev`
@@ -293,4 +295,5 @@ recrie o Secret ([caminho antigo](./onepassword.md#ambiente-de-produção-caminh
 repositório, as senhas geradas e a passphrase. Um pacote antigo feito depois de um `pnpm secrets:push` leva também
 `auth-secrets` e `worker-secrets` (a `AUTH_KEY_ENCRYPTION_KEY`, a `VAULT_PRIVATE_KEY` e a `FREE_MODEL_API_KEY`, que seguem
 em uso); o ConfigMap `api-config` não vai, e não é segredo. Guarde-os como segredo ou apague os que já têm um substituto
-ensaiado.
+ensaiado. [Trocar o par do vault](./onepassword.md#trocar-o-par-do-vault) não os torna inofensivos: a privada que vai num
+pacote abre o banco que vai junto.
