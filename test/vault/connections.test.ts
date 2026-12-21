@@ -8,6 +8,7 @@ import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
 import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worker-seam";
 
 /**
@@ -92,12 +93,20 @@ beforeAll(async () => {
   seam = await startApiWorkerSeam({ apiEnv: { VAULT_PUBLIC_KEY: pair.publicKey } });
   const { faux, model, streamFn } = await createFauxModel();
   faux.setResponses([]);
-  await seam.startWorker({ resolved: { faux, model, streamFn } as Awaited<ReturnType<typeof createFauxModel>>, vaultKeyring: loadVaultKeyring(pair.privateKey), warnings: logs });
+  // O guia e escrito com o modelo da pessoa (spec #434, #480); aqui o modelo e o roteirizado, sem rede.
+  const models = fixedModels({ provider: "groq", model: "groq-de-mentira", resolveModel: async () => ({ model, streamFn }) });
+  await seam.startWorker({
+    resolved: { faux, model, streamFn } as Awaited<ReturnType<typeof createFauxModel>>,
+    vaultKeyring: loadVaultKeyring(pair.privateKey),
+    models,
+    warnings: logs,
+  });
   vault = new SqliteVaultKeyStore(seam.appDb.db);
   const publicKey = loadVaultPublicKey(pair.publicKey);
-  for (const [userId, value] of [["ana", ANA_KEY], ["bia", BIA_KEY]] as const) {
+  for (const [userId, value, modelKey] of [["ana", ANA_KEY, "gsk-ana-de-mentira-0123"], ["bia", BIA_KEY, "gsk-bia-de-mentira-9876"]] as const) {
     const now = new Date();
     await vault.saveCandidate({ userId, name: "composio", sealed: sealSecret(publicKey, { userId, name: "composio" }, value), lastFour: value.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
+    await vault.saveCandidate({ userId, name: "groq", sealed: sealSecret(publicKey, { userId, name: "groq" }, modelKey), lastFour: modelKey.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
     for (const due of await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 10 })) await vault.accept(due.id, new Date());
   }
 }, 60_000);
