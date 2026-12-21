@@ -30,12 +30,22 @@ FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
 # A imagem `api` tambem leva o `apps/worker` (um container, dois processos sob scripts/supervisor): as entradas dela em
 # service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/supervisor.
-SERVICES=(api auth mcp web)
+# `agent-box` e o computador de cada pessoa e `box-controller` quem os cria (ADR 0057 e 0064): os manifestos deles sao
+# ops/production/box-controller.yaml, aplicados no fim.
+SERVICES=(api auth mcp web agent-box box-controller)
 declare -A TAG
+# A imagem em uso de um servico. O computador nao tem Deployment na release: a versao no ar e a que o controlador manda a eles.
+running_image() {
+  case "$1" in
+    agent-box)
+      kubectl -n braid get deployment box-controller \
+        -o jsonpath='{.spec.template.spec.containers[?(@.name=="box-controller")].env[?(@.name=="AGENT_BOX_IMAGE")].value}' ;;
+    *) kubectl -n braid get deployment "$1" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$1\")].image}" ;;
+  esac
+}
 running_tag() {
   local tag
-  tag=$(kubectl -n braid get deployment "$1" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$1\")].image}" 2>/dev/null \
-    | sed -n "s/^braid-$1://p" || true)
+  tag=$(running_image "$1" 2>/dev/null | sed -n "s/^braid-$1://p" || true)
   [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || return 0
   docker image inspect "braid-$1:$tag" >/dev/null 2>&1 || return 0
   grep -qE "(^|/)braid-$1:$tag\$" <<<"$K3S_IMAGES" || return 0
@@ -60,7 +70,7 @@ for svc in "${SERVICES[@]}"; do
   BASE=$(running_tag "$svc")
   if [[ -n "$BASE" && "$FORCE" != *" all "* && "$FORCE" != *" $svc "* ]] && ! service_needs_build "$svc" "$BASE" "$SHA"; then
     echo "Imagem $svc: sem mudança desde ${BASE:0:9}; reaproveitada."
-    # Toda release tem braid-<servico>:$SHA para os quatro: o rollback e a limpeza dependem dessa tag.
+    # Toda release tem braid-<servico>:$SHA para todos: o rollback e a limpeza dependem dessa tag.
     [[ "$BASE" == "$SHA" ]] || docker tag "braid-$svc:$BASE" "braid-$svc:$SHA"
     TAG[$svc]=$BASE
   else
@@ -73,7 +83,9 @@ done
 # O entrypoint do pod da API migra app.db e agents.db uma vez antes de subir a API e o worker (ADR 0024); o auth migra
 # o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
 
-docker save "braid-api:$SHA" "braid-auth:$SHA" "braid-web:$SHA" "braid-mcp:$SHA" -o /opt/braid/images.tar
+IMAGES=()
+for svc in "${SERVICES[@]}"; do IMAGES+=("braid-$svc:$SHA"); done
+docker save "${IMAGES[@]}" -o /opt/braid/images.tar
 k3s ctr images import /opt/braid/images.tar
 rm -f /opt/braid/images.tar
 k3s ctr images list | grep -F "$SHA"
@@ -182,6 +194,39 @@ expect_api_port() {
 expect_api_port auth ABERTA
 expect_api_port web FECHADA
 
+# Os computadores das pessoas (ADR 0057 e 0064), so depois de o app passar: uma release que falha antes disto os deixa como
+# estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia
+# outra revisao e o auth reaplica todos: quem dorme continua dormindo, o volume fica. Nada aqui apaga objeto do cluster.
+#
+# O computador sai para a internet publica, menos as faixas privadas. O endereco do proprio no pode ser publico, e por ele se chega
+# a API do Kubernetes e ao kubelet: os IPv4 dos nos entram no `except` da regra de saida.
+NODE_ADDRESSES=$(kubectl get nodes \
+  -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address} {.items[*].status.addresses[?(@.type=="ExternalIP")].address}' 2>/dev/null \
+  | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u | sed 's|$|/32, |' | tr -d '\n' || true)
+if [[ -z "$NODE_ADDRESSES" ]]; then
+  echo "::warning title=Rede dos computadores::Nao deu para ler o endereco do no do cluster; a regra de saida dos computadores ficou sem ele. Rode ops/production/check-computers.sh." >&2
+fi
+sed "${SED_ARGS[@]}" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
+
+# Como o MCP, o controlador nao trava a release das aplicacoes: avisa e segue. O aviso traz so NOMES de variavel, tirados da
+# mensagem de termino do container (que o carregador do 1Password e o controlador escrevem), nunca o log nem um valor.
+missing_box_variables() {
+  kubectl -n braid get pods -l app=box-controller \
+    -o jsonpath='{.items[*].status.containerStatuses[*].lastState.terminated.message} {.items[*].status.containerStatuses[*].state.terminated.message}' 2>/dev/null \
+    | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER|OP)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
+}
+BOX_READY=1
+if ! kubectl apply -f /opt/braid/k8s/box-controller.yaml; then
+  BOX_READY=0
+elif ! kubectl -n braid rollout status deployment/box-controller --timeout=300s; then
+  BOX_READY=0
+fi
+if [[ "$BOX_READY" != 1 ]]; then
+  rollout_diagnostics box-controller
+  MISSING=$(missing_box_variables)
+  echo "::warning title=Controlador dos computadores fora do ar::O box-controller nao assentou; o deploy segue sem ele, e os computadores ficam como estavam.${MISSING:+ Variavel ausente ou invalida: ${MISSING% }.} Veja docs/runbook/agent-box.md." >&2
+fi
+
 printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 rm -f /opt/braid/force-rebuild
 
@@ -198,14 +243,28 @@ else
   # mais velha). Só tags de SHA (40 hex) de imagens braid-*: latest, imagens auxiliares e de terceiros ficam.
   KEEP="$SHA|$PREV"
   for svc in "${SERVICES[@]}"; do KEEP+="|${TAG[$svc]}"; done
+  # Cada computador aponta para a imagem com que foi aplicado pela ultima vez, tambem quem dorme (zero pods), e sem ela nao acorda
+  # (imagePullPolicy: Never). Sem conseguir listar, nenhuma imagem de computador sai.
+  COMPUTER_IMAGES_KNOWN=1
+  COMPUTER_IMAGES=$(kubectl -n braid-boxes get deployments -o jsonpath='{.items[*].spec.template.spec.containers[*].image}' 2>/dev/null) || {
+    COMPUTER_IMAGES_KNOWN=0
+    echo "::warning title=Limpeza de imagens::Nao deu para listar os computadores; nenhuma imagem braid-agent-box foi removida." >&2
+  }
+  COMPUTER_KEEP=$(grep -oE 'braid-agent-box:[0-9a-f]{40}' <<<"${COMPUTER_IMAGES:-}" | sort -u | tr '\n' '|' || true)
+  not_of_a_computer() {
+    if [[ "$COMPUTER_IMAGES_KNOWN" != 1 ]]; then grep -vE '(^|/)braid-agent-box:'
+    elif [[ -n "$COMPUTER_KEEP" ]]; then grep -vE "(^|/)(${COMPUTER_KEEP%|})$"
+    else cat
+    fi
+  }
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^braid-[a-z0-9-]+:[0-9a-f]{40}$' \
-    | grep -vE ":(${KEEP})$" | xargs -r docker rmi || true
-  # No k3s só com todos os rollouts assentados (inclui o mcp): imagem de pod que ainda não subiu não pode sair.
+    | grep -vE ":(${KEEP})$" | not_of_a_computer | xargs -r docker rmi || true
+  # No k3s só com todos os rollouts assentados (inclui o mcp e o box-controller): imagem de pod que ainda não subiu não pode sair.
   # Remove por referência (ctr), não por imagem (crictl rmi): uma tag velha que divide o ID com a atual ou a anterior
   # levaria as tags mantidas junto, e os pods usam imagePullPolicy: Never.
-  if [[ "$MCP_READY" == 1 ]]; then
+  if [[ "$MCP_READY" == 1 && "$BOX_READY" == 1 ]]; then
     k3s ctr -n k8s.io images list -q 2>/dev/null | grep -E '(^|/)braid-[a-z0-9-]+:[0-9a-f]{40}$' \
-      | grep -vE ":(${KEEP})$" \
+      | grep -vE ":(${KEEP})$" | not_of_a_computer \
       | xargs -r -n1 k3s ctr -n k8s.io images rm || true
   fi
 fi
@@ -214,4 +273,7 @@ fi
 printf 'Deploy concluído: %s\n' "$SHA"
 if [[ "$MCP_READY" != 1 ]]; then
   echo "::warning title=MCP fora do ar::Release $SHA no ar, mas o MCP nao esta rodando." >&2
+fi
+if [[ "$BOX_READY" != 1 ]]; then
+  echo "::warning title=Controlador dos computadores fora do ar::Release $SHA no ar, mas os computadores nao foram atualizados." >&2
 fi

@@ -12,6 +12,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
 const SCRIPT = join(HERE, "service-changes.sh");
 
+const ALL = ["api", "auth", "mcp", "web", "agent-box", "box-controller"];
+
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
 describe("service-changes.sh num repositorio temporario", () => {
@@ -38,7 +40,7 @@ describe("service-changes.sh num repositorio temporario", () => {
   after(() => rmSync(repo, { recursive: true, force: true }));
 
   test("sem mudanca nenhuma, todos reaproveitam", () => {
-    for (const service of ["api", "auth", "mcp", "web"]) assert.equal(decide(service, base, base), "reuse");
+    for (const service of ALL) assert.equal(decide(service, base, base), "reuse");
   });
 
   test("mudar so o web reconstroi o web e nada mais", () => {
@@ -61,10 +63,23 @@ describe("service-changes.sh num repositorio temporario", () => {
     assert.equal(decide("mcp", base, head), "reuse");
   });
 
+  test("o computador e o controlador constroem so quando uma entrada deles muda", () => {
+    for (const [path, expected] of [
+      ["apps/agent-box/src/main.ts", ["agent-box"]],
+      ["apps/agent-box/Dockerfile", ["agent-box"]],
+      ["apps/box-controller/src/manifests.ts", ["box-controller"]],
+      ["packages/runtime/src/user-box.ts", ["api", "auth", "mcp", "agent-box", "box-controller"]],
+    ]) {
+      const from = git(repo, "rev-parse", "HEAD");
+      const head = commit({ [path]: `muda ${path}` }, `muda ${path}`);
+      assert.deepEqual(ALL.filter((service) => decide(service, from, head) === "build").sort(), [...expected].sort(), path);
+    }
+  });
+
   test("lockfile e carregador do 1Password reconstroem todos", () => {
     const lock = commit({ "pnpm-lock.yaml": "x" }, "lock");
     const op = commit({ "scripts/onepassword/exec.mjs": "x" }, "op");
-    for (const service of ["api", "auth", "mcp", "web"]) {
+    for (const service of ALL) {
       assert.equal(decide(service, base, lock), "build");
       assert.equal(decide(service, lock, op), "build");
     }
@@ -108,8 +123,10 @@ describe("service-changes.sh num repositorio temporario", () => {
 
   test("na duvida constroi: commit base desconhecido ou invalido", () => {
     const head = git(repo, "rev-parse", "HEAD");
-    assert.equal(decide("api", "0".repeat(40), head), "build");
-    assert.equal(decide("api", "nao-e-sha", head), "build");
+    for (const service of ALL) {
+      assert.equal(decide(service, "0".repeat(40), head), "build", service);
+      assert.equal(decide(service, "nao-e-sha", head), "build", service);
+    }
   });
 
   test("servico desconhecido falha em vez de reaproveitar", () => {
@@ -150,7 +167,7 @@ describe("a tabela de entradas cobre as dependencias reais", () => {
 
   test("cada imagem lista o proprio app e todo workspace de que ele depende", () => {
     const inputs = table();
-    assert.deepEqual(Object.keys(inputs).sort(), ["api", "auth", "mcp", "web"]);
+    assert.deepEqual(Object.keys(inputs).sort(), [...ALL].sort());
     for (const service of Object.keys(inputs)) {
       // A imagem da API tambem leva o worker (o mesmo container) e o fecho de dependencias dele.
       const apps = service === "api" ? ["api", "worker"] : [service];

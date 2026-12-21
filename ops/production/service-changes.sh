@@ -28,6 +28,10 @@ declare -A SERVICE_INPUTS=(
   # O MCP confere o token por execucao com `@repo/runtime/run-token` (a imagem leva o dist do pacote).
   [mcp]="apps/mcp packages/normalization packages/runtime"
   [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
+  # O computador de cada pessoa e o controlador que o cria (#444). O `.dockerignore`, o lockfile e o resto do comum valem para os
+  # dois: na duvida, constroi, e a imagem nova chega a todos os computadores.
+  [agent-box]="apps/agent-box packages/normalization packages/runtime"
+  [box-controller]="apps/box-controller packages/normalization packages/runtime"
 )
 
 # service_needs_build <servico> <commit da imagem em uso> <commit novo>
