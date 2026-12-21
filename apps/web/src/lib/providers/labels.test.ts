@@ -4,21 +4,25 @@ import { expect, test } from "vitest";
 import {
   defaultModelBadge,
   defaultModelStatusTone,
+  defaultSaveProblemText,
   defaultStatusText,
   effortOptions,
   filterProviders,
   modelDisplayNames,
   parseProviderModelKey,
   preferredEffort,
+  providerKeyProblem,
   providerModelKey,
   providerPending,
   providerStatusAnnouncements,
   PROVIDERS_POLL_INTERVAL_MS,
   routerModelBadge,
   routerModelStatusTone,
+  routerSaveProblemText,
   routerStatusText,
   usableModels,
 } from "./labels";
+import { PROVIDERS_TEXTS } from "./texts";
 
 const key = (patch: Partial<VaultKeyDto> = {}): VaultKeyDto => ({
   lastFour: "1234",
@@ -181,3 +185,30 @@ test("o texto do roteador diz o que fazer em cada estado", () => {
   expect(routerStatusText({ ...base, model: { provider: "openrouter", model: "sumiu" }, status: "retired" }, providers)).toContain("não está mais disponível");
 });
 
+
+test("a chave digitada segue as regras do Vault: de 8 a 4096 caracteres ASCII visíveis, sem espaços nas pontas", () => {
+  expect(providerKeyProblem("   ", "OpenAI")).toBe(PROVIDERS_TEXTS.keyRequired("OpenAI"));
+  expect(providerKeyProblem("curta", "OpenAI")).toBe(PROVIDERS_TEXTS.invalidKey);
+  expect(providerKeyProblem("a".repeat(4097), "OpenAI")).toBe(PROVIDERS_TEXTS.invalidKey);
+  expect(providerKeyProblem("chave com espaço", "OpenAI")).toBe(PROVIDERS_TEXTS.invalidKey);
+  expect(providerKeyProblem("chavé-acentuada-1234", "OpenAI")).toBe(PROVIDERS_TEXTS.invalidKey);
+  expect(providerKeyProblem("  sk-abcdefgh1234  \n", "OpenAI")).toBeUndefined();
+  expect(providerKeyProblem("a".repeat(8), "OpenAI")).toBeUndefined();
+  expect(providerKeyProblem("a".repeat(4096), "OpenAI")).toBeUndefined();
+});
+
+test("a recusa do modelo padrão e a do roteador escolhem o texto pelo código da API", () => {
+  expect(defaultSaveProblemText("model_key_missing")).toBe(PROVIDERS_TEXTS.defaultSaveKeyMissing);
+  expect(defaultSaveProblemText("model_key_refused")).toBe(PROVIDERS_TEXTS.defaultSaveKeyRefused);
+  expect(defaultSaveProblemText("model_retired")).toBe(PROVIDERS_TEXTS.defaultSaveModelRetired);
+  expect(defaultSaveProblemText("invalid_input")).toBe(PROVIDERS_TEXTS.defaultSaveInvalidEffort);
+  expect(defaultSaveProblemText("model_privacy_unsupported")).toBe(PROVIDERS_TEXTS.defaultSaveFailure);
+  expect(defaultSaveProblemText(undefined)).toBe(PROVIDERS_TEXTS.defaultSaveFailure);
+
+  expect(routerSaveProblemText("model_key_missing")).toBe(PROVIDERS_TEXTS.routerSaveKeyMissing);
+  expect(routerSaveProblemText("model_key_refused")).toBe(PROVIDERS_TEXTS.routerSaveKeyRefused);
+  expect(routerSaveProblemText("model_retired")).toBe(PROVIDERS_TEXTS.routerSaveModelRetired);
+  expect(routerSaveProblemText("model_privacy_unsupported")).toBe(PROVIDERS_TEXTS.routerSavePrivacyUnsupported);
+  expect(routerSaveProblemText("invalid_input")).toBe(PROVIDERS_TEXTS.routerSaveFailure);
+  expect(routerSaveProblemText(undefined)).toBe(PROVIDERS_TEXTS.routerSaveFailure);
+});

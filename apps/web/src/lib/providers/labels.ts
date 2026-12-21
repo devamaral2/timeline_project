@@ -7,7 +7,7 @@ import type {
   RouterModelSelection,
   RouterModelStatus,
 } from "@repo/contracts/providers";
-import type { VaultKeyDto } from "@repo/contracts/vault";
+import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, type VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { vaultStatusLabel, vaultStatusTone, vaultWaitLabel } from "@/lib/vault/labels";
 import { PROVIDERS_TEXTS as TEXTS } from "./texts";
@@ -221,4 +221,49 @@ export function routerStatusText(
   if (router.status === "missing_key") return TEXTS.routerMissingKey(providerName);
   if (router.status === "refused") return TEXTS.routerRefused(providerName);
   return TEXTS.routerRetired(modelName, providerName);
+}
+
+/**
+ * A chave digitada segue as mesmas regras da tela do Vault (e do contrato): ASCII visivel, de 8 a 4096 caracteres, sem
+ * espacos nas pontas. Devolve o aviso da tela, ou `undefined` quando a chave pode ir. Fica em `lib/` para o Android (#484).
+ */
+export function providerKeyProblem(value: string, providerName: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return TEXTS.keyRequired(providerName);
+  if (trimmed.length < VAULT_KEY_MIN_LENGTH || trimmed.length > VAULT_KEY_MAX_LENGTH || !/^[\x21-\x7e]+$/.test(trimmed)) {
+    return TEXTS.invalidKey;
+  }
+  return undefined;
+}
+
+/** O que a tela diz quando `PUT /api/ai/default-model` recusa, pelo `code` que a API mandou. */
+export function defaultSaveProblemText(code: string | undefined): string {
+  switch (code) {
+    case "model_key_missing":
+      return TEXTS.defaultSaveKeyMissing;
+    case "model_key_refused":
+      return TEXTS.defaultSaveKeyRefused;
+    case "model_retired":
+      return TEXTS.defaultSaveModelRetired;
+    case "invalid_input":
+      return TEXTS.defaultSaveInvalidEffort;
+    default:
+      return TEXTS.defaultSaveFailure;
+  }
+}
+
+/** O que a tela diz quando `PUT /api/ai/router-model` recusa, pelo `code` que a API mandou. */
+export function routerSaveProblemText(code: string | undefined): string {
+  switch (code) {
+    case "model_key_missing":
+      return TEXTS.routerSaveKeyMissing;
+    case "model_key_refused":
+      return TEXTS.routerSaveKeyRefused;
+    case "model_retired":
+      return TEXTS.routerSaveModelRetired;
+    case "model_privacy_unsupported":
+      return TEXTS.routerSavePrivacyUnsupported;
+    default:
+      return TEXTS.routerSaveFailure;
+  }
 }
