@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
@@ -64,6 +64,15 @@ async function workerReady(process: { child: ChildProcess; logs: () => string })
   throw new Error(`E2E worker did not become ready\n${process.logs()}`);
 }
 
+/** Um par descartável do vault (ADR 0066) para a rodada do e2e: a API só cifra, o worker abre e confere. */
+function throwawayVaultPair(): { publicKey: string; privateKey: string } {
+  const { publicKey, privateKey } = generateKeyPairSync("x25519", {
+    publicKeyEncoding: { type: "spki", format: "der" },
+    privateKeyEncoding: { type: "pkcs8", format: "der" },
+  });
+  return { publicKey: `v1:${publicKey.toString("base64url")}`, privateKey: `v1:${privateKey.toString("base64url")}` };
+}
+
 async function stop(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null) return;
   child.kill("SIGTERM");
@@ -89,13 +98,18 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   try {
 
-    const [apiPort, authPort, webPort, mcpPort] = await Promise.all([freePort(), freePort(), freePort(), freePort()]);
+    const [apiPort, authPort, webPort, screenBoxPort, mcpPort] = await Promise.all([freePort(), freePort(), freePort(), freePort(), freePort()]);
+    // A tela do computador: a API fala com um roteador de boxes que o cenario de `computer-screen` sobe nesta porta.
+    const screenRootSecret = randomBytes(32).toString("hex");
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
     const sharedKey = randomBytes(32).toString("base64url");
+    const vault = throwawayVaultPair();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      // A pública do vault vai no ambiente dos serviços; a privada só no processo do worker (como em produção).
+      VAULT_PUBLIC_KEY: vault.publicKey,
       NODE_ENV: "test",
       API_DATABASE_PATH: join(dataDir, "api.sqlite"),
       AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite"),
@@ -148,7 +162,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ]);
 
     const preload = resolve(__dirname, "external-mocks.mjs");
-    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], env);
+    // So na API: o worker com um box local passaria a chama-lo nas execucoes.
+    const screenEnv = { AGENT_SCREEN_ROOT_SECRET: screenRootSecret, AGENT_LOCAL_BOX_URL: `http://127.0.0.1:${screenBoxPort}` };
+    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], { ...env, ...screenEnv });
     processes.push(api.child);
     await ready(`${apiUrl}/api/tasks`, api);
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
@@ -158,7 +174,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1", MCP_TOKEN: randomBytes(32).toString("base64url"), MCP_OWNER_USER_ID: "e2e-mcp-owner" });
     processes.push(mcp.child);
     await ready(`http://127.0.0.1:${mcpPort}/health`, mcp);
-    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], env);
+    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], {
+      ...env,
+      VAULT_PRIVATE_KEY: vault.privateKey,
+    });
     processes.push(worker.child);
     await workerReady(worker);
     const web = start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" });
@@ -172,6 +191,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // O processo do worker: a fumaca confere que ele e outro que o do teste.
     process.env.E2E_WORKER_PID = String(worker.child.pid);
     process.env.E2E_WEB_URL = webUrl;
+    process.env.E2E_SCREEN_ROOT_SECRET = screenRootSecret;
+    process.env.E2E_SCREEN_BOX_PORT = String(screenBoxPort);
     // O endereco publico (o auth), por onde a chave de acesso chama a API e o MCP.
     process.env.E2E_AUTH_URL = authUrl;
     return cleanup;

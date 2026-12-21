@@ -19,6 +19,7 @@ export const packageAliases = {
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
+  "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
@@ -29,6 +30,7 @@ export const packageAliases = {
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
   "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
+  "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),

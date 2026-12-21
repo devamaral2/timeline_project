@@ -7,6 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
+import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
@@ -14,6 +15,8 @@ import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOpt
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { listProviders, providersRoutes } from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -44,11 +47,14 @@ const declaredRoutes: string[] = [
   ...Object.values(tasksRoutes),
   ...Object.values(placesRoutes),
   ...Object.values(connectionsRoutes),
+  ...Object.values(computerRoutes),
   ...Object.values(projectsRoutes),
   ...Object.values(recurrencesRoutes),
   ...Object.values(requestsRoutes),
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
+  ...Object.values(vaultRoutes),
+  ...Object.values(providersRoutes),
 ];
 
 /**
@@ -161,6 +167,9 @@ const cases: Case[] = [
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
     deleteConnection: () => deleteConnection("ID"),
   }),
+  ...casesOf("computador", computerRoutes, {
+    getComputerScreenState: () => getComputerScreenState(),
+  }),
   ...casesOf("locais", placesRoutes, {
     searchPlaces: () => searchPlaces("av paulista"),
   }),
@@ -230,6 +239,14 @@ const cases: Case[] = [
     listAgentFileBackups: () => listAgentFileBackups("skills/a.md"),
     restoreAgentFileBackup: () => restoreAgentFileBackup("skills/a.md", "ID"),
     requestAgentFileEdit: () => requestAgentFileEdit(anyBody()),
+  }),
+  ...casesOf("vault", vaultRoutes, {
+    listVaultKeys: () => listVaultKeys(),
+    saveVaultKey: () => saveVaultKey("ID", "sk-test-12345678"),
+    deleteVaultKey: () => deleteVaultKey("ID"),
+  }),
+  ...casesOf("provedores", providersRoutes, {
+    listProviders: () => listProviders(),
   }),
 ];
 

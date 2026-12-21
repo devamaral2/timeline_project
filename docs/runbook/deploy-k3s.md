@@ -1535,6 +1535,63 @@ Senha do PostgreSQL já inicializada exige também alterar a credencial
 no próprio serviço; editar apenas Secret não basta.
 Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
+### Primeira publicação com a identidade do worker (#469, ADR 0069)
+
+Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). **Nada aqui pede valor novo no
+1Password**: os segredos antigos (`AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET`, etc.) ficam onde estão até o #470, e
+por isso a volta para a release anterior funciona sem passo manual. A credencial do worker é criada pelo próprio Kubernetes
+a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS público do cluster.
+
+Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:
+
+1. **Aplicar `apps.template.yaml`**: cria as ServiceAccounts `braid-worker` e `auth`, o volume projetado `auth-credential`
+   (audiência `braid-auth`, montado só no contêiner `worker`), o Service `auth-internal` na porta 3700, a NetworkPolicy
+   `auth-internal-from-worker-only` e as variáveis novas do worker e do auth. Conferir:
+   ```bash
+   kubectl -n braid get service auth auth-internal
+   # auth: 3002 (público); auth-internal: 3700 (só o pod app=api)
+   kubectl -n braid get networkpolicy auth-internal-from-worker-only
+   kubectl -n braid get pod -l app=api -o jsonpath='{range .items[*].spec.containers[*]}{.name}{" "}{range .volumeMounts[*]}{.name}{" "}{end}{"\n"}{end}'
+   # migrate: data; api: data; worker: data auth-credential
+   ```
+   Nenhum Ingress e nenhum Service público aponta a 3700; o Service `auth` continua só na 3002.
+2. **Esperar `rollout status` de `api`, `auth` e `web`.** O auth precisa estar pronto com a porta interna antes de o worker
+   pedir o primeiro token; o worker sobe junto com a API, mas só pede token numa execução.
+3. **Conferir a rota de emissão no endereço público** (tem de ser 404 nos dois hosts que chegam ao auth):
+   ```bash
+   for host in auth."$DOMAIN" api."$DOMAIN"; do
+     curl -sS -o /dev/null -w "$host %{http_code}\n" -X POST -H "content-type: application/json" --data '{}' \
+       "https://$host/internal/run-tokens"
+   done
+   # esperado: auth.<dominio> 404 e api.<dominio> 404
+   ```
+4. **Conferir que o worker consegue um token depois de subir.** O `deploy-release.sh` faz o pedido de emissão de dentro do
+   contêiner `worker` (com a credencial montada) para uma pessoa ativa do banco, sem imprimir credencial nem token, e mostra
+   `Worker: o auth emitiu o token da execucao com a credencial de servico.` Na falta dele, procura no log do deploy o aviso
+   `::warning title=Token do worker::`, cujo motivo é um dos códigos impressos pela conferência (`SEM_CREDENCIAL`,
+   `RECUSADO: ...`, `SEM_PESSOA_ATIVA`, `FALHA: ...`). Para conferir só o arquivo montado, sem mostrar o conteúdo:
+   ```bash
+   kubectl -n braid exec deploy/api -c worker -- sh -c 'test -s "$AUTH_CREDENTIAL_FILE" && echo credencial-montada'
+   ```
+   Se falhar, confira a ServiceAccount/volume projetado, o log de `deploy/auth` (JWKS/CA) e as variáveis
+   `AUTH_WORKER_*`/`AUTH_KUBERNETES_TOKEN_FILE` no manifesto.
+5. **Confirmar o caminho novo no uso normal**: uma execução do agente geral com papel `coder` usa o token do auth para o
+   computador e para o MCP do app; o runbook do worker mostra os sintomas de cada falha.
+
+**Voltar à release anterior depois desta publicação** traz o caminho anterior de volta sem passo manual: os segredos antigos
+continuam no 1Password e nos Secrets do worker/MCP/controlador até o #470. Como esta release mudou o manifesto dos pods
+`api` e `auth`, use `rollout undo` dos dois (o `set image` só troca a imagem e manteria as variáveis novas no pod):
+
+```bash
+kubectl -n braid rollout undo deployment/api
+kubectl -n braid rollout undo deployment/auth
+for app in api auth; do kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1; done
+```
+
+O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imagem anterior do auth não escuta essa porta.
+Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
+como nos comandos acima desta seção.
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod

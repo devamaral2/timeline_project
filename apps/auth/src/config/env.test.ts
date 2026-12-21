@@ -64,11 +64,36 @@ describe("auth environment", () => {
     expect(getRuntimeEnv(base({ MCP_PORT: "3912", MCP_SERVICE_URL: url })).mcpServiceUrl).toBe(url);
   });
 
-  it("turns the internal port (ADR 0061) on only when asked, and never in production", () => {
+  it("turns the internal port (ADR 0061) on only when asked, and in production only with the worker credential (ADR 0069)", () => {
     expect(getRuntimeEnv(base()).internalPort).toBeUndefined();
     expect(getRuntimeEnv(base({ AUTH_INTERNAL_PORT: "" })).internalPort).toBeUndefined();
     expect(getRuntimeEnv(base({ NODE_ENV: "development", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBe(3700);
     expect(getRuntimeEnv(base({ NODE_ENV: "production", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBeUndefined();
+    const worker = {
+      AUTH_WORKER_TOKEN_ISSUER: "https://kubernetes.default.svc.cluster.local",
+      AUTH_WORKER_TOKEN_JWKS_URL: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks",
+      AUTH_KUBERNETES_TOKEN_FILE: "/var/run/braid/kube-token/token",
+      AUTH_WORKER_NAMESPACE: "braid",
+      AUTH_WORKER_SERVICE_ACCOUNT: "braid-worker",
+    };
+    const production = getRuntimeEnv(base({ NODE_ENV: "production", AUTH_INTERNAL_PORT: "3700", ...worker }));
+    expect(production.internalPort).toBe(3700);
+    expect(production.workerCredential).toEqual({
+      issuer: "https://kubernetes.default.svc.cluster.local",
+      jwksUrl: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks",
+      jwksTokenFile: "/var/run/braid/kube-token/token",
+      namespace: "braid",
+      serviceAccount: "braid-worker",
+    });
+  });
+
+  it("refuses half of the worker credential configuration, naming the missing variables", () => {
+    expect(() =>
+      getRuntimeEnv(base({ AUTH_WORKER_TOKEN_ISSUER: "https://kubernetes.default.svc.cluster.local", AUTH_WORKER_NAMESPACE: "braid" })),
+    ).toThrow(/AUTH_WORKER_TOKEN_JWKS_URL.*AUTH_WORKER_SERVICE_ACCOUNT/);
+    expect(() => getRuntimeEnv(base({ AUTH_WORKER_TOKEN_JWKS_URL: "nao-e-url", AUTH_WORKER_TOKEN_ISSUER: "https://x", AUTH_WORKER_NAMESPACE: "braid", AUTH_WORKER_SERVICE_ACCOUNT: "w" }))).toThrow(
+      /AUTH_WORKER_TOKEN_JWKS_URL/,
+    );
   });
 
   it("reads the maximum of computers awake at once (ADR 0064), 3 by default, and names the variable when it is invalid", () => {

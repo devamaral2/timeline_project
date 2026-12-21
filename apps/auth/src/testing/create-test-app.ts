@@ -87,6 +87,7 @@ export interface TestAppOptions {
   /** Liga a porta interna (0 pede uma efêmera). */
   internalPort?: number;
   clock?: Clock;
+  screenRecheckMs?: number;
 }
 
 function testEnv(overrides: EnvSource = {}) {
@@ -113,6 +114,7 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
     host: "127.0.0.1",
     ...(options.internalPort === undefined ? {} : { internalPort: options.internalPort }),
     ensureSigningKey: options.ensureSigningKey ?? false,
+    ...(options.screenRecheckMs ? { screenRecheckMs: options.screenRecheckMs } : {}),
     overrides: {
       pwnedPasswords: options.pwnedPasswords ?? { isCompromised: async () => false },
       deviceKeys: options.deviceKeys,

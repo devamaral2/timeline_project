@@ -360,3 +360,18 @@ test("a execucao leva a thread dela, que e quem guarda a decisao", async () => {
 
   expect(await screen.findByRole("link", { name: "Ver a thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-9");
 });
+
+test("a execucao que usa o computador oferece o atalho para a tela enquanto roda", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  act(() => FakeStream.last?.open());
+  expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull();
+
+  act(() => FakeStream.last?.push({ seq: 5, type: "tool.started", data: { toolCallId: "t1", name: "browser_navigate", args: { url: "https://example.com" } } }));
+  expect(screen.getByRole("link", { name: /ver a tela/ })).toHaveAttribute("href", "/user-1/computador");
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa" }));
+  act(() => FakeStream.last?.push({ seq: 6, type: "run.finished", data: { status: "succeeded", error: null } }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull());
+});

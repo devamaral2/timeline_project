@@ -56,6 +56,11 @@ const schema = z.object({
    * imagem o define. So vale no modo `container`: no modo `local` o navegador e o de sempre, sem janela, um por execucao.
    */
   AGENT_BOX_SCREEN: z.string().optional(),
+  /**
+   * O segredo da tela deste box (ADR 0065), que abre `/v1/screen` e mais nada. Derivado da raiz da tela pelo id do dono. Sem ele a
+   * tela existe para o coder, mas ninguem a ve pelo app.
+   */
+  AGENT_BOX_SCREEN_SECRET: z.string().min(32).optional(),
   /** O Chromium do navegador do coder (as tools `browser_*`). A imagem do box o traz em /usr/bin/chromium; fora dela, sem valor, o Playwright procura o dele. */
   AGENT_BOX_CHROMIUM_PATH: z.string().min(1).optional(),
 });
@@ -80,6 +85,8 @@ export interface AgentBoxConfig {
   chromiumPath: string | undefined;
   /** O box sobe com a tela do computador (ADR 0065). */
   screen: boolean;
+  /** O segredo da tela (`AGENT_BOX_SCREEN_SECRET`). */
+  screenSecret: string | undefined;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };
 }
@@ -171,6 +178,7 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
     screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
+    screenSecret: env.AGENT_BOX_SCREEN_SECRET,
     tools,
   };
 }
