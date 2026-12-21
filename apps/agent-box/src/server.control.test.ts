@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { type AddressInfo, createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -105,7 +105,7 @@ beforeEach(async () => {
     openbox: await program("openbox", "exec sleep 1000"),
   };
   page = createServer((_request, response) => {
-    response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Pagina do teste</title><button onclick=\"document.title='clicado'\">Entrar</button>");
+    response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Pagina do teste</title><input id=\"senha\" type=\"password\" aria-label=\"Senha\"><button onclick=\"document.title='clicado'\">Entrar</button>");
   });
   await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
   pageUrl = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;
@@ -177,6 +177,23 @@ async function person(url: string) {
     await until("viewing");
   };
   return { socket, states, say, until, take, release };
+}
+
+/** Poe um texto no campo de senha da primeira pagina, como se a pessoa o tivesse digitado. */
+async function typeInto(cdpEndpoint: string, value: string): Promise<void> {
+  const targets = (await (await fetch(`${cdpEndpoint}/json/list`)).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
+  const target = targets.find((candidate) => candidate.type === "page" && candidate.url === pageUrl);
+  const socket = new WebSocket(target!.webSocketDebuggerUrl);
+  await new Promise((resolve) => socket.on("open", resolve));
+  const done = new Promise((resolve) => socket.once("message", resolve));
+  socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: `document.getElementById('senha').value = ${JSON.stringify(value)}` } }));
+  await done;
+  socket.close();
+}
+
+async function journalText(folder: string): Promise<string> {
+  const names = await readdir(folder, { recursive: true });
+  return (await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readFile(join(folder, name), "utf8")))).join("\n");
 }
 
 const buttonRef = (snapshot: string): string => /button "Entrar" \[ref=(\w+)\]/.exec(snapshot)?.[1] as string;
@@ -362,6 +379,30 @@ describe("a pessoa no controle", () => {
     await vi.waitFor(() => expect(vnc.received().includes(Buffer.from([4, 0, 0, 0, 0, 0, 0xff, 0xe1]))).toBe(true));
     await untilWaiting(url);
     expect((await reading).isError).toBe(false);
+  });
+
+  it("a senha que ficou no campo nao chega ao agente, nem pelo arquivo que o navegador grava, nem ao diario", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await startBox(await startScreen());
+    await callTool(url, "run-1", "browser_navigate", { url: pageUrl });
+    const me = await person(url);
+    await me.take();
+    // O x11vnc e de mentira: o que a pessoa digitaria entra no campo por outro lado.
+    const typed = 'S3nh@ç "a"';
+    const cdp = screens.at(-1)!.cdpEndpoint;
+    await typeInto(cdp, typed);
+    await me.release();
+
+    const read = await callTool(url, "run-1", "browser_snapshot", {}, "leitura");
+    const asked = await callTool(url, "run-1", "browser_evaluate", { function: "() => document.getElementById('senha').value" });
+    await writeFile(join(root, "proj-a", "saida.yml"), `textbox: ${JSON.stringify(typed)}`);
+    const file = await callTool(url, "run-1", "read", { path: "saida.yml" });
+    const journal = await journalText(join(root, ".box", "journal"));
+
+    expect(read.text).toContain("Senha");
+    for (const text of [read.text, asked.text, file.text, journal]) {
+      expect(text).not.toContain("S3nh@");
+    }
+    expect(read.text).toContain("••••");
   });
 
   it("um pedido de controle mal formado fecha a conexao", { timeout: TEST_TIMEOUT_MS }, async () => {

@@ -5,7 +5,7 @@
 # 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
 # para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
 # bash, o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`) e a tela do computador
-# (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox), o barramento D-Bus com a arvore de acessibilidade
+# (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox), o `xmodmap` dos acentos, o barramento D-Bus com a arvore de acessibilidade
 # (AT-SPI), por onde o agent-desktop (versao fixada no package.json; o binario vem no pacote npm) le e opera a tela, e o x11vnc, que
 # mostra a tela so para ver. So a porta do box e exposta: o X, o D-Bus e o x11vnc so tem soquete local e a depuracao do Chromium so
 # atende o loopback.
@@ -64,7 +64,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox x11vnc dbus at-spi2-core tini \
+ && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox x11vnc x11-xserver-utils dbus at-spi2-core tini \
  && rm -f /etc/machine-id && dbus-uuidgen --ensure=/etc/machine-id \
  && rm -rf /run/systemd \
  && ln -s "$(command -v fdfind)" /usr/local/bin/fd

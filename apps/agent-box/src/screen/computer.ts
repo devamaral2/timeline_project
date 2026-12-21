@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { chmod, mkdir, rm } from "node:fs/promises";
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inheritedEnv } from "../safe-env";
+import { keymapExpressions } from "./keymap";
 import { type SupervisedProcess, Supervisor, type SupervisorOptions } from "./supervisor";
 
 /** A tela do computador (ADR 0065): o numero do display do Xvfb e o tamanho dele. */
@@ -123,7 +124,17 @@ export class ComputerScreen implements BoxScreen {
       prepare: () => rm(bus, { force: true }),
       ready: async () => existsSync(bus),
     };
-    const openbox: SupervisedProcess = { name: "openbox", command: options.openboxPath ?? "openbox", args: [], env, needs: ["xvfb"] };
+    // Os acentos entram no mapa de teclado quando a sessao sobe (o openbox roda o `--startup` uma vez): criados so na primeira
+    // digitacao, o Chromium pode perder o primeiro toque de cada um.
+    const keymap = join(runtime, "keymap");
+    const openbox: SupervisedProcess = {
+      name: "openbox",
+      command: options.openboxPath ?? "openbox",
+      args: ["--startup", `xmodmap ${keymap}`],
+      env,
+      needs: ["xvfb"],
+      prepare: () => writeFile(keymap, keymapExpressions()),
+    };
     const chromium: SupervisedProcess = {
       name: "chromium",
       command: options.chromiumPath,
@@ -163,13 +174,15 @@ export class ComputerScreen implements BoxScreen {
       ready: async () => (await fetch(`${this.cdpEndpoint}/json/version`, { signal: AbortSignal.timeout(1000) })).ok,
       quit: () => closeBrowser(this.cdpEndpoint),
     };
+    // Sem `-pointer_mode 1` o x11vnc atrasa o ponteiro e a tecla seguinte o ultrapassa (a primeira letra cairia no campo anterior);
+    // sem `-nowireframe`, o arraste comeca fora de onde o botao foi apertado.
     // Quem mostra a tela a pessoa (ADR 0065) e recebe o mouse e o teclado de quem a controla: quem deixa a entrada passar e o filtro do
     // box (`rfb-filter`), por isso nao leva `-viewonly`. So atende o soquete unix, sem comandos
     // externos, sem controle remoto, sem area de transferencia e sem ler o `.x11vncrc` da pasta pessoal.
     const x11vnc: SupervisedProcess = {
       name: "x11vnc",
       command: options.x11vncPath ?? "x11vnc",
-      args: ["-display", DISPLAY, "-unixsock", vncSocket, "-rfbport", "0", "-rfbportv6", "-1", "-noipv6", "-no6", "-forever", "-shared", "-nopw", "-norc", "-noremote", "-nocmds", "-nosel", "-noxdamage", "-quiet"],
+      args: ["-display", DISPLAY, "-unixsock", vncSocket, "-rfbport", "0", "-rfbportv6", "-1", "-noipv6", "-no6", "-pointer_mode", "1", "-nowireframe", "-noscrollcopyrect", "-forever", "-shared", "-nopw", "-norc", "-noremote", "-nocmds", "-nosel", "-noxdamage", "-quiet"],
       env,
       needs: ["xvfb"],
       optional: true,

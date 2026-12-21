@@ -8,6 +8,7 @@ import { AgentDesktopProcess, type DesktopOptions, type DesktopToolDefinition } 
 import { createDesktopTools, offeredDesktopTools } from "../desktop/desktop-tools";
 import type { BoxScreen } from "../screen/computer";
 import { ScreenControl } from "../screen/control";
+import { passwordFieldValues } from "../screen/password-fields";
 import { createOutputSpill } from "../workspace/output";
 import { createWorkspacePaths } from "../workspace/paths";
 import { loadRepositoryInstructions, type RepositoryInstructions } from "../workspace/repository-instructions";
@@ -16,6 +17,7 @@ import { createWorkspaceTools, SCREEN_INSTRUCTION, type WorkspaceTools, WORKSPAC
 import { type CallResult, Journal } from "./journal";
 import { Posses } from "./posses";
 import { CANCELLED_WHILE_WAITING_MESSAGE, screenToolKind, STALE_SCREEN_MESSAGE } from "./screen-reading";
+import { TypedSecrets } from "./typed-secrets";
 import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePathsAt, type StatePaths } from "./state";
 
 /**
@@ -144,6 +146,8 @@ export class Box {
   private readonly waiting = new Map<string, Set<AbortController>>();
   /** Ate qual devolucao (`control.epoch`) a ultima leitura da tela de cada execucao vale. */
   private readonly seen = new Map<string, number>();
+  /** O que a pessoa digitou em campos de senha: sai de toda resposta. */
+  private readonly secrets = new TypedSecrets();
   readonly bootId: string;
 
   constructor(private readonly options: BoxOptions) {
@@ -172,9 +176,17 @@ export class Box {
         // Com a pessoa no controle o agente nao pode ter nada preso a tela: um Playwright ligado a pagina responderia dialogos e
         // seletores de arquivo, e guardaria as refs de antes.
         onGrant: () => Promise.all(this.runsWithProcesses().map((runId) => this.closeProcesses(runId))).then(() => undefined),
-        onHandback: () => this.forgetDesktopReadings(),
+        onHandback: async () => {
+          await this.collectTypedSecrets();
+          await this.forgetDesktopReadings();
+        },
       });
     }
+  }
+
+  private async collectTypedSecrets(): Promise<void> {
+    const { screen } = this.options;
+    if (screen) this.secrets.add(await passwordFieldValues(screen.cdpEndpoint));
   }
 
   /** Apaga as leituras da tela que o `agent-desktop` guardou: as refs de antes de a pessoa mexer nao servem mais. */
@@ -372,7 +384,11 @@ export class Box {
       const stale = control !== undefined && kind === "action" && (restartedWhileWaiting || control.epoch !== arrival || (seen !== undefined && seen !== control.epoch));
 
       if (key !== undefined) await this.journal.start(runId, key);
-      const result = stale ? failure(STALE_SCREEN_MESSAGE) : await this.run(tool, call, controller.signal);
+      const ran = stale ? failure(STALE_SCREEN_MESSAGE) : await this.run(tool, call, controller.signal);
+      // Depois de a pessoa ter usado a tela, um campo de senha que so apareceu agora (um dialogo fechado, a pagina de volta) tambem conta.
+      if (tool.screen && (this.control?.epoch ?? 0) > 0) await this.collectTypedSecrets();
+      // Toda ferramenta passa: o `read` e o `bash` alcancam os arquivos que o navegador grava.
+      const result = { ...ran, content: this.secrets.mask(ran.content) };
       // Uma leitura renova a da execucao; uma acao que passou so marca que ela ja viu a tela.
       if (control && !stale && !result.isError && kind !== "passive") this.seen.set(runId, control.epoch);
       if (key !== undefined) await this.journal.finish(runId, key, result, startedAt);
