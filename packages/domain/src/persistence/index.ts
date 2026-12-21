@@ -17,6 +17,7 @@ export * from "./database/app-database";
 export { sqlList } from "./database/schema/sets";
 export * from "./database/tables";
 export * from "./idempotency/sqlite-idempotency.store";
+export * from "./model-preferences/sqlite-model-preference.store";
 export * from "./projects/insert-project";
 export * from "./projects/project-mark-rows";
 export * from "./projects/resolve-project";

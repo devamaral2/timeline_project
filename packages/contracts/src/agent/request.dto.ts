@@ -43,6 +43,12 @@ export type RequestErrorCode =
   | "conflict"
   | "unavailable"
   | "cancelled"
+  /** O modelo padrao (ou o da conversa) nao tem chave em vigor no vault. */
+  | "model_key_missing"
+  /** O provedor recusou a chave da pessoa durante a execucao. */
+  | "model_key_refused"
+  /** O modelo ou o provedor saiu do catalogo. */
+  | "model_retired"
   | "internal";
 
 /** Tela em que o usuario estava. So ids: o agente busca os dados ele mesmo. */

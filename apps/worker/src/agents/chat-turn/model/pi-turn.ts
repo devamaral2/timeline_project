@@ -1,6 +1,7 @@
+import { claudeCodeOwner } from "@repo/claude-code";
 import { artifactModelOf } from "@repo/domain";
 import { chatCapabilities } from "../capabilities";
-import { gmailCapabilities } from "../gmail";
+import { gmailCapabilities, personGmailPort } from "../gmail";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
 import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
@@ -20,8 +21,11 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
   const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
+  // No modo modelo, que e de qualquer pessoa com chave propria, a credencial do dono nao age por outra: sem a chave do
+  // Composio dela, so o dono (`MCP_OWNER_USER_ID`) cai na chave do ambiente.
+  const gmail = await gmailCapabilities(ctx, personGmailPort(ctx.keys, { shared: ctx.run.userId === claudeCodeOwner() }));
   // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
+  const extras = [...chatCapabilities(ctx), ...gmail.map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = createTurnUsageRecorder(ctx, choice, resolved.model);
   await recordAnsweredBy(ctx, choice);
   try {
@@ -48,5 +52,6 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
 
 export const piProviderTurn: ProviderTurn = {
   providers: ["anthropic", "openai", "openrouter"],
+  catalog: true,
   run: runPiTurn,
 };

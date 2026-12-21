@@ -5,6 +5,8 @@ import {
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
+  defaultModelSchema,
+  modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdateSchema,
@@ -103,6 +105,8 @@ export const documentedSchemas = {
   VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
   Providers: providersSchema,
+  DefaultModel: defaultModelSchema,
+  SetDefaultModelInput: modelSelectionSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -553,6 +557,25 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Lista os provedores de modelos que a pessoa pode ligar",
     description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
     success: { status: 200, description: "Os provedores.", schema: "Providers" },
+  },
+
+  "GET /api/ai/default-model": {
+    tag: "Vault",
+    summary: "Lê o modelo padrão da pessoa",
+    description: "O modelo que as conversas e as tarefas da pessoa usam quando ela não escolhe outro, com o estado dele agora: `unset` (nenhum), `ready`, `missing_key` (sem chave aceita no provedor) ou `retired` (o modelo saiu do catálogo). O primeiro provedor ligado vira o padrão. Só sessão.",
+    success: { status: 200, description: "O padrão.", schema: "DefaultModel" },
+  },
+
+  "PUT /api/ai/default-model": {
+    tag: "Vault",
+    summary: "Escolhe o modelo padrão da pessoa",
+    description: "Grava o provedor, o modelo e o esforço. O provedor precisa ter uma chave aceita no vault e o modelo estar no catálogo publicado. Só sessão.",
+    body: "SetDefaultModelInput",
+    success: { status: 200, description: "O padrão gravado.", schema: "DefaultModel" },
+    errors: {
+      400: "Corpo inválido, provedor sem chave (`code: model_key_missing` ou `model_key_refused`), modelo fora do catálogo (`code: model_retired`) ou esforço que o modelo não tem (`code: invalid_input`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
   },
 
   "PUT /api/ai/vault/{name}": {

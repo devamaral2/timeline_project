@@ -6,6 +6,7 @@ import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { createResolveDestination } from "../route";
 import { namedDestination, openTurnHost, type TurnHost } from "../test-host";
 import { chatTitleOf } from "./provisional-title";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O titulo da conversa: no primeiro turno em que a conversa ainda tem so o titulo por codigo (ou nenhum), o modelo do
@@ -32,7 +33,7 @@ async function modelOptions(...replies: string[]): Promise<{ options: Partial<Ch
     options: {
       destinations: [namedDestination("agent", "feito")],
       resolveDestination: undefined,
-      agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+      models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
     },
   };
 }
@@ -95,7 +96,7 @@ test("o prompt do titulo leva a primeira mensagem do usuario, sem o prefixo fall
   await host.runTurn(runId, {
     destinations: [namedDestination("agent", "feito")],
     resolveDestination: resolver,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
   });
 
   expect(prompt).toContain("pesquise o preco do dolar");
@@ -181,7 +182,7 @@ test("no turno seguinte, a primeira mensagem recusada pela roteadora continua fo
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [namedDestination("agent", "feito")],
     resolveDestination: sensitiveFor("extrato"),
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
   };
   await host.runTurn(runId, options);
   const { run } = await host.store.enqueueTurn(id, { userId: USER, turnId: "t-2", payload: { text: "monte o plano da semana", route: "steps" } });

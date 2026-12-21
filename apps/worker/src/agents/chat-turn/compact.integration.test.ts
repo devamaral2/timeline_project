@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "./chat-turn";
 import { agentDestination } from "./destinations/agent";
 import { openTurnHost, type TurnHost } from "./test-host";
+import { fixedModels } from "../model-choice/testing";
 
 /**
  * O `/compact [instrucao]` no handler do `chat-turn` (item 6.2 do TDD do servico do agente): resume a conversa e responde com
@@ -26,7 +27,7 @@ async function faux() {
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   return { ...model, options };
 }

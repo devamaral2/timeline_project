@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { resolveProviderModel } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { createFauxModel } from "@repo/agents/testing";
 import type { ModelSelection, ResolvedModel } from "@repo/agents";
@@ -10,6 +11,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { setupServer } from "msw/node";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAgentsContext } from "../../apps/worker/src/agents";
+import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
 import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-mocks.mjs";
 
 /**
@@ -82,6 +84,11 @@ export interface StartWorkerOptions {
   freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
+  /**
+   * O par do vault: com ele o turno de conversa roda pelo caminho de producao (a chave da pessoa no vault e o padrao dela,
+   * spec #434). Sem ele, o modelo do teste vale como o padrao de qualquer pessoa.
+   */
+  vaultKeyring?: Parameters<typeof createAgentsContext>[0]["vaultKeyring"];
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
   chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
@@ -237,7 +244,17 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         pollMs: workerOptions.pollMs ?? 15,
         agent,
         handlers: workerOptions.handlers,
-        chatTurn: workerOptions.chatTurn,
+        chatTurn: workerOptions.vaultKeyring
+          ? workerOptions.chatTurn
+          : {
+              models: fixedModels({
+                provider: agent.provider,
+                model: agent.model,
+                resolveModel: agent.resolveModel ?? ((selection) => resolveProviderModel(selection, { apiKey: MOCK_API_KEY })),
+              }),
+              ...workerOptions.chatTurn,
+            },
+        vaultKeyring: workerOptions.vaultKeyring,
         ...(workerOptions.freeModel ? { freeModel: workerOptions.freeModel } : {}),
         scheduled: workerOptions.scheduled,
       });

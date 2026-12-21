@@ -37,7 +37,7 @@ interface ChatMessage {
  * nasce a conversa (titulo vazio: o passo do titulo a nomeia); com o id de uma conversa do usuario, e o proximo turno dela,
  * e os turnos dela rodam um por vez, na ordem (a mensagem com um turno aberto so entra na fila). O `clientMessageId` e a
  * identidade do turno: reenviar devolve o pedido ja aceito. Quem confere se o provedor e o modelo escolhidos valem neste
- * ambiente e a rota, antes daqui.
+ * catalogo e a rota, antes daqui.
  */
 export class StartChatRequests {
   constructor(
@@ -54,9 +54,8 @@ export class StartChatRequests {
   }
 
   /**
-   * `POST /api/requests/model`: a mensagem vai ao modelo escolhido (ADR 0019); o provedor, o modelo e o esforco do primeiro
-   * turno valem para todos. Com as ferramentas da agenda ligadas, o modelo age como o dono do MCP, entao so esse dono
-   * (`owner`) fala com ele; sem elas, cada um fala com o proprio. Devolve o pedido (a conversa) como a leitura o mostra.
+   * `POST /api/requests/model`: a mensagem vai ao modelo escolhido (ADR 0019), que passa a valer na conversa. Com a escolha
+   * do Claude Code, so o dono da maquina (`owner`) fala com ele. Devolve o pedido (a conversa) como a leitura o mostra.
    */
   async startModel(input: StartModelRequestInput, actor: AuthenticatedUser, owner?: string): Promise<RequestDto> {
     if (input.userId !== actor.userId || (owner !== undefined && actor.userId !== owner)) throw new ForbiddenError();
@@ -68,13 +67,16 @@ export class StartChatRequests {
     const { userId } = actor;
     if (message.projectId !== undefined && !(await this.projects.find(userId, message.projectId))) throw new ProjectNotFoundError();
     const session = await this.sessionOf(message.sessionId, userId);
-    const model = session.conversationId === undefined ? message.model : (session.model ?? message.model);
+    // Quem troca o modelo numa conversa troca dali em diante; o padrao da pessoa nao muda (spec #434).
+    const model = message.model ?? session.model;
+    const switched = session.conversationId !== undefined && message.model !== undefined;
     const payload = chatTurnPayload({ ...message, ...(model ? { model } : {}) });
     const turn = await this.runtime.createConversationTurn({
       userId,
       ...(session.conversationId ? { conversationId: session.conversationId } : {}),
       turnId: message.clientMessageId ?? randomUUID(),
       ...(message.clientMessageId ? { conversationKey: message.clientMessageId } : {}),
+      ...(switched ? { conversationMeta: { model } } : {}),
       ...(session.conversationId ? {} : { conversationMeta: { ...(model ? { model } : {}), ...(session.sourceRunId ? { sessionId: session.sourceRunId } : {}) } }),
       ...(message.projectId ? { projectId: message.projectId } : {}),
       payload,

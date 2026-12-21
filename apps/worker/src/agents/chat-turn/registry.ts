@@ -32,6 +32,8 @@ export function createDestinationRegistry(destinations: readonly Destination[]):
 /** Monta o registro dos turnos de provedor; dois turnos para o mesmo provedor e erro de montagem. */
 export function createProviderRegistry(turns: readonly ProviderTurn[]): ProviderTurns {
   const byProvider = new Map<ModelProvider, ProviderTurn>();
+  const catalog = turns.find((turn) => turn.catalog);
+  const turnOf = (provider: ModelProvider) => byProvider.get(provider) ?? (provider === "claude_code" ? undefined : catalog);
   for (const turn of turns) {
     for (const provider of turn.providers) {
       if (byProvider.has(provider)) throw new Error(`Two provider turns serve the provider "${provider}"`);
@@ -39,9 +41,9 @@ export function createProviderRegistry(turns: readonly ProviderTurn[]): Provider
     }
   }
   return {
-    get: (provider) => byProvider.get(provider),
+    get: turnOf,
     require(provider) {
-      const turn = byProvider.get(provider);
+      const turn = turnOf(provider);
       if (!turn) throw new RunFailedError(`No provider turn serves the provider "${provider}"`, false);
       return turn;
     },

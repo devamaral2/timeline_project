@@ -5,6 +5,7 @@ import { type ClaudeCodeChat, ClaudeCodeError, type ClaudeCodeReply, type Claude
 import type { AgentWorkspace } from "@repo/domain";
 import { type SqliteDatabase, sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fixedModels } from "../../model-choice/testing";
 import { createTurnContext } from "../context";
 import type { ChatTurnPayload, ProviderTurnRequest, TurnContext } from "../destination";
 import { createProviderRegistry } from "../registry";
@@ -47,6 +48,8 @@ async function turn(text: string, options: { conversationId?: string; turnId?: s
     workspace: {} as AgentWorkspace,
     appDatabase: {} as SqliteDatabase,
     providers: createProviderRegistry([]),
+    models: fixedModels({}),
+    decision: await fixedModels({}).decide(userId, CHOICE),
   });
   return { ctx, run: enqueued.run, job, controller };
 }
@@ -306,6 +309,8 @@ async function claim(runId: string): Promise<TurnContext> {
     workspace: {} as AgentWorkspace,
     appDatabase: {} as SqliteDatabase,
     providers: createProviderRegistry([]),
+    models: fixedModels({}),
+    decision: await fixedModels({}).decide(OWNER, CHOICE),
   });
 }
 

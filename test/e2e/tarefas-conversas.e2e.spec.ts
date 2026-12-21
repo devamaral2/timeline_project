@@ -10,7 +10,7 @@ import { webUrl } from "./web-url";
  * historico, e a thread dela abre a conversa no chat. A conversa se planta pelas portas do worker
  * (`seedChatConversation`), porque a API do e2e sobe com a criacao antiga.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("a conversation that only exists in agents.db is no row of the task list, in any of its tabs", async ({ page, owner }) => {
   const title = `Conversa fora da lista ${Date.now()}`;

@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, type ProviderSnapshot } from "@repo/agents/store";
 import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
-import type { ProvidersDto } from "@repo/contracts/providers";
-import { providersSchema } from "@repo/contracts/schemas";
+import type { DefaultModelDto, ProvidersDto } from "@repo/contracts/providers";
+import { defaultModelSchema, providersSchema } from "@repo/contracts/schemas";
 import { VAULT_KEY_NAMES, type VaultDto } from "@repo/contracts/vault";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
@@ -19,8 +19,8 @@ const PUBLIC_KEY = "v1:MCowBQYDK2VuAyEAAyyYy36V45jwQH_mttKxYcLiIrmbV2qMvkT0iTnyo
 const SECRET = "sk-sentinela-do-provedor-0123456789abcdef";
 
 const SNAPSHOT: ProviderSnapshot[] = [
-  { id: "groq", name: "Groq", models: [{ id: "openai/gpt-oss-20b", name: "GPT OSS 20B", efforts: ["low", "medium", "high"] }] },
-  { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol", efforts: ["low", "medium", "high", "max"] }] },
+  { id: "groq", name: "Groq", defaultModel: "openai/gpt-oss-20b", models: [{ id: "openai/gpt-oss-20b", name: "GPT OSS 20B", efforts: ["low", "medium", "high"] }] },
+  { id: "openai", name: "OpenAI", defaultModel: "gpt-6.2-sol", models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol", efforts: ["low", "medium", "high", "max"] }] },
 ];
 
 let ctx: SqliteTestContext;
@@ -159,5 +159,84 @@ describe("com o retrato publicado", () => {
       expect((await call("GET", "/api/ai/providers", { headers })).status).toBe(403);
     }
     expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(403);
+  });
+});
+
+describe("o modelo padrao da pessoa (spec #434, #479)", () => {
+  const PATH = "/api/ai/default-model";
+  const GROQ = { provider: "groq", model: "openai/gpt-oss-20b", effort: "low" } as const;
+  const OPENAI = { provider: "openai", model: "gpt-6.2-sol", effort: "max" } as const;
+  const read = async (userId = "ana") => (await call("GET", PATH, { userId })).json as DefaultModelDto;
+  const choose = (body: unknown, userId = "ana") => call("PUT", PATH, { userId, body });
+  const connect = async (name: string, userId = "ana") => {
+    await save(name, userId);
+    await accept(userId);
+  };
+
+  beforeEach(() => worker.providerCatalog.publish(SNAPSHOT));
+
+  it("sem chave nenhuma nao ha padrao", async () => {
+    const listed = await read();
+
+    expect(defaultModelSchema.parse(listed)).toEqual(listed);
+    expect(listed).toEqual({ default: null, status: "unset" });
+  });
+
+  it("o primeiro provedor ligado vira o padrao, e a pessoa o troca; a outra pessoa nao muda", async () => {
+    await connect("groq");
+    expect(await read()).toEqual({ default: { provider: "groq", model: "openai/gpt-oss-20b", effort: "medium" }, status: "ready" });
+    await connect("openai");
+    expect((await read()).default?.provider).toBe("groq");
+
+    const saved = await choose(OPENAI);
+
+    expect(saved.status).toBe(200);
+    expect(saved.json).toEqual({ default: OPENAI, status: "ready" });
+    expect(await read()).toEqual({ default: OPENAI, status: "ready" });
+    expect(await read("bia")).toEqual({ default: null, status: "unset" });
+  });
+
+  it("recusa provedor sem chave, modelo fora do catalogo e esforco que o modelo nao tem, sem gravar", async () => {
+    await connect("groq");
+    const before = await read();
+    const cases: [unknown, string | undefined][] = [
+      [OPENAI, "model_key_missing"],
+      [{ ...GROQ, model: "nao-existe" }, "model_retired"],
+      [{ provider: "claude_code", model: "default", effort: "low" }, "model_retired"],
+      [{ ...GROQ, effort: "max" }, "invalid_input"],
+      [{ ...GROQ, sobra: 1 }, undefined],
+      [{ provider: "groq" }, undefined],
+    ];
+
+    for (const [body, code] of cases) {
+      const response = await choose(body);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(response.json.code, JSON.stringify(body)).toBe(code);
+    }
+    expect(await read()).toEqual(before);
+  });
+
+  it("apagada a chave do padrao, ele continua gravado e o estado diz que falta a chave", async () => {
+    await connect("groq");
+    await connect("openai");
+    await choose(GROQ);
+    await call("DELETE", "/api/ai/vault/groq");
+
+    expect(await read()).toEqual({ default: GROQ, status: "missing_key" });
+  });
+
+  it("um modelo que saiu do catalogo aparece marcado", async () => {
+    await connect("groq");
+    await choose(GROQ);
+    await worker.providerCatalog.publish([SNAPSHOT[1] as ProviderSnapshot]);
+
+    expect(await read()).toEqual({ default: GROQ, status: "retired" });
+  });
+
+  it("so a sessao entra", async () => {
+    for (const method of ["GET", "PUT"]) {
+      const response = await call(method, PATH, { headers: { [CREDENTIAL_HEADER]: "access-key" }, ...(method === "PUT" ? { body: GROQ } : {}) });
+      expect(response.status, method).toBe(403);
+    }
   });
 });

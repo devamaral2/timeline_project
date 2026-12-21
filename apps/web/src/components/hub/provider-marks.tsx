@@ -16,7 +16,7 @@ interface Mark {
   paths: ReactNode;
 }
 
-const MARKS: Record<ModelProvider, Mark> = {
+const MARKS: Partial<Record<string, Mark>> = {
   anthropic: {
     viewBox: "0 0 256 176",
     width: 26,
@@ -57,8 +57,11 @@ const MARKS: Record<ModelProvider, Mark> = {
   },
 };
 
-/** O nome de cada provedor, para o nome acessível da marca fora do seletor. */
-export const providerNames: Record<ModelProvider, string> = {
+/** A marca dos demais provedores do catálogo (spec #434): um círculo genérico. */
+const OTHER_MARK: Mark = { viewBox: "0 0 24 24", width: 24, height: 24, paths: <path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z" /> };
+
+/** O nome de cada provedor, para o nome acessível da marca fora do seletor; sem ele aqui, o próprio id. */
+export const providerNames: Partial<Record<string, string>> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   openrouter: "OpenRouter",
@@ -67,7 +70,7 @@ export const providerNames: Record<ModelProvider, string> = {
 
 /** A marca de um provedor, na cor do texto de quem a contém. Quem a usa dá o nome acessível (o botão). */
 export function ProviderMark({ provider, ...props }: { provider: ModelProvider } & Omit<SVGProps<SVGSVGElement>, "viewBox" | "children">) {
-  const mark = MARKS[provider];
+  const mark = MARKS[provider] ?? OTHER_MARK;
   return (
     <svg viewBox={mark.viewBox} width={mark.width} height={mark.height} fill="currentColor" aria-hidden {...props}>
       {mark.paths}

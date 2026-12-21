@@ -61,7 +61,7 @@ export interface AgentsContextOptions {
   /** O ambiente do agente geral com papeis (papeis, skills, MCPs externos, MCP do app), lido na partida; sem ele, so papeis e skills. */
   generalAgent?: ChatTurnHandlerOptions["generalAgent"];
   /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
-  chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
+  chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination" | "models">;
   /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
   scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
   /** O modelo barato na nuvem (`free-model/`), com a chave que a config leu. Sem ele, o conteudo de fora fica retido. */
@@ -107,6 +107,8 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
   return {
     name: "agents",
     features: [
+      // Antes das execucoes: a decisao do modelo le o catalogo publicado.
+      createProviderCatalogFeature({ store: options.store, logger: options.logger }),
       createAgentJobsFeature({
         store: options.store,
         handlers: {
@@ -115,7 +117,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
@@ -138,7 +140,6 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
-      createProviderCatalogFeature({ store: options.store, logger: options.logger }),
     ],
   };
 }

@@ -317,7 +317,7 @@ function totals(input: TraceInput): AgentTraceField[] {
   const fields: AgentTraceField[] = [];
   if (input.folded.routing?.data.model) fields.push({ label: "Roteador", value: input.folded.routing.data.model });
   if (input.answeredBy?.model) fields.push({ label: "Modelo", value: input.answeredBy.model });
-  if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] });
+  if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] ?? input.answeredBy.provider });
   if (input.folded.steps.length > 0) fields.push({ label: "Agentes", value: String(input.folded.steps.length) });
   if (input.entities.length > 0) fields.push({ label: "Registros", value: String(input.entities.length) });
   if (input.folded.usage.calls > 0) fields.push({ label: "Rodadas", value: String(input.folded.usage.calls) });

@@ -4,7 +4,7 @@ import { AGENT_DEFAULT_ANSWER } from "./model-mocks.mjs";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("when the model fails the chat shows a clear message and trying again shows the answer", async ({ page, owner }) => {
   const message = "Qual é o meu plano de leitura falhaprimeiro";

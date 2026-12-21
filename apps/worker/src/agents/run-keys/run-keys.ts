@@ -1,4 +1,5 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, RunFailedError } from "@repo/agents";
+import { MODEL_KEY_REFUSED_CODE } from "@repo/contracts";
 import type { VaultKeyName } from "@repo/contracts/vault";
 import type { VaultKeyStore } from "@repo/domain";
 import { type LogSink, maskLogs, SecretMask } from "@repo/runtime";
@@ -15,7 +16,10 @@ import type { CapabilityWithWrites } from "../general-agent/capabilities/write-t
  * recusar, chame `refused` e lance o erro que voltar.
  */
 
-const SERVICE_NAMES: Readonly<Record<VaultKeyName, string>> = {
+/** O nome da chave no vault: um dos servicos ou o id de um provedor do catalogo (spec #434). */
+export type RunKeyName = VaultKeyName | (string & {});
+
+const SERVICE_NAMES: Readonly<Record<string, string>> = {
   openrouter: "OpenRouter",
   anthropic: "Anthropic",
   openai: "OpenAI",
@@ -26,10 +30,21 @@ const SERVICE_NAMES: Readonly<Record<VaultKeyName, string>> = {
   "ai-memory": "ai-memory",
 };
 
-/** O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. */
+/**
+ * O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. Com
+ * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio e aponta para Provedores.
+ */
 export class VaultKeyRefusedError extends RunFailedError {
-  constructor(readonly service: VaultKeyName) {
-    super(`O serviço ${SERVICE_NAMES[service]} recusou a sua chave. Salve outra em Configurações → Vault.`, false);
+  constructor(
+    readonly service: RunKeyName,
+    modelProvider?: string,
+  ) {
+    super(
+      modelProvider === undefined
+        ? `O serviço ${SERVICE_NAMES[service] ?? service} recusou a sua chave. Salve outra em Configurações → Vault.`
+        : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em Configurações → Provedores.`,
+      false,
+    );
     this.name = "VaultKeyRefusedError";
   }
 }
@@ -43,12 +58,12 @@ export interface RunKeys {
    * A chave da pessoa para o servico; `undefined` quando ela nao tem nenhuma em uso. Lanca (e a execucao falha) se a chave dela
    * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro.
    */
-  get(service: VaultKeyName): Promise<string | undefined>;
+  get(service: RunKeyName, options?: { modelProvider?: string }): Promise<string | undefined>;
   /**
    * O servico recusou a chave que `get` entregou: marca-a como recusada (so se ainda for a mesma linha), aborta `signal` e
    * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`.
    */
-  refused(service: VaultKeyName): Promise<VaultKeyRefusedError | undefined>;
+  refused(service: RunKeyName): Promise<VaultKeyRefusedError | undefined>;
   /** Esquece as chaves e desliga a mascara. Depois disto a porta nao entrega mais nada. */
   dispose(): void;
 }
@@ -73,20 +88,22 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
   return ({ userId }) => {
     const mask = new SecretMask();
     const refusal = new AbortController();
-    const loaded = new Map<VaultKeyName, Promise<Loaded | undefined>>();
+    const loaded = new Map<RunKeyName, Promise<Loaded | undefined>>();
+    /** As chaves pedidas para chamar um modelo, com o nome do provedor: o erro delas e outro. */
+    const modelProviders = new Map<RunKeyName, string>();
     let unmaskLogs: (() => void) | undefined;
     let disposed = false;
 
-    const refuse = (service: VaultKeyName): VaultKeyRefusedError => {
-      const error = new VaultKeyRefusedError(service);
+    const refuse = (service: RunKeyName): VaultKeyRefusedError => {
+      const error = new VaultKeyRefusedError(service, modelProviders.get(service));
       refusal.abort(error);
       return error;
     };
 
-    const unreadable = (service: VaultKeyName): RunFailedError =>
-      new RunFailedError(`Não consegui abrir a sua chave do ${SERVICE_NAMES[service]} no Vault. Avise quem administra o app.`, false);
+    const unreadable = (service: RunKeyName): RunFailedError =>
+      new RunFailedError(`Não consegui abrir a sua chave do ${SERVICE_NAMES[service] ?? modelProviders.get(service) ?? service} no Vault. Avise quem administra o app.`, false);
 
-    const load = async (service: VaultKeyName): Promise<Loaded | undefined> => {
+    const load = async (service: RunKeyName): Promise<Loaded | undefined> => {
       const row = await store.findUsable(userId, service);
       if (!row) {
         const rejected = (await store.list(userId)).some((key) => key.name === service && key.slot === "current" && key.status === "rejected");
@@ -111,7 +128,8 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
     return {
       mask,
       signal: refusal.signal,
-      async get(service) {
+      async get(service, options) {
+        if (options?.modelProvider !== undefined) modelProviders.set(service, options.modelProvider);
         if (disposed) throw unreadable(service);
         refusal.signal.throwIfAborted();
         let pending = loaded.get(service);

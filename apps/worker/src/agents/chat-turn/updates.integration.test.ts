@@ -49,7 +49,7 @@ test("um dado fora do esquema do tipo e recusado e nada e gravado", async () => 
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal: new AbortController().signal });
 
   await expect(updates.write("progress", { text: "" })).rejects.toThrow();
-  await expect(updates.write("usage", { provider: "faux", model: "m", inputTokens: 1, outputTokens: 1, costUsd: 0 } as never)).rejects.toThrow();
+  await expect(updates.write("usage", { provider: "", model: "m", inputTokens: 1, outputTokens: 1, costUsd: 0 } as never)).rejects.toThrow();
   expect(await logOf(run.id)).toEqual([]);
 });
 

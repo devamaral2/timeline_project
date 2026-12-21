@@ -11,6 +11,12 @@ const probe = vi.hoisted(() => ({
 }));
 vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOriginal<typeof import("@repo/claude-code")>()), claudeCodeProbe: probe }));
 
+const CATALOG = [
+  { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }, { id: "claude-sonnet-5-5", name: "Sonnet" }] },
+  { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
+];
+const route = () => startModelRequestRoute(kit.starts, async () => CATALOG);
+
 /** `POST /api/requests/model` sobre o agents.db. */
 let kit: ChatCreationKit;
 const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" };
@@ -18,7 +24,7 @@ const body = { userId: "owner-1", text: "oi", clientMessageId: "m1", model: haik
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startModelRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -37,24 +43,11 @@ afterEach(() => {
 });
 
 test("a operacao e a de sempre: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startModelRequestRoute(kit.starts);
+  const { method, path, status, authentication } = route();
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/model", status: 202, authentication: "gateway-session" });
 });
 
-test("e 404 sem nenhuma chave de provedor, antes mesmo de ler o corpo", async () => {
-  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
-  const app = setup();
-
-  const response = await post(app, { garbage: true });
-
-  expect(response.status).toBe(404);
-  expect(response.body).toEqual({ error: "Not Found" });
-  expect(await kit.store.conversations.list("owner-1")).toEqual([]);
-  await app.close();
-});
-
 test("aceita a mensagem com o modelo escolhido e responde 202 com o pedido completo no contrato dos clientes", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   const app = setup();
 
   const response = await post(app, body);
@@ -67,7 +60,6 @@ test("aceita a mensagem com o modelo escolhido e responde 202 com o pedido compl
 });
 
 test("reenviar o clientMessageId devolve o mesmo pedido; a mensagem com a sessao e o proximo turno e a fila e a da conversa", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   const app = setup();
   const first = await post(app, body);
   const retry = await post(app, body);
@@ -82,29 +74,39 @@ test("reenviar o clientMessageId devolve o mesmo pedido; a mensagem com a sessao
   await app.close();
 });
 
-test("com as ferramentas da agenda ligadas, so o dono do MCP fala com o modelo (403 para os outros, nada criado)", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+test("com as ferramentas da agenda ligadas, cada pessoa fala com o proprio modelo, sem chave de provedor no ambiente", async () => {
+  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
   vi.stubEnv("MCP_URL", "http://localhost:3335");
   vi.stubEnv("MCP_TOKEN", "mcp-token-with-at-least-32-characters");
   vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
   const app = setup();
 
   expect((await post(app, body)).status).toBe(202);
-  expect((await post(app, { ...body, userId: "other" }, "other")).status).toBe(403);
-  expect(await kit.store.conversations.list("other")).toEqual([]);
+  expect((await post(app, { ...body, userId: "other" }, "other")).status).toBe(202);
+  await app.close();
+});
+
+test("trocar o modelo numa conversa vale dali em diante nela", async () => {
+  const app = setup();
+  const first = await post(app, body);
+  const sonnet = { ...haiku, model: "claude-sonnet-5-5" };
+
+  const second = await post(app, { ...body, text: "e agora?", clientMessageId: "m2", sessionId: first.body.id, model: sonnet });
+
+  expect(second.body.model).toEqual(sonnet);
+  expect((await kit.store.conversations.get(first.body.id, "owner-1"))?.meta.model).toEqual(sonnet);
+  expect((await kit.store.runs.list("owner-1", {})).map((run) => (run.payload as { model: unknown }).model)).toEqual(expect.arrayContaining([haiku, sonnet]));
   await app.close();
 });
 
 test.each([
   ["fora da lista do provedor", { ...body, model: { provider: "anthropic", model: "claude-3", effort: "low" } }],
-  ["de um provedor sem chave", { ...body, model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } }],
+  ["de um provedor fora do catalogo", { ...body, model: { provider: "azure", model: "gpt-6.2-sol", effort: "low" } }],
   ["sem modelo", { userId: "owner-1", text: "oi", clientMessageId: "m1" }],
   ["sem clientMessageId", { userId: "owner-1", text: "oi", model: haiku }],
   ["texto vazio", { ...body, text: "  " }],
   ["projectId que nao e ulid", { ...body, projectId: "braid" }],
 ])("recusa %s com 400", async (_label, payload) => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
-  vi.stubEnv("OPENAI_API_KEY", "");
   const app = setup();
 
   expect((await post(app, payload)).status).toBe(400);
@@ -113,7 +115,6 @@ test.each([
 });
 
 test("outro usuario no corpo e 403 e a sessao de outro usuario e 404", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   const app = setup();
   const theirs = await post(app, { ...body, userId: "other" }, "other");
 
@@ -156,12 +157,12 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     await app.close();
   });
 
-  test("sem o dono configurado o provedor nao liga e a rota responde 404", async () => {
+  test("sem o dono configurado o provedor nao liga e a rota responde 400", async () => {
     noKeys();
     vi.stubEnv("MCP_OWNER_USER_ID", "");
     const app = setup();
 
-    expect((await post(app, claude)).status).toBe(404);
+    expect((await post(app, claude)).status).toBe(400);
     await app.close();
   });
 });
