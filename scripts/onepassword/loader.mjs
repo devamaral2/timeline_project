@@ -509,7 +509,8 @@ export async function inspectOnePasswordEnvironment(source = process.env, { loca
   const environment = { ...source, ...projectValues, ...localOverrides, ...resolved, ...given };
   delete environment.ONEPASSWORD_SCOPE;
   if (SCREEN_ROOT_SCOPES.has(scope)) {
-    const root = deriveScreenRoot(variables.get(SCREEN_ROOT.from));
+    // Sem scope (`pnpm dev`) vale o mestre que o worker e o box daqui recebem, mesmo que venha do ambiente e nao do 1Password.
+    const root = deriveScreenRoot(scope ? variables.get(SCREEN_ROOT.from) : environment[SCREEN_ROOT.from]);
     if (root) environment[SCREEN_ROOT.to] = root;
   }
 

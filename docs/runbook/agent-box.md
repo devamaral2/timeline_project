@@ -167,6 +167,9 @@ anotação do pod muda e o reinicia).
 **Em desenvolvimento.** O box do `pnpm dev` é local e não tem tela. Para ver uma, suba o box do compose (imagem, na porta 3900) para o
 dono da worktree e aponte o `pnpm dev` para ele:
 
+Se o 1Password de desenvolvimento não tiver o `AGENT_BOX_MASTER_SECRET`, exporte um qualquer no terminal antes dos comandos abaixo, o
+mesmo para todos (`export AGENT_BOX_MASTER_SECRET=$(openssl rand -hex 32)`): o box, o worker e a raiz da tela da API saem dele.
+
 ```sh
 pnpm turbo run build --filter=@repo/runtime
 pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs        # up --build -d; os segredos não aparecem

@@ -373,6 +373,11 @@ test("the API gets only the screen root derived from the box master secret, neve
   assert.equal((await load({ scope: "worker-runtime", environment })).AGENT_SCREEN_ROOT_SECRET, undefined);
   assert.equal((await load({ scope: "api-runtime", environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
   assert.equal((await load({ scope: "api-runtime", environment: { ...environment, AGENT_BOX_MASTER_SECRET: "curto" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
+  // No `pnpm dev`, um mestre exportado no terminal (o que o worker e o box locais usam) tambem vira raiz; num container, nao.
+  const source = { AGENT_BOX_MASTER_SECRET: master };
+  const required = Object.fromEntries(defaultScope().required.map((key) => [key, "k"]));
+  assert.equal((await load({ source, environment: required })).AGENT_SCREEN_ROOT_SECRET, expected);
+  assert.equal((await load({ scope: "api-runtime", source, environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
 });
 
 test("under a scope, what the container already has (the manifest) wins over the local default", async () => {
