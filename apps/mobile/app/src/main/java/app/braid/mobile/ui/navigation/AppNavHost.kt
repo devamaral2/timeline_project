@@ -41,6 +41,7 @@ import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.thread.ConversationTarget
+import app.braid.mobile.ui.accesskeys.AccessKeysScreen
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
 import app.braid.mobile.ui.auth.LoginScreen
@@ -500,6 +501,9 @@ fun AppNavHost(
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
                 }
+                composable<AccessKeysRoute> {
+                    AccessKeysScreen(onBack = backToSettings)
+                }
                 composable<ComputerRoute> { entry ->
                     val route = entry.toRoute<ComputerRoute>()
                     ComputerScreen(
@@ -553,6 +557,7 @@ fun AppNavHost(
                             when (link) {
                                 SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
+                                SettingsLink.AccessKeys -> navController.navigate(AccessKeysRoute)
                                 SettingsLink.Vault -> navController.navigate(VaultRoute)
                             }
                         },
