@@ -76,7 +76,7 @@ export function createBoxControllerServer(options: BoxControllerServerOptions): 
       }
       const userId = body?.userId;
       if (typeof userId !== "string" || !USER_ID.test(userId)) return reply(res, 400, { error: "invalid_user_id" });
-      if (signed && signed.userId !== userId) return reply(res, 403, { error: "not_what_was_signed" });
+      if (signed.userId !== userId) return reply(res, 403, { error: "not_what_was_signed" });
       const result = await run(options.computers, userId);
       options.log?.(`[box-controller] ${operation} ${userBoxId(userId)}`);
       return reply(res, 200, { ok: true, ...result });

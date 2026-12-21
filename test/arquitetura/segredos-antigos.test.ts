@@ -57,7 +57,6 @@ const DONO_DA_MAQUINA: readonly string[] = [
   "apps/api/src/common/openapi-operations.ts",
   "apps/api/src/config/env.ts",
   "apps/worker/src/agents/chat-turn/claude-code/claude-code-turn.ts",
-  "apps/worker/src/agents/chat-turn/model/pi-turn.ts",
   "apps/worker/src/agents/chat-turn/providers/claude-code.ts",
   "packages/claude-code/src/claude-code-agent.ts",
   "packages/claude-code/src/claude-code-env.ts",

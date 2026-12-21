@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startFakeHttpMcp, type FakeHttpServer } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
-import { createFauxModel, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
+import { createFauxModel, fakeIssuer, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
 
 /**
  * A compactacao (item 6.1 do TDD) no agente com papel do worker: o researcher le o app por MCP (resultados grandes), o laco
  * compacta, grava a compactacao no log, e o worker que assume depois de uma queda parte do ultimo resumo.
  */
-const SECRET = "r".repeat(40);
 /** Cerca de 2000 tokens por resultado (4 caracteres por token). */
 const BIG = "dado ".repeat(1600);
 const USER = "u1";
@@ -51,7 +50,7 @@ async function setup(appUrl = app.url) {
     yes: { web: 0.99 },
     contextWindow: 7500,
     // Dispara so perto do fim da janela (o gatilho e `janela - reserva`): dois resultados grandes passam dele, um nao.
-    environment: { appMcpUrl: appUrl, runToken: { secret: SECRET }, compaction: { thresholdPercent: 0.99, keepRecentTokens: 150, reserveTokens: 100 } },
+    environment: { authMcpUrl: appUrl, runTokenIssuer: fakeIssuer(), compaction: { thresholdPercent: 0.99, keepRecentTokens: 150, reserveTokens: 100 } },
   });
   return { model, options };
 }

@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "../../apps/worker/src/agents/chat-turn/chat-turn";
 import { enqueueRoleTurn, roleTurnOptions, type RoleTurnOptions } from "../../apps/worker/src/agents/general-agent/testing";
+import type { RunTokenIssuer } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 
 export { createFauxModel };
 
@@ -90,6 +91,14 @@ export async function openRoleHarness(): Promise<RoleHarness> {
   };
   return harness;
 }
+
+/** Um emissor de mentira para os testes com um MCP do app de mentira, que nao confere o token. */
+export const fakeIssuer = (): RunTokenIssuer => ({
+  lease: () => {
+    const refused = new AbortController();
+    return { token: async () => "token-da-execucao", refused: refused.signal, close: () => {} };
+  },
+});
 
 export interface Deferred {
   promise: Promise<void>;

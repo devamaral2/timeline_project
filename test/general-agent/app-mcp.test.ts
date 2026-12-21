@@ -44,6 +44,8 @@ async function ensureUser(userId: string): Promise<void> {
     "INSERT INTO users (id,email,name,password_hash,status,created_at,updated_at) VALUES ($1,$2,'Pessoa','sem-login','active','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')",
     [userId, `${userId}@example.test`],
   );
+  // O auth aplica o papel da pessoa ao token da execucao: sem papel de membro ela nao escreve.
+  await auth.core.database.query("INSERT INTO user_roles (user_id, role_key) VALUES ($1, 'member')", [userId]);
   seeded.add(userId);
 }
 
@@ -60,13 +62,16 @@ beforeAll(async () => {
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
   }, { agentsDatabasePath: agentsPath });
-  auth = await createTestApp(
-    { API_SERVICE_URL: api.url, MCP_SERVICE_URL: "http://127.0.0.1:1" },
-    { ensureSigningKey: true, internalPort: 0 },
-  );
-  mcp = createMcpHttpServer(readConfig({ AUTH_SERVICE_URL: auth.url }));
+  // O MCP sobe antes do auth (o auth precisa do endereco dele para o `/mcp` publico); o endereco do auth entra na configuracao depois.
+  const mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
+  mcp = createMcpHttpServer(mcpConfig);
   await new Promise<void>((resolve) => mcp.listen(0, "127.0.0.1", resolve));
   mcpUrl = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+  auth = await createTestApp(
+    { API_SERVICE_URL: api.url, MCP_SERVICE_URL: new URL(mcpUrl).origin },
+    { ensureSigningKey: true, internalPort: 0 },
+  );
+  mcpConfig.AUTH_SERVICE_URL = auth.url;
 }, 60_000);
 
 afterAll(async () => {
@@ -258,6 +263,7 @@ describe("a proveniencia do que o agente com papel escreve (P2)", () => {
       ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Ligar para o dentista", status: "todo" }, { id: "call-1" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("Criei."),
     ]);
+    await ensureUser("u-prov");
     const runId = await harness.enqueue({ userId: "u-prov" });
 
     const done = await harness.settle(runId, withApp(model));
@@ -278,6 +284,7 @@ describe("a proveniencia do que o agente com papel escreve (P2)", () => {
       ai.fauxAssistantMessage([ai.fauxToolCall("apply_changes", { tasks: [{ name: "Almoco", status: "todo" }], notes: [{ name: "Receita", content: "Texto.", taskIndex: 0 }] }, { id: "call-1" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("Salvei."),
     ]);
+    await ensureUser("u-prov2");
     const runId = await harness.enqueue({ userId: "u-prov2" });
     const run = { id: runId };
 
@@ -321,6 +328,7 @@ describe("a retomada depois de uma queda, com as ferramentas do app", () => {
       },
     });
     faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name, status: "todo" }, { id: "call-7" })], { stopReason: "toolUse" })]);
+    await ensureUser(userId);
     const runId = await harness.enqueue({ userId });
 
     const workerA = harness.worker(options);

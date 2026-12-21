@@ -63,15 +63,9 @@ describe("o servidor do controlador", () => {
   it("recusa um id vazio, com espaco, quebra de linha ou longo demais, e corpo que nao e JSON", async () => {
     const { url, host } = await start();
 
-    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) {
-      // A assinatura precisa cobrir o mesmo id do corpo para chegar a validacao do corpo.
-      const body = { userId };
-      const response = await fetch(`${url}/v1/boxes/wake`, { method: "POST", headers: { "content-type": "application/json", [BOX_REQUEST_HEADER]: signed("wake", typeof userId === "string" ? userId : "") }, body: JSON.stringify(body) });
-      if (typeof userId === "string" && userId !== "" && /^[\x21-\x7e]{1,128}$/.test(userId)) expect(response.status).toBe(400);
-      else expect([400, 403]).toContain(response.status);
-    }
-    const badJson = await fetch(`${url}/v1/boxes/wake`, { method: "POST", headers: { "content-type": "application/json", [BOX_REQUEST_HEADER]: signed("wake") }, body: "nao e json" });
-    expect(badJson.status).toBe(400);
+    // O pedido vem assinado para um id valido: o formato do id do corpo e conferido antes de compara-lo com o assinado.
+    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) expect((await post(url, "wake", { userId })).status).toBe(400);
+    expect((await post(url, "wake", "nao e json")).status).toBe(400);
     expect(host.computers.size).toBe(0);
   });
 

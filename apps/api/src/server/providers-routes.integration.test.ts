@@ -158,8 +158,9 @@ describe("com o retrato publicado", () => {
     for (const headers of [{ [CREDENTIAL_HEADER]: "access-key" }, { [CREDENTIAL_HEADER]: "outra" }]) {
       expect((await call("GET", "/api/ai/providers", { headers })).status).toBe(403);
     }
-    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(403);
-    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-user-id": undefined, "x-auth-gateway-key": "errada" } })).status).toBe(401);
+    // A chave interna antiga e ignorada, nem recusada nem usada como identidade (#470): sem identidade, 401.
+    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(200);
+    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-user-id": "", "x-auth-gateway-key": "errada" } })).status).toBe(401);
   });
 });
 

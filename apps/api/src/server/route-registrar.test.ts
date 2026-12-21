@@ -112,23 +112,18 @@ describe("registrador declarativo", () => {
 describe("identidade", () => {
   const secure = [route({ method: "GET", path: "/api/secure", handler: () => ({ ok: true }) })];
 
-  test("sem a chave do gateway, sem usuario ou com a chave errada responde como a linha de base", async () => {
+  test("sem identidade responde 401, e a chave interna antiga e ignorada: nem recusa nem identifica (#470)", async () => {
     const app = appWith(secure);
 
     const missing = await app.inject({ method: "GET", url: "/api/secure" });
     expect(missing.statusCode).toBe(401);
     expect(await json(missing)).toEqual({ error: "Unauthorized" });
 
-    const noUser = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-gateway-key": KEY } });
-    expect(noUser.statusCode).toBe(401);
+    const onlyOldKey = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-gateway-key": KEY } });
+    expect(onlyOldKey.statusCode).toBe(401);
 
-    const wrong = await app.inject({
-      method: "GET",
-      url: "/api/secure",
-      headers: { ...session, "x-auth-gateway-key": "x".repeat(KEY.length) },
-    });
-    expect(wrong.statusCode).toBe(403);
-    expect(await json(wrong)).toEqual({ error: "Forbidden" });
+    const otherKey = await app.inject({ method: "GET", url: "/api/secure", headers: { ...session, "x-auth-gateway-key": "x".repeat(KEY.length) } });
+    expect(otherKey.statusCode).toBe(200);
 
     await app.close();
   });
