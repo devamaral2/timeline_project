@@ -118,7 +118,7 @@ async function mcpRuntime(): Promise<McpRuntime> {
 
 interface Turn {
   /** As chamadas do modelo, em ordem; o nome so, ou com os argumentos. */
-  calls?: readonly (string | { name: string; args: Record<string, unknown> })[];
+  calls?: readonly (string | { name: string; args: Record<string, string> })[];
   /** O box local da execucao: com ele o turno e do papel `coder`, num projeto. */
   box?: string;
 }
