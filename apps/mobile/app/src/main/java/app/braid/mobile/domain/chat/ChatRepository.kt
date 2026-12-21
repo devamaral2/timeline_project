@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
@@ -86,6 +87,12 @@ interface ChatRepository {
 
     /** Os provedores, os modelos e a escolha padrão deste ambiente. Sem provedor com chave, sobe [ModelOffException]. */
     suspend fun modelOptions(): ModelOptions
+
+    /**
+     * O uso grátis da pessoa (`GET /api/ai/free-usage`, spec #436): o que o chat precisa saber quando não há provedor ligado
+     * (o total acabou?). Qualquer falha vale `null`: o aviso comum.
+     */
+    suspend fun freeUsage(): FreeUsage?
 
     /**
      * Os comandos `/` do Claude Code da assinatura (ADR 0037): nativos, skills e comandos de plugins que a conversa do app

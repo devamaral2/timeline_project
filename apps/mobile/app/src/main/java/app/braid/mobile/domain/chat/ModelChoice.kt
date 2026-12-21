@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.request.FreeUsageTexts
+import app.braid.mobile.domain.request.freeRowNote
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
@@ -36,8 +38,7 @@ fun providerOffText(provider: ModelProvider): String =
     }
 
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
-const val MODEL_OFF_TEXT =
-    "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
 /** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à tela de Provedores. */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
@@ -212,6 +213,8 @@ data class ModelRow(
     val selected: Boolean,
     /** É o padrão da pessoa no servidor (`options.default`). */
     val default: Boolean = false,
+    /** O que a linha diz ao lado do nome no lugar do provedor: "restam 7" no modelo grátis (spec #436); `null` nos demais. */
+    val note: String? = null,
 )
 
 fun isFavorite(
@@ -268,6 +271,7 @@ fun modelRows(
             favorite = isFavorite(favorites, provider, id),
             selected = provider == selection.provider && id == selection.model,
             default = options.default.provider == provider && options.default.model == id,
+            note = freeRowNote(options, provider, id),
         )
     }
 }

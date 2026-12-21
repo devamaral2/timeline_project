@@ -13,6 +13,7 @@ import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
@@ -56,6 +57,13 @@ class DefaultChatRepository
             offWhenMissing {
                 // Uma resposta sem padrão legível é a de um servidor que este app não entende: o modo não liga.
                 call { api.modelOptions().toDomain() } ?: throw ModelOffException()
+            }
+
+        override suspend fun freeUsage(): FreeUsage? =
+            try {
+                call { api.freeUsage().toDomain() }
+            } catch (_: ChatRequestException) {
+                null
             }
 
         override suspend fun claudeCommands(): List<ClaudeCommand> =

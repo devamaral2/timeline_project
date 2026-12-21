@@ -195,6 +195,8 @@ internal class ChatFollower(
         view: AgentRequest,
     ) {
         applyView(id, view)
+        // O pedido gastou (ou devolveu) um pedido grátis: o seletor lê o saldo de novo, por trás.
+        if (store.models.state.value.free != null) refreshModels()
         if (isTurnAnswered(view.status, view.message)) {
             following -= id
             store.commit { current ->
@@ -257,6 +259,13 @@ internal class ChatFollower(
             )
         }
         if (code == ChatFailureCode.ConnectionLost) mutableEntitiesChanged.tryEmit(Unit)
+        // O total grátis acabou: o seletor deixa de oferecê-lo, e quem já não tem provedor passa a ler o aviso certo.
+        if (code == ChatFailureCode.FreeLimitReached) refreshModels()
+    }
+
+    /** Relê as opções do modelo por trás (o saldo grátis mudou); o seletor mantém o que já tinha até a resposta. */
+    private fun refreshModels() {
+        scope.launch { store.models.load() }
     }
 
     /** Cancela o pedido aberto pela API. O que já foi gravado continua gravado; o pedido termina como cancelado. */

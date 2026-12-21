@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
@@ -44,6 +45,11 @@ data class ModelSelectorState(
     val favorites: List<ModelFavorite> = emptyList(),
     val status: ModelSelectorStatus = ModelSelectorStatus.Idle,
     val origin: SelectionOrigin = SelectionOrigin.Default,
+    /**
+     * O uso grátis (spec #436): o que o servidor disse junto das opções ou, sem nenhum provedor ligado, o que ele diz agora
+     * (o total acabou?). `null` antes de saber, ou sem uso grátis neste ambiente.
+     */
+    val free: FreeUsage? = null,
 ) {
     val selection: ModelSelection? get() = stored?.current
 
@@ -141,7 +147,9 @@ class ModelSelector
                     repository.modelOptions()
                 } catch (off: ModelOffException) {
                     // Sem nenhum provedor ligado: o seletor não mostra uma lista que o servidor já não oferece. A escolha fica.
-                    mutableState.update { it.copy(options = null, status = ModelSelectorStatus.Off) }
+                    // O aviso precisa saber se o total grátis acabou: lê o saldo antes de dizer que a leitura terminou.
+                    val free = repository.freeUsage()
+                    mutableState.update { it.copy(options = null, status = ModelSelectorStatus.Off, free = free) }
                     finish(off)
                     throw off
                 } catch (failed: ChatRequestException) {
@@ -174,7 +182,7 @@ class ModelSelector
                             held != null && it.origin == SelectionOrigin.Pick -> resolveSelection(options, held)
                             else -> resolveSelection(options, null)
                         }
-                    ModelSelectorState(options, chosen, kept, ModelSelectorStatus.Ready, it.origin)
+                    ModelSelectorState(options, chosen, kept, ModelSelectorStatus.Ready, it.origin, options.free)
                 }
             finish(null)
             return ModelPicker(options, checkNotNull(next.stored).current, next.favorites)

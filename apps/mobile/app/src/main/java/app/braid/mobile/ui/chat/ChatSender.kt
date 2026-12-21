@@ -6,7 +6,6 @@ import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatModeCommand
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
-import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelEnterText
@@ -15,6 +14,7 @@ import app.braid.mobile.domain.chat.providerOf
 import app.braid.mobile.domain.chat.providerOffText
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.EntityKind
+import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -250,7 +250,7 @@ internal class ChatSender(
                                 pending = null,
                                 messages =
                                     it.messages +
-                                        ChatMessage.Assistant("$id-${agent.code}", MODEL_OFF_TEXT),
+                                        ChatMessage.Assistant("$id-${agent.code}", chatOffText(models.state.value.free)),
                             )
                         }
                         return@launch
@@ -300,7 +300,7 @@ internal class ChatSender(
                             it.copy(
                                 agentMode = null,
                                 pending = null,
-                                messages = it.messages + ChatMessage.Assistant("$id-notice", MODEL_OFF_TEXT),
+                                messages = it.messages + ChatMessage.Assistant("$id-notice", chatOffText(models.state.value.free)),
                             )
                         }
                         return@launch
