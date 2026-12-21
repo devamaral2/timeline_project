@@ -37,8 +37,8 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
-  // Só o provedor da pessoa e os favoritos; nenhum outro provedor do catálogo.
-  await expect(sheet.locator("[data-model-tab]")).toHaveCount(2);
+  // Só o provedor da pessoa, o modelo grátis do app (enquanto sobrar saldo, spec #436) e os favoritos; nenhum outro provedor do catálogo.
+  await expect(sheet.locator("[data-model-tab]")).toHaveCount(3);
   await expect(sheet.locator("[data-model-tab]").nth(1)).toHaveAttribute("aria-label", provider.name);
 
   const defaultButton = sheet.getByRole("button", { name: defaultModel.name, exact: true });

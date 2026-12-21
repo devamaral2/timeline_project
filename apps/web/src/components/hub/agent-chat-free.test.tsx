@@ -7,7 +7,7 @@ import { FREE_MODEL_FIXTURE, advanceRequest, freeOptionsFixture, modelOptionsFix
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
 
 const { session, net } = vi.hoisted(() => ({
-  session: { user: { userId: "user-1", name: "Ana", email: null } as { userId: string } | null, ready: true },
+  session: { user: { userId: "user-1" } as { userId: string } | null, ready: true },
   net: { authedFetch: vi.fn() },
 }));
 vi.mock("@/lib/session/use-session", () => ({ useSessionState: () => session }));
@@ -46,7 +46,7 @@ const LIMIT_TEXT = "Você já usou os seus 10 pedidos grátis. Salve a chave de 
 beforeEach(() => {
   window.localStorage.clear();
   resetModelSelectionStore();
-  session.user = { userId: "user-1", name: "Ana", email: null };
+  session.user = { userId: "user-1" };
 });
 
 test("a conta nova, sem chave, manda a mensagem no modelo grátis, o padrão dela", async () => {

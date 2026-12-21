@@ -34,6 +34,10 @@ export const FAILURE_ONCE_CALLS = 3;
 export const AGENT_PROVIDER = "openrouter";
 export const AGENT_MODEL = "openai/gpt-4o-mini";
 
+/** O modelo e o total do uso gratis do e2e (spec #436): `global-setup.ts` os poe em `FREE_MODEL` e `FREE_REQUEST_LIMIT`. */
+export const FREE_MODEL = "~deepseek/deepseek-flash-latest";
+export const FREE_REQUEST_LIMIT = 2;
+
 /** A resposta do agente quando nenhum roteiro casa com o pedido. */
 export const AGENT_DEFAULT_ANSWER = "Resposta simulada do agente.";
 
