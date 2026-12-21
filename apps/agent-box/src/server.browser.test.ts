@@ -3,13 +3,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
+import { findChromium } from "./browser/testing";
 import { type AgentBox, createAgentBox } from "./server";
 
 /**
@@ -21,18 +22,6 @@ import { type AgentBox, createAgentBox } from "./server";
 const SECRET = "s".repeat(40);
 const TEST_TIMEOUT_MS = 60_000;
 
-function findChromium(): string {
-  const candidates = [process.env.AGENT_BOX_TEST_CHROMIUM, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"];
-  const cache = join(homedir(), ".cache", "ms-playwright");
-  if (existsSync(cache)) {
-    for (const folder of readdirSync(cache).filter((name) => /^chromium-\d+$/.test(name))) {
-      for (const arch of ["chrome-linux64", "chrome-linux"]) candidates.push(join(cache, folder, arch, "chrome"));
-    }
-  }
-  const found = candidates.find((path) => path !== undefined && existsSync(path));
-  if (!found) throw new Error("Nenhum Chromium para o teste do navegador: instale o do sistema, defina AGENT_BOX_TEST_CHROMIUM ou rode `pnpm exec playwright install chromium`.");
-  return found;
-}
 const CHROMIUM = findChromium();
 
 let root: string;

@@ -5,7 +5,6 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { type RunTokenClaims, verifyRunToken } from "@repo/runtime/run-token";
 import type { Box } from "./box/box";
-import { WORKSPACE_INSTRUCTION } from "./workspace/workspace-tools";
 
 export const MCP_PATH = "/mcp";
 /** O maior corpo que uma requisicao leva: um `write` de um arquivo grande cabe, um despejo sem fim nao. */
@@ -98,7 +97,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
     // Uma chave por requisicao: duas chamadas num lote dividiriam a mesma, e a segunda devolveria o resultado da primeira.
     if (key !== undefined && toolCallsIn(body) > 1) return reply(res, 400, { error: "one_tool_call_per_request" });
 
-    const server = new McpServer({ name: "braid-agent-box", version: "0.1.0" }, { capabilities: { tools: {} }, instructions: WORKSPACE_INSTRUCTION });
+    const server = new McpServer({ name: "braid-agent-box", version: "0.1.0" }, { capabilities: { tools: {} }, instructions: box.instructions });
     server.onerror = () => {};
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
       tools: (await box.toolDefinitions()).map(({ name, description, parameters }) => ({ name, description, inputSchema: { type: "object" as const, ...parameters } })),
@@ -120,7 +119,11 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const server = createServer(async (req, res) => {
     try {
       const path = (req.url ?? "").split("?")[0];
-      if (req.method === "GET" && path === "/health") return reply(res, 200, { ok: true });
+      if (req.method === "GET" && path === "/health") {
+        // Com tela, o `/health` diz se ela ja esta pronta. Continua 200: uma sessao grafica caida volta sozinha, sem reiniciar o box.
+        const screen = box?.screenStatus();
+        return reply(res, 200, { ok: true, ...(screen ? { screen } : {}) });
+      }
       if (!box) return reply(res, 404);
 
       const routes = ["/mcp", "/v1/runs/self/cancel", "/v1/runs/self/release", "/v1/workspace/instructions"];

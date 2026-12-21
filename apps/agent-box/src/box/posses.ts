@@ -18,6 +18,8 @@ export interface PosseOptions {
   now: () => number;
   /** A execucao tem uma chamada no ar neste box? Uma posse assim nunca vence parada: o `bash` de uma hora nao perde o workspace. */
   hasCallsInFlight: (runId: string) => boolean;
+  /** O motivo que outra execucao recebe. Padrao: o do workspace do projeto. */
+  busy?: (holderRunId: string) => string;
 }
 
 /**
@@ -56,7 +58,7 @@ export class Posses {
       const current = await readJson<PosseFile>(this.pathOf(projectId));
       const held = current && this.alive(current) ? current : undefined;
       if (held && held.runId !== runId) {
-        return `O workspace deste projeto está ocupado pela execução ${held.runId}; tente de novo quando ela acabar.`;
+        return this.options.busy?.(held.runId) ?? `O workspace deste projeto está ocupado pela execução ${held.runId}; tente de novo quando ela acabar.`;
       }
       if (!held) {
         // Posse nova: conta as vivas dos outros projetos contra o teto global.

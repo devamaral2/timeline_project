@@ -47,6 +47,11 @@ const schema = z.object({
   AGENT_BOX_MAX_RUNS: z.coerce.number().int().positive().default(4),
   /** O diario e as saidas longas de uma execucao parada ha tanto tempo saem do volume na subida do box. Padrao: 7 dias. */
   AGENT_BOX_JOURNAL_TTL_MS: z.coerce.number().int().positive().default(7 * 24 * 60 * 60 * 1000),
+  /**
+   * `1` liga a tela do computador (ADR 0064): Xvfb, openbox e um Chromium visivel, sempre aberto, que as tools `browser_*` dirigem. A
+   * imagem o define. So vale no modo `container`: no modo `local` o navegador e o de sempre, sem janela, um por execucao.
+   */
+  AGENT_BOX_SCREEN: z.string().optional(),
   /** O Chromium do navegador do coder (as tools `browser_*`). A imagem do box o traz em /usr/bin/chromium; fora dela, sem valor, o Playwright procura o dele. */
   AGENT_BOX_CHROMIUM_PATH: z.string().min(1).optional(),
 });
@@ -67,6 +72,8 @@ export interface AgentBoxConfig {
   maxRuns: number;
   journalTtlMs: number;
   chromiumPath: string | undefined;
+  /** O box sobe com a tela do computador (ADR 0064). */
+  screen: boolean;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };
 }
@@ -154,6 +161,7 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     maxRuns: env.AGENT_BOX_MAX_RUNS,
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
+    screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
     tools,
   };
 }

@@ -30,6 +30,16 @@ describe("a configuracao do box", () => {
     expect(readConfig({ ...base, AGENT_BOX_CHROMIUM_PATH: "/usr/bin/chromium" }, inContainer).chromiumPath).toBe("/usr/bin/chromium");
   });
 
+  it("AGENT_BOX_SCREEN=1 liga a tela no box do conteiner; sem ele, nao ha tela", () => {
+    expect(readConfig(base, inContainer).screen).toBe(false);
+    expect(readConfig({ ...base, AGENT_BOX_SCREEN: "1" }, inContainer).screen).toBe(true);
+  });
+
+  it("no modo local nao ha tela, mesmo com AGENT_BOX_SCREEN=1; num host sem aval tambem nao", () => {
+    expect(readConfig({ ...base, AGENT_BOX_SCREEN: "1", AGENT_BOX_MODE: "local", HOME: "/home/dono" }, onTheHost).screen).toBe(false);
+    expect(readConfig({ ...base, AGENT_BOX_SCREEN: "1" }, onTheHost).screen).toBe(false);
+  });
+
   it("dentro de um container as ferramentas ficam ligadas", () => {
     expect(readConfig(base, inContainer).tools).toEqual({ enabled: true });
   });

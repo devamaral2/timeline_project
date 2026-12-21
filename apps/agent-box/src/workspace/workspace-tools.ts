@@ -23,12 +23,22 @@ export interface WorkspaceToolsOptions {
   readOnlyRoots?: readonly string[];
 }
 
-/** O que o modelo le sobre as tools (`initialize.instructions` do MCP do box); o worker o poe no prompt do coder. */
-export const WORKSPACE_INSTRUCTION = [
+const FILE_INSTRUCTIONS = [
   "Workspace tools (read, edit, write, bash, grep, find, ls): they act on the files of the container, inside the workspace folder only. Relative paths start at the working directory; a path outside the workspace is refused.",
   "Read a file with `read` before you edit or overwrite it: `edit` and `write` refuse a file you have not read in this run, or one that changed on disk since. `edit` takes the exact text to replace (`old_text`), which must appear once in the file: when it fails with a count of occurrences, include more surrounding lines. `read` also shows images (png, jpg, gif, webp).",
   "`bash` stops after its timeout (120 s by default) and kills what it started; destructive commands are refused with the reason. A long output comes cut to its last 2000 lines or 50 KB, with the path of a file that has the whole text, which you can read with `read`. Do not start servers or watchers that never end.",
+];
+
+/** O que o modelo le sobre as tools (`initialize.instructions` do MCP do box); o worker o poe no prompt do coder. */
+export const WORKSPACE_INSTRUCTION = [
+  ...FILE_INSTRUCTIONS,
   "Browser tools (`browser_*`): a headless Chromium that belongs to this run, with its own tabs and cookies, started at the first browser call and closed when the run ends. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",
+].join("\n");
+
+/** O mesmo texto para o box com tela (ADR 0064): o navegador e o da pessoa, um so, e fica. */
+export const SCREEN_INSTRUCTION = [
+  ...FILE_INSTRUCTIONS,
+  "Browser tools (`browser_*`): the visible Chromium of the person's computer, always open and shared by all runs, with one profile: its tabs, cookies and logins are the person's and stay after the run ends. The person may see this screen. Act in their accounts only as far as the request asks. One run at a time uses the screen; while another holds it these tools fail and say so. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",
 ].join("\n");
 
 export interface WorkspaceTools {
