@@ -126,6 +126,8 @@ import {
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
+import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
+import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
 import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
@@ -190,7 +192,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteModelPreferenceStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { ComposioConnectionsGateway } from "@repo/connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -348,6 +350,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
       async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
     );
+    const modelPreferences = new SqliteModelPreferenceStore(database);
+    const vaultKeys = new SqliteVaultKeyStore(database);
+    const defaultModel = new DefaultModelUseCase(
+      { catalog: () => providerCatalog.read(), keys: (userId) => vaultKeys.list(userId), preferences: modelPreferences },
+      modelPreferences,
+    );
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -481,6 +489,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       saveVaultKeyRoute(vault),
       deleteVaultKeyRoute(vault),
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
+      getDefaultModelRoute(defaultModel),
+      setDefaultModelRoute(defaultModel),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
