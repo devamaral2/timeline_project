@@ -255,6 +255,17 @@ exit 0
     }
   });
 
+  test("a chave do modelo barato e do uso gratis so chega ao worker, pelo Secret dele (spec #436)", () => {
+    const result = deploy({ target: docsChange, running: webChange });
+    const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
+    for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
+      if (name === "api/worker") continue;
+      assert.doesNotMatch(raw, /FREE_MODEL_API_KEY/, name);
+      assert.ok(!envFrom.some((ref) => ref.name === "worker-secrets"), name);
+    }
+    assert.ok(rendered["api/worker"].envFrom.some((ref) => ref.name === "worker-secrets"));
+  });
+
   test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
     const { manifest } = deploy({ target: docsChange, running: webChange, force: "api" });
     const tags = [...manifest.matchAll(/image: braid-api:(\S+)/g)].map((match) => match[1]);
