@@ -20,6 +20,23 @@ export const MODEL_KEY_MISSING_CODE = "model_key_missing" as const;
 export const MODEL_KEY_REFUSED_CODE = "model_key_refused" as const;
 export const MODEL_RETIRED_CODE = "model_retired" as const;
 
+/**
+ * O `code` da recusa de um pedido de quem ja usou todos os pedidos gratis (spec #436): `403` na criacao, com o corpo
+ * `FreeLimitReachedErrorBody`. Nenhuma execucao nem chamada a modelo acontece.
+ */
+export const FREE_LIMIT_REACHED_CODE = "free_limit_reached" as const;
+
+export interface FreeLimitReachedErrorBody {
+  /** O texto para a pessoa. */
+  error: string;
+  code: typeof FREE_LIMIT_REACHED_CODE;
+  used: number;
+  limit: number;
+}
+
+/** O provedor que a escolha do uso gratis leva (`ModelSelection.provider`), distinto do OpenRouter com a chave da pessoa. */
+export const FREE_PROVIDER_ID = "free" as const;
+
 /** Quanto o modelo pensa: Baixo, Medio, Alto e Maximo. Cada provedor traduz para a propria escala. */
 export type ModelEffort = "low" | "medium" | "high" | "max";
 
