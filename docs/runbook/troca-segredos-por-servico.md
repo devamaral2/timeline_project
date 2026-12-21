@@ -64,8 +64,8 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
   `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL`. A versão nova não os lê de lá, mas
   uma versão anterior à separação dos segredos (#451) só sobe com eles. Falta algum, acrescente-o no aplicativo.
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
-- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem, com valor (os mesmos de
-  `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
+- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem, com
+  valor (os mesmos de `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
   deles. Depois que a versão estiver no ar, apague as variáveis do modelo local listadas no
   [passo do dono da ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono).
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
