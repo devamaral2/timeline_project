@@ -231,6 +231,17 @@ exit 0
     assert.doesNotMatch(result.manifest + result.boxes, /secretName:|configMap: \{/);
   });
 
+  test("a API recebe a publica do vault e nunca a privada, que so o Secret do worker traz (ADR 0066)", () => {
+    const result = deploy({ target: docsChange, running: webChange });
+    const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
+    assert.match(rendered["api/api"].raw, /name: VAULT_PUBLIC_KEY, value: /);
+    for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
+      if (name === "api/worker") continue;
+      assert.doesNotMatch(raw, /VAULT_PRIVATE_KEY/, name);
+      assert.ok(!envFrom.some((ref) => ref.name === "worker-secrets"), name);
+    }
+  });
+
   test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
     const { manifest } = deploy({ target: docsChange, running: webChange, force: "api" });
     const tags = [...manifest.matchAll(/image: braid-api:(\S+)/g)].map((match) => match[1]);

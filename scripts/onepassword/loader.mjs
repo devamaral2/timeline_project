@@ -44,6 +44,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "AGENT_RUN_TOKEN_SECRET",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto.
+  "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY",
   // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
   "AGENT_INJECTION_GUARD",
   // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
@@ -86,6 +88,8 @@ const SCOPES = Object.freeze({
       // retido.
       "FREE_MODEL_API_KEY",
       "FREE_MODEL",
+      // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
+      "VAULT_PRIVATE_KEY",
       // Sem efeito desde #447: o manifesto ainda o traz, e o que ele traz vence; aqui so para nao recusar um valor.
       "AGENT_INJECTION_GUARD",
       // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
@@ -181,6 +185,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "AUTH_SERVICE_URL",
   "API_SERVICE_URL",
   "AUTH_INTERNAL_SERVICE_KEY",
+  // Um par descartavel do vault no `.env.local` da worktree vale sobre o do Environment e o da configuracao.
+  "VAULT_PUBLIC_KEY",
+  "VAULT_PRIVATE_KEY",
   "COMPOSE_PROJECT_NAME",
 ]);
 

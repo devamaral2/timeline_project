@@ -61,4 +61,6 @@ export const VERSIONED_NAMES = Object.freeze([
   "BACKEND_URL", "API_SERVICE_URL", "AUTH_SERVICE_URL", "AUTH_WEB_APP_URL", "BRAID_MCP_URL", "AGENT_LOCAL_BOX_URL",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS", "AGENT_FILES_DIR",
+  // A publica do vault (ADR 0066) nao e segredo: a privada, sim, e fica em worker_prod e worker_dev.
+  "VAULT_PUBLIC_KEY",
 ]);
