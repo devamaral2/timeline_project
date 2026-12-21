@@ -626,7 +626,8 @@ De uma worktree ele atende só as worktrees: nada vai à produção. Depois, `sy
 ## 4. Ordem resumida
 
 1. VPS: A1, A2, A3 (A4 se preciso), A5, A6.
-2. 1Password: o Environment `transcriber_prod`, a Service Account dele e o `secrets:check`.
+2. 1Password: o Environment `transcriber_prod`, a Service Account dele e o `secrets:check`. Numa instalação que ainda usa o
+   Environment antigo, siga o [roteiro da troca](./troca-segredos-por-servico.md).
 3. Casa: C1 a C8.
 4. Teste em produção: fase D.
 5. Extensão: seguir pelo caminho A hoje; implementar a seção 1.4.

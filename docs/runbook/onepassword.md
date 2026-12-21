@@ -116,6 +116,10 @@ reiniciado.
 - Publique antes uma release com os manifests que referenciam os Secrets. Antes dela o envio grava, mas o serviço só
   passa a usar os valores quando a release recriar o pod.
 
+A ordem da troca na instalação, com a conferência e a volta de cada passo, está no
+[roteiro do dono](./troca-segredos-por-servico.md). O backup não leva estes Secrets: num servidor novo, este comando os repõe
+([restaurar um backup](./restaurar-backup.md)).
+
 Enquanto o caminho antigo existir, os pods continuam com o `onepassword-loader`, e o que vier do Secret do serviço vence o
 1Password. Para voltar ao caminho antigo, no servidor, apague o objeto e reinicie só o serviço:
 

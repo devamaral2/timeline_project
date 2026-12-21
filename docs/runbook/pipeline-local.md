@@ -135,7 +135,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   (`chmod 600`) com `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN` e `PIPELINE_OP_ENVIRONMENT_ID`; a unidade do `install.sh` já
   aponta para ele, e a execução seguinte o usa, sem reinstalar. Não ponha esse par no arquivo que a sessão gráfica
   carrega, de onde as worktrees o leriam. Enquanto ele não existir, vale o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`,
-  `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo. Conferir, mostrando só nomes, no checkout
+  `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo (a ordem da troca está no
+  [roteiro](./troca-segredos-por-servico.md), passo 4). Conferir, mostrando só nomes, no checkout
   principal: `( set -a; . ~/.config/braid-pipeline/op.env; ONEPASSWORD_SCOPE=pipeline-runtime pnpm secrets:check )`.
 - **As etapas não veem nada disso.** Testes, build, deploy e app rodam sem nenhum par de acesso (de serviço nenhum) e
   sem as variáveis do relator e do transcritor.
