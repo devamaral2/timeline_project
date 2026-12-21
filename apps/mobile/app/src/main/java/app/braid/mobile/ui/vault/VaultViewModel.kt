@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VAULT_POLL_MS
@@ -76,7 +75,6 @@ class VaultViewModel
     @Inject
     constructor(
         private val vault: VaultRepository,
-        private val session: SessionRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(VaultUiState())
         val state: StateFlow<VaultUiState> = mutableState.asStateFlow()
@@ -97,6 +95,10 @@ class VaultViewModel
             viewModelScope.launch { load() }
         }
 
+        /**
+         * "Tentar de novo" e "Entrar de novo": lê a lista outra vez. O segundo não encerra nada aqui, como o link do web:
+         * se a sessão acabou mesmo, a renovação recusada a apaga e a navegação leva ao login.
+         */
         fun retry() {
             mutableState.update { it.copy(phase = VaultPhase.Loading) }
             viewModelScope.launch { load() }
@@ -119,11 +121,6 @@ class VaultViewModel
         /** A pessoa saiu da tela: o que ela digitou e não enviou é esquecido. */
         fun forgetDrafts() {
             mutableState.update { it.copy(drafts = emptyMap()) }
-        }
-
-        /** "Entrar de novo": encerra a sessão vencida, e a navegação leva ao login. */
-        fun signInAgain() {
-            viewModelScope.launch { session.signOut() }
         }
 
         fun save(name: String) {

@@ -70,7 +70,6 @@ data class VaultActions(
     val onDelete: (String) -> Unit,
     val onRefresh: () -> Unit,
     val onRetry: () -> Unit,
-    val onSignIn: () -> Unit,
 )
 
 /** "Vault" (Configurações > Vault): a pessoa guarda as próprias chaves de IA e de serviços, como no web. */
@@ -105,7 +104,6 @@ fun VaultScreen(
                 onDelete = viewModel::delete,
                 onRefresh = viewModel::refresh,
                 onRetry = viewModel::retry,
-                onSignIn = viewModel::signInAgain,
             ),
     )
 }
@@ -145,7 +143,7 @@ fun VaultContent(
                     VaultPhase.Loading -> Message(VaultTexts.LOADING)
                     VaultPhase.Expired -> {
                         Message(VaultTexts.SESSION_EXPIRED, alert = true)
-                        EditorialActionButton(label = VaultTexts.SIGN_IN_AGAIN, enabled = true, onClick = actions.onSignIn)
+                        EditorialActionButton(label = VaultTexts.SIGN_IN_AGAIN, enabled = true, onClick = actions.onRetry)
                     }
                     VaultPhase.Failed -> {
                         Message(VaultTexts.LIST_FAILURE, alert = true)

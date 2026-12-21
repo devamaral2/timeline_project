@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.vault
 
+import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.vault.DefaultVaultRepository
 import app.braid.mobile.data.vault.VaultApi
 import app.braid.mobile.domain.session.SessionState
@@ -63,7 +64,7 @@ class VaultViewModelTest {
     }
 
     private fun newViewModel(): VaultViewModel =
-        VaultViewModel(DefaultVaultRepository(graph.apis.create(VaultApi::class.java)), graph.sessionRepository).also(created::add)
+        VaultViewModel(DefaultVaultRepository(graph.apis.create(VaultApi::class.java))).also(created::add)
 
     private suspend fun VaultViewModel.settled() = state.first { it.phase != VaultPhase.Loading }
 
@@ -371,9 +372,13 @@ class VaultViewModelTest {
         }
 
     @Test
-    fun `an expired session says so, forgets what was typed and signing in again goes to the login`() =
+    fun `an expired session says so without signing out, and signing in again only reads again`() =
         runTest {
+            graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
+            backend.route("GET", LIST, fixture("vault-empty"), status(401))
             backend.route("PUT", OPENROUTER, status(401))
+            // O Auth fora do ar na primeira renovação; de volta, ele recusa a segunda.
+            backend.route("POST", "/auth/token/refresh", status(500), status(401))
             val viewModel = newViewModel()
             viewModel.settled()
             viewModel.type("openrouter", KEY)
@@ -382,8 +387,13 @@ class VaultViewModelTest {
             val expired = viewModel.state.first { it.phase == VaultPhase.Expired }
 
             assertTrue(expired.drafts.isEmpty())
-            viewModel.signInAgain()
-            assertEquals(SessionState.SignedOut, graph.sessionRepository.state.first { it == SessionState.SignedOut })
+            assertTrue(graph.storage.session != null)
+
+            viewModel.retry()
+            graph.sessionRepository.state.first { it == SessionState.SignedOut }
+
+            assertNull(graph.storage.session)
+            assertTrue(backend.requestsTo("POST", "/auth/logout").isEmpty())
         }
 
     @Test
