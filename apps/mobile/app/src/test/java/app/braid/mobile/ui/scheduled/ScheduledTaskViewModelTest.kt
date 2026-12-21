@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.scheduled
 
+import app.braid.mobile.support.Fixtures
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
@@ -235,6 +236,60 @@ class ScheduledTaskViewModelTest {
 
             val (first, second) = runKeys()
             assertNotEquals(first, second)
+        }
+
+    @Test
+    fun `the end of the free usage shows the text of the server with the shortcut, and the next attempt has a new key`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("free-limit-refusal", 403), accepted())
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            val before = reads(schedulePath)
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.runError)
+            assertTrue(refused.freeRefused)
+            assertEquals("nothing was started, nothing to re-read", before, reads(schedulePath))
+
+            // Depois de salvar uma chave, a nova tentativa abre um pedido novo: a recusa foi uma resposta, não uma falha.
+            viewModel.runNow()
+            val started = viewModel.until { !it.starting && it.runError == null }
+            assertFalse(started.freeRefused)
+            val (first, second) = runKeys()
+            assertNotEquals(first, second)
+        }
+
+    @Test
+    fun `a model only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("admin-only-model-refusal", 403))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.runError)
+            assertTrue(refused.freeRefused)
+        }
+
+    @Test
+    fun `a 403 that is not about the free usage is the usual failure, without the shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, status(403))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val failed = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals("Não foi possível executar agora. Tente de novo.", failed.runError)
+            assertFalse(failed.freeRefused)
         }
 
     @Test

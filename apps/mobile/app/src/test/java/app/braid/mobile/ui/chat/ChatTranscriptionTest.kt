@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.chat
 
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
@@ -220,5 +222,20 @@ class ChatTranscriptionTest {
 
             val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
             assertEquals(chatFailureText(ChatFailureCode.ConnectionFailed), (failed.messages.last() as ChatMessage.Error).text)
+        }
+
+    @Test
+    fun `the end of the free usage on a video link says the text of the server and offers the shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("free-limit-refusal", 403))
+            val chat = newViewModel()
+
+            chat.send(video)
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.messages.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, error.text)
+            assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
         }
 }

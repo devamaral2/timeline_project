@@ -138,7 +138,7 @@ data class VaultRoute(
 data class ProvidersRoute(
     /** Aberta pelo atalho do chat (erro do modelo, sem provedor): o voltar reabre o chat. */
     val fromChat: Boolean = false,
-    /** Aberta pelo atalho de uma execução que falhou: o voltar volta a ela. */
+    /** Aberta pelo atalho de uma tela que não é o chat (execução que falhou, "Executar agora", pedido de transcrição): o voltar volta a ela. */
     val fromRun: Boolean = false,
 )
 

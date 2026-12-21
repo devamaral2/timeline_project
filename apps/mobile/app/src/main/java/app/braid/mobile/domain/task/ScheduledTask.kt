@@ -185,3 +185,12 @@ class ScheduleNotFoundException(
 class RunAlreadyOpenException(
     cause: Throwable? = null,
 ) : Exception("Já há uma execução em andamento.", cause)
+
+/**
+ * "Executar agora" recusado pelo uso grátis (403 `free_limit_reached` ou `admin_only_model`, spec #436): [text] é o que o
+ * servidor escreveu para a pessoa (com o total), e a tela leva a Provedores.
+ */
+class RunFreeRefusedException(
+    val text: String,
+    cause: Throwable? = null,
+) : Exception(text, cause)

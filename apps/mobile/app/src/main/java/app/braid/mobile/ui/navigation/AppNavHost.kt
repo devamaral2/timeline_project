@@ -356,6 +356,7 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                     )
                 }
                 composable<TaskEditRoute> {
@@ -393,6 +394,7 @@ fun AppNavHost(
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                         // Excluída, as execuções vão junto: voltar poderia cair numa delas.
                         onDeleted = {
                             if (!navController.popBackStack<ThreadsRoute>(inclusive = false)) {

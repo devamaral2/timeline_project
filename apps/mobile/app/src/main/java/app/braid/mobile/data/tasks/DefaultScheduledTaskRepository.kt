@@ -10,7 +10,10 @@ import app.braid.mobile.data.http.sensitiveRefusalText
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.task.InvalidInputException
+import app.braid.mobile.domain.request.agentFailureText
+import app.braid.mobile.domain.request.isServerTextRefusal
 import app.braid.mobile.domain.task.RunAlreadyOpenException
+import app.braid.mobile.domain.task.RunFreeRefusedException
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledForbiddenException
@@ -81,6 +84,8 @@ data class ScheduledTaskCreatedDto(
 @Serializable
 private data class RefusalDto(
     val code: String? = null,
+    /** O texto que o servidor escreveu para a pessoa (o fim do uso grátis diz o total). */
+    val error: String? = null,
 )
 
 /** O `code` do 409 de quem já tem o máximo de tarefas agendadas ativas (`SCHEDULED_LIMIT_CODE` do contrato). */
@@ -126,10 +131,12 @@ private fun refusal(failure: HttpException): Exception =
         else -> failure
     }
 
-private fun codeOf(failure: HttpException): String? =
+private fun refusalOf(failure: HttpException): RefusalDto? =
     runCatching {
-        BraidJson.decodeFromString(RefusalDto.serializer(), checkNotNull(failure.response()?.errorBody()).string()).code
+        BraidJson.decodeFromString(RefusalDto.serializer(), checkNotNull(failure.response()?.errorBody()).string())
     }.getOrNull()
+
+private fun codeOf(failure: HttpException): String? = refusalOf(failure)?.code
 
 class DefaultScheduledTaskRepository
     @Inject
@@ -155,6 +162,13 @@ class DefaultScheduledTaskRepository
                 api.runNow(taskId, idempotencyKey).runId
             } catch (failure: HttpException) {
                 if (failure.code() == HTTP_CONFLICT) throw RunAlreadyOpenException(failure)
+                if (failure.code() == HTTP_FORBIDDEN) {
+                    // O fim do uso grátis e o modelo só do administrador: o corpo diz o motivo; outro 403 segue como falha comum.
+                    val refusal = refusalOf(failure)
+                    if (isServerTextRefusal(refusal?.code)) {
+                        throw RunFreeRefusedException(refusal?.error ?: agentFailureText(refusal?.code), failure)
+                    }
+                }
                 throw failure
             }
 

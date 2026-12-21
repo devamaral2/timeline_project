@@ -9,6 +9,9 @@ import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionText
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -195,5 +198,61 @@ class AddVideoTest {
             assertTrue(form.state.value.open)
             assertFalse(form.state.value.busy)
             assertEquals(1, backend.requestsTo("GET", taskPath).size)
+        }
+
+    @Test
+    fun `the end of the free usage shows the text of the server and offers the shortcut to the providers, and the next try goes again`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("free-limit-refusal", 403), fixture("transcription-request-created"))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.error)
+            assertTrue(refused.freeRefused)
+            assertTrue(refused.open)
+            assertEquals(video, refused.link)
+            assertFalse(refused.busy)
+
+            // Typing again, or trying again, clears the shortcut with the notice.
+            form.submit()
+            val done = form.until { it.notice != null }
+            assertFalse(done.freeRefused)
+            assertEquals(2, backend.requestsTo("POST", transcriptionPath).size)
+        }
+
+    @Test
+    fun `a model only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("admin-only-model-refusal", 403))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.error)
+            assertTrue(refused.freeRefused)
+            form.type("$video&t=1")
+            assertFalse(form.state.value.freeRefused)
+        }
+
+    @Test
+    fun `any other refusal has no shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, status(500))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val failed = form.until { it.error != null }
+
+            assertEquals(TranscriptionText.FORM_FAILED, failed.error)
+            assertFalse(failed.freeRefused)
         }
 }

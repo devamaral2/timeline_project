@@ -194,7 +194,8 @@ internal class ChatSender(
                     transcription.request(url)
                 } catch (failure: ChatRequestException) {
                     val refused = failure.failure == ChatFailureCode.InvalidInput
-                    follower.fail(id, failure.failure, if (refused) TranscriptionText.INVALID_LINK else null)
+                    // O fim do uso grátis traz o texto do servidor (o total); o link recusado, o do vídeo.
+                    follower.fail(id, failure.failure, if (refused) TranscriptionText.INVALID_LINK else failure.text)
                     return@launch
                 }
             if (id !in following) return@launch
