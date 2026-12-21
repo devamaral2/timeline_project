@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VaultOpenError, VaultUnknownVersionError } from "./errors";
 import { generateVaultKeyPair } from "./keygen";
-import { loadVaultKeyring, openSecret } from "./open";
+import { loadVaultKeyring, openSecret, resealSecret } from "./open";
 import { loadVaultPublicKey, sealSecret } from "./seal";
 
 const pair = generateVaultKeyPair(1);
@@ -95,5 +95,32 @@ describe("a troca do par", () => {
     expect([...both.keys.keys()]).toEqual([2, 1]);
     expect(openSecret(both, binding, old)).toBe("cifrado-antes");
     expect(openSecret(both, binding, fresh)).toBe("cifrado-depois");
+  });
+});
+
+describe("recifrar para a versao atual", () => {
+  const second = generateVaultKeyPair(2);
+  const during = loadVaultKeyring(`${second.privateKey},${pair.privateKey}`);
+  const after = loadVaultKeyring(second.privateKey);
+  const sealed = sealSecret(publicKey, binding, "valor-da-ana");
+
+  it("o que era da versao anterior passa a abrir so com o par atual", () => {
+    const resealed = resealSecret(during, binding, sealed);
+
+    expect(resealed.keyVersion).toBe(2);
+    expect(openSecret(after, binding, resealed)).toBe("valor-da-ana");
+    expect(Buffer.from(resealed.ciphertext).equals(Buffer.from(sealed.ciphertext))).toBe(false);
+  });
+
+  it("continua ligado a pessoa e ao nome", () => {
+    const resealed = resealSecret(during, binding, sealed);
+
+    expect(() => openSecret(after, { userId: "user-bruno", name: "openrouter" }, resealed)).toThrow(VaultOpenError);
+    expect(() => openSecret(after, { userId: "user-ana", name: "anthropic" }, resealed)).toThrow(VaultOpenError);
+  });
+
+  it("com outra pessoa nao recifra, e sem a versao da linha diz qual falta", () => {
+    expect(() => resealSecret(during, { userId: "user-bruno", name: "openrouter" }, sealed)).toThrow(VaultOpenError);
+    expect(() => resealSecret(after, binding, sealed)).toThrow(VaultUnknownVersionError);
   });
 });
