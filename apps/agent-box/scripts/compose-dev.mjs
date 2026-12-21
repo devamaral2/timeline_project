@@ -39,8 +39,17 @@ try {
 
 const { AGENT_BOX_MASTER_SECRET: _master, AGENT_SCREEN_ROOT_SECRET: _root, OP_SERVICE_ACCOUNT_TOKEN: _op, ...inherited } = process.env;
 const args = process.argv.slice(2);
+// O auth do `pnpm dev` escuta no host: o box o alcanca por host.docker.internal (extra_hosts do compose).
+const authPort = process.env.AUTH_PORT || "3002";
+const jwksUrl = `http://host.docker.internal:${authPort}/.well-known/jwks.json`;
 const result = spawnSync("docker", ["compose", "-f", compose, ...(args.length > 0 ? args : ["up", "--build", "-d"])], {
   stdio: "inherit",
-  env: { ...inherited, ...secrets, AGENT_BOX_OWNER_USER_ID: owner, AGENT_BOX_PORT: process.env.AGENT_BOX_COMPOSE_PORT || "3900" },
+  env: {
+    ...inherited,
+    ...secrets,
+    AGENT_BOX_OWNER_USER_ID: owner,
+    AGENT_BOX_AUTH_JWKS_URL: jwksUrl,
+    AGENT_BOX_PORT: process.env.AGENT_BOX_COMPOSE_PORT || "3900",
+  },
 });
 process.exit(result.status ?? 1);

@@ -31,6 +31,9 @@ services:
       AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}
     ports:
       - "127.0.0.1:${AGENT_BOX_PORT:-3800}:3800"
+    # O auth do `pnpm dev` roda no host; o box o alcanca por este nome (AGENT_BOX_AUTH_JWKS_URL).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Uma pasta por projeto, e o estado do box (`.box/`: diario e posses) fora delas (WORKSPACE_ROOT=/workspace).
       - workspace:/workspace
