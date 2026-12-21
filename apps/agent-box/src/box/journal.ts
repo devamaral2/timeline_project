@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { ToolContent } from "../workspace/tool";
 import { fileKey, readJson, writeJsonAtomic } from "./state";
@@ -11,7 +11,8 @@ export interface CallResult {
 
 export interface JournalEntry {
   key: string;
-  state: "running" | "done";
+  /** `waiting`: a chamada ainda espera a pessoa devolver a tela e nada dela rodou. */
+  state: "waiting" | "running" | "done";
   /** A vida do processo do box que gravou a entrada (um UUID por subida): diz, ao ler o arquivo, de que box ele e. */
   bootId: string;
   startedAt: number;
@@ -39,6 +40,16 @@ export class Journal {
 
   async read(runId: string, key: string): Promise<JournalEntry | undefined> {
     return readJson<JournalEntry>(await this.pathOf(runId, key));
+  }
+
+  async wait(runId: string, key: string): Promise<void> {
+    const entry: JournalEntry = { key, state: "waiting", bootId: this.bootId, startedAt: this.now() };
+    await writeJsonAtomic(await this.pathOf(runId, key, true), entry);
+  }
+
+  /** A chamada saiu sem resultado que valha guardar (a tela e de outra execucao): a repeticao dela e uma chamada nova. */
+  async forget(runId: string, key: string): Promise<void> {
+    await rm(await this.pathOf(runId, key), { force: true });
   }
 
   async start(runId: string, key: string): Promise<void> {

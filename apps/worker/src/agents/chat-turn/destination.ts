@@ -1,6 +1,6 @@
 import type {
-  AgentRunSetup,
   AgentCapability,
+  AgentRunSetup,
   AnyAgentTool,
   CompleteStructuredInput,
   CompleteStructuredResult,
@@ -12,13 +12,13 @@ import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
+import type { SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { z } from "zod";
+import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { InternetSource } from "../injection-guard/guard";
-import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { RunKeys } from "../run-keys/run-keys";
-import type { SchemaCompletion } from "@repo/routing";
-import type { z } from "zod";
 
 /**
  * O contrato dos destinos de um turno de conversa (kind `chat-turn`, D4 do plano da #352). Um turno e uma execucao; o
@@ -50,7 +50,8 @@ export interface HistoryEntry {
 
 /**
  * Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime.
- * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051).
+ * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051);
+ * `screen.wait`, a ferramenta da tela que espera a pessoa (#438).
  */
 export const TURN_UPDATE_TYPES = [
   "routing.decision",
@@ -67,6 +68,7 @@ export const TURN_UPDATE_TYPES = [
   "mcp.connected",
   // O computador da pessoa ligando, esperando vaga, pronto ou que nao ligou (ADR 0064).
   "computer.state",
+  "screen.wait",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];

@@ -1,7 +1,7 @@
 /**
- * A leitura da tela, garantida no box (ADR 0065): do que o cliente RFB (RFC 6143) manda, so passa o que pede a imagem. Teclado,
- * mouse e area de transferencia sao descartados, e o que nao se conhece fecha a conexao. O x11vnc tambem roda com `-viewonly`;
- * este filtro vale mesmo que alguem o troque por outro no mesmo soquete.
+ * Quem manda na tela, garantido no box (ADR 0065): do que o cliente RFB (RFC 6143) manda, so passa o que pede a imagem, a menos
+ * que a conexao tenha o controle da tela, e ai tambem passam teclado e mouse. A area de transferencia e sempre descartada, e o que
+ * nao se conhece fecha a conexao. O x11vnc aceita entrada de quem chega ao soquete dele: este filtro e a unica porta para a pessoa.
  *
  * Ao x11vnc so chegam mensagens inteiras, dos tipos que ele enquadra do mesmo jeito que aqui: nao ha como esconder um clique
  * dentro de outra mensagem.
@@ -19,8 +19,14 @@ const QEMU_EXTENSION = 255;
 const MAX_ENCODINGS = 256;
 const MAX_CUT_TEXT = 1024 * 1024;
 
-export class RfbReadOnlyFilter {
+export class RfbFilter {
   private pending = Buffer.alloc(0);
+  /** O que o x11vnc recebeu apertado, para soltar quando o controle sair desta conexao. */
+  private readonly keys = new Map<string, Buffer>();
+  private buttons: Buffer | undefined;
+
+  /** `canInput` e conferido mensagem a mensagem: o controle pode sair no meio de um pedaco. */
+  constructor(private readonly canInput: () => boolean = () => false) {}
   private stage: "version" | "security" | "init" | "messages" = "version";
   /** Quanto ainda falta jogar fora de uma area de transferencia: ela nao e guardada. */
   private skip = 0;
@@ -43,6 +49,15 @@ export class RfbReadOnlyFilter {
     }
     this.pending = Buffer.from(data);
     return Buffer.concat(forward);
+  }
+
+  /** As mensagens que soltam o que esta apertado; depois delas nada mais fica preso. */
+  releaseInput(): Buffer {
+    const released = [...this.keys.values()];
+    this.keys.clear();
+    if (this.buttons) released.push(this.buttons);
+    this.buttons = undefined;
+    return Buffer.concat(released);
   }
 
   /** A proxima mensagem, ou nada quando ela ainda nao chegou inteira. */
@@ -77,10 +92,26 @@ export class RfbReadOnlyFilter {
       }
       case FRAMEBUFFER_UPDATE_REQUEST:
         return whole(10, true);
-      case KEY_INPUT:
-        return whole(8, false);
-      case POINTER_INPUT:
-        return whole(6, false);
+      case KEY_INPUT: {
+        if (data.length < 8) return undefined;
+        if (!this.canInput()) return { consumed: 8 };
+        const message = data.subarray(0, 8);
+        this.track(`key:${message.readUInt32BE(4)}`, message[1] !== 0, () => {
+          const up = Buffer.from(message);
+          up[1] = 0;
+          return up;
+        });
+        return { consumed: 8, out: message };
+      }
+      case POINTER_INPUT: {
+        if (data.length < 6) return undefined;
+        if (!this.canInput()) return { consumed: 6 };
+        const message = data.subarray(0, 6);
+        const up = Buffer.from(message);
+        up[1] = 0;
+        this.buttons = message[1] === 0 ? undefined : up;
+        return { consumed: 6, out: message };
+      }
       case CLIENT_CUT_TEXT: {
         if (data.length < 8) return undefined;
         // Tamanho negativo: a area de transferencia estendida, com o tamanho em modulo.
@@ -92,10 +123,23 @@ export class RfbReadOnlyFilter {
         if (data.length < 2) return undefined;
         // So a tecla estendida (subtipo 0).
         if (data[1] !== 0) throw new Error("mensagem RFB recusada");
-        return whole(12, false);
+        if (data.length < 12) return undefined;
+        if (!this.canInput()) return { consumed: 12 };
+        const message = data.subarray(0, 12);
+        this.track(`qemu:${message.readUInt32BE(4)}:${message.readUInt32BE(8)}`, message.readUInt16BE(2) !== 0, () => {
+          const up = Buffer.from(message);
+          up.writeUInt16BE(0, 2);
+          return up;
+        });
+        return { consumed: 12, out: message };
       }
       default:
         throw new Error("mensagem RFB recusada");
     }
+  }
+
+  private track(name: string, down: boolean, release: () => Buffer): void {
+    if (down) this.keys.set(name, release());
+    else this.keys.delete(name);
   }
 }

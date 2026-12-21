@@ -152,6 +152,8 @@ export type Timeline = {
   answeredBy: AnsweredBy | null;
   /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
   usesScreen?: true;
+  /** Uma ferramenta da tela espera a pessoa devolver o controle (`screen.wait`, #438). */
+  waitingScreen?: true;
   /** O computador que a execucao pediu (`computer.state`), enquanto ha o que dizer: ligando, esperando vaga ou que nao ligou. */
   computer?: { state: "waking" | "waiting" | "start_failed"; awake?: number; max?: number };
 };
@@ -218,6 +220,10 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       const known = state.entries.some((entry) => entry.kind === "tool" && entry.toolCallId === toolCallId);
       if (!known) return { ...base, entries: [...state.entries, { kind: "tool", seq: update.seq, toolCallId, name: String(data.name), state: outcome }] };
       return { ...base, entries: state.entries.map((entry) => (entry.kind === "tool" && entry.toolCallId === toolCallId ? { ...entry, state: outcome } : entry)) };
+    }
+    case "screen.wait": {
+      const { waitingScreen: _previous, ...rest } = base;
+      return data.state === "waiting" ? { ...rest, waitingScreen: true } : rest;
     }
     case "computer.state": {
       const { computer: _previous, ...rest } = base;
@@ -326,7 +332,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };
     case "run.finished": {
       // Cancelada enquanto ligava ou esperava, nao ha mais espera para mostrar; que nao ligou segue dito.
-      const { computer, ...rest } = base;
+      const { computer, waitingScreen: _ended, ...rest } = base;
       return {
         ...rest,
         ...(computer?.state === "start_failed" ? { computer } : {}),
@@ -337,7 +343,11 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
     }
     default: {
       const notice = NOTICES[update.type];
-      return notice ? { ...base, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] } : base;
+      if (!notice) return base;
+      // A retomada repete as chamadas: se a pessoa ainda estiver com a tela, a espera e dita de novo.
+      const { waitingScreen: _previous, ...rest } = base;
+      const kept = update.type === "run.resumed" ? rest : base;
+      return { ...kept, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] };
     }
   }
 }

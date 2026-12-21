@@ -8,8 +8,10 @@ export interface FakeHttpTool {
   inputSchema?: Record<string, unknown>;
   /** As anotacoes MCP da tool (`readOnlyHint`...). */
   annotations?: Record<string, unknown>;
-  call(args: Record<string, unknown>): { content: unknown[]; isError?: boolean };
+  call(args: Record<string, unknown>): FakeHttpResult | Promise<FakeHttpResult>;
 }
+
+export type FakeHttpResult = { content: unknown[]; isError?: boolean };
 
 export interface FakeHttpServer {
   url: string;
@@ -20,7 +22,7 @@ export interface FakeHttpServer {
   close(): Promise<void>;
 }
 
-export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number; instructions?: string } = {}): Promise<FakeHttpServer> {
+export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number; instructions?: string; screenWaiting?: () => boolean } = {}): Promise<FakeHttpServer> {
   const headers: IncomingMessage["headers"][] = [];
   let listCalls = 0;
   const server: Server = createServer((request, response) => {
@@ -28,6 +30,10 @@ export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: 
     // A rota do box com o `AGENTS.md` do repositorio, quando o falso faz de box.
     if (options.instructions !== undefined && request.method === "GET" && request.url === "/v1/workspace/instructions") {
       return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ text: options.instructions }));
+    }
+    // A rota do box que diz se uma chamada da execucao espera a pessoa devolver a tela.
+    if (options.screenWaiting && request.method === "GET" && request.url === "/v1/runs/self/screen") {
+      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ waiting: options.screenWaiting() }));
     }
     if (request.method !== "POST") return void response.writeHead(405).end();
     let body = "";
@@ -48,7 +54,8 @@ export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: 
           return reply({ tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema ?? { type: "object", properties: {} }, ...(tool.annotations ? { annotations: tool.annotations } : {}) })) });
         case "tools/call": {
           const tool = tools.find((candidate) => candidate.name === message.params?.name);
-          return reply(tool ? tool.call(message.params?.arguments ?? {}) : { content: [{ type: "text", text: "unknown tool" }], isError: true });
+          if (!tool) return reply({ content: [{ type: "text", text: "unknown tool" }], isError: true });
+          return void Promise.resolve(tool.call(message.params?.arguments ?? {})).then(reply);
         }
         case "ping":
           return reply({});

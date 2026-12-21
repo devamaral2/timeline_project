@@ -18,7 +18,7 @@ async function bootstrap(): Promise<void> {
   const screen = config.screen ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium" }) : undefined;
   if (config.tools.enabled) {
     box = new Box({
-      ...(screen ? { screen } : {}),
+      ...(screen ? { screen, controlGraceMs: config.controlGraceMs } : {}),
       workspaceRoot: config.workspaceRoot,
       layout: config.layout,
       stateRoot: config.stateRoot,

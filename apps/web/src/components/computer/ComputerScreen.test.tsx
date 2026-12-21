@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
+import { FakeSocket } from "./fake-socket";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -14,8 +15,7 @@ vi.mock("@/lib/api/computer-power", () => power);
 
 const vnc = vi.hoisted(() => ({ opened: [] as FakeScreen[] }));
 interface FakeScreen extends EventTarget {
-  url: string;
-  options: { wsProtocols?: string[] };
+  channel: FakeSocket;
   viewOnly: boolean;
   disconnected: boolean;
 }
@@ -25,8 +25,7 @@ vi.mock("@novnc/novnc", () => ({
     disconnected = false;
     constructor(
       _target: HTMLElement,
-      readonly url: string,
-      readonly options: { wsProtocols?: string[] },
+      readonly channel: FakeSocket,
     ) {
       super();
       vnc.opened.push(this);
@@ -47,6 +46,7 @@ beforeEach(() => {
   online = true;
   tickets = 0;
   vnc.opened.length = 0;
+  vi.stubGlobal("WebSocket", FakeSocket);
   vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => online);
   api.getComputerScreenState.mockReset().mockResolvedValue({ state: "ready" });
   power.wakeComputer.mockReset().mockResolvedValue({ state: "running" });
@@ -58,6 +58,7 @@ afterEach(() => {
   setReadOnly(false);
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const advance = (milliseconds = 0) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
@@ -77,9 +78,9 @@ test("diz que está conectando, abre a tela só para ver com o bilhete no subpro
   expect(status()).toHaveTextContent("Conectando ao seu computador");
   expect(vnc.opened).toHaveLength(1);
   const [first] = vnc.opened;
-  expect(first!.url).toBe(`ws://${window.location.host}/api/computer/screen`);
-  expect(first!.url).not.toContain("segredo");
-  expect(first!.options.wsProtocols).toEqual(["binary", "bilhete.id.segredo-1"]);
+  expect(first!.channel.url).toBe(`ws://${window.location.host}/api/computer/screen`);
+  expect(first!.channel.url).not.toContain("segredo");
+  expect(first!.channel.protocols).toEqual(["binary", "bilhete.id.segredo-1"]);
   expect(first!.viewOnly).toBe(true);
 
   await emit("connect");
@@ -96,7 +97,7 @@ test("quando a conexão cai, avisa e reconecta sozinha com um bilhete novo", asy
   await advance();
 
   expect(vnc.opened).toHaveLength(2);
-  expect(vnc.opened[1]!.options.wsProtocols).toEqual(["binary", "bilhete.id.segredo-2"]);
+  expect(vnc.opened[1]!.channel.protocols).toEqual(["binary", "bilhete.id.segredo-2"]);
   expect(status()).toHaveTextContent("caiu");
   await emit("connect");
   expect(status()).toHaveTextContent("Ao vivo");

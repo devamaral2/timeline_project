@@ -61,6 +61,11 @@ const schema = z.object({
    * tela existe para o coder, mas ninguem a ve pelo app.
    */
   AGENT_BOX_SCREEN_SECRET: z.string().min(32).optional(),
+  /**
+   * Quanto o controle da tela espera a pagina fechada sem devolver voltar antes de ir para o agente (ADR 0065). Padrao: 60 s, que
+   * dao para uma reconexao.
+   */
+  AGENT_BOX_CONTROL_GRACE_MS: z.coerce.number().int().nonnegative().default(60_000),
   /** O Chromium do navegador do coder (as tools `browser_*`). A imagem do box o traz em /usr/bin/chromium; fora dela, sem valor, o Playwright procura o dele. */
   AGENT_BOX_CHROMIUM_PATH: z.string().min(1).optional(),
 });
@@ -87,6 +92,8 @@ export interface AgentBoxConfig {
   screen: boolean;
   /** O segredo da tela (`AGENT_BOX_SCREEN_SECRET`). */
   screenSecret: string | undefined;
+  /** `AGENT_BOX_CONTROL_GRACE_MS`. */
+  controlGraceMs: number;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };
 }
@@ -179,6 +186,7 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
     screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
     screenSecret: env.AGENT_BOX_SCREEN_SECRET,
+    controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS,
     tools,
   };
 }

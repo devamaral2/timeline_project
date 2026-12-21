@@ -5,7 +5,7 @@ import { createMcpCapability } from "../mcp/capability";
 import { parseMcpConfig } from "../mcp/config";
 import { loadPiMcp } from "../mcp/pi-mcp";
 import { startFakeHttpMcp } from "../mcp/testing/fake-http-server";
-import { CODEMODE_CAPABILITY, createCodemodeCapability, type CodemodeCapabilityOptions } from "./capability";
+import { CODEMODE_CAPABILITY, type CodemodeCapabilityOptions, createCodemodeCapability } from "./capability";
 
 const textResult = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
 
@@ -543,5 +543,30 @@ describe("os helpers do toolcraft", () => {
     const { capability } = await open(base);
 
     for (const name of ["$unwrap", "$json", "$clip", "$keep", "$settled", "<codemode_provenance>"]) expect(capability.instruction).toContain(name);
+  });
+});
+
+describe("o prazo do script enquanto a pessoa controla a tela (#438)", () => {
+  const screenTool = fake("browser_click", async () => (await sleep(700), "clicado"));
+  const script = `// @options: {"timeout_ms": 250}\nreturn await tools.browser_click({});`;
+
+  it("a espera nao conta: o script segue quando a tela volta", async () => {
+    const { run } = await open([capabilityOf("workspace", [screenTool])], { screenWait: { waiting: true } });
+
+    await expect(run(script)).resolves.toContain("clicado");
+  });
+
+  it("sem espera o prazo vale como sempre", async () => {
+    const { fails } = await open([capabilityOf("workspace", [screenTool])], { screenWait: { waiting: false } });
+
+    await expect(fails(script)).resolves.toContain("Script timed out: Execution timed out after 250 ms");
+  });
+
+  it("depois que a tela volta o prazo volta a correr", async () => {
+    const screenWait = { waiting: true };
+    const { fails } = await open([capabilityOf("workspace", [fake("browser_click", async () => (await sleep(2000), "clicado"))])], { screenWait });
+    setTimeout(() => (screenWait.waiting = false), 500);
+
+    await expect(fails(script)).resolves.toContain("Script timed out");
   });
 });

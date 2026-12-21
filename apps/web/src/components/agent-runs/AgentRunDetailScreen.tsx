@@ -203,7 +203,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     >
       {notice ? <DetailMessage alert={notice.alert}>{notice.text}</DetailMessage> : null}
       {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
-      {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
+      {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>

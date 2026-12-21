@@ -3,6 +3,7 @@
 import { COMPUTER_SCREEN_PATH, type ComputerScreenState, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
 import { type RefObject, useEffect, useState } from "react";
 import { createComputerScreenTicket, getComputerScreenState } from "@/lib/api/computer";
+import { type ControlView, ScreenControlSession } from "./screen-control";
 
 export type ScreenView =
   | { kind: "connecting" }
@@ -19,11 +20,15 @@ const RETRY_STARTING_MS = 1000;
 const RETRY_UNAVAILABLE_MS = 10_000;
 
 /**
- * Mantém a tela do computador ligada dentro de `target` (ADR 0065), só para ver. Cada tentativa pergunta como o computador está,
- * pede um bilhete novo e abre o WebSocket; o bilhete vai no subprotocolo, nunca no endereço.
+ * Mantém a tela do computador ligada dentro de `target` (ADR 0065). Ela nasce só para ver; a pessoa assume e devolve o controle
+ * (#438). Cada tentativa pergunta como o computador está, pede um bilhete novo e abre o WebSocket; o bilhete vai no subprotocolo,
+ * nunca no endereço.
  */
-export function useComputerScreen(target: RefObject<HTMLDivElement | null>, enabled: boolean): ScreenView {
+export function useComputerScreen(target: RefObject<HTMLDivElement | null>, enabled: boolean) {
   const [view, setView] = useState<ScreenView>({ kind: "connecting" });
+  const [control, setControl] = useState<ControlView>({ state: "viewing" });
+  // Vive enquanto a página vive: guarda o passe entre uma ligação e outra.
+  const [session] = useState(() => new ScreenControlSession(setControl));
 
   useEffect(() => {
     if (!enabled) return;
@@ -78,12 +83,9 @@ export function useComputerScreen(target: RefObject<HTMLDivElement | null>, enab
         const { ticket } = await createComputerScreenTicket();
         if (!current() || !target.current) return;
         const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-        const screen = new RFB(target.current, `${scheme}://${window.location.host}${COMPUTER_SCREEN_PATH}`, {
-          wsProtocols: [SCREEN_PROTOCOL, `${SCREEN_TICKET_PROTOCOL_PREFIX}${ticket}`],
-          shared: true,
-        });
-        screen.viewOnly = true;
-        screen.focusOnClick = false;
+        const socket = session.open(`${scheme}://${window.location.host}${COMPUTER_SCREEN_PATH}`, [SCREEN_PROTOCOL, `${SCREEN_TICKET_PROTOCOL_PREFIX}${ticket}`]);
+        const screen = new RFB(target.current, socket, { shared: true });
+        session.attach(screen);
         screen.scaleViewport = true;
         screen.background = "transparent";
         screen.addEventListener("connect", () => {
@@ -121,7 +123,7 @@ export function useComputerScreen(target: RefObject<HTMLDivElement | null>, enab
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
     };
-  }, [enabled, target]);
+  }, [enabled, target, session]);
 
-  return view;
+  return { view, control, take: () => session.take(), release: () => session.release() };
 }

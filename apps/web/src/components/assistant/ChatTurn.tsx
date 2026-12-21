@@ -81,7 +81,7 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
       ) : null}
       {active && (answer || timeline.pending) && timeline.progress ? <p className={styles.progress}>{timeline.progress}</p> : null}
       {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
-      {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
+      {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
       {failure ? <p role="alert" className={styles.failure}>{failure}</p> : null}
       {status === "cancelled" && !answer ? <p className={styles.aside}>Execução interrompida.</p> : null}
       {tasks.length + artifacts.length > 0 ? (

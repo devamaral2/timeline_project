@@ -41,6 +41,8 @@ const schema = z.object({
     .string()
     .regex(/^([1-9]\d*|[1-9]\d{2,}m)$/)
     .default("1"),
+  /** Quanto o box espera a pagina que assumiu a tela voltar antes de devolver o controle ao agente (#438). Sem ele, o do box: 60 s. */
+  AGENT_BOX_CONTROL_GRACE_MS: z.coerce.number().int().positive().optional(),
   /** O Kubernetes do proprio cluster: o kubelet injeta os dois. */
   KUBERNETES_SERVICE_HOST: z.string().min(1).optional(),
   KUBERNETES_SERVICE_PORT: z.coerce.number().int().positive().default(443),
@@ -68,6 +70,8 @@ export interface BoxSpec {
   storageClass?: string;
   memoryLimit: string;
   cpuLimit: string;
+  /** `AGENT_BOX_CONTROL_GRACE_MS`, quando configurado. */
+  controlGraceMs?: number;
   /** De onde o box le as chaves publicas do auth (`AGENT_BOX_AUTH_JWKS_URL`). */
   authJwksUrl?: string;
 }
@@ -91,6 +95,7 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
     ...(env.AGENT_BOX_STORAGE_CLASS ? { storageClass: env.AGENT_BOX_STORAGE_CLASS } : {}),
     memoryLimit: env.AGENT_BOX_MEMORY_LIMIT,
     cpuLimit: env.AGENT_BOX_CPU_LIMIT,
+    ...(env.AGENT_BOX_CONTROL_GRACE_MS ? { controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS } : {}),
     ...(env.AGENT_BOX_AUTH_JWKS_URL ? { authJwksUrl: env.AGENT_BOX_AUTH_JWKS_URL } : {}),
   };
   return {

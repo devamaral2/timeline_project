@@ -46,7 +46,24 @@ const PAGE_PORT = 8099;
 const MAGENTA = 0xff00aa;
 const GREEN = 0x00ff55;
 /** A pagina de teste, servida dentro do conteiner: `/entrar` da um login (um cookie que dura e um de sessao), `/` mostra quem entrou. */
+/** A pessoa no controle (ADR 0065): uma pagina de entrar com usuario e senha, que rola e tem onde arrastar. */
+const LOGIN = { user: "joão.é", password: "S3nh@ção!" };
 const PAGE_SERVER = `require("node:http").createServer((request, response) => {
+  if (request.url.startsWith("/login")) {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    return request.on("end", () => {
+      const form = new URLSearchParams(body);
+      const right = form.get("usuario") === ${JSON.stringify(LOGIN.user)} && form.get("senha") === ${JSON.stringify(LOGIN.password)};
+      if (right) response.setHeader("set-cookie", "conta=ok; Max-Age=3600");
+      response.setHeader("content-type", "text/html; charset=utf-8");
+      if (request.method === "POST") return response.end('<!doctype html><title>Conta</title><p>' + (right ? "Bem-vindo " + form.get("usuario") : "recusado") + "</p>");
+      response.end('<!doctype html><meta charset="utf-8"><title>Entrar</title><body style="margin:0;height:3000px"><form method="post" action="/login">'
+        + '<input id="usuario" name="usuario" aria-label="Usuario"><input id="senha" name="senha" type="password" aria-label="Senha"><button id="entrar">Entrar</button></form>'
+        + '<div id="arrasta" style="width:300px;height:60px;background:#ccc">arraste</div><p id="arrasto">nada</p>'
+        + '<script>let from; arrasta.onmousedown = (e) => (from = e.clientX); addEventListener("mouseup", (e) => { if (from !== undefined) { arrasto.textContent = "arrastou:" + Math.round(e.clientX - from); from = undefined; } });</scr' + 'ipt>');
+    });
+  }
   if (request.url.startsWith("/entrar")) response.setHeader("set-cookie", ["login=ana; Max-Age=3600; HttpOnly", "sessao=viva; HttpOnly"]);
   const color = request.url.startsWith("/verde") ? "#00ff55" : "#ff00aa";
   response.setHeader("content-type", "text/html");
@@ -192,7 +209,12 @@ async function viewScreen(token = signScreenToken({ secret: screenSecret, userId
   const socket = new WebSocket(`${base.replace("http", "ws")}/v1/screen`, ["binary"], { headers: { authorization: `Bearer ${token}` } });
   let buffer = Buffer.alloc(0);
   let closed = false;
-  socket.on("message", (data) => (buffer = Buffer.concat([buffer, data])));
+  const states = [];
+  // Os quadros de texto sao o controle; os binarios, o RFB.
+  socket.on("message", (data, isBinary) => {
+    if (isBinary) buffer = Buffer.concat([buffer, data]);
+    else states.push(JSON.parse(data.toString()));
+  });
   socket.on("close", () => (closed = true));
   const open = await new Promise((resolve) => {
     socket.on("open", () => resolve(true));
@@ -268,7 +290,138 @@ async function viewScreen(token = signScreenToken({ secret: screenSecret, userId
     },
     closed: () => closed,
     close: () => socket.close(),
+    /**
+     * Fica pedindo a imagem, como um cliente de verdade: sem um pedido pendente o x11vnc segura o ponteiro ate a proxima entrada.
+     * A imagem recebida e jogada fora.
+     */
+    watching() {
+      const timer = setInterval(() => {
+        buffer = Buffer.alloc(0);
+        request(1);
+      }, 50);
+      return () => clearInterval(timer);
+    },
+    states,
+    say: (message) => socket.send(JSON.stringify(message)),
+    pointer(buttons, x, y) {
+      const message = Buffer.from([5, buttons, 0, 0, 0, 0]);
+      message.writeUInt16BE(x, 2);
+      message.writeUInt16BE(y, 4);
+      socket.send(message);
+    },
+    key(keysym, down) {
+      const message = Buffer.from([4, down ? 1 : 0, 0, 0, 0, 0, 0, 0]);
+      message.writeUInt32BE(keysym, 4);
+      socket.send(message);
+    },
   };
+}
+
+const SHIFT = 0xffe1;
+const CONTROL_KEY = 0xffe3;
+/** Digita como um cliente VNC: o keysym do caractere, com o Shift onde o teclado americano o pede. */
+async function typeText(viewer, text) {
+  for (const character of text) {
+    const code = character.codePointAt(0);
+    const keysym = code < 0x100 ? code : 0x01000000 + code;
+    const shifted = /[A-Z!@#$%^&*()_+{}|:"<>?~]/.test(character);
+    if (shifted) viewer.key(SHIFT, true);
+    viewer.key(keysym, true);
+    viewer.key(keysym, false);
+    if (shifted) viewer.key(SHIFT, false);
+    await sleep(60);
+  }
+}
+async function clickAt(viewer, [x, y]) {
+  for (const buttons of [0, 1, 0]) {
+    viewer.pointer(buttons, x, y);
+    await sleep(80);
+  }
+  await sleep(400);
+}
+
+/** A pessoa assume, entra com usuario e senha, rola e arrasta; o agente espera, e depois de reler usa a sessao dela. */
+async function takeControl() {
+  const run = (tool, args, key) => ran("run-k", "proj-k", tool, args, key);
+  await run("browser_navigate", { url: page("/login") });
+  // Onde cada coisa esta na tela inteira, para o cliente VNC clicar.
+  const places = async () => {
+    const found = await run("browser_evaluate", {
+      function: "() => { const left = window.screenX + (window.outerWidth - window.innerWidth) / 2; const top = window.screenY + window.outerHeight - window.innerHeight - (window.outerWidth - window.innerWidth) / 2; return ['usuario', 'senha', 'entrar', 'arrasta'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return Math.round(left + r.x + r.width / 2) + ':' + Math.round(top + r.y + r.height / 2); }).join(' '); }",
+    });
+    return /(\d+:\d+(?: \d+:\d+){3})/.exec(found.text)[1].split(" ").map((point) => point.split(":").map(Number));
+  };
+  const [user, password, enter, drag] = await places();
+  const snapshot = (await run("browser_snapshot")).text;
+  const ref = /button "Entrar" \[ref=(\w+)\]/.exec(snapshot)?.[1];
+
+  const viewer = await viewScreen();
+  const unwatch = viewer.watching();
+  viewer.say({ type: "control.take" });
+  await until("o controle", () => viewer.states.at(-1)?.state === "controlling", 30_000);
+  check(true, "a pessoa assume a tela");
+
+  const waiting = () => fetch(`${base}/v1/runs/self/screen`, { headers: { authorization: `Bearer ${token("run-k", "proj-k")}` } }).then((response) => response.json());
+  const blocked = call("run-k", "proj-k", "browser_click", { element: "Entrar", target: ref }, "run-k:clique");
+  await until("o agente esperar", async () => (await waiting()).waiting === true, 10_000);
+  const shell = await run("bash", { command: "echo segue" });
+  check(shell.text.includes("segue"), "com a pessoa no controle, a ferramenta da tela espera e os comandos seguem");
+
+  // Clica, digita com acentos, Ctrl+A e digita de novo por cima.
+  await clickAt(viewer, user);
+  await typeText(viewer, "errado");
+  viewer.key(CONTROL_KEY, true);
+  viewer.key(0x61, true);
+  viewer.key(0x61, false);
+  viewer.key(CONTROL_KEY, false);
+  await sleep(200);
+  await typeText(viewer, LOGIN.user);
+  await clickAt(viewer, password);
+  await typeText(viewer, LOGIN.password);
+  // Arrasta (botao apertado enquanto o ponteiro anda, num ritmo de mouse) e rola (botao 5).
+  viewer.pointer(0, drag[0] - 100, drag[1]);
+  await sleep(200);
+  viewer.pointer(1, drag[0] - 100, drag[1]);
+  for (let step = 1; step <= 10; step += 1) {
+    await sleep(30);
+    viewer.pointer(1, drag[0] - 100 + step * 20, drag[1]);
+  }
+  await sleep(30);
+  viewer.pointer(0, drag[0] + 100, drag[1]);
+  await sleep(500);
+  for (let turn = 0; turn < 3; turn += 1) {
+    viewer.pointer(16, drag[0], drag[1]);
+    viewer.pointer(0, drag[0], drag[1]);
+    await sleep(100);
+  }
+  await sleep(1000);
+  viewer.say({ type: "control.release" });
+  await until("devolver", () => viewer.states.at(-1)?.state === "viewing", 10_000);
+  const answer = await blocked;
+  check(answer.isError && /leitura/.test(answer.text), "depois de devolver, o clique que esperou nao acontece: pede uma leitura nova");
+
+  const looked = await run("browser_snapshot");
+  check(/arrastou:(1[5-9]\d|2\d\d)/.test(looked.text), "a pessoa arrasta");
+  const scrolled = (await run("browser_evaluate", { function: "() => String(window.scrollY)" })).text;
+  check(!/"0"/.test(scrolled), "a pessoa rola");
+  // A senha digitada e ainda nao enviada nao chega ao agente.
+  check(!looked.text.includes(LOGIN.password), "a senha digitada nao aparece na leitura do agente");
+
+  // Entra: assume de novo so para apertar o botao (a rolagem mudou o lugar dele).
+  await run("browser_evaluate", { function: "() => window.scrollTo(0, 0)" });
+  viewer.say({ type: "control.take" });
+  await until("o controle", () => viewer.states.at(-1)?.state === "controlling", 30_000);
+  await clickAt(viewer, enter);
+  await sleep(1500);
+  viewer.say({ type: "control.release" });
+  await until("devolver", () => viewer.states.at(-1)?.state === "viewing", 10_000);
+  const account = (await run("browser_snapshot")).text;
+  check(account.includes(`Bem-vindo ${LOGIN.user}`), "a pessoa entra com usuario e senha (com acentos), e o agente ve a conta aberta");
+  const cookie = (await run("browser_evaluate", { function: "() => document.cookie" })).text;
+  check(cookie.includes("conta=ok"), "o agente usa a sessao que a pessoa abriu");
+  unwatch();
+  viewer.close();
+  await control("release", "run-k", "proj-k");
 }
 
 const cookiesShown = async (runId, projectId) => {
@@ -389,6 +542,7 @@ try {
   // O conteiner e trocado, o volume fica.
   await ran("run-c", "proj-c", "bash", { command: 'echo meu > "$HOME/nota.txt"; echo codigo > app.txt' });
   await control("release", "run-c", "proj-c");
+  await takeControl();
   since = Date.now();
   docker("stop", name);
   console.log(`     o conteiner parou em ${Date.now() - since} ms`);

@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { ScreenControl } from "../../apps/agent-box/src/screen/control";
 import { type Color, type FakeVnc, startFakeVnc } from "../../apps/agent-box/src/screen/testing";
 import { type AgentBox, createAgentBox } from "../../apps/agent-box/src/server";
 import { deriveUserScreenSecret } from "../../packages/runtime/src/screen-token";
@@ -92,7 +93,7 @@ async function startBox(user: E2eUser, color: Color): Promise<void> {
   const vnc = await startFakeVnc(socket, color);
   const service = createAgentBox({
     ownerUserId: user.id,
-    viewer: { secret: deriveUserScreenSecret(process.env.E2E_SCREEN_ROOT_SECRET!, user.id), vncSocket: socket, status: () => "ready" },
+    viewer: { secret: deriveUserScreenSecret(process.env.E2E_SCREEN_ROOT_SECRET!, user.id), vncSocket: socket, status: () => "ready", control: new ScreenControl({ graceMs: 60_000 }) },
   });
   boxes.set(user.id, { service, port: await service.listen(), dir, socket, vnc });
 }
@@ -222,6 +223,44 @@ test("duas pessoas, dois boxes: cada uma so ve a sua, e nenhuma variacao do pedi
   expect((await visitor.request.post(webUrl("/api/computer/screen-ticket"), { data: {} })).status()).toBe(401);
   expect(await tryScreen(visitor, ["binary", await ticketFor(page)])).toBe("recusada");
   await context.close();
+});
+
+/** O `KeyEvent` do RFB com a tecla apertada: tipo 4, `down`, dois zeros e o keysym. */
+const keyDown = (key: string) => Buffer.from([4, 1, 0, 0, 0, 0, 0, key.charCodeAt(0)]);
+const reached = (user: E2eUser, key: string) => boxes.get(user.id)!.vnc.received().includes(keyDown(key));
+
+test("a pessoa assume o controle e devolve: so entao o teclado chega ao computador, e outra aba toma o controle da primeira", async ({ page, context, owner }) => {
+  await page.goto(webUrl(`/${owner.id}/computador`));
+  await expect(status(page)).toContainText("toque em Assumir");
+  const canvas = page.getByTestId("tela-do-computador").locator("canvas");
+  await canvas.click();
+  await canvas.press("a");
+
+  await page.getByRole("button", { name: "Assumir o controle" }).click();
+  await expect(status(page)).toContainText("Você está no controle");
+  await canvas.click();
+  await page.keyboard.press("b");
+  await expect.poll(() => reached(owner, "b")).toBe(true);
+  expect(reached(owner, "a")).toBe(false);
+
+  const second = await context.newPage();
+  await blockExternalBrowserRequests(second);
+  await second.goto(webUrl(`/${owner.id}/computador`));
+  await second.getByRole("button", { name: "Assumir o controle" }).click();
+  await expect(status(second)).toContainText("Você está no controle");
+  await expect(status(page)).toContainText("Outra aba assumiu o controle");
+  await canvas.click();
+  await canvas.press("c");
+
+  await second.getByRole("button", { name: "Devolver ao agente" }).click();
+  await expect(status(second)).toContainText("toque em Assumir");
+  const secondCanvas = second.getByTestId("tela-do-computador").locator("canvas");
+  await secondCanvas.click();
+  await secondCanvas.press("d");
+  await second.waitForTimeout(500);
+  expect(reached(owner, "c")).toBe(false);
+  expect(reached(owner, "d")).toBe(false);
+  await second.close();
 });
 
 test("sair da conta fecha a tela que estava aberta", async ({ browser, owner }) => {

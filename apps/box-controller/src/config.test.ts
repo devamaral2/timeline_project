@@ -42,6 +42,13 @@ describe("a configuracao do controlador", () => {
     });
   });
 
+  it("o prazo de reconexao de quem assumiu a tela chega ao computador quando configurado; sem ele, vale o do box", () => {
+    expect(readConfig(base).box.controlGraceMs).toBeUndefined();
+    expect(readConfig({ ...base, AGENT_BOX_CONTROL_GRACE_MS: "120000" }).box.controlGraceMs).toBe(120_000);
+    expect(readConfig({ ...base, AGENT_BOX_CONTROL_GRACE_MS: "120000" }).revision).not.toBe(readConfig(base).revision);
+    expect(() => readConfig({ ...base, AGENT_BOX_CONTROL_GRACE_MS: "0" })).toThrow("AGENT_BOX_CONTROL_GRACE_MS");
+  });
+
   it("a revisao muda com a imagem ou com um limite, e nao com o que nao chega ao computador", () => {
     const revision = (extra: Record<string, string> = {}) => readConfig({ ...base, ...extra }).revision;
 
