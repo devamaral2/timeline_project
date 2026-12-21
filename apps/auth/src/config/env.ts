@@ -20,9 +20,11 @@ export interface RuntimeEnv {
   internalServiceKey?: string;
   /**
    * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
-   * `user_box_requests` e saem quando ele for configurado.
+   * `user_box_requests` e `user_computers` e saem quando ele for configurado.
    */
   boxController?: { url: URL; token: string };
+  /** `AGENT_BOX_MAX_AWAKE`: quantos computadores podem estar ligados ao mesmo tempo (ADR 0064). */
+  maxAwakeComputers: number;
   passwordBlocklistTimeoutMs: number;
   limits: {
     passwordEmail: { attempts: number; windowSeconds: number };
@@ -35,7 +37,7 @@ const runtimeKeys = [
   "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL",
-  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN",
+  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
 ] as const;
@@ -57,6 +59,7 @@ const runtimeSchema = z.object({
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
   BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
+  AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
   AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS: positiveInteger.default(2000),
   AUTH_PASSWORD_EMAIL_LIMIT: positiveInteger.default(5),
   AUTH_PASSWORD_IP_LIMIT: positiveInteger.default(30),
@@ -115,6 +118,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     keyEncryptionKey,
     internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
     ...(boxController ? { boxController } : {}),
+    maxAwakeComputers: raw.AGENT_BOX_MAX_AWAKE,
     passwordBlocklistTimeoutMs: raw.AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS,
     limits,
   });

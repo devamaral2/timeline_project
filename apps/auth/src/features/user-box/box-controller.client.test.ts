@@ -1,35 +1,52 @@
 import { describe, expect, it } from "vitest";
 import { HttpBoxControllerClient } from "./box-controller.client";
 
+function client(response: () => Response) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const controller = new HttpBoxControllerClient({
+    url: new URL("http://box-controller.braid.svc.cluster.local:3810"),
+    token: "t".repeat(40),
+    fetch: (async (url: URL, init: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return response();
+    }) as unknown as typeof fetch,
+  });
+  return { controller, calls };
+}
+
 describe("o cliente do box-controller", () => {
-  it("pede o box com POST /v1/boxes, o id no corpo e o Bearer do controlador", async () => {
-    const calls: { url: string; init: RequestInit }[] = [];
-    const client = new HttpBoxControllerClient({
-      url: new URL("http://box-controller.braid.svc.cluster.local:3810"),
-      token: "t".repeat(40),
-      fetch: (async (url: URL, init: RequestInit) => {
-        calls.push({ url: String(url), init });
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
-      }) as unknown as typeof fetch,
-    });
+  it("cada operacao e um POST com o id no corpo e o Bearer do controlador, e o endereco vem na resposta", async () => {
+    const { controller, calls } = client(() => Response.json({ ok: true, address: "http://box-1:3800", power: "off" }));
 
-    await client.requestBox("user-a", "running");
+    expect(await controller.ensure("user-a")).toEqual({ address: "http://box-1:3800", power: "off" });
+    expect(await controller.wake("user-a")).toEqual({ address: "http://box-1:3800" });
+    await controller.pause("user-a");
+    await controller.delete("user-a");
 
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.url).toBe("http://box-controller.braid.svc.cluster.local:3810/v1/boxes");
-    expect(calls[0]?.init.method).toBe("POST");
-    expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe(`Bearer ${"t".repeat(40)}`);
-    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ userId: "user-a", state: "running" });
+    expect(calls.map((call) => call.url.replace("http://box-controller.braid.svc.cluster.local:3810", ""))).toEqual([
+      "/v1/boxes/ensure",
+      "/v1/boxes/wake",
+      "/v1/boxes/pause",
+      "/v1/boxes/delete",
+    ]);
+    for (const { init } of calls) {
+      expect(init.method).toBe("POST");
+      expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${"t".repeat(40)}`);
+      expect(JSON.parse(String(init.body))).toEqual({ userId: "user-a" });
+    }
   });
 
   it("uma resposta que nao e 2xx e erro, sem o corpo da resposta", async () => {
-    const client = new HttpBoxControllerClient({
-      url: new URL("http://controller"),
-      token: "t".repeat(40),
-      fetch: (async () => new Response("segredo do outro lado", { status: 500 })) as unknown as typeof fetch,
-    });
+    const { controller } = client(() => new Response("segredo do outro lado", { status: 500 }));
 
-    await expect(client.requestBox("user-a", "paused")).rejects.toThrow("box-controller answered 500");
-    await expect(client.requestBox("user-a", "paused")).rejects.not.toThrow(/segredo/);
+    await expect(controller.pause("user-a")).rejects.toThrow("box-controller answered 500");
+    await expect(controller.pause("user-a")).rejects.not.toThrow(/segredo/);
+  });
+
+  it("uma resposta sem o endereco ou sem o estado e erro", async () => {
+    const { controller } = client(() => Response.json({ ok: true }));
+
+    await expect(controller.wake("user-a")).rejects.toThrow(/address/);
+    await expect(controller.ensure("user-a")).rejects.toThrow(/power/);
   });
 });
