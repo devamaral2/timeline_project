@@ -1,33 +1,43 @@
 import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, MODEL_EFFORTS, modelOptions as sharedModelOptions, providerKeysFromEnv, selectionProblem as sharedSelectionProblem,
-  type CatalogHttp,
+  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, providerKeysFromEnv, readModelState,
+  selectionProblem as sharedSelectionProblem, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
 
 /**
- * Os modelos que o seletor do modo modelo oferece (ADR 0019). A Anthropic, a OpenAI e o OpenRouter sao do catalogo do
- * `@repo/agents/catalog` (o mesmo que o worker usa para escolher o modelo do turno); o Claude Code da assinatura entra
- * por cima, com a lista que o proprio `claude` anuncia (ADR 0037): sem ele com login, o provedor nao aparece.
+ * Os modelos que o chat aceita e o seletor oferece (spec #434, #479): os provedores do catalogo publicado pelo worker que a
+ * pessoa ligou com a propria chave, e o Claude Code da assinatura por cima, com a lista que o proprio `claude` anuncia
+ * (ADR 0037): sem ele com login, o provedor nao aparece. A edicao pelo agente ainda confere com as chaves da instalacao
+ * (`selectionProblem`), ate o #480.
  */
 const CLAUDE_CODE_NAME = "Claude (assinatura)";
 
 const keysOf = (env: ServerEnv) =>
   providerKeysFromEnv({ ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, OPENAI_API_KEY: env.OPENAI_API_KEY, OPENROUTER_API_KEY: env.OPENROUTER_API_KEY });
 
-/**
- * Os provedores ligados neste ambiente, na ordem do seletor: os que tem chave e o Claude Code da assinatura onde ele
- * esta ligado. Se o `claude` tem login so a lista de modelos dele sabe (vazia, o provedor sai das opcoes).
- */
-export function enabledProviders(env: ServerEnv = getServerEnv()): ModelProvider[] {
-  const withKeys = (["anthropic", "openai", "openrouter"] as const).filter((provider) => keysOf(env)[provider] !== undefined);
-  return claudeCodeEnabled(env) ? [...withKeys, "claude_code"] : withKeys;
+/** O pedaco do catalogo publicado que as rotas do chat leem. */
+export type PublishedProviders = readonly { id: string; name: string; defaultModel?: string; models: readonly { id: string; name: string }[] }[];
+
+/** Os provedores que a pessoa ligou, com os modelos, e o modelo padrao dela. */
+export interface PersonProviders {
+  providers: ModelProviderOptionDto[];
+  default?: ModelSelection | undefined;
 }
 
-/** O modo modelo existe neste ambiente: sem nenhum provedor ligado, as rotas do modo respondem 404. */
-export function modelModeEnabled(env: ServerEnv = getServerEnv()): boolean {
-  return enabledProviders(env).length > 0;
+export async function personProviders(
+  userId: string,
+  sources: Omit<ModelStateSources, "catalog"> & { catalog(): Promise<PublishedProviders | undefined> },
+): Promise<PersonProviders> {
+  const [published = [], state] = await Promise.all([sources.catalog(), readModelState(sources, userId)]);
+  const providers = state.connected.flatMap((id) => {
+    const provider = published.find((item) => item.id === id);
+    if (!provider) return [];
+    const models = provider.models.map((model) => ({ id: model.id, name: model.name }));
+    return [{ id, name: provider.name, defaultModel: provider.defaultModel ?? models[0]?.id ?? "", models }];
+  });
+  return { providers, default: state.default };
 }
 
 /** De onde vem a lista de modelos de cada provedor. */
@@ -57,17 +67,18 @@ export class CatalogModelLists implements ModelLists {
 const sharedLists = new CatalogModelLists();
 
 /**
- * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. Com `viewer` (o usuario que pergunta), o Claude Code
- * da assinatura so entra para o dono da maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros.
+ * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. O Claude Code da assinatura so entra para o dono da
+ * maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros. A escolha padrao e a da pessoa
+ * quando ela da para usar; senao, o primeiro provedor ligado.
  */
 export async function modelOptions(
+  person: PersonProviders,
+  viewer: string,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-  viewer?: string,
 ): Promise<ModelOptionsDto | undefined> {
-  const base = await sharedModelOptions(keysOf(env), lists);
-  const providers: ModelProviderOptionDto[] = [...(base?.providers ?? [])];
-  if (claudeCodeEnabled(env) && (viewer === undefined || viewer === claudeCodeOwner())) {
+  const providers: ModelProviderOptionDto[] = [...person.providers];
+  if (claudeCodeEnabled(env) && viewer === claudeCodeOwner(env)) {
     const models = await lists.models("claude_code");
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
     if (models.length > 0) {
@@ -77,11 +88,16 @@ export async function modelOptions(
   }
   const first = providers[0];
   if (!first) return undefined;
-  const efforts = base?.efforts ?? MODEL_EFFORTS;
-  return { providers, efforts: [...efforts], default: { provider: first.id, model: first.defaultModel, effort: base?.default.effort ?? DEFAULT_EFFORT } };
+  const chosen = person.default;
+  const usable = chosen && providers.find((provider) => provider.id === chosen.provider)?.models.some((model) => model.id === chosen.model);
+  return {
+    providers,
+    efforts: [...MODEL_EFFORTS],
+    default: usable ? chosen : { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT },
+  };
 }
 
-/** Por que uma escolha nao vale aqui; `undefined` quando vale. */
+/** Por que uma escolha nao vale nas chaves da instalacao; `undefined` quando vale. So a edicao pelo agente (ate o #480). */
 export async function selectionProblem(
   selection: ModelSelection,
   env: ServerEnv = getServerEnv(),
@@ -93,4 +109,28 @@ export async function selectionProblem(
   if (models.length === 0) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
   if (!models.some((model) => model.id === selection.model)) return `O modelo ${selection.model} não está na lista de ${CLAUDE_CODE_NAME}.`;
   return undefined;
+}
+
+/**
+ * Por que a escolha de uma mensagem do chat nao vale; `undefined` quando vale. Do catalogo, so se confere que o modelo
+ * existe: sem a chave da pessoa a execucao falha com o erro proprio, que a tela transforma em atalho. Antes de o worker
+ * publicar o catalogo, quem decide e ele.
+ */
+export async function chatSelectionProblem(
+  selection: ModelSelection,
+  published: PublishedProviders | undefined,
+  env: ServerEnv = getServerEnv(),
+  lists: ModelLists = sharedLists,
+): Promise<{ message: string; code?: string } | undefined> {
+  if (selection.provider === "claude_code") {
+    const message = await selectionProblem(selection, env, lists);
+    return message ? { message } : undefined;
+  }
+  if (!published) return undefined;
+  const provider = published.find((item) => item.id === selection.provider);
+  if (provider?.models.some((model) => model.id === selection.model)) return undefined;
+  return {
+    code: MODEL_RETIRED_CODE,
+    message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${selection.provider} não está disponível.`,
+  };
 }

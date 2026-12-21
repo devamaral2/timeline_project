@@ -6,6 +6,7 @@ import { modelDestination } from "../destinations/model";
 import { writeDestination } from "../destinations/write";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { SEND_TO_REVIEW_TOOL, SET_PROJECT_TOOL } from "./conversation-actions";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * As ferramentas da conversa montadas nos tres perfis do chat que as tinham no fluxo antigo (agente geral, escrita e modo modelo
@@ -32,7 +33,7 @@ async function faux(destination: ChatTurnHandlerOptions["destinations"] extends 
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [destination],
     resolveDestination: () => name,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   return { ...model, options };
 }

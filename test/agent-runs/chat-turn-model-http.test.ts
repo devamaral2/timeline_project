@@ -6,8 +6,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock } from "../i
 /**
  * O modo modelo e a configuracao pelo caminho de producao do pi: o provedor `openrouter` de verdade do pi-ai resolve o
  * modelo no catalogo e conversa por HTTP (SSE) com o mock do e2e (`AGENT_SCRIPTS`), com a capability de dominio e o
- * esforco escolhido. O padrao do ambiente do worker (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`) e o modelo do mock, e e ele
- * que responde a configuracao.
+ * esforco escolhido. Na costura, o padrao de qualquer pessoa e o modelo do mock, e e ele que responde a configuracao.
  */
 let seam: ApiWorkerSeam;
 let stopMock: () => void;
@@ -53,7 +52,7 @@ test("o turno de modelo no openrouter do pi: a ferramenta de dominio escreve e a
   expect(usage[0]).toMatchObject({ provider: AGENT_PROVIDER, model: AGENT_MODEL, inputTokens: 12, outputTokens: 8 });
 });
 
-test("a configuracao e respondida pelo modelo padrao do ambiente, no esforco padrao", async () => {
+test("a configuracao e respondida pelo modelo padrao da pessoa, no esforco padrao", async () => {
   const user = "http-model-user";
   const store = enqueuer();
   const { run } = await store.enqueueRun({ userId: user, kind: "chat-turn", payload: { text: "mude o tema sem roteiro", route: "steps" } });

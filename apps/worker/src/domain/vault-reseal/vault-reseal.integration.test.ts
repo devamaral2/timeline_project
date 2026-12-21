@@ -22,7 +22,7 @@ const after = loadVaultKeyring(second.privateKey);
 
 /** Todos os valores comecam por este trecho: e o que a varredura do log procura. */
 const MARK = "sk-sentinela";
-const valueOf = (userId: string, name: string, salt = "") => `${MARK}-${userId}-${name}${salt}-0123456789`;
+const secretOf = (userId: string, name: string, salt = "") => `${MARK}-${userId}-${name}${salt}-0123456789`;
 
 let ctx: SqliteTestContext;
 let store: SqliteVaultKeyStore;
@@ -51,7 +51,7 @@ async function save(userId: string, name: string, { publicKey = oldPublic as Vau
   await store.saveCandidate({
     userId,
     name,
-    sealed: sealSecret(publicKey, { userId: sealedFor, name }, valueOf(sealedFor, name, salt)),
+    sealed: sealSecret(publicKey, { userId: sealedFor, name }, secretOf(sealedFor, name, salt)),
     lastFour: "6789",
     now,
     limit: { max: 100, windowMs: 3_600_000 },
@@ -104,7 +104,7 @@ describe("a recifragem", () => {
     expect(rows().map(({ id, slot, status }) => ({ id, slot, status }))).toEqual(statesBefore);
     for (const row of rows()) {
       expect(row.key_version).toBe(2);
-      expect(open(after, row)).toBe(valueOf(row.user_id, row.name));
+      expect(open(after, row)).toBe(secretOf(row.user_id, row.name));
     }
     expect(logs).toEqual([expect.stringMatching(/3 linha\(s\) recifrada\(s\).*0 ainda usam a v1.*A v1 pode sair de VAULT_PRIVATE_KEY.*v2/s)]);
   });
@@ -143,7 +143,7 @@ describe("a recifragem", () => {
     expect(await store.findUsable("ana", "openai")).toBeUndefined();
     expect(rows().map((row) => row.user_id).sort()).toEqual(["bia", "caio"]);
     const bia = rows().find((row) => row.user_id === "bia") as ReturnType<typeof rows>[number];
-    expect(open(after, bia)).toBe(valueOf("bia", "openai", "-trocada"));
+    expect(open(after, bia)).toBe(secretOf("bia", "openai", "-trocada"));
     expect(logs).toEqual([expect.stringMatching(/1 linha\(s\) recifrada\(s\).*0 ainda usam a v1/s)]);
   });
 

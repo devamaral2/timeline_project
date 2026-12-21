@@ -1,4 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { PersonProviders } from "../../api-core/requests/model-catalog";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { getModelOptionsRoute } from "./get-model-options.route";
@@ -12,9 +13,15 @@ vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOrigin
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
 
+const anthropic = { id: "anthropic", name: "Anthropic", defaultModel: "claude-haiku-5-5", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] };
+let people: Record<string, PersonProviders>;
+beforeEach(() => {
+  people = { "owner-1": { providers: [anthropic] }, "someone-else": { providers: [anthropic] } };
+});
+
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getModelOptionsRoute()], {
+  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] })], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
@@ -23,8 +30,7 @@ function setup() {
 
 afterEach(() => vi.unstubAllEnvs());
 
-test("GET /api/requests/model/options lista os provedores com chave e os modelos de cada um", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+test("GET /api/requests/model/options lista os provedores que a pessoa ligou e os modelos de cada um", async () => {
   const app = setup();
 
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
@@ -37,10 +43,9 @@ test("GET /api/requests/model/options lista os provedores com chave e os modelos
   await app.close();
 });
 
-test("sem nenhuma chave de provedor o modo nao existe: 404", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
-  vi.stubEnv("OPENAI_API_KEY", "");
-  vi.stubEnv("OPENROUTER_API_KEY", "");
+test("sem nenhum provedor ligado o modo nao existe para a pessoa, mesmo com chave no ambiente: 404", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+  people = {};
   const app = setup();
 
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
@@ -51,7 +56,6 @@ test("sem nenhuma chave de provedor o modo nao existe: 404", async () => {
 });
 
 test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037), e para os outros o claude nem e consultado", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
   probe.status.mockClear();
@@ -66,7 +70,7 @@ test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037
 });
 
 test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo como inexistente: 404", async () => {
-  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
+  people = {};
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
   const app = setup();

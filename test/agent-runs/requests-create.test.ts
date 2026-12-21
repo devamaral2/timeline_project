@@ -158,7 +158,7 @@ test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escol
   expect(detail.json.tasks).toMatchObject([{ name: "Tarefa do modo modelo", createdByRunId: run?.id }]);
 });
 
-test("a segunda mensagem da sessao e o proximo turno da mesma conversa, e o modo modelo segue o modelo do primeiro turno", async () => {
+test("a segunda mensagem da sessao e o proximo turno da mesma conversa, e o modelo trocado passa a valer nela", async () => {
   const user = newUser();
   const { ai, faux, resolved } = await createFauxProvider("anthropic");
   script(faux, ai, "Saudacao", [ai.fauxAssistantMessage("Oi!"), ai.fauxAssistantMessage("Tudo bem.")]);
@@ -171,10 +171,10 @@ test("a segunda mensagem da sessao e o proximo turno da mesma conversa, e o modo
   expect(second.json.id).toBe(first.json.id);
   const dto = await until(async () => (await get(user, first.json.id)).json.turns?.[1]?.status === "completed", 20_000).then(async () => (await get(user, first.json.id)).json);
   expect(contract(dto).turns?.map((turn) => [turn.text, turn.status])).toEqual([["oi", "completed"], ["tudo bem?", "completed"]]);
-  expect(dto.model).toEqual(haiku);
+  expect(dto.model).toEqual({ ...haiku, model: "claude-opus-5-5" });
   expect((await store().conversations.list(user))).toHaveLength(1);
-  // O segundo turno rodou no modelo do primeiro, nao no que o corpo trouxe.
-  expect((await store().runs.list(user, {})).map((run) => (run.payload as { model: unknown }).model)).toEqual([haiku, haiku]);
+  // Cada turno rodou no modelo que a mensagem trouxe (a lista vem do mais novo ao mais antigo).
+  expect((await store().runs.list(user, {})).map((run) => (run.payload as { model: unknown }).model)).toEqual([{ ...haiku, model: "claude-opus-5-5" }, haiku]);
 });
 
 /** Um destino que segura o turno ate o teste soltar: prova a fila de uma conversa sem depender do tempo do modelo. */
@@ -260,12 +260,9 @@ test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, se
   expect((await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json).toEqual([]);
 });
 
-test("GET /api/requests/model/options lista o provedor com chave e o 404 vale para o Claude Code sem dono", async () => {
+test("sem provedor ligado as opcoes do modo modelo sao 404, mesmo com chave no ambiente, e o Claude Code sem dono tambem", async () => {
   const user = newUser();
 
-  const options = await seam.call<{ providers: { id: string }[]; default: unknown }>(user, "GET", "/api/requests/model/options");
-
-  expect(options.status).toBe(200);
-  expect(options.json.providers.map((provider) => provider.id)).toEqual(["anthropic"]);
+  expect((await seam.call(user, "GET", "/api/requests/model/options")).status).toBe(404);
   expect((await seam.call(user, "GET", "/api/requests/model/claude-code/commands")).status).toBe(404);
 });

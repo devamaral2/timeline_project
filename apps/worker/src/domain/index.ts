@@ -12,7 +12,14 @@ export interface DomainContextOptions {
   database: SqliteDatabase;
   logger: LogSink;
   /** O vault (ADR 0066). Sem `keyring` (a chave privada nao esta configurada), nenhuma chave e conferida. */
-  vault?: { keyring?: VaultKeyring; checker?: VaultKeyChecker; pollMs?: number; resealMs?: number; clock?: () => Date };
+  vault?: {
+    keyring?: VaultKeyring;
+    checker?: VaultKeyChecker;
+    pollMs?: number;
+    resealMs?: number;
+    clock?: () => Date;
+    onAccepted?: (userId: string) => Promise<unknown>;
+  };
 }
 
 /**
@@ -32,6 +39,7 @@ export function createDomainContext({ database, logger, vault }: DomainContextOp
         logger,
         pollMs: vault.pollMs,
         clock: vault.clock,
+        onAccepted: vault.onAccepted,
       }),
       createVaultResealFeature({ store, keyring: vault.keyring, logger, intervalMs: vault.resealMs }),
     ],

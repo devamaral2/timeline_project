@@ -4,9 +4,7 @@ import {
   type HistorySettings,
   type HistoryTurn,
   historyTurnTokens,
-  isCatalogProvider,
   LeaseLostError,
-  type ModelChoice,
   planHistory,
   readConversationSummary,
   RunCancelledError,
@@ -53,21 +51,14 @@ async function unsummarizedTurns(ctx: TurnContext, summary: ConversationSummary 
   return turns.reverse();
 }
 
-/** O modelo que resume: o do turno, se for do pi (o `claude_code` nao e). */
-function summaryChoice(ctx: TurnContext): ModelChoice | undefined {
-  const { requested, fallback } = ctx.model;
-  const choice = requested && requested.provider !== "claude_code" ? requested : fallback;
-  return choice;
-}
-
 /**
  * Resume as trocas junto com o resumo anterior, grava o resultado na conversa e o gasto da chamada em `usage` (`purpose:
  * "compaction"`). Lanca se o modelo nao entrega; o cancelamento e a perda do lease sobem.
  */
 async function summarize(ctx: TurnContext, input: { turns: readonly HistoryTurn[]; previous?: ConversationSummary; instructions?: string }): Promise<ConversationSummary> {
-  const choice = summaryChoice(ctx);
-  if (!choice) throw new Error("There is no model to write the conversation summary");
-  const resolved = await ctx.model.resolve(choice);
+  // O modelo do turno (o `claude_code` nao e do pi: vale o padrao da pessoa).
+  const resolved = await ctx.model.resolve();
+  const choice = ctx.model.choice as NonNullable<TurnContext["model"]["choice"]>;
   const last = input.turns.at(-1);
   if (!last) throw new Error("There are no turns to summarize");
   const result = await summarizeTurns({
@@ -79,7 +70,7 @@ async function summarize(ctx: TurnContext, input: { turns: readonly HistoryTurn[
     signal: ctx.signal,
     sessionId: ctx.run.conversationId ?? ctx.run.id,
   });
-  if (isCatalogProvider(choice.provider)) await createTurnUsageRecorder(ctx, choice, resolved.model).onCompactionUsage(result.usage);
+  await createTurnUsageRecorder(ctx, choice, resolved.model).onCompactionUsage(result.usage);
   const summary: ConversationSummary = { text: ctx.keys.mask.text(result.summary), summarizedThroughTurnId: last.id };
   await ctx.store.conversations.update(ctx.run.conversationId as string, { meta: { summary } }, ctx.run.userId);
   return summary;
@@ -132,6 +123,8 @@ export async function compactConversation(ctx: TurnContext, input: { instruction
       : "Nada para compactar: a conversa ainda não tem trocas.";
   }
   const before = summaryTokens + turns.reduce((sum, turn) => sum + historyTurnTokens(turn), 0);
+  // Sem modelo que de para usar, o erro proprio sobe (com o atalho), em vez da frase de "tente de novo".
+  await ctx.model.resolve();
   try {
     const summary = await summarize(ctx, { turns, previous, instructions: input.instructions });
     return `Conversa compactada: de ${tokens(before)} para ${tokens(estimateTextTokens(summary.text))} tokens.`;

@@ -1,10 +1,11 @@
-import { checkProviderKey } from "@repo/agents";
+import { checkProviderKey, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
+import { modelStateSources } from "./agents/model-choice/person-models";
 import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
@@ -51,10 +52,12 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
+  const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) });
+
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
-        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) }),
+        store: agentsStore,
         appDatabase,
         logger,
         pollMs: env.agentsPollMs,
@@ -72,7 +75,11 @@ async function bootstrap(): Promise<void> {
         database: appDatabase,
         logger,
         // A chave do ai-memory e conferida no mesmo endereco em que ela e usada, o versionado em `config/mcp.json`.
-        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: checkProviderKey }) },
+        vault: {
+          keyring: vaultKeyring,
+          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: checkProviderKey }),
+          onAccepted: (userId) => readModelState(modelStateSources(agentsStore, appDatabase), userId),
+        },
       }),
     ],
     databases: [agentsDatabase, appDatabase],

@@ -103,12 +103,12 @@ test("um destino que nao esta registrado falha sem nova tentativa, dizendo quais
   expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
 });
 
-test("sem configuracao a rota de passos vai ao destino agent, que pede o modelo do ambiente", async () => {
+test("sem configuracao a rota de passos vai ao destino agent, que exige o modelo padrao da pessoa", async () => {
   const steps = await store.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "oi", route: "steps" } });
 
   await runTurn(steps.run.id);
 
-  expect((await store.runs.get(steps.run.id))?.error).toMatch(/AGENT_LLM_PROVIDER/);
+  expect((await store.runs.get(steps.run.id))?.error).toMatch(/^model_key_missing: /);
 });
 
 test("um destino que devolve algo sem texto falha a execucao", async () => {

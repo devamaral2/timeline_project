@@ -91,6 +91,24 @@ describe("a rodada da conferencia", () => {
     expect(fake.values).toEqual([SECRET, SECRET]);
   });
 
+  test("so a chave aceita avisa de quem ela e, e a falha do aviso nao a devolve a fila", async () => {
+    const accepted: string[] = [];
+    const onAccepted = async (userId: string) => {
+      accepted.push(userId);
+      throw new Error("sem catalogo");
+    };
+    await save("ana");
+    await checkDueVaultKeys({ store, keyring, checker: checker("refused"), logger, onAccepted, clock: () => now });
+    expect(accepted).toEqual([]);
+
+    await save("bia");
+    await checkDueVaultKeys({ store, keyring, checker: checker("accepted"), logger, onAccepted, clock: () => now });
+
+    expect(accepted).toEqual(["bia"]);
+    expect(await listed("bia")).toMatchObject({ status: "valid", awaitingCheck: false });
+    expect(logs.join("\n")).toContain("o padrao da pessoa nao foi gravado");
+  });
+
   test("um texto cifrado que e de outra pessoa nao abre e nunca chega ao servico", async () => {
     // A linha e da bia, o texto cifrado foi feito para a ana (copiado de uma para a outra).
     await save("bia", "ana");
