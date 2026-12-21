@@ -7,7 +7,7 @@ import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitiz
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
 import { isOpenRequestStatus, requestStatusOf } from "./status-map";
-import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
+import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, modelErrorTextOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
 import { buildTrace, type TraceTool } from "./trace-builder";
 import { cacheSummaryOf, foldUpdates, type FoldedTouch, type FoldedUpdates } from "./update-fold";
 
@@ -178,7 +178,9 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const entities = await entitiesOf(run, folded, app);
   const errorCode = errorCodeOf(status, run.error);
   // A recusa do worker chega as telas com o mesmo texto da recusa da API, com o tipo que o erro da execucao guarda.
-  const message = errorCode === "sensitive_data" ? refusalTextOf(run.error) : messageOf(run, folded, status, steps);
+  // O erro do modelo da pessoa (sem chave, recusada, aposentado) sai com o texto proprio, que a tela transforma em atalho.
+  const message =
+    errorCode === "sensitive_data" ? refusalTextOf(run.error) : (modelErrorTextOf(errorCode, run.error) ?? messageOf(run, folded, status, steps));
   const progress = progressOf(run, folded, status, steps);
   const answeredBy = responderOf(run, folded, status, shape.route);
   const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);

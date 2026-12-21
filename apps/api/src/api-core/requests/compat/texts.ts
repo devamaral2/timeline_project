@@ -1,4 +1,4 @@
-import type { ModelProvider, RequestErrorCode, RequestStatus } from "@repo/contracts";
+import { MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type RequestErrorCode, type RequestStatus } from "@repo/contracts";
 
 /**
  * Os textos predefinidos que o servidor escreve (todo rotulo do pedido ja vem pronto, o cliente so desenha).
@@ -14,7 +14,8 @@ export const REQUEST_FAILED_TEXT = "Não consegui concluir o pedido. Tente de no
 /** O progresso de um pedido cujo cancelamento foi pedido e o worker ainda nao cumpriu (D10). */
 export const CANCELLING_PROGRESS = "Cancelando";
 
-export const PROVIDER_NAMES: Record<ModelProvider, string> = {
+/** Os provedores do catalogo sem nome aqui aparecem pelo id. */
+export const PROVIDER_NAMES: Record<string, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   openrouter: "OpenRouter",
@@ -55,7 +56,14 @@ export function toolLabel(name: string): string {
 
 export const ENTITY_LABELS: Record<"task" | "artifact", string> = { task: "Tarefa", artifact: "Artefato" };
 
-const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal"];
+const MODEL_ERROR_CODES: readonly RequestErrorCode[] = [MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE];
+const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal", ...MODEL_ERROR_CODES];
+
+/** O texto que o worker escreveu para a pessoa nos erros do modelo dela (`<code>: <texto>`); `undefined` nos outros. */
+export function modelErrorTextOf(errorCode: RequestErrorCode | undefined, error: string | null): string | undefined {
+  if (!errorCode || !MODEL_ERROR_CODES.includes(errorCode)) return undefined;
+  return error?.slice(errorCode.length + 1).trim() || undefined;
+}
 
 /**
  * O codigo do erro de um pedido que nao terminou bem. `cancelled` e o do status; um erro que e (ou comeca com, antes de

@@ -61,7 +61,9 @@ export function createPersonModels(sources: ModelStateSources, options: PersonMo
       try {
         return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider) });
       } catch (error) {
-        if (error instanceof ModelUnavailableError) throw new RunFailedError(`${MODEL_RETIRED_CODE}: ${error.message}`, false);
+        if (error instanceof ModelUnavailableError) {
+          throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Provedores.`, false);
+        }
         throw error;
       }
     },
