@@ -266,7 +266,7 @@ Sobre o valor de `TRANSCRIBER_API_URL`:
 
 - **Não use `https://timeline.SEUDOMINIO`.** O web apaga o cabeçalho `Authorization` de tudo o
   que passa por `/api/*` (`apps/web/src/proxy.ts`), então a chave de dispositivo nunca chegaria.
-- `auth.SEUDOMINIO` é o gateway (o `AUTH_PUBLIC_URL`, como no README do transcritor).
+- `auth.SEUDOMINIO` é o gateway (o host `auth.` do seu domínio, como no README do transcritor).
   `api.SEUDOMINIO` chega ao mesmo Service (`auth:3002`), que é quem valida a chave, então também
   serve. O `deploy-k3s.md` manda proteger o `auth.` com o Cloudflare Access, mas o
   `confirmar-roteamento-cloudflare-auth-api.md` diz que essa regra é incompatível com o Auth

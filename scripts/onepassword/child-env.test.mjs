@@ -17,7 +17,7 @@ test("sem scope, o token continua para os carregadores aninhados", () => {
 });
 
 test("nao altera o ambiente recebido", () => {
-  childEnv(loaded, "web-build");
+  childEnv(loaded, "api-runtime");
   assert.equal(loaded.OP_SERVICE_ACCOUNT_TOKEN, "token");
 });
 

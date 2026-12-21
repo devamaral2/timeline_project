@@ -58,45 +58,29 @@ carregador em `scripts/onepassword/loader.mjs` usa `@1password/sdk` e lê
 as variáveis desse Environment por `OP_ENVIRONMENT_ID`; ele não interpreta
 `env.tmpl` nem referências `op://` em produção.
 
-Cadastre as variáveis abaixo usando os valores atuais de produção:
+Cadastre só os segredos, com os valores atuais de produção:
 
 
-| Escopo no código | Variáveis obrigatórias no Environment                                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api-runtime`    | `AUTH_SERVICE_URL`, `AUTH_INTERNAL_SERVICE_KEY` (banco em SQLite no volume do pod, ADR 0024)                                                                                      |
-| `auth-runtime`   | `NODE_ENV`, `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`, `API_SERVICE_URL` |
-| `web-build`      | `BACKEND_URL`, `AUTH_SERVICE_URL`                                                                                                                                                 |
+| Escopo no código | Variáveis obrigatórias no Environment                    |
+| ---------------- | -------------------------------------------------------- |
+| `api-runtime`    | `AUTH_INTERNAL_SERVICE_KEY`                              |
+| `auth-runtime`   | `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`   |
 
 
-Os valores típicos dentro do cluster são:
+Endereços, portas, `NODE_ENV` e limites de senha **não** vão para o Environment:
+vêm dos manifests versionados (`ops/production/apps.template.yaml`), e o endereço
+público do web sai do `DOMAIN` da instalação (`https://web.DOMAIN`).
 
-```dotenv
-DATABASE_URL=postgres://braid:<SENHA_ATUAL>@postgres.braid.svc.cluster.local:5432/braid
-AUTH_DATABASE_URL=postgres://auth_runtime:<SENHA_ATUAL>@postgres.braid.svc.cluster.local:5432/braid_auth
-AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002
-API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
-BACKEND_URL=http://auth.braid.svc.cluster.local:3002
-AUTH_ISSUER=https://auth.SEUDOMINIO
-AUTH_PUBLIC_URL=https://auth.SEUDOMINIO
-AUTH_WEB_APP_URL=https://timeline.SEUDOMINIO
-AUTH_AUDIENCE=braid-api
-NODE_ENV=production
-```
-
-Substitua o domínio e use os nomes reais de Service e banco da instalação.
-Codifique caracteres reservados das senhas nas URLs PostgreSQL. A
-`AUTH_INTERNAL_SERVICE_KEY` precisa ter pelo menos 32 caracteres e ser **a
+A `AUTH_INTERNAL_SERVICE_KEY` precisa ter pelo menos 32 caracteres e ser **a
 mesma** para API e Auth. A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
 preservada: trocá-la pode impedir a leitura das chaves de assinatura atuais.
-Se usar OpenRouter, copie também `OPENROUTER_API_KEY`; os limites
-`AUTH_PASSWORD_*` são opcionais. Não inclua `ADMIN_PASSWORD` nem
-`AUTH_TEST_DATABASE_URL`. `AUTH_SERVICE_URL` ainda consta no contrato do
-loader da API, embora a API não faça requisições ao Auth.
+Se usar OpenRouter, copie também `OPENROUTER_API_KEY`. Não inclua
+`ADMIN_PASSWORD` nem `AUTH_TEST_DATABASE_URL`.
 
-O SDK faz a leitura no início dos processos da API e do Auth. No Web,
-`BACKEND_URL` e `AUTH_SERVICE_URL` são lidos durante `next build`;
-alterá-los exige uma nova imagem. A API não consulta Auth: Auth valida a
-sessão, autoriza e encaminha à API pela `API_SERVICE_URL`.
+O SDK faz a leitura no início dos processos da API, do Auth e do MCP. O Web não
+lê o 1Password, nem em build: os destinos dele são versionados em
+`apps/web/Dockerfile`. A API não consulta Auth: Auth valida a sessão, autoriza e
+encaminha à API pela `API_SERVICE_URL` do manifesto.
 
 **VPS:** confira se `/opt/braid/env.sh` já contém `DOMAIN` e
 `OP_ENVIRONMENT_ID`. Se o ID ainda faltar, acrescente uma linha
@@ -360,9 +344,8 @@ kubectl -n braid rollout restart deployment/api
 kubectl -n braid rollout restart deployment/auth
 ```
 
-Execute só o restart necessário. Para `BACKEND_URL` ou
-`AUTH_SERVICE_URL` do Web, gere **nova imagem** por
-`workflow_dispatch`/deploy, pois o Next incorpora essas URLs no build.
+Execute só o restart necessário. Endereços não são variáveis do Environment:
+mudam no manifesto ou no `apps/web/Dockerfile`, por um deploy.
 Se rotacionar o token da Service Account, atualize
 `/opt/braid/private/onepassword-token`, recrie `onepassword-loader`
 com o comando do passo 2 e reinicie API/Auth. Não envie o token ao GitHub.

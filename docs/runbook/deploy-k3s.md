@@ -496,19 +496,17 @@ Configure o Environment de produção conforme [o runbook de
 loader no Secret `onepassword-loader`; os valores da aplicação são resolvidos
 por scope dentro do Environment e não são gravados em imagens.
 
-No ambiente de produção, os valores essenciais do auth são:
+No Environment de produção ficam só os segredos:
 
 ```dotenv
-AUTH_DATABASE_URL=postgres://...
-AUTH_ISSUER=https://auth.SEUDOMINIO
-AUTH_AUDIENCE=braid-api
-AUTH_PUBLIC_URL=https://auth.SEUDOMINIO
-AUTH_WEB_APP_URL=https://timeline.SEUDOMINIO
 AUTH_KEY_ENCRYPTION_KEY=...
 AUTH_INTERNAL_SERVICE_KEY=...
-API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
-BACKEND_URL=http://auth.braid.svc.cluster.local:3002
 ```
+
+Endereços, portas, `NODE_ENV` e limites de senha vêm dos manifests versionados
+(`ops/production/apps.template.yaml`), o endereço público do web sai do `DOMAIN`
+da instalação (`https://web.DOMAIN`) e o emissor e o público do token são
+constantes do auth.
 
 Se a aplicação usar IA, configure também as chaves de IA (no mínimo a do provedor do modelo padrão, por exemplo
 `OPENROUTER_API_KEY`, e `AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`; a lista completa está em
@@ -745,23 +743,14 @@ printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 
 docker build -f apps/api/Dockerfile -t "braid-api:$SHA" .
 docker build -f apps/auth/Dockerfile -t "braid-auth:$SHA" .
-docker build \
-  --build-arg "BUILD_NONCE=$(date +%s%N)" \
-  --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
-  --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
-  -f apps/web/Dockerfile -t "braid-web:$SHA" .
+docker build -f apps/web/Dockerfile -t "braid-web:$SHA" .
 ```
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web lê valores do 1Password em build time, no estágio `builder`. O `BUILD_NONCE`
-(obrigatório, um valor novo a cada build) invalida o cache só desse passo: ele roda
-em todo build, enquanto os estágios `base`, `pruner` e `deps` seguem em cache. O hash
-do turbo inclui `BACKEND_URL`, `AUTH_SERVICE_URL` e `NODE_ENV` (`globalEnv` do
-`turbo.json`), então um valor alterado no Environment é um miss do turbo dentro
-desse passo, e um valor igual reaproveita o que já foi compilado. Não use
-`--no-cache-filter builder`: o BuildKit entrega um cache mount vazio a um passo sem
-cache, e o cache do turbo e do Next (mounts `turbo` e `next-cache`) nunca seria usado.
+O web não precisa de segredo nem de 1Password em build time: os destinos dos
+rewrites (`BACKEND_URL`, `AUTH_SERVICE_URL`) são os `ARG` versionados do
+`apps/web/Dockerfile`.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -795,7 +784,8 @@ verificam se está pronto e se precisa reiniciar.
 ```bash
 cp /opt/braid/src/ops/production/apps.template.yaml /opt/braid/k8s/apps.template.yaml
 source /opt/braid/release.env
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
+source /opt/braid/env.sh
+sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
@@ -1396,7 +1386,8 @@ Só se todos terminarem com sucesso:
 
 ```bash
 source /opt/braid/release.env
-sed "s/REPLACE_SHA/$SHA/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+source /opt/braid/env.sh
+sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1

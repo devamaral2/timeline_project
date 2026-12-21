@@ -377,7 +377,6 @@ const STALE = {
   AUTH_WEB_APP_URL: "http://stale.example.test",
   AUTH_ISSUER: "http://stale.example.test",
   AUTH_AUDIENCE: "stale",
-  AUTH_PUBLIC_URL: "http://stale.example.test",
   AUTH_PASSWORD_EMAIL_LIMIT: "999",
   API_PORT: "9",
   MCP_URL: "http://stale.example.test/mcp",
@@ -401,7 +400,7 @@ test("auth in production: what the manifest defines survives a stale Environment
   for (const [key, value] of Object.entries(manifest)) assert.equal(env[key], value, key);
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek");
   assert.equal(env.AUTH_INTERNAL_SERVICE_KEY, "chave-interna");
-  for (const key of ["AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_PUBLIC_URL", "AUTH_SERVICE_URL", "DESCONHECIDA"]) {
+  for (const key of ["AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_SERVICE_URL", "DESCONHECIDA"]) {
     assert.equal(env[key], undefined, key);
   }
 });
