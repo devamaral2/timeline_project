@@ -55,6 +55,10 @@ interface PageCase {
   expectedNotFound?: string[];
 }
 
+// A varredura usa uma pessoa sem provedor ligado (a tela do vault exige o estado vazio): para ela o modo modelo não
+// existe, e a lista de modelos, pedida pela tarefa e pela nota, responde 404 (#479).
+const NO_MODEL = ["/api/requests/model/options"];
+
 const CASES: PageCase[] = [
   {
     route: "/",
@@ -101,6 +105,7 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/tarefas/${seed.taskId}`,
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.taskName })).toBeVisible(),
+    expectedNotFound: NO_MODEL,
   },
   {
     route: "/[userId]/tarefas/[taskId]/editar",
@@ -228,6 +233,7 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/notas/${seed.noteId}`,
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.noteName })).toBeVisible(),
+    expectedNotFound: NO_MODEL,
   },
   {
     route: "/[userId]/notas/[noteId]/editar",
