@@ -5,8 +5,9 @@
 # 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
 # para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
 # bash, o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`) e a tela do computador
-# (ADR 0065): o servidor grafico (Xvfb) e o gerenciador de janelas (openbox). So a porta do box e exposta: o X so tem soquete local e
-# a depuracao do Chromium so atende o loopback.
+# (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox) e o barramento D-Bus com a arvore de acessibilidade
+# (AT-SPI), por onde o agent-desktop (versao fixada no package.json; o binario vem no pacote npm) le e opera a tela. So a porta do box
+# e exposta: o X e o D-Bus so tem soquete local e a depuracao do Chromium so atende o loopback.
 #
 #   docker build -f apps/agent-box/Dockerfile -t braid-agent-box .
 #   docker compose -f apps/agent-box/compose.yaml up --build
@@ -54,13 +55,17 @@ FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
 
 # git (o coder trabalha em repositorios), ripgrep e fd (as tools grep e find; no Debian o fd se chama fdfind), o Chromium do Debian
-# (um .deb de verdade, nao um snap) com fontes, o Xvfb e o openbox da tela, e tini para recolher os processos que o bash e o navegador
-# deixam orfaos.
+# (um .deb de verdade, nao um snap) com fontes, o Xvfb, o openbox, o D-Bus e o AT-SPI da tela, e tini para recolher os processos que o
+# bash, o navegador e a tela deixam orfaos. O machine-id e gravado aqui porque a raiz do pod e so leitura e o D-Bus o exige. O
+# `/run/systemd` que sobra dos pacotes sai: com `/run/systemd/seats` o agent-desktop acha que ha um logind e exige `/run/user/<uid>`
+# para a entrada fisica (teclado e ponteiro), e no conteiner nao ha nem um nem outro.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox tini \
+ && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox dbus at-spi2-core tini \
+ && rm -f /etc/machine-id && dbus-uuidgen --ensure=/etc/machine-id \
+ && rm -rf /run/systemd \
  && ln -s "$(command -v fdfind)" /usr/local/bin/fd
 
 WORKDIR /app
