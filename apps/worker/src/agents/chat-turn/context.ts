@@ -17,7 +17,8 @@ import {
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
-import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { SqliteProjectQuery, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { Logger } from "@repo/runtime";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
@@ -28,6 +29,7 @@ import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
+import { createRunKeys, maskCapability, type RunKeys, withRunKeys } from "../run-keys/run-keys";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -38,6 +40,8 @@ export interface TurnContextInput {
   /** O `app.db`. */
   appDatabase: SqliteDatabase;
   providers: ProviderTurns;
+  /** A porta das chaves desta execucao; quem a abre tambem a fecha (`usingRunKeys`). Sem valor, uma sem o chaveiro do vault. */
+  keys?: RunKeys;
   /** O modelo do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`), usado quando o turno nao traz escolha. */
   fallback?: ModelSelection;
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
@@ -90,7 +94,9 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
   const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }));
-  const agentSignal = AbortSignal.any([signal, tripwire.signal]);
+  const keys = input.keys ?? createRunKeys({ store: new SqliteVaultKeyStore(input.appDatabase), logger: new Logger("ChatTurn") })(run);
+  // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
+  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal]);
 
   const ctx: TurnContext = {
     run,
@@ -99,6 +105,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     signal,
     updates,
     generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
+    keys,
     model,
     freeSchema: input.freeSchema ?? createFreeSchemaModel(),
     providers: input.providers,
@@ -138,8 +145,9 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
-    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal: agentSignal, finalAnswer: () => askedQuestion(store, run) }),
-    guardInternet: (capability, source, only) => tripwire.guard(capability, source, only),
+    runAgent: (setup) => runAgent({ ...withRunKeys(setup, keys), store, runId: run.id, fence, signal: agentSignal, finalAnswer: () => askedQuestion(store, run) }),
+    // A mascara vem por dentro da conferencia: o que vai ao modelo que confere ja nao tem a chave.
+    guardInternet: (capability, source, only) => tripwire.guard(maskCapability(capability, keys.mask), source, only),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
   return ctx;

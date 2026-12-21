@@ -15,6 +15,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { InternetSource } from "../injection-guard/guard";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
+import type { RunKeys } from "../run-keys/run-keys";
 import type { SchemaCompletion } from "@repo/routing";
 import type { z } from "zod";
 
@@ -179,6 +180,8 @@ export interface TurnContext {
   readonly updates: TurnUpdates & TouchedRecorder;
   /** O que o agente geral com papeis (ADR 0051) usa do ambiente do worker: os papeis, as skills, os MCPs externos e o MCP do app. */
   readonly generalAgent: GeneralAgentEnvironment;
+  /** A porta das chaves de quem pediu o turno (`run-keys`): o `runAgent` e o `guardInternet` daqui ja mascaram o que ela carregou. */
+  readonly keys: RunKeys;
   readonly domain: TurnDomain;
   readonly scheduling: TurnScheduling;
   readonly model: TurnModel;

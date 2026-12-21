@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +9,16 @@ const repositorio = resolve(__dirname, "../..");
 describe("fronteiras do monorepo", () => {
   it("nenhum pacote ou app atravessa uma fronteira", () => {
     expect(violacoes(repositorio)).toEqual([]);
+  });
+
+  it("so o worker importa a entrada de abrir do vault, em qualquer app ou pacote que venha a existir", () => {
+    const areas = ["apps", "packages"].flatMap((raizDe) => readdirSync(join(repositorio, raizDe)).map((nome) => `${raizDe}/${nome}`));
+    const abre = /["'`](@repo\/vault\/open|[^"'`]*vault\/src\/open)(\.[cm]?[jt]s)?["'`]/;
+    const quemImporta = areas
+      .filter((area) => area !== "packages/vault")
+      .filter((area) => codigoDe(repositorio, area).some((arquivo) => abre.test(readFileSync(join(repositorio, arquivo), "utf8"))));
+
+    expect(quemImporta).toEqual(["apps/worker"]);
   });
 
   it("le o codigo que ja existe: um caminho errado nao passa calado", () => {
