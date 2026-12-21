@@ -202,6 +202,37 @@ export class JobsRepository {
   }
 
   /**
+   * O job que roda volta a fila para daqui a `delayMs`, sem culpa de ninguem: a tentativa e devolvida e nenhuma interrupcao e
+   * somada. A execucao volta a `queued`, sem linha no log (quem adiou diz por que). Com cancelamento pedido, termina cancelado.
+   * `LeaseLostError` se o job nao e mais dele.
+   */
+  async defer(fence: JobFence, delayMs: number): Promise<void> {
+    const { database, now } = this.context;
+    await database.transaction(async (tx) => {
+      const at = now();
+      const current = await tx.get(
+        sql`SELECT ${projection} FROM agent_jobs
+          WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken} AND status = 'running'`,
+        decoder,
+      );
+      if (!current) throw new LeaseLostError(fence.jobId);
+      const cancelled = current.cancelRequested;
+      const status = cancelled ? "cancelled" : "queued";
+      const finished = cancelled ? at : null;
+      await tx.execute(
+        sql`UPDATE agent_jobs SET status = ${status}, attempts = ${Math.max(0, current.attempts - 1)}, lease_until = NULL,
+            available_at = ${new Date(at.getTime() + delayMs)}, updated_at = ${at}, finished_at = ${finished}
+          WHERE id = ${current.id}`,
+      );
+      await tx.execute(sql`UPDATE agent_runs SET status = ${status}, updated_at = ${at}, finished_at = ${finished} WHERE id = ${current.runId}`);
+      if (cancelled) {
+        await appendInTransaction(tx, current.runId, [{ type: "run.finished", payload: { status } }], at);
+        await promoteFinishedOnceOfRunIn(tx, current.runId, at);
+      }
+    });
+  }
+
+  /**
    * O worker que desliga devolve o job a fila na hora, sem esperar o lease vencer: a tentativa e devolvida e soma uma
    * interrupcao (`interruptedIn`). `LeaseLostError` se o job nao e mais dele.
    */

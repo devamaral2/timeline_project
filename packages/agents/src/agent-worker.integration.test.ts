@@ -3,7 +3,7 @@ import { createAgentRunHandler } from "./agent-run-handler";
 import { AgentWorker, type JobHandler } from "./agent-worker";
 import { AgentsStore } from "./agents-store";
 import type { AgentCapability } from "./capability";
-import { RunFailedError } from "./errors";
+import { RunDeferredError, RunFailedError } from "./errors";
 import { createFauxModel } from "./testing/faux";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
 
@@ -408,5 +408,77 @@ describe("ciclo completo pelo worker", () => {
     expect(types[0]).toBe("run.queued");
     expect(types.at(-1)).toBe("run.finished");
     expect(types).toContain("tool.finished");
+  });
+});
+
+describe("execucao adiada (esperando algo fora do worker)", () => {
+  /** Espera `rounds` vezes e depois termina. */
+  const waitsFor = (rounds: number, delayMs = 1000): JobHandler => {
+    let left = rounds;
+    return async () => {
+      if (left-- > 0) throw new RunDeferredError(delayMs);
+      return "seguiu";
+    };
+  };
+
+  it("volta a fila sem ocupar lugar no worker e sem gastar tentativa, e segue quando chega a hora", async () => {
+    const store = openStore({ leaseMs: 5000, fake: true });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "coder", maxAttempts: 3 });
+    const worker = new AgentWorker({ store, concurrency: 1, heartbeatMs: 0, handlers: { coder: waitsFor(10), outro: async () => "ok" } });
+
+    for (let round = 0; round < 10; round += 1) {
+      expect(await worker.tick()).toBe(1);
+      await worker.idle();
+      expect(await store.jobs.get(job.id)).toMatchObject({ status: "queued", attempts: 0, interruptions: 0 });
+      expect((await store.runs.get(run.id))?.status).toBe("queued");
+      // Antes da hora ninguem a pega, e o lugar dela serve a outro job.
+      const other = await store.enqueueRun({ userId: "u1", kind: "outro" });
+      expect(await worker.tick()).toBe(1);
+      await worker.idle();
+      expect((await store.runs.get(other.run.id))?.status).toBe("succeeded");
+      expect((await store.runs.get(run.id))?.status).toBe("queued");
+      clock!.now += 1000;
+    }
+
+    await worker.tick();
+    await worker.idle();
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded", result: "seguiu" });
+    expect(await store.jobs.get(job.id)).toMatchObject({ attempts: 1 });
+  });
+
+  it("adiada, a execucao e cancelada na hora", async () => {
+    const store = openStore({ leaseMs: 5000, fake: true });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "coder" });
+    const worker = new AgentWorker({ store, heartbeatMs: 0, handlers: { coder: waitsFor(5) } });
+    await worker.tick();
+    await worker.idle();
+
+    expect(await store.jobs.requestCancel(run.id, "u1")).toBe("cancelled");
+
+    clock!.now += 1000;
+    expect(await worker.tick()).toBe(0);
+    expect((await store.runs.get(run.id))?.status).toBe("cancelled");
+    expect((await store.jobs.get(job.id))?.status).toBe("cancelled");
+  });
+
+  it("o cancelamento pedido enquanto o handler decide adiar vence", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "coder" });
+    const worker = new AgentWorker({
+      store,
+      heartbeatMs: 0,
+      cancelPollMs: 0,
+      handlers: {
+        coder: async () => {
+          await openStore({ leaseMs: 5000 }).jobs.requestCancel(run.id, "u1");
+          throw new RunDeferredError(1000);
+        },
+      },
+    });
+
+    await worker.tick();
+    await worker.idle();
+
+    expect((await store.runs.get(run.id))?.status).toBe("cancelled");
   });
 });

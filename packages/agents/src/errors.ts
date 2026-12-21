@@ -30,6 +30,17 @@ export class WorkerShutdownError extends Error {
   }
 }
 
+/**
+ * A execucao nao pode seguir agora e nada falhou (o computador da pessoa espera vaga): o job volta a fila por `delayMs`, sem
+ * ocupar lugar no worker e sem gastar tentativa nem interrupcao (`jobs.defer`). Na fila, ela pode ser cancelada na hora.
+ */
+export class RunDeferredError extends Error {
+  constructor(readonly delayMs: number) {
+    super("Run deferred");
+    this.name = "RunDeferredError";
+  }
+}
+
 /** A execucao tem um job aberto: quem a fecha ou muda o status e o worker que o conduz, com o fencing token. */
 export class RunDrivenByJobError extends Error {
   constructor(runId: string) {
