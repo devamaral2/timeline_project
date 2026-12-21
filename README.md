@@ -86,7 +86,7 @@ O texto de cada agente e as skills vivem em markdown na pasta `AGENT_FILES_DIR`,
 
 ## Desenvolvimento local
 
-O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso a um Environment do 1Password. O Docker é opcional, porque API, worker e auth usam arquivos SQLite.
+O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso aos Environments de desenvolvimento do 1Password. O Docker é opcional, porque API, worker e auth usam arquivos SQLite.
 
 1. Ative o pnpm e instale as dependências:
 
@@ -95,7 +95,7 @@ corepack enable pnpm
 pnpm install
 ```
 
-2. Exporte `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell. Os segredos do `.env.example` são resolvidos no 1Password, e o resto usa o valor do próprio arquivo; o passo a passo está em `docs/runbook/onepassword.md`. `pnpm secrets:check` confere se estão todas lá.
+2. Crie no 1Password os Environments `auth_dev` (o do auth) e `worker_dev` (o do worker), cada um com a própria Service Account de leitura, e exporte no shell `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN` e `WORKER_OP_ENVIRONMENT_ID`. Enquanto durar a transição, o par antigo (`OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`) continua necessário para o que ainda não saiu dele, e sozinho ainda sobe tudo. Só segredo vem do 1Password; o resto usa o valor do `.env.example`. O passo a passo está em [`docs/runbook/onepassword.md`](docs/runbook/onepassword.md). `pnpm secrets:check` mostra, por Environment, os nomes resolvidos e os que faltam.
 3. Suba os serviços:
 
 ```bash

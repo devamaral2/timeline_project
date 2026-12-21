@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBrowserTools } from "../browser/browser-tools";
 import { type BrowserOptions, BrowserProcess, type BrowserToolDefinition } from "../browser/playwright-mcp";
+import { AgentDesktopProcess, type DesktopOptions, type DesktopToolDefinition } from "../desktop/agent-desktop";
+import { createDesktopTools, offeredDesktopTools } from "../desktop/desktop-tools";
 import type { BoxScreen } from "../screen/computer";
 import { createOutputSpill } from "../workspace/output";
 import { createWorkspacePaths } from "../workspace/paths";
@@ -46,10 +48,12 @@ export interface BoxOptions {
   /** O navegador do coder (as tools `browser_*`, ticket #417): o Chromium que o Playwright MCP usa. */
   browser?: BrowserOptions;
   /**
-   * A tela do computador (ADR 0065): com ela as tools `browser_*` dirigem o navegador visivel e so rodam com a posse da tela. Sem ela
-   * (modo `local`), cada execucao tem o proprio navegador sem janela, como antes.
+   * A tela do computador (ADR 0065): com ela as tools `browser_*` dirigem o navegador visivel, o box oferece as `desktop_*`, e todas
+   * so rodam com a posse da tela. Sem ela (modo `local`), cada execucao tem o proprio navegador sem janela e nao ha `desktop_*`.
    */
   screen?: BoxScreen;
+  /** O programa das tools `desktop_*`; so os testes o trocam. */
+  desktop?: DesktopOptions;
   /** Padrao: `{ kind: "projects" }`. */
   layout?: BoxLayout;
   /** Onde fica o estado do box (diario, posses, saidas longas). Padrao: `WORKSPACE_ROOT/.box`. */
@@ -89,11 +93,11 @@ interface Session {
   tools: BoxTool[];
 }
 
-/** O navegador de uma execucao: o processo (que so sobe na primeira chamada) e o projeto de que a posse depende. */
-interface RunBrowser {
+/** Um processo de uma execucao (o do navegador ou o da tela), que so sobe na primeira chamada, e o projeto de que a posse depende. */
+interface RunProcess<P> {
   posse: string;
-  process: BrowserProcess;
-  /** Com a tela, a vida do Chromium a que o processo se prendeu: outra, e o processo ficou com uma conexao velha. */
+  process: P;
+  /** Com a tela, a vida do Chromium (e da sessao grafica) a que o processo se prendeu: outra, e ele ficou com uma conexao velha. */
   generation?: number;
 }
 
@@ -118,9 +122,11 @@ export class Box {
   private readonly active = new Map<string, Set<AbortController>>();
   private readonly sessions = new Map<string, Promise<Session>>();
   /** Um navegador por execucao com posse: morre no `release`, no `cancel`, quando a posse vence parada e no `close`. */
-  private readonly browsers = new Map<string, RunBrowser>();
+  private readonly browsers = new Map<string, RunProcess<BrowserProcess>>();
+  private readonly desktops = new Map<string, RunProcess<AgentDesktopProcess>>();
   private definitions: Promise<ToolDefinition[]> | undefined;
   private browserCatalog: Promise<BrowserToolDefinition[]> | undefined;
+  private desktopCatalog: Promise<DesktopToolDefinition[]> | undefined;
   private sweeper: NodeJS.Timeout | undefined;
   readonly bootId: string;
 
@@ -169,7 +175,8 @@ export class Box {
       return catalog.tools.map(({ name, description, parameters }) => ({ name, description, parameters }));
     })();
     const browser = (await this.browserDefinitions()).map(({ name, description, parameters }) => ({ name, description, parameters }));
-    return [...(await this.definitions), ...browser];
+    const desktop = await this.desktopDefinitions();
+    return [...(await this.definitions), ...browser, ...desktop];
   }
 
   /**
@@ -193,6 +200,26 @@ export class Box {
       return [] as BrowserToolDefinition[];
     });
     return this.browserCatalog;
+  }
+
+  /** As tools `desktop_*`, listadas uma vez, como as do navegador; so no box com tela. */
+  private desktopDefinitions(): Promise<DesktopToolDefinition[]> {
+    if (!this.options.screen) return Promise.resolve([]);
+    this.desktopCatalog ??= (async () => {
+      const folder = await mkdtemp(join(tmpdir(), "agent-box-desktop-catalog-"));
+      const probe = new AgentDesktopProcess({ ...this.options.desktop, folder, session: this.options.screen?.env ?? {}, env: this.options.env ?? process.env });
+      try {
+        return offeredDesktopTools(await probe.listTools());
+      } finally {
+        await probe.close();
+        await rm(folder, { recursive: true, force: true });
+      }
+    })().catch((error: unknown) => {
+      this.desktopCatalog = undefined;
+      console.warn(`[agent-box] sem as tools da tela: ${error instanceof Error ? error.message : String(error)}`);
+      return [] as DesktopToolDefinition[];
+    });
+    return this.desktopCatalog;
   }
 
   /**
@@ -295,7 +322,7 @@ export class Box {
   private async enterScreen(runId: string): Promise<string | undefined> {
     const busy = await this.screenPosses.acquire(SCREEN_POSSE, runId);
     if (busy) return busy;
-    await Promise.all([...this.browsers.keys()].filter((other) => other !== runId).map((other) => this.closeBrowser(other)));
+    await Promise.all(this.runsWithProcesses().filter((other) => other !== runId).map((other) => this.closeProcesses(other)));
     return undefined;
   }
 
@@ -334,7 +361,8 @@ export class Box {
           createOutputSpill(spillDir),
           { screen: this.options.screen !== undefined },
         );
-        return { posse, workspace, tools: [...workspace.tools, ...browserTools] };
+        const desktopTools = createDesktopTools(await this.desktopDefinitions(), (signal) => this.desktopOf(runId, posse, folder, signal), createOutputSpill(spillDir), folder);
+        return { posse, workspace, tools: [...workspace.tools, ...browserTools, ...desktopTools] };
       })();
       this.sessions.set(runId, session);
       session.catch(() => this.sessions.delete(runId));
@@ -347,7 +375,7 @@ export class Box {
     const { screen } = this.options;
     const generation = screen ? await screen.ready(signal) : undefined;
     // O navegador da tela caiu e voltou: a conexao da vida anterior nao serve.
-    if (this.browsers.get(runId)?.generation !== generation) await this.closeBrowser(runId);
+    if (this.browsers.get(runId)?.generation !== generation) await this.closeOne(this.browsers, runId);
     let found = this.browsers.get(runId);
     if (!found) {
       const options = { ...this.options.browser, ...(screen ? { cdpEndpoint: screen.cdpEndpoint } : {}), folder, env: this.options.env ?? process.env };
@@ -357,10 +385,34 @@ export class Box {
     return found.process;
   }
 
-  private async closeBrowser(runId: string): Promise<void> {
-    const found = this.browsers.get(runId);
-    this.browsers.delete(runId);
+  /** O processo da tela da execucao (um por `runId`), preso a sessao grafica de agora. */
+  private async desktopOf(runId: string, posse: string, folder: string, signal: AbortSignal | undefined): Promise<AgentDesktopProcess> {
+    const { screen } = this.options;
+    if (!screen) throw new Error("Este computador não tem tela.");
+    const generation = await screen.ready(signal);
+    // A sessao grafica caiu e voltou: o processo da vida anterior nao serve.
+    if (this.desktops.get(runId)?.generation !== generation) await this.closeOne(this.desktops, runId);
+    let found = this.desktops.get(runId);
+    if (!found) {
+      found = { posse, generation, process: new AgentDesktopProcess({ ...this.options.desktop, folder, session: screen.env, env: this.options.env ?? process.env }) };
+      this.desktops.set(runId, found);
+    }
+    return found.process;
+  }
+
+  private async closeOne(processes: Map<string, RunProcess<{ close(): Promise<void> }>>, runId: string): Promise<void> {
+    const found = processes.get(runId);
+    processes.delete(runId);
     await found?.process.close();
+  }
+
+  /** Fecha os processos de uma execucao: o do navegador e o da tela. */
+  private async closeProcesses(runId: string): Promise<void> {
+    await Promise.all([this.closeOne(this.browsers, runId), this.closeOne(this.desktops, runId)]);
+  }
+
+  private runsWithProcesses(): string[] {
+    return [...new Set([...this.browsers.keys(), ...this.desktops.keys()])];
   }
 
   /** O pid do processo do navegador da execucao, quando ele esta no ar (so sobe na primeira chamada de uma tool `browser_*`). */
@@ -368,14 +420,21 @@ export class Box {
     return this.browsers.get(runId)?.process.pid;
   }
 
+  /** O pid do processo da tela da execucao, quando ele esta no ar. */
+  desktopPids(runId: string): number[] {
+    return this.desktops.get(runId)?.process.pids ?? [];
+  }
+
   /**
-   * Fecha o processo do navegador de toda execucao cuja posse (a do workspace ou a da tela) venceu ou passou a outra: a posse so e
+   * Fecha os processos (navegador e tela) de toda execucao cuja posse (a do workspace ou a da tela) venceu ou passou a outra: a posse so e
    * conferida quando alguem chama o box. Com a tela, o Chromium continua aberto.
    */
   async sweepBrowsers(): Promise<void> {
-    for (const [runId, { posse }] of [...this.browsers]) {
+    for (const runId of this.runsWithProcesses()) {
+      const posse = (this.browsers.get(runId) ?? this.desktops.get(runId))?.posse;
+      if (posse === undefined) continue;
       const holds = (await this.posses.holds(posse, runId)) && (!this.options.screen || (await this.screenPosses.holds(SCREEN_POSSE, runId)));
-      if (!holds) await this.closeBrowser(runId);
+      if (!holds) await this.closeProcesses(runId);
     }
   }
 
@@ -385,14 +444,14 @@ export class Box {
     this.sweeper.unref();
   }
 
-  /** O desligamento do box: nenhum processo de navegador de execucao fica de pe (o Chromium da tela e de quem cuida da tela). */
+  /** O desligamento do box: nenhum processo de navegador ou de tela de execucao fica de pe (o Chromium da tela e de quem cuida da tela). */
   async close(): Promise<void> {
     if (this.sweeper) clearInterval(this.sweeper);
     this.sweeper = undefined;
-    await Promise.allSettled([...this.browsers.keys()].map((runId) => this.closeBrowser(runId)));
+    await Promise.allSettled(this.runsWithProcesses().map((runId) => this.closeProcesses(runId)));
   }
 
-  /** `POST /v1/runs/self/cancel`: mata o que a execucao tem no ar (comandos e navegador) e larga as posses do projeto e da tela. */
+  /** `POST /v1/runs/self/cancel`: mata o que a execucao tem no ar (comandos e navegador e tela) e larga as posses do projeto e da tela. */
   async cancelRun(runId: string, projectId: string | undefined): Promise<{ aborted: number; released: boolean }> {
     const calls = this.active.get(runId);
     const aborted = calls?.size ?? 0;
@@ -400,7 +459,7 @@ export class Box {
     const session = await this.sessions.get(runId)?.catch(() => undefined);
     session?.workspace.killRunning();
     this.sessions.delete(runId);
-    await this.closeBrowser(runId);
+    await this.closeProcesses(runId);
     await this.screenPosses.release(SCREEN_POSSE, runId);
     return { aborted, released: await this.releasePosse(runId, projectId) };
   }
@@ -408,7 +467,7 @@ export class Box {
   /** `POST /v1/runs/self/release`: larga a posse (a execucao acabou) e fecha o navegador; nao mexe nos comandos no ar. */
   async releaseRun(runId: string, projectId: string | undefined): Promise<{ released: boolean }> {
     this.sessions.delete(runId);
-    await this.closeBrowser(runId);
+    await this.closeProcesses(runId);
     await this.screenPosses.release(SCREEN_POSSE, runId);
     return { released: await this.releasePosse(runId, projectId) };
   }

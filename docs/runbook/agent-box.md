@@ -7,7 +7,8 @@ Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), 
 on the owner's computer, the same server in **local mode**, with full access to the owner's files. A box serves only its owner.
 
 The box is the container where the `coder` role works. It is an **MCP server over streamable HTTP** (`POST /mcp`, no MCP session)
-that only runs the tools that need isolation: `read` (text and images), `write`, `edit`, `bash`, `grep`, `find`, `ls`. The loop of
+that only runs the tools that need isolation: `read` (text and images), `write`, `edit`, `bash`, `grep`, `find`, `ls`, the browser
+(`browser_*`) and, in the box with a screen, the screen (`desktop_*`). The loop of
 the agent (model calls, roles, skills, external MCPs, codemode, compaction) runs in the worker, which calls the box once per tool
 call.
 
@@ -95,8 +96,9 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 | Processo | O que é | Quando cai |
 | --- | --- | --- |
 | `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros dois saem e sobem de novo depois dele |
+| `dbus-daemon` | o barramento da sessão (`/tmp/agent-box-screen/bus`); por ele sobe a árvore de acessibilidade (AT-SPI) | o Chromium sai e sobe de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
-| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` | só ele volta, com o mesmo perfil |
+| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada | só ele volta, com o mesmo perfil |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
 No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subindo de novo`.
@@ -104,8 +106,8 @@ No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subin
 **Pastas.** O box cria ao subir o que o pod não traz: `/tmp/.X11-unix` (o soquete do X), `/tmp/agent-box-screen`
 (`XDG_RUNTIME_DIR`), `/tmp/cache` e a pasta pessoal `HOME=/workspace/.home`, **no volume**: o perfil do navegador fica em
 `.home/.config/chromium-computador`. Antes de subir o Chromium, o box apaga as travas `Singleton*` do perfil (elas guardam o nome do
-contêiner anterior). Ao desligar, ele fecha o navegador pelo CDP (`Browser.close`): um `SIGTERM` no Chromium perde os cookies
-ainda não gravados. Depois de um fechamento assim, abas e logins de sessão voltam; depois de uma queda, o Chromium pode abrir a
+contêiner anterior). Ao desligar, ele fecha o navegador pelo CDP (`Browser.close`) e espera o processo sair: um `SIGTERM` (ou `SIGKILL`) no Chromium
+perde os cookies ainda não gravados. A conexão CDP pode cair sem o quadro de fechamento enquanto ele sai; isso não é falha. Depois de um fechamento assim, abas e logins de sessão voltam; depois de uma queda, o Chromium pode abrir a
 página inicial do Debian (`start.duckduckgo.com`) e perder os cookies dos últimos segundos. O cache HTTP fica em `/tmp/cache`; o
 que os sites guardam, inclusive o `CacheStorage` de service workers, é do perfil e fica no volume.
 
@@ -114,6 +116,23 @@ fechar o processo (`release`, `cancel`, posse vencida) não fecha o navegador. A
 para a frente. Só com a **posse da tela** (`.box/screen/`): uma execução por vez; outra recebe "A tela do computador está em uso pela
 execução <runId>". Um diálogo (`alert`) deixado aberto segue as regras do Playwright MCP (`browser_handle_dialog`).
 
+**A tela inteira** (`desktop_*`, só no box com tela): o `agent-desktop mcp` de cada execução, na versão fixada em
+`apps/agent-box/package.json` (o binário nativo vem no pacote npm; o box o chama direto, sem `npx` e sem download). São até dois
+processos, que leem as mesmas refs em disco: o com `--headed` (teclado e ponteiro são entrada de verdade no X) e um sem ele, só para
+`desktop_click` e `desktop_right_click`, que acionam o elemento pela árvore de acessibilidade. A lista é fechada (`src/desktop/desktop-tools.ts`): observar (`desktop_snapshot`,
+`desktop_find`, `desktop_get`, `desktop_screenshot`, `desktop_wait`, listas de apps e janelas, `desktop_skills_get`) e agir (foco,
+abrir e fechar app, cliques, texto, teclas, seleção, rolagem, arraste). Sem sandbox, sessões, traces, notificações, clipboard e
+teclas presas. Seguem o mesmo caminho das outras (token, `idempotency-key` e diário, posse da tela, teto de saída), e o processo
+morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam. `desktop_screenshot` grava o PNG da
+tela inteira em `.browser/screen-<data>.png` (quem escolhe o arquivo é o box) e o modelo o vê com `read`. `desktop_launch` passa
+pela mesma trava de comando destrutivo do `bash`. As leituras da tela ficam em `$HOME/.agent-desktop` (modo `0700`), no volume.
+
+**Limites conhecidos do `agent-desktop` 1.4.1.** Numa página do Chromium, `desktop_double_click` e `desktop_hover` falham
+(`sibling_overlap`, ou `POLICY_DENIED` sem `--headed`): o clique físico confere o ponto na árvore de acessibilidade, que no Chromium
+tem irmãos sobrepostos. Para páginas há as `browser_*`; na tela, `desktop_mouse_click` clica na coordenada (os limites do elemento vêm
+de `desktop_get`). E a imagem não pode ter `/run/systemd`: com `/run/systemd/seats` o `agent-desktop` exige `/run/user/<uid>` para a
+entrada física (o Dockerfile apaga a pasta, e o teste de fumaça digita na tela).
+
 **Captura da tela inteira** (para conferir à mão): o Xvfb mapeia a tela em `/dev/shm/agent-box-screen/Xvfb_screen0` (formato XWD),
 que o teste de fumaça lê.
 
@@ -121,7 +140,7 @@ que o teste de fumaça lê.
 1,6 a 2,1 s depois do `docker run`; tela parada em cerca de 290 MiB pelo `docker stats` (a spec mediu 660 MB noutro desenho). O pod
 pede 768 MiB, e o limite é `AGENT_BOX_MEMORY_LIMIT` do controlador. No k3s some o tempo de agendar o pod e das sondas.
 
-**Ainda não há** como ver a tela pelo app, nem servidor VNC, D-Bus ou árvore de acessibilidade.
+**Ainda não há** como ver a tela pelo app, nem servidor VNC.
 
 ## The journal
 
@@ -340,7 +359,7 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The kubelet may remove an unused image under disk pressure** (its own image collection, not the release cleanup). With every
   computer asleep the box image has no container; if a wake fails with `ErrImageNeverPull`, `echo agent-box | sudo tee
   /opt/braid/force-rebuild` and publish again.
-- **The content check does not read the output of `bash`.** Of the box, the `browser_*`, `read` and `grep` tools are checked
+- **The content check does not read the output of `bash`.** Of the box, the `browser_*`, `desktop_*`, `read` and `grep` tools are checked
   (`docs/runbook/worker.md`, "The content check"); what a `curl` in `bash` prints reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
@@ -374,7 +393,9 @@ confinement, the journal (once, wait, restart, client gone), cancellation, owner
 one `pnpm exec playwright install chromium` left in `~/.cache/ms-playwright`): a local page, the screenshot read back as an image, no
 shared cookies between runs, and the browser (Chromium included) dying at release, cancel, expired ownership and shutdown.
 `apps/agent-box/src/server.screen.test.ts` covers the box with a screen (one browser, screen ownership, restart, login kept) with a real
-Chromium and a fake X server; `src/screen/supervisor.test.ts` covers the restarts.
+Chromium and a fake X server; `apps/agent-box/src/server.desktop.test.ts` covers the `desktop_*` tools (the list of the pinned
+`agent-desktop`, and a fake one for ownership, journal, cancel, environment and the screenshot);
+`src/screen/supervisor.test.ts` covers the restarts.
 
 The image is proven by `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
 `docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built). It runs the container with the

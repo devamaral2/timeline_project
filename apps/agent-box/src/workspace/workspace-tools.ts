@@ -39,6 +39,7 @@ export const WORKSPACE_INSTRUCTION = [
 export const SCREEN_INSTRUCTION = [
   ...FILE_INSTRUCTIONS,
   "Browser tools (`browser_*`): the visible Chromium of the person's computer, always open and shared by all runs, with one profile: its tabs, cookies and logins are the person's and stay after the run ends. The person may see this screen. Act in their accounts only as far as the request asks. One run at a time uses the screen; while another holds it these tools fail and say so. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",
+  "Desktop tools (`desktop_*`): the whole screen of that same computer (windows, programs, menus and dialogs, the Chromium included), through the accessibility tree. `desktop_snapshot` returns refs such as `@s8f3k2p9:e1`; act on a ref (`desktop_click`, `desktop_type`, `desktop_press`...) and take a new snapshot after the screen changes. Input is real mouse and keyboard on the visible screen (headed). Prefer `browser_*` for what is inside a web page. `desktop_screenshot` saves the whole screen to a file: look at it with `read`. Commands run in `bash`, not on the screen; open a program there with `desktop_launch`. Same one-run-at-a-time rule as the browser tools.",
 ].join("\n");
 
 export interface WorkspaceTools {

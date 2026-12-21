@@ -1,4 +1,5 @@
 import { LeaseLostError, RunCancelledError, WorkerShutdownError } from "@repo/agents";
+import { SENSITIVE_DATA_ERROR } from "@repo/sanitizer";
 import { z } from "zod";
 import { refusalOf } from "../../sensitive-data/sensitive-data";
 import { promptOf } from "../commands";
@@ -19,6 +20,13 @@ const textOf = (payload: unknown): string | undefined => {
   const text = (payload as { text?: unknown } | null | undefined)?.text;
   return typeof text === "string" && text.trim() !== "" ? text : undefined;
 };
+
+/**
+ * O texto de outro turno so volta a um modelo se aquele turno passou pela roteadora sem recusa: o que terminou bem, ou falhou
+ * por outro motivo. Um turno recusado por dado sensivel, ou ainda sem julgamento (na fila, rodando, cancelado), fica fora.
+ */
+const textWasAccepted = (run: { status: string; error?: string | null }) =>
+  run.status === "succeeded" || run.status === "awaiting_user" || (run.status === "failed" && !run.error?.startsWith(`${SENSITIVE_DATA_ERROR}:`));
 
 /** O que nao pode ser engolido: o turno perdeu o job ou foi cancelado. */
 const endsTheTurn = (ctx: TurnContext, error: unknown) =>
@@ -43,8 +51,9 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
     const [first] = await ctx.store.runs.list(userId, { conversationId, kind: ctx.run.kind, order: "asc", limit: 1 });
     const firstText = textOf(first?.payload) ?? ctx.turn.text;
     if (conversation.title && conversation.title !== chatTitleOf(promptOf(firstText)) && conversation.title !== chatTitleOf(firstText)) return;
-    // O primeiro turno pode ter sido recusado pelo sanitizador (#446): o nome sai entao do turno atual, que ja passou.
-    const message = promptOf(refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
+    // O primeiro turno pode ter sido recusado (pelo sanitizador, #446, ou pela roteadora): o nome sai entao do turno atual.
+    const fromFirst = !first || first.id === ctx.run.id || textWasAccepted(first);
+    const message = promptOf(fromFirst && refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
 
     const model = await ctx.model.resolve(ctx.model.fallback);
     const { value } = await ctx.completeStructured({

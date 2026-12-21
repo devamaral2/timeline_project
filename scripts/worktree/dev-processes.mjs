@@ -16,6 +16,8 @@ const APP_PROGRAMS = /^(node|pnpm|turbo|esbuild|next-server)$/;
 const APP_COMMANDS = [
   /^(\S*\/)?pnpm( run)? dev(:\S+)?(\s|$)/,
   /scripts\/onepassword\/exec\.mjs (.* )?(turbo run dev|tsx watch)/,
+  // O `dev` de cada app, com o ambiente so dele (#457).
+  /scripts\/onepassword\/service\.mjs\s/,
   /\/turbo(\S*)? run dev(\s|$)/,
   /^next-server\b/,
   /next\/dist\/bin\/next dev(\s|$)/,

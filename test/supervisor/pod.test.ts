@@ -4,6 +4,7 @@ import { createServer as createHttpServer, type Server } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { Task } from "@repo/domain";
 import { loadAppMigrations, openAppDatabase, openUpToDateAppDatabase, SqliteTaskRepository } from "@repo/domain/persistence";
@@ -249,32 +250,37 @@ describe("cada um cai e volta por conta propria", () => {
 });
 
 describe("desligamento", () => {
-  let bonsai: Server | undefined;
+  let router: Server | undefined;
   afterEach(() => {
-    bonsai?.closeAllConnections();
-    bonsai?.close();
-    bonsai = undefined;
+    router?.closeAllConnections();
+    router?.close();
+    router = undefined;
   });
 
-  /** Um Bonsai que recebe o pedido e nunca responde: o turno de conversa fica em andamento. */
-  async function silentBonsai(): Promise<{ url: string; asked: () => boolean }> {
+  /** Uma roteadora que recebe o pedido e nunca responde: o turno de conversa fica em andamento. */
+  async function silentRouter(): Promise<{ env: Record<string, string>; asked: () => boolean }> {
     let asked = false;
-    bonsai = createHttpServer(() => {
+    router = createHttpServer(() => {
       asked = true;
     });
-    const bonsaiPort = await freePort();
-    await new Promise<void>((resolveListen) => bonsai?.listen(bonsaiPort, "127.0.0.1", resolveListen));
-    return { url: `http://127.0.0.1:${bonsaiPort}`, asked: () => asked };
+    const routerPort = await freePort();
+    await new Promise<void>((resolveListen) => router?.listen(routerPort, "127.0.0.1", resolveListen));
+    const env = {
+      FREE_MODEL_API_KEY: "chave-de-teste",
+      POD_TEST_ROUTER_URL: `http://127.0.0.1:${routerPort}`,
+      NODE_OPTIONS: `--import=${pathToFileURL(resolve(__dirname, "roteadora-desviada.mjs")).href}`,
+    };
+    return { env, asked: () => asked };
   }
 
   test.each(["SIGTERM", "SIGINT"] as const)("%s em cada um: os dois saem com 0, e o job em andamento volta para a fila sem gastar tentativa", async (signal) => {
-    const router = await silentBonsai();
-    const { api, worker } = await startPod({ BONSAI_URL: router.url });
+    const silent = await silentRouter();
+    const { api, worker } = await startPod(silent.env);
     const agentsDatabase = openUpToDateAgentsDatabase(agentsPath);
     try {
       const queue = new AgentsStore(agentsDatabase);
       const { run } = await queue.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text: "o que tenho para hoje?", route: "steps" } });
-      await until(router.asked, "o turno em andamento");
+      await until(silent.asked, "o turno em andamento");
       expect((await queue.runs.get(run.id))?.status).toBe("running");
 
       api.kill(signal);
