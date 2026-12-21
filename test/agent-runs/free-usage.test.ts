@@ -66,3 +66,17 @@ it("a conta nova sem chave conversa com o modelo e a chave do app, e no limite a
   expect(refused.status).toBe(403);
   expect(refused.json).toMatchObject({ code: FREE_LIMIT_REACHED_CODE, used: 1, limit: 1 });
 }, 60_000);
+
+it("a voz de quem nao tem chave segue o modelo do ambiente: a chave do app nunca sai sem registro gratis (#491)", async () => {
+  const user = "free-usage-voice";
+  await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY } });
+  sent.length = 0;
+
+  const created = await seam.call<{ requestId: string }>(user, "POST", "/api/requests/voice", { userId: user, transcript: "voz-http-tarefa 1: comecei a estudar", clientMessageId: "v-1" });
+  expect(created.status).toBe(202);
+  const read = async () => (await seam.call<RequestDto>(user, "GET", `/api/requests/${created.json.requestId}`)).json;
+  await until(async () => !["queued", "running"].includes((await read()).status), 20_000, "o fim do pedido de voz");
+
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.map((request) => request.authorization)).not.toContain(`Bearer ${APP_KEY}`);
+}, 60_000);
