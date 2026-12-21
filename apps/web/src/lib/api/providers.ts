@@ -1,5 +1,5 @@
 import type { ModelSelection } from "@repo/contracts";
-import type { DefaultModelDto, ProvidersDto } from "@repo/contracts/providers";
+import type { DefaultModelDto, ProvidersDto, RouterModelDto, RouterModelSelection } from "@repo/contracts/providers";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -7,6 +7,9 @@ export const providersRoutes = {
   listProviders: "GET /api/ai/providers",
   getDefaultModel: "GET /api/ai/default-model",
   setDefaultModel: "PUT /api/ai/default-model",
+  getRouterModel: "GET /api/ai/router-model",
+  setRouterModel: "PUT /api/ai/router-model",
+  clearRouterModel: "DELETE /api/ai/router-model",
 } as const;
 
 /**
@@ -24,4 +27,18 @@ export function getDefaultModel(): Promise<DefaultModelDto> {
 
 export function setDefaultModel(selection: ModelSelection): Promise<DefaultModelDto> {
   return apiRequest<DefaultModelDto>("PUT", "/api/ai/default-model", { body: selection });
+}
+
+/** O modelo do roteador da pessoa e o estado dele agora (#481). A tela e do #482. */
+export function getRouterModel(): Promise<RouterModelDto> {
+  return apiRequest<RouterModelDto>("GET", "/api/ai/router-model");
+}
+
+export function setRouterModel(selection: RouterModelSelection): Promise<RouterModelDto> {
+  return apiRequest<RouterModelDto>("PUT", "/api/ai/router-model", { body: selection });
+}
+
+/** Volta ao modelo do app. */
+export function clearRouterModel(): Promise<RouterModelDto> {
+  return apiRequest<RouterModelDto>("DELETE", "/api/ai/router-model");
 }

@@ -101,7 +101,8 @@ O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` 
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
-modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, a mesma `FREE_MODEL_API_KEY` da roteadora) um comando de
+modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, o mesmo modelo e a mesma chave da roteadora: os do app
+ou os que a pessoa escolheu, `ctx.routerCredential`, #481) um comando de
 formato fechado (`db-intent.ts` de `@repo/routing`): `{ consulta: "agenda", dia: "amanha", ... }`,
 `{ op: "criar", nome: "Dentista", dia: "amanha", hora: "09:00", ... }`, `{ op: "concluir", tarefa: 2, ... }`. O app confere cada
 campo: campo a mais, tipo errado, texto fora do formato ou data que nao existe contam como falha (uma nova tentativa e desiste);
@@ -109,7 +110,7 @@ hora, dia ou projeto que o pedido nao diz, ou uma pergunta que mandaria concluir
 SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de
 `apply_changes` da capability de dominio, no passo `entity`, com a chave `fast-write:<runId>`. A resposta e uma frase montada do
 resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
-Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente") vai para `agent_runs.meta.fastWrite` antes de gravar:
+Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente", com o motivo quando o modelo nao respondeu) vai para `agent_runs.meta.fastWrite` antes de gravar:
 uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
 roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, com o modelo de verdade, so por
 `pnpm eval:modelo` (`test/model-eval`).

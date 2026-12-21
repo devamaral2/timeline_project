@@ -21,6 +21,7 @@ import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
 import type { PersonModels } from "../model-choice/person-models";
+import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
@@ -98,6 +99,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
   // O pedido gratis tambem para no teto de passos.
   const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, ...(input.free ? [input.free.signal] : [])]);
+  const routerCredential = () => readRouterCredential({ userId: run.userId, appDatabase: input.appDatabase, keys });
 
   const ctx: TurnContext = {
     run,
@@ -108,7 +110,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     keys,
     model,
-    freeSchema: input.freeSchema ?? createFreeSchemaModel(),
+    routerCredential,
+    freeSchema: schemaWithRouter(input.freeSchema ?? createFreeSchemaModel(), routerCredential),
     providers: input.providers,
     domain: {
       workspace: input.workspace,
