@@ -14,7 +14,8 @@ if (!command) {
 try {
   // O scope e lido antes: o carregador o tira do ambiente que devolve.
   const scope = process.env.ONEPASSWORD_SCOPE;
-  const { env } = await loadOnePasswordEnvironment();
+  const { env, warnings } = await loadOnePasswordEnvironment();
+  for (const warning of warnings) console.error(warning);
   const child = spawn(command, args, { env: childEnv(env, scope), stdio: "inherit" });
 
   const forward = (signal) => child.kill(signal);

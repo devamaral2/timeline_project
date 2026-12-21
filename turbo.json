@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["tsconfig.base.json", ".env", ".env.local", "packages/normalization/**"],
+  "globalPassThroughEnv": ["VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT"],
   "globalEnv": [
     "NODE_ENV",
     "BACKEND_URL",
