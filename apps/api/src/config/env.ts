@@ -37,6 +37,14 @@ const serverSchema = z.object({
   // Conexoes do Composio (`/api/ai/connections`): a chave do projeto Composio. Sem ela, a pagina de conexoes diz que o
   // Composio nao esta configurado e as rotas que buscam ou mudam respondem 404.
   COMPOSIO_API_KEY: z.string().min(1).optional(),
+  // A tela do computador de cada pessoa (ADR 0065). A raiz da tela so abre telas; quem a calcula e o carregador do 1Password, a
+  // partir do segredo mestre dos boxes, que a API nunca recebe. O box fica no namespace dos boxes, ou, no computador do dono
+  // (`pnpm dev`), em AGENT_LOCAL_BOX_URL. Sem raiz ou sem endereco, a pagina diz que nao ha computador.
+  AGENT_SCREEN_ROOT_SECRET: z.string().min(32).optional(),
+  AGENT_BOX_NAMESPACE: z.string().min(1).optional(),
+  AGENT_LOCAL_BOX_URL: z.string().url().optional(),
+  // A chave publica do vault (ADR 0066, `vN:<chave>`): nao e segredo e a API so cifra com ela. Sem ela, o vault nao esta pronto.
+  VAULT_PUBLIC_KEY: z.string().min(1).optional(),
   NODE_ENV: z.string().optional(),
 });
 
@@ -71,6 +79,10 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
     COMPOSIO_API_KEY: read("COMPOSIO_API_KEY"),
+    AGENT_SCREEN_ROOT_SECRET: read("AGENT_SCREEN_ROOT_SECRET"),
+    AGENT_BOX_NAMESPACE: read("AGENT_BOX_NAMESPACE"),
+    AGENT_LOCAL_BOX_URL: read("AGENT_LOCAL_BOX_URL"),
+    VAULT_PUBLIC_KEY: read("VAULT_PUBLIC_KEY"),
     NODE_ENV: read("NODE_ENV"),
   });
 }

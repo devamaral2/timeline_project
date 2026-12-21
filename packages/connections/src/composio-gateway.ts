@@ -88,7 +88,9 @@ function isToolkitNotFoundError(error: unknown): boolean {
 function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
   let sdk: Promise<Composio> | undefined;
   return () => {
-    sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey }));
+    // Sem telemetria e sem a consulta de versao no npm. A telemetria do SDK e global ao processo: ligada por um cliente, ela
+    // enviaria a mensagem de erro dos outros, que pode repetir a chave de uma pessoa.
+    sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey, allowTracking: false, disableVersionCheck: true }));
     return sdk;
   };
 }

@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "passThroughEnv": ["FREE_REQUEST_LIMIT"]
+      "passThroughEnv": ["FREE_REQUEST_LIMIT", "AGENT_SCREEN_ROOT_SECRET"]
     }
   }
 }

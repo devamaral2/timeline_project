@@ -17,18 +17,27 @@ export class ApiError extends Error {
     readonly code?: string,
     /** O texto que a API escreveu para a pessoa; so a recusa por dado sensivel o traz. */
     readonly userText?: string,
+    /** A espera que a API pediu numa recusa 429 (em segundos), quando o corpo a traz. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-/** O `code` do corpo de uma recusa e, na de dado sensivel, o texto para a pessoa; sem corpo JSON ou sem o campo, nada. */
-async function refusalBody(response: Response): Promise<{ code?: string; userText?: string }> {
+/**
+ * O `code` do corpo de uma recusa, o texto para a pessoa na de dado sensivel e a espera do 429; sem corpo JSON ou sem o
+ * campo, nada.
+ */
+async function refusalBody(response: Response): Promise<{ code?: string; userText?: string; retryAfterSeconds?: number }> {
   try {
-    const body = (await response.json()) as { code?: unknown; error?: unknown } | null;
+    const body = (await response.json()) as { code?: unknown; error?: unknown; retryAfterSeconds?: unknown } | null;
     const code = typeof body?.code === "string" ? body.code : undefined;
-    return { code, userText: code === SENSITIVE_DATA_CODE && typeof body?.error === "string" ? body.error : undefined };
+    const retryAfterSeconds =
+      typeof body?.retryAfterSeconds === "number" && Number.isFinite(body.retryAfterSeconds) && body.retryAfterSeconds > 0
+        ? body.retryAfterSeconds
+        : undefined;
+    return { code, userText: code === SENSITIVE_DATA_CODE && typeof body?.error === "string" ? body.error : undefined, retryAfterSeconds };
   } catch {
     return {};
   }
@@ -45,8 +54,8 @@ export async function authedFetch<T>(path: string, init: RequestInit = {}): Prom
   if (response.status === 304) return undefined as T;
 
   if (!response.ok) {
-    const { code, userText } = await refusalBody(response);
-    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`, code, userText);
+    const { code, userText, retryAfterSeconds } = await refusalBody(response);
+    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`, code, userText, retryAfterSeconds);
   }
 
   // PATCH e DELETE respondem 204: nao ha corpo para ler, e `json()` quebraria.

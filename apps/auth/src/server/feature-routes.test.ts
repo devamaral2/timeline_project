@@ -82,6 +82,7 @@ function fakeDependencies(
         permissions: ["task:read" as const],
         denies: [],
       }),
+      execute: async () => { throw new Error("unexpected execute"); },
     },
     loginWithPassword: { execute: async () => ({ accessToken: "a", refreshToken: "r", accessTokenExpiresInSeconds: 900, refreshTokenExpiresAt: "2026-01-01T00:00:00.000Z" }) },
     refresh: { execute: async () => ({ accessToken: "a", refreshToken: "r", access: {} as never, session: {} as never }) },
@@ -305,6 +306,7 @@ describe("Auth feature routes on Fastify", () => {
               permissions: ["task:read" as const],
               denies: [],
             }),
+            execute: async () => { throw new Error("unexpected execute"); },
           },
         }),
       );
@@ -347,6 +349,7 @@ describe("Auth feature routes on Fastify", () => {
               permissions: ["*:manage" as const],
               denies: [],
             }),
+            execute: async () => { throw new Error("unexpected execute"); },
           },
         }),
       );

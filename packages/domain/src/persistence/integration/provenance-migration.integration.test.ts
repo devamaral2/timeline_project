@@ -33,9 +33,11 @@ const PROVENANCE = "0019_proveniencia_e_idempotencia.sql";
 const CONTRACTION = "0020_contracao_do_trabalho_de_agente.sql";
 const TASK_STATUS = "0021_status_de_tarefa.sql";
 const BOOKMARK = "0022_artefato_salvo.sql";
+const VAULT = "0023_vault.sql";
+const PROJECT_RUN = "0024_projeto_guarda_a_execucao.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
-  test("um banco que parou na 0018 so tem a 0019, a 0020, a 0021 e a 0022 pendentes, sem ser visto como mais novo ou editado", () => {
+  test("um banco que parou na 0018 so tem da 0019 em diante pendentes, sem ser visto como mais novo ou editado", () => {
     const db = new DatabaseSync(":memory:");
     db.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY NOT NULL, checksum TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')");
     const insert = db.prepare("INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)");
@@ -43,7 +45,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN]);
   });
 });
 

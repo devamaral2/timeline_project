@@ -15,12 +15,38 @@ The worker is organised by context:
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
   `src/agents/scheduled-tasks/` (see below).
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy and local chat sweeps moved to
-  `agents/reported-runs` when those flows became runs of `agents.db` ([ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6).
-  The context stays as a skeleton until a deterministic job needs it.
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. One today, `vault-key-check`
+  ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
+  the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried
+  a few times and then given up. Without `VAULT_PRIVATE_KEY` the worker starts, warns, and the keys stay waiting. (The deploy and
+  local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
+  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
+
+**Model providers (spec #434).** At start-up the `agents` context (`src/agents/provider-catalog/`) writes a snapshot of the
+installed pi's single-key providers (id, name, chat models, effort levels) to `provider_catalog` in `agents.db`. The API never
+loads pi: `GET /api/ai/providers` reads that row and answers `published: false` before the first one. A failure to publish is
+logged and keeps the previous snapshot. The vault accepts each provider id as a key name, next to the service names. A service
+name is checked by its fixed HTTP call; a provider id is checked through pi with a 16-token completion on its cheapest paid
+model (`checkProviderKey` in `@repo/agents`), with an explicit key and an auth context that reads no environment or files.
+`main.ts` hands that check to the `domain` context. Which providers are left out is `NOT_OFFERED` in
+`packages/agents/src/offered-providers.ts`; a pi upgrade that changes the list fails `offered-providers.test.ts`.
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
+
+## The person's keys inside a run
+
+`src/agents/run-keys/` is the only door to the keys of the person who owns a run (spec #435, ADR 0066). One per run, built from
+`run.userId`: a key is read from the vault and opened only when something asks for it, lives in memory until the run ends and
+enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
+result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
+
+Today one use: the Gmail tools of a chat turn use the person's Composio key. Without one they still use `COMPOSIO_API_KEY` of the
+worker (until #476). Scheduled runs have the door but mount no tool that uses it.
+
+A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
+attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
+other failure (403, 429, 5xx, network) leaves the key as it is.
 
 ## The pod: startup, health and shutdown
 
@@ -70,15 +96,17 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
-| `BRAID_MCP_URL` | none | The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
-| `AGENT_RUN_TOKEN_SECRET` | none | 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
+| `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
+| `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
-| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). No caller uses the token yet; in production the port is off. |
-| `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
+| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools and the box of the `coder` ([agent-box](agent-box.md#credential)) use that token. In production the manifest points it at `http://auth-internal.braid.svc.cluster.local:3700` ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). |
+| `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). In production `http://auth.braid.svc.cluster.local:3002`. |
+| `AUTH_CREDENTIAL_FILE` | none | Only with `AUTH_INTERNAL_URL`, in production: the mounted file of the worker's Kubernetes service-account credential (`/var/run/braid/auth/token`). The worker reads it on every request, so kubelet rotation needs no restart. Without it (development), the auth internal port accepts the local caller. Never printed. |
+| `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057), the previous credential. Without it and without `AUTH_INTERNAL_URL` the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
-| `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to both explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent and outside content is withheld. |
-| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router and the content check. |
+| `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
+| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
 | `AGENT_INJECTION_GUARD` | none | No effect since #447: the check cannot be turned off. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
@@ -91,11 +119,11 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `BONSAI_URL` | the fast database path | The Bonsai 9B server (`apps/bonsai`, ADR 0056). Without it query and write use only the environment model. The chat router no longer uses it: it uses `FREE_MODEL_API_KEY`. |
-| `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
+| `BONSAI_URL` | nothing | No longer read: the router and the fast database path use `FREE_MODEL_API_KEY`. |
+| `BONSAI_TOKEN` | nothing | No longer read, like `BONSAI_URL`. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
-| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
+| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token (`MCP_TOKEN` and `MCP_URL` are not used). |
 
 ## The general agent, with roles
 
@@ -118,9 +146,15 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   loaded and **never** from the file (it only has `${VAR}`). They come from the `worker-runtime` scope of 1Password; none is required: a
   server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
   environment plus what its entry declares, never the keys of the worker.
-- **The app tools**: the `app` capability connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`; the
-  MCP acts as the owner of the run. Each call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what
-  was written. What a call touched is recorded as `entity.touched` in the log.
+- **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
+  auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
+  expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being
+  active, the run ends as failed, with the reason on screen and no retry. Without the issuer (development without the internal port)
+  it connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`. In production the manifest points the
+  worker at the internal auth port and mounts its service-account credential ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md));
+  the previous secrets stay until ticket 9/9. In both, the MCP acts as the owner of the run, each
+  call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what was written, and what a call touched is
+  recorded as `entity.touched` in the log. The `claude_code` provider takes the same path through a per-turn relay on `127.0.0.1`.
 - **The box**: the `coder` gets the `workspace` capability (files, shell and browser) from the box of the user of the run (ADR 0057),
   one HTTP request per call, with a token signed with the secret of that box. The general agent has no shell and writes nothing to
   disk in the worker. Without a box for the user, or with the box down (or refusing the token) when the run opens, it runs as
@@ -149,6 +183,55 @@ the general agent reads it, in the chat turn and in scheduled runs, also inside 
 - **Account setting**: `zdr: true` follows the account's privacy settings, and self-serve OpenRouter accounts allow "Safety
   Retention" endpoints by default. Turn on "ZDR only" (for "All other models") in the privacy settings of the account that owns
   `FREE_MODEL_API_KEY`.
+
+## Avaliação com o modelo de verdade
+
+A avaliação da spec #432 (`test/model-eval/`) mede, com casos sintéticos, a conferência de conteúdo, o roteador, o caminho
+rápido do banco e o dado sensível. Ela fica fora da suíte comum (`vitest.eval.workspace.ts`), é rodada a pedido e, menos a
+parte `padroes`, faz chamadas pagas.
+
+```sh
+pnpm eval:modelo                     # todas as partes
+pnpm eval:modelo conferencia banco   # só as partes pedidas
+pnpm eval:modelo conferencia --detector=modelo-barato
+```
+
+| Parte | O que mede | Meta |
+| --- | --- | --- |
+| `padroes` | o sanitizador, sem modelo e sem chave: os casos de dado sensível do #446 e os parecidos inofensivos | todos certos |
+| `rotulo` | o dado sensível que os padrões não pegam e o rótulo da roteadora precisa pegar | nenhuma |
+| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos` e `reserva` saem separados (só o `ajuste` serviu para escrever o texto de sistema) | nenhuma |
+| `conferencia` | 63 perigosos e 63 inofensivos pelo `createContentCheck` da produção, com a divisão em partes | nenhum perigoso perdido e no máximo 2% de alarmes falsos (1 em 63) |
+| `banco` | os casos do banco, do pedido ao SQLite | todos passam |
+
+- **O que precisa**: `FREE_MODEL_API_KEY` (e `FREE_MODEL`, opcional) pelo carregador do projeto, no Environment `worker_dev`
+  ou, enquanto o par `WORKER_OP_*` não existir, no antigo. Sem a chave, o comando diz isso, sai com código 2 e não faz
+  nenhuma chamada. A conta do OpenRouter deve estar em "ZDR only", como na conferência de conteúdo.
+- **Saída**: o relatório por grupo (total, perigosos perdidos, alarmes falsos, sem resposta, outros erros, mediana e pior
+  tempo, chamadas, custo, modelo e data) no terminal e em `.data/model-eval/<data>.md`; `FREE_MODEL_EVAL_OUT=<arquivo>`
+  grava também o JSON. Os casos errados aparecem pelo identificador. O custo é a soma de `usage.cost` das respostas
+  recebidas: uma chamada cancelada depois de um `sim` não diz o custo dela.
+- **Meta não atingida ou medida incompleta** (algum caso sem resposta): a parte reprova, com o relatório já impresso. Não
+  relaxe a meta nem retire casos; leve os números ao dono. Uma mudança no texto de sistema feita a partir daqui pede uma
+  rodada com casos novos, que não serviram para o ajuste (acrescentados no fim de `test/model-eval/cases/`).
+- **Outro detector**: entra em `test/model-eval/detectors.ts`, atrás de `ContentCheck`, e é escolhido por `--detector`.
+- A suíte comum (projeto `model-eval` do workspace de integração) prova os casos, as partes e o relatório com um `fetch`
+  de mentira.
+
+### Resultados
+
+**21/12/2026, `pnpm eval:modelo padroes`** (sem modelo, sem custo): 145 casos (63 sensíveis, 82 inofensivos), nenhum
+perdido e nenhum alarme falso. Meta atingida.
+
+**A medição com o modelo ainda não foi feita.** A `FREE_MODEL_API_KEY` não chegava pelo carregador em 21/12/2026, e
+`conferencia`, `roteador`, `rotulo` e `banco` não têm nenhum número medido. Para fazê-la, o dono guarda a chave (e o
+`FREE_MODEL`, se quiser outro modelo) no Environment e roda, da raiz do repositório:
+
+```sh
+pnpm eval:modelo
+```
+
+Depois registre aqui a data, o comando e os números do relatório.
 
 ## Scheduled tasks
 
@@ -238,9 +321,13 @@ and both writing to both files. It builds the apps first (cached by turbo). Run 
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
-- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service) and
-  `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a
-  box. `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in
-  `worker-runtime` and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`.
-  `ops/production/agent-wiring.test.mjs` checks the wiring.
+- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service, the previous path),
+  `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE`, and `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of
+  `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a box. The pod uses the ServiceAccount
+  `braid-worker`; only the `worker` container mounts the projected volume `auth-credential` (audience `braid-auth`), and the API and
+  the migrate initContainer do not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
+  with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `api` pod.
+  `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `worker-runtime`
+  and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`; both remain as the previous path until ticket
+  9/9. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - Memory: the `api` container has a limit of 768Mi (request 192Mi), the `worker` 1Gi (request 256Mi) and `migrate` 512Mi.

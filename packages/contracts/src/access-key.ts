@@ -8,8 +8,14 @@ export const ACCESS_KEY_PREFIX = "bak_";
 
 /** O cabecalho em que o auth diz a API com que credencial a pessoa entrou. Quem exige sessao recusa os outros. */
 export const CREDENTIAL_HEADER = "x-auth-credential";
-export const CREDENTIALS = ["session", "access-key", "device-key", "share-link"] as const;
+export const CREDENTIALS = ["session", "access-key", "device-key", "share-link", "run-token"] as const;
 export type Credential = (typeof CREDENTIALS)[number];
+
+/**
+ * A execucao do agente que escreve (ADR 0053 e 0061): o que ela cria fica com este id. Quem chama com token por execucao pelo
+ * auth nao o manda: o auth descarta o do cliente e preenche com o do token.
+ */
+export const RUN_HEADER = "x-braid-run-id";
 
 /**
  * O cabecalho em que o auth diz a API que a pessoa e administradora (#488), com o valor `true`, conferido a cada pedido. So a
@@ -27,7 +33,7 @@ export interface AccessKeyRoute {
 }
 
 /**
- * O alcance da chave de acesso: exatamente as rotas da API que as ferramentas do MCP do app chamam. A lista e fechada: rota
+ * O alcance da chave de acesso e do token por execucao (ADR 0061): exatamente as rotas da API que as ferramentas do MCP do app chamam. A lista e fechada: rota
  * nova nasce fechada para a chave. O auth a confere antes de repassar e a API confere de novo na rota declarada.
  * `apps/mcp` tem um teste que falha quando uma ferramenta chama rota fora daqui (ou quando sobra rota que nenhuma chama).
  */
@@ -94,4 +100,55 @@ export interface AccessKeySummary {
 /** A resposta da criacao: o unico momento em que a chave inteira existe. */
 export interface CreatedAccessKey extends AccessKeySummary {
   key: string;
+}
+
+/*
+ * O que a tela Chaves de acesso, no web e no Android, oferece: daqui saem a ordem e os textos, para os dois ficarem iguais
+ * caractere por caractere. `docs/runbook/mcp.md` mostra os mesmos blocos, e um teste do web confere.
+ */
+
+/** A validade que a pessoa pode escolher, na ordem da tela; a primeira e a padrao. `days: null` nao vence. */
+export const ACCESS_KEY_VALIDITY_OPTIONS = [
+  { value: "never", label: "Não vence", days: null },
+  { value: "30-days", label: "30 dias", days: 30 },
+  { value: "90-days", label: "90 dias", days: 90 },
+  { value: "1-year", label: "1 ano", days: 365 },
+] as const;
+
+/** O que fica no lugar da chave na configuracao pronta depois da criacao: a chave inteira nao volta. */
+export const MCP_KEY_PLACEHOLDER = "COLE_SUA_CHAVE_AQUI";
+
+export interface McpSetup {
+  id: "claude-code" | "codex" | "other";
+  /** O nome do agente, na tela. */
+  title: string;
+  /** Onde a pessoa cola o bloco. */
+  instruction: string;
+  /** O que o botao de copiar leva. */
+  text: string;
+}
+
+/** A configuracao pronta do MCP para cada agente, na ordem da tela. `key: null` poe o espaco reservado. */
+export function mcpSetups(mcpUrl: string, key: string | null): McpSetup[] {
+  const authorization = `Bearer ${key ?? MCP_KEY_PLACEHOLDER}`;
+  return [
+    {
+      id: "claude-code",
+      title: "Claude Code",
+      instruction: "Cole no terminal e aperte Enter. Se já existir um “braid”, apague antes com: claude mcp remove --scope user braid",
+      text: `claude mcp add --transport http --scope user braid ${mcpUrl} --header 'Authorization: ${authorization}'`,
+    },
+    {
+      id: "codex",
+      title: "Codex",
+      instruction: "Cole no fim do arquivo ~/.codex/config.toml e abra o Codex de novo. Se já existir [mcp_servers.braid], troque o bloco antigo por este.",
+      text: `[mcp_servers.braid]\nurl = "${mcpUrl}"\nhttp_headers = { Authorization = "${authorization}" }`,
+    },
+    {
+      id: "other",
+      title: "Outro agente",
+      instruction: "No seu agente, adicione um servidor MCP com este endereço, este transporte e este cabeçalho.",
+      text: `Endereço: ${mcpUrl}\nTransporte: Streamable HTTP\nCabeçalho: Authorization: ${authorization}`,
+    },
+  ];
 }

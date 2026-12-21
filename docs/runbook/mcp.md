@@ -15,29 +15,14 @@ que vazar.
 
 ## 1. Criar a chave
 
-Criar, listar e revogar pedem uma sessão. Enquanto não há tela para isso, é pelo terminal (precisa de `curl` e `jq`):
+No app web, **Configurações → Chaves de acesso**. Dê um nome à chave (uma por agente e por máquina), escolha a validade se
+quiser e toque em **Criar chave**. A chave inteira aparece só nessa hora: copie a chave ou, direto, a configuração pronta
+do seu agente, que já vai com ela dentro. A mesma tela mostra o último uso de cada chave e revoga a que você quiser; a
+revogação vale na hora. Quem entrou pelo link da agenda não vê essa tela.
 
-```bash
-API=https://api.braidapp.site
-printf 'Email: '; read -r EMAIL
-printf 'Senha: '; read -rs SENHA; echo
-
-SESSAO=$(EMAIL="$EMAIL" SENHA="$SENHA" jq -n '{email: env.EMAIL, password: env.SENHA}' \
-  | curl -sS -H 'content-type: application/json' --data-binary @- "$API/auth/login" | jq -r .accessToken)
-unset SENHA
-
-# Cria. A chave inteira (campo "key") só aparece nesta resposta: guarde-a agora.
-# "expiresAt" é opcional; sem ele a chave não vence.
-curl -sS -X POST "$API/auth/access-keys" -H "authorization: Bearer $SESSAO" -H 'content-type: application/json' \
-  -d '{"name":"notebook","expiresAt":"2027-12-31T23:59:59Z"}' | jq
-
-# Lista (nome, final da chave, validade e último uso) e revoga.
-curl -sS "$API/auth/access-keys" -H "authorization: Bearer $SESSAO" | jq
-curl -sS -X DELETE "$API/auth/access-keys/<id>" -H "authorization: Bearer $SESSAO" -w '%{http_code}\n'   # 204
-```
-
-Os exemplos abaixo leem a chave da variável `BRAID_ACCESS_KEY`, para ela não ficar escrita na configuração do agente.
-Exporte-a no ambiente de onde o agente é aberto (o perfil do shell, por exemplo):
+As configurações abaixo são as que a tela copia, com `COLE_SUA_CHAVE_AQUI` no lugar da chave. Elas gravam a chave na
+configuração do agente. Para a chave não ficar escrita lá, use a variável `BRAID_ACCESS_KEY` (formas indicadas em cada
+seção), exportada no ambiente de onde o agente é aberto (o perfil do shell, por exemplo):
 
 ```bash
 export BRAID_ACCESS_KEY='bak_…'
@@ -48,14 +33,19 @@ export BRAID_ACCESS_KEY='bak_…'
 [Documentação](https://code.claude.com/docs/en/mcp).
 
 ```bash
-claude mcp add --transport http --scope user braid https://api.braidapp.site/mcp \
-  --header 'Authorization: Bearer ${BRAID_ACCESS_KEY}'
-claude mcp get braid
+claude mcp add --transport http --scope user braid https://api.braidapp.site/mcp --header 'Authorization: Bearer COLE_SUA_CHAVE_AQUI'
 ```
 
-As aspas simples são de propósito: o que fica gravado é `${BRAID_ACCESS_KEY}`, e o Claude Code troca pelo valor a cada
-vez que abre. O `claude mcp get` deve mostrar a conexão feita; numa sessão, `/mcp` lista as ferramentas. `--header` vem
-por último.
+Se já existir um `braid`, apague antes com `claude mcp remove --scope user braid`. Depois, `claude mcp get braid` deve
+mostrar a conexão feita; numa sessão, `/mcp` lista as ferramentas.
+
+Com a variável, as aspas simples são de propósito: o que fica gravado é `${BRAID_ACCESS_KEY}`, e o Claude Code troca pelo
+valor a cada vez que abre. `--header` vem por último.
+
+```bash
+claude mcp add --transport http --scope user braid https://api.braidapp.site/mcp \
+  --header 'Authorization: Bearer ${BRAID_ACCESS_KEY}'
+```
 
 Para deixar no `.mcp.json` de um projeto (pode ir para o Git, porque a chave não está nele):
 
@@ -75,12 +65,22 @@ Para deixar no `.mcp.json` de um projeto (pode ir para o Git, porque a chave nã
 
 [Documentação](https://developers.openai.com/codex/mcp).
 
+Cole no fim de `~/.codex/config.toml`, que a CLI, a extensão do editor e o app de desktop leem, e abra o Codex de novo:
+
+```toml
+[mcp_servers.braid]
+url = "https://api.braidapp.site/mcp"
+http_headers = { Authorization = "Bearer COLE_SUA_CHAVE_AQUI" }
+```
+
+Se já existir `[mcp_servers.braid]`, troque o bloco antigo por este. Na TUI, `/mcp` mostra o servidor.
+
+Com a variável, no lugar de `http_headers` vai o **nome** dela, não a chave:
+
 ```bash
 codex mcp add braid --url https://api.braidapp.site/mcp --bearer-token-env-var BRAID_ACCESS_KEY
 codex mcp list
 ```
-
-É o mesmo que escrever em `~/.codex/config.toml`, que a CLI, a extensão do editor e o app de desktop leem:
 
 ```toml
 [mcp_servers.braid]
@@ -88,13 +88,18 @@ url = "https://api.braidapp.site/mcp"
 bearer_token_env_var = "BRAID_ACCESS_KEY"
 ```
 
-Em `bearer_token_env_var` vai o **nome** da variável, não a chave. Na TUI, `/mcp` mostra o servidor.
-
 ## 4. Outro cliente
 
 Qualquer cliente que fale [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
-e deixe definir um cabeçalho serve. Informe o endereço, escolha o transporte HTTP (alguns chamam de `streamable-http`) e
-ponha o cabeçalho `Authorization: Bearer <chave>`. O nome dos campos muda de cliente para cliente: confira na
+e deixe definir um cabeçalho serve:
+
+```text
+Endereço: https://api.braidapp.site/mcp
+Transporte: Streamable HTTP
+Cabeçalho: Authorization: Bearer COLE_SUA_CHAVE_AQUI
+```
+
+Alguns clientes chamam o transporte de `streamable-http`, e o nome dos campos muda de um para outro: confira na
 documentação dele.
 
 O servidor não guarda sessão (não há `Mcp-Session-Id`) e só atende `POST`; um `GET` recebe `405`, que a especificação
@@ -129,9 +134,16 @@ quem é ou de qual execução vem é lido.
 | --- | --- | --- |
 | `MCP_SERVICE_URL` | auth | endereço interno do MCP |
 | `AUTH_SERVICE_URL` | MCP | endereço interno do auth |
+| `MCP_PUBLIC_URL` | web | endereço público que a tela Chaves de acesso mostra (`https://api.<domínio>/mcp`) |
 
 O MCP não tem Ingress: a NetworkPolicy `mcp-from-api-and-auth-only` só deixa entrar o pod da API (o agente do app, que
 ainda usa o caminho antigo) e o do auth. A verificação do release confere que `api.<domínio>/mcp` sem credencial responde
 `401`.
 
-Em desenvolvimento, `pnpm dev` sobe o MCP junto, e o endereço é o do auth local: `http://localhost:<AUTH_PORT>/mcp`.
+O agente do app usa o mesmo caminho quando há o emissor do token por execução (`AUTH_INTERNAL_URL` no worker; em produção pelo
+Service interno do auth, [ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md) e [ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)): no lugar da chave vai o token da execução,
+de destino `app-mcp`, que o auth confere a cada pedido com a situação da pessoa. O MCP precisa alcançar o
+`AUTH_SERVICE_URL` para buscar o JWKS e repassar as chamadas.
+
+Em desenvolvimento, `pnpm dev` sobe o MCP junto, e o endereço é o do auth local: `http://localhost:<AUTH_PORT>/mcp` (a tela
+usa esse quando `MCP_PUBLIC_URL` não está definida).

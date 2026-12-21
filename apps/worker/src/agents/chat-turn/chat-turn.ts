@@ -2,11 +2,14 @@ import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelectio
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
-import type { ChoiceCompletion } from "@repo/routing";
+import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
+import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { Logger } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
+import { createRunKeys, type OpenRunKeys, usingRunKeys } from "../run-keys/run-keys";
 import { askedQuestion } from "./ask-user/ask-user";
 import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
@@ -43,6 +46,10 @@ export interface ChatTurnHandlerOptions {
    * agente geral e o conteudo de fora fica retido.
    */
   freeModel?: ChoiceCompletion;
+  /** O mesmo modelo na forma do esquema: o caminho rapido do banco. Sem valor, o pedido segue o agente do destino. */
+  freeSchema?: SchemaCompletion;
+  /** A porta das chaves da pessoa (`run-keys/`). Sem valor, a do `app.db` sem o chaveiro: quem tem chave salva nao a usa. */
+  openKeys?: OpenRunKeys;
 }
 
 /**
@@ -58,6 +65,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
   const resolveDestination = options.resolveDestination ?? createResolveDestination({ complete: freeModel });
   const { provider, model, resolveModel } = options.agent ?? {};
   const fallback = provider && model ? { provider, model } : undefined;
+  const openKeys = options.openKeys ?? createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), logger: new Logger("ChatTurn") });
 
   return async (job) => {
     const parsed = parseAgentRunPayload(CHAT_TURN_KIND, job.run.payload);
@@ -67,29 +75,35 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
     const turn = parsed.data as ChatTurnPayload;
     // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446).
     refuseSensitiveData(turn.text);
-    const ctx = createTurnContext({
-      job,
-      turn,
-      workspace: options.workspace,
-      appDatabase: options.appDatabase,
-      providers,
-      fallback,
-      resolveModel,
-      generalAgent: options.generalAgent,
-      history: options.history,
-      freeModel,
+    // A porta e da execucao: o que sai dela (resultado ou erro) sai mascarado, e no fim as chaves sao esquecidas.
+    const keys = openKeys(job.run);
+    const { outcome, question } = await usingRunKeys(keys, async (): Promise<{ outcome: unknown; question?: string }> => {
+      const ctx = createTurnContext({
+        job,
+        turn,
+        workspace: options.workspace,
+        appDatabase: options.appDatabase,
+        providers,
+        fallback,
+        resolveModel,
+        generalAgent: options.generalAgent,
+        history: options.history,
+        freeModel,
+        freeSchema: options.freeSchema,
+        keys,
+      });
+      // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
+      // `claude_code` tem o `/compact` dele e a conversa dele fica la.
+      const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
+      if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
+      const destination = destinations.require(await resolveDestination(ctx));
+      const outcome = await destination.run(ctx);
+      if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
+        throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
+      }
+      return { outcome, question: await askedQuestion(job.store, job.run) };
     });
-    // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
-    // `claude_code` tem o `/compact` dele e a conversa dele fica la.
-    const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
-    if (compact) return { text: await compactConversation(ctx, compact) };
-    const destination = destinations.require(await resolveDestination(ctx));
-    const outcome = await destination.run(ctx);
-    if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
-      throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
-    }
     // O agente parou numa pergunta (`ask_user`, ADR 0046): o turno acaba com ela como resposta e a execucao fica Aguardando resposta.
-    const question = await askedQuestion(job.store, job.run);
-    return question === undefined ? outcome : awaitingUser({ ...outcome, text: question });
+    return question === undefined ? outcome : awaitingUser({ ...(outcome as object), text: question });
   };
 }

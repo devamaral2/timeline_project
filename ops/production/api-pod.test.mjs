@@ -50,11 +50,14 @@ describe("o pod da API", () => {
   });
 
   test("cada container pede so o que o proprio codigo usa", () => {
-    for (const name of ["BRAID_MCP_URL", "AGENT_BOX_NAMESPACE", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE"]) {
+    for (const name of ["BRAID_MCP_URL", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE", "AUTH_INTERNAL_URL", "AUTH_CREDENTIAL_FILE"]) {
       assert.ok(worker.env[name], `o worker sem ${name}`);
       assert.equal(api.env[name], undefined, `a API com ${name}`);
     }
     // Os dois processos leem o mesmo valor do cancelamento (ADR 0039, item 7): ou os dois o definem, ou nenhum.
+    // Os dois acham os boxes pelo mesmo namespace: o worker para as ferramentas, a API para a tela (ADR 0065).
+    assert.equal(api.env.AGENT_BOX_NAMESPACE, worker.env.AGENT_BOX_NAMESPACE);
+    assert.ok(api.env.AGENT_BOX_NAMESPACE);
     assert.equal(api.env.WORKER_AGENTS_CANCEL_POLL_MS, worker.env.WORKER_AGENTS_CANCEL_POLL_MS);
   });
 
@@ -90,15 +93,18 @@ describe("a credencial do Kubernetes", () => {
   const manifests = ["apps.template.yaml", "ai-memory.yaml", "box-controller.yaml"];
   const deployments = manifests.flatMap((file) => documentsOf(file).filter((doc) => /^kind: Deployment$/m.test(doc)));
 
-  test("so o controlador dos boxes recebe", () => {
+  test("so o controlador dos boxes, o pod da API (para o worker) e o auth têm conta de servico, cada um a sua; os demais nada", () => {
     const names = deployments.map((doc) => doc.match(/^  name: (\S+)$/m)[1]);
     assert.deepEqual(names, ["api", "web", "auth", "mcp", "ai-memory", "box-controller"]);
     for (const [index, doc] of deployments.entries()) {
-      if (names[index] === "box-controller") assert.match(doc, /^      serviceAccountName: box-controller$/m);
-      else {
-        assert.match(doc, /^      automountServiceAccountToken: false$/m, names[index]);
-        assert.doesNotMatch(doc, /serviceAccountName/, names[index]);
+      if (names[index] === "box-controller") {
+        assert.match(doc, /^      serviceAccountName: box-controller$/m);
+        continue;
       }
+      assert.match(doc, /^      automountServiceAccountToken: false$/m, names[index]);
+      if (names[index] === "api") assert.match(doc, /^      serviceAccountName: braid-worker$/m);
+      else if (names[index] === "auth") assert.match(doc, /^      serviceAccountName: auth$/m);
+      else assert.doesNotMatch(doc, /serviceAccountName/, names[index]);
     }
   });
 });

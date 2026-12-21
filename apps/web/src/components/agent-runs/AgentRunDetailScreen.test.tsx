@@ -375,3 +375,18 @@ test("conteudo barrado por prompt injection: diz por que parou e de onde veio, c
   expect(screen.queryByText(/prompt_injection/)).toBeNull();
   expect(screen.queryByRole("link", { name: /exemplo\.test/ })).toBeNull();
 });
+
+test("a execucao que usa o computador oferece o atalho para a tela enquanto roda", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  act(() => FakeStream.last?.open());
+  expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull();
+
+  act(() => FakeStream.last?.push({ seq: 5, type: "tool.started", data: { toolCallId: "t1", name: "browser_navigate", args: { url: "https://example.com" } } }));
+  expect(screen.getByRole("link", { name: /ver a tela/ })).toHaveAttribute("href", "/user-1/computador");
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa" }));
+  act(() => FakeStream.last?.push({ seq: 6, type: "run.finished", data: { status: "succeeded", error: null } }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull());
+});

@@ -43,6 +43,8 @@ export interface NewScheduledTask {
   projectId?: string;
   schedule: Schedule;
   nextRunAt: Date | null;
+  /** A execucao do agente que cria (proveniencia), guardada nos metadados da rotina. */
+  createdByRunId?: string;
 }
 
 export type CreateScheduledResult = { outcome: "created"; taskId: string } | { outcome: "limit" };

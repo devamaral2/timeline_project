@@ -197,11 +197,15 @@ describe("token por execucao no auth", () => {
     }
   });
 
-  it("o token de execucao nao vale como sessao em nenhuma rota do auth", async () => {
+  it.each([
+    // O do computador nao abre nenhuma rota; o do MCP do app, so o `/mcp` e a lista fechada de `/api` (`run-token-gateway.test.ts`).
+    ["computer", () => true],
+    ["app-mcp", (path: string) => path !== "/mcp" && path !== "/api/*"],
+  ] as const)("o token de execucao (%s) nao vale como sessao no auth", async (destination, refused) => {
     const user = await createUser();
-    const token = await issue(user.id);
+    const token = await issue(user.id, { destination });
     const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
-    const protectedOperations = AUTH_HTTP_OPERATIONS.filter((operation) => operation.authentication !== "none");
+    const protectedOperations = AUTH_HTTP_OPERATIONS.filter((operation) => operation.authentication !== "none" && refused(operation.path));
     const paths = protectedOperations.flatMap((operation) => {
       const methods = operation.method === "ALL" ? ["GET", "POST", "PATCH", "DELETE"] : [operation.method];
       const concrete =
@@ -214,7 +218,7 @@ describe("token por execucao no auth", () => {
         methods.map((method) => ({ method, path })),
       );
     });
-    expect(paths.length).toBeGreaterThan(20);
+    expect(paths.length).toBeGreaterThan(15);
     const forwarded = api.requests.length;
 
     for (const { method, path } of paths) {

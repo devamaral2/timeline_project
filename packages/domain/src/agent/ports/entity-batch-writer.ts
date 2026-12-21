@@ -30,7 +30,7 @@ export interface SubtaskChange {
 export interface EntityBatch {
   userId: string;
   /** Os projetos novos que as entidades do lote citam (ADR 0028). Entram antes de todas elas. */
-  projects?: readonly { id: string; name: string }[];
+  projects?: readonly { id: string; name: string; createdByRunId?: string }[];
   tasks: StagedChange<Task>[];
   /** Entram antes das tarefas: as relacoes de uma tarefa apontam para eles. */
   artifacts: StagedChange<Artifact>[];

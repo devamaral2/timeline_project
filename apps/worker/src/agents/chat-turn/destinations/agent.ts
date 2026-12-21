@@ -90,12 +90,16 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   // nele, e qualquer outro fim libera o workspace (`mounted.finish`).
   let ended: unknown;
   try {
-    const result = await ctx.runAgent({
-      ...mounted.setup,
-      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
-      sessionId: ctx.run.conversationId ?? ctx.run.id,
-      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
-    });
+    const result = await ctx.runAgent(
+      {
+        ...mounted.setup,
+        prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+        sessionId: ctx.run.conversationId ?? ctx.run.id,
+        ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
+      },
+      // A recusa da pessoa pelo auth (ADR 0061) encerra o laco com o motivo dela.
+      { signal: mounted.refused },
+    );
     await usageRecorder?.flush();
     return { text: result.text };
   } catch (error) {

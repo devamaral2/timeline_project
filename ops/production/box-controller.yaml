@@ -5,6 +5,8 @@
 # namespace dos computadores e, com ele, os arquivos de todo mundo. Roteiro e conferencia: docs/runbook/agent-box.md.
 #
 # Como as pecas se ligam:
+# - O auth assina cada pedido ao controlador e o token por execucao que o box aceita (ADR 0061). As credenciais anteriores
+#   (BOX_CONTROLLER_TOKEN e o segredo derivado de cada box) seguem valendo ate sairem.
 # - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e guarda o estado do computador de cada um
 #   (migracao 0004): quem acorda, quem dorme, quem sai, e o maximo de ligados ao mesmo tempo (AGENT_BOX_MAX_AWAKE, no manifesto do
 #   auth). Ele pede ao controlador (BOX_CONTROLLER_URL, BOX_CONTROLLER_TOKEN); so o pod do auth chega la.
@@ -99,6 +101,10 @@ spec:
             - {name: AGENT_BOX_CPU_LIMIT, value: "1"}
             - {name: AGENT_BOX_MEMORY_LIMIT, value: 2Gi}
             - {name: AGENT_BOX_STORAGE, value: 5Gi}
+            # O que o auth assina (ADR 0061). O controlador le as chaves publicas dele por dentro do cluster; cada computador, pelo
+            # endereco publico, porque um box so alcanca a internet publica. O release troca REPLACE_DOMAIN, como nos Ingress.
+            - {name: BOX_CONTROLLER_AUTH_JWKS_URL, value: http://auth.braid.svc.cluster.local:3002/.well-known/jwks.json}
+            - {name: AGENT_BOX_AUTH_JWKS_URL, value: https://auth.REPLACE_DOMAIN/.well-known/jwks.json}
           # AGENT_BOX_MASTER_SECRET e BOX_CONTROLLER_TOKEN vem do 1Password (scope box-controller-runtime, da imagem).
           envFrom:
             - secretRef: {name: onepassword-loader}

@@ -41,6 +41,13 @@ const EXPECTED = {
       AUTH_PASSWORD_EMAIL_LIMIT: "5",
       AUTH_PASSWORD_IP_LIMIT: "30",
       AUTH_PASSWORD_WINDOW_SECONDS: "900",
+      AUTH_INTERNAL_PORT: "3700",
+      AUTH_WORKER_TOKEN_ISSUER: "https://kubernetes.default.svc.cluster.local",
+      AUTH_WORKER_TOKEN_JWKS_URL: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks",
+      AUTH_KUBERNETES_TOKEN_FILE: "/var/run/braid/kube-token/token",
+      AUTH_WORKER_NAMESPACE: "braid",
+      AUTH_WORKER_SERVICE_ACCOUNT: "braid-worker",
+      NODE_EXTRA_CA_CERTS: "/var/run/braid/kube-ca/ca.crt",
     },
     mcp: {
       NODE_ENV: "production",
@@ -49,7 +56,7 @@ const EXPECTED = {
       API_SERVICE_URL: "http://api.braid.svc.cluster.local:3001",
       AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002",
     },
-    web: { NODE_ENV: "production", AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002" },
+    web: { NODE_ENV: "production", AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002", MCP_PUBLIC_URL: "https://api.REPLACE_DOMAIN/mcp" },
   },
   "box-controller.yaml": {
     "box-controller": { NODE_ENV: "production", BOX_CONTROLLER_HOST: "0.0.0.0", BOX_CONTROLLER_PORT: "3810" },

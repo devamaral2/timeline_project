@@ -4,6 +4,7 @@ import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun, agentRunEr
 import Link from "next/link";
 import { useEffect } from "react";
 import { RunProcess, processCount } from "@/components/agent-runs/RunProcess";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { answerOf, askedOf, liveText, runPhase } from "@/lib/agent-runs/run-extras";
@@ -78,6 +79,7 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
         </p>
       ) : null}
       {active && (answer || timeline.pending) && timeline.progress ? <p className={styles.progress}>{timeline.progress}</p> : null}
+      {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
       {failure ? <p role="alert" className={styles.failure}>{failure}</p> : null}
       {status === "cancelled" && !answer ? <p className={styles.aside}>Execução interrompida.</p> : null}
       {tasks.length + artifacts.length > 0 ? (

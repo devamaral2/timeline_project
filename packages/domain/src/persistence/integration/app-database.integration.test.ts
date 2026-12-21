@@ -35,7 +35,7 @@ describe("os dois jeitos de abrir app.db", () => {
     const migrations = loadMigrations(APP_MIGRATIONS_DIR);
     openAppDatabase(path, { migrations: migrations.slice(0, -1) }).close();
 
-    expect(() => openUpToDateAppDatabase(path)).toThrow(/pending migrations \(0022_artefato_salvo\.sql\)/);
+    expect(() => openUpToDateAppDatabase(path)).toThrow(/pending migrations \(0024_projeto_guarda_a_execucao\.sql\)/);
 
     const owner = openAppDatabase(path);
     owner.close();

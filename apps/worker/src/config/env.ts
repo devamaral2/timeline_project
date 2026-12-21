@@ -33,9 +33,9 @@ export interface WorkerEnv {
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
    * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o box do usuario da execucao
-   * (ADR 0057): `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de cada box) com `AGENT_BOX_NAMESPACE` (o namespace dos boxes
-   * no cluster) ou `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho). Sem o segredo e um dos dois, o `coder` roda como `researcher`
-   * (`role.applied`, `no_workspace`). As chaves dos MCPs externos
+   * (ADR 0057): `AGENT_BOX_NAMESPACE` (o namespace dos boxes no cluster) ou `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho), e a
+   * credencial: o token do auth (`AUTH_INTERNAL_URL`, abaixo) ou, sem ele, `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de
+   * cada box). Sem o endereco e uma credencial, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
   /**
@@ -43,12 +43,24 @@ export interface WorkerEnv {
    * sobe, avisa no terminal e o conteudo de fora fica retido.
    */
   freeModel: { apiKey?: string; model?: string };
+  /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`): a chave dele, que e de cada pessoa, e conferida nele. */
+  aiMemoryUrl?: string;
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
    * auth. Sem ela (a producao, ate o ticket 8/9) vale o caminho anterior, com o token que o proprio worker assina.
    */
   authInternalUrl?: string;
+  /**
+   * O endereco interno do auth (`AUTH_SERVICE_URL`), so com o `authInternalUrl`: e por ele que o worker chama o MCP do app
+   * (`<auth>/mcp`, o mesmo caminho da chave de acesso), com o token por execucao que o auth assina.
+   */
+  authServiceUrl?: string;
+  /**
+   * O arquivo da credencial de conta de servico do Kubernetes (`AUTH_CREDENTIAL_FILE`, ADR 0069), montado so no container do
+   * worker em producao. Sem ele (desenvolvimento), a porta interna confia no chamador local.
+   */
+  authCredentialFile?: string;
 }
 
 type Source = Record<string, string | undefined>;
@@ -130,7 +142,20 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
+    aiMemoryUrl: text(source, "AI_MEMORY_URL"),
     agentRun: agentRun(source),
-    ...(text(source, "AUTH_INTERNAL_URL") === undefined ? {} : { authInternalUrl: httpUrl(source, "AUTH_INTERNAL_URL") }),
+    ...authIssuer(source),
+  };
+}
+
+/** O emissor do token por execucao (ADR 0061) e o auth por onde o token vale; sem a porta interna, nenhum dos dois. */
+function authIssuer(source: Source): Pick<WorkerEnv, "authInternalUrl" | "authServiceUrl" | "authCredentialFile"> {
+  const authInternalUrl = httpUrl(source, "AUTH_INTERNAL_URL");
+  if (authInternalUrl === undefined) return {};
+  const authCredentialFile = text(source, "AUTH_CREDENTIAL_FILE");
+  return {
+    authInternalUrl,
+    authServiceUrl: httpUrl(source, "AUTH_SERVICE_URL") ?? "http://127.0.0.1:3002",
+    ...(authCredentialFile === undefined ? {} : { authCredentialFile }),
   };
 }

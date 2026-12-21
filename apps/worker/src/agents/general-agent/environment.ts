@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import { createRunTokenIssuer, type RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createUserBoxDirectory, type UserBoxDirectory } from "./capabilities/box-directory";
 import type { BoxTuning } from "./capabilities/workspace";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
@@ -30,7 +31,14 @@ export interface GeneralAgentEnvironment {
   /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
   runToken?: { secret: string; ttlMs?: number };
   /**
-   * Os boxes dos usuarios (ADR 0050, ADR 0057): o diretorio diz o endereco e o segredo do box do usuario da execucao. Com ele o
+   * O emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061). Com ele a chamada ao box leva o token do auth, de destino `computer`, e, com o
+   * MCP do app pelo auth (`<AUTH_SERVICE_URL>/mcp`), as tools do app usam o de destino `app-mcp`. Sem ele vale o caminho anterior: o
+   * token que o proprio worker assina (`appMcpUrl` com `runToken`, e o segredo do box).
+   */
+  runTokenIssuer?: RunTokenIssuer;
+  authMcpUrl?: string;
+  /**
+   * Os boxes dos usuarios (ADR 0050, ADR 0057): o diretorio diz o endereco do box do usuario da execucao. Com ele o
    * `coder` ganha a capability `workspace`; sem ele, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda
    * como `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
    * abrir; os prazos de `BoxTuning` so os testes mudam.
@@ -44,7 +52,7 @@ export interface GeneralAgentEnvironment {
 
 export interface LoadGeneralAgentEnvironmentOptions {
   appMcpUrl?: string;
-  /** O segredo mestre dos boxes (`AGENT_BOX_MASTER_SECRET`): sem ele nao ha box para ninguem. */
+  /** O segredo mestre dos boxes (`AGENT_BOX_MASTER_SECRET`): sem ele e sem o auth nao ha box para ninguem. */
   boxMasterSecret?: string;
   /** O namespace dos boxes no cluster (`AGENT_BOX_NAMESPACE`). */
   boxNamespace?: string;
@@ -52,6 +60,11 @@ export interface LoadGeneralAgentEnvironmentOptions {
   localBoxUrl?: string;
   runTokenSecret?: string;
   runTokenTtlMs?: number;
+  /** A porta interna do auth e o endereco interno dele (`WorkerEnv`): com o primeiro o box, e com os dois as tools do app, usam o token do auth. */
+  authInternalUrl?: string;
+  authServiceUrl?: string;
+  /** O arquivo da credencial de servico do worker (ADR 0069), lido a cada pedido ao auth. */
+  authCredentialFile?: string;
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
   env?: Readonly<Record<string, string | undefined>>;
   mcpConfigFile?: string;
@@ -92,16 +105,27 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
     ...base,
     mcp,
     ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
-    ...(options.boxMasterSecret && (options.boxNamespace || options.localBoxUrl)
+    ...(options.authInternalUrl
+      ? {
+          runTokenIssuer: createRunTokenIssuer({
+            url: options.authInternalUrl,
+            ...(options.authCredentialFile ? { credentialFile: options.authCredentialFile } : {}),
+          }),
+        }
+      : {}),
+    ...((options.boxMasterSecret || options.authInternalUrl) && (options.boxNamespace || options.localBoxUrl)
       ? {
           box: {
             directory: createUserBoxDirectory({
-              masterSecret: options.boxMasterSecret,
+              ...(options.boxMasterSecret ? { masterSecret: options.boxMasterSecret } : {}),
               ...(options.boxNamespace ? { namespace: options.boxNamespace } : {}),
               ...(options.localBoxUrl ? { localUrl: options.localBoxUrl } : {}),
             }),
           },
         }
+      : {}),
+    ...(options.authInternalUrl && options.authServiceUrl
+      ? { authMcpUrl: `${options.authServiceUrl.replace(/\/+$/, "")}/mcp` }
       : {}),
     ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
   };

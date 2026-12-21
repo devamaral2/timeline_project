@@ -11,10 +11,14 @@ export const APP_CAPABILITY = "app";
 const CONNECT_TIMEOUT_MS = 10_000;
 
 export interface AppCapabilityOptions {
-  /** O endereco do `apps/mcp` (`.../mcp`). */
+  /** O endereco do MCP do app (`.../mcp`): o do auth, ou o do `apps/mcp` no caminho anterior. */
   url: string;
-  /** O token da execucao que o worker assina (`run-token.ts`): o MCP age como o usuario dele. */
-  token: string;
+  /** O token da execucao que o worker assina (`run-token.ts`, caminho anterior): o MCP age como o usuario dele. */
+  token?: string;
+  /** O `fetch` que poe o token do auth em cada pedido (`fetchWithRunCredential`). */
+  fetch?: typeof fetch;
+  /** A API respondeu 401 a uma chamada: quem abriu pede outro token ao auth (e encerra a execucao se a pessoa foi recusada). */
+  onUnauthorized?: () => Promise<void>;
   runId: string;
   /** Prazo para conectar e listar as tools. */
   connectTimeoutMs?: number;
@@ -74,7 +78,10 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
     parameters: tool.inputSchema as AnyAgentTool["parameters"],
     execute: async (toolCallId, params, signal) => {
       const key = idempotencyKeyOf(options.runId, toolCallId);
-      const { text } = failIfError(tool.name, await callMcpTool(options, { name: tool.name, arguments: (params ?? {}) as Json, key, signal, timeoutMs: 60_000 }));
+      const result = await callMcpTool(options, { name: tool.name, arguments: (params ?? {}) as Json, key, signal, timeoutMs: 60_000 });
+      // O token valeu no MCP e a API o recusou logo depois: a pessoa pode ter sido suspensa no meio.
+      if (result.isError && result.text.startsWith("API 401")) await options.onUnauthorized?.();
+      const { text } = failIfError(tool.name, result);
       await reportTouched(options, tool.name, params, text);
       return { content: [{ type: "text" as const, text }], details: null };
     },

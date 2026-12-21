@@ -15,6 +15,17 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
 | o antigo (transição) | `OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID` | o que ainda sai nas próximas entregas (`environments.mjs`) | cada serviço, o que o contrato dele pede |
 
+O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
+Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
+
+| Environment | Par de acesso | Variáveis | Onde fica o par, e como revogar |
+| --- | --- | --- | --- |
+| `transcriber_prod` | `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN`, `TRANSCRIBER_OP_ENVIRONMENT_ID` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | `~/.config/braid-transcriber/op.env`; [README do transcritor](../../apps/transcriber/README.md) |
+| `pipeline_prod` | `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN`, `PIPELINE_OP_ENVIRONMENT_ID` | `DEPLOY_REPORT_DEVICE_KEY` | `~/.config/braid-pipeline/op.env`; [runbook do pipeline](./pipeline-local.md#relato-do-deploy-ao-braid) |
+
+Enquanto o par novo não existir, os dois aceitam o par antigo, limitado à lista acima. O endereço do gateway é versionado
+(`scripts/production-gateway.json`) e não vem de Environment nenhum.
+
 API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum app recebe um par de acesso.
 
 ### Criar os dois Environments e os dois acessos
@@ -119,6 +130,41 @@ está ativa e avisa quando não está. Ele não pede senha no servidor: se avisa
 `sudo k3s secrets-encrypt status`, que deve dizer `Encryption Status: Enabled`. A instalação descrita em
 [deploy-k3s.md](./deploy-k3s.md) já liga (`secrets-encryption: true`).
 
+## O par de chaves do vault
+
+O vault guarda as chaves de cada pessoa cifradas ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): a API cifra com a
+chave **pública** e só o worker abre, com a **privada**. Criar o par de produção é passo do dono. Sem ele o app funciona, o
+vault diz que não está pronto e nada é gravado.
+
+1. No computador do dono, numa cópia do repositório:
+
+   ```bash
+   pnpm vault:keygen
+   ```
+
+   O comando mostra a chave pública (`v1:…`) e grava a privada em `~/.braid/vault/vault-private-v1.key`, legível só por
+   você. A privada não aparece na tela.
+2. **A privada** vai para o Environment `worker_prod`, na variável `VAULT_PRIVATE_KEY`: copie o conteúdo do arquivo, sem a
+   quebra de linha. Depois, `pnpm secrets:push worker` a leva ao Secret `worker-secrets`, que só o container do worker
+   recebe. Guarde o arquivo num lugar seguro ou apague-o: perder a privada obriga cada pessoa a salvar as chaves de novo.
+3. **A pública** não é segredo e vai para a configuração versionada: o valor de `VAULT_PUBLIC_KEY` no container `api`, em
+   `ops/production/apps.template.yaml`. Publique a release.
+
+Faça o passo 2 antes do 3: com a pública no ar e sem a privada no worker, as chaves salvas ficam em "conferindo" sem
+ninguém para conferir.
+
+| Parte | Onde fica | Quem lê |
+| --- | --- | --- |
+| `VAULT_PUBLIC_KEY` | `ops/production/apps.template.yaml`, container `api` | a API, que só cifra |
+| `VAULT_PRIVATE_KEY` | `worker_prod` no 1Password e o Secret `worker-secrets` | só o worker |
+
+Em desenvolvimento, gere um par descartável e ponha as duas linhas no `.env.local` da worktree, que vale sobre o
+Environment `worker_dev`:
+
+```bash
+pnpm vault:keygen --out /tmp/vault-dev.key
+```
+
 ## Ambiente de produção (caminho antigo)
 
 Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
@@ -149,6 +195,9 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
   `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
   box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
   [o runbook do box](./agent-box.md).
+- **A raiz da tela** (`AGENT_SCREEN_ROOT_SECRET`, ADR 0065) não é um item do 1Password: o carregador a calcula do
+  `AGENT_BOX_MASTER_SECRET` (por HMAC) e a entrega só ao `api-runtime` (e ao `pnpm dev`). Ela só abre telas: a API nunca recebe o
+  mestre. Enquanto o mestre vier do Environment compartilhado (issue #431), não há nada a fazer.
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
@@ -163,14 +212,10 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
   (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
   nenhuma chave de modelo, de MCP nem do 1Password. Ver
   [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
-- `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
-  `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
-  ajustes opcionais. É do serviço local de transcrição, que roda no computador de
-  casa, não na VPS: ver [o README do app](../../apps/transcriber/README.md).
-- `pipeline-runtime`: `DEPLOY_REPORT_API_URL` (o endereço público do gateway) e
-  `DEPLOY_REPORT_DEVICE_KEY` (chave de dispositivo com a permissão `deploy:report`). É do
-  relator do pipeline local, que o carrega dentro do próprio processo: ver
-  [o runbook do pipeline local](./pipeline-local.md#relato-do-deploy-ao-braid).
+- `transcriber-runtime` e `pipeline-runtime` não são da VPS nem deste Environment: são o transcritor e o relator do
+  pipeline, no computador do dono, cada um com o próprio Environment (tabela em "Ambiente local", acima). Enquanto a
+  troca não for feita, leem deste caminho antigo só `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` e `DEPLOY_REPORT_DEVICE_KEY`;
+  os endereços e os ajustes que ainda estiverem no Environment são ignorados.
 
 Não adicione ao ambiente de produção `AUTH_TEST_DATABASE_URL`, `ADMIN_PASSWORD`,
 endereços, portas ou o IP privado usado pelo mobile. O mobile continua fora do

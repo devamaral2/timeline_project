@@ -3,7 +3,7 @@ import type { AgentsStore } from "@repo/agents/store";
 import { type ContentOrigin, type ContentSource, promptInjectionMessage } from "@repo/contracts";
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
 import type { ChoiceCompletion, NoAnswerReason } from "@repo/routing";
-import { type LogSink, Logger } from "@repo/runtime";
+import { type LogSink, Logger, type SecretMask } from "@repo/runtime";
 import { maskSensitiveData } from "@repo/sanitizer";
 import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
 
@@ -169,10 +169,11 @@ export type ContentUpdate =
   | { type: "content.blocked"; data: ContentOrigin }
   | { type: "content.withheld"; data: ContentOrigin & { reason: NoAnswerReason } };
 
-/** Grava os updates da conferencia no log da execucao, com a posse do job. */
-export function contentRecorder({ store, runId, fence }: { store: AgentsStore; runId: string; fence: JobFence }) {
+/** Grava os updates da conferencia no log da execucao, com a posse do job e sem as chaves que a execucao carregou. */
+export function contentRecorder({ store, runId, fence, mask }: { store: AgentsStore; runId: string; fence: JobFence; mask?: SecretMask }) {
   return async ({ type, data }: ContentUpdate): Promise<void> => {
-    await store.log.append(runId, [{ type, payload: agentRunUpdateDataSchemas[type].parse(data) }], fence);
+    const payload = agentRunUpdateDataSchemas[type].parse(mask ? mask.deep(data) : data);
+    await store.log.append(runId, [{ type, payload }], fence);
   };
 }
 

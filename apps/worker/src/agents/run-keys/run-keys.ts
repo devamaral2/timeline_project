@@ -1,0 +1,190 @@
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, RunFailedError } from "@repo/agents";
+import type { VaultKeyName } from "@repo/contracts/vault";
+import type { VaultKeyStore } from "@repo/domain";
+import { type LogSink, maskLogs, SecretMask } from "@repo/runtime";
+import { openSecret, VaultError, type VaultKeyring } from "@repo/vault/open";
+import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
+
+/**
+ * A **porta unica** das chaves da pessoa dona de uma execucao (spec #435, ADR 0066). Uma por execucao, com o `userId` da execucao
+ * e nunca o de um argumento: a chave e lida do vault so quando alguem a pede, vive na memoria ate o `dispose` e entra na mascara,
+ * que a tira de tudo o que a execucao grava ou mostra. Quem abre o texto cifrado e so o worker.
+ *
+ * Quem acrescentar um uso de chave: peca-a com `get`, entregue-a so a um cliente HTTP (nunca a variavel de ambiente, linha de
+ * comando, processo filho, computador da pessoa ou instrucao do modelo), mascare o que o servico devolver (`mask`) e, se ele a
+ * recusar, chame `refused` e lance o erro que voltar.
+ */
+
+const SERVICE_NAMES: Readonly<Record<VaultKeyName, string>> = {
+  openrouter: "OpenRouter",
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  composio: "Composio",
+  exa: "Exa",
+  firecrawl: "Firecrawl",
+  github: "GitHub",
+  "ai-memory": "ai-memory",
+};
+
+/** O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. */
+export class VaultKeyRefusedError extends RunFailedError {
+  constructor(readonly service: VaultKeyName) {
+    super(`O serviço ${SERVICE_NAMES[service]} recusou a sua chave. Salve outra em Configurações → Vault.`, false);
+    this.name = "VaultKeyRefusedError";
+  }
+}
+
+export interface RunKeys {
+  /** A mascara da execucao: os valores carregados por ela e os registrados com `mask.add`. */
+  readonly mask: SecretMask;
+  /** Aborta com o `VaultKeyRefusedError` na primeira recusa: entra no sinal do laco do agente. */
+  readonly signal: AbortSignal;
+  /**
+   * A chave da pessoa para o servico; `undefined` quando ela nao tem nenhuma em uso. Lanca (e a execucao falha) se a chave dela
+   * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro.
+   */
+  get(service: VaultKeyName): Promise<string | undefined>;
+  /**
+   * O servico recusou a chave que `get` entregou: marca-a como recusada (so se ainda for a mesma linha), aborta `signal` e
+   * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`.
+   */
+  refused(service: VaultKeyName): Promise<VaultKeyRefusedError | undefined>;
+  /** Esquece as chaves e desliga a mascara. Depois disto a porta nao entrega mais nada. */
+  dispose(): void;
+}
+
+export type OpenRunKeys = (run: { userId: string }) => RunKeys;
+
+export interface RunKeysOptions {
+  store: Pick<VaultKeyStore, "findUsable" | "list" | "refuseCurrent">;
+  /** O chaveiro que `takeVaultKeyring` montou na subida; sem ele nenhuma chave salva abre. */
+  keyring?: VaultKeyring;
+  logger: LogSink;
+  clock?: () => Date;
+}
+
+interface Loaded {
+  value: string;
+  /** A linha usada: so ela pode ser marcada como recusada. */
+  id: string;
+}
+
+export function createRunKeys({ store, keyring, logger, clock = () => new Date() }: RunKeysOptions): OpenRunKeys {
+  return ({ userId }) => {
+    const mask = new SecretMask();
+    const refusal = new AbortController();
+    const loaded = new Map<VaultKeyName, Promise<Loaded | undefined>>();
+    let unmaskLogs: (() => void) | undefined;
+    let disposed = false;
+
+    const refuse = (service: VaultKeyName): VaultKeyRefusedError => {
+      const error = new VaultKeyRefusedError(service);
+      refusal.abort(error);
+      return error;
+    };
+
+    const unreadable = (service: VaultKeyName): RunFailedError =>
+      new RunFailedError(`Não consegui abrir a sua chave do ${SERVICE_NAMES[service]} no Vault. Avise quem administra o app.`, false);
+
+    const load = async (service: VaultKeyName): Promise<Loaded | undefined> => {
+      const row = await store.findUsable(userId, service);
+      if (!row) {
+        const rejected = (await store.list(userId)).some((key) => key.name === service && key.slot === "current" && key.status === "rejected");
+        if (rejected) throw refuse(service);
+        return undefined;
+      }
+      if (row.userId !== userId || !keyring) throw unreadable(service);
+      let value: string;
+      try {
+        value = openSecret(keyring, { userId: row.userId, name: row.name }, row);
+      } catch (error) {
+        logger.error(`vault: a chave ${service} nao abriu (${error instanceof VaultError ? error.code : "unexpected"}, versao ${row.keyVersion} do par)`);
+        throw unreadable(service);
+      }
+      // A execucao pode ter acabado enquanto o banco respondia: entao a chave nao fica em lugar nenhum.
+      if (disposed) throw unreadable(service);
+      mask.add(value);
+      unmaskLogs ??= maskLogs(mask);
+      return { value, id: row.id };
+    };
+
+    return {
+      mask,
+      signal: refusal.signal,
+      async get(service) {
+        if (disposed) throw unreadable(service);
+        refusal.signal.throwIfAborted();
+        let pending = loaded.get(service);
+        if (!pending) {
+          pending = load(service);
+          loaded.set(service, pending);
+        }
+        return (await pending)?.value;
+      },
+      async refused(service) {
+        const used = await loaded.get(service);
+        if (!used) return undefined;
+        await store.refuseCurrent(used.id, clock());
+        return refuse(service);
+      },
+      dispose() {
+        disposed = true;
+        loaded.clear();
+        unmaskLogs?.();
+        unmaskLogs = undefined;
+        mask.clear();
+      },
+    };
+  };
+}
+
+/**
+ * A capability com cada tool mascarada: o que o modelo pede (o que a tool grava em arquivo ou entidade), o que ela devolve e o
+ * erro que ela lanca. Os campos um a um, como na conferencia de conteudo: `dispose` pode estar no prototipo.
+ */
+export function maskCapability(capability: AgentCapability, mask: SecretMask): AgentCapability {
+  if (!capability.tools?.length) return capability;
+  const tools = capability.tools.map(
+    (tool): AnyAgentTool => ({
+      ...tool,
+      execute: async (toolCallId, params, signal, onUpdate) => {
+        try {
+          const result = await tool.execute(toolCallId, mask.deep(params), signal, onUpdate && ((partial) => onUpdate(mask.deep(partial))));
+          return mask.deep(result);
+        } catch (error) {
+          throw mask.error(error);
+        }
+      },
+    }),
+  );
+  const { writeTools, writesTo } = capability as CapabilityWithWrites;
+  return {
+    name: capability.name,
+    tools,
+    ...(capability.instruction !== undefined ? { instruction: capability.instruction } : {}),
+    ...(capability.dispose ? { dispose: () => capability.dispose?.() } : {}),
+    ...(writeTools ? { writeTools } : {}),
+    ...(writesTo !== undefined ? { writesTo } : {}),
+  };
+}
+
+/** O que o laco de um agente recebe quando a execucao tem uma porta de chaves: ferramentas, log e transcricao mascarados. */
+export function withRunKeys(setup: AgentRunSetup, keys: RunKeys): AgentRunSetup {
+  return { ...setup, capabilities: setup.capabilities?.map((capability) => maskCapability(capability, keys.mask)), redact: keys.mask };
+}
+
+/**
+ * Roda o trabalho de uma execucao com a porta dela: o que volta e o erro que sobe saem mascarados (o `AgentWorker` os grava e os
+ * registra depois), a recusa que alguem engoliu ainda falha a execucao e a porta e sempre fechada.
+ */
+export async function usingRunKeys<T>(keys: RunKeys, work: () => Promise<T>): Promise<T> {
+  try {
+    const result = await work();
+    keys.signal.throwIfAborted();
+    return keys.mask.deep(result);
+  } catch (error) {
+    throw keys.mask.error(error);
+  } finally {
+    keys.dispose();
+  }
+}

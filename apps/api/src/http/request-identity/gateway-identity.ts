@@ -82,28 +82,32 @@ export function authenticateDeployDevice(
   return authenticateDevice(DEPLOY_REPORT_PERMISSION, headers, internalServiceKey);
 }
 
+/** A chave de acesso e o token por execucao: agem pela pessoa sem sessao, so nas rotas de `ACCESS_KEY_ROUTES`. */
+const actsForPerson = (actor: AuthenticatedUser): boolean => actor.credential === "access-key" || actor.credential === "run-token";
+
 /**
  * Aplica a politica declarada pela rota. Uma sessao do gateway recusa a chave de
  * dispositivo: ela so vale nas rotas do servico local. A chave de acesso da pessoa
- * so entra na rota que o chamador marcar (`accessKey`, a lista `ACCESS_KEY_ROUTES`):
- * todas as outras exigem sessao (ADR 0060).
+ * e o token por execucao so entram na rota que o chamador marcar (`accessKey`, a
+ * lista `ACCESS_KEY_ROUTES`): todas as outras exigem sessao (ADR 0060 e 0061).
  */
 export function authenticateRequest(
   authentication: ApiAuthentication,
   headers: Readonly<Record<string, HeaderValue>>,
   internalServiceKey: string | undefined,
-  options: { sharedRead?: boolean; accessKey?: boolean } = {},
+  options: { sharedRead?: boolean; accessKey?: boolean; sessionOnly?: boolean } = {},
 ): AuthenticatedUser {
   if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
     const device = authentication === "deploy-device-key"
       ? authenticateDeployDevice(headers, internalServiceKey)
       : authenticateTranscriptionDevice(headers, internalServiceKey);
-    if (device.shared || device.credential === "access-key") throw new HttpError(403, "Forbidden");
+    if (device.shared || actsForPerson(device)) throw new HttpError(403, "Forbidden");
     return device;
   }
   const actor = authenticateGateway(headers, internalServiceKey);
   if (headerReader(headers)(DEVICE_PERMISSIONS_HEADER)) throw new HttpError(403, "Forbidden");
   if (actor.shared && !options.sharedRead) throw new HttpError(403, "Forbidden");
-  if (actor.credential === "access-key" && !options.accessKey) throw new HttpError(403, "Forbidden");
+  if (actsForPerson(actor) && !options.accessKey) throw new HttpError(403, "Forbidden");
+  if (options.sessionOnly && actor.credential !== "session") throw new HttpError(403, "Forbidden");
   return actor;
 }

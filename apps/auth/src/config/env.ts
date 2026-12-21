@@ -17,9 +17,22 @@ export interface RuntimeEnv {
   host: string;
   port: number;
   /**
-   * A porta interna, a da emissao do token por execucao (ADR 0061), so em 127.0.0.1. Sem ela, ou em producao, a porta nao sobe.
+   * A porta interna, a da emissao do token por execucao (ADR 0061 e ADR 0069). Em desenvolvimento escuta so em 127.0.0.1 e vale a
+   * maquina local; em producao so sobe com a identidade do worker configurada e exige a credencial dele.
    */
   internalPort?: number;
+  /**
+   * A conferencia da credencial de conta de servico do Kubernetes (ADR 0069). Em producao vem do manifesto; em desenvolvimento
+   * fica ausente e vale o chamador local.
+   */
+  workerCredential?: {
+    issuer: string;
+    jwksUrl: string;
+    /** O arquivo do token da conta de servico do proprio auth, para ler o JWKS publico do cluster (ADR 0069). */
+    jwksTokenFile?: string;
+    namespace: string;
+    serviceAccount: string;
+  };
   /** O arquivo SQLite do auth (ADR 0025). */
   databasePath: string;
   issuer: string;
@@ -50,6 +63,7 @@ const runtimeKeys = [
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL", "MCP_SERVICE_URL",
   "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE",
+  "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
 ] as const;
@@ -71,6 +85,11 @@ const runtimeSchema = z.object({
   BOX_CONTROLLER_URL: nonEmpty.optional(),
   BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
   AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
+  AUTH_WORKER_TOKEN_ISSUER: nonEmpty.optional(),
+  AUTH_WORKER_TOKEN_JWKS_URL: nonEmpty.optional(),
+  AUTH_KUBERNETES_TOKEN_FILE: nonEmpty.optional(),
+  AUTH_WORKER_NAMESPACE: nonEmpty.optional(),
+  AUTH_WORKER_SERVICE_ACCOUNT: nonEmpty.optional(),
   AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS: positiveInteger.default(2000),
   AUTH_PASSWORD_EMAIL_LIMIT: positiveInteger.default(5),
   AUTH_PASSWORD_IP_LIMIT: positiveInteger.default(30),
@@ -84,6 +103,14 @@ function selected(source: EnvSource, keys: readonly string[]): Record<string, st
 function parseUrl(value: string, name: string): URL {
   try {
     return new URL(value);
+  } catch {
+    throw new Error(`${name} must be an absolute URL`);
+  }
+}
+
+function parseIssuer(value: string, name: string): string {
+  try {
+    return new URL(value).href.replace(/\/$/, "");
   } catch {
     throw new Error(`${name} must be an absolute URL`);
   }
@@ -115,12 +142,30 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     passwordEmail: Object.freeze({ attempts: raw.AUTH_PASSWORD_EMAIL_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
     passwordIp: Object.freeze({ attempts: raw.AUTH_PASSWORD_IP_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
   });
+  const workerNames = ["AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT"] as const;
+  const givenWorker = workerNames.filter((name) => raw[name] !== undefined);
+  if (givenWorker.length > 0 && givenWorker.length < workerNames.length) {
+    throw new Error(`configuração da identidade do worker incompleta: configure junto ${workerNames.filter((name) => !raw[name]).join(", ")}`);
+  }
+  const workerCredential =
+    givenWorker.length === workerNames.length
+      ? Object.freeze({
+          issuer: parseIssuer(raw.AUTH_WORKER_TOKEN_ISSUER as string, "AUTH_WORKER_TOKEN_ISSUER"),
+          jwksUrl: parseUrl(raw.AUTH_WORKER_TOKEN_JWKS_URL as string, "AUTH_WORKER_TOKEN_JWKS_URL").href,
+          ...(raw.AUTH_KUBERNETES_TOKEN_FILE ? { jwksTokenFile: raw.AUTH_KUBERNETES_TOKEN_FILE } : {}),
+          namespace: raw.AUTH_WORKER_NAMESPACE as string,
+          serviceAccount: raw.AUTH_WORKER_SERVICE_ACCOUNT as string,
+        })
+      : undefined;
+  // Em producao a porta interna so sobe com a identidade do worker; sem ela, a porta fica fora mesmo que o ambiente a peca.
+  const internalPort = raw.AUTH_INTERNAL_PORT && (raw.NODE_ENV !== "production" || workerCredential) ? raw.AUTH_INTERNAL_PORT : undefined;
 
   return Object.freeze({
     nodeEnv: raw.NODE_ENV,
     host: raw.AUTH_HOST,
     port: raw.AUTH_PORT,
-    ...(raw.AUTH_INTERNAL_PORT && raw.NODE_ENV !== "production" ? { internalPort: raw.AUTH_INTERNAL_PORT } : {}),
+    ...(internalPort ? { internalPort } : {}),
+    ...(workerCredential ? { workerCredential } : {}),
     databasePath: databasePathOf(raw.AUTH_DATABASE_PATH),
     issuer: ACCESS_TOKEN_ISSUER,
     audience: ACCESS_TOKEN_AUDIENCE,

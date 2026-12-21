@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { deriveScreenRootSecret, deriveUserScreenSecret } from "@repo/runtime/screen-token";
 import { deriveUserBoxSecret, USER_BOX_PORT, userBoxId } from "@repo/runtime/user-box";
 import type { ComputerPower } from "./computer-host";
 import type { BoxSpec } from "./config";
@@ -30,7 +31,8 @@ export interface UserBoxManifestsInput {
 /**
  * Os objetos do box de um usuario (ADR 0057), um conjunto por usuario e nada dividido com outro:
  *
- * - **Secret** `<box>`: o dono e o segredo DESTE box (derivado do mestre pelo id). O mestre nunca entra no namespace dos boxes.
+ * - **Secret** `<box>`: o dono, o segredo DESTE box e o segredo da tela dele (ADR 0065), derivados do mestre pelo id. O mestre nunca
+ *   entra no namespace dos boxes.
  * - **PVC** `<box>-workspace`: o volume do usuario. Nenhum outro pod o monta.
  * - **Deployment** `<box>`: um pod no ar, ou nenhum com o box dormindo, `Recreate` (o volume e RWO), sem a conta de servico do Kubernetes, sem as variaveis de servico
  *   do cluster, sem root, sem capabilities, so leitura fora do volume, do `/tmp` e do `/dev/shm`. A pasta pessoal fica no volume.
@@ -46,15 +48,17 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
   const labels = { ...BOX_APP_LABEL, [BOX_ID_LABEL]: name, ...MANAGED_BY };
   const annotations = { [BOX_OWNER_ANNOTATION]: userId };
   const secret = deriveUserBoxSecret(input.masterSecret, userId);
-  // O hash do segredo no pod: se o mestre mudar, o pod sobe de novo com o segredo novo.
-  const secretVersion = createHash("sha256").update(secret).digest("hex").slice(0, 16);
+  // O segredo da tela (ADR 0065): abre `/v1/screen` e mais nada.
+  const screenSecret = deriveUserScreenSecret(deriveScreenRootSecret(input.masterSecret), userId);
+  // O hash dos segredos no pod: se o mestre mudar, ou um segredo novo entrar, o pod sobe de novo com eles.
+  const secretVersion = createHash("sha256").update(`${secret}:${screenSecret}`).digest("hex").slice(0, 16);
 
   const secretObject: KubeObject = {
     apiVersion: "v1",
     kind: "Secret",
     metadata: { name, namespace, labels, annotations },
     type: "Opaque",
-    stringData: { AGENT_BOX_OWNER_USER_ID: userId, AGENT_BOX_TOKEN_SECRET: secret },
+    stringData: { AGENT_BOX_OWNER_USER_ID: userId, AGENT_BOX_TOKEN_SECRET: secret, AGENT_BOX_SCREEN_SECRET: screenSecret },
   };
 
   const volume: KubeObject = {
@@ -106,7 +110,11 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
                 seccompProfile: { type: "RuntimeDefault" },
               },
               envFrom: [{ secretRef: { name } }],
-              env: [{ name: "AGENT_BOX_MODE", value: "container" }],
+              env: [
+                { name: "AGENT_BOX_MODE", value: "container" },
+                // O endereco publico do JWKS do auth, por onde o box confere o token por execucao (ADR 0061). Nao e segredo.
+                ...(spec.authJwksUrl ? [{ name: "AGENT_BOX_AUTH_JWKS_URL", value: spec.authJwksUrl }] : []),
+              ],
               volumeMounts: [
                 { name: "workspace", mountPath: "/workspace" },
                 { name: "shm", mountPath: "/dev/shm" },

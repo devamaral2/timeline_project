@@ -64,6 +64,9 @@ describe("deploy-release.sh com stubs", () => {
     stuck,
     statuses = "",
     mcpStatus = "401",
+    internalStatus = "404",
+    workerToken = "OK",
+    authUser = "user-1",
   }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
@@ -71,6 +74,9 @@ describe("deploy-release.sh com stubs", () => {
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
     write(join(root, "mcp-status"), mcpStatus);
+    write(join(root, "internal-status"), internalStatus);
+    write(join(root, "worker-token"), workerToken);
+    write(join(root, "auth-user"), authUser);
     rmSync(join(root, "calls.log"), { force: true });
     write(join(box, "release.env"), `export SHA=${release}\n`);
     write(join(box, "previous-release.env"), `export SHA=${OLD_PREVIOUS}\n`);
@@ -172,6 +178,8 @@ if [[ "$*" == *"apply -f"*box-controller.yaml* && -s "$STUB_ROOT/controller-appl
 if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/controller-down" ]]; then exit 1; fi
 if [[ "$*" == *"get pods -l app=box-controller"*terminated.message* ]]; then cat "$STUB_ROOT/controller-termination"; fi
 if [[ "$*" == *"rollout status deployment/"* && "$*" == *"deployment/$(cat "$STUB_ROOT/stuck") "* ]]; then exit 1; fi
+if [[ "$*" == *"exec deploy/auth"* && "$*" == *"ORDER BY created_at"* ]]; then cat "$STUB_ROOT/auth-user"; fi
+if [[ "$*" == *"exec deploy/api -c worker"* ]]; then cat "$STUB_ROOT/worker-token"; [[ "$(cat "$STUB_ROOT/worker-token")" == "OK" ]]; fi
 if [[ "$*" == *"get pods -l app="*"jsonpath"* && "$*" != *terminated.message* ]]; then echo pod-x; fi
 if [[ "$*" == *"get pod pod-x"*".ready}"* ]]; then cat "$STUB_ROOT/statuses"; fi
 if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
@@ -205,6 +213,7 @@ exit 0
 ${log}
 if [[ "$*" == *"/api/tasks"* ]]; then printf 401; fi
 if [[ "$*" == *"-X POST"*"Host: api."*"/mcp" ]]; then cat "$STUB_ROOT/mcp-status"; fi
+if [[ "$*" == *"/internal/run-tokens"* ]]; then cat "$STUB_ROOT/internal-status"; fi
 if [[ "$*" == *"Host: api."*"/health/ready"* && "$(cat "$STUB_ROOT/api-host")" != auth ]]; then exit 22; fi
 exit 0
 `,
@@ -233,6 +242,17 @@ exit 0
     assert.doesNotMatch(result.manifest + result.boxes, /secretKeyRef|configMapKeyRef/);
     // Nenhum volume traz os objetos novos por outro caminho.
     assert.doesNotMatch(result.manifest + result.boxes, /secretName:|configMap: \{/);
+  });
+
+  test("a API recebe a publica do vault e nunca a privada, que so o Secret do worker traz (ADR 0066)", () => {
+    const result = deploy({ target: docsChange, running: webChange });
+    const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
+    assert.match(rendered["api/api"].raw, /name: VAULT_PUBLIC_KEY, value: /);
+    for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
+      if (name === "api/worker") continue;
+      assert.doesNotMatch(raw, /VAULT_PRIVATE_KEY/, name);
+      assert.ok(!envFrom.some((ref) => ref.name === "worker-secrets"), name);
+    }
   });
 
   test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
@@ -274,6 +294,29 @@ exit 0
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes("-X POST") && call.includes("Host: api.x.test") && call.endsWith("/mcp")));
     assert.match(failure({ target: webChange, mcpStatus: "200" }), /api\.x\.test\/mcp sem credencial devolveu 200, e nao 401/);
+  });
+
+  test("a release prova que a rota de emissao interna responde 404 nos dois hosts publicos que chegam ao auth", () => {
+    const { calls } = deploy({ target: webChange });
+    for (const host of ["auth.x.test", "api.x.test"]) {
+      assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes(`Host: ${host}`) && call.includes("/internal/run-tokens")), host);
+    }
+    assert.match(failure({ target: webChange, internalStatus: "200" }), /auth\.x\.test\/internal\/run-tokens publico devolveu 200, e nao 404/);
+  });
+
+  test("depois de o worker subir, a release confere que ele consegue um token; se nao, avisa com o motivo e sem imprimir credencial", () => {
+    const ok = deploy({ target: webChange });
+    assert.ok(ok.calls.some((call) => call.includes("exec deploy/api -c worker")));
+    assert.match(ok.out, /Worker: o auth emitiu o token da execucao com a credencial de servico/);
+    assert.doesNotMatch(ok.all, /::warning title=Token do worker/);
+
+    const semToken = deploy({ target: webChange, workerToken: "RECUSADO: o auth respondeu HTTP 401" });
+    assert.match(semToken.all, /::warning title=Token do worker::.*RECUSADO: o auth respondeu HTTP 401/);
+    assert.doesNotMatch(semToken.all, /Bearer |AUTH_CREDENTIAL_FILE=|credencial-valida/);
+    assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${webChange}\n`, "o aviso nao trava a release");
+
+    const semPessoa = deploy({ target: webChange, authUser: "" });
+    assert.match(semPessoa.all, /::warning title=Token do worker::Nao deu para achar uma pessoa ativa/);
   });
 
   test("o host publico da API vai para o auth, e nenhum Ingress aponta para o servico api", () => {

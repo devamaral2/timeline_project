@@ -10,6 +10,8 @@ import type { TouchedEntity } from "./capabilities/touched";
 import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
 import type { InternetSource } from "../injection-guard/guard";
+import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
+import { type RunTokenIssuer, type RunTokenLease, RunTokenRefusedError } from "../run-token/run-token-issuer";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
@@ -53,6 +55,11 @@ export type RoleSetup = Pick<AgentRunSetup, "model" | "streamFn" | "instructions
 export interface MountedRole {
   readonly role: AppliedRole;
   readonly setup: RoleSetup;
+  /**
+   * Aborta quando o auth recusa a pessoa no meio (ADR 0061), com o motivo para a tela e sem nova tentativa: quem roda o laco o
+   * junta ao sinal da execucao. Sem token do auth, nao ha.
+   */
+  readonly refused?: AbortSignal;
   /** Fecha o que a montagem abriu (os processos stdio dos MCPs, as conexoes). Idempotente; o laco ja a chama ao fim, e quem monta a chama se o laco nao chegou a rodar. */
   dispose(): Promise<void>;
   /**
@@ -104,7 +111,8 @@ function runTokenOf(runToken: { secret: string; ttlMs?: number }, run: MountRole
 /** O fim da execucao como o `AgentWorker` o le: o erro lancado ou a razao do abort do sinal. */
 function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted" | "ended" {
   const cause = (type: new (...args: never[]) => Error) => error instanceof type || (signal.aborted && signal.reason instanceof type);
-  if (cause(RunCancelledError)) return "cancelled";
+  // A pessoa recusada para o que ela deixou no ar no box, como um cancelamento.
+  if (cause(RunCancelledError) || cause(RunTokenRefusedError)) return "cancelled";
   if (cause(WorkerShutdownError) || cause(LeaseLostError)) return "interrupted";
   return "ended";
 }
@@ -116,8 +124,9 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
  * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0057): a capability `workspace` e o `AGENTS.md` do repositorio,
- * que fecha o prompt depois das skills. O endereco e o segredo do box saem do `userId` da execucao pelo diretorio de boxes, e o token
- * do coder e assinado com o segredo daquele box: o de outro usuario nao o aceita. Sem box para o usuario ou sem projeto, ou com o box
+ * que fecha o prompt depois das skills. O endereco do box sai do `userId` da execucao pelo diretorio de boxes. O token do coder e o que o
+ * auth assina para a execucao, de destino `computer`, renovado enquanto ela vive (ADR 0061); sem o auth, o anterior, assinado com o
+ * segredo daquele box. O box de outro usuario nao aceita nenhum dos dois. Sem box para o usuario ou sem projeto, ou com o box
  * fora do ar (ou recusando o token) ao abrir a execucao, o papel que exige o `workspace` roda como `researcher`, com `role.applied`
  * (`no_workspace` ou `box_unavailable`) e um aviso no prompt.
  */
@@ -126,40 +135,83 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
 
   // O box so abre para o papel que o exige: o organizador e o researcher nunca dependem dele.
   let box: BoxSession | undefined;
+  // O token do auth para o computador (ADR 0061), um arrendamento por execucao, fechado depois do ultimo pedido ao box.
+  let lease: RunTokenLease | undefined;
   let missing: DowngradeReason | undefined;
   if (env.roles.get(options.requested).requires?.includes("workspace")) {
     const target = env.box && run.projectId ? env.box.directory.resolve(run.userId) : undefined;
-    if (!env.box || !target) missing = "no_workspace";
+    const secret = target?.secret;
+    if (!env.box || !target || !(env.runTokenIssuer || secret)) missing = "no_workspace";
     else {
       const { directory: _directory, ...tuning } = env.box;
+      // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
+      lease = env.runTokenIssuer?.lease({ userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: "coder", destination: "computer" });
+      // Sem o auth, o token anterior, assinado uma vez com o segredo do box.
+      const signed = lease ? undefined : runTokenOf({ secret: secret as string, ttlMs: env.runToken?.ttlMs }, run, "coder");
       try {
         box = await openBox({
           ...tuning,
           url: target.url,
-          // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-          token: runTokenOf({ secret: target.secret, ttlMs: env.runToken?.ttlMs }, run, "coder"),
+          token: lease ? () => (lease as RunTokenLease).token() : async () => signed as string,
           runId: run.id,
         });
-      } catch {
+      } catch (error) {
+        lease?.close();
+        // A pessoa recusada nao vira um papel menor: a execucao acaba aqui, sem nova tentativa.
+        if (error instanceof RunTokenRefusedError) throw error;
         missing = "box_unavailable";
       }
     }
   }
   const finish = async (error?: unknown) => {
-    if (!box) return;
     const session = box;
     box = undefined;
-    const end = endOf(error, signal);
-    if (end === "cancelled") await session.cancel();
-    else if (end === "ended") await session.release();
+    if (session) {
+      const end = endOf(error, signal);
+      if (end === "cancelled") await session.cancel();
+      else if (end === "ended") await session.release();
+    }
+    lease?.close();
   };
 
   try {
-    return { ...(await assembleRole(options, box, missing)), finish };
+    const mounted = await assembleRole(options, box, missing);
+    // O computador e o MCP do app tem cada um o seu token: a recusa de qualquer um encerra a execucao.
+    const refusals = [mounted.refused, box ? lease?.refused : undefined].filter((refusal) => refusal !== undefined);
+    return { ...mounted, ...(refusals.length > 0 ? { refused: AbortSignal.any(refusals) } : {}), finish };
   } catch (error) {
     // A montagem falhou depois de o box abrir: a execucao vai acabar, e o workspace nao fica preso ate a posse vencer.
     await finish(error);
     throw error;
+  }
+}
+
+/**
+ * A capability `app` com o token do auth (ADR 0061): a credencial da execucao e aberta com o papel pedido, o primeiro token e
+ * pedido antes de qualquer tool (a recusa encerra a execucao, o auth fora do ar a repete) e fechar a capability a fecha.
+ */
+async function openIssuedApp(options: MountRoleOptions, issued: { issuer: RunTokenIssuer; url: string }): Promise<{ capability: AgentCapability; credential: RunCredential }> {
+  const { environment: env, run, signal } = options;
+  const credential = openRunCredential(
+    issued.issuer,
+    { userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: options.requested, destination: "app-mcp" },
+    { signal },
+  );
+  try {
+    await credential.token();
+    const app = await createAppCapability({
+      url: issued.url,
+      fetch: fetchWithRunCredential(credential),
+      onUnauthorized: () => credential.renew(),
+      runId: run.id,
+      connectTimeoutMs: env.appConnectTimeoutMs,
+      onTouched: (entities) => options.recordTouched(entities),
+    });
+    return { capability: { ...app, dispose: async () => credential.close() }, credential };
+  } catch (error) {
+    credential.close();
+    // A recusa que chegou durante a montagem e o motivo, qualquer que tenha sido o erro do MCP.
+    throw credential.refused.aborted ? (credential.refused.reason as Error) : error;
   }
 }
 
@@ -179,9 +231,10 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await options.record({ type: "capability.unavailable", name, reason });
     names = names.filter((candidate) => candidate !== name);
   };
-  if (names.includes(APP_CAPABILITY)) {
-    // O worker sem o `BRAID_MCP_URL` nao tem o MCP do app, e sem o segredo das execucoes nao assina o token: o papel segue sem as
-    // tools do app (como o agente seguia antes dos papeis) e o log diz por que.
+  const issued = env.runTokenIssuer && env.authMcpUrl ? { issuer: env.runTokenIssuer, url: env.authMcpUrl } : undefined;
+  if (names.includes(APP_CAPABILITY) && !issued) {
+    // Sem o emissor do auth vale o caminho anterior: sem o `BRAID_MCP_URL` o worker nao tem o MCP do app, e sem o segredo das
+    // execucoes nao assina o token. O papel segue sem as tools do app (como o agente seguia antes dos papeis) e o log diz por que.
     const reason = !env.appMcpUrl ? "not_configured" : !env.runToken ? "no_token" : undefined;
     if (reason) await unavailable(APP_CAPABILITY, reason);
   }
@@ -191,9 +244,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await Promise.allSettled(opened.map((capability) => capability.dispose?.()));
   };
   try {
-    // As tools do app chegam por MCP, como o usuario da execucao: o token e assinado agora, com a validade contada de novo.
+    // As tools do app chegam por MCP, como o usuario da execucao. Com o emissor, pelo auth e com o token dele, lido a cada pedido;
+    // uma recusa do emissor nunca cai no caminho anterior. Sem o emissor, o token e assinado agora, com a validade contada de novo.
     let app: AgentCapability | undefined;
-    if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
+    let refused: AbortSignal | undefined;
+    if (names.includes(APP_CAPABILITY) && issued) {
+      const { capability, credential } = await openIssuedApp(options, issued);
+      app = capability;
+      refused = credential.refused;
+      opened.push(app);
+    } else if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
       app = await createAppCapability({
         url: env.appMcpUrl,
         token: runTokenOf(env.runToken, run, options.requested),
@@ -294,7 +354,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
-    return { role, setup, dispose: closeOpened };
+    return { role, setup, ...(refused ? { refused } : {}), dispose: closeOpened };
   } catch (error) {
     await closeOpened();
     throw error;
