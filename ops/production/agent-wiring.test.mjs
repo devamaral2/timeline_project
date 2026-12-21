@@ -45,6 +45,14 @@ test("o auth pede os boxes ao Service do controlador, e so o pod do auth chega a
   );
 });
 
+test("o controlador le as chaves do auth por dentro do cluster, e cada computador pelo endereco publico que o release preenche (ADR 0061)", () => {
+  assert.equal(envOf(boxes, "BOX_CONTROLLER_AUTH_JWKS_URL"), "http://auth.braid.svc.cluster.local:3002/.well-known/jwks.json");
+  // Um box nao alcanca servico interno nenhum: o endereco dele e o do Ingress publico do auth.
+  assert.equal(envOf(boxes, "AGENT_BOX_AUTH_JWKS_URL"), "https://auth.REPLACE_DOMAIN/.well-known/jwks.json");
+  assert.match(read("ops/production/ingress.template.yaml"), /host: auth\.REPLACE_DOMAIN/);
+  assert.match(read("ops/production/deploy-release.sh"), /s\/REPLACE_DOMAIN\/\$DOMAIN\/g" -e [^\n]*box-controller\.yaml/);
+});
+
 test("no namespace dos boxes tudo e negado, menos o pod da API entrando e o box saindo para a internet publica", () => {
   assert.match(documentOf(boxes, "NetworkPolicy", "default-deny"), /podSelector: \{\}\n  policyTypes: \[Ingress, Egress\]/);
   assert.match(
