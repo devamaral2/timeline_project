@@ -125,6 +125,7 @@ async function attempt<T>(send: typeof fetch, call: Call, format: Format<T>, api
       signal: call.signal ? AbortSignal.any([call.signal, timeout]) : timeout,
     });
     // 404 e como o OpenRouter diz que ninguem atende as condicoes pedidas para o modelo.
+    if (response.status === 401 || response.status === 403) return failed("key_refused");
     if (!response.ok) return failed(response.status === 404 ? "no_provider" : "unavailable");
     const completion = (await response.json()) as Completion;
     if (completion.error) return failed("unavailable");
@@ -137,7 +138,7 @@ async function attempt<T>(send: typeof fetch, call: Call, format: Format<T>, api
   }
 }
 
-/** A chamada inteira: sem chave nada sai; senao a primeira tentativa e uma nova, com as mesmas condicoes. */
+/** A chamada inteira: sem chave nada sai; senao a primeira tentativa e uma nova, com as mesmas condicoes (chave recusada nao repete). */
 async function complete<T>(options: FreeModelOptions, call: Call, format: Format<T>): Promise<Result<T>> {
   const apiKey = (call.apiKey ?? options.apiKey)?.trim();
   if (!apiKey) return { answer: null, reason: "no_key" };
@@ -145,7 +146,7 @@ async function complete<T>(options: FreeModelOptions, call: Call, format: Format
   let result: Result<T> = { answer: null, reason: "cancelled" };
   for (let round = 0; round < ATTEMPTS && !call.signal?.aborted; round += 1) {
     result = await attempt(options.fetch ?? globalThis.fetch, call, format, apiKey, model);
-    if (result.answer !== null) return result;
+    if (!("reason" in result) || result.reason === "key_refused") return result;
   }
   return result;
 }

@@ -8,6 +8,7 @@ import type { AgentRuntimeClient, ChatTurnInput } from "../agent-runs/agent-runt
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { readMeta } from "./compat";
 import type { RequestTargets } from "./request-targets";
+import type { ReserveUsage } from "./usage-reservation";
 
 /** O pedido completo de uma conversa, como `GET /api/requests/:id` o devolve. */
 export type RequestViewer = (userId: string, id: string) => Promise<RequestDto>;
@@ -45,6 +46,7 @@ export class StartChatRequests {
     private readonly targets: Pick<RequestTargets, "resolve">,
     private readonly projects: Pick<ProjectQuery, "find">,
     private readonly view: RequestViewer,
+    private readonly reserve: ReserveUsage,
   ) {}
 
   /** `POST /api/requests`: a mensagem do chat, que a roteadora do worker desdobra em passos. Devolve o id da conversa. */
@@ -71,6 +73,8 @@ export class StartChatRequests {
     const model = message.model ?? session.model;
     const switched = session.conversationId !== undefined && message.model !== undefined;
     const payload = chatTurnPayload({ ...message, ...(model ? { model } : {}) });
+    // Quem paga e com que modelo (spec #436): a vaga gratis e tomada na mesma transacao que cria o turno, antes de qualquer modelo.
+    const usage = await this.reserve({ userId, model, claudeCode: message.route === "model" && model?.provider === "claude_code" });
     const turn = await this.runtime.createConversationTurn({
       userId,
       ...(session.conversationId ? { conversationId: session.conversationId } : {}),
@@ -80,6 +84,7 @@ export class StartChatRequests {
       ...(session.conversationId ? {} : { conversationMeta: { ...(model ? { model } : {}), ...(session.sourceRunId ? { sessionId: session.sourceRunId } : {}) } }),
       ...(message.projectId ? { projectId: message.projectId } : {}),
       payload,
+      usage,
     });
     // A conversa pode ter sido apagada entre a conferencia e a gravacao.
     if (!turn) throw new NotFoundError("Session not found");

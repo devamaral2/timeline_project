@@ -41,6 +41,10 @@ const serverSchema = z.object({
   AGENT_LOCAL_BOX_URL: z.string().url().optional(),
   // A chave publica do vault (ADR 0066, `vN:<chave>`): nao e segredo e a API so cifra com ela. Sem ela, o vault nao esta pronto.
   VAULT_PUBLIC_KEY: z.string().min(1).optional(),
+  // O uso gratis (spec #436): o modelo e o total de pedidos por pessoa. Sem um dos dois, ou com o limite invalido, nao ha uso
+  // gratis e a subida avisa (`freeUsageSettings`); um valor errado nao impede a API de subir. A chave do modelo e so do worker.
+  FREE_MODEL: z.string().optional(),
+  FREE_REQUEST_LIMIT: z.string().optional(),
   NODE_ENV: z.string().optional(),
 });
 
@@ -77,6 +81,8 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     AGENT_BOX_NAMESPACE: read("AGENT_BOX_NAMESPACE"),
     AGENT_LOCAL_BOX_URL: read("AGENT_LOCAL_BOX_URL"),
     VAULT_PUBLIC_KEY: read("VAULT_PUBLIC_KEY"),
+    FREE_MODEL: read("FREE_MODEL"),
+    FREE_REQUEST_LIMIT: read("FREE_REQUEST_LIMIT"),
     NODE_ENV: read("NODE_ENV"),
   });
 }

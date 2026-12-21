@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 import { offeredProviders } from "./offered-providers";
-import { resolveProviderModel } from "./provider-model";
+import { resolveFreeModel, resolveProviderModel } from "./provider-model";
 
 const KEY = "chave-do-vault-0123456789abcdef";
 const AMBIENT = "sentinela-do-ambiente";
@@ -88,5 +88,25 @@ describe("resolveProviderModel", () => {
     await expect(resolveProviderModel({ provider: "azure", model: "x" }, { apiKey: KEY, fetch: sent.fetch })).rejects.toThrow(/not one the agent runtime offers/);
     await expect(resolveProviderModel({ provider: "anthropic", model: "nao-existe" }, { apiKey: KEY, fetch: sent.fetch })).rejects.toThrow(/not in the catalog/);
     expect(sent.sent).toEqual([]);
+  });
+});
+
+describe("resolveFreeModel (uso gratis, spec #436)", () => {
+  it.each([
+    ["o modelo gratis do catalogo", "~deepseek/deepseek-flash-latest"],
+    ["um modelo que o catalogo do pi nao tem", "casa/modelo-novo"],
+  ])("%s vai ao OpenRouter com a chave do app, so em provedor sem coleta de dados e com retencao zero", async (_name, model) => {
+    vi.stubEnv("OPENROUTER_API_KEY", AMBIENT);
+    const service = fakeService(401);
+    const resolved = await resolveFreeModel(model, { apiKey: KEY, fetch: service.fetch });
+
+    const stream = await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxTokens: 16, maxRetries: 0 });
+    await stream.result();
+
+    const [request] = service.sent as [Sent];
+    expect(request.url.startsWith("https://openrouter.ai/api/v1")).toBe(true);
+    expect([...request.headers.values()].join(" ")).toContain(KEY);
+    expect(`${[...request.headers.values()].join(" ")} ${request.body}`).not.toContain(AMBIENT);
+    expect(JSON.parse(request.body)).toMatchObject({ model, provider: { data_collection: "deny", zdr: true } });
   });
 });

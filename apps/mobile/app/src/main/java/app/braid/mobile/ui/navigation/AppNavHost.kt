@@ -55,6 +55,7 @@ import app.braid.mobile.ui.chat.LocalEntitiesChanged
 import app.braid.mobile.ui.chat.LocalHermesFlight
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.rememberReducedMotion
+import app.braid.mobile.ui.computer.ComputerScreen
 import app.braid.mobile.ui.connections.ConnectionDetailScreen
 import app.braid.mobile.ui.connections.ConnectionsScreen
 import app.braid.mobile.ui.documents.DocumentDetailPage
@@ -246,6 +247,11 @@ fun AppNavHost(
                     if (!showing) navController.navigate(ThreadsRoute)
                 },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
+                // O atalho da conversa para a tela; com ela já à vista, só o chat se fecha.
+                openComputer = {
+                    val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true
+                    if (!showing) navController.navigate(ComputerRoute(fromChat = true))
+                },
             )
         }
 
@@ -425,6 +431,7 @@ fun AppNavHost(
                 composable<ThreadConversationRoute> {
                     ThreadConversationPage(
                         onBack = { navController.popBackStack() },
+                        onOpenComputer = { navController.navigate(ComputerRoute()) },
                         // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
                         onOpenConversation = { conversationId, runId, focus ->
                             menuOpen = false
@@ -439,6 +446,7 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                        onOpenComputer = { navController.navigate(ComputerRoute()) },
                     )
                 }
                 composable<TasksRoute> {
@@ -494,6 +502,20 @@ fun AppNavHost(
                         onOpenVault = openVaultFromConnections,
                     )
                 }
+                composable<ComputerRoute> { entry ->
+                    val route = entry.toRoute<ComputerRoute>()
+                    ComputerScreen(
+                        onBack = {
+                            when {
+                                route.fromSettings -> backToSettings()
+                                else -> {
+                                    navController.popBackStack()
+                                    if (route.fromChat) chat.open()
+                                }
+                            }
+                        },
+                    )
+                }
                 composable<VaultRoute> { entry ->
                     val fromConnections = entry.toRoute<VaultRoute>().fromConnections
                     val backToConnections: () -> Unit = { navController.popBackStack() }
@@ -534,6 +556,7 @@ fun AppNavHost(
                         onOpen = { link ->
                             chat.close()
                             when (link) {
+                                SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
                                 SettingsLink.Vault -> navController.navigate(VaultRoute())
                             }

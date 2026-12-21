@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "seq": 1,
+      "type": "computer.state",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "state": "start_failed"
+      }
+    }
+  ],
+  "cursor": 1,
+  "finished": true
+}

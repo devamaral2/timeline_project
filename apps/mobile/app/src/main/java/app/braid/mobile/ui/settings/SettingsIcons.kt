@@ -50,6 +50,7 @@ internal object SettingsIcons {
             SvgPart("m13.4 13.4 2.7 2.7"),
             SvgPart(svgCircle(12f, 12f, 2f)),
         )
+    val monitor = listOf(SvgPart(svgRect(2f, 3f, 20f, 14f, 2f)), SvgPart("M8 21h8"), SvgPart("M12 17v4"))
     val plug =
         listOf(
             SvgPart("M12 22v-5"),

@@ -63,6 +63,10 @@ const SCOPES = Object.freeze({
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
       "AGENT_CONFIG_OWNER_USER_ID",
+      // O uso gratis (spec #436): o modelo e o total de pedidos por pessoa, que nao sao segredo. A chave deles,
+      // FREE_MODEL_API_KEY, e so do worker. Em producao chegam pelo ConfigMap api-config.
+      "FREE_MODEL",
+      "FREE_REQUEST_LIMIT",
     ],
   },
   "worker-runtime": {
@@ -74,9 +78,11 @@ const SCOPES = Object.freeze({
       "OPENAI_API_KEY",
       "AGENT_CONFIG_OWNER_USER_ID",
       // O modelo barato na nuvem, da roteadora, do caminho rapido do banco e da conferencia do que entra de fora: a chave e o id
-      // do modelo. Sem a chave o turno vai ao agente geral e o conteudo de fora fica retido.
+      // do modelo. Sem a chave o turno vai ao agente geral e o conteudo de fora fica retido. As mesmas duas, com o
+      // FREE_REQUEST_LIMIT (o total de pedidos gratis por pessoa), sao o uso gratis (spec #436).
       "FREE_MODEL_API_KEY",
       "FREE_MODEL",
+      "FREE_REQUEST_LIMIT",
       // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
       "VAULT_PRIVATE_KEY",
       // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.

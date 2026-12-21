@@ -3,8 +3,9 @@ package app.braid.mobile.domain.agentrun
 /*
  * A conversa da execução lida pelo log (`GET /api/agent-runs/{id}/updates`): só as falas (o pedido da pessoa e as respostas do
  * agente) e o texto que o agente ainda escreve. Port da parte de `applyUpdates` de `apps/web/src/lib/agent-runs/timeline.ts`
- * que o `RunConversation` do web usa; as ferramentas, os passos e os avisos (o processo) o app não lê. A saída é conferida pela
- * fixture `run-conversation-model`.
+ * que o `RunConversation` do web usa; os passos e o processo o app não lê. Do computador lê o que a conversa mostra: se a
+ * execução usa a tela, se espera a pessoa devolvê-la e o estado da ligação (`computer.state`). A saída é conferida pelas fixtures
+ * `run-conversation-model` e `computer-run-model`.
  */
 
 enum class RunRole(
@@ -20,13 +21,35 @@ enum class RunRole(
     }
 }
 
-/** Uma atualização do log; só o que a conversa lê: `role` e `text` de uma `message`, `delta` de um `text`. */
+/** O computador que a execução pediu, enquanto há o que dizer. */
+enum class RunComputerState(
+    val code: String,
+) {
+    Waking("waking"),
+    Waiting("waiting"),
+    StartFailed("start_failed"),
+}
+
+data class RunComputer(
+    val state: RunComputerState,
+    val awake: Int? = null,
+    val max: Int? = null,
+)
+
+/**
+ * Uma atualização do log; só o que a conversa lê: `role` e `text` de uma `message`, `delta` de um `text`, [usesScreen] de um
+ * `tool.started`, e [state], [awake] e [max] de um `screen.wait` ou `computer.state`.
+ */
 data class RunUpdate(
     val seq: Long,
     val type: String,
     val role: String? = null,
     val text: String? = null,
     val delta: String? = null,
+    val usesScreen: Boolean = false,
+    val state: String? = null,
+    val awake: Int? = null,
+    val max: Int? = null,
 )
 
 /** `GET /api/agent-runs/{id}/updates`: uma página depois do cursor. */
@@ -57,7 +80,18 @@ data class RunConversation(
     val cursor: Long = 0,
     val messages: List<RunMessage> = emptyList(),
     val pending: String = "",
+    /** A execução chamou uma ferramenta da tela do computador. */
+    val usesScreen: Boolean = false,
+    /** Uma ferramenta da tela espera a pessoa devolver o controle. */
+    val waitingScreen: Boolean = false,
+    val computer: RunComputer? = null,
 ) {
+    /** O aviso do computador: enquanto a execução anda, e depois só o de que ele não ligou. */
+    fun computerNotice(active: Boolean): RunComputer? = computer?.takeIf { active || it.state == RunComputerState.StartFailed }
+
+    /** O atalho para a tela vale enquanto a execução que a usa ainda roda. */
+    fun screenShortcut(active: Boolean): Boolean = active && (usesScreen || waitingScreen)
+
     /** Aplica as atualizações em ordem; as que o cursor já passou (a página e o stream se sobrepõem) são ignoradas. */
     fun apply(updates: List<RunUpdate>): RunConversation = updates.fold(this) { state, update -> state.applyOne(update) }
 
@@ -74,6 +108,15 @@ data class RunConversation(
             }
             "text" -> moved.copy(pending = pending + update.delta.orEmpty())
             "message.discarded", "run.finished" -> moved.copy(pending = "")
+            "tool.started" -> if (update.usesScreen) moved.copy(usesScreen = true) else moved
+            "screen.wait" -> moved.copy(waitingScreen = update.state == "waiting")
+            "computer.state" ->
+                moved.copy(
+                    computer =
+                        RunComputerState.entries
+                            .firstOrNull { it.code == update.state }
+                            ?.let { RunComputer(it, update.awake, update.max) },
+                )
             else -> moved
         }
     }
@@ -109,5 +152,18 @@ suspend fun AgentRunRepository.readConversation(
         val page = updates(runId, conversation.cursor, RUN_UPDATES_PAGE_SIZE)
         conversation = conversation.apply(page.items)
         if (page.items.size < RUN_UPDATES_PAGE_SIZE) return conversation
+    }
+}
+
+/** Lê o log de uma execução a partir do que já se tem: o chat acompanha por ele o computador do turno. */
+fun interface RunLog {
+    suspend fun read(
+        runId: String,
+        from: RunConversation,
+    ): RunConversation
+
+    companion object {
+        /** Sem log: nada se sabe do computador. */
+        val None = RunLog { _, from -> from }
     }
 }

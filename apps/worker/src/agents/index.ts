@@ -26,6 +26,7 @@ import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./f
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createConnectionsFeature } from "./connections/connections";
 import { createPersonGateways, type PersonGateways } from "./connections/person-gateways";
+import type { FreeUsageOptions } from "./free-usage/free-run";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
@@ -69,6 +70,8 @@ export interface AgentsContextOptions {
   freeModel?: ChoiceCompletion;
   /** O mesmo modelo na forma do esquema: o caminho rapido do banco no turno de conversa. */
   freeSchema?: SchemaCompletion;
+  /** O uso gratis (spec #436): a chave do app que a config leu, para as execucoes registradas como gratis. */
+  freeUsage?: FreeUsageOptions;
   /** O chaveiro do vault (ADR 0066), que `takeVaultKeyring` montou: com ele a execucao usa as chaves de quem a pediu. */
   vaultKeyring?: VaultKeyring;
   /** O gateway do Composio com a chave de cada pessoa (Conexoes e `toolkit-guide`); os testes passam um de mentira. */
@@ -111,12 +114,12 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       createAgentJobsFeature({
         store: options.store,
         handlers: {
-          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
+          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, openKeys, freeUsage: options.freeUsage, ...options.agent }),
           [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, freeUsage: options.freeUsage, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),

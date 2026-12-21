@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "seq": 1,
+      "type": "tool.started",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "toolCallId": "t1",
+        "name": "browser_navigate"
+      }
+    }
+  ],
+  "cursor": 1,
+  "finished": true
+}

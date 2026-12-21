@@ -129,6 +129,8 @@ import {
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
 import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
+import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
+import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
 import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
@@ -138,6 +140,7 @@ import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecas
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
+import { createUsageReservation } from "../api-core/requests/usage-reservation";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
@@ -178,6 +181,7 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
+import { freeUsageSettings } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
@@ -355,6 +359,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
     const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
+    const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
+    // O uso gratis (spec #436, ADR 0068): sem o modelo ou com o limite invalido, nao ha pedido gratis e o terminal diz por que.
+    const freeUsage = freeUsageSettings(serverEnv);
+    if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
+    const reserveUsage = createUsageReservation(modelSources, freeUsage.settings);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -415,7 +424,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
-    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery);
+    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery, reserveUsage);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
     const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime, cancelTranscription);
@@ -438,7 +447,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       (userId, id) => agentRequests.view(id, { userId }),
     );
     // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
-    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }));
+    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }), reserveUsage);
     const setConversationProject = new SetConversationProjectUseCase(requestTargets, conversationRuntime, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, threads, agentRequests);
 
@@ -490,6 +499,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       getDefaultModelRoute(defaultModel),
       setDefaultModelRoute(defaultModel),
+      getRouterModelRoute(routerModel),
+      setRouterModelRoute(routerModel),
+      clearRouterModelRoute(routerModel),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),

@@ -22,4 +22,7 @@ export * from "./schedules-repository";
 export { DEFAULT_CANCEL_POLL_MS, DEFAULT_LEASE_MS, DEFAULT_LOG_CAPS, type LogCaps, type StoreOptions } from "./store-context";
 export { JOB_STATUSES, RUN_STATUSES, THREAD_KINDS, THREAD_SITUATIONS, TOOLKIT_GUIDE_STATUSES, type ToolkitGuideStatus } from "./tables";
 export * from "./threads-repository";
+export * from "./usage-repository";
+export * from "./free-usage";
+export { USAGE_CREDENTIALS, type UsageCredential } from "./tables";
 export * from "./transcription-run";

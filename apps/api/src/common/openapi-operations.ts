@@ -6,6 +6,8 @@ import {
   vaultSchema,
   providersSchema,
   defaultModelSchema,
+  routerModelSchema,
+  routerModelSelectionSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -107,6 +109,8 @@ export const documentedSchemas = {
   Providers: providersSchema,
   DefaultModel: defaultModelSchema,
   SetDefaultModelInput: modelSelectionSchema,
+  RouterModel: routerModelSchema,
+  SetRouterModelInput: routerModelSelectionSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -576,6 +580,32 @@ export const documentedOperations: Record<string, OperationDoc> = {
       400: "Corpo inválido, provedor sem chave (`code: model_key_missing` ou `model_key_refused`), modelo fora do catálogo (`code: model_retired`) ou esforço que o modelo não tem (`code: invalid_input`).",
       503: "O catálogo de provedores ainda não foi publicado.",
     },
+  },
+
+  "GET /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Lê o modelo do roteador da pessoa",
+    description: "O modelo que a pessoa escolheu para o roteador e o caminho rápido do banco, com o estado dele agora: `app` (sem escolha, vale o do app), `ready`, `missing_key` (chave apagada), `refused` (chave recusada) ou `retired` (o modelo saiu do catálogo). Nos três últimos, os pedidos vão direto ao agente geral. `providers` diz quais provedores podem atender. Só sessão.",
+    success: { status: 200, description: "A escolha.", schema: "RouterModel" },
+  },
+
+  "PUT /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Escolhe o modelo do roteador da pessoa",
+    description: "Grava o provedor e o modelo. Só o OpenRouter entra, porque é o único em que o app exige, em cada pedido, que nada seja guardado nem usado para treino; a pessoa precisa ter a chave aceita no vault e o modelo estar no catálogo publicado. Só sessão.",
+    body: "SetRouterModelInput",
+    success: { status: 200, description: "A escolha gravada.", schema: "RouterModel" },
+    errors: {
+      400: "Corpo inválido, outro provedor (`code: model_privacy_unsupported`), provedor sem chave (`code: model_key_missing` ou `model_key_refused`) ou modelo fora do catálogo (`code: model_retired`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "DELETE /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Volta o roteador ao modelo do app",
+    description: "Apaga a escolha da pessoa. Só sessão.",
+    success: { status: 200, description: "Sem escolha.", schema: "RouterModel" },
   },
 
   "PUT /api/ai/vault/{name}": {

@@ -132,3 +132,10 @@ data class ConnectionDetailRoute(
 data class VaultRoute(
     val fromConnections: Boolean = false,
 )
+
+/** A tela do computador. O voltar reabre o que estava aberto por cima: as Configurações ou o chat. */
+@Serializable
+data class ComputerRoute(
+    val fromSettings: Boolean = false,
+    val fromChat: Boolean = false,
+)

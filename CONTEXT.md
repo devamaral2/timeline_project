@@ -31,7 +31,7 @@ _Avoid_: evento (palavra proibida fora de `packages/agents`), entrada, trace (co
 _Avoid_: tarefa relatada, relato (que é a chamada, não a execução)
 
 **Roteamento**:
-A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto, com as ferramentas do próximo agente: nenhuma, internet, código ou as duas, que dão o **Papel**). A ordem do turno é **Sanitizador**, roteamento, agente: o sanitizador já recusou o dado sensível de forma reconhecível, e o que ele deixa passar o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) ainda pode rotular como sensível. Nos dois casos a execução falha com `sensitive_data` e o destino não é escolhido. O modelo responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio; sem chave, fora do ar, com o prazo estourado ou com resposta fora da lista, o destino é o **Agente geral** como `researcher`. A decisão fica no log como a **Atualização** `routing.decision`, com a origem `router` (as outras origens de roteadora só aparecem em execuções antigas). Não acontece quando a pessoa escolheu um modelo, nem com o prefixo `fallback:` ou o `/email`. É o pacote `packages/routing`.
+A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto, com as ferramentas do próximo agente: nenhuma, internet, código ou as duas, que dão o **Papel**). A ordem do turno é **Sanitizador**, roteamento, agente: o sanitizador já recusou o dado sensível de forma reconhecível, e o que ele deixa passar o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) ainda pode rotular como sensível. Nos dois casos a execução falha com `sensitive_data` e o destino não é escolhido. O modelo responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio; sem chave, fora do ar, com o prazo estourado ou com resposta fora da lista, o destino é o **Agente geral** como `researcher`. A decisão fica no log como a **Atualização** `routing.decision`, com a origem `router` (as outras origens de roteadora só aparecem em execuções antigas). Não acontece quando a pessoa escolheu um modelo, nem com o prefixo `fallback:` ou o `/email`. É o pacote `packages/routing`. A pessoa pode escolher outro modelo do OpenRouter para isto e para o caminho rápido do banco, com a chave dela (#481); sem a chave em vigor, nada sai e o destino é o **Agente geral**.
 _Avoid_: agente de roteamento, roteador, classificador, despacho
 
 **Sanitizador**:
@@ -305,6 +305,14 @@ _Avoid_: lista de modelos (é a de um provedor), integrações
 **Modelo padrão**:
 O provedor, o modelo e o esforço que a pessoa escolheu para tudo o que o app faz em nome dela; no chat, ela pode trocar o modelo de uma conversa sem mudar o padrão. A primeira **Chave de provedor** ligada o define quando ainda não há escolha. Sem a chave dele, a execução falha com o erro próprio: o app não troca de provedor sozinho. Até o #480, só o turno de **Conversa** o usa.
 _Avoid_: modelo do ambiente (é o `AGENT_LLM_MODEL`), preferência de IA
+
+**Uso grátis**:
+Os pedidos que o app paga para quem não tem **Chave de provedor**, num modelo que o app escolhe (`FREE_MODEL`), até um total por pessoa que não renova (`FREE_REQUEST_LIMIT`). Vem depois da escolha da **Conversa** e do **Modelo padrão**: um padrão que não dá para usar falha, não cai nele. É também uma escolha própria do seletor de modelos. Cada mensagem ao agente conta um; título, resumo, **Roteamento**, conferência do que vem de fora, nova tentativa e reenvio não contam. Ver a ADR 0068.
+_Avoid_: plano grátis, créditos, cota mensal, trial
+
+**Registro de uso**:
+A linha que cada pedido ao agente ganha junto com a **Execução de agente** (`agent_usage`): a pessoa, a execução, o tipo, de quem é a credencial (a própria, a do **Uso grátis** ou a do administrador) e o modelo. Todos os pedidos são registrados; o limite só olha os grátis. O worker só usa a chave do app quando o registro diz que o pedido é grátis. Apagar a conversa não apaga o registro.
+_Avoid_: contador, faturamento, telemetria
 
 **Chave do Composio**:
 A chave do projeto que uma pessoa tem no Composio, cadastrada no **Vault**. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.

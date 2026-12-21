@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
 import app.braid.mobile.domain.agentrun.AgentRunRepository
+import app.braid.mobile.domain.agentrun.RunConversation
+import app.braid.mobile.domain.agentrun.RunLog
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.task.TaskSituation
@@ -45,6 +47,8 @@ sealed interface AgentRunDetailUiState {
         val savingSituation: Boolean = false,
         /** A situação que o servidor recusou, com a anterior de volta na tela. */
         val situationNotice: String? = null,
+        /** O log da execução, lido para o aviso do computador e o atalho da tela. */
+        val conversation: RunConversation = RunConversation.Empty,
     ) : AgentRunDetailUiState
 }
 
@@ -60,6 +64,7 @@ class AgentRunDetailViewModel
         savedState: SavedStateHandle,
         private val runs: AgentRunRepository,
         private val clock: AppClock,
+        private val runLog: RunLog = RunLog.None,
     ) : ViewModel() {
         private val runId: String = checkNotNull(savedState["runId"]) { "A execução abre com o id dela" }
         private val mutableState = MutableStateFlow<AgentRunDetailUiState>(AgentRunDetailUiState.Loading)
@@ -88,7 +93,22 @@ class AgentRunDetailViewModel
                         AgentRunDetailUiState.Failed
                     }
                 syncPolling()
+                readLog()
             }
+        }
+
+        /** O que o log diz a mais; sem ele a execução continua na tela como está. */
+        private suspend fun readLog() {
+            val from = (mutableState.value as? AgentRunDetailUiState.Content)?.conversation ?: return
+            val read =
+                try {
+                    runLog.read(runId, from)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    return
+                }
+            updateContent { if (read.cursor < it.conversation.cursor) it else it.copy(conversation = read) }
         }
 
         /** O puxar para recarregar: relê sem o esqueleto; a falha mantém a tela e avisa, e 404 vira "não encontrada". */
@@ -112,6 +132,7 @@ class AgentRunDetailViewModel
                         )
                     }
                     syncPolling()
+                    readLog()
                 } finally {
                     updateContent { it.copy(refreshing = false) }
                 }
@@ -170,6 +191,7 @@ class AgentRunDetailViewModel
                 },
             ) {
                 attempt().getOrNull()?.let { detail -> updateContent { it.copy(detail = detail, now = clock.now()) } }
+                readLog()
             }
         }
 

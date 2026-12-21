@@ -1,0 +1,26 @@
+{
+  "waiting": {
+    "type": "control",
+    "state": "waiting"
+  },
+  "controlling": {
+    "type": "control",
+    "state": "controlling",
+    "token": "passe-de-teste"
+  },
+  "released": {
+    "type": "control",
+    "state": "viewing",
+    "reason": "released"
+  },
+  "taken": {
+    "type": "control",
+    "state": "viewing",
+    "reason": "taken"
+  },
+  "expired": {
+    "type": "control",
+    "state": "viewing",
+    "reason": "expired"
+  }
+}

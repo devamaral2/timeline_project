@@ -1,4 +1,4 @@
-import { intentUserText, localDay, localInstant, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
+import { intentUserText, localDay, localInstant, type NoAnswerReason, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";
 import { loadWriteContext, type TaskCandidate } from "../write/write-context";
@@ -200,16 +200,16 @@ const DECIDED_KEY = "fastWrite";
 
 /**
  * O que o caminho rapido decidiu nesta execucao: gravar estes argumentos e responder esta frase, ou deixar para o agente de
- * escrita. Vale uma vez so, para uma execucao repetida nao gravar duas vezes: a resposta do modelo pode mudar.
+ * escrita (com `reason` quando foi o modelo que nao respondeu, como a chave do roteador apagada ou recusada). Vale uma vez so, para uma execucao repetida nao gravar duas vezes: a resposta do modelo pode mudar.
  */
-type Decided = { args: Record<string, unknown>; answer: string } | { skipped: true };
+type Decided = { args: Record<string, unknown>; answer: string } | { skipped: true; reason?: NoAnswerReason };
 
 async function decide(ctx: TurnContext): Promise<Decided> {
   const now = ctx.run.createdAt;
   const message = promptOf(ctx.turn.text);
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
   const candidates = pickCandidates(context.tasks, message, now);
-  const { answer: intent } = await ctx.freeSchema({
+  const result = await ctx.freeSchema({
     system: WRITE_INTENT.system,
     user: intentUserText(message, now, candidates.map((task) => ({ label: candidateLabel(task) }))),
     schema: writeIntentSchema(candidates.length),
@@ -219,7 +219,9 @@ async function decide(ctx: TurnContext): Promise<Decided> {
   });
   // A porta nao lanca: um cancelamento volta como "sem resposta" e nao pode virar decisao.
   ctx.signal.throwIfAborted();
-  if (!intent || !grounded(intent, { message, candidates, projects: context.projects })) return { skipped: true };
+  if (result.answer === null) return { skipped: true, reason: result.reason };
+  const intent = result.answer;
+  if (!grounded(intent, { message, candidates, projects: context.projects })) return { skipped: true };
   const args = applyChangesOf(intent, { candidates, projects: context.projects, now });
   return args ? { args, answer: answerOf(intent, args, candidates) } : { skipped: true };
 }
