@@ -57,6 +57,34 @@ describe("o sinal de vida do laco", () => {
     }
   });
 
+  // Uma execucao de agente dura mais que o prazo da sonda: se a rodada esperasse o handler, o kubelet reiniciaria o worker
+  // no meio dela, toda vez.
+  test("continua sendo renovado enquanto um job longo roda", async () => {
+    await temp.store.enqueueRun({ userId: "u1", kind: "longo" });
+    let started = false;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const handlers = {
+      longo: async () => {
+        started = true;
+        await gate;
+        return "ok";
+      },
+    };
+    const feature = createAgentJobsFeature({ store: temp.store, logger, pollMs: 10, handlers, aliveFile: file });
+    await feature.start();
+    try {
+      await until(() => started);
+      age();
+      await until(isFresh);
+    } finally {
+      release();
+      await feature.stop();
+    }
+  });
+
   test("para quando a rodada trava, com o processo e o timer de pe", async () => {
     let hang = false;
     const claim = temp.store.jobs.claim.bind(temp.store.jobs);
