@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DEVICE_KEY_PREFIX } from "@repo/contracts/device-key";
+import type { Checkout } from "./checkout";
 import type { ServiceConfig } from "./service";
 
 export class ConfigError extends Error {
@@ -11,7 +12,7 @@ export class ConfigError extends Error {
 }
 
 export interface Config {
-  /** O destino de produção, quando o endereço e a chave estão os dois definidos. A chave nunca vai para o log. */
+  /** O destino de produção, ligado pela presença da chave. A chave nunca vai para o log. */
   production: { apiUrl: string; deviceKey: string } | null;
   /** O que o serviço deve dizer ao subir, sem impedir que ele suba. */
   warnings: string[];
@@ -35,10 +36,16 @@ export interface Config {
 type Env = Record<string, string | undefined>;
 
 const DAY_MS = 24 * 3600 * 1000;
+/** `localhost` (e `*.localhost`), 127.0.0.0/8 e `::1`: esta máquina. */
+function isLoopback(url: string): boolean {
+  const host = URL.canParse(url) ? new URL(url).hostname.toLowerCase() : "";
+  return host === "localhost" || host.endsWith(".localhost") || host === "[::1]" || /^127(\.\d{1,3}){3}$/.test(host);
+}
+
 const words = (value: string | undefined, fallback: string[]) => (value?.trim() ? value.trim().split(/\s+/) : fallback);
 
-/** Lê a configuração do ambiente (que o carregador do 1Password e o systemd preenchem). */
-export function loadConfig(env: Env): Config {
+/** Lê a configuração do ambiente (que o carregador do 1Password e o systemd preenchem) e do checkout de onde roda. */
+export function loadConfig(env: Env, checkout: Checkout): Config {
   const problems: string[] = [];
 
   const positive = (name: string, fallback: number): number => {
@@ -67,12 +74,17 @@ export function loadConfig(env: Env): Config {
 
   if (problems.length > 0) throw new ConfigError(problems);
 
-  // Pela metade, a produção fica de fora sem derrubar o serviço: as worktrees continuam sendo atendidas.
-  const production = apiUrl && deviceKey ? { apiUrl, deviceKey } : null;
+  // A chave liga a produção; o endereço é o versionado, e o do ambiente só serve para apontar um teste a um gateway local.
+  // Sem a chave o serviço sobe e atende só as worktrees.
   const warnings: string[] = [];
-  if (!production && (apiUrl || deviceKey)) {
-    const missing = apiUrl ? "TRANSCRIBER_DEVICE_KEY" : "TRANSCRIBER_API_URL";
-    warnings.push(`não vou atender a produção: falta ${missing} no 1Password`);
+  let production: Config["production"] = null;
+  const destination = apiUrl || checkout.productionUrl;
+  if (!deviceKey) {
+    warnings.push("não vou atender a produção: falta TRANSCRIBER_DEVICE_KEY no Environment transcriber_prod; atendo só as worktrees");
+  } else if (checkout.linkedWorktree && !isLoopback(destination)) {
+    warnings.push("não vou atender a produção: uma worktree não envia nada à produção (só um TRANSCRIBER_API_URL local vale aqui)");
+  } else {
+    production = { apiUrl: destination, deviceKey };
   }
 
   const home = env.HOME ?? homedir();

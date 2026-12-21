@@ -3,7 +3,9 @@
 Escrito em 2026-11-28, a partir do estado guardado no ai-memory
 (`notes/transcriber-producao-status.md`) e conferido contra o código e esta máquina. Revisado no
 mesmo dia depois da compilação do whisper.cpp: host do gateway, resposta do teste sem chave,
-variáveis `OP_*` no systemd, pacote `spirv-headers` e o estado da seção 0.
+variáveis `OP_*` no systemd, pacote `spirv-headers` e o estado da seção 0. Atualizado em 2026-12-21 para o
+acesso próprio do transcritor (Environment `transcriber_prod`, issue #459): as seções 2 a 4 valem como estão; a seção 0
+é o retrato de 2026-11-28.
 
 Este runbook cobre duas frentes:
 
@@ -247,52 +249,31 @@ Há três lugares diferentes. Trocar um pelo outro é o erro mais provável.
 Nenhuma outra variável nova na VPS. O auth não precisa de nada: a chave de dispositivo é uma
 linha no banco dele, não uma variável.
 
-**Lugar 2: Environment que o serviço de casa lê** (o do `OP_ENVIRONMENT_ID`; escopo
-`transcriber-runtime` em `scripts/onepassword/loader.mjs`).
+**Lugar 2: Environment `transcriber_prod`**, só do serviço de casa (escopo `transcriber-runtime` em
+`scripts/onepassword/loader.mjs`).
 
 | Variável | Obrigatória | Por que existe | Valor |
 | --- | --- | --- | --- |
-| `TRANSCRIBER_API_URL` | Sim | Endereço para onde o serviço faz `POST /api/transcription-worker/next`, `/lease` e `/deliver` | `https://auth.SEUDOMINIO` (ver 2.A6) |
-| `TRANSCRIBER_DEVICE_KEY` | Sim | Identifica o serviço como você. Só vale nas três rotas acima (`transcription:work`) e pode ser revogada sem mexer na sua senha | a `bdk_…` do passo 2.A5 |
+| `TRANSCRIBER_DEVICE_KEY` | Para a produção | Identifica o serviço como você e liga o destino de produção. Só vale nas três rotas do transcritor (`transcription:work`) e pode ser revogada sem mexer na sua senha nem no pipeline | a `bdk_…` do passo 2.A5 |
 | `HF_TOKEN` | Não, mas recomendada | O pyannote baixa modelos com termos de uso no Hugging Face. Hoje funciona pelo login local (`~/.cache/huggingface/token`); no 1Password ele deixa de depender desse arquivo | token de leitura do Hugging Face |
 
-Recomendação de qual Environment usar: **o mesmo Environment local que o `pnpm dev` já usa**
-(o token e o id já estão no seu shell). As três chaves já são opcionais no escopo padrão
-(`DEFAULT_SCOPE_OPTIONAL_KEYS`), então o `pnpm dev` não quebra com nem sem elas. Alternativa
-mais isolada: um Environment próprio com uma Service Account só de leitura; custa criar a
-conta e só muda o conteúdo do `op.env`.
+O endereço do gateway não é variável do 1Password: é o de `scripts/production-gateway.json`, versionado.
 
-Sobre o valor de `TRANSCRIBER_API_URL`:
+- **Nunca use `https://timeline.SEUDOMINIO`** como gateway. O web apaga o cabeçalho `Authorization` de tudo o que passa
+  por `/api/*` (`apps/web/src/proxy.ts`), então a chave de dispositivo nunca chegaria.
+- As worktrees e o checkout principal em desenvolvimento o serviço descobre sozinho (ADR 0029, seção 3).
 
-- **Não use `https://timeline.SEUDOMINIO`.** O web apaga o cabeçalho `Authorization` de tudo o
-  que passa por `/api/*` (`apps/web/src/proxy.ts`), então a chave de dispositivo nunca chegaria.
-- `auth.SEUDOMINIO` é o gateway (o host `auth.` do seu domínio, como no README do transcritor).
-  `api.SEUDOMINIO` chega ao mesmo Service (`auth:3002`), que é quem valida a chave, então também
-  serve. O `deploy-k3s.md` manda proteger o `auth.` com o Cloudflare Access, mas o
-  `confirmar-roteamento-cloudflare-auth-api.md` diz que essa regra é incompatível com o Auth
-  público, e o teste sem chave não encontrou Access na rota do transcritor.
-- `TRANSCRIBER_API_URL` e `TRANSCRIBER_DEVICE_KEY` são só o destino de **produção**. As
-  worktrees e o checkout principal em desenvolvimento o serviço descobre sozinho (ADR 0029,
-  seção 3); o carregador não troca o endereço do 1Password dentro de uma worktree.
-
-**Lugar 3: as duas variáveis do carregador**, `OP_SERVICE_ACCOUNT_TOKEN` (a credencial que deixa
-o carregador ler o Environment e entregar `TRANSCRIBER_*` em memória) e `OP_ENVIRONMENT_ID` (qual
-Environment ler). Nesta máquina você não precisa criá-las: o `~/.config/uwsm/env.d/90-secrets`
-as põe no shell e no gerenciador de usuário do systemd, e os serviços de usuário as herdam
-**com a sessão gráfica aberta**. Conferência, só dos nomes:
-
-```bash
-systemctl --user show-environment | cut -d= -f1 | grep '^OP_'
-```
-
-A unidade versionada ainda exige o arquivo `~/.config/braid-transcriber/op.env`; o passo C5 trata
-das duas opções. A chave de dispositivo de produção nunca é escrita em disco.
+**Lugar 3: o acesso do serviço**, `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN` e `TRANSCRIBER_OP_ENVIRONMENT_ID`, de uma
+Service Account com leitura de `transcriber_prod` e de mais nada. Ele fica só em
+`~/.config/braid-transcriber/op.env` (`600`), que a unidade lê: o serviço roda sem ninguém para aprovar. Não ponha esse
+par no `~/.config/uwsm/env.d/90-secrets`, de onde as worktrees o leriam. Enquanto ele não existir, o serviço aceita o
+par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) e avisa no log. A chave de dispositivo de produção nunca é
+escrita em disco.
 
 **Fora do 1Password, na própria unidade** (`Environment=` em
-`~/.config/systemd/user/braid-transcriber.service`): os ajustes que o escopo
-`transcriber-runtime` não lista, como `TRANSCRIBER_YTDLP_UPDATE`, `TRANSCRIBER_YTDLP_ARGS`,
-`TRANSCRIBER_WHISPER_ARGS` e os caminhos dos binários. O carregador só entrega o que o escopo
-declara; pôr essas no 1Password não tem efeito.
+`~/.config/systemd/user/braid-transcriber.service`): os ajustes, como `TRANSCRIBER_POLL_SECONDS`,
+`TRANSCRIBER_YTDLP_UPDATE`, `TRANSCRIBER_YTDLP_ARGS`, `TRANSCRIBER_WHISPER_ARGS` e os caminhos dos binários. Pôr um
+deles no 1Password não tem efeito.
 
 ### 2.2 Fase A: na VPS (você)
 
@@ -358,7 +339,7 @@ key=bdk_…
 - `keyId` não é segredo: anote-o, é com ele que se revoga.
 - Se errar ou perder a chave, emita outra e revogue a anterior (seção 2.6).
 
-**A6. Conferir o host do `TRANSCRIBER_API_URL`.** Pode rodar de casa. Sem chave, a resposta
+**A6. Conferir o host do gateway** (o de `scripts/production-gateway.json`). Pode rodar de casa. Sem chave, a resposta
 certa é uma recusa **do gateway**, não do Cloudflare:
 
 ```bash
@@ -368,29 +349,32 @@ curl -sS -D - -o /dev/null -X POST https://auth.SEUDOMINIO/api/transcription-wor
 | Resposta | Significado |
 | --- | --- |
 | `401`, corpo vazio (`content-length: 0`) e cabeçalho `x-correlation-id` | A recusa é do gateway. **Este host serve.** |
-| `302` para `cloudflareaccess.com`, ou `403` com HTML | Cloudflare Access no caminho. Teste `api.SEUDOMINIO` e revise a regra do Access |
+| `302` para `cloudflareaccess.com`, ou `403` com HTML | Cloudflare Access no caminho. Revise a regra do Access |
 | `404` | A rota não existe nesta versão: o deploy não é o do A1 |
 | `000` ou erro de DNS/TLS | Host errado ou túnel fora do ar |
 
+Em 2026-12-21, `auth.braidapp.site` deu essa resposta nas rotas do transcritor e do relato de deploy. `api.braidapp.site`
+**não**: respondeu `401` com corpo JSON e sem `x-correlation-id`, e o `/openapi.json` dele é o da API, não o do auth.
+
 ### 2.3 Fase B: no 1Password (você)
 
-No Environment que o serviço de casa vai ler (seção 2.1, lugar 2):
+No Environment `transcriber_prod` (crie-o com exatamente estas duas variáveis):
 
-1. `TRANSCRIBER_API_URL` = o host aprovado no A6, sem barra no fim e sem `/api`.
-2. `TRANSCRIBER_DEVICE_KEY` = a `bdk_…` do A5.
-3. `HF_TOKEN` = um token de leitura do Hugging Face da conta que aceitou os termos de
+1. `TRANSCRIBER_DEVICE_KEY` = a `bdk_…` do A5.
+2. `HF_TOKEN` = um token de leitura do Hugging Face da conta que aceitou os termos de
    `pyannote/speaker-diarization-3.1`, `pyannote/segmentation-3.0` e
    `pyannote/speaker-diarization-community-1`.
 
-Conferência, na raiz do repositório, sem imprimir valor nenhum:
+Crie a Service Account do transcritor, com leitura só desse Environment, faça o C5 e confira, na raiz do checkout
+principal, sem imprimir valor nenhum:
 
 ```bash
-ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check
+( set -a; . ~/.config/braid-transcriber/op.env; ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check )
 ```
 
-Esperado: "acesso confirmado". Nenhuma dessas chaves é obrigatória (ADR 0029), e o comando lista
-os nomes do escopo existam eles ou não. Quem diz se a produção ficou completa é o log do serviço:
-`produção em https://…`, ou o aviso `não vou atender a produção: falta …`.
+Esperado: `Environment transcriber_prod`, com os dois nomes em "resolvidas". Nenhuma dessas chaves impede o serviço de
+subir (ADR 0029): quem diz se a produção ficou ligada é o log, `produção em https://…` ou o aviso
+`não vou atender a produção: falta TRANSCRIBER_DEVICE_KEY no Environment transcriber_prod`.
 
 ### 2.4 Fase C: no computador de casa
 
@@ -466,27 +450,22 @@ pnpm --filter @repo/transcriber run build
 
 Esperado: `apps/transcriber/dist/main.js` criado.
 
-**C5. (você) Como o serviço recebe as variáveis `OP_*`.** Escolha uma opção.
-
-| Opção | O que fazer | Consequência |
-| --- | --- | --- |
-| 1. Herdar da sessão (sugerida para uso pessoal) | não criar o `op.env`; no C7, apagar a linha `EnvironmentFile=` da cópia da unidade | o token não é copiado para outro arquivo. Se o serviço subir no boot antes do login, as variáveis provavelmente ainda não existem (**não testado**); a falha se repete a cada 30 s (`Restart=on-failure`) até elas aparecerem |
-| 2. Arquivo próprio | criar o `op.env` com os comandos abaixo | não depende do login, mas guarda uma segunda cópia do token |
-
-Em qualquer das duas:
+**C5. (você) O acesso do serviço.** O arquivo leva só o par de `transcriber_prod` (o token aparece uma vez, ao criar a
+Service Account; o id é o **Copy environment ID** do Environment). Num editor, para o token não ficar no histórico:
 
 ```bash
-mkdir -p ~/.config/systemd/user
-```
-
-Só na opção 2, no mesmo shell em que o `pnpm dev` funciona; nada é impresso na tela:
-
-```bash
-mkdir -p ~/.config/braid-transcriber
+mkdir -p ~/.config/systemd/user ~/.config/braid-transcriber
 ```
 
 ```bash
-(umask 077; printf 'OP_SERVICE_ACCOUNT_TOKEN=%s\nOP_ENVIRONMENT_ID=%s\n' "$OP_SERVICE_ACCOUNT_TOKEN" "$OP_ENVIRONMENT_ID" > ~/.config/braid-transcriber/op.env)
+(umask 077; "${EDITOR:-nano}" ~/.config/braid-transcriber/op.env)
+```
+
+O conteúdo:
+
+```text
+TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN=...
+TRANSCRIBER_OP_ENVIRONMENT_ID=...
 ```
 
 ```bash
@@ -495,14 +474,14 @@ stat -c '%a %s bytes' ~/.config/braid-transcriber/op.env
 
 Esperado: `600` e um tamanho maior que zero.
 
-**C6. Ensaio no primeiro plano, antes do systemd.**
+**C6. Ensaio no primeiro plano, antes do systemd.** No checkout principal (de uma worktree ele não atende a produção):
 
 ```bash
-pnpm transcriber:start
+( set -a; . ~/.config/braid-transcriber/op.env; pnpm transcriber:start )
 ```
 
-Esperado no log: "subindo o serviço de transcrição", "yt-dlp atualizado" (ou o aviso do C3) e
-"buscando pedidos em https://auth.SEUDOMINIO (um por vez, a cada 30 s …)", sem erro nas buscas
+Esperado no log: "subindo o serviço de transcrição", "yt-dlp atualizado" (ou o aviso do C3),
+"produção em https://auth.braidapp.site" e "buscando pedidos, um por vez, a cada 30 s …", sem erro nas buscas
 seguintes. Pare com `Ctrl+C`. Um `401` aqui é chave errada, revogada ou de outro ambiente.
 
 **C7. Instalar e ligar a unidade.**
@@ -511,12 +490,7 @@ seguintes. Pare com `Ctrl+C`. Um `401` aqui é chave errada, revogada ou de outr
 cp ~/Documents/projects/timeline_project/apps/transcriber/ops/braid-transcriber.service ~/.config/systemd/user/
 ```
 
-Se escolheu manter o yt-dlp do pacman (C3), acrescente a linha `Environment=` na cópia, na
-seção `[Service]`. Se escolheu a opção 1 do C5, apague da cópia a linha que exige o `op.env`:
-
-```bash
-sed -i '/^EnvironmentFile=/d' ~/.config/systemd/user/braid-transcriber.service
-```
+Se escolheu manter o yt-dlp do pacman (C3), acrescente a linha `Environment=` na cópia, na seção `[Service]`.
 
 Depois:
 
@@ -571,11 +545,11 @@ cada 30 s, então o início pode demorar até meio minuto.
 
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
-| Serviço sai com código `78` | `ConfigError`: variável ausente ou malformada | `journalctl` mostra a lista; corrigir no 1Password e `restart` |
-| "[1Password] OP_SERVICE_ACCOUNT_TOKEN não está definido" | opção 1 do C5 sem sessão gráfica aberta, ou `op.env` vazio (opção 2) | entrar na sessão, ou refazer o C5 |
-| A unidade não inicia e cita o `op.env` | a linha `EnvironmentFile=` ficou na cópia e o arquivo não existe | refazer o C5 e o C7 |
-| `401` nas buscas | chave revogada, de outro ambiente, ou `TRANSCRIBER_API_URL` apontando para outra API | conferir o par endereço + chave; emitir outra (A5) |
-| `302`/`403` com HTML nas buscas | Cloudflare Access no host | testar `https://api.SEUDOMINIO` (2.A6) e revisar a regra do Access |
+| Serviço sai com código `78` | `ConfigError`: variável malformada | `journalctl` mostra a lista; corrigir e `restart` |
+| "[1Password] aviso: … o serviço sobe sem a chave de produção" | sem o `op.env`, acesso revogado ou 1Password sem resposta | refazer o C5 e `restart` |
+| "o par de transcriber_prod … usando o Environment antigo" | o `op.env` ainda tem o par antigo, ou não existe | fazer o C5 e `restart` |
+| `401` nas buscas | chave revogada ou de outro ambiente | emitir outra (A5) e trocar no `transcriber_prod` |
+| `302`/`403` com HTML nas buscas | Cloudflare Access no host | repetir o teste sem chave (2.A6) e revisar a regra do Access |
 | Pedido parado em "na fila" | serviço parado, ou a chave é de outra conta que não a da extensão | `systemctl --user status`; conferir o e-mail do A5 |
 | Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | `ANTHROPIC_API_KEY` ausente ou inválida no worker | A3 e A4 |
 | Pedido `failed` em vídeo sem legenda | `whisper-cli` ausente ou modelo fora do caminho | C2 |
@@ -602,7 +576,8 @@ Revogar a chave, na VPS, com o `keyId` do A5 (vale no pedido seguinte):
 kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id KEY_ID
 ```
 
-Depois apague `TRANSCRIBER_DEVICE_KEY` do 1Password ou troque pela nova.
+Depois apague `TRANSCRIBER_DEVICE_KEY` de `transcriber_prod` ou troque pela nova. Para cortar o acesso ao 1Password,
+apague a Service Account de `transcriber_prod`. Nenhum dos dois para o pipeline.
 
 ---
 
@@ -634,7 +609,7 @@ journalctl --user -u braid-transcriber -f
    falha na worktree também.
 
 Para testar uma mudança **no próprio transcritor**, pare o serviço instalado, que também
-atenderia a worktree, e rode o da branch no terminal:
+atenderia a worktree, e rode o da branch no terminal, na worktree dela:
 
 ```bash
 systemctl --user stop braid-transcriber
@@ -644,14 +619,14 @@ systemctl --user stop braid-transcriber
 pnpm transcriber:start
 ```
 
-Ele atende todos os destinos, a produção inclusive. Depois, `systemctl --user start braid-transcriber`.
+De uma worktree ele atende só as worktrees: nada vai à produção. Depois, `systemctl --user start braid-transcriber`.
 
 ---
 
 ## 4. Ordem resumida
 
 1. VPS: A1, A2, A3 (A4 se preciso), A5, A6.
-2. 1Password: as três variáveis da fase B e o `secrets:check`.
+2. 1Password: o Environment `transcriber_prod`, a Service Account dele e o `secrets:check`.
 3. Casa: C1 a C8.
 4. Teste em produção: fase D.
 5. Extensão: seguir pelo caminho A hoje; implementar a seção 1.4.

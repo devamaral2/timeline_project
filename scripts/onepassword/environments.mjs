@@ -35,11 +35,6 @@ export const IN_TRANSITION = Object.freeze({
     "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
   ]),
   435: Object.freeze(["COMPOSIO_API_KEY"]),
-  // Transcritor e pipeline: os enderecos e os ajustes viram configuracao versionada ou local junto do acesso proprio deles.
-  459: Object.freeze([
-    "TRANSCRIBER_API_URL", "DEPLOY_REPORT_API_URL", "TRANSCRIBER_MAX_DURATION_HOURS", "TRANSCRIBER_MAX_AUDIO_MB",
-    "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
-  ]),
   // O dono das notas de skills (decisao 3 na #430) e o que sobrou do Postgres antigo.
   461: Object.freeze([
     "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
@@ -51,9 +46,11 @@ export const IN_TRANSITION = Object.freeze({
 export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object.values(IN_TRANSITION)].flat());
 
 /**
- * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente, limites de senha e a pasta das
- * skills. Em producao vem dos manifests (ops/production) e do Dockerfile do web; em desenvolvimento, do .env.example, do
- * .env.local e dos padroes do carregador.
+ * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente, limites de senha, a pasta das
+ * skills e os ajustes do transcritor. Em producao vem dos manifests (ops/production) e do Dockerfile do web; em
+ * desenvolvimento, do .env.example, do .env.local e dos padroes do carregador. No computador do dono (transcritor e
+ * pipeline, #459), o endereco publico do gateway vem de scripts/production-gateway.json, e um ajuste, do ambiente do
+ * proprio servico (`Environment=` na unidade do systemd).
  */
 export const VERSIONED_NAMES = Object.freeze([
   "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST", "POSTGRES_HOST_PORT",
@@ -61,4 +58,6 @@ export const VERSIONED_NAMES = Object.freeze([
   "BACKEND_URL", "API_SERVICE_URL", "AUTH_SERVICE_URL", "AUTH_WEB_APP_URL", "BRAID_MCP_URL", "AGENT_LOCAL_BOX_URL",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS", "AGENT_FILES_DIR",
+  "TRANSCRIBER_API_URL", "DEPLOY_REPORT_API_URL", "TRANSCRIBER_MAX_DURATION_HOURS", "TRANSCRIBER_MAX_AUDIO_MB",
+  "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
 ]);
