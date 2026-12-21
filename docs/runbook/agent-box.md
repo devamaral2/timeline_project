@@ -229,8 +229,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **Nothing wakes or idles a box in daily use yet** (ticket #442): a `coder` of a cloud box finds it asleep and runs as
   `researcher` with `box_unavailable`.
 - **The disk limit is not enforced** and the box files are **not backed up** (see "Limits, disk and backup").
-- **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
-  a `curl` in `bash` reaches the model unchecked.
+- **The content check does not read the output of `bash`.** Of the box, the `browser_*`, `read` and `grep` tools are checked
+  (`docs/runbook/worker.md`, "The content check"); what a `curl` in `bash` prints reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
