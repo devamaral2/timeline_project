@@ -88,13 +88,13 @@ function createTurnModel(input: TurnContextInput): TurnModel {
 /** O contexto de um turno (ver `TurnContext`): tudo o que um destino precisa, com a posse do job guardada aqui dentro. */
 export function createTurnContext(input: TurnContextInput): TurnContext {
   const { store, run, fence, signal } = input.job;
-  const updates = createTurnUpdates({ store, runId: run.id, fence, signal });
+  const keys = input.keys ?? createRunKeys({ store: new SqliteVaultKeyStore(input.appDatabase), logger: new Logger("ChatTurn") })(run);
+  const updates = createTurnUpdates({ store, runId: run.id, fence, signal, mask: keys.mask });
   const model = createTurnModel(input);
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
   const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }));
-  const keys = input.keys ?? createRunKeys({ store: new SqliteVaultKeyStore(input.appDatabase), logger: new Logger("ChatTurn") })(run);
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
   const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal]);
 

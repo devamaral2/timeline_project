@@ -76,8 +76,10 @@ test("o logger mascara enquanto a mascara esta ligada, e cada uma sai sozinha", 
   logger.warn(`${KEY} ${other}`);
   offTwo();
 
-  expect(JSON.stringify(lines[0])).not.toContain(KEY);
-  expect(String((lines[0]?.[1] as Error).message)).not.toContain(KEY);
+  const first = lines[0] ?? [];
+  expect(JSON.stringify(first)).not.toContain(KEY);
+  expect(first[1]).toBeInstanceOf(Error);
+  expect(String((first[1] as Error).message)).not.toContain(KEY);
   expect(lines[1]).toEqual([`[t] ${KEY} ${SECRET_PLACEHOLDER}`]);
   spy.mockRestore();
 });

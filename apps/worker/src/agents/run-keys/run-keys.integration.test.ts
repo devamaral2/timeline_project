@@ -148,7 +148,7 @@ async function faux() {
 }
 type Faux = Awaited<ReturnType<typeof faux>>;
 
-const toolCall = (model: Faux, name: string, args: Record<string, unknown>, id: string) =>
+const toolCall = (model: Faux, name: string, args: Record<string, string>, id: string) =>
   model.ai.fauxAssistantMessage([model.ai.fauxToolCall(name, args, { id })], { stopReason: "toolUse" });
 
 /** Sobe o contexto `agents` como o `main.ts` o monta, roda o que estiver na fila ate as execucoes dadas acabarem e o derruba. */
@@ -187,7 +187,7 @@ async function runAgents(model: Faux, runIds: string[], options: { concurrency?:
 
 async function emailTurn(userId: string, text = "/email veja os meus e-mails") {
   const { conversation } = await store.conversations.create({ userId });
-  const { run } = await store.enqueueTurn(conversation.id, { userId, turnId: `t-${userId}-${Math.random()}`, projectId: `p-${userId}`, payload: { text, route: "steps" } });
+  const { run } = await store.enqueueTurn(conversation.id, { userId, turnId: `t-${userId}-${Math.random()}`, payload: { text, route: "steps" } });
   return run;
 }
 
@@ -239,7 +239,7 @@ describe("uma execucao completa com a chave da pessoa", () => {
     expect(done?.status).toBe("succeeded");
     expect(calls.map((call) => call.key)).toContain(ANA_KEY);
     expect(calls.every((call) => call.key === ANA_KEY)).toBe(true);
-    expect((done?.result as { text: string }).text).toContain(`Sua chave: ${SECRET_PLACEHOLDER}.`);
+    expect((done?.result as { text?: string } | undefined)?.text).toContain(`Sua chave: ${SECRET_PLACEHOLDER}.`);
     const log = await store.log.read(run.id, { limit: 1000 });
     const streamed = log.filter((entry) => entry.type === "text").map((entry) => (entry.payload as { delta: string }).delta).join("");
     expect(streamed).toContain(`De novo: ${SECRET_PLACEHOLDER}`);
