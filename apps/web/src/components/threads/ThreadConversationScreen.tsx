@@ -3,6 +3,7 @@
 import { type AgentRunDto, type ThreadDetailDto, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { RunConversation } from "@/components/agent-runs/RunConversation";
+import { ComputerNotice } from "@/components/computer/ComputerNotice";
 import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
@@ -175,6 +176,7 @@ function RunBlock({ userId, run, number, now, current, onReady }: { userId: stri
       ) : (
         <>
           <RunConversation timeline={timeline} prompt={run.prompt} />
+          {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
           {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
           {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{run.error}</p> : null}
           {!active && !answered && run.status !== "failed" ? <p className={styles.blockNote}>Sem resposta textual registrada.</p> : null}
