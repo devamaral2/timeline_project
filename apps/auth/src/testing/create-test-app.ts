@@ -88,8 +88,6 @@ function testEnv(overrides: EnvSource = {}) {
     NODE_ENV: "test",
     // Um arquivo SQLite proprio por app de teste: o padrao (`.data/auth.sqlite`) e o banco de desenvolvimento.
     AUTH_DATABASE_PATH: join(mkdtempSync(join(tmpdir(), "auth-app-")), "auth.sqlite"),
-    AUTH_ISSUER: "https://auth.example.test",
-    AUTH_PUBLIC_URL: "https://auth.example.test",
     AUTH_WEB_APP_URL: "https://web.example.test",
     AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
     AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",

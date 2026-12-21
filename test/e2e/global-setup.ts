@@ -102,8 +102,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_DATABASE_PATH: authDatabasePath,
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       AUTH_INTERNAL_SERVICE_KEY: sharedKey,
-      AUTH_ISSUER: authUrl,
-      AUTH_PUBLIC_URL: authUrl,
       AUTH_WEB_APP_URL: webUrl,
       API_SERVICE_URL: apiUrl,
       BACKEND_URL: authUrl,

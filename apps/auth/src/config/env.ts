@@ -5,6 +5,13 @@ export { loadRootEnv } from "./load-env";
 
 export type EnvSource = Readonly<Record<string, string | undefined>>;
 
+/**
+ * O emissor e o publico do token de acesso: iguais em todos os ambientes e sem relacao com endereco. Trocar um deles
+ * recusa os tokens de acesso em circulacao; a sessao continua, porque a renovacao e conferida no banco.
+ */
+export const ACCESS_TOKEN_ISSUER = "braid-auth";
+export const ACCESS_TOKEN_AUDIENCE = "braid-api";
+
 export interface RuntimeEnv {
   nodeEnv: "development" | "test" | "production";
   host: string;
@@ -13,7 +20,6 @@ export interface RuntimeEnv {
   databasePath: string;
   issuer: string;
   audience: string;
-  publicUrl: URL;
   webAppUrl: URL;
   apiServiceUrl: string;
   keyEncryptionKey: Buffer;
@@ -31,8 +37,8 @@ export interface RuntimeEnv {
 }
 
 const runtimeKeys = [
-  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_DATABASE_PATH", "AUTH_ISSUER", "AUTH_AUDIENCE",
-  "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
+  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_DATABASE_PATH",
+  "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL",
   "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN",
@@ -48,9 +54,6 @@ const runtimeSchema = z.object({
   AUTH_PORT: positiveInteger.default(3002),
   AUTH_HOST: nonEmpty.default("127.0.0.1"),
   AUTH_DATABASE_PATH: nonEmpty.optional(),
-  AUTH_ISSUER: nonEmpty,
-  AUTH_AUDIENCE: nonEmpty.default("timeline-api"),
-  AUTH_PUBLIC_URL: nonEmpty,
   AUTH_WEB_APP_URL: nonEmpty,
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
   AUTH_INTERNAL_SERVICE_KEY: nonEmpty.min(32).optional(),
@@ -107,9 +110,8 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     host: raw.AUTH_HOST,
     port: raw.AUTH_PORT,
     databasePath: databasePathOf(raw.AUTH_DATABASE_PATH),
-    issuer: raw.AUTH_ISSUER,
-    audience: raw.AUTH_AUDIENCE,
-    publicUrl: parseUrl(raw.AUTH_PUBLIC_URL, "AUTH_PUBLIC_URL"),
+    issuer: ACCESS_TOKEN_ISSUER,
+    audience: ACCESS_TOKEN_AUDIENCE,
     webAppUrl: parseUrl(raw.AUTH_WEB_APP_URL, "AUTH_WEB_APP_URL"),
     apiServiceUrl: raw.API_SERVICE_URL,
     keyEncryptionKey,
