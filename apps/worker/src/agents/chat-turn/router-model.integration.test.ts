@@ -6,12 +6,13 @@ import { sql } from "@repo/sqlite";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
 import { fixedModels } from "../model-choice/testing";
 import { createRunKeys } from "../run-keys/run-keys";
 import type { ChatTurnHandlerOptions } from "./chat-turn";
 import type { Destination } from "./destination";
+import { queryDestination } from "./destinations/query";
 import { writeDestination } from "./destinations/write";
 import { createResolveDestination } from "./route";
 import { namedDestination, openTurnHost, type TurnHost } from "./test-host";
@@ -40,6 +41,8 @@ interface Sent {
 let sent: Sent[];
 /** O que o OpenRouter de mentira responde; sem valor, o rotulo `conversa` na lista e `outro` no esquema. */
 let respond: ((request: Sent) => Response | undefined) | undefined;
+/** O comando do caminho rapido; os campos que ele nao traz vao como `null`. */
+let command: Record<string, unknown>;
 
 const answer = (content: unknown) => new Response(JSON.stringify({ model: "modelo/usado", choices: [{ message: { content: JSON.stringify(content) } }] }));
 
@@ -59,7 +62,7 @@ const fakeFetch: typeof fetch = async (_url, init) => {
     return answer({ answer: choices.includes("conversa") ? "conversa" : "nao" });
   }
   const required = body.response_format.json_schema.schema.required as string[];
-  return answer({ ...Object.fromEntries(required.map((key) => [key, null])), op: "outro" });
+  return answer({ ...Object.fromEntries(required.map((key) => [key, null])), ...command });
 };
 
 const complete = createFreeModel({ apiKey: APP_KEY, model: APP_MODEL, fetch: fakeFetch });
@@ -69,13 +72,14 @@ let host: TurnHost;
 beforeAll(async () => {
   host = await openTurnHost();
 }, 60_000);
-afterAll(() => host.close());
 beforeEach(async () => {
   await host.reset();
   await host.app.reset();
   sent = [];
   respond = undefined;
+  command = { op: "outro" };
 });
+afterAll(() => host.close());
 
 const vault = () => new SqliteVaultKeyStore(host.app.database);
 const preferences = () => new SqliteModelPreferenceStore(host.app.database);
@@ -120,7 +124,7 @@ const decisionOf = async (runId: string) => {
 const PRIVACY = { data_collection: "deny", zdr: true, require_parameters: true };
 
 describe("o roteador", () => {
-  test("sem escolha vai com o modelo e a chave do app, mesmo com a chave da pessoa salva", async () => {
+  it("sem escolha vai com o modelo e a chave do app, mesmo com a chave da pessoa salva", async () => {
     await saveKey();
 
     const run = await runTurn("oi");
@@ -129,7 +133,7 @@ describe("o roteador", () => {
     expect(sent).toEqual([{ authorization: `Bearer ${APP_KEY}`, model: APP_MODEL, provider: PRIVACY, format: "resposta" }]);
   });
 
-  test("com escolha vai com o modelo e a chave da pessoa, com as mesmas exigencias de privacidade", async () => {
+  it("com escolha vai com o modelo e a chave da pessoa, com as mesmas exigencias de privacidade", async () => {
     await saveKey();
     await chooseRouter();
 
@@ -140,7 +144,7 @@ describe("o roteador", () => {
     expect(sent).toEqual([{ authorization: `Bearer ${PERSON_KEY}`, model: PERSON_MODEL, provider: PRIVACY, format: "resposta" }]);
   });
 
-  test("a conferencia de conteudo externo continua no modelo do app", async () => {
+  it("a conferencia de conteudo externo continua no modelo do app", async () => {
     await saveKey();
     await chooseRouter();
     const screens: Destination = {
@@ -160,7 +164,7 @@ describe("o roteador", () => {
     expect(new Set(checked.map((request) => `${request.model} ${request.authorization}`))).toEqual(new Set([`${APP_MODEL} Bearer ${APP_KEY}`]));
   });
 
-  test.each<[string, () => Promise<unknown>, string]>([
+  it.each<[string, () => Promise<unknown>, string]>([
     ["nunca salva", async () => undefined, "router_key_missing"],
     ["apagada", async () => { await saveKey(); await vault().remove(USER, "openrouter"); }, "router_key_missing"],
     ["recusada antes", async () => { await saveKey(); await host.app.database.execute(sql`UPDATE vault_keys SET status = 'rejected'`); }, "router_key_refused"],
@@ -176,7 +180,7 @@ describe("o roteador", () => {
     expect(sent).toEqual([]);
   });
 
-  test.each([401, 403])("o provedor recusa a chave na hora (%i): uma chamada so, agente geral e o motivo, sem falhar a execucao", async (status) => {
+  it.each([401, 403])("o provedor recusa a chave na hora (%i): uma chamada so, agente geral e o motivo, sem falhar a execucao", async (status) => {
     await saveKey();
     await chooseRouter();
     respond = () => new Response("{}", { status });
@@ -189,7 +193,7 @@ describe("o roteador", () => {
     expect(await keyStatus()).toEqual(["valid"]);
   });
 
-  test("um modelo que o provedor nao atende nas condicoes pedidas segue para o agente geral com o motivo", async () => {
+  it("um modelo que o provedor nao atende nas condicoes pedidas segue para o agente geral com o motivo", async () => {
     await saveKey();
     await chooseRouter();
     respond = () => new Response("{}", { status: 404 });
@@ -201,13 +205,14 @@ describe("o roteador", () => {
     expect(sent.every((request) => request.authorization === `Bearer ${PERSON_KEY}`)).toBe(true);
   });
 
-  test("o sanitizador roda antes: o dado sensivel nao chega ao modelo da pessoa", async () => {
+  it("o sanitizador roda antes: o dado sensivel nao chega ao modelo da pessoa", async () => {
     await saveKey();
     await chooseRouter();
 
     const run = await runTurn("minha senha: hunter2-super-secreta, guarda ai");
 
     expect(run.status).toBe("failed");
+    expect(run.error).toMatch(/^sensitive_data/);
     expect(sent).toEqual([]);
   });
 });
@@ -228,7 +233,7 @@ describe("o caminho rapido do banco", () => {
   }
   const recorded = async (runId: string) => (await host.store.runs.get(runId))?.meta.fastWrite;
 
-  test("usa o modelo e a chave do roteador da pessoa", async () => {
+  it("usa o modelo e a chave do roteador da pessoa", async () => {
     await saveKey();
     await chooseRouter();
 
@@ -238,7 +243,18 @@ describe("o caminho rapido do banco", () => {
     expect(await recorded(run.id)).toEqual({ skipped: true });
   });
 
-  test("sem a chave nada sai, e meta.fastWrite diz o caso", async () => {
+  it("a consulta rapida tambem usa o modelo e a chave da pessoa", async () => {
+    await saveKey();
+    await chooseRouter();
+    command = { consulta: "agenda", dia: "hoje" };
+
+    const run = await runTurn("o que tenho hoje?", { destinations: [queryDestination], resolveDestination: () => "query" });
+
+    expect(run.status).toBe("succeeded");
+    expect(sent).toEqual([{ authorization: `Bearer ${PERSON_KEY}`, model: PERSON_MODEL, provider: PRIVACY, format: "campos" }]);
+  });
+
+  it("sem a chave nada sai, e meta.fastWrite diz o caso", async () => {
     await chooseRouter();
 
     const run = await write();
@@ -248,7 +264,7 @@ describe("o caminho rapido do banco", () => {
     expect(await recorded(run.id)).toEqual({ skipped: true, reason: "key_missing" });
   });
 
-  test("chave recusada na hora: meta.fastWrite diz o caso e o agente de escrita assume", async () => {
+  it("chave recusada na hora: meta.fastWrite diz o caso e o agente de escrita assume", async () => {
     await saveKey();
     await chooseRouter();
     respond = () => new Response("{}", { status: 401 });
