@@ -1342,6 +1342,17 @@ O workflow serializa os deploys. Se a migration ou o rollout falhar, ele para
 sem tentar desfazer o banco. Só faça rollback da imagem se o schema continuar
 compatível com a release anterior.
 
+### Antes de publicar a saída do modelo local (ADR 0062)
+
+Uma vez só, **antes** de a versão sem o modelo local chegar à `main` (o pipeline publica sozinho):
+
+1. No computador, confira que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem, com valor, no ambiente de produção do worker: o
+   Environment `worker_prod`, seguido de `pnpm secrets:push worker`, ou, enquanto ele não existir, o Environment antigo do
+   1Password. Sem a chave o app sobe, mas todo turno vai ao agente geral e o conteúdo de fora não chega ao agente. Não
+   imprima os valores.
+2. Depois que a versão nova estiver no ar, apague as variáveis antigas listadas em "Passo do dono" da
+   [ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono). Elas não têm mais efeito.
+
 Antes de atualizar, execute o backup do passo 20, copie-o para fora e confira
 as migrations do commit novo. **Não aplique migrations que removem/renomeiam
 campos enquanto o código em uso ainda depende deles.** A versão inspecionada
