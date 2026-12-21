@@ -46,6 +46,7 @@ async function bootstrap(): Promise<void> {
         logger,
         pollMs: env.agentsPollMs,
         concurrency: env.agentsConcurrency,
+        aliveFile: env.aliveFile,
         reportedRunsSweepMs: env.deploySweepMs,
         agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
         generalAgent,

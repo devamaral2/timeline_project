@@ -84,6 +84,11 @@ describe("o ambiente do worker", () => {
     expect(() => getWorkerEnv({ BRAID_MCP_URL: "nao-e-url" })).toThrow("BRAID_MCP_URL");
   });
 
+  test("o sinal de vida do laco (WORKER_ALIVE_FILE) so existe quando o ambiente o diz (#453)", () => {
+    expect(getWorkerEnv({}).aliveFile).toBeUndefined();
+    expect(getWorkerEnv({ WORKER_ALIVE_FILE: "/tmp/worker-alive" }).aliveFile).toBe("/tmp/worker-alive");
+  });
+
   test("valor vazio vale como ausente", () => {
     expect(getWorkerEnv({ WORKER_AGENTS_POLL_MS: "" }).agentsPollMs).toBe(500);
   });
