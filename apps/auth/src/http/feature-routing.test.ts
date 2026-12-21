@@ -40,7 +40,7 @@ describe('auth feature routing', () => {
 
     // O corpo foi lido e a rota parou onde deve: na falta do bearer.
     expect((await post('/api/tasks/daily-reading')).status).toBe(401);
-    expect((await post('/api/tasks')).status).toBe(413);
+    expect((await post('/api/requests')).status).toBe(413);
     expect((await post('/auth/login')).status).toBe(413);
   });
 

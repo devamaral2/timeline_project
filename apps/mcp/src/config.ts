@@ -7,8 +7,10 @@ const schema = z.object({
   MCP_HOST: z.string().min(1).default("127.0.0.1"),
   /** Bearer que o cliente do MCP (o Claude Code) apresenta. Gerado por ambiente; nunca o mesmo da chave do gateway. */
   MCP_TOKEN: z.string().min(32),
-  /** Endereco da API (apps/api), sem barra final. */
+  /** Endereco da API (apps/api), sem barra final. So o `MCP_TOKEN` e o token por execucao falam direto com ela. */
   API_SERVICE_URL: z.string().url(),
+  /** Endereco do auth (apps/auth): por ele o MCP chama a API com a chave de acesso que recebeu (ADR 0060). */
+  AUTH_SERVICE_URL: z.string().url().default("http://127.0.0.1:3002"),
   /** Chave que a API exige do gateway (`x-auth-gateway-key`). */
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32),
   /** O dono: as ferramentas chamadas com o `MCP_TOKEN` agem sobre os dados deste usuario, e so dele. */
@@ -28,5 +30,6 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env): McpConfig {
     const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
     throw new Error(`Invalid MCP configuration: ${fields}`);
   }
-  return { ...parsed.data, API_SERVICE_URL: parsed.data.API_SERVICE_URL.replace(/\/+$/, "") };
+  const trimmed = (url: string) => url.replace(/\/+$/, "");
+  return { ...parsed.data, API_SERVICE_URL: trimmed(parsed.data.API_SERVICE_URL), AUTH_SERVICE_URL: trimmed(parsed.data.AUTH_SERVICE_URL) };
 }

@@ -1,6 +1,7 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
+import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
 import {
   DEPLOY_LOG_BODY_LIMIT_BYTES,
   DEPLOY_LOG_CHUNK_MAX_BYTES,
@@ -99,12 +100,21 @@ async function startProxyServer(input: {
   /** O segredo de link que vale, e o dono dele. */
   shareToken?: string;
   authorizeShared?: () => Promise<void>;
+  /** A chave de acesso que vale, de `user-1`. */
+  accessKey?: string;
+  mcpServiceUrl?: string;
 }): Promise<ProxyServer> {
   const authorized: AccessRequest[] = [];
   const server = createAuthHttpServer({
     dependencies: serverDependencies({
       proxy: {
-        env: { apiServiceUrl: input.apiServiceUrl, internalServiceKey: "gateway-key", issuer: ISSUER, audience: AUDIENCE },
+        env: {
+          apiServiceUrl: input.apiServiceUrl,
+          mcpServiceUrl: input.mcpServiceUrl ?? "http://127.0.0.1:9",
+          internalServiceKey: "gateway-key",
+          issuer: ISSUER,
+          audience: AUDIENCE,
+        },
         authorization: {
           async execute(request) {
             authorized.push(request);
@@ -117,8 +127,9 @@ async function startProxyServer(input: {
           async executeAccessKey() {},
         },
         accessKeys: {
-          async execute() {
-            throw new AuthenticationFailedError("no access key in this suite");
+          async execute(value) {
+            if (value !== input.accessKey) throw new AuthenticationFailedError("access key not valid");
+            return { keyId: "access-key-1", userId: "user-1" };
           },
         },
         shareLinks: {
@@ -428,7 +439,99 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     });
   });
 
+  describe("o MCP do app no endereço público", () => {
+    const key = `bak_${"a".repeat(43)}`;
+    const message = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+
+    it("entrega ao MCP o caminho, o corpo e a chave, sem identidade, execução nem a chave interna", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "{}", headers: { "content-type": "application/json" } }));
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9", mcpServiceUrl: upstream.url, accessKey: key });
+
+      const response = await fetch(`${proxy.base}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2025-11-25",
+          "x-braid-model": "claude-opus-5-5",
+          "x-auth-user-id": "intruder",
+          "x-auth-gateway-key": "forged",
+          "x-braid-run-id": "forged-run",
+          "x-braid-via": "forged",
+          "x-braid-share-token": "forged",
+          cookie: "a=b",
+        },
+        body: message,
+      });
+
+      expect(response.status).toBe(200);
+      const [forwarded] = upstream.requests;
+      expect(forwarded).toMatchObject({ method: "POST", path: "/mcp", body: message });
+      expect(forwarded?.headers).toMatchObject({
+        authorization: `Bearer ${key}`,
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25",
+        "x-braid-model": "claude-opus-5-5",
+      });
+      for (const name of ["x-auth-user-id", "x-auth-gateway-key", "x-braid-run-id", "x-braid-via", "x-braid-share-token", "cookie"]) {
+        expect(forwarded?.headers[name], name).toBeUndefined();
+      }
+    });
+
+    it("só a chave de acesso entra: sessão, chave de dispositivo, link da agenda e nada são 401 sem tocar o MCP", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "{}" }));
+      proxy = await startProxyServer({
+        apiServiceUrl: "http://127.0.0.1:9",
+        mcpServiceUrl: upstream.url,
+        accessKey: key,
+        deviceKey: owner,
+        shareToken: "link-da-agenda",
+      });
+      const post = (headers: Record<string, string>) =>
+        fetch(`${proxy?.base}/mcp`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: message });
+
+      for (const headers of [
+        {},
+        { authorization: `Bearer ${accessToken()}` },
+        { authorization: "Bearer bdk_valid" },
+        { "x-braid-share-token": "link-da-agenda" },
+        { authorization: `Bearer bak_${"b".repeat(43)}` },
+      ] as Record<string, string>[]) {
+        const response = await post(headers);
+        expect(response.status, JSON.stringify(headers)).toBe(401);
+        expect(await response.text()).toBe("");
+      }
+      expect(upstream.requests).toEqual([]);
+    });
+
+    it("não repassa à API a execução que o cliente diz ter, também com sessão", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 201, body: "{}" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+      await fetch(`${proxy.base}/api/tasks`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessToken()}`, "content-type": "application/json", "x-braid-run-id": "forged-run" },
+        body: "{}",
+      });
+
+      expect(upstream.requests[0]?.headers["x-braid-run-id"]).toBeUndefined();
+    });
+  });
+
   describe("limites de corpo", () => {
+    const writes = ACCESS_KEY_ROUTES.filter((route) => route.method !== "GET").map((route) => [route.method, route.path.replace(/:\w+/g, "id-1")] as const);
+
+    it.each([["POST", "/mcp"] as const, ...writes])("%s %s aceita o que o MCP aceita e recusa um byte acima", async (method, path) => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const send = (bytes: number) =>
+        fetch(`${proxy?.base}${path}`, { method, headers: { "content-type": "application/json" }, body: bodyOf("text", bytes) });
+
+      // 401: o corpo passou, e o que falta e a credencial.
+      expect((await send(MCP_BODY_LIMIT_BYTES)).status).toBe(401);
+      expect((await send(MCP_BODY_LIMIT_BYTES + 1)).status).toBe(413);
+    });
+
     it("aceita na Leitura diária até o teto e recusa um byte acima", async () => {
       proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
 
@@ -451,7 +554,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     it("mantém o limite comum nas demais rotas do proxy", async () => {
       proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
 
-      const common = await fetch(`${proxy.base}/api/tasks`, {
+      const common = await fetch(`${proxy.base}/api/requests`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: bodyOf("title", 200 * 1024),

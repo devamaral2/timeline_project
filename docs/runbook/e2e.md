@@ -71,7 +71,7 @@ O modelo é simulado em HTTP: o provedor `openrouter` do pi-ai faz `POST https:/
 `stream: true`, `tools`) com o `fetch` global, que o MSW do preload intercepta (o SDK da OpenAI lê o `fetch` global ao criar o
 cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o do ambiente, `AGENT_MODEL`, ou o
 que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
-chat vira um turno `chat-turn` rodado pelo worker: o JEV de entrada é simulado no mesmo arquivo e os cenários do
+chat vira um turno `chat-turn` rodado pelo worker: a roteadora (o modelo barato na nuvem) é simulada no mesmo arquivo e os cenários do
 chat (`chat-*.e2e.spec.ts`) são roteiros de `AGENT_SCRIPTS`; `falhaprimeiro` faz as primeiras tentativas do job falharem. **Roteirizar**: acrescente um
 item a `AGENT_SCRIPTS` (`{ match, steps }`) e escreva o prompt do cenário com a palavra que só ele casa e, no fim, um
 carimbo numérico (`Date.now()`); `steps[n]` é a resposta da rodada `n` do modelo e aceita `text`, `chunks` + `chunkDelayMs`,
