@@ -92,7 +92,7 @@ describe("nenhuma chave de provedor ou de servico vem do ambiente da instalacao 
 });
 
 /** Por que um endereco de MCP versionado nao pode ficar assim, ou `undefined` quando e so o endereco. */
-export function credencialNoEndereco(endereco: string): string | undefined {
+function credencialNoEndereco(endereco: string): string | undefined {
   let url: URL;
   try {
     url = new URL(endereco);
@@ -118,21 +118,24 @@ describe("o endereco versionado de cada MCP externo, o do ai-memory entre eles, 
   });
 
   it("nenhum endereco leva usuario, senha, token ou variavel, e a credencial de cada cabecalho e a chave da pessoa", () => {
+    const problemas: string[] = [];
     for (const [nome, servidor] of servidores) {
-      expect(credencialNoEndereco(servidor.url), `${nome}: ${servidor.url}`).toBeUndefined();
+      const doEndereco = credencialNoEndereco(servidor.url);
+      if (doEndereco) problemas.push(`${nome}: ${doEndereco}`);
       for (const [cabecalho, valor] of Object.entries(servidor.headers ?? {})) {
-        if (/authorization|api-key|token/i.test(cabecalho)) {
-          expect(servidor.vaultKey, `${nome}: ${cabecalho} sem chave no Vault`).toBeDefined();
-          expect(valor, `${nome}: ${cabecalho}`).toMatch(/^(Bearer )?\$\{VAULT_KEY\}$/);
-        }
+        if (!/authorization|api-key|token/i.test(cabecalho)) continue;
+        if (!servidor.vaultKey) problemas.push(`${nome}: ${cabecalho} sem chave no Vault`);
+        if (!/^(Bearer )?\$\{VAULT_KEY\}$/.test(valor)) problemas.push(`${nome}: ${cabecalho} nao e a chave da pessoa`);
       }
     }
+    expect(problemas).toEqual([]);
   });
 
   it("a regra pega a credencial no endereco e deixa passar o endereco puro", () => {
     expect(credencialNoEndereco("https://usuario:senha@memory.example/mcp")).toMatch(/usuario ou senha/);
     expect(credencialNoEndereco("https://memory.example/mcp?token=abc")).toMatch(/parametro de credencial/);
     expect(credencialNoEndereco("https://memory.example/mcp?api_key=abc")).toMatch(/parametro de credencial/);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: o endereco de teste traz de proposito uma variavel no formato `${NOME}`.
     expect(credencialNoEndereco("https://memory.example/${AI_MEMORY_URL}")).toMatch(/variavel de ambiente/);
     expect(credencialNoEndereco("https://memory.example/mcp")).toBeUndefined();
     expect(credencialNoEndereco("https://mcp.exa.ai/mcp?tools=web_search_advanced_exa,web_fetch_exa")).toBeUndefined();
