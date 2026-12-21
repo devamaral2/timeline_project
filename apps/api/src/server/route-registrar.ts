@@ -1,4 +1,5 @@
 import type { OutgoingHttpHeaders } from "node:http";
+import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
@@ -24,6 +25,10 @@ export interface RegisterApiRoutesOptions {
  * entao sem teto uma sessao so (ou um script) esgota os descritores do processo. Folga para varias abas e telas de execucao.
  */
 export const MAX_STREAMS_PER_USER = 10;
+
+/** As rotas declaradas que a chave de acesso abre (ADR 0060), por `METODO /caminho`: rota nova nasce fora. */
+const ACCESS_KEY_OPERATIONS = new Set(ACCESS_KEY_ROUTES.map((route) => `${route.method} ${route.path}`));
+const opensToAccessKey = (route: ApiRouteOperation): boolean => ACCESS_KEY_OPERATIONS.has(`${route.method} ${route.path}`);
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
@@ -156,6 +161,7 @@ async function handleRoute(
   // So um GET marcado atende o visitante, mesmo que uma rota de escrita venha marcada por engano.
   const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, {
     sharedRead: route.method === "GET" && route.sharedRead === true,
+    accessKey: opensToAccessKey(route),
   });
   const execute = () =>
     route.handler({
@@ -251,6 +257,7 @@ async function handleStream(
   streams: Set<OpenStream>,
   logger: LogSink,
 ): Promise<FastifyReply | undefined> {
+  // Um stream segura um socket por muito tempo e nao esta no alcance da chave de acesso: exige sessao.
   const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;
