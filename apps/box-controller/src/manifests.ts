@@ -35,7 +35,7 @@ export interface UserBoxManifestsInput {
  * - **Secret** `<box>`: o dono e o segredo DESTE box (derivado do mestre pelo id). O mestre nunca entra no namespace dos boxes.
  * - **PVC** `<box>-workspace`: o volume do usuario. Nenhum outro pod o monta.
  * - **Deployment** `<box>`: um pod no ar, ou nenhum com o box pausado (o usuario suspenso ou desativado), `Recreate` (o volume e RWO), sem a conta de servico do Kubernetes, sem as variaveis de servico
- *   do cluster, sem root, sem capabilities, so leitura fora do volume e do `/tmp`.
+ *   do cluster, sem root, sem capabilities, so leitura fora do volume, do `/tmp` e do `/dev/shm`. A pasta pessoal fica no volume.
  * - **Service** `<box>`: aponta so para o pod com o rotulo deste box.
  *
  * A rede (so o pod da API chega aos boxes, e um box nao chega a outro nem ao cluster) e da NetworkPolicy do namespace
@@ -89,8 +89,9 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
           volumes: [
             { name: "workspace", persistentVolumeClaim: { claimName: `${name}-workspace` } },
             { name: "shm", emptyDir: { medium: "Memory", sizeLimit: "1Gi" } },
-            { name: "tmp", emptyDir: { sizeLimit: "2Gi" } },
-            { name: "home", emptyDir: { sizeLimit: "2Gi" } },
+            // Cache e temporarios (inclusive o do navegador e o dos gerenciadores de pacote): fora do volume da pessoa. A pasta pessoal
+            // fica no volume (`HOME=/workspace/.home`, definido pela imagem).
+            { name: "tmp", emptyDir: { sizeLimit: "4Gi" } },
           ],
           containers: [
             {
@@ -112,13 +113,13 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
                 { name: "workspace", mountPath: "/workspace" },
                 { name: "shm", mountPath: "/dev/shm" },
                 { name: "tmp", mountPath: "/tmp" },
-                { name: "home", mountPath: "/home/node" },
               ],
               ports: [{ containerPort: USER_BOX_PORT }],
               startupProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 5, failureThreshold: 60 },
               readinessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 10 },
               livenessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 20 },
-              resources: { requests: { cpu: "100m", memory: "512Mi" }, limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit } },
+              // A memoria pedida cobre a tela parada (ADR 0064: Xvfb, openbox, Chromium e o box).
+              resources: { requests: { cpu: "100m", memory: "768Mi" }, limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit } },
             },
           ],
         },
