@@ -85,7 +85,9 @@ export async function sendModelMessage(input: StartModelRequestInput): Promise<R
 /** Os provedores, os modelos e a escolha padrao deste ambiente. Sem provedor com chave, `ModelOffError`. */
 export async function getModelOptions(): Promise<ModelOptionsDto> {
   try {
-    return await apiRequest<ModelOptionsDto>("GET", "/api/requests/model/options");
+    const options = await apiRequest<ModelOptionsDto>("GET", "/api/requests/model/options");
+    // O padrão da pessoa vale mesmo sem a chave: o pedido vai com ele e o servidor responde o erro próprio (spec #434).
+    return options.unavailableDefault ? { ...options, default: options.unavailableDefault } : options;
   } catch (error) {
     if (error instanceof ApiRequestError && error.kind === "not_found") throw new ModelOffError();
     throw error;

@@ -32,3 +32,10 @@ export function freeUsageSettings(env: { FREE_MODEL?: string | undefined; FREE_R
   if (problems.length > 0) return { warning: `Sem uso grátis: ${problems.join(" e ")}` };
   return { settings: { model, limit } };
 }
+
+/** O codigo do pedido recusado sem vaga: o `free_limit_reached` da API e o erro da execucao que o worker grava. */
+export const FREE_LIMIT_CODE = "free_limit_reached";
+
+/** O texto do pedido sem vaga, para a pessoa. */
+export const freeLimitMessage = (limit: number) =>
+  `Você já usou os seus ${limit} pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.`;

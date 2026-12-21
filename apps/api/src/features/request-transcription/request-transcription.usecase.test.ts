@@ -26,7 +26,7 @@ function setup(options: TasksKitOptions = {}) {
   const kit = createTasksKit({ ...options, clock: () => now });
   const temp = openTempAgentsStore({ now: () => now });
   cleanups.push(temp.cleanup);
-  const runs = new AgentsStoreTranscriptionRuns(temp.store);
+  const runs = new AgentsStoreTranscriptionRuns(temp.store, async () => ({ credential: "own" }));
   const gate = new DailyReadingGate(
     new InMemoryTaskCardQuery(kit.database),
     kit.artifactRepository,

@@ -1,3 +1,4 @@
+import type { ReserveUsage } from "@repo/agents/catalog";
 import type { ModelSelection, RequestDto, StartEditRequestInput, StartVoiceRequestInput } from "@repo/contracts";
 import { type AgentRunPayload, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { isAgentFileArtifactType, type AgentFileData, type ArtifactRepository, type TaskRepository } from "@repo/domain";
@@ -38,6 +39,7 @@ export class StartStandaloneRequests {
     private readonly repositories: { tasks: Pick<TaskRepository, "findById">; artifacts: Pick<ArtifactRepository, "findById"> },
     private readonly files: Pick<AgentFilesService, "read">,
     private readonly view: RequestViewer,
+    private readonly reserve: ReserveUsage,
   ) {}
 
   /**
@@ -115,7 +117,11 @@ export class StartStandaloneRequests {
     // Conferido contra o contrato que o worker le: um campo a mais ou um texto grande demais faria a execucao falhar sem nova tentativa.
     const parsed = parseAgentRunPayload(kind, payload);
     if (!parsed?.success) throw new InvalidInputError("The request is not valid");
+    // Quem paga e com que modelo (spec #436): a vaga gratis e tomada na transacao que cria a execucao; o reenvio nao gasta outra.
+    const { model } = parsed.data as { model?: ModelSelection };
+    const usage = await this.reserve({ userId, model });
     const request: StandaloneRunRequest<K> = {
+      usage,
       userId,
       kind,
       payload: parsed.data as AgentRunPayload<K>,

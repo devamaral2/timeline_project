@@ -59,8 +59,23 @@ gasta sem contagem.
 
 ## Consequências
 
-- Nesta etapa só a conversa e a execução do agente geral têm uso grátis. A tarefa agendada, a transcrição, a voz e as edições
-  continuam no modelo do ambiente até o #480 e o #491: nenhum deles recebe a chave do app.
+- Contam um pedido cada: a mensagem ao agente, a execução do agente geral, **cada disparo de tarefa agendada** (inclusive
+  "Executar agora"), **cada transcrição pedida**, **cada frase de voz** e **cada edição por IA** (arquivo, skill, agente).
+  Título, resumo, roteadora, conferência, nova tentativa, o guia de conexão e o cálculo de comida nascido de outro pedido
+  não contam.
+- A vaga é reservada **na criação** (mesma transação que cria a execução), também quando o worker dispara a tarefa agendada.
+  Sem saldo: o disparo da varredura nasce já `failed` (`free_limit_reached`, sem nova tentativa, sem registro de uso) e o
+  próximo horário segue; "Executar agora" responde 403 e não cria nada. A nova tentativa de um disparo só existe se a vaga
+  voltou: um disparo nunca custa dois.
+- A transcrição devolve a vaga sempre que acaba sem documento (falha, recusa, cancelamento, também a formatação); a
+  formatação não tem registro próprio, usa o da transcrição. Uma mensagem que é só o link de um vídeo conta como uma
+  transcrição, não também como mensagem: a coluna `counted` (migração 0012 do `agents.db`) marca o registro **coberto**,
+  que ainda é grátis (o app paga, os passos contam) mas não entra no total.
+- O cálculo de comida nascido de um pedido segue a credencial desse pedido (grátis cobre sem contar; chave própria usa a
+  da pessoa). Sem pedido de origem usa o modelo padrão da pessoa; sem chave, o app paga só enquanto ela tem saldo, sem
+  gastá-lo.
+- Sem saldo e sem chave nenhum caminho gasta o modelo do app: a execução falha com o motivo antes da roteadora e do
+  caminho rápido, e `free-kinds.integration.test.ts` percorre todos os tipos de execução do worker.
 - O administrador ainda segue o limite comum (#492).
 - A API não tem a chave: com o modelo e o limite configurados e sem `FREE_MODEL_API_KEY` no worker, o pedido é contado e
   falha com `free_unavailable`. O worker avisa no terminal ao subir.

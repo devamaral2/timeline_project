@@ -140,7 +140,6 @@ import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecas
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
-import { createUsageReservation } from "../api-core/requests/usage-reservation";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
@@ -181,7 +180,7 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { decideModel, freeUsageSettings, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
+import { createUsageReservation, decideModel, freeUsageSettings, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
@@ -297,8 +296,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const workoutCatalog = new SqliteWorkoutCatalog(database);
     const entityBatchWriter = new SqliteEntityBatchWriter(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
+    // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
+    const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
+    const modelPreferences = new SqliteModelPreferenceStore(database);
+    const vaultKeys = new SqliteVaultKeyStore(database);
+    const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
+    // O uso gratis (spec #436, ADR 0068): sem o modelo ou com o limite invalido, nao ha pedido gratis e o terminal diz por que.
+    const freeUsage = freeUsageSettings(serverEnv);
+    if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
+    const reserveUsage = createUsageReservation(modelSources, freeUsage.settings);
     // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
-    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents) : unavailableTranscriptionRuns;
+    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents, reserveUsage) : unavailableTranscriptionRuns;
 
     // O lote do agente (`apply_changes`, ADR 0053): os mesmos casos de uso de dominio que o worker usava, agora pelo HTTP. O local de uma
     // tarefa fica como foi dito (o agente consulta `search_places` antes); o video do YouTube de uma nota vira o pedido de transcricao.
@@ -313,7 +321,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       ...(agents
         ? {
             transcriptions: new SqliteTranscriptionRequestPlanner({
-              runs: createTranscriptionRunsPort(agents),
+              runs: createTranscriptionRunsPort(agents, reserveUsage),
               taskCards: taskCardQuery,
               artifacts: artifactRepository,
               recurrences: recurrenceRepository,
@@ -331,7 +339,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     // A tarefa agendada vive no `agents.db` (S26); sem ele as rotas respondem 503. Quem a varre e roda e o worker.
-    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents) : unavailableScheduledTaskStore;
+    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents, reserveUsage) : unavailableScheduledTaskStore;
     const scheduledProjects = new ScheduledProjects(projectQuery);
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
@@ -346,25 +354,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
     const createProject = new CreateProjectUseCase(projectRepository);
     // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
-    // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
-    const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
     const vault = new VaultKeysUseCase(
       new SqliteVaultKeyStore(database),
       vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
       async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
     );
-    const modelPreferences = new SqliteModelPreferenceStore(database);
-    const vaultKeys = new SqliteVaultKeyStore(database);
-    const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
     const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
-    // O uso gratis (spec #436, ADR 0068): sem o modelo ou com o limite invalido, nao ha pedido gratis e o terminal diz por que.
-    const freeUsage = freeUsageSettings(serverEnv);
-    if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
-    const reserveUsage = createUsageReservation(modelSources, freeUsage.settings);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -446,6 +445,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       { tasks: taskRepository, artifacts: artifactRepository },
       agentFiles,
       (userId, id) => agentRequests.view(id, { userId }),
+      reserveUsage,
     );
     // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
     const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }), reserveUsage);

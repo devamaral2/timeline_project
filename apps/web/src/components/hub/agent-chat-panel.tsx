@@ -28,6 +28,9 @@ import { briefDate } from "@/lib/dates/day-labels";
 import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
+import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { MODEL_OFF_TEXT } from "@/lib/agent-chat/chat-texts";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -369,18 +372,12 @@ export function AgentChatPanel({
   function submit() {
     if (highlighted && chooseCommand(highlighted)) return;
     if (!hasText) return;
-    // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
-    if (chat.conversationModel && isModelCommand(draft)) {
+    // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem. Sem provedor
+    // ligado, o campo já explica e leva a Configurações.
+    if (isModelCommand(draft)) {
       if (listening) cancel();
       updatePrompt("");
-      chat.showConversationModel();
-      return;
-    }
-    // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem.
-    if (picker.choice && isModelCommand(draft)) {
-      if (listening) cancel();
-      updatePrompt("");
-      picker.show();
+      if (picker.choice) picker.show();
       return;
     }
     if (sendDraft(draft)) {
@@ -573,6 +570,7 @@ export function AgentChatPanel({
                   entityHref={entityHref}
                   onOpenEntity={onClose}
                   modelOptions={chat.model.options}
+                  settingsHref={chat.userId ? modelSettingsHref(chat.userId) : undefined}
                 />
               ))}
               {showReview && chat.review ? <ReviewMarks choice={chat.review} onToggle={(tapped) => void chat.toggleReview(tapped)} /> : null}
@@ -592,6 +590,12 @@ export function AgentChatPanel({
       <div className={styles.chatField}>
         {voiceError && !quietVoice && <p className={styles.hubComposerHint}>{voiceError}</p>}
         {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
+        {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
+          <p className={styles.hubComposerHint} data-model-off>
+            {MODEL_OFF_TEXT}{" "}
+            <Link href={modelSettingsHref(chat.userId)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+          </p>
+        ) : null}
         {statusInLog ? null : statusLine}
         <HermesComposer
           model={picker}
@@ -689,6 +693,8 @@ interface ChatBubbleProps {
   onOpenEntity?: () => void;
   /** O que o servidor oferece ao modo modelo: dá o nome do modelo no rodapé da resposta. */
   modelOptions?: ModelOptionsDto | null;
+  /** Para onde leva o atalho de Configurações nos erros do modelo da pessoa. */
+  settingsHref?: string;
   /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
   flashed?: boolean;
 }
@@ -698,7 +704,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null, flashed = false }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null, settingsHref, flashed = false }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -727,6 +733,9 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   return (
     <li className={styles.chatBubble} data-role="error">
       <p>{message.text}</p>
+      {isModelSettingsFailure(message.failureCode) && settingsHref ? (
+        <Link href={settingsHref} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+      ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>
           <RotateCcw aria-hidden />

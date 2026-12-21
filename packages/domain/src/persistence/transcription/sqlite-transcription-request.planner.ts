@@ -50,7 +50,7 @@ export class SqliteTranscriptionRequestPlanner implements TranscriptionRequestPl
     if (!video || !article) throw new Error("The address is not a YouTube video");
     const day = dayKeyOf(input.now, TIME_ZONE);
 
-    const opened = await this.dependencies.runs.open(userId, { url: video.canonical, videoId: video.id, day });
+    const opened = await this.dependencies.runs.open(userId, { url: video.canonical, videoId: video.id, day, originRunId: input.runId });
     const { placement } = opened;
     if (!opened.created && placement) {
       const [document] = await this.dependencies.artifacts.findByIds([placement.artifactId]);
