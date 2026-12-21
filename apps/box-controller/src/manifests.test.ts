@@ -1,3 +1,4 @@
+import { deriveScreenRootSecret, deriveUserScreenSecret } from "@repo/runtime/screen-token";
 import { deriveUserBoxSecret, userBoxId } from "@repo/runtime/user-box";
 import { describe, expect, it } from "vitest";
 import type { BoxSpec } from "./config";
@@ -24,11 +25,18 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     }
   });
 
-  it("o Secret leva o dono e o segredo DESTE box, nunca o segredo mestre", () => {
+  it("o Secret leva o dono, o segredo DESTE box e o da tela dele, nunca o segredo mestre nem a raiz da tela", () => {
     const secret = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }), "Secret");
 
-    expect(secret.stringData).toEqual({ AGENT_BOX_OWNER_USER_ID: "user-a", AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(MASTER, "user-a") });
-    expect(JSON.stringify(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }))).not.toContain(MASTER);
+    const screenRoot = deriveScreenRootSecret(MASTER);
+    expect(secret.stringData).toEqual({
+      AGENT_BOX_OWNER_USER_ID: "user-a",
+      AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(MASTER, "user-a"),
+      AGENT_BOX_SCREEN_SECRET: deriveUserScreenSecret(screenRoot, "user-a"),
+    });
+    const all = JSON.stringify(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }));
+    expect(all).not.toContain(MASTER);
+    expect(all).not.toContain(screenRoot);
   });
 
   it("dois usuarios nao dividem nada: nome, volume, Secret, seletor do Service e segredo sao de cada um", () => {
@@ -88,7 +96,7 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec: { ...spec, authJwksUrl: url }, power: "on" });
 
     expect(of(objects, "Deployment").spec.template.spec.containers[0].env).toContainEqual({ name: "AGENT_BOX_AUTH_JWKS_URL", value: url });
-    expect(Object.keys(of(objects, "Secret").stringData)).toEqual(["AGENT_BOX_OWNER_USER_ID", "AGENT_BOX_TOKEN_SECRET"]);
+    expect(Object.keys(of(objects, "Secret").stringData)).toEqual(["AGENT_BOX_OWNER_USER_ID", "AGENT_BOX_TOKEN_SECRET", "AGENT_BOX_SCREEN_SECRET"]);
   });
 
   it("o box pausado fica sem pod, mas com o mesmo volume e o mesmo Secret", () => {

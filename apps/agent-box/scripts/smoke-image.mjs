@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
 // apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, as
-// ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, e que nada escuta
-// fora do loopback alem da porta do box. As chamadas levam o token por execucao como o auth o assina (ADR 0061), conferido pelo box no
-// JWKS que um servidor dentro do conteiner publica. Precisa do Docker e da imagem construida.
+// ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, que a tela se ve
+// pela porta do box so para ver, e que nada escuta fora do loopback alem da porta do box. As chamadas levam o token por execucao como
+// o auth o assina (ADR 0061), conferido pelo box no JWKS que um servidor dentro do conteiner publica. Precisa do Docker, da imagem
+// construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
 //
 //   docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .
 //   node apps/agent-box/scripts/smoke-image.mjs [imagem]
@@ -12,13 +13,19 @@
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { chmodSync, mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { WebSocket } from "ws";
+
+const require = createRequire(import.meta.url);
+const { signScreenToken } = require("../../../packages/runtime/dist/screen-token.js");
 
 const image = process.argv[2] ?? "braid-agent-box:dev";
 const secret = randomBytes(32).toString("hex");
+const screenSecret = randomBytes(32).toString("hex");
 const owner = "smoke";
 // O auth de mentira: a chave com que os tokens sao assinados e o JWKS dela, que o box busca dentro do conteiner.
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -116,6 +123,7 @@ async function start(suffix) {
     "-e", "AGENT_BOX_MODE=container",
     "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`,
     "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`,
+    "-e", `AGENT_BOX_SCREEN_SECRET=${screenSecret}`,
     "-e", `AGENT_BOX_AUTH_JWKS_URL=http://127.0.0.1:${JWKS_PORT}/.well-known/jwks.json`,
     "-p", "127.0.0.1::3800",
     image,
@@ -176,6 +184,93 @@ function exposedPorts() {
   );
 }
 
+/**
+ * Quem olha a tela por `/v1/screen`: o aperto de mao RFB, a imagem que chega (32 bits, sem compressao) e o envio de mouse e teclado,
+ * que o box tem de descartar. Recusa e `undefined`.
+ */
+async function viewScreen(token = signScreenToken({ secret: screenSecret, userId: owner })) {
+  const socket = new WebSocket(`${base.replace("http", "ws")}/v1/screen`, ["binary"], { headers: { authorization: `Bearer ${token}` } });
+  let buffer = Buffer.alloc(0);
+  let closed = false;
+  socket.on("message", (data) => (buffer = Buffer.concat([buffer, data])));
+  socket.on("close", () => (closed = true));
+  const open = await new Promise((resolve) => {
+    socket.on("open", () => resolve(true));
+    socket.on("error", () => resolve(false));
+  });
+  if (!open) return undefined;
+  const take = async (length) => {
+    await until("os bytes da tela", () => buffer.length >= length || closed, 10_000);
+    if (buffer.length < length) throw new Error("a tela fechou");
+    const out = buffer.subarray(0, length);
+    buffer = buffer.subarray(length);
+    return out;
+  };
+  await take(12);
+  socket.send(Buffer.from("RFB 003.008\n"));
+  await take((await take(1))[0]);
+  socket.send(Buffer.from([1]));
+  await take(4);
+  socket.send(Buffer.from([1]));
+  const init = await take(24);
+  const [width, height] = [init.readUInt16BE(0), init.readUInt16BE(2)];
+  await take(init.readUInt32BE(20));
+  // SetPixelFormat 32 bits `0x00RRGGBB` e SetEncodings so com o bruto.
+  socket.send(Buffer.from([0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0]));
+  socket.send(Buffer.from([2, 0, 0, 1, 0, 0, 0, 0]));
+  const frame = Buffer.alloc(width * height * 4);
+  const request = (incremental) => {
+    const message = Buffer.alloc(10);
+    message[0] = 3;
+    message[1] = incremental;
+    message.writeUInt16BE(width, 6);
+    message.writeUInt16BE(height, 8);
+    socket.send(message);
+  };
+  /** Pede e aplica uma atualizacao. */
+  const update = async (incremental) => {
+    request(incremental);
+    const header = await take(4);
+    if (header[0] !== 0) throw new Error(`mensagem ${header[0]} inesperada do x11vnc`);
+    for (let index = 0; index < header.readUInt16BE(2); index += 1) {
+      const area = await take(12);
+      const [x, y, w, h, encoding] = [area.readUInt16BE(0), area.readUInt16BE(2), area.readUInt16BE(4), area.readUInt16BE(6), area.readInt32BE(8)];
+      if (encoding !== 0) throw new Error(`codificacao ${encoding} inesperada`);
+      const pixels = await take(w * h * 4);
+      for (let row = 0; row < h; row += 1) pixels.copy(frame, ((y + row) * width + x) * 4, row * w * 4, (row + 1) * w * 4);
+    }
+  };
+  await update(0);
+  const share = (color) => {
+    let found = 0;
+    for (let offset = 0; offset < frame.length; offset += 4) if ((frame.readUInt32LE(offset) & 0xffffff) === color) found += 1;
+    return found / (width * height);
+  };
+  return {
+    width,
+    height,
+    share,
+    /** Acompanha as mudancas ate a cor tomar a tela. */
+    async follows(color) {
+      const limit = Date.now() + 15_000;
+      while (share(color) <= 0.5 && Date.now() < limit) await update(1);
+      return share(color) > 0.5;
+    },
+    /** Um clique no meio da tela e uma tecla, como um cliente VNC mandaria. */
+    input() {
+      for (const buttons of [0, 1, 0]) {
+        const pointer = Buffer.from([5, buttons, 0, 0, 0, 0]);
+        pointer.writeUInt16BE(width >> 1, 2);
+        pointer.writeUInt16BE(height >> 1, 4);
+        socket.send(pointer);
+      }
+      for (const down of [1, 0]) socket.send(Buffer.from([4, down, 0, 0, 0, 0, 0, 0x61]));
+    },
+    closed: () => closed,
+    close: () => socket.close(),
+  };
+}
+
 const cookiesShown = async (runId, projectId) => {
   await ran(runId, projectId, "browser_navigate", { url: page() });
   return (await ran(runId, projectId, "browser_evaluate", { function: "() => document.getElementById('quem').textContent" })).text;
@@ -204,6 +299,29 @@ try {
   check(await shows(GREEN), "a aba nova aparece na tela");
   const again = await call("run-a", "proj-a", "browser_take_screenshot");
   check(!again.isError && (await shows(MAGENTA)), "a acao do agente traz a aba dele para a frente (e o print de uma aba escondida nao trava)");
+
+  // Ver a tela (ADR 0065): so com a credencial da tela, a imagem acompanha o navegador e nada do que se manda chega a ele.
+  check((await viewScreen(token("run-a", "proj-a"))) === undefined, "o token de uma execucao nao abre a tela");
+  const viewer = await viewScreen();
+  check(viewer !== undefined && viewer.width === 1440 && viewer.share(MAGENTA) > 0.5, "a credencial da tela abre a tela 1440x900, com o que o agente abriu");
+  await ran("run-a", "proj-a", "browser_navigate", { url: page("/verde") });
+  check(await viewer.follows(GREEN), "quem olha acompanha o que o agente faz no navegador");
+  const hits = () => ran("run-a", "proj-a", "browser_evaluate", { function: "() => String(window.hits)" }).then((result) => result.text);
+  await ran("run-a", "proj-a", "browser_evaluate", { function: "() => { window.hits = 0; for (const type of ['mousedown', 'mousemove', 'keydown']) addEventListener(type, () => { window.hits += 1; }); return 1; }" });
+  viewer.input();
+  await sleep(1500);
+  check(/"0"|\b0\b/.test(await hits()), "o mouse e o teclado mandados por quem olha nao chegam a pagina");
+  await ran("run-a", "proj-a", "browser_press_key", { key: "a" });
+  check(!/"0"|\b0\b/.test(await hits()), "(a pagina conta tecla: a do agente chega)");
+  await ran("run-a", "proj-a", "browser_navigate", { url: page() });
+  const oldVnc = pidsOf(/x11vnc /)[0];
+  kill(oldVnc);
+  await until("o x11vnc voltar", () => pidsOf(/x11vnc /)[0] !== undefined && pidsOf(/x11vnc /)[0] !== oldVnc, 20_000);
+  await until("quem olhava ser solto", () => viewer.closed(), 10_000);
+  await sleep(1000);
+  const reopened = await viewScreen();
+  check(reopened !== undefined && reopened.share(MAGENTA) > 0.5, "o x11vnc volta sozinho e quem reconecta ve a tela");
+  reopened?.close();
 
   // A posse da tela.
   const refused = await call("run-b", "proj-b", "browser_snapshot");
@@ -259,13 +377,13 @@ try {
   check(blocked.isError && /tela.*run-c/.test(blocked.text), "a posse da tela vale para as `desktop_*`");
 
   // O segredo do box nao chega aos processos da tela.
-  const screen = processes().filter((entry) => /Xvfb|openbox|chromium|dbus-daemon|at-spi|agent-desktop/.test(entry.cmd));
+  const screen = processes().filter((entry) => /Xvfb|openbox|chromium|x11vnc|dbus-daemon|at-spi|agent-desktop/.test(entry.cmd));
   // O ambiente dos tres principais tem de ser legivel (senao a prova nao valeria nada). O Chromium escreve o titulo por cima do proprio
   // `environ`: o ambiente com que ele subiu e o do `chrome_crashpad_handler`, que ele lanca antes disso.
   const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], pidsOf(/chrome_crashpad_handler/)[0]].map((pid) => screen.find((entry) => entry.pid === pid));
   check(mains.every((entry) => entry?.env.includes("DISPLAY=:99")), "o ambiente do Xvfb, do openbox e do Chromium foi lido");
   check(screen.some((entry) => /agent-desktop/.test(entry.cmd) && entry.env.includes("DBUS_SESSION_BUS_ADDRESS")), "o ambiente do agent-desktop foi lido");
-  check(screen.every((entry) => !entry.env.includes(secret) && !entry.env.includes("AGENT_BOX_TOKEN_SECRET")), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
+  check(screen.every((entry) => ![secret, screenSecret, "AGENT_BOX_TOKEN_SECRET", "AGENT_BOX_SCREEN_SECRET"].some((value) => entry.env.includes(value))), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
   check(exposedPorts().join() === "tcp:3800", `depois do uso, so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
 
   // O conteiner e trocado, o volume fica.

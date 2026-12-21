@@ -46,6 +46,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "DELETE", path: "/api/tasks/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
 
   { method: "GET", path: "/api/tags", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/computer/screen", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/places", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/connections", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/connections/toolkits", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

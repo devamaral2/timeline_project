@@ -50,9 +50,10 @@ const oldSecret = () => {
   }
 };
 
-// O box nao herda o segredo mestre, o do MCP do app, o token do 1Password nem a chave do modelo da conferencia: so o que e dele.
+// O box nao herda o segredo mestre, a raiz da tela, o do MCP do app, o token do 1Password nem a chave do modelo da conferencia: so o
+// que e dele.
 const {
-  AGENT_BOX_MASTER_SECRET: _master, AGENT_BOX_TOKEN_SECRET: _token, AGENT_RUN_TOKEN_SECRET: _run, OP_SERVICE_ACCOUNT_TOKEN: _op, FREE_MODEL_API_KEY: _freeModel, ...inherited
+  AGENT_BOX_MASTER_SECRET: _master, AGENT_BOX_TOKEN_SECRET: _token, AGENT_SCREEN_ROOT_SECRET: _screenRoot, AGENT_RUN_TOKEN_SECRET: _run, OP_SERVICE_ACCOUNT_TOKEN: _op, FREE_MODEL_API_KEY: _freeModel, ...inherited
 } = process.env;
 // `tsx` do node_modules/.bin do box (o `pnpm run dev` o pos no PATH).
 const child = spawn("tsx", ["watch", "src/main.ts"], {

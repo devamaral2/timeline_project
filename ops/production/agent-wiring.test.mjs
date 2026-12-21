@@ -4,7 +4,7 @@
 // limites de cada computador e o maximo de ligados (ADR 0064) ficam nos manifestos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { podOf } from "./manifest.mjs";
@@ -158,6 +158,15 @@ test("em producao o worker usa a porta interna do auth e a credencial de conta d
   assert.doesNotMatch(read("ops/production/ai-memory.yaml"), /serviceAccountToken:|auth-credential/);
   // A CA do cluster no auth e um ConfigMap publico, nao uma credencial.
   assert.match(documentOf(apps, "Deployment", "auth"), /configMap:\n\s+name: kube-root-ca\.crt/);
+});
+
+test("a API acha o box de cada pessoa e abre so a tela: recebe a raiz da tela pelo carregador, nunca o segredo mestre (ADR 0065)", () => {
+  const api = apps.slice(apps.indexOf("        - name: api\n"), apps.indexOf("        - name: worker\n"));
+  assert.equal(envOf(api, "AGENT_BOX_NAMESPACE"), "braid-boxes");
+  assert.doesNotMatch(api, /AGENT_BOX_MASTER_SECRET|AGENT_SCREEN_ROOT_SECRET/);
+  const sources = readdirSync(join(ROOT, "apps/api/src"), { recursive: true }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  assert.ok(sources.length > 0);
+  for (const file of sources) assert.doesNotMatch(read(join("apps/api/src", file)), /AGENT_BOX_MASTER_SECRET|deriveUserBoxSecret|signRunToken/, file);
 });
 
 test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de rede so aceita o pod do worker", () => {

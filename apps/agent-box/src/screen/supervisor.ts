@@ -9,6 +9,8 @@ export interface SupervisedProcess {
   env: Record<string, string>;
   /** Os processos que precisam estar no ar antes deste; quando um deles cai, este reinicia junto. */
   needs?: string[];
+  /** A sessao fica pronta sem ele (quem mostra a tela nao segura quem a usa). */
+  optional?: boolean;
   /** Antes de cada partida: apagar travas e soquetes de uma vida anterior. */
   prepare?: () => Promise<void>;
   /** Repetida ate dar `true`: o processo ja atende. Sem ela, ele conta como pronto ao subir. */
@@ -80,9 +82,9 @@ export class Supervisor {
     if (this.loops.length === 0) this.loops = this.states.map((state) => this.keep(state));
   }
 
-  /** Todos no ar e prontos. */
+  /** Todos no ar e prontos, fora os opcionais. */
   up(): boolean {
-    return this.states.every((state) => state.up);
+    return this.states.every((state) => state.up || state.definition.optional === true);
   }
 
   generation(name: string): number {

@@ -29,6 +29,17 @@ test("clicar em Conexões aponta para a rota do usuário e fecha o painel via on
   expect(onNavigate).toHaveBeenCalledTimes(1);
 });
 
+test("Computador aponta para a tela do computador de quem entrou e fecha o painel", () => {
+  const onNavigate = vi.fn();
+
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} onNavigate={onNavigate} />);
+
+  const link = screen.getByRole("link", { name: /Computador/ });
+  expect(link).toHaveAttribute("href", "/user-1/computador");
+  fireEvent.click(link);
+  expect(onNavigate).toHaveBeenCalledTimes(1);
+});
+
 test("Chaves de acesso aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
   expect(screen.getByRole("link", { name: /Chaves de acesso/ })).toHaveAttribute("href", "/user-1/chaves-de-acesso");

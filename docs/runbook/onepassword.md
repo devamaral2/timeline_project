@@ -195,6 +195,9 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
   `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
   box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
   [o runbook do box](./agent-box.md).
+- **A raiz da tela** (`AGENT_SCREEN_ROOT_SECRET`, ADR 0065) não é um item do 1Password: o carregador a calcula do
+  `AGENT_BOX_MASTER_SECRET` (por HMAC) e a entrega só ao `api-runtime` (e ao `pnpm dev`). Ela só abre telas: a API nunca recebe o
+  mestre. Enquanto o mestre vier do Environment compartilhado (issue #431), não há nada a fazer.
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos

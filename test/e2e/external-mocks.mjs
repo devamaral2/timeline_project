@@ -6,7 +6,8 @@ import { vaultMockHandlers } from "./vault-mocks.mjs";
 // This file is preloaded only by the E2E Auth/API child processes.
 // Add explicit service-specific handlers here when a scenario needs them.
 const internalOrigins = new Set(
-  [process.env.API_SERVICE_URL, process.env.AUTH_SERVICE_URL, process.env.AUTH_WEB_APP_URL, process.env.MCP_SERVICE_URL]
+  // O box da tela (`computer-screen`) so existe no ambiente da API.
+  [process.env.API_SERVICE_URL, process.env.AUTH_SERVICE_URL, process.env.AUTH_WEB_APP_URL, process.env.AGENT_LOCAL_BOX_URL, process.env.MCP_SERVICE_URL]
     .filter(Boolean)
     .map((value) => new URL(value).origin),
 );

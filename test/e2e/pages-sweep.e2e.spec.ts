@@ -211,6 +211,13 @@ const CASES: PageCase[] = [
     expectedNotFound: ["/api/ai/connections/toolkits/gmail"],
   },
   {
+    route: "/[userId]/computador",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/computador`,
+    // A tela ao vivo é de computer-screen.e2e. Aqui o box é o local (AGENT_LOCAL_BOX_URL) e não responde por quem varre.
+    ready: (page) => expect(page.getByRole("region", { name: "Tela do computador" }).getByRole("status")).toContainText("Não há computador disponível: no modo local"),
+  },
+  {
     route: "/[userId]/notas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/notas/nova`,

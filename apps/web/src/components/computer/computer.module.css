@@ -1,0 +1,8 @@
+.intro { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 52ch; }
+.status { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.status[data-state="connected"] { color: var(--ink); }
+.status[data-state="lost"], .status[data-state="offline"] { padding: 10px 12px; border-left: 2px solid var(--destructive); background: color-mix(in oklab, var(--destructive) 12%, transparent); color: var(--ink); }
+/* A tela do box é 1440x900; o noVNC a encolhe para caber. */
+.screen { width: 100%; aspect-ratio: 16 / 10; margin-top: 12px; border: 1px solid var(--hairline); overflow: hidden; }
+.screen[hidden] { display: none; }
+.shortcut { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; color: var(--brand-accent); font-size: 13.5px; }
