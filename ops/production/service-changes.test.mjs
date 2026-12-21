@@ -152,7 +152,7 @@ describe("a tabela de entradas cobre as dependencias reais", () => {
     const inputs = table();
     assert.deepEqual(Object.keys(inputs).sort(), ["api", "auth", "mcp", "web"]);
     for (const service of Object.keys(inputs)) {
-      // A imagem da API tambem leva o worker (o mesmo container) e o fecho de dependencias dele.
+      // A imagem da API tambem leva o worker (segundo container do pod) e o fecho de dependencias dele.
       const apps = service === "api" ? ["api", "worker"] : [service];
       const required = new Set(apps.flatMap((app) => [`apps/${app}`, ...workspaceClosure(`apps/${app}`)]));
       for (const folder of required) assert.ok(inputs[service].includes(folder), `${service} deveria listar ${folder}`);

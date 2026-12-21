@@ -186,7 +186,7 @@ A queued run is cancelled on the spot (`outcome: "cancelled"`, `maxLatencyMs: 0`
 another process: the API writes `cancel_requested` and the worker sees it on its cancel poll, every
 `WORKER_AGENTS_CANCEL_POLL_MS` (2 s by default), independent of the lease. The response is `outcome: "requested"` with
 `maxLatencyMs` equal to that value, so the client can say how long it may take. The API and the worker must run with the
-same value for that number to be true (they do inside the one container).
+same value for that number to be true (in production neither container sets it, so both use the default).
 
 `POST /api/agent-runs/:id/cancel` follows the rule of each kind, the same as `POST /api/requests/:id/cancel`: `food-generation`
 and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a local turn), `transcription-format` answers 409
@@ -247,14 +247,13 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 ### Production prerequisites (ops)
 
-1. `AGENT_FILES_DIR` mounted in the API container and in the worker (the same pod, `ops/production/apps.template.yaml` has no
-   volume or env for it yet) and `ops/production/backup.sh` taking that folder into the backup. Until then
-   `POST /api/ai/config/edit-request` and the skill/agent edits of `/api/requests/edit` answer 404 / fail (see above).
-   `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
+1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
+   (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
+   the backup. `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
 2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
    (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `BONSAI_URL` (routing; without it every
    turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
-   the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `api-runtime` scope of 1Password
+   the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `worker-runtime` scope of 1Password
    before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
 3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`
    in `GET /api/requests/:id` (the e2e does this against the mocks, production providers were never exercised by the suites).
@@ -345,7 +344,8 @@ file and the ones that depend on it, evaluate the impact first, and not edit (ex
 compromise the flow of the requests.
 
 - The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
-  already declared in `turbo.json`, `.env.example` and the 1Password `api-runtime` scope, which the worker shares). Without
+  already declared in `turbo.json` and `.env.example`; in production the owner comes from the `api-runtime` and `worker-runtime`
+  scopes of 1Password and the folder from the manifest). Without
   the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
 - Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files (`hermes/` is the historical name of the folder inside `AGENT_FILES_DIR`, kept because artifacts store those paths) the folder tracks can be read or
   written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
@@ -387,10 +387,9 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   was off (the variable is gone; web maps a 404 to `AgentFileNotFoundError`, "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
-- PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
-  mounted in the API and in the worker, and `backup.sh` covers it, every `agent-file-edit` run fails without retries
-  ("AGENT_FILES_DIR is not set..."), and the API cannot read the file, so `edit-request` answers 404. See "Production
-  prerequisites" in "Cutover (S22b)".
+- PRODUCTION: the `api` and `worker` containers get `AGENT_FILES_DIR=/data/agent-files`, on the volume they share
+  ([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)). The folder starts empty (the owner puts the skill and agent files
+  there) and `backup.sh` does not cover it yet. See "Production prerequisites" in "Cutover (S22b)".
 
 ### Food generation trigger
 
@@ -566,13 +565,13 @@ repeated here.
 
 **Before the first deploy**
 
-1. `AGENT_FILES_DIR` mounted in the API and the worker, `AGENT_CONFIG_OWNER_USER_ID` set, and `ops/production/backup.sh` taking the
-   folder into the backup. Until then `agent-file-edit` runs fail without retries and `POST /api/ai/config/edit-request` answers 404.
-   See "Production prerequisites (ops)" under "Cutover (S22b)".
+1. `AGENT_CONFIG_OWNER_USER_ID` set, the skill and agent files in `/data/agent-files` (the folder both containers get as
+   `AGENT_FILES_DIR`), and `ops/production/backup.sh` taking the folder into the backup (not done yet). See "Production
+   prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
    `AGENT_LLM_MODEL`), `BONSAI_URL`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
    variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
-   `api-runtime` scope of 1Password, which the worker shares with the API.
+   `worker-runtime` scope of 1Password.
 3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the
    old `mcp-from-hermes-only` right after `kubectl apply` (the policy is now `mcp-from-api-only`). Without it the old policy
    stays in the cluster and the rollout goes on. See "Hermes removal (S27)", item 4.

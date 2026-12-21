@@ -142,7 +142,7 @@ database: those are the worker's.
    (`userBoxId`): a Secret with the owner and the derived secret, a 5 Gi volume, a Deployment (one pod, `Recreate`, no service account
    token, no service links, non-root, read-only root filesystem; `replicas: 0` when paused) and a Service. Applying again changes nothing. Its service account
    can only `get`, `create` and `patch` those four kinds, only in `braid-boxes`.
-3. **The worker finds it.** The API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `api-runtime`).
+3. **The worker finds it.** The `worker` container of the API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `worker-runtime`).
    For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
    that box. A run never gets the address or the secret of another user's box.
 4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
@@ -150,7 +150,7 @@ database: those are the worker's.
    the auth or the Kubernetes API. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security
    profile.
 
-Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
+Order: put `AGENT_BOX_MASTER_SECRET` in `worker-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
 `BOX_CONTROLLER_TOKEN` in `box-controller-runtime` and `auth-runtime`; build and import `braid-agent-box:<sha>` and
 `braid-box-controller:<sha>`; replace `REPLACE_SHA`; `kubectl apply -f ops/production/box-controller.yaml`; deploy the auth (it
 migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc` and `GET /health` of a box from the API pod.

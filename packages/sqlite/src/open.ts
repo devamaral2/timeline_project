@@ -74,7 +74,7 @@ export interface OpenUpToDateOptions {
 }
 
 /**
- * Abre um banco que outro passo ja migrou (o entrypoint, antes de subir os processos) e nao aplica nada: recusa o
+ * Abre um banco que outro passo ja migrou (`scripts/db/migrate.cjs`, antes de subir os processos) e nao aplica nada: recusa o
  * arquivo que nao existe, o que tem migration pendente, o de um build mais novo e o de migration editada.
  */
 export function openUpToDateDatabase(path: string, options: OpenUpToDateOptions): SqliteDatabase {

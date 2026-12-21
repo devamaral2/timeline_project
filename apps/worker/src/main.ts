@@ -8,8 +8,8 @@ import { createDomainContext } from "./domain";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
 
 /**
- * O segundo processo do container (ao lado da API): jobs dos agentes e jobs deterministicos do dominio. Os dois bancos
- * ja foram migrados pelo entrypoint, uma vez, antes de este processo subir: aqui so se abrem (e se recusa o que esta
+ * O worker, o segundo container do pod da API (ADR 0058): jobs dos agentes e jobs deterministicos do dominio. Os dois bancos
+ * ja foram migrados por `scripts/db/migrate.cjs`, uma vez, antes de este processo subir: aqui so se abrem (e se recusa o que esta
  * pendente).
  */
 async function bootstrap(): Promise<void> {

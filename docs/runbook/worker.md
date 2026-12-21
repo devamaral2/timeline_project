@@ -1,7 +1,8 @@
-# The worker and the container supervisor
+# The worker and the two containers of the API pod
 
-The API container runs two Node processes, `apps/api` and `apps/worker`, under a small supervisor
-([ADR 0038](../adr/0038-worker-em-segundo-processo-sob-supervisor.md), amended by [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md)). The worker is organised by context:
+The API pod runs two Node processes, `apps/api` and `apps/worker`, one per container
+([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md); the two databases are [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md)).
+The worker is organised by context:
 
 - `agents`: AI flows over `packages/agents` and `agents.db`. The job loop (`agent-jobs`) runs the handler of each job kind,
   and each AI flow registers its handler there, one folder per feature of `src/agents/` (`chat-turn`, `entity-edit`, `voice`,
@@ -21,19 +22,38 @@ The API container runs two Node processes, `apps/api` and `apps/worker`, under a
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
 
-## Startup, in this order
+## The pod: startup, health and shutdown
 
-`scripts/supervisor/entrypoint.mjs`, the Docker `CMD` (inside `scripts/onepassword/exec.mjs`, which forwards `SIGTERM`
-and `SIGINT` to it):
+`ops/production/apps.template.yaml`, Deployment `api`: three containers of the same image (`apps/api/Dockerfile`), all with the
+volume of the databases at `/data`.
 
-1. `scripts/supervisor/migrate.cjs` applies the migrations of `app.db` (the old `api.sqlite`) and then of `agents.db`,
-   once. `pnpm db:migrate` runs the same script.
-2. The API and the worker start side by side. Both only open the files, already migrated, and refuse a file that does
-   not exist, has a pending migration or comes from a newer build. Neither migrates, so there is no startup race.
-3. If either process exits without being asked, even with code 0, the supervisor sends `SIGTERM` to the other and exits
-   with an error: the pod restarts whole. The TCP probe on port 3001 cannot see a dead worker, this is what covers it.
-4. `SIGTERM` or `SIGINT` goes to both. A second signal is ignored. Whoever is still up after
-   `SUPERVISOR_KILL_AFTER_MS` (25 s, under the 30 s Kubernetes grace) gets `SIGKILL` and the pod exits with an error.
+1. **`migrate`** (`initContainer`, `node scripts/db/migrate.cjs`): applies the migrations of `app.db` (the old `api.sqlite`) and then
+   of `agents.db`, once per pod start. If it fails neither of the other two starts: the pod stays in `Init:CrashLoopBackOff` and
+   Kubernetes repeats the step. `pnpm db:migrate` runs the same script. It has no secrets.
+2. **`api`** (the `CMD` of the image: `node scripts/onepassword/exec.mjs node apps/api/dist/main.js`, scope `api-runtime`) and
+   **`worker`** (`node scripts/onepassword/exec.mjs node apps/worker/dist/main.js`, scope `worker-runtime`) start side by side. Both
+   only open the files, already migrated, and refuse a file that does not exist, has a pending migration or comes from a newer
+   build. Neither migrates, so there is no startup race.
+
+**Each container restarts on its own.** A worker that crashes is restarted alone and the API goes on answering, and the other way
+round. `kubectl -n braid get pod -l app=api` shows the pod as `1/2` and `kubectl -n braid describe pod -l app=api` the state and the
+restarts of each one. A deploy only ends with both ready (`rollout status`), and `deploy-release.sh` says which one did not get
+there (`Nao ficou pronto: <container>`). Because a pod is only "ready" with all its containers ready, the Service `api` has
+`publishNotReadyAddresses: true`: otherwise a worker that is down would take the API out of the Service.
+
+**Health.** The API has a TCP probe on port 3001. The worker listens on no port: after each completed round of the job loop it
+rewrites the file named by `WORKER_ALIVE_FILE` (`/tmp/worker-alive`), and the probes of its container fail when the file is more
+than a minute old. So a loop that stops (the process still up, the database locked for good) restarts the worker, not only a dead
+process. A round only claims the jobs and lets them run, so a long job does not age the file.
+
+**Shutdown.** Kubernetes sends `SIGTERM` to both containers; `exec.mjs` forwards it to its child and exits the way the child did.
+The worker puts the job in progress back in the queue (see "Attempts and interruptions"). Whoever is still up after 30 seconds
+(`terminationGracePeriodSeconds`) gets `SIGKILL`, and the job comes back when its lease expires.
+
+**Logs and commands** name the container: `kubectl -n braid logs deploy/api -c worker` (or `-c api`, `-c migrate`);
+`kubectl -n braid exec deploy/api -c worker -- ...`. Without `-c` they go to `api`. To restart only one of the two, stop its
+process: `kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'`. `kubectl rollout restart deployment/api` restarts the whole pod and
+runs `migrate` again.
 
 ## Settings
 
@@ -47,6 +67,7 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_CONCURRENCY` | 4 | Jobs running at once. |
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
+| `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
 | `BRAID_MCP_URL` | none | The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
@@ -58,19 +79,18 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_INJECTION_GUARD` | none | The internet sanitizer (ADR 0057): web, external MCPs, the box's `browser_*` tools and Gmail go through the Bonsai (`BONSAI_URL`), which answers only yes or no on prompt injection. Empty: on when `BONSAI_URL` is set. `required`: always on, and without the Bonsai the content is withheld. `off`. On a yes the run fails with `PromptInjectionError` and is not retried. Production uses `required`. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
-| `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
 
 ### Read at each run, not at startup
 
 The worker reads these from `process.env` when a run needs them, so a missing one fails that run (non-retryable, with a clear
-message) and never stops the worker. They come from the `api-runtime` scope of 1Password, shared with the API.
+message) and never stops the worker. They come from the `worker-runtime` scope of 1Password.
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
 | `BONSAI_URL` | routing of the chat turn and the fast database path | The Bonsai 9B router (`apps/bonsai`, ADR 0056). Without it every turn goes to the general agent (the sensitive-data pattern filter still runs) and query and write use only the environment model. |
 | `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
-| `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). |
+| `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
 
@@ -92,7 +112,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   next to `dist/`.
 - **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): the keys are `EXA_API_KEY`,
   `FIRECRAWL_API_KEY` (`FIRECRAWL_API_URL` optional), `GITHUB_MCP_TOKEN` and `AI_MEMORY_URL`, read from `process.env` when the file is
-  loaded and **never** from the file (it only has `${VAR}`). They come from the `api-runtime` scope of 1Password; none is required: a
+  loaded and **never** from the file (it only has `${VAR}`). They come from the `worker-runtime` scope of 1Password; none is required: a
   server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
   environment plus what its entry declares, never the keys of the worker.
 - **The app tools**: the `app` capability connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`; the
@@ -170,8 +190,9 @@ cancel for a run in the same process (the worker itself, through `AgentWorker.ca
 `apps/worker/src/agents/agent-jobs/agent-jobs.integration.test.ts` measure it.
 
 The API reads `WORKER_AGENTS_CANCEL_POLL_MS` too (the cancel latency it reports is that value): both processes must run
-with the same one for the number to be true (they do inside the one container). The runs, the SSE stream and the cancel
-endpoint are in `docs/runbook/agent-runs.md`.
+with the same one for the number to be true: in production each has its own environment, so a value set for one has to be set for
+the other (neither sets it today, so both use the default). The runs, the SSE stream and the cancel endpoint are in
+`docs/runbook/agent-runs.md`.
 
 ## Development
 
@@ -183,20 +204,23 @@ again, which migrates first. `pnpm worktree:new` ends with web, api and auth lis
 
 ## Tests
 
-`pnpm exec vitest run --workspace vitest.integration.workspace.ts --project supervisor` boots the real entrypoint with
-the built API and worker over temporary databases (single migration run, fail-fast in both directions, `SIGTERM` and
-`SIGINT`, both processes writing to both files). It builds the apps first (cached by turbo). Run vitest inside the
-pipeline lock: `flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`.
+`pnpm exec vitest run --workspace vitest.integration.workspace.ts --project supervisor` (`test/supervisor/pod.test.ts`) runs the
+commands of the manifest and of the image as separate processes, over temporary databases: one migration run before the two, a
+migration failure, each one going down without the other, `SIGTERM` and `SIGINT` with a job in progress, the probe of the worker
+and both writing to both files. It builds the apps first (cached by turbo). Run vitest inside the pipeline lock:
+`flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`. The manifest itself is checked by `pnpm ops:test`
+(`ops/production/api-pod.test.mjs`).
 
 ## Operations
 
-- The image is `apps/api/Dockerfile` (one image, two processes). `ops/production/service-changes.sh` rebuilds it when
-  `apps/worker`, `packages/agents`, `packages/runtime` or `scripts/supervisor` change.
+- The image is `apps/api/Dockerfile` (one image, three containers: the migrations, the API and the worker).
+  `ops/production/service-changes.sh` rebuilds it when `apps/worker`, `packages/agents`, `packages/runtime` or `scripts/db` change.
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
-  `backup.sh` copies `agents.sqlite` with the API database, from the same pod or, when the container is down, from the
+  `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
-- `ops/production/apps.template.yaml` gives the API pod `BRAID_MCP_URL` (the `mcp` Service) and `AGENT_BOX_NAMESPACE=braid-boxes`
-  (the boxes of `ops/production/box-controller.yaml`, applied by hand). Only the API pod reaches a box. `AGENT_RUN_TOKEN_SECRET` and
-  `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `api-runtime` and `mcp-runtime`, the second in
-  `api-runtime` and `box-controller-runtime`. `ops/production/agent-wiring.test.mjs` checks the wiring.
-- The memory limit is 1280Mi for the two processes (request 384Mi).
+- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service) and
+  `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of `ops/production/box-controller.yaml`, applied by hand). Only the API pod reaches a
+  box. `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in
+  `worker-runtime` and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`.
+  `ops/production/agent-wiring.test.mjs` checks the wiring.
+- Memory: the `api` container has a limit of 768Mi (request 192Mi), the `worker` 1Gi (request 256Mi) and `migrate` 512Mi.

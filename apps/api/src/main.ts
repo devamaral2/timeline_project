@@ -16,8 +16,8 @@ async function bootstrap(): Promise<void> {
   // chaves do OpenRouter no construtor, durante a criacao dos providers.
   loadRootEnv();
 
-  // Os arquivos SQLite (ADR 0024): o entrypoint do container migra `app.db` e `agents.db` uma vez, antes dos processos,
-  // e a API os abre ja migrados (recusa o que esta pendente), sem disputar o schema com o worker.
+  // Os arquivos SQLite (ADR 0024): `scripts/db/migrate.cjs` migra `app.db` e `agents.db` uma vez, antes da API e do
+  // worker (ADR 0058), e a API os abre ja migrados (recusa o que esta pendente), sem disputar o schema com o worker.
   const databasePath = getDatabaseEnv().API_DATABASE_PATH;
 
   const { API_PORT, API_HOST, AUTH_INTERNAL_SERVICE_KEY } = getServerEnv();

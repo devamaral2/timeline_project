@@ -216,10 +216,10 @@ export interface CreateApiRuntimeOptions {
   databasePath?: string;
   /**
    * `migrate` (padrao: os testes e o `pnpm db:migrate`) abre o arquivo e aplica as migrations pendentes; `existing` e
-   * o do container: o entrypoint ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
+   * o do container: o `initContainer` do pod ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
    */
   databaseMode?: "migrate" | "existing";
-  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
+  /** O `agents.db` (migrado antes, por `scripts/db/migrate.cjs`). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
   agentsDatabasePath?: string;
   /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
   agentRunUpdates?: AgentRunUpdatesOptions;
@@ -252,7 +252,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   try {
     if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId) });
     // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
-    // D11). Sem o `agents.db` (so os testes sobem assim; o supervisor sempre o configura) a abertura falha e o aviso sai no log:
+    // D11). Sem o `agents.db` (so os testes sobem assim; `pnpm dev` e o manifesto sempre o configuram) a abertura falha e o aviso sai no log:
     // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.
     useFoodGenerationRuns(database, agents ? createFoodGenerationRuns(agents) : unavailableFoodGenerationRuns);
     const taskRepository = new SqliteTaskRepository(database);

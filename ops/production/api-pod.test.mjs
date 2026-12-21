@@ -1,7 +1,7 @@
 // O pod da API (ADR 0058): a API e o worker em dois containers da mesma imagem, com as migrations num initContainer antes
 // deles. Aqui se confere o que o manifesto promete; o comportamento dos processos esta em `test/supervisor`.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -99,6 +99,28 @@ describe("a credencial do Kubernetes", () => {
         assert.match(doc, /^      automountServiceAccountToken: false$/m, names[index]);
         assert.doesNotMatch(doc, /serviceAccountName/, names[index]);
       }
+    }
+  });
+});
+
+describe("os comandos dos runbooks no pod com dois containers", () => {
+  const runbooks = readdirSync(join(ROOT, "docs/runbook")).filter((file) => file.endsWith(".md"));
+  // As continuacoes de linha (`\`) juntas: o comando inteiro numa linha.
+  const commands = runbooks.flatMap((file) =>
+    read(`docs/runbook/${file}`).replace(/\\\n\s*/g, " ").split("\n").map((line) => ({ file, line })),
+  );
+  const onApiPod = commands.filter(({ line }) => /kubectl\b.*\b(exec|logs)\b.*\bdeploy(ment)?\/api\b/.test(line));
+
+  test("todo exec e logs no pod da API diz em qual container entra", () => {
+    assert.ok(onApiPod.length > 0);
+    for (const { file, line } of onApiPod) assert.match(line, / -c (api|worker|migrate)\b/, `${file}: ${line.trim()}`);
+  });
+
+  test("a volta a imagem anterior troca os tres containers do pod da API", () => {
+    const rollback = commands.filter(({ line }) => /kubectl\b.*set image.*deployment\/api\b/.test(line));
+    assert.ok(rollback.length > 0, "sem comando de volta do pod da API");
+    for (const { line } of rollback) {
+      for (const container of [migrate, api, worker]) assert.match(line, new RegExp(`\\b${container.name}=braid-api:`), line.trim());
     }
   });
 });
