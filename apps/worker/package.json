@@ -23,6 +23,7 @@
     "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
+    "@repo/vault": "workspace:*",
     "@repo/voice": "workspace:*",
     "zod": "^4.0.0"
   },

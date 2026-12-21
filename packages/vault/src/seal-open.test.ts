@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { VaultOpenError, VaultUnknownVersionError } from "./errors";
 import { generateVaultKeyPair } from "./keygen";
 import { loadVaultKeyring, openSecret } from "./open";
@@ -10,7 +10,7 @@ const keyring = loadVaultKeyring(pair.privateKey);
 const binding = { userId: "user-ana", name: "openrouter" };
 
 describe("cifrar e abrir", () => {
-  test("abrir devolve o valor que foi cifrado, e o texto cifrado nao o contem", () => {
+  it("abrir devolve o valor que foi cifrado, e o texto cifrado nao o contem", () => {
     const sealed = sealSecret(publicKey, binding, "sk-or-v1-exemplo-ação-0123456789");
 
     expect(openSecret(keyring, binding, sealed)).toBe("sk-or-v1-exemplo-ação-0123456789");
@@ -18,7 +18,7 @@ describe("cifrar e abrir", () => {
     expect(Buffer.from(sealed.ciphertext).toString("latin1")).not.toContain("sk-or-v1");
   });
 
-  test("o mesmo valor cifrado duas vezes da textos diferentes", () => {
+  it("o mesmo valor cifrado duas vezes da textos diferentes", () => {
     const first = sealSecret(publicKey, binding, "o-mesmo-valor");
     const second = sealSecret(publicKey, binding, "o-mesmo-valor");
 
@@ -37,7 +37,7 @@ const flip = (bytes: Uint8Array, index: number): Buffer => {
 describe("o que nao abre", () => {
   const sealed = sealSecret(publicKey, binding, "valor-da-ana");
 
-  test.each([
+  it.each([
     ["de outra pessoa", { userId: "user-bruno", name: "openrouter" }],
     ["com outro nome", { userId: "user-ana", name: "anthropic" }],
     ["com a fronteira entre pessoa e nome deslocada", { userId: "user-ana:openrouter", name: "" }],
@@ -45,26 +45,26 @@ describe("o que nao abre", () => {
     expect(() => openSecret(keyring, other, sealed)).toThrow(VaultOpenError);
   });
 
-  test("a versao trocada para outra que o chaveiro tambem tem", () => {
+  it("a versao trocada para outra que o chaveiro tambem tem", () => {
     const second = generateVaultKeyPair(2);
     const both = loadVaultKeyring(`${second.privateKey},${pair.privateKey}`);
 
     expect(() => openSecret(both, binding, { ...sealed, keyVersion: 2 })).toThrow(VaultOpenError);
   });
 
-  test("a mesma chave privada com o numero de versao trocado", () => {
+  it("a mesma chave privada com o numero de versao trocado", () => {
     const renumbered = loadVaultKeyring(pair.privateKey.replace(/^v1:/, "v2:"));
 
     expect(() => openSecret(renumbered, binding, { ...sealed, keyVersion: 2 })).toThrow(VaultOpenError);
   });
 
-  test("o texto cifrado para outro par com o mesmo numero de versao", () => {
+  it("o texto cifrado para outro par com o mesmo numero de versao", () => {
     const other = loadVaultKeyring(generateVaultKeyPair(1).privateKey);
 
     expect(() => openSecret(other, binding, sealed)).toThrow(VaultOpenError);
   });
 
-  test.each([
+  it.each([
     ["o enc alterado", { ...sealed, enc: flip(sealed.enc, 0) }],
     ["o corpo alterado", { ...sealed, ciphertext: flip(sealed.ciphertext, 0) }],
     ["a etiqueta alterada", { ...sealed, ciphertext: flip(sealed.ciphertext, -1) }],
@@ -76,7 +76,7 @@ describe("o que nao abre", () => {
     expect(() => openSecret(keyring, binding, tampered)).toThrow(VaultOpenError);
   });
 
-  test("uma versao que o chaveiro nao tem da o erro proprio, diferente de nao haver chave", () => {
+  it("uma versao que o chaveiro nao tem da o erro proprio, diferente de nao haver chave", () => {
     const attempt = () => openSecret(keyring, binding, { ...sealed, keyVersion: 7 });
 
     expect(attempt).toThrow(VaultUnknownVersionError);
@@ -85,7 +85,7 @@ describe("o que nao abre", () => {
 });
 
 describe("a troca do par", () => {
-  test("com a atual e a anterior no chaveiro, abre o que foi cifrado para qualquer uma", () => {
+  it("com a atual e a anterior no chaveiro, abre o que foi cifrado para qualquer uma", () => {
     const second = generateVaultKeyPair(2);
     const both = loadVaultKeyring(`${second.privateKey},${pair.privateKey}\n`);
     const old = sealSecret(publicKey, binding, "cifrado-antes");

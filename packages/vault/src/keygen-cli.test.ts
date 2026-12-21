@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadVaultKeyring, openSecret } from "./open";
 import { loadVaultPublicKey, sealSecret } from "./seal";
 
@@ -28,7 +28,7 @@ describe("pnpm vault:keygen", () => {
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-  test("grava a privada num arquivo so do dono, mostra a publica e nunca a privada", () => {
+  it("grava a privada num arquivo so do dono, mostra a publica e nunca a privada", () => {
     const run = keygen(home);
     const file = join(home, ".braid", "vault", "vault-private-v1.key");
 
@@ -46,7 +46,7 @@ describe("pnpm vault:keygen", () => {
     expect(openSecret(loadVaultKeyring(privateKey), binding, sealed)).toBe("ida-e-volta");
   });
 
-  test("nao sobrescreve um arquivo que ja existe nem mostra outra chave publica", () => {
+  it("nao sobrescreve um arquivo que ja existe nem mostra outra chave publica", () => {
     const out = join(home, "par.key");
     keygen(home, "--out", out);
     const before = readFileSync(out, "utf8");
@@ -59,7 +59,7 @@ describe("pnpm vault:keygen", () => {
     expect(again.output).not.toContain(before.trim().slice("v1:".length));
   });
 
-  test("nao segue um link simbolico no lugar do arquivo", () => {
+  it("nao segue um link simbolico no lugar do arquivo", () => {
     const target = join(home, "alvo");
     const out = join(home, "par.key");
     symlinkSync(target, out);
@@ -68,7 +68,7 @@ describe("pnpm vault:keygen", () => {
     expect(existsSync(target)).toBe(false);
   });
 
-  test("--version da o numero do par, no arquivo e na chave publica", () => {
+  it("--version da o numero do par, no arquivo e na chave publica", () => {
     const run = keygen(home, "--", "--version", "2");
     const file = join(home, ".braid", "vault", "vault-private-v2.key");
 
@@ -76,14 +76,14 @@ describe("pnpm vault:keygen", () => {
     expect(readFileSync(file, "utf8")).toMatch(/^v2:/);
   });
 
-  test.each(["0", "-1", "1.5", "dois"])("--version %s e recusada sem gravar nada", (version) => {
+  it.each(["0", "-1", "1.5", "dois"])("--version %s e recusada sem gravar nada", (version) => {
     const run = keygen(home, `--version=${version}`);
 
     expect(run.status).toBe(1);
     expect(existsSync(join(home, ".braid"))).toBe(false);
   });
 
-  test.each(["vault-private.key", "packages/vault/vault-private.key", "pasta-nova/vault-private.key"])(
+  it.each(["vault-private.key", "packages/vault/vault-private.key", "pasta-nova/vault-private.key"])(
     "nao grava dentro do repositorio (%s)",
     (path) => {
       const run = keygen(home, "--out", path);
@@ -94,7 +94,7 @@ describe("pnpm vault:keygen", () => {
     },
   );
 
-  test("nao grava dentro de outro checkout do git, mesmo por um link para uma pasta dele", () => {
+  it("nao grava dentro de outro checkout do git, mesmo por um link para uma pasta dele", () => {
     const checkout = join(home, "checkout");
     mkdirSync(join(checkout, ".git"), { recursive: true });
     mkdirSync(join(checkout, "sub"));

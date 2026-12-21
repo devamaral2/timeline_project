@@ -1,5 +1,5 @@
 import { createPrivateKey } from "node:crypto";
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { hpkeOpen } from "./hpke-open";
 import { keySchedule } from "./hpke-schedule";
 
@@ -23,14 +23,14 @@ const hex = (value: string) => Buffer.from(value, "hex");
 const privateKey = createPrivateKey({ key: hex(`302e020100300506032b656e04220420${vector.skRm}`), format: "der", type: "pkcs8" });
 
 describe("HPKE (RFC 9180)", () => {
-  test("o agendamento de chaves da o key e o base_nonce do vetor", () => {
+  it("o agendamento de chaves da o key e o base_nonce do vetor", () => {
     const { key, nonce } = keySchedule(hex(vector.sharedSecret), hex(vector.info));
 
     expect(key.toString("hex")).toBe(vector.key);
     expect(nonce.toString("hex")).toBe(vector.baseNonce);
   });
 
-  test("abre a mensagem do vetor, com o KEM do Node", () => {
+  it("abre a mensagem do vetor, com o KEM do Node", () => {
     const opened = hpkeOpen(privateKey, { info: hex(vector.info), aad: hex(vector.aad), enc: hex(vector.enc), ciphertext: hex(vector.ct) });
 
     expect(opened.toString("hex")).toBe(vector.pt);

@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { inspect } from "node:util";
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { VaultConfigError, VaultNotConfiguredError } from "./errors";
 import { generateVaultKeyPair } from "./keygen";
 import { loadVaultKeyring, openSecret } from "./open";
@@ -20,12 +20,12 @@ const ed = generateKeyPairSync("ed25519", {
 });
 
 describe("as variaveis do par", () => {
-  test.each([undefined, "", "  \n"])("vazia (%j) e vault nao configurado", (value) => {
+  it.each([undefined, "", "  \n"])("vazia (%j) e vault nao configurado", (value) => {
     expect(() => loadVaultPublicKey(value)).toThrow(VaultNotConfiguredError);
     expect(() => loadVaultKeyring(value)).toThrow(VaultNotConfiguredError);
   });
 
-  test.each([
+  it.each([
     ["sem a versao", pair.publicKey.slice("v1:".length)],
     ["com a versao zero", pair.publicKey.replace("v1:", "v0:")],
     ["com duas chaves", `${pair.publicKey},${other.publicKey}`],
@@ -37,7 +37,7 @@ describe("as variaveis do par", () => {
     expect(() => loadVaultPublicKey(value)).toThrow(VaultConfigError);
   });
 
-  test.each([
+  it.each([
     ["sem a versao", pair.privateKey.slice("v1:".length)],
     ["com a chave publica no lugar da privada", pair.publicKey],
     ["com uma chave RSA", `v1:${rsa.privateKey.toString("base64url")}`],
@@ -69,7 +69,7 @@ describe("nenhum erro traz o valor, a chave privada ou o texto aberto", () => {
   const secret = "SENTINELA-valor-aberto-0123456789";
   const privateText = pair.privateKey.slice("v1:".length);
 
-  test.each([
+  it.each([
     ["privada com a versao errada", `v0:${privateText}`],
     ["privada colada duas vezes", `${pair.privateKey},${pair.privateKey}`],
     ["privada sem a versao", privateText],
@@ -79,7 +79,7 @@ describe("nenhum erro traz o valor, a chave privada ou o texto aberto", () => {
     expect(everything(errorOf(() => loadVaultPublicKey(value)))).not.toContain(privateText);
   });
 
-  test("abrir o que nao abre nao traz o valor nem a chave", () => {
+  it("abrir o que nao abre nao traz o valor nem a chave", () => {
     const sealed = sealSecret(loadVaultPublicKey(pair.publicKey), { userId: "a", name: "exa" }, secret);
     const keyring = loadVaultKeyring(pair.privateKey);
 
@@ -90,7 +90,7 @@ describe("nenhum erro traz o valor, a chave privada ou o texto aberto", () => {
     expect(text).not.toContain("cause");
   });
 
-  test("o chaveiro nao mostra a chave quando inspecionado", () => {
+  it("o chaveiro nao mostra a chave quando inspecionado", () => {
     const keyring = loadVaultKeyring(pair.privateKey);
     const shown = `${inspect(keyring, { depth: 10, showHidden: true })}\n${JSON.stringify(keyring)}`;
 
