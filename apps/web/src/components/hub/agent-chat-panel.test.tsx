@@ -402,7 +402,7 @@ test.each([
 
   const log = screen.getByRole("log");
   await waitFor(() => expect(within(log).getByText(message)).toBeInTheDocument());
-  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/vault");
+  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
   expect(within(log).queryByText(new RegExp(code))).toBeNull();
 });
 

@@ -32,7 +32,7 @@ test("apagar a chave mostra o erro próprio com atalho no chat e numa execução
   await chat(page).getByRole("button", { name: "Enviar mensagem" }).click();
   const failureText = /Falta a chave do provedor OpenRouter/;
   await expect(log.getByText(failureText)).toBeVisible({ timeout: 30_000 });
-  await expect(log.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", `/${owner.id}/vault`);
+  await expect(log.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", `/${owner.id}/provedores`);
   await expect(log.getByText(/model_key_missing/)).toHaveCount(0);
 
   // A execução que falhou, aberta na tela Execuções, tem o mesmo texto próprio e o mesmo atalho.
@@ -45,7 +45,7 @@ test("apagar a chave mostra o erro próprio com atalho no chat e numa execução
   await expect(alert).toBeVisible();
   await expect(alert).not.toContainText("model_key_missing");
   const shortcut = page.getByRole("link", { name: "Abrir Configurações" });
-  await expect(shortcut).toHaveAttribute("href", `/${owner.id}/vault`);
+  await expect(shortcut).toHaveAttribute("href", `/${owner.id}/provedores`);
   await shortcut.click();
-  await expect(page).toHaveURL(webUrl(`/${owner.id}/vault`));
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/provedores`));
 });

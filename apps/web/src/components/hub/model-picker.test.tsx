@@ -159,7 +159,7 @@ test("with no provider key in this environment the chat explains, leads to Setti
   expect(form()).toHaveAttribute("data-model", "false");
   expect(field().parentElement).toContainElement(screen.getByRole("button", { name: "Enviar mensagem" }));
   expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/vault");
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
 
   ask("/model");
   expect(field()).toHaveValue("");

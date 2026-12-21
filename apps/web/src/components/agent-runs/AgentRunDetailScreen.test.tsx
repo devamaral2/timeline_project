@@ -167,7 +167,7 @@ test.each([
 
   expect(await screen.findByRole("alert")).toHaveTextContent(text);
   expect(screen.queryByText(new RegExp(code))).toBeNull();
-  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/vault");
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
 });
 
 test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {

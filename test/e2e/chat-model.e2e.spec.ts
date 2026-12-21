@@ -77,14 +77,14 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
   await expect(alternateButton).toHaveAttribute("aria-pressed", "false");
 });
 
-test("sem provedor ligado o chat explica e leva a Configurações pelo Vault", async ({ otherPage, other }) => {
+test("sem provedor ligado o chat explica e leva a Configurações, na tela de Provedores", async ({ otherPage, other }) => {
   // A outra pessoa do arquivo não tem chave: as opções são dela, não as do dono conectado no outro teste.
   await otherPage.goto(webUrl(`/${other.id}`));
   await otherPage.getByRole("button", { name: "Buscar e criar" }).click();
   const otherChat = chat(otherPage);
   await expect(otherChat.getByText(/Nenhum provedor de modelos está ligado/)).toBeVisible();
   const link = otherChat.getByRole("link", { name: "Abrir Configurações" });
-  await expect(link).toHaveAttribute("href", `/${other.id}/vault`);
+  await expect(link).toHaveAttribute("href", `/${other.id}/provedores`);
 
   let posts = 0;
   otherPage.on("request", (request) => {
@@ -98,5 +98,5 @@ test("sem provedor ligado o chat explica e leva a Configurações pelo Vault", a
   expect(posts).toBe(0);
 
   await link.click();
-  await expect(otherPage).toHaveURL(webUrl(`/${other.id}/vault`));
+  await expect(otherPage).toHaveURL(webUrl(`/${other.id}/provedores`));
 });
