@@ -35,7 +35,7 @@ async function bootstrap(): Promise<void> {
   // primeira execucao. O ambiente do processo e de onde saem as chaves dos MCPs externos (`${VAR}`).
   let generalAgent: Awaited<ReturnType<typeof loadGeneralAgentEnvironment>>;
   try {
-    generalAgent = await loadGeneralAgentEnvironment({ ...env.agentRun, env: process.env });
+    generalAgent = await loadGeneralAgentEnvironment({ ...env.agentRun, authInternalUrl: env.authInternalUrl, authServiceUrl: env.authServiceUrl, env: process.env });
   } catch (error) {
     agentsDatabase.close();
     appDatabase.close();

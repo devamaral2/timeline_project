@@ -49,6 +49,11 @@ export interface WorkerEnv {
    * auth. Sem ela (a producao, ate o ticket 8/9) vale o caminho anterior, com o token que o proprio worker assina.
    */
   authInternalUrl?: string;
+  /**
+   * O endereco interno do auth (`AUTH_SERVICE_URL`), so com o `authInternalUrl`: e por ele que o worker chama o MCP do app
+   * (`<auth>/mcp`, o mesmo caminho da chave de acesso), com o token por execucao que o auth assina.
+   */
+  authServiceUrl?: string;
 }
 
 type Source = Record<string, string | undefined>;
@@ -131,6 +136,13 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
     agentRun: agentRun(source),
-    ...(text(source, "AUTH_INTERNAL_URL") === undefined ? {} : { authInternalUrl: httpUrl(source, "AUTH_INTERNAL_URL") }),
+    ...authIssuer(source),
   };
+}
+
+/** O emissor do token por execucao (ADR 0061) e o auth por onde o token vale; sem a porta interna, nenhum dos dois. */
+function authIssuer(source: Source): Pick<WorkerEnv, "authInternalUrl" | "authServiceUrl"> {
+  const authInternalUrl = httpUrl(source, "AUTH_INTERNAL_URL");
+  if (authInternalUrl === undefined) return {};
+  return { authInternalUrl, authServiceUrl: httpUrl(source, "AUTH_SERVICE_URL") ?? "http://127.0.0.1:3002" };
 }

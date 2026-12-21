@@ -9,6 +9,8 @@ import type { TouchedEntity } from "./capabilities/touched";
 import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
 import type { InternetSource } from "../injection-guard/guard";
+import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
+import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
@@ -50,6 +52,11 @@ export type RoleSetup = Pick<AgentRunSetup, "model" | "streamFn" | "instructions
 export interface MountedRole {
   readonly role: AppliedRole;
   readonly setup: RoleSetup;
+  /**
+   * Aborta quando o auth recusa a pessoa no meio (ADR 0061), com o motivo para a tela e sem nova tentativa: quem roda o laco o
+   * junta ao sinal da execucao. Sem token do auth, nao ha.
+   */
+  readonly refused?: AbortSignal;
   /** Fecha o que a montagem abriu (os processos stdio dos MCPs, as conexoes). Idempotente; o laco ja a chama ao fim, e quem monta a chama se o laco nao chegou a rodar. */
   dispose(): Promise<void>;
   /**
@@ -134,6 +141,35 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
   }
 }
 
+/**
+ * A capability `app` com o token do auth (ADR 0061): a credencial da execucao e aberta com o papel pedido, o primeiro token e
+ * pedido antes de qualquer tool (a recusa encerra a execucao, o auth fora do ar a repete) e fechar a capability a fecha.
+ */
+async function openIssuedApp(options: MountRoleOptions, issued: { issuer: RunTokenIssuer; url: string }): Promise<{ capability: AgentCapability; credential: RunCredential }> {
+  const { environment: env, run, signal } = options;
+  const credential = openRunCredential(
+    issued.issuer,
+    { userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: options.requested, destination: "app-mcp" },
+    { signal },
+  );
+  try {
+    await credential.token();
+    const app = await createAppCapability({
+      url: issued.url,
+      fetch: fetchWithRunCredential(credential),
+      onUnauthorized: () => credential.renew(),
+      runId: run.id,
+      connectTimeoutMs: env.appConnectTimeoutMs,
+      onTouched: (entities) => options.recordTouched(entities),
+    });
+    return { capability: { ...app, dispose: async () => credential.close() }, credential };
+  } catch (error) {
+    credential.close();
+    // A recusa que chegou durante a montagem e o motivo, qualquer que tenha sido o erro do MCP.
+    throw credential.refused.aborted ? (credential.refused.reason as Error) : error;
+  }
+}
+
 /** O resto da montagem do papel, com o box ja aberto (ou o motivo de nao ter): capabilities, MCPs, codemode, skills e instrucoes do repositorio. */
 async function assembleRole(options: MountRoleOptions, box: BoxSession | undefined, missing: DowngradeReason | undefined): Promise<Omit<MountedRole, "finish">> {
   const { environment: env, run, signal } = options;
@@ -150,9 +186,10 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await options.record({ type: "capability.unavailable", name, reason });
     names = names.filter((candidate) => candidate !== name);
   };
-  if (names.includes(APP_CAPABILITY)) {
-    // O worker sem o `BRAID_MCP_URL` nao tem o MCP do app, e sem o segredo das execucoes nao assina o token: o papel segue sem as
-    // tools do app (como o agente seguia antes dos papeis) e o log diz por que.
+  const issued = env.runTokenIssuer && env.authMcpUrl ? { issuer: env.runTokenIssuer, url: env.authMcpUrl } : undefined;
+  if (names.includes(APP_CAPABILITY) && !issued) {
+    // Sem o emissor do auth vale o caminho anterior: sem o `BRAID_MCP_URL` o worker nao tem o MCP do app, e sem o segredo das
+    // execucoes nao assina o token. O papel segue sem as tools do app (como o agente seguia antes dos papeis) e o log diz por que.
     const reason = !env.appMcpUrl ? "not_configured" : !env.runToken ? "no_token" : undefined;
     if (reason) await unavailable(APP_CAPABILITY, reason);
   }
@@ -162,9 +199,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await Promise.allSettled(opened.map((capability) => capability.dispose?.()));
   };
   try {
-    // As tools do app chegam por MCP, como o usuario da execucao: o token e assinado agora, com a validade contada de novo.
+    // As tools do app chegam por MCP, como o usuario da execucao. Com o emissor, pelo auth e com o token dele, lido a cada pedido;
+    // uma recusa do emissor nunca cai no caminho anterior. Sem o emissor, o token e assinado agora, com a validade contada de novo.
     let app: AgentCapability | undefined;
-    if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
+    let refused: AbortSignal | undefined;
+    if (names.includes(APP_CAPABILITY) && issued) {
+      const { capability, credential } = await openIssuedApp(options, issued);
+      app = capability;
+      refused = credential.refused;
+      opened.push(app);
+    } else if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
       app = await createAppCapability({
         url: env.appMcpUrl,
         token: runTokenOf(env.runToken, run, options.requested),
@@ -260,7 +304,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
-    return { role, setup, dispose: closeOpened };
+    return { role, setup, ...(refused ? { refused } : {}), dispose: closeOpened };
   } catch (error) {
     await closeOpened();
     throw error;
