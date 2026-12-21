@@ -44,6 +44,10 @@ const packageAliases = {
   "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
   // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
   "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
+  // A cifra do vault (ADR 0066), sem raiz: a API usa so a entrada de cifrar, o worker tambem a de abrir.
+  "@repo/vault/seal": resolve("./packages/vault/src/seal.ts"),
+  "@repo/vault/open": resolve("./packages/vault/src/open.ts"),
+  "@repo/vault/keygen": resolve("./packages/vault/src/keygen.ts"),
   // Conexoes externas e Composio (ADR 0049), usado pela API e pelo worker: so o SDK @composio/core e os contratos.
   "@repo/connections": resolve("./packages/connections/src/index.ts"),
 };
@@ -278,6 +282,15 @@ export default defineWorkspace([
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "vault",
+      root: "./packages/vault",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
     },
   },
 ]);

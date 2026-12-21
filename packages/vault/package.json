@@ -1,0 +1,34 @@
+{
+  "name": "@repo/vault",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./seal": {
+      "types": "./dist/seal.d.ts",
+      "default": "./dist/seal.js"
+    },
+    "./open": {
+      "types": "./dist/open.d.ts",
+      "default": "./dist/open.js"
+    },
+    "./keygen": {
+      "types": "./dist/keygen.d.ts",
+      "default": "./dist/keygen.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke": "node scripts/smoke-dist.cjs"
+  },
+  "devDependencies": {
+    "@repo/normalization": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}
