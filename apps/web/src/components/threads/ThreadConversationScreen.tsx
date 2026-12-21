@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDto, type ThreadDetailDto, isOpenAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type ThreadDetailDto, agentRunErrorText, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { RunConversation } from "@/components/agent-runs/RunConversation";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
@@ -173,7 +173,7 @@ function RunBlock({ run, number, now, current, onReady }: { run: AgentRunDto; nu
       ) : (
         <>
           <RunConversation timeline={timeline} prompt={run.prompt} />
-          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{run.error}</p> : null}
+          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{agentRunErrorText(run.error) ?? run.error}</p> : null}
           {!active && !answered && run.status !== "failed" ? <p className={styles.blockNote}>Sem resposta textual registrada.</p> : null}
         </>
       )}

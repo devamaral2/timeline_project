@@ -1,3 +1,4 @@
+import { promptInjectionMessage, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -359,4 +360,18 @@ test("a execucao leva a thread dela, que e quem guarda a decisao", async () => {
   render(<AgentRunDetailScreen userId="user-1" runId="run-9" />);
 
   expect(await screen.findByRole("link", { name: "Ver a thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-9");
+});
+
+test("conteudo barrado por prompt injection: diz por que parou e de onde veio, com o endereco como texto", async () => {
+  const origin = { source: "web" as const, tool: "web_fetch", address: "https://exemplo.test/pagina" };
+  const error = promptInjectionMessage(origin);
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-inj", status: "failed", error, finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-inj", 1, "run.finished", { status: "failed", error })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-inj" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(promptInjectionText(origin));
+  expect(screen.queryByText(/prompt_injection/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /exemplo\.test/ })).toBeNull();
 });

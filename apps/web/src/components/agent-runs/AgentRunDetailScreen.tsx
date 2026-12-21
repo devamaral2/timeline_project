@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, sensitiveDataRunText } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -87,7 +87,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
   const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
-  const failure = sensitiveDataRunText(rawFailure) ?? rawFailure;
+  const failure = agentRunErrorText(rawFailure) ?? rawFailure;
   const title = runTitle(detail, { title: timeline.title, meta: runMeta(detail) });
   const situation = hasSituation({ kind: detail.kind, status }) ? situations.situationOf({ ...detail, status }) : null;
   const live = liveText(phase, timeline);
