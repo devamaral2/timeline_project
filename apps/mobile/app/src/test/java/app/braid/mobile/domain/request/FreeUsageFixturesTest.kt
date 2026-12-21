@@ -167,21 +167,24 @@ class FreeUsageFixturesTest {
                     "other-provider", "same-model-other-provider" -> options("with-key")
                     else -> options(checkNotNull(byName[name]))
                 }
-            assertEquals(name, case.jsonObject.getValue("result").nullable(), freeRowNote(source, provider, model))
+            assertEquals(name, case.jsonObject.getValue("result").nullable(), freeRowText(source, provider, model))
         }
     }
 
     @Test
-    fun `the free model row carries what remains and the others have no note`() {
+    fun `the free model row carries what remains and the others have no text`() {
         val free = options("with-key")
         val selection = free.default
         val rows = modelRows(free, emptyList(), selection, ModelTab.OfProvider(FREE_PROVIDER), "")
-        assertEquals(listOf("restam 7"), rows.map { it.note })
+        assertEquals(listOf("restam 7"), rows.map { it.remainingText })
         val anthropic = modelRows(free, emptyList(), selection, ModelTab.OfProvider(ModelProvider.Anthropic), "")
-        assertEquals(listOf<String?>(null), anthropic.map { it.note })
+        assertEquals(listOf<String?>(null), anthropic.map { it.remainingText })
         // Sem o uso grátis nas opções, nenhuma linha tem nota.
         val plain = checkNotNull(BraidJson.decodeFromString(ModelOptionsDto.serializer(), Fixtures.text("chat-model-options")).toDomain())
-        assertEquals(emptyList<String?>(), modelRows(plain, emptyList(), plain.default, ModelTab.Favorites, "").mapNotNull { it.note })
+        assertEquals(
+            emptyList<String?>(),
+            modelRows(plain, emptyList(), plain.default, ModelTab.Favorites, "").mapNotNull { it.remainingText },
+        )
     }
 
     @Test

@@ -7,7 +7,7 @@ import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
-import app.braid.mobile.domain.request.freeRowNote
+import app.braid.mobile.domain.request.freeRowText
 import java.util.Locale
 
 /** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
@@ -214,7 +214,7 @@ data class ModelRow(
     /** É o padrão da pessoa no servidor (`options.default`). */
     val default: Boolean = false,
     /** O que a linha diz ao lado do nome no lugar do provedor: "restam 7" no modelo grátis (spec #436); `null` nos demais. */
-    val note: String? = null,
+    val remainingText: String? = null,
 )
 
 fun isFavorite(
@@ -271,7 +271,7 @@ fun modelRows(
             favorite = isFavorite(favorites, provider, id),
             selected = provider == selection.provider && id == selection.model,
             default = options.default.provider == provider && options.default.model == id,
-            note = freeRowNote(options, provider, id),
+            remainingText = freeRowText(options, provider, id),
         )
     }
 }

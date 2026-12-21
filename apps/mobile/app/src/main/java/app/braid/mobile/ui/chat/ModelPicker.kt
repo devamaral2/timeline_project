@@ -595,7 +595,7 @@ private fun ModelRowItem(
                 overflow = TextOverflow.Ellipsis,
             )
             // O modelo grátis diz o que resta ("restam 7") onde os favoritos dizem o provedor, e também no provedor dele.
-            val side = row.note ?: row.provider.code.takeIf { showProvider }
+            val side = row.remainingText ?: row.provider.code.takeIf { showProvider }
             if (side != null) {
                 Text(
                     text = side,

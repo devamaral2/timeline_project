@@ -114,7 +114,7 @@ fun freeUsageView(usage: FreeUsage): FreeUsageView? =
     }
 
 /** O que o seletor escreve ao lado do modelo grátis ("restam 7"); `null` nos outros modelos. */
-fun freeRowNote(
+fun freeRowText(
     options: ModelOptions,
     provider: ModelProvider,
     model: String,
