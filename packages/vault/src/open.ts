@@ -1,8 +1,9 @@
-/** A entrada de abrir (`@repo/vault/open`). So o worker a importa (`test/arquitetura`). */
-import { createPrivateKey, type KeyObject } from "node:crypto";
+/** A entrada de abrir (`@repo/vault/open`), e a de recifrar na troca do par. So o worker a importa (`test/arquitetura`). */
+import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { VaultConfigError, VaultNotConfiguredError, VaultOpenError, VaultUnknownVersionError } from "./errors";
 import { bindingAad, HPKE_INFO, parseVersionedKey, type SealedSecret, type VaultBinding } from "./format";
 import { hpkeOpen } from "./hpke-open";
+import { sealSecret } from "./seal";
 
 export {
   VaultConfigError,
@@ -57,4 +58,15 @@ export function openSecret(keyring: VaultKeyring, binding: VaultBinding, sealed:
     // O erro do Node e descartado de proposito: o que sai daqui e sempre o mesmo, sem nada do que veio.
     throw new VaultOpenError();
   }
+}
+
+/**
+ * Recifra para a versao atual do chaveiro, na troca do par (ADR 0066): a publica sai da privada, que e o que o worker tem. O
+ * valor aberto nao sai desta funcao. Os erros sao os de `openSecret`.
+ */
+export function resealSecret(keyring: VaultKeyring, binding: VaultBinding, sealed: SealedSecret): SealedSecret {
+  const value = openSecret(keyring, binding, sealed);
+  // `loadVaultKeyring` garante que a atual esta no chaveiro.
+  const current = keyring.keys.get(keyring.currentVersion) as KeyObject;
+  return sealSecret({ version: keyring.currentVersion, key: createPublicKey(current) }, binding, value);
 }
