@@ -83,15 +83,6 @@ function localMcpUrl(port: string | undefined): string {
   return `http://127.0.0.1:${port ?? DEFAULT_MCP_PORT}/mcp`;
 }
 
-/**
- * Um bind de loopback so aceita conexoes da propria maquina. Qualquer outro
- * valor expoe a API na rede, o que muda o que o servidor precisa fazer: e o
- * gatilho para ligar o CORS no `main.ts`.
- */
-export function isLoopbackHost(host: string): boolean {
-  return host === "127.0.0.1" || host === "localhost" || host === "::1";
-}
-
 export interface DatabaseEnv {
   API_DATABASE_PATH: string;
 }

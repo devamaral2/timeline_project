@@ -147,7 +147,6 @@ describe("pedidos pelo Fastify", () => {
     const model = await call("POST", "/api/requests/model", { headers, body: { garbage: true } });
     expect(model.status).toBe(404);
     expect(model.json).toEqual({ error: "Not Found" });
-    expect(model.headers.get("access-control-allow-origin")).toBe("*");
 
     const options = await call("GET", "/api/requests/model/options", { headers });
     expect(options.status).toBe(404);

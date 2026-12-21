@@ -15,8 +15,8 @@ afterEach(async () => {
 
 const tick = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function serve(route: ApiStreamRoute, options: { cors?: boolean; maxStreamsPerUser?: number } = {}): Promise<string> {
-  app = createFastifyInstance({ cors: options.cors });
+async function serve(route: ApiStreamRoute, options: { maxStreamsPerUser?: number } = {}): Promise<string> {
+  app = createFastifyInstance();
   registerApiRoutes(app, [route], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
@@ -174,15 +174,6 @@ describe("rota de stream (SSE)", () => {
 
     expect(Date.now() - started).toBeLessThan(2000);
     await reader?.cancel().catch(() => undefined);
-  });
-
-  test("com o CORS ligado, os cabecalhos dele tambem saem na resposta que tomou o socket", async () => {
-    const url = await serve(streamRoute(async () => (async function* (): AsyncGenerator<ApiStreamFrame> { yield { data: 1 }; })()), { cors: true });
-
-    const response = await fetch(`${url}/api/stream/x`, { headers: session });
-    await response.text();
-
-    expect(response.headers.get("access-control-allow-origin")).toBe("*");
   });
 
   test("a rota recebe o cabecalho Last-Event-ID, o parametro e o usuario", async () => {

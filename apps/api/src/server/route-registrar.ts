@@ -27,53 +27,21 @@ export const MAX_STREAMS_PER_USER = 10;
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
-const CORS_METHODS = "GET,HEAD,PUT,PATCH,POST,DELETE";
-
-/** O preflight do CORS: o navegador manda `OPTIONS` com o metodo que quer usar. */
-function isCorsPreflight(request: FastifyRequest): boolean {
-  return request.method === "OPTIONS" && Boolean(request.headers["access-control-request-method"]);
-}
-
-/** As respostas do CORS do Express: a origem liberada e, no preflight, metodo e headers. */
-function applyCors(request: FastifyRequest, reply: FastifyReply): void {
-  reply.header("access-control-allow-origin", "*");
-  if (!isCorsPreflight(request)) return;
-  reply.header("access-control-allow-methods", CORS_METHODS);
-  const requestedHeaders = request.headers["access-control-request-headers"];
-  if (requestedHeaders) {
-    reply.header("access-control-allow-headers", requestedHeaders);
-    reply.header("vary", "Access-Control-Request-Headers");
-  }
-}
-
 /**
  * O servidor Fastify da API, com as opcoes que preservam a linha de base HTTP.
  *
- * O CORS liga so fora do loopback, onde a API e alcancavel pela rede local. O
- * preflight nao casa com nenhuma rota (nao ha rota `OPTIONS`), entao ele e
- * respondido pelo 404 handler — como o middleware do Express respondia antes da
- * autenticacao.
+ * Sem CORS, em qualquer bind: nenhuma pagina de outra origem fala com a API. O navegador usa o web, que repassa `/api/*` na
+ * mesma origem, e quem chega de fora passa pelo gateway Auth. O preflight cai no 404, porque nao ha rota `OPTIONS`.
  */
-export function createFastifyInstance(options: { bodyLimit?: number; cors?: boolean } = {}): FastifyInstance {
+export function createFastifyInstance(options: { bodyLimit?: number } = {}): FastifyInstance {
   const app = Fastify({
     bodyLimit: options.bodyLimit ?? API_BODY_LIMIT_BYTES,
     // O Express tratava `/api/tasks/` como `/api/tasks`.
     routerOptions: { ignoreTrailingSlash: true },
     logger: false,
   });
-  if (options.cors) {
-    app.addHook("onRequest", (request, reply, done) => {
-      applyCors(request, reply);
-      done();
-    });
-  }
   // Rota desconhecida e metodo nao registrado mantem o 404 do Express e o mesmo corpo `{ error }`.
   app.setNotFoundHandler((request, reply) => {
-    if (options.cors && isCorsPreflight(request)) {
-      applyCors(request, reply);
-      void reply.code(204).send();
-      return;
-    }
     void reply.code(404).send({ error: `Cannot ${request.method} ${request.url}` });
   });
   return app;
