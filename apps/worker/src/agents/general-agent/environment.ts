@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import { createRunTokenIssuer, type RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createUserBoxDirectory, type UserBoxDirectory } from "./capabilities/box-directory";
 import type { BoxTuning } from "./capabilities/workspace";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
@@ -30,6 +31,12 @@ export interface GeneralAgentEnvironment {
   /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
   runToken?: { secret: string; ttlMs?: number };
   /**
+   * O emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061) e o MCP do app pelo auth (`<AUTH_SERVICE_URL>/mcp`). Com os dois, as tools do
+   * app usam o token do auth e o caminho anterior (`appMcpUrl` com `runToken`) nao e usado.
+   */
+  runTokenIssuer?: RunTokenIssuer;
+  authMcpUrl?: string;
+  /**
    * Os boxes dos usuarios (ADR 0050, ADR 0057): o diretorio diz o endereco e o segredo do box do usuario da execucao. Com ele o
    * `coder` ganha a capability `workspace`; sem ele, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda
    * como `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
@@ -52,6 +59,9 @@ export interface LoadGeneralAgentEnvironmentOptions {
   localBoxUrl?: string;
   runTokenSecret?: string;
   runTokenTtlMs?: number;
+  /** A porta interna do auth e o endereco interno dele (`WorkerEnv`): com os dois, as tools do app vao pelo token do auth. */
+  authInternalUrl?: string;
+  authServiceUrl?: string;
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
   env?: Readonly<Record<string, string | undefined>>;
   mcpConfigFile?: string;
@@ -102,6 +112,9 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
             }),
           },
         }
+      : {}),
+    ...(options.authInternalUrl && options.authServiceUrl
+      ? { runTokenIssuer: createRunTokenIssuer({ url: options.authInternalUrl }), authMcpUrl: `${options.authServiceUrl.replace(/\/+$/, "")}/mcp` }
       : {}),
     ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
   };

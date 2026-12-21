@@ -23,9 +23,10 @@ export interface RunCaller {
 }
 
 /**
- * Fala com a API. Com a chave de acesso de uma pessoa, pelo auth e com a mesma chave: e ele que diz quem e, e o MCP nao
- * manda identidade nenhuma. Nos outros dois casos, direto e como o gateway de autenticacao falaria: a identidade vai nos
- * cabecalhos `x-auth-*`, a do dono ou a do usuario da execucao que o token afirma. Nenhuma ferramenta escolhe o usuario.
+ * Fala com a API. Com a chave de acesso de uma pessoa ou o token por execucao do auth, pelo auth e com a mesma credencial: e
+ * ele que diz quem e e qual execucao escreve, e o MCP nao manda identidade nenhuma. Com o `MCP_TOKEN` e com o token que o
+ * worker assina (ADR 0053), direto e como o gateway de autenticacao falaria: a identidade vai nos cabecalhos `x-auth-*`, a do
+ * dono ou a do usuario da execucao que o token afirma. Nenhuma ferramenta escolhe o usuario.
  */
 export class ApiClient {
   constructor(
@@ -35,18 +36,18 @@ export class ApiClient {
     private readonly extraHeaders: Readonly<Record<string, string>> = {},
     /** Presente quando quem chama e uma execucao do agente geral. */
     readonly run?: RunCaller,
-    /** Presente quando quem chama e o agente de uma pessoa, com a chave dela. */
-    private readonly accessKey?: string,
+    /** A credencial que vai adiante, pelo auth: a chave de acesso da pessoa ou o token por execucao do auth. */
+    private readonly relayed?: string,
   ) {}
 
   /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou e, quando e uma execucao, quem ela e. */
-  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run?: RunCaller, accessKey?: string): ApiClient {
+  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run?: RunCaller, relayed?: string): ApiClient {
     const forwarded: Record<string, string> = {};
     for (const name of ["x-braid-model-provider", "x-braid-model"]) {
       const value = headers[name];
       if (typeof value === "string" && value) forwarded[name] = value;
     }
-    return new ApiClient(this.config, this.fetchImpl, forwarded, run, accessKey);
+    return new ApiClient(this.config, this.fetchImpl, forwarded, run, relayed);
   }
 
   async post<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
@@ -77,7 +78,7 @@ export class ApiClient {
   }
 
   private identity(): Record<string, string> {
-    if (this.accessKey) return { authorization: `Bearer ${this.accessKey}` };
+    if (this.relayed) return { authorization: `Bearer ${this.relayed}` };
     return { "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY, "x-auth-user-id": this.run?.userId ?? this.config.MCP_OWNER_USER_ID };
   }
 
@@ -97,9 +98,10 @@ export class ApiClient {
     // A chave da chamada de ferramenta da execucao vale mais que a que o modelo escreveu; a leitura nao leva chave.
     const key = this.run?.idempotencyKey ?? options.idempotencyKey;
     if (key && method !== "GET") headers["idempotency-key"] = key;
-    if (this.run) headers["x-braid-run-id"] = this.run.runId;
+    // Pelo auth a execucao sai do token: o que o MCP dissesse seria descartado.
+    if (this.run && !this.relayed) headers["x-braid-run-id"] = this.run.runId;
 
-    const base = this.accessKey ? this.config.AUTH_SERVICE_URL : this.config.API_SERVICE_URL;
+    const base = this.relayed ? this.config.AUTH_SERVICE_URL : this.config.API_SERVICE_URL;
     const response = await this.fetchImpl(`${base}${path}`, {
       method,
       headers,
@@ -109,8 +111,8 @@ export class ApiClient {
     const text = await response.text();
     if (!response.ok) {
       const message = describeFailure(response.status, text);
-      // A mensagem vai ao modelo: mesmo que a resposta repita a chave, ela nao vai junto.
-      throw new ApiError(response.status, this.accessKey ? message.replaceAll(this.accessKey, "[chave]") : message);
+      // A mensagem vai ao modelo: mesmo que a resposta repita a credencial, ela nao vai junto.
+      throw new ApiError(response.status, this.relayed ? message.replaceAll(this.relayed, "[credencial]") : message);
     }
     return (text ? JSON.parse(text) : undefined) as T;
   }

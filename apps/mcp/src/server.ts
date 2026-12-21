@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ApiClient, type RunCaller } from "./api-client";
 import type { McpConfig } from "./config";
+import { AUTH_RUN_TOKEN_TYPE, type AuthPublicKeys, createAuthPublicKeys, jwksFetcher, verifyAuthRunToken } from "@repo/runtime/auth-run-token";
 import { verifyRunToken } from "@repo/runtime/run-token";
 import { registerTools } from "./tools";
 
@@ -19,19 +20,48 @@ function tokenMatches(presented: string | undefined, expected: string): boolean 
 /** O formato da chave que a API aceita no `Idempotency-Key` (a mesma regra dela). */
 const IDEMPOTENCY_KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
 
-type Caller = { kind: "owner" } | { kind: "access-key"; key: string } | { kind: "run"; run: RunCaller };
+/** `relayed`: a credencial com que o MCP chama a API de volta, pelo auth (a chave de acesso ou o token por execucao do auth). */
+type Caller = { kind: "owner" } | { kind: "access-key"; relayed: string } | { kind: "run"; run: RunCaller; relayed?: string };
+
+/** O que a conferencia do token por execucao do auth usa: as chaves publicas dele e, nos testes, o relogio. */
+export interface McpServerOptions {
+  keys?: AuthPublicKeys;
+  now?: () => number;
+}
+
+/** O `typ` do cabecalho separa o token que o auth assina do que o worker assina (o caminho anterior). */
+function isAuthRunToken(token: string): boolean {
+  try {
+    return (JSON.parse(Buffer.from(token.split(".")[0] ?? "", "base64url").toString()) as { typ?: unknown } | null)?.typ === AUTH_RUN_TOKEN_TYPE;
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Quem chama: o agente de uma pessoa, com a chave de acesso dela; o dono, com o `MCP_TOKEN`; ou uma execucao do agente geral,
- * com o token que o worker assinou para ela. A chave de acesso nao e conferida aqui (o MCP nao tem como): quem a confere e o
- * auth, na entrada do `/mcp` e de novo em cada chamada a API, que e a unica coisa que ela faz daqui.
+ * Quem chama: o agente de uma pessoa, com a chave de acesso dela; o dono, com o `MCP_TOKEN`; ou uma execucao do agente, com o
+ * token por execucao. A chave de acesso nao e conferida aqui (o MCP nao tem como): quem a confere e o auth, na entrada do
+ * `/mcp` e de novo em cada chamada a API, que e a unica coisa que ela faz daqui. O token por execucao do auth (ADR 0061) e
+ * conferido com a chave publica dele, para o MCP saber a execucao e o projeto, e de novo pelo auth em cada chamada a API. O token
+ * que o worker assina (ADR 0053) vale enquanto nao ha emissor configurado.
  */
-function authenticate(presented: string | undefined, config: McpConfig): Caller | undefined {
+async function authenticate(
+  presented: string | undefined,
+  config: McpConfig,
+  keys: AuthPublicKeys,
+  now: number | undefined,
+): Promise<Caller | undefined> {
   if (tokenMatches(presented, config.MCP_TOKEN)) return { kind: "owner" };
   if (!presented?.startsWith("Bearer ")) return undefined;
-  if (presented.startsWith(`Bearer ${ACCESS_KEY_PREFIX}`)) return { kind: "access-key", key: presented.slice("Bearer ".length) };
-  const claims = verifyRunToken(presented.slice("Bearer ".length), config.AGENT_RUN_TOKEN_SECRET);
-  return claims && { kind: "run", run: { userId: claims.userId, runId: claims.runId, ...(claims.projectId ? { projectId: claims.projectId } : {}) } };
+  const token = presented.slice("Bearer ".length);
+  if (token.startsWith(ACCESS_KEY_PREFIX)) return { kind: "access-key", relayed: token };
+  const signedByAuth = isAuthRunToken(token);
+  const claims = signedByAuth
+    ? await verifyAuthRunToken(token, { keys, destination: "app-mcp", now })
+    : verifyRunToken(token, config.AGENT_RUN_TOKEN_SECRET);
+  if (!claims) return undefined;
+  const run = { userId: claims.userId, runId: claims.runId, ...(claims.projectId ? { projectId: claims.projectId } : {}) };
+  return { kind: "run", run, ...(signedByAuth ? { relayed: token } : {}) };
 }
 
 /** Quantas `tools/call` a mensagem (ou o lote JSON-RPC) traz. */
@@ -62,13 +92,15 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
  * MCP por HTTP, sem estado: cada chamada monta o servidor e o transporte e os
  * descarta. So `POST /mcp` com o Bearer certo; `/health` e o unico caminho aberto.
  */
-export function createMcpHttpServer(config: McpConfig, api = new ApiClient(config)): Server {
+export function createMcpHttpServer(config: McpConfig, api = new ApiClient(config), options: McpServerOptions = {}): Server {
+  // O endereco e lido a cada busca; as chaves ficam guardadas e uma desconhecida as busca de novo.
+  const keys = options.keys ?? createAuthPublicKeys({ fetchJwks: () => jwksFetcher(`${config.AUTH_SERVICE_URL}/.well-known/jwks.json`)() });
   return createServer(async (req, res) => {
     try {
       const path = (req.url ?? "").split("?")[0];
       if (req.method === "GET" && path === "/health") return reply(res, 200, { status: "ok" });
       if (path !== MCP_PATH) return reply(res, 404, { error: "not_found" });
-      const caller = authenticate(req.headers.authorization, config);
+      const caller = await authenticate(req.headers.authorization, config, keys, options.now?.());
       if (!caller) return reply(res, 401, { error: "unauthorized" });
       if (req.method !== "POST") {
         res.setHeader("allow", "POST");
@@ -88,7 +120,7 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
         run = { ...caller.run, ...(valid ? { idempotencyKey: key } : {}) };
       }
       const server = new McpServer({ name: "braid", version: "0.1.0" });
-      registerTools(server, api.forCaller(req.headers, run, caller.kind === "access-key" ? caller.key : undefined));
+      registerTools(server, api.forCaller(req.headers, run, caller.kind === "owner" ? undefined : caller.relayed));
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {
         void transport.close();

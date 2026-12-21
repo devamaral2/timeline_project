@@ -57,9 +57,9 @@ export class SaveSleepNightUseCase {
     private readonly batchWriter: EntityBatchWriter,
   ) {}
 
-  execute(input: SleepNightInput, actor: AuthenticatedUser, writer?: ArtifactModel): Promise<SleepNightResult> {
+  execute(input: SleepNightInput, actor: AuthenticatedUser, writer?: ArtifactModel, createdByRunId?: string): Promise<SleepNightResult> {
     const previous = this.queues.get(actor.userId) ?? Promise.resolve();
-    const result = previous.catch(() => undefined).then(() => this.save(input, actor, writer));
+    const result = previous.catch(() => undefined).then(() => this.save(input, actor, writer, createdByRunId));
     this.queues.set(actor.userId, result);
     const release = () => {
       if (this.queues.get(actor.userId) === result) this.queues.delete(actor.userId);
@@ -68,7 +68,7 @@ export class SaveSleepNightUseCase {
     return result;
   }
 
-  private async save(input: SleepNightInput, actor: AuthenticatedUser, writer?: ArtifactModel): Promise<SleepNightResult> {
+  private async save(input: SleepNightInput, actor: AuthenticatedUser, writer: ArtifactModel | undefined, createdByRunId: string | undefined): Promise<SleepNightResult> {
     const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
     const data = sleepDataOf(input);
     const { startedAt, estimatedFinishAt } = sleepWindowOf(input);
@@ -86,6 +86,8 @@ export class SaveSleepNightUseCase {
           artifacts: [{ type: "sleep", name: sleepNightName(input.date), data }],
         },
         actor,
+        undefined,
+        createdByRunId ? { createdByRunId } : {},
       );
       const [artifact] = prepared.artifacts;
       if (!artifact) throw new Error("The sleep task was prepared without its artifact");
@@ -114,6 +116,7 @@ export class SaveSleepNightUseCase {
       estimatedFinishAt,
       notifyOffsetsMinutes: [],
       artifactLinks: [{ artifactId: existing.id, relation: "creates", fromRecurrence: false }],
+      ...(createdByRunId ? { createdByRunId } : {}),
     });
     await this.batchWriter.commit({
       userId: actor.userId,
