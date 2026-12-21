@@ -11,10 +11,11 @@ mkdir -p "$DEST"
 
 # A API (app.db e agents.db) e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
 # `-wal` soltos), conferida com `integrity_check` antes de sair do pod. O primeiro deploy do SQLite ainda nao tem o arquivo.
-# Uso: copy_sqlite <alvo do exec> <variavel do caminho> <arquivo de saida>; devolve 3 quando o alvo nao tem banco.
+# Uso: copy_sqlite <alvo do exec> <container> <variavel do caminho> <arquivo de saida>; devolve 3 quando o alvo nao tem
+# banco. O pod da API tem a API e o worker (ADR 0058): o exec diz em qual entra.
 copy_sqlite() {
-  local target=$1 variable=$2 output=$3
-  timeout 600 kubectl -n braid exec "$target" -- env DB_VAR="$variable" node -e '
+  local target=$1 container=$2 variable=$3 output=$4
+  timeout 600 kubectl -n braid exec "$target" -c "$container" -- env DB_VAR="$variable" node -e '
     const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
     const fs = process.getBuiltinModule("node:fs");
     const source = process.env[process.env.DB_VAR];
@@ -30,7 +31,7 @@ copy_sqlite() {
     copy.close();
     if (result !== "ok") { console.error("integrity_check: " + result); process.exit(1); }
   ' || return $?
-  timeout 600 kubectl -n braid exec "$target" -- sh -c 'cat /data/.backup.sqlite && rm -f /data/.backup.sqlite' > "$DEST/$output"
+  timeout 600 kubectl -n braid exec "$target" -c "$container" -- sh -c 'cat /data/.backup.sqlite && rm -f /data/.backup.sqlite' > "$DEST/$output"
 }
 
 HELPER_POD=""
@@ -97,7 +98,7 @@ spec:
         limits: {cpu: 500m, memory: 512Mi}
 YAML
   kubectl -n braid wait --for=condition=Ready "pod/$HELPER_POD" --timeout=300s >&2 || return 1
-  copy_sqlite "pod/$HELPER_POD" "$variable" "$output" || rc=$?
+  copy_sqlite "pod/$HELPER_POD" backup "$variable" "$output" || rc=$?
   remove_helper
   return "$rc"
 }
@@ -113,7 +114,8 @@ app_is_down() {
 # Com a aplicacao no ar, uma copia que falha para o deploy: o volume so e usado quando ela esta fora do ar.
 backup_sqlite() {
   local app=$1 variable=$2 output=$3 rc=0
-  copy_sqlite "deploy/$app" "$variable" "$output" || rc=$?
+  # O container com o nome do app e o que tem o caminho do banco no manifesto.
+  copy_sqlite "deploy/$app" "$app" "$variable" "$output" || rc=$?
   if [[ $rc -eq 0 || $rc -eq 3 ]] || ! app_is_down "$app"; then
     return "$rc"
   fi

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { podOf } from "./manifest.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -144,6 +145,24 @@ exit 0
     );
   });
   after(() => rmSync(root, { recursive: true, force: true }));
+
+  test("no pod com dois containers, a copia entra no container certo: o da API, o do auth ou o do pod auxiliar", () => {
+    const containers = (result) =>
+      [...new Set(result.calls.map((call) => call.match(/ exec (\S+) -c (\S+) /)).filter(Boolean).map((match) => `${match[1]} ${match[2]}`))].sort();
+    assert.deepEqual(containers(backup()), ["deploy/api api", "deploy/auth auth"]);
+    assert.deepEqual(containers(backup({ api: "down" })), ["deploy/api api", "deploy/auth auth", "pod/backup-api backup"]);
+    assert.ok(backup().calls.filter((call) => / exec /.test(call)).every((call) => / -c /.test(call)), "todo exec diz o container");
+  });
+
+  test("o container que o backup.sh procura no manifesto de producao tem o caminho de cada banco", () => {
+    const script = readFileSync(join(HERE, "backup.sh"), "utf8");
+    const specs = [...script.matchAll(/"(api|auth) (\w+_DATABASE_PATH) [\w.]+"/g)].map((match) => [match[1], match[2]]);
+    assert.equal(specs.length, 3);
+    for (const [app, variable] of specs) {
+      const container = podOf("apps.template.yaml", app).containers.find((each) => each.name === app);
+      assert.ok(container?.env[variable], `${app} sem ${variable}`);
+    }
+  });
 
   test("com as aplicacoes no ar, a copia sai do proprio pod e nenhum pod auxiliar e criado", () => {
     const result = backup();

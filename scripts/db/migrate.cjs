@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * O passo de migrations do entrypoint (#350): aplica as migrations de `app.db` (o `api.sqlite`) e depois as de
- * `agents.db`, uma vez, antes de a API e o worker subirem. Os dois so abrem os arquivos ja migrados (e recusam o que esta
- * pendente), entao nenhuma corrida de migration acontece na subida.
+ * O passo de migrations (#350, #453): aplica as de `app.db` (o `api.sqlite`) e depois as de `agents.db`, uma vez. Em
+ * producao e o `initContainer` `migrate` do pod da API: roda antes dos containers `api` e `worker`, e se falhar nenhum dos
+ * dois sobe. Em desenvolvimento, `pnpm dev` o roda antes dos dois processos. A API e o worker so abrem arquivos ja migrados
+ * (e recusam o que esta pendente), entao nenhuma corrida de migration acontece na subida. Nao precisa de segredo nenhum.
  *
  * Os pacotes saem do `dist` resolvido a partir de `apps/worker`, que depende dos dois: no container nao ha
  * `node_modules` na raiz, so nos apps. Sem argumentos; os caminhos vem de `API_DATABASE_PATH` e `AGENTS_DATABASE_PATH`.

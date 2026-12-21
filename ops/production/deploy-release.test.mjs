@@ -42,10 +42,12 @@ describe("deploy-release.sh com stubs", () => {
   // `running` e a tag que todos os servicos usam; `tags` troca a de servicos especificos (um servico sem mudanca fica numa
   // imagem mais velha que a ultima release); `release` e o que o release.env registra (padrao: `running`).
   // `apiPort` e o que cada pod ve da porta da API; `apiHost` e quem atende o host publico dela.
-  const deploy = ({ target, running = base, tags = {}, release = running, k3sHas = SERVICES, force = "", apiPort = {}, apiHost = "auth" }) => {
+  const deploy = ({ target, running = base, tags = {}, release = running, k3sHas = SERVICES, force = "", apiPort = {}, apiHost = "auth", stuck, statuses = "" }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
     write(join(root, "api-host"), apiHost);
+    write(join(root, "stuck"), stuck ?? "");
+    write(join(root, "statuses"), statuses);
     rmSync(join(root, "calls.log"), { force: true });
     write(join(box, "release.env"), `export SHA=${release}\n`);
     write(join(box, "previous-release.env"), `export SHA=${OLD_PREVIOUS}\n`);
@@ -59,7 +61,7 @@ describe("deploy-release.sh com stubs", () => {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root, API_PORT_RETRY_DELAY: "0" },
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     const calls = readFileSync(join(root, "calls.log"), "utf8").split("\n").filter(Boolean);
     return { out, calls, manifest: readFileSync(join(box, "k8s/apps.yaml"), "utf8") };
@@ -114,6 +116,9 @@ exit 0
       `#!/bin/bash
 ${log}
 if [[ "$*" == *"get deployment"* ]]; then printf 'braid-%s:%s' "$5" "$(cat "$STUB_ROOT/running-$5")"; fi
+if [[ "$*" == *"rollout status deployment/"* && "$*" == *"deployment/$(cat "$STUB_ROOT/stuck") "* ]]; then exit 1; fi
+if [[ "$*" == *"get pods -l app="*"jsonpath"* ]]; then echo pod-x; fi
+if [[ "$*" == *"get pod pod-x"*".ready}"* ]]; then cat "$STUB_ROOT/statuses"; fi
 if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
 if [[ "$*" == *"svc traefik"* ]]; then echo 10.0.0.1; fi
 if [[ "$*" == *"exec deploy/"*"node:net"* ]]; then
@@ -149,6 +154,35 @@ exit 0
     );
   });
   after(() => rmSync(root, { recursive: true, force: true }));
+
+  test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
+    const { manifest } = deploy({ target: docsChange, running: webChange, force: "api" });
+    const tags = [...manifest.matchAll(/image: braid-api:(\S+)/g)].map((match) => match[1]);
+    assert.deepEqual(tags, [docsChange, docsChange, docsChange]);
+  });
+
+  /** O stderr de um deploy que nao termina. */
+  const failure = (scenario) => {
+    try {
+      deploy(scenario);
+    } catch (error) {
+      return String(error.stderr);
+    }
+    assert.fail("o deploy deveria ter falhado");
+  };
+
+  test("o deploy nao termina com o worker fora, e o diagnostico diz qual container nao ficou pronto", () => {
+    const stderr = failure({ target: webChange, stuck: "api", statuses: "init migrate true\napp api true\napp worker false\n" });
+    assert.match(stderr, /Nao ficou pronto: worker/);
+    assert.doesNotMatch(stderr, /Nao ficou pronto: (api|migrate)/);
+    assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`);
+  });
+
+  test("migration que falha: o diagnostico aponta o passo de migrations, e nao os dois que nem subiram", () => {
+    const stderr = failure({ target: webChange, stuck: "api", statuses: "init migrate false\napp api false\napp worker false\n" });
+    assert.match(stderr, /Nao ficou pronto: migrate/);
+    assert.doesNotMatch(stderr, /Nao ficou pronto: (api|worker)/);
+  });
 
   test("apaga a politica de rede antiga do MCP, sem falhar quando ela nao existe mais", () => {
     const { calls } = deploy({ target: webChange });

@@ -28,8 +28,8 @@ bash ops/production/check-auth-schema.sh "$ROOT"
 source ops/production/service-changes.sh
 FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
-# A imagem `api` tambem leva o `apps/worker` (um container, dois processos sob scripts/supervisor): as entradas dela em
-# service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/supervisor.
+# A imagem `api` tambem leva o `apps/worker` e o passo de migrations (os tres containers do pod da API, ADR 0058): as
+# entradas dela em service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/db.
 SERVICES=(api auth mcp web)
 declare -A TAG
 running_tag() {
@@ -70,8 +70,8 @@ for svc in "${SERVICES[@]}"; do
   fi
 done
 
-# O entrypoint do pod da API migra app.db e agents.db uma vez antes de subir a API e o worker (ADR 0024); o auth migra
-# o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
+# O initContainer do pod da API migra app.db e agents.db uma vez antes de a API e o worker subirem (ADR 0024 e 0058); o
+# auth migra o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
 
 docker save "braid-api:$SHA" "braid-auth:$SHA" "braid-web:$SHA" "braid-mcp:$SHA" -o /opt/braid/images.tar
 k3s ctr images import /opt/braid/images.tar
@@ -89,15 +89,19 @@ kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
 # copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
 kubectl apply -f /opt/braid/k8s/ingresses.yaml
-# Se um rollout nao assenta, mostra por que antes de falhar: status dos pods,
-# ultimo encerramento do container e eventos. Sem `kubectl logs`: o log do
+# Se um rollout nao assenta, mostra por que antes de falhar: qual container nao
+# ficou pronto, status dos pods, ultimo encerramento de cada um e eventos. Sem `kubectl logs`: o log do
 # Actions e publico e o log da aplicacao pode carregar dados sensiveis.
 rollout_diagnostics() {
   local app=$1 pod
   echo "::group::Diagnostico do rollout de $app" >&2
   kubectl -n braid get pods -l "app=$app" -o wide >&2 || true
   for pod in $(kubectl -n braid get pods -l "app=$app" -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
-    kubectl -n braid get pod "$pod" -o jsonpath='{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
+    # Uma linha por container. Com um initContainer (as migrations) que nao terminou, os outros nem subiram: ele e o nome
+    # que interessa.
+    kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}init {.name} {.ready}{"\n"}{end}{range .status.containerStatuses[*]}app {.name} {.ready}{"\n"}{end}' \
+      | awk '$1 == "init" && $3 != "true" { print "Nao ficou pronto: " $2; blocked = 1 } $1 == "app" && $3 != "true" && !blocked { print "Nao ficou pronto: " $2 }' >&2 || true
+    kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
     kubectl -n braid get events --field-selector "involvedObject.name=$pod" --sort-by=.lastTimestamp \
       -o custom-columns=TYPE:.type,REASON:.reason,MESSAGE:.message >&2 || true
   done

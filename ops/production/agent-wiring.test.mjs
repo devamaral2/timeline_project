@@ -17,7 +17,7 @@ const envOf = (text, name) => text.match(new RegExp(`\\{name: ${name}, value: ([
 /** Um documento YAML do arquivo pelo `kind` e pelo `name`. */
 const documentOf = (text, kind, name) => text.split(/^---$/m).find((doc) => doc.includes(`kind: ${kind}\n`) && new RegExp(`^  name: ${name}$`, "m").test(doc)) ?? "";
 
-test("o pod da API acha os boxes pelo namespace deles, o mesmo em que o controlador os cria; o box compartilhado nao existe mais", () => {
+test("o worker, no pod da API, acha os boxes pelo namespace deles, o mesmo em que o controlador os cria; o box compartilhado nao existe mais", () => {
   assert.equal(envOf(apps, "AGENT_BOX_NAMESPACE"), "braid-boxes");
   assert.equal(envOf(boxes, "AGENT_BOX_NAMESPACE"), "braid-boxes");
   assert.equal(envOf(apps, "AGENT_BOX_URL"), undefined);
@@ -68,10 +68,11 @@ test("o controlador so cria e atualiza os quatro tipos do box, so no namespace d
 test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o controlador nao tem chave de modelo nem o segredo do MCP", () => {
   const loader = read("scripts/onepassword/loader.mjs");
   const scope = (name) => loader.match(new RegExp(`"${name}": \\{[\\s\\S]*?\\n  \\},`))?.[0] ?? "";
-  assert.match(scope("api-runtime"), /AGENT_BOX_MASTER_SECRET/);
+  assert.match(scope("worker-runtime"), /AGENT_BOX_MASTER_SECRET/);
+  assert.doesNotMatch(scope("api-runtime"), /AGENT_BOX_MASTER_SECRET|AGENT_RUN_TOKEN_SECRET/);
   assert.match(scope("box-controller-runtime"), /AGENT_BOX_MASTER_SECRET/);
   assert.doesNotMatch(scope("mcp-runtime"), /AGENT_BOX_MASTER_SECRET/);
   assert.doesNotMatch(scope("box-controller-runtime"), /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL|AGENT_RUN_TOKEN_SECRET/);
   assert.equal(scope("agent-box-runtime"), "");
-  for (const name of ["api-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
+  for (const name of ["worker-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
 });

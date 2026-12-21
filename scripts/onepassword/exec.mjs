@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { childEnv } from "./child-env.mjs";
+import { childEnv, exitLike } from "./child-env.mjs";
 import { loadOnePasswordEnvironment } from "./loader.mjs";
 
 const argv = process.argv.slice(2);
@@ -24,10 +24,7 @@ try {
     console.error(`[1Password] não foi possível iniciar '${command}': ${cause.message}`);
     process.exit(1);
   });
-  child.on("exit", (code, signal) => {
-    if (signal) process.kill(process.pid, signal);
-    else process.exit(code ?? 1);
-  });
+  child.on("exit", exitLike);
 } catch (cause) {
   console.error(cause instanceof Error ? cause.message : `[1Password] ${cause}`);
   process.exit(1);

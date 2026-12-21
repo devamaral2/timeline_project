@@ -15,7 +15,7 @@ import { openAuthDatabase, type AuthDatabase } from "./db/client";
  *
  * Cada processo é um `node apps/<app>/dist/main.js` de verdade, em portas
  * efêmeras, cada um com o próprio arquivo SQLite (ADR 0024 e 0025). O Auth migra o dele ao subir; a API só abre os de `app.db` e
- * `agents.db` já migrados, e quem os migra é o passo do entrypoint (`scripts/supervisor/migrate.cjs`), rodado aqui antes. Uma sessão
+ * `agents.db` já migrados, e quem os migra é o passo do entrypoint (`scripts/db/migrate.cjs`), rodado aqui antes. Uma sessão
  * criada pelo Auth compilado atravessa o proxy e executa uma operação na API
  * compilada; autorização, correlation id, erros e encerramento são observados
  * pelo socket, nunca pela estrutura interna de cada processo.
@@ -185,7 +185,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     authUrl = `http://127.0.0.1:${authPort}`;
 
     const apiDatabases = { API_DATABASE_PATH: join(dataDir, "api.sqlite"), AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite") };
-    execFileSync(process.execPath, [resolve(repoRoot, "scripts/supervisor/migrate.cjs")], {
+    execFileSync(process.execPath, [resolve(repoRoot, "scripts/db/migrate.cjs")], {
       cwd: repoRoot,
       env: { ...process.env, ...apiDatabases },
       stdio: "pipe",

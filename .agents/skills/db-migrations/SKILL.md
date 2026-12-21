@@ -29,7 +29,7 @@ same change as the migration.
 pnpm db:migrate
 ```
 
-`pnpm db:migrate` (`scripts/supervisor/migrate.cjs`) migrates `app.db` and then `agents.db`, once; the container
+`pnpm db:migrate` (`scripts/db/migrate.cjs`) migrates `app.db` and then `agents.db`, once; the container
 entrypoint runs the same script before starting `apps/api` and `apps/worker`, which only open files already migrated
 and refuse a missing file or a pending migration (`pnpm dev` runs it first). The runner copies the file next to
 itself (`<arquivo>.antes-de-<migration>.sqlite`) before applying and
