@@ -110,7 +110,12 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       API_PORT: String(apiPort),
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
+      // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
+      AUTH_INTERNAL_PORT: "",
+      AUTH_INTERNAL_URL: "",
       OPENROUTER_API_KEY: "e2e-mocked-key",
+      // A conferencia do que entra de fora tambem e simulada: sem a chave o conteudo ficaria retido.
+      FREE_MODEL_API_KEY: "e2e-mocked-key",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue Bonsai -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).

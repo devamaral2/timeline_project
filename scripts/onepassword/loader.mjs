@@ -42,9 +42,11 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
-  // O sanitizador do que entra da internet (ADR 0057): vazio segue o BONSAI_URL; o manifesto de producao pede required.
+  // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
+  "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
   "AGENT_INJECTION_GUARD",
-  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral e o sanitizador fica desligado em `pnpm dev`.
+  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
   "BONSAI_URL", "BONSAI_TOKEN",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
@@ -61,7 +63,11 @@ const SCOPES = Object.freeze({
       // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
       "BONSAI_URL",
       "BONSAI_TOKEN",
-      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required, e o que ele traz vence.
+      // O modelo barato da conferencia do que entra de fora (#447): a chave e o id do modelo. Sem a chave o conteudo de fora fica
+      // retido.
+      "FREE_MODEL_API_KEY",
+      "FREE_MODEL",
+      // Sem efeito desde #447: o manifesto ainda o traz, e o que ele traz vence; aqui so para nao recusar um valor.
       "AGENT_INJECTION_GUARD",
       // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "ANTHROPIC_API_KEY",
@@ -137,6 +143,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "API_HOST",
   "AUTH_PORT",
   "AUTH_HOST",
+  // Por worktree: a porta interna do auth (faixa 3700-3799), e o endereco por onde o worker a chama.
+  "AUTH_INTERNAL_PORT",
+  "AUTH_INTERNAL_URL",
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
@@ -211,6 +220,14 @@ export function applyLocalOverrides(environment, overrides) {
   const env = { ...environment, ...overrides };
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
+  }
+  // A porta interna do auth (ADR 0061) e a de cada worktree. Uma worktree ainda sem ela fica sem a porta: o padrao do
+  // `.env.example` e o da principal, e o worker daqui falaria com o auth de la.
+  if (overrides.AUTH_INTERNAL_PORT) {
+    env.AUTH_INTERNAL_URL = overrides.AUTH_INTERNAL_URL ?? `http://127.0.0.1:${overrides.AUTH_INTERNAL_PORT}`;
+  } else if (overrides.WORKTREE_SLUG) {
+    delete env.AUTH_INTERNAL_PORT;
+    delete env.AUTH_INTERNAL_URL;
   }
   // O box local de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
   if (overrides.AGENT_BOX_PORT && !overrides.AGENT_LOCAL_BOX_URL) {

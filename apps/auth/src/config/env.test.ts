@@ -55,6 +55,19 @@ describe("auth environment", () => {
     expect(() => getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://x", BOX_CONTROLLER_TOKEN: "curto" }))).toThrow();
   });
 
+  it("turns the internal port (ADR 0061) on only when asked, and never in production", () => {
+    expect(getRuntimeEnv(base()).internalPort).toBeUndefined();
+    expect(getRuntimeEnv(base({ AUTH_INTERNAL_PORT: "" })).internalPort).toBeUndefined();
+    expect(getRuntimeEnv(base({ NODE_ENV: "development", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBe(3700);
+    expect(getRuntimeEnv(base({ NODE_ENV: "production", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBeUndefined();
+  });
+
+  it("reads the maximum of computers awake at once (ADR 0064), 3 by default, and names the variable when it is invalid", () => {
+    expect(getRuntimeEnv(base()).maxAwakeComputers).toBe(3);
+    expect(getRuntimeEnv(base({ AGENT_BOX_MAX_AWAKE: "7" })).maxAwakeComputers).toBe(7);
+    for (const invalid of ["0", "-1", "2.5", "tres"]) expect(() => getRuntimeEnv(base({ AGENT_BOX_MAX_AWAKE: invalid }))).toThrow(/AGENT_BOX_MAX_AWAKE/);
+  });
+
   it("uses password-login defaults without any MFA or SMTP configuration", () => {
     const env = getRuntimeEnv(base());
     expect(env.host).toBe("127.0.0.1");

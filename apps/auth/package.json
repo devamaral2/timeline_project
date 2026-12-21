@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@repo/contracts": "workspace:*",
+    "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@scalar/client-side-rendering": "^0.3.10",
     "fastify": "^5.12.8",

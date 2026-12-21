@@ -49,8 +49,10 @@ spec:
             # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
             # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
-            # O sanitizador do que entra da internet (ADR 0057): sempre ligado. Sem o Bonsai no ar o conteudo de fora (web, MCPs
-            # externos, navegador do box, Gmail) nao chega ao modelo; com um sim do Bonsai a execucao para.
+            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY vem do 1Password (scope api-runtime);
+            # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
+            - {name: FREE_MODEL, value: "~deepseek/deepseek-flash-latest"}
+            # Sem efeito desde #447 (a variavel nao e mais lida).
             - {name: AGENT_INJECTION_GUARD, value: required}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
@@ -208,6 +210,8 @@ spec:
             # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
             # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
+            # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
+            - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
           volumeMounts:
             - {name: data, mountPath: /data}
           envFrom:

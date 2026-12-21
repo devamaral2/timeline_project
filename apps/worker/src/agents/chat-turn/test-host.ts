@@ -4,6 +4,7 @@ import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/te
 import { AgentWorkspace } from "@repo/domain";
 import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { fakeContentModel } from "../injection-guard/testing";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "./chat-turn";
 import type { Destination } from "./destination";
 
@@ -44,7 +45,7 @@ export async function openTurnHost(): Promise<TurnHost> {
     store: undefined as unknown as AgentsStore,
     temp: undefined as unknown as TempAgentsDatabase,
     async runTurn(runId, options = {}) {
-      const handler = createChatTurnHandler({ workspace, appDatabase: app.database, ...options });
+      const handler = createChatTurnHandler({ workspace, appDatabase: app.database, freeModel: fakeContentModel(), ...options });
       const worker = new AgentWorker({ store: host.store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
       current = worker;
       await worker.tick();

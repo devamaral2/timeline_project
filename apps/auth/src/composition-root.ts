@@ -21,6 +21,9 @@ import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-gen
 import type { RuntimeEnv } from "./config/env";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
+import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
+import { SECURITY_POLICY } from "./config/security-policy";
+import { createAuthInternalServer, type AuthInternalServer } from "./server/internal-server";
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
 import { PostgresRateLimiter } from "./features/login-with-password/services/rate-limit/postgres-rate-limiter";
@@ -35,8 +38,9 @@ import { CreateInviteUseCase } from "./features/create-invite/usecases/create-in
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
-import { UserBoxDispatcher } from "./features/user-box/user-box-dispatcher";
+import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
+import { UserComputerRepository } from "./features/user-box/user-computers.repository";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -71,17 +75,20 @@ export interface AuthCore {
   readonly createInvite: CreateInviteUseCase;
   readonly manageShareLink: ManageShareLinkUseCase;
   readonly resolveShareLink: ResolveShareLinkUseCase;
+  readonly issueRunToken: IssueRunTokenUseCase;
   close(): Promise<void>;
 }
 
 export interface AuthCoreOverrides {
   readonly pwnedPasswords?: PwnedPasswordsGateway;
   readonly deviceKeys?: DeviceKeyRepository;
+  /** O relogio do processo: as suites que atravessam validades o movem. */
+  readonly clock?: Clock;
 }
 
 export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = {}): Promise<AuthCore> {
   const database = openAuthDatabase(env.databasePath);
-  const clock = new SystemClock();
+  const clock = overrides.clock ?? new SystemClock();
   const secrets = new CryptoSecretGenerator();
   const passwordHasher = new ScryptPasswordHasher();
   const pwnedPasswords =
@@ -167,6 +174,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       ),
       manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
       resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
+      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
       close: () => database.close(),
     });
   });
@@ -175,6 +183,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
 export interface StartAuthOptions {
   /** 0 pede uma porta efêmera, como nos testes HTTP reais. */
   readonly port?: number;
+  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção ela não sobe de modo algum. */
+  readonly internalPort?: number;
   readonly host?: string;
   /** A suíte de startup desliga a garantia para observar o estado sem chave. */
   readonly ensureSigningKey?: boolean;
@@ -186,8 +196,12 @@ export interface StartAuthOptions {
 
 export interface RunningAuth {
   readonly url: string;
+  /** A porta interna (ADR 0061), quando ligada. */
+  readonly internalUrl?: string;
   readonly core: AuthCore;
   readonly http: AuthHttpServer;
+  /** O ciclo de vida do computador de cada pessoa (ADR 0064); nada sem o box-controller configurado. */
+  readonly computers?: ComputerLifecycle;
   close(): Promise<void>;
 }
 
@@ -218,23 +232,29 @@ export async function startAuth(
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
-  // O box de cada usuario novo (ADR 0057): os pedidos que o gatilho grava junto com o usuario saem daqui para o box-controller.
-  const userBoxes = env.boxController
-    ? new UserBoxDispatcher({
+  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
+  const computers = env.boxController
+    ? new ComputerLifecycle({
         requests: new UserBoxRequestRepository(core.database),
+        computers: new UserComputerRepository(core.database),
         controller: new HttpBoxControllerClient(env.boxController),
         clock: core.clock,
+        maxAwake: env.maxAwakeComputers,
         log: (message) => process.stderr.write(`${message}\n`),
       })
     : undefined;
+  // A porta interna (ADR 0061). Sem uma identidade para o worker (ticket 8/9), producao nunca a liga.
+  const internalPort = env.nodeEnv === "production" ? undefined : (options.internalPort ?? env.internalPort);
+  let internal: AuthInternalServer | undefined;
   let closed = false;
 
   const close = async (): Promise<void> => {
     if (closed) return;
     closed = true;
-    await userBoxes?.stop();
+    await computers?.stop();
     upgradeProxy.detach(http.server);
     try {
+      await internal?.close();
       await http.close();
     } finally {
       await core.close();
@@ -251,8 +271,13 @@ export async function startAuth(
     upgradeProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
-    userBoxes?.start();
-    return { url, core, http, close };
+    let internalUrl: string | undefined;
+    if (internalPort !== undefined) {
+      internal = createAuthInternalServer({ issueRunToken: core.issueRunToken, logger });
+      internalUrl = await internal.listen(internalPort);
+    }
+    computers?.start();
+    return { url, ...(internalUrl ? { internalUrl } : {}), core, http, close, ...(computers ? { computers } : {}) };
   } catch (error) {
     await close().catch(() => undefined);
     throw error;
