@@ -13,7 +13,7 @@ import { webUrl } from "./web-url";
  * fora da origem do app. A lista de rotas é explícita (abaixo) e um teste de proteção compara com o disco: página
  * nova que não esteja na lista, nem nas exceções com motivo, faz o teste falhar com o caminho dela.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 const APP_DIR = path.resolve(__dirname, "../../apps/web/src/app");
 
