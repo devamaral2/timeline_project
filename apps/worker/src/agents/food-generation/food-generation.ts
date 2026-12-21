@@ -70,15 +70,17 @@ function isFinal(error: unknown, context: JobContext): boolean {
 async function coverFreeFood(reserve: ReserveUsage | undefined, { store, run }: JobContext, createdByRunId: string | undefined): Promise<void> {
   if (await store.usage.get(run.id)) return;
   const origin = createdByRunId ? await store.usage.get(createdByRunId) : undefined;
-  let paid: { provider: string | null | undefined; model: string | null | undefined } | undefined;
+  let paid: { credential: "free" | "admin"; provider: string | null | undefined; model: string | null | undefined } | undefined;
   if (origin) {
-    if (origin.credential === "free" && origin.userId === run.userId) paid = origin;
+    // O pedido do administrador (#492) cobre o calculo como o gratis, e o worker confere o papel de novo antes de o usar.
+    if ((origin.credential === "free" || origin.credential === "admin") && origin.userId === run.userId) paid = { credential: origin.credential, provider: origin.provider, model: origin.model };
   } else {
     const usage = await reserve?.({ userId: run.userId });
-    if (usage?.credential === "free" && (await store.usage.freeUsed(run.userId)) < usage.limit) paid = usage;
+    if (usage?.credential === "admin") paid = { credential: "admin", provider: usage.provider, model: usage.model };
+    else if (usage?.credential === "free" && (await store.usage.freeUsed(run.userId)) < usage.limit) paid = usage;
   }
   if (!paid?.provider || !paid.model) return;
-  await store.usage.cover({ runId: run.id, userId: run.userId, kind: run.kind, provider: paid.provider, model: paid.model });
+  await store.usage.cover({ runId: run.id, userId: run.userId, kind: run.kind, provider: paid.provider, model: paid.model, credential: paid.credential });
 }
 
 /**

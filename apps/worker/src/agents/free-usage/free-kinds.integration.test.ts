@@ -21,6 +21,8 @@ const USER = "u1";
 const APP_KEY = "sk-or-chave-do-app-de-mentira-0123456789";
 const MODEL = "~deepseek/deepseek-flash-latest";
 const free = { credential: "free", provider: "openrouter", model: MODEL, limit: 1 } as const;
+const OTHER = "x-ai/grok-4.7";
+const admin = (model: string) => ({ credential: "admin", provider: "openrouter", model }) as const;
 
 let app: SqliteTestContext;
 let temp: TempAgentsDatabase;
@@ -29,6 +31,9 @@ let dir: string;
 let handlers: Readonly<Record<string, JobHandler>>;
 /** As chamadas feitas com a chave do app: o agente, a roteadora e o caminho rapido do banco. */
 let appCalls: string[];
+/** O que o auth responde a "esta pessoa e administradora?" (#492), e a quem perguntaram. */
+let isAdmin: boolean;
+let asked: string[];
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
@@ -48,6 +53,8 @@ beforeEach(async () => {
   vi.stubEnv("AGENT_FILES_DIR", dir);
   vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
   appCalls = [];
+  isAdmin = false;
+  asked = [];
   const faux = await createFauxModel();
   faux.faux.setResponses(Array.from({ length: 5 }, () => faux.ai.fauxAssistantMessage("{}")));
   handlers = createAgentHandlers({
@@ -57,6 +64,7 @@ beforeEach(async () => {
     freeUsage: {
       apiKey: APP_KEY,
       settings: { model: MODEL, limit: 1 },
+      isAdmin: async (userId) => (asked.push(userId), isAdmin),
       resolveModel: async (model, { apiKey }) => {
         appCalls.push(`agente ${model} ${apiKey}`);
         return faux;
@@ -185,7 +193,66 @@ describe.each(Object.keys(scenarios))("%s", (kind) => {
   });
 });
 
+/** O administrador (#492): a chave do app, sem vaga e sem teto, em todo tipo que chama um modelo; fora do `FREE_MODEL` o auth e perguntado de novo. */
+describe.each(Object.keys(scenarios).filter((kind) => !NEVER_FREE.has(kind)))("o administrador em %s", (kind) => {
+  const scenario = scenarios[kind] as (usage?: UsageReservation) => Promise<Born>;
+  beforeEach(() => {
+    isAdmin = true;
+  });
+
+  it("o modelo gratis roda no modelo do app sem vaga, sem contar passo e sem perguntar ao auth", async () => {
+    await store.enqueueRun({ userId: USER, kind: "gasto", usage: free });
+    const created = await scenario(admin(MODEL));
+
+    await handle(kind, created);
+
+    expect(appCalls).toContain(`agente ${MODEL} ${APP_KEY}`);
+    expect((await store.usage.get(created.usageRunId))?.credential).toBe("admin");
+    expect((await store.usage.get(created.usageRunId))?.steps).toBe(0);
+    expect(await store.usage.freeUsed(USER)).toBe(1);
+    expect(asked).toEqual([]);
+  });
+
+  it("outro modelo do OpenRouter roda com a chave do app depois de o auth confirmar", async () => {
+    await handle(kind, await scenario(admin(OTHER)));
+
+    expect(appCalls).toContain(`agente ${OTHER} ${APP_KEY}`);
+    expect(asked).toContain(USER);
+  });
+
+  it("outro modelo nao roda quando o auth diz que a pessoa deixou de ser administradora", async () => {
+    isAdmin = false;
+
+    await handle(kind, await scenario(admin(OTHER)));
+
+    expect(appCalls).toEqual([]);
+    expect(asked).toContain(USER);
+  });
+});
+
 describe("o calculo do alimento", () => {
+  it("nascido de um pedido do administrador segue o dele, sem gastar vaga", async () => {
+    const origin = await born("chat-turn", { text: "almocei" }, admin(MODEL));
+    const created = await foodRun(await pendingFood(origin.runId));
+
+    await handle("food-generation", created);
+
+    expect(appCalls).toContain(`agente ${MODEL} ${APP_KEY}`);
+    expect(await store.usage.get(created.runId)).toMatchObject({ credential: "admin", counted: false });
+    expect(await store.usage.freeUsed(USER)).toBe(0);
+  });
+
+  it("criado sem pedido pelo administrador sem chave usa o modelo do app, sem gastar vaga", async () => {
+    isAdmin = true;
+    const created = await foodRun(await pendingFood());
+
+    await handle("food-generation", created);
+
+    expect(appCalls).toContain(`agente ${MODEL} ${APP_KEY}`);
+    expect(await store.usage.get(created.runId)).toMatchObject({ credential: "admin", counted: false });
+    expect(await store.usage.freeUsed(USER)).toBe(0);
+  });
+
   it("nascido de um pedido gratis segue o gratis sem gastar outra vaga, mesmo com o saldo no fim", async () => {
     const origin = await born("chat-turn", { text: "almocei" }, free);
     const created = await foodRun(await pendingFood(origin.runId));
