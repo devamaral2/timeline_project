@@ -509,12 +509,12 @@ test("puxar para atualizar relê todos os dados", async () => {
 
 /** Segura a releitura em voo: quem chama só a resolve depois de gravar. */
 function holdReload() {
-  let release = () => {};
   const stale = providers();
-  client.listProviders.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(stale); }));
+  const held = Promise.withResolvers<ProvidersDto>();
+  client.listProviders.mockReturnValueOnce(held.promise);
   const done = currentPullRefresh()?.();
   return async () => {
-    release();
+    held.resolve(stale);
     await done;
   };
 }
