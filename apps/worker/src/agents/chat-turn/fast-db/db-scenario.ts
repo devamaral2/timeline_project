@@ -10,7 +10,7 @@ import type { DbCase, FakeCommand } from "./eval-cases";
 /**
  * SO PARA TESTES: os casos do banco (`DB_CASES`) do pedido ao SQLite, pelo handler do `chat-turn` (roteadora, destino e
  * caminho rapido), com as duas portas do modelo barato injetadas. A suite comum as liga a respostas de mentira
- * (`db-cases.integration.test.ts`) e a avaliacao, ao modelo de verdade (`model-eval.integration.test.ts`).
+ * (`db-cases.integration.test.ts`) e a avaliacao (`test/model-eval`), ao modelo de verdade.
  */
 export const SCENARIO_USER = "user-a";
 const DIARY = "PA00000000000000000000001";
@@ -84,6 +84,7 @@ async function passed(host: TurnHost, item: DbCase, text: string, now: Date): Pr
 const AGENT_ANSWER = "modelo de antes";
 
 export interface DbCaseResult {
+  id: string;
   text: string;
   kind: DbCase["kind"];
   ok: boolean;
@@ -120,6 +121,7 @@ export async function runDbCase(host: TurnHost, item: DbCase, ports: { complete:
   const ms = Date.now() - started;
   const answer = String((run.result as { text?: string } | null)?.text ?? run.error ?? "");
   return {
+    id: item.id,
     text: item.text,
     kind: item.kind,
     ok: run.status === "succeeded" && (await passed(host, item, answer, now)),

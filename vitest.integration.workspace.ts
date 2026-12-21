@@ -9,7 +9,7 @@ const resolve = (relativePath: string) =>
  * linhas de base HTTP da API e do Auth sobem os apps de verdade e importam os
  * contratos em runtime, entao nao podem depender de um `dist/` ja construido.
  */
-const packageAliases = {
+export const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
   "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
   "@repo/contracts/access-key": resolve("./packages/contracts/src/access-key.ts"),
@@ -201,6 +201,20 @@ export default defineWorkspace([
       // de mentira.
       name: "vault-flow",
       root: "./test/vault",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // A avaliacao do modelo (#456) provada com respostas de mentira: os casos, as partes e o relatorio. A de verdade roda
+      // so por `pnpm eval:modelo` (`vitest.eval.workspace.ts`).
+      name: "model-eval",
+      root: "./test/model-eval",
       environment: "node",
       include: ["**/*.test.ts"],
       setupFiles: ["../integration/network-guard.ts"],

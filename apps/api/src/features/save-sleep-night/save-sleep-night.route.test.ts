@@ -45,16 +45,16 @@ test("POST /api/tasks/sleep-night entrega a noite e a identidade ao caso de uso"
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, undefined);
+  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, undefined, undefined);
   await app.close();
 });
 
 test("os cabeçalhos do modelo viram o modelo que escreveu a noite", async () => {
   const { app, execute } = setup();
 
-  await post(app, night, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" });
+  await post(app, night, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol", "x-braid-run-id": "run-1" });
 
-  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, { provider: "openai", model: "gpt-6.2-sol" });
+  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, { provider: "openai", model: "gpt-6.2-sol" }, "run-1");
   await app.close();
 });
 

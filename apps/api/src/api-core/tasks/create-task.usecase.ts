@@ -195,7 +195,9 @@ export class CreateTaskUseCase {
       this.taskRepository,
       actor.userId,
     );
-    return { task, artifacts: created, derivations, subtasks };
+    // O que nasce junto com a tarefa (o alimento, a noite de sono) guarda a mesma execucao.
+    const runId = options.createdByRunId;
+    return { task, artifacts: runId ? created.map((artifact) => artifact.createdBy(runId)) : created, derivations, subtasks };
   }
 
   /** Um artefato que ja existe so entra na tarefa se for do usuario ou global. */

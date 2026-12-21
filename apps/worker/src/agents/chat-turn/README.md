@@ -111,8 +111,8 @@ SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com
 resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
 Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente") vai para `agent_runs.meta.fastWrite` antes de gravar:
 uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
-roda com respostas de mentira (`db-cases.integration.test.ts`) e `model-eval.integration.test.ts`, com o modelo de verdade, so
-com `FREE_MODEL_EVAL=1`.
+roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, com o modelo de verdade, so por
+`pnpm eval:modelo` (`test/model-eval`).
 
 **Titulo (`title/chat-title.ts`, `ensureChatTitle`).** Roda junto com a escolha do destino, para qualquer destino (inclusive
 `model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo

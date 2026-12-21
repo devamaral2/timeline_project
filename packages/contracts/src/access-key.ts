@@ -8,8 +8,14 @@ export const ACCESS_KEY_PREFIX = "bak_";
 
 /** O cabecalho em que o auth diz a API com que credencial a pessoa entrou. Quem exige sessao recusa os outros. */
 export const CREDENTIAL_HEADER = "x-auth-credential";
-export const CREDENTIALS = ["session", "access-key", "device-key", "share-link"] as const;
+export const CREDENTIALS = ["session", "access-key", "device-key", "share-link", "run-token"] as const;
 export type Credential = (typeof CREDENTIALS)[number];
+
+/**
+ * A execucao do agente que escreve (ADR 0053 e 0061): o que ela cria fica com este id. Quem chama com token por execucao pelo
+ * auth nao o manda: o auth descarta o do cliente e preenche com o do token.
+ */
+export const RUN_HEADER = "x-braid-run-id";
 
 /**
  * O cabecalho em que o auth diz a API que a pessoa e administradora (#488), com o valor `true`, conferido a cada pedido. So a
@@ -27,7 +33,7 @@ export interface AccessKeyRoute {
 }
 
 /**
- * O alcance da chave de acesso: exatamente as rotas da API que as ferramentas do MCP do app chamam. A lista e fechada: rota
+ * O alcance da chave de acesso e do token por execucao (ADR 0061): exatamente as rotas da API que as ferramentas do MCP do app chamam. A lista e fechada: rota
  * nova nasce fechada para a chave. O auth a confere antes de repassar e a API confere de novo na rota declarada.
  * `apps/mcp` tem um teste que falha quando uma ferramenta chama rota fora daqui (ou quando sobra rota que nenhuma chama).
  */

@@ -234,6 +234,7 @@ export async function startAuth(
         deviceKeyAuthenticator: core.authenticateDeviceKey,
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
+        clock: core.clock,
       },
     },
     logger,
