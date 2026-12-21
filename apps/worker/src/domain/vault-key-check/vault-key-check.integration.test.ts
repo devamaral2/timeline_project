@@ -115,9 +115,9 @@ describe("a chave privada na subida do worker", () => {
     expect(logs.join()).not.toContain("fora-do-formato");
   });
 
-  test("com ela, o contexto traz a conferencia e ela sai do ambiente", () => {
+  test("com ela, o contexto traz a conferencia e a recifragem, e ela sai do ambiente", () => {
     const source = { VAULT_PRIVATE_KEY: pair.privateKey };
-    expect(context(source).features.map((feature) => feature.name)).toEqual(["vault-key-check"]);
+    expect(context(source).features.map((feature) => feature.name)).toEqual(["vault-key-check", "vault-reseal"]);
     expect(source).toEqual({});
     expect(logs).toEqual([]);
   });

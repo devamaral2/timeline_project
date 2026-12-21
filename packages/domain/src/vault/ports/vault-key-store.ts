@@ -53,6 +53,12 @@ export interface DueVaultKey extends StoredVaultKey {
   attempts: number;
 }
 
+/** Quantas linhas estao cifradas com uma versao do par. */
+export interface VaultVersionCount {
+  keyVersion: number;
+  rows: number;
+}
+
 export interface VaultKeyStore {
   /** As chaves da pessoa, e so dela. */
   list(userId: string): Promise<VaultKeyRecord[]>;
@@ -76,4 +82,14 @@ export interface VaultKeyStore {
   refuse(id: string, now: Date): Promise<void>;
   /** Sem resposta: confere de novo em `at`, ou nunca mais (`null`). Mesma guarda de `accept`. */
   postpone(id: string, at: Date | null): Promise<void>;
+
+  /** A troca do par: quantas linhas, de qualquer pessoa e situacao, ha em cada versao. */
+  versionCounts(): Promise<VaultVersionCount[]>;
+  /** As linhas de uma versao, em ordem de `id`, a partir da seguinte a `afterId`. */
+  listByKeyVersion(input: { keyVersion: number; afterId?: string; limit: number }): Promise<StoredVaultKey[]>;
+  /**
+   * Troca o que esta cifrado na linha e nada mais. So se ela ainda e a lida (mesmo `id`, versao, `enc` e texto cifrado): a
+   * chave que a pessoa apagou ou trocou desde a leitura fica como ela a deixou (`false`).
+   */
+  replaceSealed(read: StoredVaultKey, sealed: VaultSealed): Promise<boolean>;
 }
