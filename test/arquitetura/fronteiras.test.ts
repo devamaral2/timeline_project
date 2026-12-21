@@ -20,6 +20,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/vault").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/agent-box").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
@@ -431,6 +432,106 @@ describe("regras de fronteira", () => {
       escrever("apps/api/src/a.ts", `import { s } from "@repo/agent-files";`);
       escrever("apps/worker/src/a.ts", `import { s } from "@repo/agent-files";`);
       escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/agent-files": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  describe("packages/vault (a cifra: sem banco, sem rede, sem dominio, sem agentes, sem pi)", () => {
+    const area = "packages/vault";
+
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "@repo/runtime",
+      "@repo/contracts",
+      "@repo/api",
+      "@repo/worker",
+      "@earendil-works/pi-ai",
+      "node:sqlite",
+      "better-sqlite3",
+      "node:net",
+      "net",
+      "node:http",
+      "http",
+      "node:https",
+      "node:http2",
+      "node:tls",
+      "node:dgram",
+      "node:dns/promises",
+      "undici",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["fetch(url)", "new WebSocket(url)"])("nao fala com a rede pelos globais (%s)", (expressao) => {
+      escrever(`${area}/src/a.ts`, `export const x = (url: string) => ${expressao};`);
+
+      expect(violacoes(raiz)).toHaveLength(1);
+    });
+
+    it("aceita o node de cifra e de arquivos", () => {
+      escrever(`${area}/src/a.ts`, `import { randomBytes } from "node:crypto";\nimport { writeFileSync } from "node:fs";\nconst v = process.env.VAULT_PRIVATE_KEY;`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it.each(["./open", "./hpke-open", "./keygen"])("a entrada de cifrar nao alcanca %s, nem por outro arquivo", (abre) => {
+      escrever(`${area}/src/seal.ts`, `import { a } from "./meio";`);
+      escrever(`${area}/src/meio.ts`, `export * from "${abre}";`);
+      escrever(`${area}/src/${abre.slice(2)}.ts`, "export const a = 1;");
+
+      expect(atravessadas()).toEqual([`${area}/src/seal.ts -> ${area}/src/${abre.slice(2)}.ts`]);
+    });
+  });
+
+  describe("quem usa o vault", () => {
+    it("a API so importa a entrada de cifrar", () => {
+      const proibidos = ["@repo/vault", "@repo/vault/open", "@repo/vault/keygen", "../../../packages/vault/src/open", "../../../packages/vault/src/seal"];
+      proibidos.forEach((proibido, i) => escrever(`apps/api/src/a${i}.ts`, `import { x } from "${proibido}";`));
+      escrever("apps/api/src/b.ts", `import { sealSecret } from "@repo/vault/seal";`);
+
+      expect(atravessadas()).toEqual(proibidos.map((proibido, i) => `apps/api/src/a${i}.ts -> ${proibido}`));
+    });
+
+    it.each(["packages/domain", "packages/runtime", "packages/contracts", "apps/web", "apps/auth", "apps/mcp", "apps/agent-box"])(
+      "%s nao usa o vault",
+      (area) => {
+        escrever(`${area}/src/a.ts`, `import { x } from "@repo/vault/seal";`);
+
+        expect(atravessadas()).toEqual([`${area}/src/a.ts -> @repo/vault/seal`]);
+      },
+    );
+
+    it("o worker abre, e a API cifra e declara o pacote", () => {
+      escrever("apps/worker/src/a.ts", `import { openSecret } from "@repo/vault/open";\nconst v = process.env.VAULT_PRIVATE_KEY;`);
+      escrever("apps/api/src/a.ts", `import { sealSecret } from "@repo/vault/seal";`);
+      escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/vault": "workspace:*" } }));
+      escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/vault": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it.each([
+      "process.env.VAULT_PRIVATE_KEY",
+      'process.env["VAULT_PRIVATE_KEY"]',
+      "const { VAULT_PRIVATE_KEY: chave } = env",
+      "z.object({ VAULT_PRIVATE_KEY: z.string() })",
+      "const nome = `${prefixo}VAULT_PRIVATE_KEY`",
+    ])("a API nao le VAULT_PRIVATE_KEY (%s)", (codigo) => {
+      escrever("apps/api/src/a.ts", `${codigo};`);
+
+      expect(atravessadas()).toEqual(["apps/api/src/a.ts -> VAULT_PRIVATE_KEY"]);
+    });
+
+    it("um comentario ou um teste da API pode citar o nome, e a publica pode ser lida", () => {
+      escrever("apps/api/src/a.ts", `// VAULT_PRIVATE_KEY fica so no worker\nconst v = process.env.VAULT_PUBLIC_KEY;`);
+      escrever("apps/api/src/a.test.ts", `const semPrivada = { VAULT_PRIVATE_KEY: undefined };`);
 
       expect(violacoes(raiz)).toEqual([]);
     });
