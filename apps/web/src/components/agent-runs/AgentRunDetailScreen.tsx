@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, sensitiveDataRunText } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -35,6 +35,8 @@ import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agent-runs.module.css";
 import { PanePanel, PaneTabs } from "./PaneTabs";
 import { RunConversation } from "./RunConversation";
+import { ComputerNotice } from "@/components/computer/ComputerNotice";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { RunKindBody } from "./RunKindBody";
 import { RunKindMark } from "./RunKindMark";
 import { processCount, RunProcess } from "./RunProcess";
@@ -87,7 +89,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
   const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
-  const failure = sensitiveDataRunText(rawFailure) ?? rawFailure;
+  const failure = agentRunErrorText(rawFailure) ?? rawFailure;
   const title = runTitle(detail, { title: timeline.title, meta: runMeta(detail) });
   const situation = hasSituation({ kind: detail.kind, status }) ? situations.situationOf({ ...detail, status }) : null;
   const live = liveText(phase, timeline);
@@ -200,6 +202,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       }
     >
       {notice ? <DetailMessage alert={notice.alert}>{notice.text}</DetailMessage> : null}
+      {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
+      {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>

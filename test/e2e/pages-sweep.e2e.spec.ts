@@ -183,6 +183,20 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    route: "/[userId]/chaves-de-acesso",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/chaves-de-acesso`,
+    // O dono da varredura não tem chave: a tela abre no estado vazio.
+    ready: (page) => expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/vault",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/vault`,
+    // O dono da varredura não tem chave: a tela abre no estado vazio, com um item por serviço.
+    ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
+  },
+  {
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,
@@ -195,6 +209,13 @@ const CASES: PageCase[] = [
     open: ({ userId }) => `/${userId}/conexoes/gmail`,
     ready: (page) => expect(page.getByText("Serviço não encontrado ou Composio não configurado neste servidor.")).toBeVisible(),
     expectedNotFound: ["/api/ai/connections/toolkits/gmail"],
+  },
+  {
+    route: "/[userId]/computador",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/computador`,
+    // A tela ao vivo é de computer-screen.e2e. Aqui o box é o local (AGENT_LOCAL_BOX_URL) e não responde por quem varre.
+    ready: (page) => expect(page.getByRole("region", { name: "Tela do computador" }).getByRole("status")).toContainText("Não há computador disponível: no modo local"),
   },
   {
     route: "/[userId]/notas/nova",

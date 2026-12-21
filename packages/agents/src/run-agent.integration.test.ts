@@ -4,6 +4,7 @@ import type { AgentCapability } from "./capability";
 import { LeaseLostError, RunCancelledError, RunFailedError } from "./errors";
 import type { AnyAgentTool } from "./pi";
 import { runAgent } from "./run-agent";
+import type { SecretRedactor } from "./run-log-writer";
 import { createFauxModel } from "./testing/faux";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
 
@@ -418,3 +419,30 @@ async function waitFor(condition: () => boolean, timeoutMs = 5000): Promise<void
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
+
+describe("segredos da execucao", () => {
+  const KEY = "ck_live_0123456789abcdef";
+
+  it("a chave partida entre os pedacos da resposta, e no corte do texto juntado, nao chega ao log nem ao resultado", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    // A forma da `SecretMask` de `@repo/runtime`, para um segredo so.
+    const mask: SecretRedactor = {
+      text: (value) => value.split(KEY).join("[oculta]"),
+      holdback: (value) => Array.from({ length: KEY.length }, (_, length) => length).reverse().find((length) => length > 0 && value.endsWith(KEY.slice(0, length))) ?? 0,
+      deep: <T,>(value: T): T => JSON.parse(JSON.stringify(value).split(KEY).join("[oculta]")) as T,
+    };
+    // Varias posicoes da chave em relacao ao corte de `deltaFlushChars`, e os deltas do provedor roteirizado cortando dentro dela.
+    const answer = Array.from({ length: 12 }, (_, index) => `${"x".repeat(index + 3)} ${KEY}`).join(" ");
+    faux.setResponses([ai.fauxAssistantMessage(answer)]);
+
+    const result = await runAgent({ store, runId: run.id, fence, model, streamFn, instructions: "i", capabilities: [], active: [], prompt: "oi", deltaFlushChars: 10, redact: mask });
+
+    const log = await store.log.read(run.id);
+    const streamed = log.filter((event) => event.type === "text").map((event) => (event.payload as { delta: string }).delta);
+    expect(streamed.length).toBeGreaterThan(1);
+    expect(streamed.join("")).toBe(mask.text(answer));
+    expect(result.text).toBe(mask.text(answer));
+    expect(JSON.stringify(log)).not.toContain(KEY);
+  });
+});

@@ -6,16 +6,17 @@ import {
   isCatalogProvider,
   type ModelChoice,
 } from "@repo/agents";
+import type { AgentRole } from "@repo/contracts/agent-runs";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
-import { mountRole } from "../../general-agent/role-run";
+import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { recordedRole } from "../route";
+import { recordedComputer, recordedRole } from "../route";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -55,6 +56,28 @@ const resolveAddresses = async (hostname: string): Promise<string[]> => (await l
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
 async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
+  const requested = await recordedRole(ctx);
+  const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
+  // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
+  const box = await acquireRoleBox({
+    environment: ctx.generalAgent,
+    requested,
+    run: ctx.run,
+    signal: ctx.signal,
+    recordComputer: (update) => ctx.updates.write("computer.state", update),
+    ...(previousComputer ? { previousComputer } : {}),
+  });
+  try {
+    await ctx.updates.write("progress", { text: AGENT_PROGRESS });
+    return await runMountedRole(ctx, choice, requested, box);
+  } catch (error) {
+    // Cobre o que falhou antes de o papel montar; depois disso `finish` ja encerrou o uso.
+    await closeRoleBox(box, error, ctx.signal);
+    throw error;
+  }
+}
+
+async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined, requested: AgentRole, box: RoleBox | undefined): Promise<TurnOutcome> {
   const resolved = await ctx.model.resolve(choice);
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
@@ -68,15 +91,17 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   const chat = chatCapabilities(ctx);
   const mounted = await mountRole({
     environment: ctx.generalAgent,
-    requested: await recordedRole(ctx),
+    requested,
+    ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
     run: ctx.run,
     signal: ctx.signal,
-    // O que entra da internet (a web, os MCPs externos, o navegador do box) passa pelo Bonsai antes do modelo (ADR 0057).
+    // O que vem de fora (a web, os MCPs externos e o que o box le e devolve) passa pela conferencia de conteudo antes do modelo.
     guardInternet: ctx.guardInternet,
+    screenContent: ctx.screenContent,
     record: (update) => {
       const { type, ...data } = update;
       return ctx.updates.write(type, data as never);
@@ -89,12 +114,16 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   // nele, e qualquer outro fim libera o workspace (`mounted.finish`).
   let ended: unknown;
   try {
-    const result = await ctx.runAgent({
-      ...mounted.setup,
-      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
-      sessionId: ctx.run.conversationId ?? ctx.run.id,
-      ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
-    });
+    const result = await ctx.runAgent(
+      {
+        ...mounted.setup,
+        prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+        sessionId: ctx.run.conversationId ?? ctx.run.id,
+        ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
+      },
+      // A recusa da pessoa pelo auth (ADR 0061) encerra o laco com o motivo dela.
+      { signal: mounted.refused },
+    );
     await usageRecorder?.flush();
     return { text: result.text };
   } catch (error) {
@@ -109,16 +138,16 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
 }
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
-  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const choice = agentChoice(ctx);
   // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
   if (!(await usesGmail(ctx))) return runRole(ctx, choice);
+  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const resolved = await ctx.model.resolve(choice);
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
 
   const domain = ctx.domain.capability();
-  // A web e o Gmail trazem conteudo de fora: passam pelo Bonsai antes do modelo (ADR 0057), tambem o que o sub-agente le.
+  // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
   const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });

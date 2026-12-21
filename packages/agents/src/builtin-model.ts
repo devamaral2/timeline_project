@@ -39,7 +39,8 @@ export interface ResolveBuiltinOptions {
 
 let loading: Promise<ProvidersModule> | undefined;
 
-function loadProviders(): Promise<ProvidersModule> {
+/** Os provedores embutidos do pi-ai, carregados uma vez (so ESM). */
+export function loadProviders(): Promise<ProvidersModule> {
   loading ??= import("@earendil-works/pi-ai/providers/all").catch((error: unknown) => {
     loading = undefined;
     throw error;

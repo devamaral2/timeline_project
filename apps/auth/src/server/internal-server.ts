@@ -3,18 +3,25 @@ import { ROLES } from "@repo/runtime/run-token";
 import Fastify, { type FastifyRequest } from "fastify";
 import { ulid } from "ulid";
 import { z } from "zod";
+import type { WorkerCredentialVerifier } from "../auth-core/security/worker-credential";
 import type { AuthLogger } from "../common/logger";
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
 import { toAuthErrorResponse } from "../http/auth-error-response";
+import { type ComputerSource, useComputer } from "../features/computer-power/computer-power";
 
 /**
- * A porta interna do auth (ADR 0061): o que so os servicos da instalacao chamam, num servidor separado do publico. Nada daqui
- * existe na porta publica, e nenhum Ingress nem Service a aponta. Enquanto o worker nao tem uma identidade (ticket 8/9), ela so
- * sobe fora de producao, so escuta na maquina local e so atende quem chama por um nome dela.
+ * A porta interna do auth (ADR 0061 e ADR 0069): o que so os servicos da instalacao chamam, num servidor separado do publico. Nada
+ * daqui existe na porta publica, e nenhum Ingress a aponta. Em desenvolvimento escuta so na maquina local e atende quem chama por um
+ * nome dela; em producao escuta no Service interno `auth-internal` e exige a credencial de conta de servico do worker.
  */
 export const RUN_TOKEN_PATH = "/internal/run-tokens";
+/** O worker pede o computador da pessoa de uma execucao, renova o uso e o encerra (ADR 0064). */
+export const COMPUTER_LEASE_PATH = "/internal/computers/uses";
+export const COMPUTER_RELEASE_PATH = "/internal/computers/uses/release";
 
 export const INTERNAL_HOST = "127.0.0.1";
+/** Em producao o Service interno do cluster precisa alcancar o listener. */
+export const INTERNAL_SERVICE_HOST = "0.0.0.0";
 
 const LOOPBACK_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -37,9 +44,16 @@ const runTokenRequest = z.strictObject({
   destination: z.enum(RUN_TOKEN_DESTINATIONS),
 });
 
+const computerUseRequest = z.strictObject({ userId: id, useId: id, retry: z.boolean().optional() });
+const computerReleaseRequest = z.strictObject({ userId: id, useId: id });
+
 export interface AuthInternalServerDependencies {
+  /** O ciclo de vida do computador de cada pessoa; sem ele o pedido responde `unmanaged`. */
+  readonly computers?: ComputerSource;
   readonly issueRunToken: Pick<IssueRunTokenUseCase, "execute">;
   readonly logger: AuthLogger;
+  /** Em producao, confere a credencial do worker (ADR 0069); sem ela, vale o chamador local de desenvolvimento. */
+  readonly workerCredential?: WorkerCredentialVerifier;
 }
 
 export interface AuthInternalServer {
@@ -53,9 +67,24 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   fastify.removeContentTypeParser("text/plain");
 
   fastify.addHook("onRequest", async (request: FastifyRequest, reply) => {
-    if (!isLocalCaller({ remoteAddress: request.socket.remoteAddress, host: request.headers.host })) {
-      return reply.code(403).send();
+    const verifier = dependencies.workerCredential;
+    if (!verifier) {
+      if (!isLocalCaller({ remoteAddress: request.socket.remoteAddress, host: request.headers.host })) {
+        return reply.code(403).send();
+      }
+      return;
     }
+    const header = request.headers.authorization;
+    const credential = typeof header === "string" && header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
+    if (!credential) return reply.header("Cache-Control", "no-store").code(401).send();
+    let accepted = false;
+    try {
+      accepted = await verifier.verify(credential);
+    } catch {
+      // O JWKS do Kubernetes nao respondeu: falha passageira, distinta de uma credencial invalida.
+      return reply.header("Cache-Control", "no-store").code(503).send({ code: "verifier_unavailable" });
+    }
+    if (!accepted) return reply.header("Cache-Control", "no-store").code(401).send();
   });
 
   fastify.setErrorHandler((error: { statusCode?: number }, _request, reply) => {
@@ -79,12 +108,27 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
     }
   });
 
+  const computers: ComputerSource = dependencies.computers ?? (() => undefined);
+  fastify.post(COMPUTER_LEASE_PATH, async (request, reply) => {
+    const body = computerUseRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    reply.header("Cache-Control", "no-store");
+    return useComputer(computers, { ...body.data, kind: "run" });
+  });
+  fastify.post(COMPUTER_RELEASE_PATH, async (request, reply) => {
+    const body = computerReleaseRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    await computers()?.release(body.data.userId, body.data.useId);
+    return reply.code(204).send();
+  });
+
   return {
     async listen(port) {
-      await fastify.listen({ port, host: INTERNAL_HOST });
+      const host = dependencies.workerCredential ? INTERNAL_SERVICE_HOST : INTERNAL_HOST;
+      await fastify.listen({ port, host });
       const address = fastify.server.address();
       if (!address || typeof address === "string") throw new Error("Auth internal server did not expose a TCP address");
-      return `http://${INTERNAL_HOST}:${address.port}`;
+      return `http://${host}:${address.port}`;
     },
     async close() {
       await fastify.close();

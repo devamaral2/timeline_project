@@ -4,7 +4,7 @@ import { RunFailedError } from "./errors";
 import type { CompactionSettings } from "./compaction";
 import type { AgentMessage, AssistantMessage, Usage } from "./pi";
 import type { JobFence } from "./records";
-import { createRunLogWriter } from "./run-log-writer";
+import { createRunLogWriter, type SecretRedactor } from "./run-log-writer";
 import { DEFAULT_MAX_TURNS, runLoop } from "./run-loop";
 import {
   finalAnswerMessage,
@@ -44,6 +44,8 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   /** O gasto da chamada que fez o resumo de uma compactacao: conta em `usage` com `purpose: "compaction"`. */
   onCompactionUsage?: (usage: Usage) => Promise<void> | void;
   log?: (message: string, error?: unknown) => void;
+  /** Esconde os segredos da execucao no log, na transcricao e no resultado (ver `SecretRedactor`). */
+  redact?: SecretRedactor;
 }
 
 /**
@@ -54,7 +56,12 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
  */
 export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult> {
   const { store, runId, fence } = options;
-  const writer = createRunLogWriter({ store, runId, fence, deltaFlushChars: options.deltaFlushChars });
+  const { redact } = options;
+  const writer = createRunLogWriter({ store, runId, fence, deltaFlushChars: options.deltaFlushChars, redact });
+  const resultOf = (messages: readonly AgentMessage[], wasResumed: boolean): RunAgentResult => {
+    const result = summarizeTranscript(messages, wasResumed);
+    return redact ? { ...result, text: redact.text(result.text) } : result;
+  };
 
   const stored = (await store.log.transcript(runId)) as AgentMessage[];
   const resumed = stored.length > 0;
@@ -91,7 +98,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       },
     },
   });
-  if (outcome.alreadyComplete) return summarizeTranscript(outcome.messages, true);
+  if (outcome.alreadyComplete) return resultOf(outcome.messages, true);
 
   await writer.flush();
   if (outcome.turnLimitReached) {
@@ -108,5 +115,5 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     await writer.flush();
     messages.push(message as AgentMessage);
   }
-  return summarizeTranscript(messages, resumed);
+  return resultOf(messages, resumed);
 }

@@ -62,6 +62,7 @@ private val FAILURE_TEXTS =
         "limit_reached" to "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
         "sensitive_data" to
             "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+        "prompt_injection" to "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
         "conflict" to "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
         "unavailable" to "A IA está indisponível agora. Tente de novo em instantes.",
         "cancelled" to "Pedido cancelado.",

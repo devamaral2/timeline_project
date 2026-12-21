@@ -23,8 +23,11 @@ import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-gen
 import type { RuntimeEnv } from "./config/env";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
+import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
 import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "./config/security-policy";
+import { readFile } from "node:fs/promises";
+import { createWorkerCredentialVerifier, type WorkerCredentialVerifier } from "./auth-core/security/worker-credential";
 import { createAuthInternalServer, type AuthInternalServer } from "./server/internal-server";
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
@@ -38,11 +41,15 @@ import { InspectInviteUseCase } from "./features/inspect-invite/usecases/inspect
 import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-invite.usecase";
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
+import { ScreenUpgradeProxy } from "./http/api-proxy/screen-upgrade-proxy";
+import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
 import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
 import { UserComputerRepository } from "./features/user-box/user-computers.repository";
+import { ComputerUseRepository } from "./features/user-box/computer-uses.repository";
+import { keepAwakeWhileOpen } from "./features/computer-power/computer-power";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -80,6 +87,8 @@ export interface AuthCore {
   readonly manageAccessKeys: ManageAccessKeysUseCase;
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
+  readonly screenTickets: ScreenTickets;
+  readonly signBoxRequest: SignBoxRequestUseCase;
   close(): Promise<void>;
 }
 
@@ -182,6 +191,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
+      screenTickets: new ScreenTickets(clock),
+      signBoxRequest: new SignBoxRequestUseCase(database, signingKeyService, clock),
       close: () => database.close(),
     });
   });
@@ -190,13 +201,15 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
 export interface StartAuthOptions {
   /** 0 pede uma porta efêmera, como nos testes HTTP reais. */
   readonly port?: number;
-  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção ela não sobe de modo algum. */
+  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção exige a identidade do worker. */
   readonly internalPort?: number;
   readonly host?: string;
   /** A suíte de startup desliga a garantia para observar o estado sem chave. */
   readonly ensureSigningKey?: boolean;
   readonly overrides?: AuthCoreOverrides;
   readonly logger?: AuthLogger;
+  /** De quanto em quanto tempo uma tela aberta confere a sessao (os testes encurtam). */
+  readonly screenRecheckMs?: number;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
@@ -223,10 +236,24 @@ export async function startAuth(
 ): Promise<RunningAuth> {
   const core = await composeAuthCore(env, options.overrides);
   const logger = options.logger ?? new ConsoleAuthLogger();
+  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
+  const computers = env.boxController
+    ? new ComputerLifecycle({
+        requests: new UserBoxRequestRepository(core.database),
+        computers: new UserComputerRepository(core.database),
+        controller: new HttpBoxControllerClient({ ...env.boxController, sign: (userId, operation) => core.signBoxRequest.execute(userId, operation) }),
+        clock: core.clock,
+        uses: new ComputerUseRepository(core.database),
+        maxAwake: env.maxAwakeComputers,
+        sleepAfterMs: env.computerSleepAfterMs,
+        log: (message) => process.stderr.write(`${message}\n`),
+      })
+    : undefined;
 
   const http = createAuthHttpServer({
     dependencies: {
       ...core,
+      computers: () => computers,
       proxy: {
         env: core.env,
         authorization: core.authorizationService,
@@ -234,25 +261,49 @@ export async function startAuth(
         deviceKeyAuthenticator: core.authenticateDeviceKey,
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
+        clock: core.clock,
       },
     },
     logger,
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
-  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
-  const computers = env.boxController
-    ? new ComputerLifecycle({
-        requests: new UserBoxRequestRepository(core.database),
-        computers: new UserComputerRepository(core.database),
-        controller: new HttpBoxControllerClient(env.boxController),
-        clock: core.clock,
-        maxAwake: env.maxAwakeComputers,
-        log: (message) => process.stderr.write(`${message}\n`),
+  const screenProxy = new ScreenUpgradeProxy({
+    apiServiceUrl: env.apiServiceUrl,
+    internalServiceKey: env.internalServiceKey,
+    tickets: core.screenTickets,
+    authorize: async ({ userId, sessionId }) => {
+      await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
+    },
+    ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+    opened: (identity) => keepAwakeWhileOpen(() => computers, identity),
+  });
+  // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em
+  // desenvolvimento escuta so a maquina local.
+  const workerIdentity = env.workerCredential;
+  const fetchJwks = async (): Promise<unknown> => {
+    if (!workerIdentity) throw new Error("identidade do worker nao configurada");
+    const headers: Record<string, string> = {};
+    if (workerIdentity.jwksTokenFile) {
+      const token = (await readFile(workerIdentity.jwksTokenFile, "utf8")).trim();
+      if (!token) throw new Error("token do JWKS vazio");
+      headers.authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(workerIdentity.jwksUrl, { headers, signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) throw new Error(`O JWKS respondeu ${response.status}.`);
+    return response.json();
+  };
+  const workerCredential: WorkerCredentialVerifier | undefined = workerIdentity
+    ? createWorkerCredentialVerifier({
+        fetchJwks,
+        issuer: workerIdentity.issuer,
+        namespace: workerIdentity.namespace,
+        serviceAccount: workerIdentity.serviceAccount,
+        now: () => core.clock.now().getTime(),
       })
     : undefined;
-  // A porta interna (ADR 0061). Sem uma identidade para o worker (ticket 8/9), producao nunca a liga.
-  const internalPort = env.nodeEnv === "production" ? undefined : (options.internalPort ?? env.internalPort);
+  const requestedInternalPort = options.internalPort ?? env.internalPort;
+  const internalPort = env.nodeEnv === "production" && !workerCredential ? undefined : requestedInternalPort;
   let internal: AuthInternalServer | undefined;
   let closed = false;
 
@@ -261,6 +312,7 @@ export async function startAuth(
     closed = true;
     await computers?.stop();
     upgradeProxy.detach(http.server);
+    screenProxy.detach(http.server);
     try {
       await internal?.close();
       await http.close();
@@ -277,11 +329,17 @@ export async function startAuth(
     // O listener de upgrade é instalado antes do listen e removido no close,
     // sem depender de hooks de lifecycle de framework.
     upgradeProxy.attach(http.server);
+    screenProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
     let internalUrl: string | undefined;
     if (internalPort !== undefined) {
-      internal = createAuthInternalServer({ issueRunToken: core.issueRunToken, logger });
+      internal = createAuthInternalServer({
+        issueRunToken: core.issueRunToken,
+        computers: () => computers,
+        logger,
+        ...(workerCredential ? { workerCredential } : {}),
+      });
       internalUrl = await internal.listen(internalPort);
     }
     computers?.start();

@@ -1,3 +1,22 @@
+---
+# A conta de servico do worker (ADR 0069): a credencial projetada, de audiencia propria do auth, e montada so no container `worker`.
+# O pod da API continua sem a credencial automatica do Kubernetes (`automountServiceAccountToken: false`).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: braid-worker
+  namespace: braid
+automountServiceAccountToken: false
+---
+# A conta de servico do auth (ADR 0069): o token projetado so serve para ler o JWKS publico das contas de servico do cluster, que o
+# ClusterRole padrao `system:service-account-issuer-discovery` ja concede a todo ServiceAccount. Nao tem permissao nova no cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auth
+  namespace: braid
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,7 +38,9 @@ spec:
         # `kubectl logs` e `kubectl exec` em `deploy/api` sem `-c` caem na API.
         kubectl.kubernetes.io/default-container: api
     spec:
-      # Nada aqui fala com o Kubernetes: o pod nao recebe credencial dele.
+      # A credencial de servico do Kubernetes e a do worker (ADR 0069), projetada so no container `worker`; nada aqui fala com o
+      # Kubernetes, e o pod continua sem a credencial automatica do cluster.
+      serviceAccountName: braid-worker
       automountServiceAccountToken: false
       # A API e o worker recebem o SIGTERM juntos; o worker devolve a fila o job em andamento.
       terminationGracePeriodSeconds: 30
@@ -29,6 +50,15 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: api-data}
+        # A credencial do worker para o auth (ADR 0069): conta de servico projetada, audiencia `braid-auth` (o proprio auth),
+        # de vida curta e renovada pelo kubelet no mesmo arquivo. So o container `worker` a monta; a API e as migrations nao.
+        - name: auth-credential
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: braid-auth
+                  expirationSeconds: 3600
+                  path: token
       initContainers:
         # As migrations de app.db e de agents.db, nessa ordem, uma vez por subida do pod, antes dos dois containers. Se
         # falharem, nenhum deles sobe. Nao tem segredo nenhum.
@@ -72,6 +102,9 @@ spec:
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # A tela do computador de cada pessoa (ADR 0065): a API acha o box pelo nome derivado do id de quem pediu, neste
+            # namespace. Ela so abre a tela: o carregador lhe da a raiz da tela, derivada do segredo mestre, nunca o mestre.
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
@@ -119,12 +152,17 @@ spec:
             - {name: ONEPASSWORD_SCOPE, value: worker-runtime}
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
-            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope worker-runtime; o mesmo valor no mcp-runtime).
+            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope worker-runtime; o mesmo valor no mcp-runtime). Fica como o
+            # caminho anterior; com AUTH_INTERNAL_URL o worker vai ao MCP pelo auth.
             - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado pelo release): o worker acha o box do usuario da
-            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
-            # AGENT_BOX_MASTER_SECRET, scope worker-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
-            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            # O auth interno (ADR 0061 e ADR 0069): o token por execucao sai da porta interna, o MCP do app e chamado pelo auth, e a
+            # credencial de servico projetada (lida a cada pedido) e o que o auth confere.
+            - {name: AUTH_INTERNAL_URL, value: http://auth-internal.braid.svc.cluster.local:3700}
+            - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
+            - {name: AUTH_CREDENTIAL_FILE, value: /var/run/braid/auth/token}
+            # O computador de cada pessoa (ADR 0064): o worker o pede ao auth pela porta interna acima, que o liga e responde o
+            # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
+            # (role.applied: box_unavailable).
             # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
             # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
@@ -137,6 +175,7 @@ spec:
             - {name: WORKER_ALIVE_FILE, value: /tmp/worker-alive}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: auth-credential, mountPath: /var/run/braid/auth, readOnly: true}
           # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059): depois do carregador, e o que ele traz vence o
           # 1Password. Opcional ate a troca: sem ele o container sobe pelo caminho antigo.
           envFrom:
@@ -220,6 +259,8 @@ spec:
             - {name: AUTH_HOST, value: "0.0.0.0"}
             - {name: NODE_ENV, value: production}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
+            # O endereco publico do MCP (o auth), que a tela Chaves de acesso mostra: o deploy troca REPLACE_DOMAIN.
+            - {name: MCP_PUBLIC_URL, value: https://api.REPLACE_DOMAIN/mcp}
           # Sem envFrom do onepassword-loader: o web nao tem segredo (nem em build) e o pod voltado a internet nao recebe o
           # token que abre o Environment inteiro. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
           ports:
@@ -265,12 +306,26 @@ spec:
     metadata:
       labels: {app: auth}
     spec:
+      # O auth fala com o Kubernetes so para ler o JWKS publico (ADR 0069); o pod continua sem a credencial automatica do cluster.
+      serviceAccountName: auth
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: auth-data}
+        # A CA publica do Kubernetes nao e credencial: com ela o auth le o JWKS publico das contas de servico (ADR 0069).
+        - name: kube-ca
+          configMap:
+            name: kube-root-ca.crt
+            items:
+              - {key: ca.crt, path: ca.crt}
+        - name: kube-jwks-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: token
       containers:
         - name: auth
           image: braid-auth:REPLACE_SHA
@@ -303,8 +358,22 @@ spec:
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
             # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
             - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
+            # Quanto um computador fica ligado sem execucao nem tela aberta antes de pausar; o disco fica.
+            - {name: AGENT_BOX_SLEEP_AFTER_MINUTES, value: "30"}
+            # A porta interna do token por execucao (ADR 0061 e ADR 0069), fora do Ingress, e a credencial de servico do worker que
+            # ela exige: assinatura, audiencia, validade, namespace e conta de servico conferidos pelo JWKS publico do cluster.
+            - {name: AUTH_INTERNAL_PORT, value: "3700"}
+            - {name: AUTH_WORKER_TOKEN_ISSUER, value: https://kubernetes.default.svc.cluster.local}
+            - {name: AUTH_WORKER_TOKEN_JWKS_URL, value: https://kubernetes.default.svc.cluster.local/openid/v1/jwks}
+            - {name: AUTH_KUBERNETES_TOKEN_FILE, value: /var/run/braid/kube-token/token}
+            - {name: AUTH_WORKER_NAMESPACE, value: braid}
+            - {name: AUTH_WORKER_SERVICE_ACCOUNT, value: braid-worker}
+            # O fetch do JWKS publico do cluster confia na CA montada acima.
+            - {name: NODE_EXTRA_CA_CERTS, value: /var/run/braid/kube-ca/ca.crt}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: kube-ca, mountPath: /var/run/braid/kube-ca, readOnly: true}
+            - {name: kube-jwks-token, mountPath: /var/run/braid/kube-token, readOnly: true}
           # O Secret proprio do auth (`pnpm secrets:push auth`, ADR 0059), do mesmo jeito que o do worker.
           envFrom:
             - secretRef: {name: onepassword-loader}
@@ -345,6 +414,39 @@ spec:
   selector: {app: auth}
   ports:
     - {port: 3002, targetPort: 3002}
+---
+# A porta interna do auth (token por execucao, ADR 0061 e ADR 0069): Service proprio, fora do Ingress. So o pod onde o worker roda
+# chega a ela; a porta publica continua como antes, sem esta porta.
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-internal
+  namespace: braid
+spec:
+  type: ClusterIP
+  selector: {app: auth}
+  ports:
+    - {port: 3700, targetPort: 3700}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auth-internal-from-worker-only
+  namespace: braid
+spec:
+  podSelector:
+    matchLabels: {app: auth}
+  policyTypes: [Ingress]
+  ingress:
+    # A porta publica continua aberta como antes (Traefik, MCP e os demais pods).
+    - ports:
+        - {protocol: TCP, port: 3002}
+    # A porta interna so aceita o pod em que o worker roda (o pod da API), na porta 3700.
+    - from:
+        - podSelector:
+            matchLabels: {app: api}
+      ports:
+        - {protocol: TCP, port: 3700}
 ---
 # Servidor MCP do app (ADR 004): cria, le e edita entidades da pessoa, sem apagar.
 # Alcancavel apenas pelos pods da API, que o usa no chat e no agente geral, e do auth, que entrega a ele o

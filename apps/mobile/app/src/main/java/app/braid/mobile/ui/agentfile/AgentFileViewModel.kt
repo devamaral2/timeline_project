@@ -18,6 +18,7 @@ import app.braid.mobile.domain.request.agentEndLabel
 import app.braid.mobile.domain.request.agentEndText
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
+import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.request.runningStepLabel
 import app.braid.mobile.domain.speech.MicrophonePermission
@@ -108,9 +109,9 @@ data class EditBar(
             when {
                 lost -> EDIT_LOST_TEXT
                 isSuccessAgentStatus(followed?.status) -> followed?.message
-                // A recusa por dado sensível traz o tipo do dado na mensagem do servidor.
+                // A recusa por dado sensível e o conteúdo barrado trazem o motivo na mensagem do servidor.
                 failed ->
-                    followed?.message?.takeIf { followed.errorCode == SENSITIVE_DATA_CODE }
+                    followed?.message?.takeIf { explainedByServer(followed.errorCode) }
                         ?: agentFailureText(followed?.errorCode ?: "internal")
                 else -> agentEndText(followed?.status)
             }

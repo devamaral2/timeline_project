@@ -16,6 +16,7 @@ import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
+import { SqliteProviderCatalogRepository } from "./provider-catalog-repository";
 import type { AgentRun } from "./records";
 import { getRunIn } from "./run-insert";
 import { RunLogsRepository } from "./run-logs-repository";
@@ -86,6 +87,8 @@ export class AgentsStore {
   readonly schedules: SchedulesRepository;
   /** Cache compartilhado dos guias iniciais de conexoes do Composio. */
   readonly toolkitGuides: SqliteComposioToolkitGuideRepository;
+  /** O retrato dos provedores de modelos: o worker publica, a API le (spec #434). */
+  readonly providerCatalog: SqliteProviderCatalogRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -105,6 +108,7 @@ export class AgentsStore {
     this.runLogs = new RunLogsRepository(this.context);
     this.schedules = new SchedulesRepository(this.context);
     this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
+    this.providerCatalog = new SqliteProviderCatalogRepository(database);
   }
 
   /**

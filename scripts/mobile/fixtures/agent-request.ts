@@ -145,6 +145,7 @@ const FAILURE_CODES = [
   "invalid_input",
   "forbidden",
   "limit_reached",
+  "prompt_injection",
   "conflict",
   "unavailable",
   "cancelled",

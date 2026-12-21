@@ -8,7 +8,6 @@ import {
   type VaultDto,
   type VaultEntryDto,
   type VaultKeyDto,
-  type VaultKeyName,
 } from "@repo/contracts/vault";
 import { saveVaultKeyInputSchema } from "@repo/contracts/schemas";
 import type { VaultKeyRecord, VaultKeyStore } from "@repo/domain";
@@ -28,16 +27,29 @@ export class VaultKeysUseCase {
   constructor(
     private readonly store: VaultKeyStore,
     private readonly publicKey: VaultPublicKey | undefined,
+    /** Os ids dos provedores do catalogo publicado (spec #434): cada um e um nome aceito, alem dos servicos. */
+    private readonly providerIds: () => Promise<readonly string[]> = async () => [],
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async list(userId: string): Promise<VaultDto> {
-    const records = await this.store.list(userId);
-    return { ready: this.publicKey !== undefined, keys: VAULT_KEY_NAMES.map((name) => entryOf(name, records)) };
+  get ready(): boolean {
+    return this.publicKey !== undefined;
   }
 
-  async save(userId: string, name: string, body: unknown): Promise<VaultEntryDto> {
-    const known = knownName(name);
+  /** So os nomes dos servicos: as chaves dos provedores saem em `GET /api/ai/providers`. */
+  async list(userId: string): Promise<VaultDto> {
+    const records = await this.store.list(userId);
+    return { ready: this.ready, keys: VAULT_KEY_NAMES.map((name) => entryOf(name, records)) };
+  }
+
+  /** As chaves da pessoa para estes nomes, na ordem pedida. */
+  async entries(userId: string, names: readonly string[]): Promise<VaultEntryDto<string>[]> {
+    const records = await this.store.list(userId);
+    return names.map((name) => entryOf(name, records));
+  }
+
+  async save(userId: string, name: string, body: unknown): Promise<VaultEntryDto<string>> {
+    if (!(await this.accepts(name))) throw unknownName();
     if (!this.publicKey) {
       throw new HttpError(503, "O vault não está pronto neste ambiente.", { code: VAULT_NOT_READY_CODE });
     }
@@ -52,8 +64,8 @@ export class VaultKeysUseCase {
     const now = this.now();
     const result = await this.store.saveCandidate({
       userId,
-      name: known,
-      sealed: sealSecret(this.publicKey, { userId, name: known }, value),
+      name,
+      sealed: sealSecret(this.publicKey, { userId, name }, value),
       lastFour: value.length >= VAULT_LAST_FOUR_MIN_LENGTH ? value.slice(-4) : null,
       now,
       limit: { max: VAULT_SAVES_PER_HOUR, windowMs: HOUR_MS },
@@ -62,21 +74,27 @@ export class VaultKeysUseCase {
       const retryAfterSeconds = Math.max(1, Math.ceil((result.retryAt.getTime() - now.getTime()) / 1000));
       throw new TooManyRequestsError("Muitas chaves salvas na última hora. Tente de novo mais tarde.", { retryAfterSeconds });
     }
-    return entryOf(known, result.keys);
+    return entryOf(name, result.keys);
   }
 
   async remove(userId: string, name: string): Promise<void> {
-    await this.store.remove(userId, knownName(name));
+    // Um provedor que saiu do catalogo continua apagavel por quem tem a chave dele.
+    const known = (await this.accepts(name)) || (await this.store.list(userId)).some((record) => record.name === name);
+    if (!known) throw unknownName();
+    await this.store.remove(userId, name);
+  }
+
+  private async accepts(name: string): Promise<boolean> {
+    return isVaultKeyName(name) || (await this.providerIds()).includes(name);
   }
 }
 
-function knownName(name: string): VaultKeyName {
-  // Sem repetir o que veio: alguem pode por a chave no lugar do nome.
-  if (!isVaultKeyName(name)) throw new NotFoundError("O vault não tem uma chave com este nome.");
-  return name;
+/** Sem repetir o que veio: alguem pode por a chave no lugar do nome. */
+function unknownName(): NotFoundError {
+  return new NotFoundError("O vault não tem uma chave com este nome.");
 }
 
-function entryOf(name: VaultKeyName, records: readonly VaultKeyRecord[]): VaultEntryDto {
+function entryOf<Name extends string>(name: Name, records: readonly VaultKeyRecord[]): VaultEntryDto<Name> {
   const of = (slot: VaultKeyRecord["slot"]): VaultKeyDto | null => {
     const record = records.find((item) => item.name === name && item.slot === slot);
     if (!record) return null;

@@ -162,8 +162,28 @@
         "label": "conversa",
         "tools": "nenhuma"
       }
+    },
+    {
+      "seq": 17,
+      "type": "content.withheld",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "source": "web",
+        "tool": "web_read",
+        "address": "https://exemplo.test/a",
+        "reason": "timeout"
+      }
+    },
+    {
+      "seq": 18,
+      "type": "content.blocked",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "source": "terminal",
+        "tool": "bash"
+      }
     }
   ],
-  "cursor": 16,
+  "cursor": 18,
   "finished": true
 }

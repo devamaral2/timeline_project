@@ -1,5 +1,7 @@
+import { RunFailedError } from "@repo/agents";
 import type { RunTokenDestination } from "@repo/runtime/auth-run-token";
 import type { RunTokenRole } from "@repo/runtime/run-token";
+import { workerAuthorization } from "../auth-internal/worker-authorization";
 
 /**
  * O cliente do token por execucao que o auth emite (ADR 0061). O worker abre um arrendamento (`lease`) ao comecar a execucao: ele
@@ -18,11 +20,14 @@ export interface RunTokenRequest {
   destination: RunTokenDestination;
 }
 
+/** O motivo com que a execucao termina quando o auth deixa de emitir o token dela. */
+export const RUN_USER_INACTIVE_MESSAGE = "A execução parou: a conta desta pessoa não está mais ativa.";
+
 /** O auth recusou a pessoa (suspensa, desativada ou inexistente): a execucao para, sem nova tentativa. */
-export class RunTokenRefusedError extends Error {
+export class RunTokenRefusedError extends RunFailedError {
   readonly reason = "user_inactive";
   constructor() {
-    super("O auth recusou o token da execucao: a pessoa nao esta ativa.");
+    super(RUN_USER_INACTIVE_MESSAGE, false);
     this.name = "RunTokenRefusedError";
   }
 }
@@ -59,6 +64,11 @@ export interface RunTokenIssuer {
 export interface RunTokenIssuerOptions {
   /** A porta interna do auth (`AUTH_INTERNAL_URL`). */
   url: string;
+  /**
+   * O arquivo da credencial de conta de servico do Kubernetes (`AUTH_CREDENTIAL_FILE`, ADR 0069): o worker o le a cada pedido,
+   * entao a renovacao do kubelet vale sem reiniciar o worker. Sem ele (desenvolvimento), vale o chamador local do auth.
+   */
+  credentialFile?: string;
   fetch?: typeof fetch;
   /** O relogio e o agendamento; os testes os trocam. `setTimer` devolve como desarmar. */
   now?: () => number;
@@ -85,14 +95,22 @@ export function createRunTokenIssuer(options: RunTokenIssuerOptions): RunTokenIs
     maxRetryMs = 5_000,
     waitMs = 60_000,
     requestTimeoutMs = 5_000,
+    credentialFile,
   } = options;
   const endpoint = `${options.url.replace(/\/+$/, "")}${RUN_TOKEN_PATH}`;
 
   /** Um pedido. Nenhum erro daqui carrega o corpo da resposta. */
   async function issue(body: RunTokenRequest, closed: AbortSignal): Promise<{ token: string; expiresIn: number }> {
+    let authorization: Record<string, string>;
+    try {
+      authorization = await workerAuthorization(credentialFile);
+    } catch {
+      throw new RunTokenUnavailableError();
+    }
+    const headers: Record<string, string> = { "content-type": "application/json", ...authorization };
     const response = await request(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body: JSON.stringify(body),
       redirect: "error",
       signal: AbortSignal.any([closed, AbortSignal.timeout(requestTimeoutMs)]),

@@ -9,7 +9,7 @@ const resolve = (relativePath: string) =>
  * linhas de base HTTP da API e do Auth sobem os apps de verdade e importam os
  * contratos em runtime, entao nao podem depender de um `dist/` ja construido.
  */
-const packageAliases = {
+export const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
   "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
   "@repo/contracts/access-key": resolve("./packages/contracts/src/access-key.ts"),
@@ -17,16 +17,21 @@ const packageAliases = {
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
+  "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
+  "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
+  "@repo/contracts/computer-power": resolve("./packages/contracts/src/computer-power.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
   "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
+  "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
@@ -200,6 +205,20 @@ export default defineWorkspace([
       // de mentira.
       name: "vault-flow",
       root: "./test/vault",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // A avaliacao do modelo (#456) provada com respostas de mentira: os casos, as partes e o relatorio. A de verdade roda
+      // so por `pnpm eval:modelo` (`vitest.eval.workspace.ts`).
+      name: "model-eval",
+      root: "./test/model-eval",
       environment: "node",
       include: ["**/*.test.ts"],
       setupFiles: ["../integration/network-guard.ts"],

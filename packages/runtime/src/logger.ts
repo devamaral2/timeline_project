@@ -3,6 +3,26 @@ export interface LogSink {
   error(message: string, trace?: string): void;
 }
 
+/** O que mascara uma linha de registro (a `SecretMask`). */
+export interface LogMask {
+  text(value: string): string;
+  error<E>(error: E): E;
+  deep<T>(value: T): T;
+}
+
+const logMasks = new Set<LogMask>();
+
+/**
+ * Enquanto ligada, a mascara passa em toda linha que um `Logger` escreve, de qualquer parte do processo (uma chave carregada nao
+ * aparece em registro nenhum). Devolve quem a desliga.
+ */
+export function maskLogs(mask: LogMask): () => void {
+  logMasks.add(mask);
+  return () => {
+    logMasks.delete(mask);
+  };
+}
+
 /**
  * Logger da aplicacao, sem o Nest. Mantem os mesmos niveis e canais do
  * ConsoleLogger que usavamos: `log` no stdout; `warn` e `error` no stderr.
@@ -41,6 +61,12 @@ export class Logger implements LogSink {
   }
 
   private write(channel: (...data: unknown[]) => void, message: string, rest: unknown[]): void {
-    channel(message, ...rest);
+    let line = message;
+    let extra = rest;
+    for (const mask of logMasks) {
+      line = mask.text(line);
+      extra = extra.map((item) => (item instanceof Error ? mask.error(item) : mask.deep(item)));
+    }
+    channel(line, ...extra);
   }
 }

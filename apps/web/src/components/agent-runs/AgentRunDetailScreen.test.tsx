@@ -1,3 +1,4 @@
+import { promptInjectionMessage, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -359,4 +360,33 @@ test("a execucao leva a thread dela, que e quem guarda a decisao", async () => {
   render(<AgentRunDetailScreen userId="user-1" runId="run-9" />);
 
   expect(await screen.findByRole("link", { name: "Ver a thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-9");
+});
+
+test("conteudo barrado por prompt injection: diz por que parou e de onde veio, com o endereco como texto", async () => {
+  const origin = { source: "web" as const, tool: "web_fetch", address: "https://exemplo.test/pagina" };
+  const error = promptInjectionMessage(origin);
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-inj", status: "failed", error, finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-inj", 1, "run.finished", { status: "failed", error })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-inj" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(promptInjectionText(origin));
+  expect(screen.queryByText(/prompt_injection/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /exemplo\.test/ })).toBeNull();
+});
+
+test("a execucao que usa o computador oferece o atalho para a tela enquanto roda", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  act(() => FakeStream.last?.open());
+  expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull();
+
+  act(() => FakeStream.last?.push({ seq: 5, type: "tool.started", data: { toolCallId: "t1", name: "browser_navigate", args: { url: "https://example.com" } } }));
+  expect(screen.getByRole("link", { name: /ver a tela/ })).toHaveAttribute("href", "/user-1/computador");
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa" }));
+  act(() => FakeStream.last?.push({ seq: 6, type: "run.finished", data: { status: "succeeded", error: null } }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull());
 });

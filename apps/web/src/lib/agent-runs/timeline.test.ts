@@ -83,6 +83,29 @@ test("uma ferramenta aparece rodando e depois concluida ou com erro, pelo toolCa
   expect(done.entries.map((entry) => (entry.kind === "tool" ? [entry.toolCallId, entry.state] : null))).toEqual([["t1", "done"], ["t2", "failed"]]);
 });
 
+test("a execucao que chama uma tool da tela, direto ou por um script, passa a usar o computador", () => {
+  next = 0;
+  const other = applyUpdates(emptyTimeline(), [update("tool.started", { toolCallId: "t1", name: "create_task", args: {} })]);
+  expect(other.usesScreen).toBeUndefined();
+  const browsing = applyUpdates(other, [update("tool.started", { toolCallId: "t2", name: "browser_navigate", args: { url: "https://example.com" } })]);
+  expect(browsing.usesScreen).toBe(true);
+  next = 0;
+  const scripted = applyUpdates(emptyTimeline(), [update("tool.started", { toolCallId: "t1", name: "codemode", args: { code: "await browser_snapshot({})" } })]);
+  expect(scripted.usesScreen).toBe(true);
+});
+
+test("o computador aparece enquanto liga ou espera vaga, some quando fica pronto, e o que nao ligou segue dito", () => {
+  next = 0;
+  const waiting = applyUpdates(emptyTimeline(), [update("computer.state", { state: "waiting", awake: 3, max: 3 })]);
+  expect(waiting.computer).toEqual({ state: "waiting", awake: 3, max: 3 });
+  expect(applyUpdates(waiting, [update("computer.state", { state: "ready" })]).computer).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.finished", { status: "cancelled" })]).computer).toBeUndefined();
+
+  next = 0;
+  const failed = applyUpdates(emptyTimeline(), [update("computer.state", { state: "start_failed" }), update("run.finished", { status: "succeeded" })]);
+  expect(failed.computer).toEqual({ state: "start_failed" });
+});
+
 test("o fim de uma ferramenta cujo inicio ficou numa tentativa anterior entra como uma linha so", () => {
   next = 0;
   const state = applyUpdates(emptyTimeline(), [update("tool.finished", { toolCallId: "t9", name: "list_tasks", isError: false, replayed: true })]);

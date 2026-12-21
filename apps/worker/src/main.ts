@@ -1,3 +1,4 @@
+import { checkProviderKey } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
@@ -39,7 +40,13 @@ async function bootstrap(): Promise<void> {
   // primeira execucao. O ambiente do processo e de onde saem as chaves dos MCPs externos (`${VAR}`).
   let generalAgent: Awaited<ReturnType<typeof loadGeneralAgentEnvironment>>;
   try {
-    generalAgent = await loadGeneralAgentEnvironment({ ...env.agentRun, env: process.env });
+    generalAgent = await loadGeneralAgentEnvironment({
+      ...env.agentRun,
+      authInternalUrl: env.authInternalUrl,
+      authServiceUrl: env.authServiceUrl,
+      authCredentialFile: env.authCredentialFile,
+      env: process.env,
+    });
   } catch (error) {
     agentsDatabase.close();
     appDatabase.close();
@@ -61,11 +68,12 @@ async function bootstrap(): Promise<void> {
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
         freeSchema: createFreeSchemaModel(env.freeModel),
+        vaultKeyring,
       }),
       createDomainContext({
         database: appDatabase,
         logger,
-        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl }) },
+        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl, providers: checkProviderKey }) },
       }),
     ],
     databases: [agentsDatabase, appDatabase],

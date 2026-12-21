@@ -14,6 +14,7 @@ enum class ChatFailureCode(
     Forbidden("forbidden"),
     LimitReached("limit_reached"),
     SensitiveData("sensitive_data"),
+    PromptInjection("prompt_injection"),
     Conflict("conflict"),
     Unavailable("unavailable"),
     Cancelled("cancelled"),

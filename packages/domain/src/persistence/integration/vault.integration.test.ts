@@ -56,6 +56,21 @@ describe("SqliteVaultKeyStore", () => {
     expect(await store.list("bia")).toEqual([]);
   });
 
+  test("a recusa da chave em uso so vale para a linha usada: trocada no meio, a nova continua valendo", async () => {
+    await checkedKey("ana", 1);
+    const used = await store.findUsable("ana", "openai");
+    await checkedKey("ana", 2, 1);
+
+    expect(await store.refuseCurrent(used!.id, at(2))).toBe(false);
+    const current = await store.findUsable("ana", "openai");
+    expect(current?.enc).toEqual(new Uint8Array([2]));
+
+    expect(await store.refuseCurrent(current!.id, at(3))).toBe(true);
+    expect(await store.refuseCurrent(current!.id, at(4))).toBe(false);
+    expect(await store.findUsable("ana", "openai")).toBeUndefined();
+    expect(await store.list("ana")).toMatchObject([{ slot: "current", status: "rejected", checkedAt: at(3) }]);
+  });
+
   test("uma chave nova recusada deixa a anterior valendo, e uma aceita a substitui", async () => {
     await checkedKey("ana", 1);
     await store.saveCandidate(save("ana", 2, 1));

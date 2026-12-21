@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONTENT_SOURCES } from "../agent/prompt-injection";
 import {
   cacheTtlKindSchema,
   modelEffortSchema,
@@ -47,6 +48,13 @@ const routingAnswerSchema = z.object({
 
 const count = z.number().int().min(0);
 
+/** A origem de um conteudo de fora (`ContentOrigin`): nunca o conteudo; o endereco ja mascarado. */
+const contentOrigin = {
+  source: z.enum(CONTENT_SOURCES),
+  tool: z.string().min(1),
+  address: z.string().min(1).optional(),
+};
+
 export const agentRunUpdateDataSchemas = {
   // Ciclo de vida da execucao e do job (escritos pelo runtime de `packages/agents`).
   "run.queued": z.object({ kind: z.string().min(1) }).strict(),
@@ -77,6 +85,20 @@ export const agentRunUpdateDataSchemas = {
   "mcp.connected": z.object({ server: z.string().min(1), tools: count }).strict(),
   /** O papel pedido nao pode rodar neste ambiente (o coder sem o box roda como researcher): o que rodou e por que. */
   "role.applied": z.object({ requested: agentRoleSchema, applied: agentRoleSchema, reason: z.string().min(1) }).strict(),
+  // A conferencia de conteudo (spec #432), no worker: o registro de cada conteudo que nao chegou ao agente.
+  /** Um conteudo de fora tentava dar ordens ao agente: a execucao parou (#449). */
+  "content.blocked": z.object(contentOrigin).strict(),
+  /** A conferencia nao respondeu, pelo motivo dito: o conteudo ficou retido e o agente seguiu sem ele. */
+  "content.withheld": z.object({ ...contentOrigin, reason: z.string().min(1) }).strict(),
+  /**
+   * O computador da pessoa enquanto a execucao o espera (ADR 0064): ligando, esperando vaga (com quantos estao ligados e o
+   * maximo), pronto, ou nao ligou (a execucao segue sem ele). Sem vaga, a execucao volta a fila e espera fora do worker.
+   */
+  "computer.state": z.object({
+    state: z.enum(["waking", "waiting", "ready", "start_failed"]),
+    awake: count.optional(),
+    max: count.optional(),
+  }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),

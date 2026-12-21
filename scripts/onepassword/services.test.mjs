@@ -34,7 +34,7 @@ const EXPECTED = {
     "VAULT_PRIVATE_KEY",
   ],
   mcp: ["AGENT_RUN_TOKEN_SECRET", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN"],
-  "agent-box": ["AGENT_BOX_MASTER_SECRET"],
+  "agent-box": ["AGENT_BOX_MASTER_SECRET", "MCP_OWNER_USER_ID"],
 };
 
 test("cada processo recebe so a propria lista do 1Password, a configuracao versionada e nenhum par de acesso", () => {
@@ -98,7 +98,7 @@ test("nenhum app pede ao turbo o par de acesso", () => {
   }
 });
 
-test("o turbo entrega cada segredo de auth_dev e worker_dev so ao dev do app que o usa", () => {
+test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela so ao dev do app que o usa", () => {
   const json = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
   const { globalEnv, globalPassThroughEnv = [] } = json("turbo.json");
   const passedTo = (app) => {
@@ -116,6 +116,8 @@ test("o turbo entrega cada segredo de auth_dev e worker_dev so ao dev do app que
     VAULT_PRIVATE_KEY: ["worker"],
     FREE_MODEL_API_KEY: ["worker"],
     FREE_REQUEST_LIMIT: ["api", "worker"],
+    // A raiz da tela (ADR 0065), que o carregador deriva: so a API abre a tela de alguem.
+    AGENT_SCREEN_ROOT_SECRET: ["api"],
   };
   for (const [name, apps] of Object.entries(owners)) {
     assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);

@@ -1,4 +1,5 @@
 import { type KeyObject } from 'node:crypto';
+import { AUTH_BOX_REQUEST_TYPE, type AuthBoxRequestPayload } from '@repo/runtime/auth-box-request';
 import { AUTH_RUN_TOKEN_TYPE, type AuthRunTokenPayload } from '@repo/runtime/auth-run-token';
 import { decryptSecret, encryptSecret } from './key-encryption';
 import {
@@ -61,6 +62,14 @@ export class SigningKeyService {
   signRunToken(key: SigningKeyForSigning, payload: Omit<AuthRunTokenPayload, 'jti'>): string {
     return signCompactJwt(
       AUTH_RUN_TOKEN_TYPE,
+      { ...payload, jti: this.secretGenerator.randomId() },
+      { kid: key.kid, privateKey: this.privateKeyFor(key) },
+    );
+  }
+  /** O pedido de computador ao controlador (ADR 0061), com a mesma chave e um `typ` proprio. */
+  signBoxRequest(key: SigningKeyForSigning, payload: Omit<AuthBoxRequestPayload, 'jti'>): string {
+    return signCompactJwt(
+      AUTH_BOX_REQUEST_TYPE,
       { ...payload, jti: this.secretGenerator.randomId() },
       { kid: key.kid, privateKey: this.privateKeyFor(key) },
     );

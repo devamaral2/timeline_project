@@ -32,8 +32,8 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
-  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o diretorio dos boxes dos usuarios (`AGENT_BOX_MASTER_SECRET` com
-  `AGENT_BOX_NAMESPACE` ou `AGENT_LOCAL_BOX_URL`, ADR 0057). `mountRole` o le para montar o papel que a roteadora escolheu;
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao, o emissor do token do auth (`AUTH_INTERNAL_URL`, ADR 0061) e o
+  computador de cada pessoa (ADR 0064: o auth o liga e responde o endereco; no modo local, `AGENT_LOCAL_BOX_URL`). `mountRole` o le para montar o papel que a roteadora escolheu;
   `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
@@ -111,8 +111,8 @@ SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com
 resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
 Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente") vai para `agent_runs.meta.fastWrite` antes de gravar:
 uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
-roda com respostas de mentira (`db-cases.integration.test.ts`) e `model-eval.integration.test.ts`, com o modelo de verdade, so
-com `FREE_MODEL_EVAL=1`.
+roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, com o modelo de verdade, so por
+`pnpm eval:modelo` (`test/model-eval`).
 
 **Titulo (`title/chat-title.ts`, `ensureChatTitle`).** Roda junto com a escolha do destino, para qualquer destino (inclusive
 `model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo

@@ -314,7 +314,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {

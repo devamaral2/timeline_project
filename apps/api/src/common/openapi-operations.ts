@@ -1,8 +1,10 @@
+import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
   saveVaultKeyInputSchema,
-  vaultEntrySchema,
+  savedVaultEntrySchema,
   vaultSchema,
+  providersSchema,
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdateSchema,
@@ -98,8 +100,9 @@ const agentFileSchema = z.object({
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
   SaveVaultKeyInput: saveVaultKeyInputSchema,
-  VaultEntry: vaultEntrySchema,
+  VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
+  Providers: providersSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -136,6 +139,7 @@ export const documentedSchemas = {
   DeployStepLogRead: deployStepLogReadSchema,
   TagSuggestion: tagSuggestionSchema,
   PlaceSuggestion: placeSuggestionSchema,
+  ComputerScreenState: computerScreenStateSchema,
   ComposioConnections: composioConnectionsSchema,
   ComposioToolkit: composioToolkitSchema,
   ComposioToolkitDetail: composioToolkitDetailSchema,
@@ -195,6 +199,7 @@ export const documentedTags = [
   { name: "Tarefas", description: "A agenda, a lista de tarefas e cada tarefa de pessoa." },
   { name: "Tags", description: "Sugestão de tags já usadas." },
   { name: "Locais", description: "Busca de locais para o campo de local da tarefa." },
+  { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
@@ -304,7 +309,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/tasks": {
     tag: "Tarefas",
     summary: "Cria uma tarefa",
-    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. `x-braid-run-id` (só do MCP) diz a execução do agente que cria: vira `createdByRunId`.",
+    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que cria: vira `createdByRunId`.",
     body: "CreateTaskInput",
     success: { status: 201, description: "A tarefa foi criada.", schema: "CreatedTask" },
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
@@ -314,7 +319,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Grava um lote de tarefas e artefatos, tudo ou nada",
     description:
-      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). `x-braid-run-id` (só do MCP) diz a execução do agente que escreve.",
+      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que escreve.",
     body: "ApplyAgentChangesInput",
     success: { status: 200, description: "O lote está gravado; a resposta diz os ids e a frase pronta.", schema: "ApplyAgentChangesResult" },
     errors: { 400: invalid, 404: "Tarefa, artefato, série ou projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
@@ -464,6 +469,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As tags que começam com o texto.", schema: "TagSuggestion", list: true },
   },
 
+  "GET /api/computer/screen": {
+    tag: "Computador",
+    summary: "Como está a tela do próprio computador",
+    description: "Só a sessão: nem o link da agenda nem uma chave entram. Ver a tela é um WebSocket no mesmo caminho, só de leitura, aberto com um bilhete de uso único que o auth entrega em `POST /api/computer/screen-ticket`.",
+    success: { status: 200, description: "Pronta, ligando ou indisponível, com o motivo.", schema: "ComputerScreenState" },
+  },
+
   "GET /api/places": {
     tag: "Locais",
     summary: "Busca locais por texto",
@@ -536,6 +548,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
   },
 
+  "GET /api/ai/providers": {
+    tag: "Vault",
+    summary: "Lista os provedores de modelos que a pessoa pode ligar",
+    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
+    success: { status: 200, description: "Os provedores.", schema: "Providers" },
+  },
+
   "PUT /api/ai/vault/{name}": {
     tag: "Vault",
     summary: "Salva uma chave",
@@ -544,7 +563,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
     errors: {
       400: invalid,
-      404: "Nome fora da lista.",
+      404: "Nome fora da lista de serviços e dos provedores do catálogo.",
       429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
       503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
     },
@@ -555,7 +574,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Apaga uma chave",
     description: "Remove a chave em vigor e a que esperava conferência. Só sessão.",
     success: { status: 204, description: "A chave foi apagada, ou já não havia." },
-    errors: { 404: "Nome fora da lista." },
+    errors: { 404: "Nome fora da lista de serviços e dos provedores do catálogo, sem chave salva." },
   },
 
   "GET /api/artifacts": {
@@ -577,7 +596,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/artifacts": {
     tag: "Artefatos",
     summary: "Cria um artefato",
-    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. `x-braid-run-id` (só do MCP) diz a execução do agente que cria: vira `createdByRunId`.",
+    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que cria: vira `createdByRunId`.",
     body: "CreateArtifactRequest",
     success: { status: 201, description: "O artefato foi criado.", schema: "CreatedArtifact" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },

@@ -126,6 +126,8 @@ import {
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
+import { listProvidersRoute } from "../features/providers/providers.route";
+import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
 import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
@@ -146,6 +148,10 @@ import { UpdateRecurrenceUseCase } from "../features/update-recurrence/update-re
 import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
 import type { ApiDeclaredRoute } from "../http/api-route";
+import { createScreenBoxDirectory, type ScreenBoxOptions } from "../api-core/computer/computer-screen-box";
+import { getComputerScreenRoute } from "../features/get-computer-screen/get-computer-screen.route";
+import { GetComputerScreenUseCase } from "../features/get-computer-screen/get-computer-screen.usecase";
+import { attachScreenUpgrade } from "../http/computer-screen/screen-upgrade";
 import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
 import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
 import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
@@ -232,6 +238,8 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /** Onde fica a tela dos computadores (ADR 0065). Sem valor, vem do ambiente; os testes apontam para os boxes deles. */
+  screen?: ScreenBoxOptions;
   /**
    * O relogio do agendamento (ADR 0036), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
    * Sem valor, o de verdade.
@@ -333,7 +341,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
     // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
-    const vault = new VaultKeysUseCase(new SqliteVaultKeyStore(database), vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger));
+    // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
+    const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
+    const vault = new VaultKeysUseCase(
+      new SqliteVaultKeyStore(database),
+      vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
+      async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
+    );
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -423,6 +437,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
+    const screenBoxes = createScreenBoxDirectory(
+      options.screen ?? { screenRootSecret: serverEnv.AGENT_SCREEN_ROOT_SECRET, namespace: serverEnv.AGENT_BOX_NAMESPACE, localUrl: serverEnv.AGENT_LOCAL_BOX_URL },
+    );
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
@@ -463,6 +480,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listVaultKeysRoute(vault),
       saveVaultKeyRoute(vault),
       deleteVaultKeyRoute(vault),
+      listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
@@ -509,6 +527,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listThreadsRoute(threads),
       getThreadRoute(threads),
       setThreadSituationRoute(threads),
+      getComputerScreenRoute(new GetComputerScreenUseCase(screenBoxes)),
     ];
 
     assertDeclaredOperations(routes);
@@ -519,6 +538,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       logger: options.logger,
     });
     await registerDocumentation(fastify, routes);
+    // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, internalServiceKey: authInternalServiceKey });
+    fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({
       agentFiles: agentFilesBootstrap,

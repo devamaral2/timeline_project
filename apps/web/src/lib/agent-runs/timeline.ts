@@ -1,5 +1,6 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
 import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
+import { usesComputerScreen } from "@repo/contracts/computer-screen";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -149,6 +150,10 @@ export type Timeline = {
   touched: TouchedEntity[];
   usage: RunUsage | null;
   answeredBy: AnsweredBy | null;
+  /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
+  usesScreen?: true;
+  /** O computador que a execucao pediu (`computer.state`), enquanto ha o que dizer: ligando, esperando vaga ou que nao ligou. */
+  computer?: { state: "waking" | "waiting" | "start_failed"; awake?: number; max?: number };
 };
 
 export function emptyTimeline(): Timeline {
@@ -205,7 +210,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, pending: "" };
     case "tool.started": {
       const entry: ToolEntry = { kind: "tool", seq: update.seq, toolCallId: String(data.toolCallId), name: String(data.name), state: "running" };
-      return { ...base, entries: [...state.entries, entry] };
+      return { ...base, ...(usesComputerScreen(entry.name, data.args) ? { usesScreen: true as const } : {}), entries: [...state.entries, entry] };
     }
     case "tool.finished": {
       const toolCallId = String(data.toolCallId);
@@ -213,6 +218,13 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       const known = state.entries.some((entry) => entry.kind === "tool" && entry.toolCallId === toolCallId);
       if (!known) return { ...base, entries: [...state.entries, { kind: "tool", seq: update.seq, toolCallId, name: String(data.name), state: outcome }] };
       return { ...base, entries: state.entries.map((entry) => (entry.kind === "tool" && entry.toolCallId === toolCallId ? { ...entry, state: outcome } : entry)) };
+    }
+    case "computer.state": {
+      const { computer: _previous, ...rest } = base;
+      if (data.state !== "waking" && data.state !== "waiting" && data.state !== "start_failed") return rest;
+      const awake = num(data.awake);
+      const max = num(data.max);
+      return { ...rest, computer: { state: data.state, ...(awake === null ? {} : { awake }), ...(max === null ? {} : { max }) } };
     }
     case "title":
       return { ...base, title: text(data.text) ?? state.title };
@@ -312,8 +324,17 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
     }
     case "answered.by":
       return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };
-    case "run.finished":
-      return { ...base, pending: "", progress: "", finished: { status: String(data.status), error: typeof data.error === "string" ? data.error : null } };
+    case "run.finished": {
+      // Cancelada enquanto ligava ou esperava, nao ha mais espera para mostrar; que nao ligou segue dito.
+      const { computer, ...rest } = base;
+      return {
+        ...rest,
+        ...(computer?.state === "start_failed" ? { computer } : {}),
+        pending: "",
+        progress: "",
+        finished: { status: String(data.status), error: typeof data.error === "string" ? data.error : null },
+      };
+    }
     default: {
       const notice = NOTICES[update.type];
       return notice ? { ...base, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] } : base;

@@ -74,9 +74,20 @@ export function findChromium(): string {
   return found;
 }
 
-export async function startBox(options: { idleMs?: number; maxRuns?: number; chromium?: string; owner?: string } = {}): Promise<BoxProcess> {
+export interface StartBoxOptions {
+  idleMs?: number;
+  maxRuns?: number;
+  chromium?: string;
+  owner?: string;
+  /** O JWKS do auth (ADR 0061). Com ele o box sobe so com a credencial nova: sem o segredo anterior. */
+  authJwksUrl?: string;
+  /** Um volume que ja existe (o box que volta de uma pausa); `stop` nao o apaga. */
+  root?: string;
+}
+
+export async function startBox(options: StartBoxOptions = {}): Promise<BoxProcess> {
   const owner = options.owner ?? BOX_OWNER;
-  const root = mkdtempSync(join(tmpdir(), "box-e2e-"));
+  const root = options.root ?? mkdtempSync(join(tmpdir(), "box-e2e-"));
   const port = await freePort();
   let log = "";
   const child = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], {
@@ -88,7 +99,7 @@ export async function startBox(options: { idleMs?: number; maxRuns?: number; chr
       AGENT_BOX_PORT: String(port),
       AGENT_BOX_HOST: "127.0.0.1",
       AGENT_BOX_OWNER_USER_ID: owner,
-      AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(BOX_MASTER_SECRET, owner),
+      ...(options.authJwksUrl ? { AGENT_BOX_AUTH_JWKS_URL: options.authJwksUrl } : { AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(BOX_MASTER_SECRET, owner) }),
       WORKSPACE_ROOT: root,
       AGENT_BOX_ALLOW_HOST: "1",
       ...(options.idleMs ? { AGENT_BOX_IDLE_MS: String(options.idleMs) } : {}),
@@ -121,7 +132,7 @@ export async function startBox(options: { idleMs?: number; maxRuns?: number; chr
     kill,
     async stop() {
       await kill();
-      rmSync(root, { recursive: true, force: true });
+      if (!options.root) rmSync(root, { recursive: true, force: true });
     },
     token: ({ runId, projectId, userId }) =>
       signRunToken({ secret: deriveUserBoxSecret(BOX_MASTER_SECRET, userId ?? owner), userId: userId ?? owner, runId, projectId, role: "coder" }),
