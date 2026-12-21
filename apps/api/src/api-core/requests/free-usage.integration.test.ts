@@ -163,7 +163,8 @@ describe("a escolha do uso gratis e o modo modelo", () => {
     const created = await post(app, "/api/requests/model", { text: "oi", clientMessageId: "m1", model: free });
     const refused = await post(app, "/api/requests/model", { text: "de novo", clientMessageId: "m2", model: free });
 
-    expect(other).toMatchObject({ status: 400, body: { code: "model_retired" } });
+    // Outro modelo do OpenRouter com a chave do app e so do administrador (#492): a pessoa comum recebe 403, e nao mais o 400 de modelo aposentado.
+    expect(other).toMatchObject({ status: 403, body: { code: "admin_only_model" } });
     expect(created.status).toBe(202);
     expect(refused).toMatchObject({ status: 403, body: { code: FREE_LIMIT_REACHED_CODE } });
     expect((await usage()).map((row) => row.credential)).toEqual(["free"]);

@@ -95,3 +95,6 @@ export class ChatCreationKit {
 /** O que as rotas de criacao dizem em HTTP: o gateway de mentira e o usuario das chamadas. */
 export const GATEWAY_KEY = "gateway-key-with-at-least-32-characters";
 export const asUser = (userId: string): Record<string, string> => ({ "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": userId });
+
+/** A sessao de quem administra, como o auth a entrega a API (#488): so a sessao leva o papel. */
+export const asAdmin = (userId: string): Record<string, string> => ({ ...asUser(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
