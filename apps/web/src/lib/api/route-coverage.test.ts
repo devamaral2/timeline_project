@@ -14,6 +14,8 @@ import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOpt
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { listProviders, providersRoutes } from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -49,6 +51,8 @@ const declaredRoutes: string[] = [
   ...Object.values(requestsRoutes),
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
+  ...Object.values(vaultRoutes),
+  ...Object.values(providersRoutes),
 ];
 
 /**
@@ -230,6 +234,14 @@ const cases: Case[] = [
     listAgentFileBackups: () => listAgentFileBackups("skills/a.md"),
     restoreAgentFileBackup: () => restoreAgentFileBackup("skills/a.md", "ID"),
     requestAgentFileEdit: () => requestAgentFileEdit(anyBody()),
+  }),
+  ...casesOf("vault", vaultRoutes, {
+    listVaultKeys: () => listVaultKeys(),
+    saveVaultKey: () => saveVaultKey("ID", "sk-test-12345678"),
+    deleteVaultKey: () => deleteVaultKey("ID"),
+  }),
+  ...casesOf("provedores", providersRoutes, {
+    listProviders: () => listProviders(),
   }),
 ];
 

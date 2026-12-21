@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronRight, KeyRound, LogOut, Moon, Plug, Sun, SunMoon } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Moon, Plug, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
 import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
+import { VAULT_TEXTS } from "@/lib/vault/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
@@ -46,6 +47,13 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         <Link href={`/${user.userId}/chaves-de-acesso`} className={styles.settingsLink} onClick={onNavigate}>
           <KeyRound aria-hidden />
           <span>{ACCESS_KEY_TEXTS.title}<small>{ACCESS_KEY_TEXTS.settingsHint}</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
+      {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/vault`} className={styles.settingsLink} onClick={onNavigate}>
+          <Vault aria-hidden />
+          <span>{VAULT_TEXTS.title}<small>{VAULT_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}
