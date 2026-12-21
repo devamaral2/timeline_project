@@ -251,8 +251,8 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
    (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
    the backup. `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
 2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
-   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `FREE_MODEL_API_KEY` (routing; without it every
-   turn goes to the general agent), `BONSAI_URL` (fast database path), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
+   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
+   turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
    the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `worker-runtime` scope of 1Password
    before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
 3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`

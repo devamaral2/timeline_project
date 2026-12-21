@@ -1,5 +1,5 @@
 import { SqliteProjectQuery, SqliteScopedSqlQuery } from "@repo/domain/persistence";
-import { type BonsaiCompletion, intentUserText, localDay, localInstant, parseQueryIntent, QUERY_INTENT, type QueryIntent, resolveDay, RoutingUnavailableError } from "@repo/routing";
+import { intentUserText, localDay, localInstant, QUERY_INTENT, type QueryIntent, queryIntentSchema, resolveDay } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { TurnContext, TurnOutcome } from "../destination";
 import { QUERY_RESULT_ROWS, type QueryResult } from "../query/query-sql";
@@ -20,7 +20,7 @@ const TASK_COLUMNS = "name, status, started_at, estimated_finish_at, finished_at
 
 /**
  * O SELECT de cada consulta curta, sobre o mesmo esquema que o agente de consulta ve (`SqliteScopedSqlQuery`). O projeto e o
- * nome exato da lista da pessoa (o Bonsai diz como ela falou); sem nenhum que corresponda, a consulta usa o que ela disse e
+ * nome exato da lista da pessoa (o modelo diz como ela falou); sem nenhum que corresponda, a consulta usa o que ela disse e
  * volta vazia, como manda a regra 4 do agente de consulta.
  */
 export function sqlOf(intent: Exclude<QueryIntent, { op: "other" }>, input: { projects: readonly string[]; now: Date }): string {
@@ -96,33 +96,27 @@ export function answerOf(intent: Exclude<QueryIntent, { op: "other" }>, result: 
 /** O passo que a consulta mostra (o mesmo do agente de consulta). */
 const QUERY_STEP = { id: "query", agent: "query", label: "Consultando dados" } as const;
 
+/** O prazo de cada tentativa: passou disso, a pergunta segue o agente de consulta. */
+const TIMEOUT_MS = 8_000;
+
 /**
- * A consulta pelo Bonsai (ADR 0056): o comando curto escolhe um SELECT pronto, que roda no mesmo executor somente-leitura do
- * agente de consulta, e o passo `query` fecha com as linhas, como o dele. A resposta e montada das linhas, sem modelo.
- * Devolve `undefined` (o destino segue com o agente de consulta de antes) quando a pergunta nao cabe num comando (`outro`),
- * o Bonsai nao respondeu ou o SELECT foi recusado.
+ * A consulta rapida (spec #432): o comando que o modelo barato preenche escolhe um SELECT pronto, que roda no mesmo executor
+ * somente-leitura do agente de consulta, e o passo `query` fecha com as linhas, como o dele. A resposta e montada das linhas,
+ * sem modelo. Devolve `undefined` (o destino segue com o agente de consulta de antes) quando a pergunta nao cabe num comando
+ * (`outro`), o modelo nao respondeu no formato ou o SELECT foi recusado.
  */
-export async function fastQuery(ctx: TurnContext, complete: BonsaiCompletion): Promise<TurnOutcome | undefined> {
+export async function fastQuery(ctx: TurnContext): Promise<TurnOutcome | undefined> {
   const now = ctx.run.createdAt;
-  let line: string;
-  try {
-    line = (
-      await complete({
-        system: QUERY_INTENT.system,
-        user: intentUserText(promptOf(ctx.turn.text), now),
-        grammar: QUERY_INTENT.grammar,
-        maxTokens: QUERY_INTENT.maxTokens,
-        timeoutMs: 30_000,
-        signal: ctx.signal,
-      })
-    ).text;
-  } catch (error) {
-    if (ctx.signal.aborted) throw error;
-    if (error instanceof RoutingUnavailableError) return undefined;
-    throw error;
-  }
-  const intent = parseQueryIntent(line);
-  if (intent.op === "other") return undefined;
+  const { answer: intent } = await ctx.freeSchema({
+    system: QUERY_INTENT.system,
+    user: intentUserText(promptOf(ctx.turn.text), now),
+    schema: queryIntentSchema,
+    maxTokens: QUERY_INTENT.maxTokens,
+    timeoutMs: TIMEOUT_MS,
+    signal: ctx.signal,
+  });
+  ctx.signal.throwIfAborted();
+  if (!intent || intent.op === "other") return undefined;
   const projects = (await new SqliteProjectQuery(ctx.domain.database).list(ctx.run.userId)).map((project) => project.name);
   const outcome = await new SqliteScopedSqlQuery(ctx.domain.database).run({ userId: ctx.run.userId, sql: sqlOf(intent, { projects, now }) });
   if (!outcome.ok) return undefined;
