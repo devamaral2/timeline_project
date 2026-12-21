@@ -486,18 +486,23 @@ fun AppNavHost(
                     chat.open()
                     settingsOpen = true
                 }
+                val openVaultFromConnections = { navController.navigate(VaultRoute(fromConnections = true)) }
                 composable<ConnectionsRoute> {
                     ConnectionsScreen(
                         onBack = backToSettings,
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
+                        onOpenVault = openVaultFromConnections,
                     )
                 }
-                composable<VaultRoute> {
-                    VaultScreen(onBack = backToSettings)
+                composable<VaultRoute> { entry ->
+                    val fromConnections = entry.toRoute<VaultRoute>().fromConnections
+                    val backToConnections: () -> Unit = { navController.popBackStack() }
+                    VaultScreen(onBack = if (fromConnections) backToConnections else backToSettings)
                 }
                 composable<ConnectionDetailRoute> {
                     ConnectionDetailScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenVault = openVaultFromConnections,
                     )
                 }
                 composable<NewDocumentRoute> {
@@ -530,7 +535,7 @@ fun AppNavHost(
                             chat.close()
                             when (link) {
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
-                                SettingsLink.Vault -> navController.navigate(VaultRoute)
+                                SettingsLink.Vault -> navController.navigate(VaultRoute())
                             }
                         },
                     )
