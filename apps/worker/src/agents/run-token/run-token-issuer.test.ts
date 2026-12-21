@@ -138,6 +138,7 @@ describe("cliente do token por execucao", () => {
       writeFileSync(file, "credencial-2\n");
       await time.advance(399_000);
       await time.advance(1_000);
+      await expect.poll(() => auth.authorizations.length, { timeout: 2_000 }).toBe(2);
       await expect(lease.token()).resolves.toBe("token-2");
       expect(auth.authorizations).toEqual(["Bearer credencial-1", "Bearer credencial-2"]);
       lease.close();
