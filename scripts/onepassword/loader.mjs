@@ -97,9 +97,11 @@ const SCOPES = Object.freeze({
       "AUTH_PASSWORD_IP_LIMIT",
       "AUTH_PASSWORD_WINDOW_SECONDS",
       // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem eles os pedidos
-      // ficam guardados na tabela user_box_requests ate o controlador existir.
+      // ficam guardados no banco do auth ate o controlador existir.
       "BOX_CONTROLLER_URL",
       "BOX_CONTROLLER_TOKEN",
+      // Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064): vem do manifesto.
+      "AGENT_BOX_MAX_AWAKE",
     ],
   },
   // Servidor MCP da agenda, que o Claude Code usa para criar entidades (ADR 004). Age sempre como
