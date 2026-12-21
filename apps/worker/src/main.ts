@@ -3,6 +3,7 @@ import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persis
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { createAgentsContext } from "./agents";
+import { createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
@@ -17,6 +18,9 @@ async function bootstrap(): Promise<void> {
   loadRootEnv();
   const env = getWorkerEnv();
   const logger = new Logger("Worker");
+  // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho, servidor MCP nem um
+  // `${VAR}` do `config/mcp.json`.
+  delete process.env.FREE_MODEL_API_KEY;
 
   const appDatabase = openUpToDateAppDatabase(env.appDatabasePath);
   let agentsDatabase: ReturnType<typeof openUpToDateAgentsDatabase>;
@@ -50,6 +54,7 @@ async function bootstrap(): Promise<void> {
         agent: { provider: env.agentLlmProvider, model: env.agentLlmModel },
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
+        freeModel: createWorkerFreeModel(env.freeModel, logger),
       }),
       createDomainContext({ database: appDatabase, logger }),
     ],

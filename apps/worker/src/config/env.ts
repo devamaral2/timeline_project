@@ -1,7 +1,6 @@
 import { agentsCancelPollMs, agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
 import { DEPLOY_SWEEP_INTERVAL_MS } from "@repo/domain";
 import { appDatabasePath } from "@repo/domain/persistence";
-import { injectionGuardMode } from "../agents/injection-guard/mode";
 
 export interface WorkerEnv {
   /** `app.db` (o `api.sqlite`): `API_DATABASE_PATH`, o mesmo valor da API. */
@@ -35,10 +34,10 @@ export interface WorkerEnv {
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
   /**
-   * O sanitizador do que entra da internet (ADR 0057, `AGENT_INJECTION_GUARD`): `on` passa a web, os MCPs externos, o navegador do box
-   * e o Gmail pelo Bonsai antes do modelo. Lido aqui para um valor errado derrubar a subida.
+   * O modelo barato na nuvem (`FREE_MODEL_API_KEY` e `FREE_MODEL`, spec #432), que confere o conteudo de fora. Sem a chave o worker
+   * sobe, avisa no terminal e o conteudo de fora fica retido.
    */
-  injectionGuard: "on" | "off";
+  freeModel: { apiKey?: string; model?: string };
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
 }
 
@@ -100,6 +99,12 @@ function agentRun(source: Source): WorkerEnv["agentRun"] {
   };
 }
 
+function freeModel(source: Source): WorkerEnv["freeModel"] {
+  const apiKey = text(source, "FREE_MODEL_API_KEY");
+  const model = text(source, "FREE_MODEL");
+  return { ...(apiKey === undefined ? {} : { apiKey }), ...(model === undefined ? {} : { model }) };
+}
+
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */
 export function getWorkerEnv(source: Source = process.env): WorkerEnv {
   return {
@@ -113,7 +118,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
-    injectionGuard: injectionGuardMode(source),
+    freeModel: freeModel(source),
     agentRun: agentRun(source),
   };
 }

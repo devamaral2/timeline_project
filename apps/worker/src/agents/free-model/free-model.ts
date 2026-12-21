@@ -98,6 +98,14 @@ async function attempt<C extends string>(
   }
 }
 
+/** A porta que o worker usa, com o que a config leu; sem a chave, o aviso do que deixa de funcionar. */
+export function createWorkerFreeModel(options: FreeModelOptions, logger: { warn(message: string): void }): ChoiceCompletion {
+  if (!options.apiKey?.trim()) {
+    logger.warn("FREE_MODEL_API_KEY nao esta definida: o conteudo externo (web, MCPs, navegador, arquivos do box e Gmail) fica retido e nao chega ao agente");
+  }
+  return createFreeModel(options);
+}
+
 export function createFreeModel(options: FreeModelOptions = {}): ChoiceCompletion {
   return async <C extends string>(request: ChoiceRequest<C>): Promise<ChoiceResult<C>> => {
     const apiKey = (request.apiKey ?? options.apiKey)?.trim();

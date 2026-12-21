@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFreeModel, DEFAULT_FREE_MODEL, FREE_MODEL_TIMEOUT_MS } from "./free-model";
+import { createFreeModel, createWorkerFreeModel, DEFAULT_FREE_MODEL, FREE_MODEL_TIMEOUT_MS } from "./free-model";
 
 const KEY = "sk-or-sentinela-que-nao-vaza";
 const CHOICES = ["sim", "não"] as const;
@@ -154,5 +154,23 @@ describe("createFreeModel: sem resposta", () => {
     expect(result).toEqual({ answer: null, reason: "unavailable" });
     expect(JSON.stringify(spies.flatMap((spy) => spy.mock.calls))).not.toContain(KEY);
     for (const spy of spies) spy.mockRestore();
+  });
+});
+
+describe("createWorkerFreeModel: a porta do worker", () => {
+  it("sem a chave, avisa no terminal o que falta e o efeito, e a porta responde no_key", async () => {
+    const warn = vi.fn();
+    const model = createWorkerFreeModel({}, { warn });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain("FREE_MODEL_API_KEY");
+    expect(warn.mock.calls[0]?.[0]).toContain("retido");
+    expect(await model(ask)).toEqual({ answer: null, reason: "no_key" });
+  });
+
+  it("com a chave, nao avisa nada", () => {
+    const warn = vi.fn();
+    createWorkerFreeModel({ apiKey: KEY }, { warn });
+    expect(warn).not.toHaveBeenCalled();
   });
 });
