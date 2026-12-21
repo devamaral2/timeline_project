@@ -44,13 +44,21 @@ export interface ComputerScreenOptions {
 }
 
 /** Fecha o navegador pelo CDP (`Browser.close`): e o unico jeito em que ele grava os cookies antes de sair (um SIGTERM os perde). */
-async function closeBrowser(endpoint: string): Promise<void> {
+export async function closeBrowser(endpoint: string): Promise<void> {
   const version = (await (await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(2000) })).json()) as { webSocketDebuggerUrl: string };
   const socket = new WebSocket(version.webSocketDebuggerUrl);
   await new Promise<void>((resolve, reject) => {
-    socket.addEventListener("open", () => socket.send(JSON.stringify({ id: 1, method: "Browser.close" })));
+    let asked = false;
+    socket.addEventListener("open", () => {
+      socket.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+      asked = true;
+    });
     socket.addEventListener("close", () => resolve());
-    socket.addEventListener("error", () => reject(new Error("o navegador nao respondeu ao fechar")));
+    // Saindo, o Chromium pode derrubar a conexao sem o quadro de fechamento (o `error` vem antes do `close`). Com o pedido ja enviado
+    // nao e falha: quem diz que ele saiu e o processo, e um SIGKILL agora perderia os cookies que ele ainda esta gravando.
+    socket.addEventListener("error", () => {
+      if (!asked) reject(new Error("o navegador nao respondeu ao fechar"));
+    });
   });
 }
 
