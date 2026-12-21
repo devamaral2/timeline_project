@@ -14,7 +14,7 @@ vi.mock("@/lib/session/use-session", () => ({
   signOut: vi.fn(),
   useCurrentUser: () => null,
 }));
-// Do chat só interessam o ícone de status (de onde o voo parte) e a linha de um registro, que fecha o painel.
+// Do chat só interessam o ícone de status do campo e a linha de um registro, que fecha o painel.
 vi.mock("@/components/hub/agent-chat-panel", () => ({
   AgentChatPanel: ({ onClose }: { onClose: () => void }) => (
     <>
@@ -75,7 +75,28 @@ test("abrir um registro pelo chat fecha o painel, mesmo com o detalhe chegando n
   expect(screen.queryByRole("button", { name: "Tarefa criada", hidden: true })).not.toBeInTheDocument();
 });
 
-test("com a conversa parada não há ícone de status: o painel se apaga e fecha, e o botão da barra não sai do lugar", () => {
+test("abrir o chat leva a pílula para a aba Agente, e nada voa: o robô fica na barra", () => {
+  render(<MobileNavigation userId="user-1" />);
+  const bar = screen.getByRole("navigation", { name: "Navegação inferior" });
+  const agent = screen.getByRole("button", { name: "Buscar e criar" });
+  fireEvent.click(agent);
+
+  // A barra conta o tempo da abertura (`out`) e a pílula sai para a direita, até a última aba.
+  expect(bar.dataset.flight).toBe("out");
+  expect(bar.dataset.hubOpen).toBe("true");
+  expect(bar.dataset.dir).toBe("r");
+  expect(agent).toHaveAttribute("aria-expanded", "true");
+  expect(agent).toHaveAccessibleName("Fechar chat com IA");
+  // O robô continua na aba (não vira X) e não há círculo solto voando até o campo.
+  expect(agent.querySelector("[data-state]")).not.toBeNull();
+  expect(document.querySelectorAll("[data-state]")).toHaveLength(1);
+
+  act(() => { vi.advanceTimersByTime(FLIGHT_OUT_MS); });
+  expect(bar.dataset.flight).toBeUndefined();
+  expect(bar.dataset.hubOpen).toBe("true");
+});
+
+test("fechar o chat apaga o painel antes de fechar, e a pílula já volta para a seção, com ou sem ícone de status no campo", () => {
   chat.mark = false;
   render(<MobileNavigation userId="user-1" />);
   const bar = screen.getByRole("navigation", { name: "Navegação inferior" });
@@ -86,6 +107,8 @@ test("com a conversa parada não há ícone de status: o painel se apaga e fecha
   fireEvent.click(screen.getByRole("button", { name: "Tarefa criada", hidden: true }));
   expect(panel().dataset.flight).toBe("back");
   expect(bar.dataset.flight).toBeUndefined();
+  expect(bar.dataset.hubOpen).toBeUndefined();
+  expect(bar.dataset.dir).toBe("l");
   act(() => { vi.advanceTimersByTime(FLIGHT_BACK_MS); });
 
   expect(panel().open).toBe(false);

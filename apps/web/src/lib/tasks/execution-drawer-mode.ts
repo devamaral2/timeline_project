@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { DEFAULT_EXECUTION_MODE, drawerGrows, type ExecutionDrawerMode, isExecutionMode } from "./execution-runs";
 
 /**
- * A altura que a pessoa escolheu para a gaveta de execução. Fica guardada no aparelho e vale nas três abas; sem
+ * A altura que a pessoa escolheu para a gaveta de execução. Fica guardada no aparelho e vale nas abas das seções; sem
  * escolha, ou com o armazenamento bloqueado, vale o padrão (uma linha).
  */
 export const EXECUTION_MODE_STORAGE_KEY = "braid-execution-drawer";

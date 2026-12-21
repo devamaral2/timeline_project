@@ -343,63 +343,64 @@
 .filters button { padding: 7px 17px; font-size: 12px; }
 .toolbar > .iconButton { width: 30px; }
 .dayGroup + .dayGroup { margin-top: 30px; }
-/* A barra inferior flutua em duas pecas: a dock com as tres telas e, separado
-   por um respiro de 10 px, o circulo do chat (58 px, a altura da dock). Atras
-   da barra o conteudo se apaga no chao. */
+/* A barra inferior e uma faixa presa a borda, da largura do app: cinco vizinhos do mesmo tamanho (Painel, Tarefas,
+   Agenda, Artefatos e Agente), cada um com o icone em cima e o nome embaixo. Atras dela o conteudo se apaga no chao. */
 .bottomFade { display: block; position: fixed; z-index: 19; left: 0; right: 0; bottom: 0; max-width: var(--app-width); margin-inline: auto; height: calc(132px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--background) 58%); pointer-events: none; }
-.bottomNav { display: block; position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: calc(var(--app-width) - 32px); margin-inline: auto; --nav-pill: var(--primary); --nav-pill-ink: var(--primary-foreground); }
-.navDock { margin-right: 68px; border: 1px solid var(--line); border-radius: 29px; background: var(--card); transition: margin-right calc(300ms * var(--motion-scale)) cubic-bezier(.5,0,.2,1) calc(50ms * var(--motion-scale)), border-radius calc(300ms * var(--motion-scale)) cubic-bezier(.5,0,.2,1) calc(50ms * var(--motion-scale)), box-shadow calc(300ms * var(--motion-scale)); }
-/* Com o menu de opcoes aberto a dock cresce para cima (`section-menu.tsx`),
-   passa a flutuar e avanca por baixo do circulo do chat, para o menu ter a
-   largura toda. As abas nao saem do lugar: o que a dock ganha a direita, elas
-   devolvem em margem, no mesmo tempo e na mesma curva. */
-.bottomNav[data-menu-open] .navDock { margin-right: 0; border-radius: 27px; box-shadow: var(--shadow-float); transition: margin-right calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1), border-radius calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1), box-shadow calc(400ms * var(--motion-scale)); }
+.bottomNav { display: block; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-width: var(--app-width); margin-inline: auto; --nav-pill: var(--brand-soft); --nav-pill-ink: var(--brand-accent); }
+.navDock { padding-bottom: env(safe-area-inset-bottom); border: 1px solid transparent; border-top-color: var(--line); border-bottom: 0; background: var(--card); transition: border-color calc(300ms * var(--motion-scale)), border-radius calc(300ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1), box-shadow calc(300ms * var(--motion-scale)); }
+/* Com o menu de opcoes aberto a faixa cresce para cima (`section-menu.tsx`) e passa a flutuar: ganha os cantos de
+   cima, a borda inteira e a sombra. As abas nao saem do lugar. */
+.bottomNav[data-menu-open] .navDock { border-color: var(--line); border-radius: 22px 22px 0 0; box-shadow: var(--shadow-float); }
 .navScrim { display: block; position: fixed; z-index: 19; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: var(--scrim); opacity: 0; pointer-events: none; cursor: default; transition: opacity calc(220ms * var(--motion-scale)) ease-in; }
 .navScrim[data-open] { opacity: 1; pointer-events: auto; transition: opacity calc(340ms * var(--motion-scale)) ease-out; }
-.navTabs { --nav-step: calc((100% - 10px - 4px * (var(--nav-count, 3) - 1)) / (var(--nav-count, 3) - 1 + var(--nav-grow, 1.8)) + 4px); position: relative; display: flex; align-items: center; gap: 4px; padding: 5px; transition: margin-right calc(300ms * var(--motion-scale)) cubic-bezier(.5,0,.2,1) calc(50ms * var(--motion-scale)); }
-.bottomNav[data-menu-open] .navTabs { margin-right: 68px; transition: margin-right calc(500ms * var(--motion-scale)) cubic-bezier(.22,1,.36,1); }
-/* A pilula da tela atual e uma so e desliza ate a secao escolhida
-   (`--nav-index`, 0 a `--nav-count` - 1). A dock menos os respiros (10 de borda e 4 entre abas) se divide em
-   `--nav-count` - 1 + `--nav-grow` partes: a aba atual leva `--nav-grow` (ela mostra o titulo: 1,8 com tres abas,
-   2,4 com quatro) e as outras uma cada.
-   Ao trocar, a borda do lado do destino sai na frente (`data-dir`) e a
-   pilula estica ate la. */
-.navTabs::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: calc(5px + var(--nav-index, 1) * var(--nav-step)); right: calc(5px + (var(--nav-count, 3) - 1 - var(--nav-index, 1)) * var(--nav-step)); border-radius: 23px; background: var(--nav-pill); transition: left calc(420ms * var(--motion-scale)) var(--ease-out), right calc(420ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
-.bottomNav[data-dir="r"] .navTabs::before { transition: right calc(260ms * var(--motion-scale)) var(--ease-out), left calc(460ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
-.bottomNav[data-dir="l"] .navTabs::before { transition: left calc(260ms * var(--motion-scale)) var(--ease-out), right calc(460ms * var(--motion-scale)) var(--ease-out), background-color calc(300ms * var(--motion-scale)), opacity calc(200ms * var(--motion-scale)); }
-/* Icone em todas as abas; o titulo so na atual, que cresce para abrigá-lo. */
-.navTabs > button, .navTabs > a { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; height: 46px; border-radius: 23px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: flex-grow calc(420ms * var(--motion-scale)) var(--ease-out), color calc(250ms * var(--motion-scale)); }
-.navTabs > [aria-current="page"] { flex-grow: var(--nav-grow, 1.8); color: var(--nav-pill-ink); }
-.navGlyph { position: relative; display: block; flex: none; width: 24px; height: 24px; }
-.navTabs svg { display: block; width: 24px; height: 24px; stroke-width: 1.75; }
-.navTabs .navGlyph > svg { transform: scale(.9); transition: transform calc(500ms * var(--motion-scale)) cubic-bezier(.34,1.56,.64,1); }
-.navTabs > [aria-current="page"] .navGlyph > svg { transform: none; }
-.navTabs > :active .navGlyph > svg { transform: scale(.8); transition-duration: calc(100ms * var(--motion-scale)); }
-.bottomNav[data-menu-open] .navTabs > [aria-current="page"] .navGlyph > svg { transform: scale(.9); }
-/* O titulo: fechado nas outras abas, abre ao lado do icone na atual. */
-.navLabel { display: block; max-width: 0; margin-left: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: max-width calc(420ms * var(--motion-scale)) var(--ease-out), margin-left calc(420ms * var(--motion-scale)) var(--ease-out), opacity calc(200ms * var(--motion-scale)) linear; }
-.navTabs > [aria-current="page"] .navLabel { max-width: 96px; margin-left: 8px; opacity: 1; transition-delay: 0s, 0s, calc(110ms * var(--motion-scale)); }
+.navTabs { --nav-step: calc((100% - 12px) / var(--nav-count, 5)); position: relative; display: flex; align-items: stretch; padding: 8px 6px; }
+/* A pilula da tela atual e uma so, fica atras do icone (56 x 32) e desliza ate a aba escolhida (`--nav-index`, 0 a
+   `--nav-count` - 1): a faixa menos as margens se divide em `--nav-count` partes iguais.
+   Ao trocar, a borda do lado do destino sai na frente (`data-dir`) e a pilula estica ate la. */
+.navTabs::before { content: ""; position: absolute; top: 13px; height: 32px; left: calc(6px + var(--nav-index, 2) * var(--nav-step) + var(--nav-step) / 2 - 28px); right: calc(6px + (var(--nav-count, 5) - 1 - var(--nav-index, 2)) * var(--nav-step) + var(--nav-step) / 2 - 28px); border-radius: 999px; background: var(--nav-pill); transition: left calc(420ms * var(--motion-scale)) var(--ease-out), right calc(420ms * var(--motion-scale)) var(--ease-out); }
+.bottomNav[data-dir="r"] .navTabs::before { transition: right calc(260ms * var(--motion-scale)) var(--ease-out), left calc(460ms * var(--motion-scale)) var(--ease-out); }
+.bottomNav[data-dir="l"] .navTabs::before { transition: left calc(260ms * var(--motion-scale)) var(--ease-out), right calc(460ms * var(--motion-scale)) var(--ease-out); }
+/* Icone e nome em todas as abas; a atual ganha a cor da marca no icone e o peso no nome. */
+.navTabs > button, .navTabs > a { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 64px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: var(--font-size-xs); font-weight: 500; line-height: 18px; white-space: nowrap; cursor: pointer; transition: color calc(250ms * var(--motion-scale)); }
+.navTabs > [aria-current="page"] { color: var(--ink); font-weight: 600; }
+.navGlyph { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 32px; color: var(--muted); transition: color calc(250ms * var(--motion-scale)), transform calc(150ms * var(--motion-scale)) var(--ease-out); }
+.navTabs > [aria-current="page"] .navGlyph { color: var(--nav-pill-ink); }
+.navTabs > :active .navGlyph { transform: scale(.94); }
+/* Os desenhos ocupam a mesma caixa otica: 26 px na grade de 24, traco de 1,9 px na tela. A Agenda e mais alta que os
+   vizinhos (as argolas), entao vai em 24 com o traco compensado; o robo do Agente (grade de 32) tambem fica em 26. */
+.navTabs .navGlyph svg { display: block; width: 26px; height: 26px; stroke-width: 1.75; }
+.navTabs .navGlyph svg[data-nav-icon="agenda"] { width: 24px; height: 24px; stroke-width: 1.9; }
+.navLabel { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* O ponto: ha busca ou filtro ativo na tela atual. */
-.navDot { position: absolute; top: -5px; left: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-accent); box-shadow: 0 0 0 2px var(--nav-pill); transform: scale(0); transition: transform calc(350ms * var(--motion-scale)) cubic-bezier(.34,1.56,.64,1); }
+.navDot { position: absolute; top: 1px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-accent); box-shadow: 0 0 0 2px var(--nav-pill); transform: scale(0); transition: transform calc(350ms * var(--motion-scale)) cubic-bezier(.34,1.56,.64,1); }
 .navTabs > [aria-current="page"] .navDot[data-on] { transform: none; }
-/* O circulo do chat: um aro da cor da dock em volta do robo. Com o menu
-   aberto a dock passa por baixo dele e o aro some. */
-.commandButton { position: absolute; z-index: 1; right: 0; bottom: 0; display: grid; place-items: center; width: 58px; height: 58px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); cursor: pointer; transition: border-color calc(300ms * var(--motion-scale)), background-color calc(300ms * var(--motion-scale)); }
-.bottomNav[data-menu-open] .commandButton { border-color: transparent; background: transparent; }
-.commandCore { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--ink); transition: transform calc(200ms * var(--motion-scale)) var(--ease-out); }
-.commandButton:active .commandCore { transform: scale(.92); }
-.commandCore > svg { width: 24px; height: 24px; stroke-width: 1.75; }
-/* O círculo de 46 px do robô vem do componente, pelo `font-size`
-   (`hermes-bot.tsx`). */
-.commandBot { font-size: 46px; }
-/* O robo do botao e so o desenho, na cor dos outros icones da barra, dentro do aro neutro, sobre o fundo da dock: sem o disco cheio. O erro segue vermelho. */
-.commandButton .commandBot, .hermesFlyer .flyerBot { background: transparent; color: var(--muted-foreground); }
+/* Trocar de aba: quando a pilula pousa, o icone da nova secao faz o gesto do que guarda (os blocos do Painel chegam um
+   a um, o check se desenha, o dia marca, as camadas assentam). So depois da primeira troca (`data-dir`), para a tela
+   nao abrir animando, e nunca com o chat aberto; ao fechar o chat, o icone da secao repete o gesto. */
+.navTabs [data-nav-part] { transform-box: fill-box; transform-origin: center; }
+.navTabs [data-nav-part="check"] { stroke-dasharray: 20; }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="tile"] { animation: navTile calc(360ms * var(--motion-scale)) var(--ease-out) calc(100ms * var(--motion-scale)) backwards; }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="tile"]:nth-of-type(2) { animation-delay: calc(150ms * var(--motion-scale)); }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="tile"]:nth-of-type(3) { animation-delay: calc(200ms * var(--motion-scale)); }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="tile"]:nth-of-type(4) { animation-delay: calc(250ms * var(--motion-scale)); }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="check"] { animation: navDraw calc(420ms * var(--motion-scale)) var(--ease-out) calc(100ms * var(--motion-scale)) backwards; }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="day"] { animation: navPop calc(380ms * var(--motion-scale)) var(--ease-out) calc(100ms * var(--motion-scale)) backwards; }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="top"] { animation: navSettleTop calc(380ms * var(--motion-scale)) var(--ease-out) calc(100ms * var(--motion-scale)) backwards; }
+.bottomNav[data-dir]:not([data-hub-open]) .navTabs > [aria-current="page"] [data-nav-part="low"] { animation: navSettleLow calc(380ms * var(--motion-scale)) var(--ease-out) calc(100ms * var(--motion-scale)) backwards; }
+/* O Agente e a ultima aba: o robo do Hermes no lugar do icone, na cor dos vizinhos, sem o disco. O erro segue
+   vermelho. O miolo (`.commandCore`, 30 px) e o que o voo do detalhe mede. */
+.commandCore { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+.commandBot, .flyerBot { font-size: 30px; }
+.commandButton .commandBot, .hermesFlyer .flyerBot { background: transparent; color: inherit; }
+.hermesFlyer .flyerBot { color: var(--muted-foreground); }
+.navTabs .navGlyph .commandBot svg, .hermesFlyer .flyerBot svg { width: 26px; height: 26px; }
 .commandButton .commandBot[data-state="error"], .hermesFlyer .flyerBot[data-state="error"] { background: var(--destructive); color: var(--destructive-foreground); }
+/* No erro o disco vermelho volta, e o desenho encolhe para caber nele. */
+.navTabs .navGlyph .commandBot[data-state="error"] svg, .hermesFlyer .flyerBot[data-state="error"] svg { width: 18px; height: 18px; }
 /* A busca do menu de opções com o teclado aberto: a barra sobe para cima dele (`use-keyboard-viewport.ts`) e,
-   no modo de busca (`section-menu.tsx`), fica só com os filtros escolhidos e o campo, sem as abas nem o
-   círculo do chat. */
-.bottomNav[data-keyboard] { bottom: calc(8px + var(--vv-bottom, 0px)); }
-.bottomNav:has([data-searching]) .navTabs, .bottomNav:has([data-searching]) .commandButton { display: none; }
+   no modo de busca (`section-menu.tsx`), fica só com os filtros escolhidos e o campo, sem as abas. */
+.bottomNav[data-keyboard] { bottom: var(--vv-bottom, 0px); }
+.bottomNav:has([data-searching]) .navTabs { display: none; }
 
 /* O painel "Buscar e criar" (chat, criar, pesquisar). */
 :global(body):has(.sectionMenu[open]) { overflow: hidden; }
@@ -599,27 +600,23 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 .sectionMenu[data-hub-view="chat"] [data-chat-control] { display: none; }
 .sectionMenu[data-hub-view="chat"] .assistantWelcome h2 { font-size: 30px; line-height: 1.15; }
 .shell:has(.sectionMenu[open]) .bottomFade { display: none; }
-.bottomNav[data-hub-open] .navTabs > a, .bottomNav[data-hub-open] .navTabs > button { border: 1px solid transparent; }
+/* Com o chat aberto a pilula vai para o Agente (a ultima aba), que ganha a cor e o peso da aba atual; a secao de onde
+   se veio volta ao repouso e o ponto de filtro some. */
+.bottomNav[data-hub-open] .navTabs { --nav-index: calc(var(--nav-count, 5) - 1); }
 .bottomNav[data-hub-open] .navDot { display: none; }
-/* Com o chat aberto nenhuma secao e preenchida: a pilula se apaga e a de onde se veio fica so contornada. */
-.bottomNav[data-hub-open] .navTabs::before { opacity: 0; }
-.bottomNav[data-hub-open] .navTabs > [aria-current="page"] { border-color: var(--input); color: var(--ink); }
-.bottomNav[data-hub-open] .navTabs svg { width: 20px; height: 20px; }
-.bottomNav[data-hub-open] .navTabs .navGlyph { width: 20px; height: 20px; }
-/* Com o chat aberto, o lugar do robo e do X que fecha o painel (`.commandCore`), dentro do mesmo aro. */
+.bottomNav[data-hub-open] .navTabs > [aria-current="page"] { color: var(--muted); font-weight: 500; }
+.bottomNav[data-hub-open] .navTabs > [aria-current="page"] .navGlyph { color: var(--muted); }
+.bottomNav[data-hub-open] .commandButton { color: var(--ink); font-weight: 600; }
+.bottomNav[data-hub-open] .commandButton .navGlyph { color: var(--nav-pill-ink); }
 
-/* O voo do botao do Hermes (`hermes-flight.ts`): o circulo sai da barra e
-   pousa como o icone de status do campo, que so aparece no pouso; o painel
-   entra por baixo dele e o X surge no lugar que o botao deixou. Na volta, o
-   painel se apaga, o X some e o circulo retorna para a barra. */
-.bottomNav[data-flight] .navTabs > a, .bottomNav[data-flight] .navTabs > button { transition: background-color calc(200ms * var(--motion-scale)), color calc(200ms * var(--motion-scale)), border-color calc(200ms * var(--motion-scale)); }
-.bottomNav[data-flight="out"] .navTabs > a, .bottomNav[data-flight="out"] .navTabs > button { transition-duration: calc(100ms * var(--motion-scale)); }
-.bottomNav[data-flight="out"] .commandCore { animation: closeEnter var(--motion-close-enter) var(--motion-close-enter-delay) cubic-bezier(.2,.7,.2,1) backwards; }
-.bottomNav[data-flight="back"] .commandCore { animation: flightAway var(--motion-core-away) forwards; }
-.sectionMenu.sectionMenu[data-hub-view][data-flight="out"] { animation: flightCome var(--motion-flight-land) var(--motion-flight-land-delay) backwards; }
-.sectionMenu.sectionMenu[data-hub-view][data-flight="back"] { animation: flightAway var(--motion-panel-away) forwards; }
-.sectionMenu[data-flight] .chatStatus [data-hermes-mark] { visibility: hidden; }
-.sectionMenu[data-flight="out"] .chatField > form, .sectionMenu[data-flight="out"] .chatStatus > span:not([data-hermes-mark]) { animation: flightRise var(--motion-flight-land) var(--motion-flight-land-delay) ease-out backwards; }
+/* Abrir o chat: enquanto a pilula estica ate o Agente, o robo acorda (os olhos abrem e a antena balanca), o painel
+   sobe do chao e o campo sai de tras da barra. Fechar: o painel desce um pouco e se apaga enquanto a pilula volta
+   para a secao. Nada voa: o voo do robo ficou so para o detalhe. */
+.bottomNav[data-hub-open] .commandBot [data-p="ant"] { transform-origin: 50% 100%; animation: navAntenna calc(560ms * var(--motion-scale)) var(--ease-out); }
+.bottomNav[data-hub-open] .commandBot[data-state="idle"] [data-p="eyeL"], .bottomNav[data-hub-open] .commandBot[data-state="idle"] [data-p="eyeR"] { animation: navWake calc(420ms * var(--motion-scale)) var(--ease-out); }
+.sectionMenu.sectionMenu[data-hub-view][data-flight="out"] { animation: hubRise var(--motion-flight-out) var(--ease-out) backwards; }
+.sectionMenu.sectionMenu[data-hub-view][data-flight="back"] { animation: hubAway var(--motion-panel-away) var(--ease-in) forwards; }
+.sectionMenu[data-flight="out"] .chatField > form { animation: fieldRise var(--motion-flight-out) var(--ease-out) backwards; }
 /* Entrar num detalhe: a barra se apaga enquanto o botao voa para o campo do
    registro; ao sair, ela volta e o botao pousa de novo na ponta. */
 .bottomNav[data-flight="dock"] { animation: flightAway var(--motion-bar-away) forwards; pointer-events: none; }
@@ -666,6 +663,10 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 @media (prefers-reduced-motion: reduce) {
   .task { transition: none; }
   .sectionMenu, .sectionMenu::backdrop { animation: none; }
+  /* A pílula troca de aba sem deslizar e os ícones não fazem o gesto; a cor da aba atual continua mudando. */
+  .navTabs::before { transition: none !important; }
+  .navTabs [data-nav-part], .navTabs .commandBot [data-p] { animation: none !important; }
+  .navTabs > :active .navGlyph { transform: none; }
 }
 
 @keyframes chatReveal {
@@ -709,8 +710,16 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
   .bottomNav, .navScrim, .navTabs::before, .navTabs svg, .navLabel, .navDot { transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
 @keyframes flightAway { to { opacity: 0; } }
-@keyframes flightRise { from { transform: translateY(14px); } }
-@keyframes closeEnter { from { opacity: 0; transform: scale(.6); } }
+@keyframes hubRise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes hubAway { to { opacity: 0; transform: translateY(12px); } }
+@keyframes fieldRise { from { transform: translateY(calc(100% + 28px)); } }
+@keyframes navTile { from { opacity: 0; transform: scale(.3); } }
+@keyframes navDraw { from { stroke-dashoffset: 20; } }
+@keyframes navPop { from { transform: scale(0); } }
+@keyframes navSettleTop { from { transform: translateY(-3px); } }
+@keyframes navSettleLow { from { transform: translateY(2px); } }
+@keyframes navAntenna { 30% { transform: rotate(-18deg); } 62% { transform: rotate(11deg); } }
+@keyframes navWake { from { transform: scaleY(.1); } }
 
 @keyframes backdropEnter {
   from { opacity: 0; }
@@ -738,5 +747,3 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 .sharedBanner svg { width: 18px; height: 18px; color: var(--muted); }
 .sharedBanner button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .sharedBanner button:hover { background: var(--soft); }
-/* Sem o botão do chat, a barra ocupa a largura toda. */
-.bottomNav[data-read-only] .navDock, .bottomNav[data-read-only][data-menu-open] .navTabs { margin-right: 0; }

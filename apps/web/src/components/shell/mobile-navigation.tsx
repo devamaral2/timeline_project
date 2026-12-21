@@ -11,7 +11,7 @@ import { CalendarPicker, type DateField, TaskScheduleFields } from "@/components
 import { NotificationFeed, useNotificationFeed } from "./notification-bell";
 import { type Box, boxOf, canFly, FLIGHT_BACK_MS, FLIGHT_OUT_MS, flightKeyframes, type HermesDockDetail, hermesDockEvent, hermesMarkIn } from "@/components/ui/hermes-flight";
 import { HermesBot, useHermesBotState } from "@/components/ui/hermes-bot";
-import { AgendaNavIcon, ArtifactsNavIcon, TasksNavIcon } from "@/components/ui/nav-icons";
+import { AgendaNavIcon, ArtifactsNavIcon, PanelNavIcon, TasksNavIcon } from "@/components/ui/nav-icons";
 import { SettingsView } from "./settings-view";
 import type { ThemeChoice } from "./theme-choice";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -25,7 +25,7 @@ import { SectionMenu } from "./section-menu";
 import { useKeyboardViewport } from "./use-keyboard-viewport";
 import { TaskStatusIcon, statusView } from "@/components/agenda/task-controls";
 
-/** O rosto de uma aba: ícone (com o ponto de filtro ativo) e o título, que só aparece na aba atual. */
+/** O rosto de uma aba: o ícone (com o ponto de filtro ativo) em cima e o título embaixo, em todas as abas. */
 function NavFace({ label, dot, children }: { label: string; dot?: boolean; children: ReactNode }) {
   return <><span className={styles.navGlyph}>{children}<i className={styles.navDot} data-on={dot ? "" : undefined} aria-hidden /></span><span className={styles.navLabel} aria-hidden>{label}</span></>;
 }
@@ -67,17 +67,19 @@ function DraftPriorityIcon({ priority }: { priority: DraftPriority }) {
 }
 
 /**
- * O voo do botão do Hermes entre a barra e o ícone de status de um campo:
- * `out`/`back` abrem e fecham o chat (na barra, o X de fechar fica no lugar do
- * botão); `dock`/`undock` acompanham a entrada e a saída de um detalhe, onde a
- * barra some e o campo do registro fica no lugar dela (`late`: o registro
- * demorou a carregar e a barra já tinha saído; só o círculo voa).
+ * As transições que a barra conduz. `out`/`back` abrem e fecham o chat: a pílula vai para a aba Agente e volta, o robô
+ * acorda e o painel sobe do chão ou se apaga (`shell.module.css`); nada voa. `dock`/`undock` acompanham a entrada e a
+ * saída de um detalhe, onde a barra some e o robô da aba voa até o ícone de status do campo do registro (`late`: o
+ * registro demorou a carregar e a barra já tinha saído; só o círculo voa).
  */
-type Flight = { kind: "out" } | { kind: "back"; mark: Box | null } | { kind: "dock"; dock: HTMLElement; late: boolean } | { kind: "undock"; mark: Box };
+type Flight = { kind: "out" } | { kind: "back" } | { kind: "dock"; dock: HTMLElement; late: boolean } | { kind: "undock"; mark: Box };
+
+/** As abas da barra, da esquerda para a direita. O Agente fecha a fila e não é rota: abre o painel do chat. */
+type TabId = "panel" | "tasks" | "agenda" | "notes" | "agent";
 
 /**
- * A barra inferior (a dock das três telas e, separado, o círculo do chat) e o
- * painel "Buscar e criar", que abre pela barra ou por Ctrl/⌘ K.
+ * A barra inferior (cinco abas com nome: Painel, Tarefas, Agenda, Artefatos e Agente) e o
+ * painel "Buscar e criar", que abre pela aba Agente ou por Ctrl/⌘ K.
  */
 /** A tela "Notificações" do painel: a mesma lista do sino, sem entregar avisos (quem entrega é o sino montado). */
 function NotificationsView({ userId }: { userId: string }) {
@@ -85,12 +87,12 @@ function NotificationsView({ userId }: { userId: string }) {
   return <section className={styles.notificationPanel} data-inline="true" aria-label="Notificações"><NotificationFeed userId={userId} state={state} /></section>;
 }
 
-/** O nome da seção no menu e a posição da pílula da barra (de que lado ela sai na frente ao trocar de tela); as Execuções usam a aba da Agenda. */
-const SECTIONS: Record<SectionId, { title: string; index: number }> = {
-  tasks: { title: "Tarefas", index: 0 },
-  agenda: { title: "Agenda", index: 1 },
-  threads: { title: "Execuções", index: 1 },
-  notes: { title: "Artefatos", index: 2 },
+/** O nome da seção no menu de opções; as Execuções usam a aba da Agenda. */
+const SECTIONS: Record<SectionId, { title: string }> = {
+  tasks: { title: "Tarefas" },
+  agenda: { title: "Agenda" },
+  threads: { title: "Execuções" },
+  notes: { title: "Artefatos" },
 };
 
 export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, theme = "light", onThemeChange = () => {} }: { userId?: string; onHubOpenChange?: (open: boolean) => void; onMenuOpenChange?: (open: boolean) => void; theme?: ThemeChoice; onThemeChange?: (theme: ThemeChoice) => void }) {
@@ -102,9 +104,12 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const tasksHref = userId ? `/${userId}/tarefas` : null;
   const onTasks = tasksHref !== null && (pathname === tasksHref || pathname.startsWith(`${tasksHref}/`));
   const readOnly = useReadOnly();
-  // A aba da Agenda fica marcada em qualquer rota que não seja Notas nem Tarefas, a lista de Execuções inclusive: ela não tem
-  // aba própria (o chat leva a ela), mas usa o menu da aba Agenda para a busca e as fichas de projeto.
-  const onAgenda = !onNotes && !onTasks;
+  // O Painel é de quem está logado: o visitante do link da agenda e a prévia sem conta não têm a aba.
+  const panelHref = userId && !readOnly ? `/${userId}/painel` : null;
+  const onPanel = panelHref !== null && (pathname === panelHref || pathname.startsWith(`${panelHref}/`));
+  // A aba da Agenda fica marcada em qualquer rota que não seja Painel, Notas nem Tarefas, a lista de Execuções inclusive: ela
+  // não tem aba própria (o chat leva a ela), mas usa o menu da aba Agenda para a busca e as fichas de projeto.
+  const onAgenda = !onNotes && !onTasks && !onPanel;
   // Menu de opções: aberto por tocar na aba já selecionada; a aba que abriu recebe o foco ao fechar com Esc.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTabRef = useRef<HTMLElement | null>(null);
@@ -117,10 +122,13 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const threadsHref = userId ? `/${userId}/execucoes` : null;
   const onThreads = threadsHref !== null && pathname.replace(/\/$/, "") === threadsHref;
   const section: SectionId = onTasks ? "tasks" : onNotes ? "notes" : onThreads ? "threads" : "agenda";
-  const { title: sectionTitle, index: navIndex } = SECTIONS[section];
+  const { title: sectionTitle } = SECTIONS[section];
   const sectionMenu = useSectionMenu(section);
-  // A dock divide a largura pelas três abas (`shell.module.css`); a aba atual cresce um pouco mais, por causa do nome.
-  const navCount = 3;
+  // A barra divide a largura por igual entre as abas à vista (`shell.module.css`); a pílula fica atrás do ícone da atual
+  // (`--nav-index`) e, com o chat aberto, vai para o Agente, que é sempre a última.
+  const tabs: TabId[] = [...(panelHref ? ["panel" as const] : []), "tasks", "agenda", "notes", ...(readOnly ? [] : ["agent" as const])];
+  const navIndex = tabs.indexOf(onPanel ? "panel" : onTasks ? "tasks" : onNotes ? "notes" : "agenda");
+  const navCount = tabs.length;
   const lastIndexRef = useRef(navIndex);
   const navDirRef = useRef<"l" | "r" | undefined>(undefined);
   if (lastIndexRef.current !== navIndex) {
@@ -238,7 +246,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
     const dialog = dialogRef.current;
     if (next === "hub" && typeof dialog?.show === "function") dialog.show();
     else dialog?.showModal();
-    // O botão sai da barra e pousa como o status do campo; o X fica no lugar dele.
+    // A pílula vai para a aba Agente, o robô acorda e o painel sobe do chão.
     if (next === "hub" && canFly()) setFlight({ kind: "out" });
   }
 
@@ -246,9 +254,8 @@ openConversationRef.current = agendaChat.chat.openConversation;
     const dialog = dialogRef.current;
     if (!dialog?.open || flightRef.current?.kind === "back") return;
     rememberCommandBox();
-    // Com o chat à vista, o ícone de status volta para a barra antes de o painel fechar. Com a conversa parada não há
-    // ícone: o painel só se apaga e o botão fica no lugar.
-    if (panel === "hub" && hubView === "chat" && canFly()) setFlight({ kind: "back", mark: boxOf(hermesMarkIn(dialog)) });
+    // Com o chat à vista, o painel se apaga antes de fechar, enquanto a pílula volta para a seção (à esquerda do Agente).
+    if (panel === "hub" && hubView === "chat" && canFly()) { navDirRef.current = "l"; setFlight({ kind: "back" }); }
     else dialog.close();
   }
   const closePanelRef = useRef(closePanel);
@@ -264,8 +271,8 @@ openConversationRef.current = agendaChat.chat.openConversation;
   }, []);
 
   // Tocar na aba selecionada abre ou fecha o menu de opções e não navega; numa aba não selecionada, só navega.
-  // Com o chat aberto, o toque só o fecha.
-  function tabClick(click: ClickArgs<HTMLAnchorElement>, selected: boolean) {
+  // Com o chat aberto, o toque só o fecha. O Painel não tem menu (`hasMenu`): tocar nele de novo não faz nada.
+  function tabClick(click: ClickArgs<HTMLAnchorElement>, selected: boolean, hasMenu = true) {
     const chatOpen = panel !== null;
     closePanel();
     if (!selected) {
@@ -273,7 +280,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
       return;
     }
     click.preventDefault();
-    if (chatOpen) return;
+    if (chatOpen || !hasMenu) return;
     menuTabRef.current = click.currentTarget;
     setMenuOpen(current => !current);
   }
@@ -307,13 +314,13 @@ openConversationRef.current = agendaChat.chat.openConversation;
   // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho é o gatilho.
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
-  // O voo: um círculo solto sobre o botão da barra faz o caminho até o ícone de
-  // status (ou de volta), e o ícone de verdade só aparece no pouso.
+  // As transições têm hora para acabar. Só o detalhe faz voar: um círculo solto sobre o robô da aba faz o caminho até o
+  // ícone de status do campo (ou de volta), e o ícone de verdade só aparece no pouso. Abrir e fechar o chat só contam o tempo.
   useLayoutEffect(() => {
     if (!flight) return;
     const forward = flight.kind === "out" || flight.kind === "dock";
     const button = commandBoxRef.current ?? boxOf(commandRef.current);
-    const mark = flight.kind === "out" ? boxOf(hermesMarkIn(dialogRef.current)) : flight.kind === "dock" ? boxOf(hermesMarkIn(flight.dock)) : flight.mark;
+    const mark = flight.kind === "dock" ? boxOf(hermesMarkIn(flight.dock)) : flight.kind === "undock" ? flight.mark : null;
     const dock = flight.kind === "dock" ? flight.dock : null;
     const flyer = flyerRef.current;
     const duration = forward ? FLIGHT_OUT_MS : FLIGHT_BACK_MS;
@@ -414,16 +421,19 @@ openConversationRef.current = agendaChat.chat.openConversation;
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // A pílula está no Agente enquanto o chat está aberto; ao fechar, ela já volta enquanto o painel se apaga.
+  const hubOpen = panel === "hub" && flight?.kind !== "back";
   const visibleEntries = entries.filter(entry => (panel === "hub" || entry.kind === panel) && entry.title.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
 
   return (
     <>
       <div className={styles.bottomFade} aria-hidden />
       <button type="button" className={styles.navScrim} data-open={menuOpen ? "" : undefined} aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />
-      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-read-only={readOnly ? "" : undefined} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex, "--nav-count": navCount, "--nav-grow": 1.8 } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={(flight?.kind === "dock" && flight.late) || (flight?.kind === "back" && !flight.mark) ? undefined : flight?.kind}>
+      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-read-only={readOnly ? "" : undefined} data-menu-open={menuOpen ? "" : undefined} data-dir={hubOpen ? "r" : navDirRef.current} style={{ "--nav-index": navIndex, "--nav-count": navCount } as CSSProperties} data-hub-open={hubOpen ? "true" : undefined} data-flight={(flight?.kind === "dock" && flight.late) || flight?.kind === "back" ? undefined : flight?.kind}>
         <div className={styles.navDock}>
         <SectionMenu id={menuId} section={section} title={sectionTitle} open={menuOpen} onClose={() => setMenuOpen(false)} structuredSettings={Boolean(userId)} />
         <div className={styles.navTabs}>
+          {panelHref ? <Link href={panelHref} aria-label="Painel" aria-current={onPanel ? "page" : undefined} data-no-motion={onPanel ? "" : undefined} onClick={event => tabClick(event, onPanel, false)}><NavFace label="Painel"><PanelNavIcon /></NavFace></Link> : null}
           {tasksHref ? (
             <Link href={tasksHref} aria-label="Tarefas" aria-current={onTasks ? "page" : undefined} aria-expanded={onTasks ? menuOpen : undefined} aria-controls={onTasks ? menuId : undefined} data-no-motion={onTasks ? "" : undefined} onClick={event => tabClick(event, onTasks)}><NavFace label="Tarefas" dot={onTasks && sectionFiltered}><TasksNavIcon /></NavFace></Link>
           ) : (
@@ -435,12 +445,12 @@ openConversationRef.current = agendaChat.chat.openConversation;
           ) : (
             <button type="button" aria-label="Artefatos" onClick={() => openPanel("Nota")} aria-haspopup="dialog" aria-expanded={panel === "Nota"} aria-controls={dialogId}><NavFace label="Artefatos"><ArtifactsNavIcon /></NavFace></button>
           )}
+          {/* O Agente é a última aba e não navega: abre e fecha o chat. O voo do detalhe mede o robô (`commandRef`). */}
+          {readOnly ? null : <button type="button" className={styles.commandButton} onClick={() => panel === "hub" ? closePanel() : openPanel("hub")} aria-haspopup="dialog" aria-expanded={panel === "hub"} aria-controls={dialogId} aria-label={panel === "hub" ? "Fechar chat com IA" : "Buscar e criar"}><span className={styles.navGlyph}><span ref={commandRef} className={styles.commandCore}><HermesBot state={botState} className={styles.commandBot} /></span></span><span className={styles.navLabel} aria-hidden>Agente</span></button>}
         </div>
         </div>
-        {/* O chat fica fora da dock: um círculo próprio na ponta. O voo mede o miolo (46 px), não o aro. */}
-        {readOnly ? null : <button type="button" className={styles.commandButton} data-close={panel === "hub" ? "true" : undefined} onClick={() => panel === "hub" ? closePanel() : openPanel("hub")} aria-haspopup="dialog" aria-expanded={panel === "hub"} aria-controls={dialogId} aria-label={panel === "hub" ? "Fechar chat com IA" : "Buscar e criar"}><span ref={commandRef} className={styles.commandCore}>{panel === "hub" ? <X aria-hidden /> : <HermesBot state={botState} className={styles.commandBot} />}</span></button>}
       </nav>
-      {flight ? <span ref={flyerRef} className={styles.hermesFlyer} aria-hidden><HermesBot state={botState} className={styles.flyerBot} /></span> : null}
+      {flight?.kind === "dock" || flight?.kind === "undock" ? <span ref={flyerRef} className={styles.hermesFlyer} aria-hidden><HermesBot state={botState} className={styles.flyerBot} /></span> : null}
       <dialog ref={dialogRef} id={dialogId} aria-labelledby={panel === "hub" ? undefined : titleId} aria-label={panel === "hub" ? "Buscar e criar" : undefined} className={styles.sectionMenu} onClose={() => { setPanel(null); setFreeWindow(null); setChatJustOpened(false); setFlight(current => current?.kind === "out" || current?.kind === "back" ? null : current); }}
         data-flight={flight?.kind === "out" || flight?.kind === "back" ? flight.kind : undefined}
         data-hub-view={panel === "hub" ? hubView : undefined} data-expanded={panel === "hub" && hubView === "chat" && expanded ? "true" : undefined}

@@ -57,15 +57,32 @@ function Screen({ section, model }: { section: "tasks" | "agenda" | "notes" | "t
   return null;
 }
 
-test("cada aba leva o título ao lado do ícone (o CSS só o abre na atual) e o nome acessível não dobra", () => {
+test("cada aba leva o título embaixo do ícone e o nome acessível não dobra", () => {
   render(<MobileNavigation userId="user-1" />);
 
-  for (const name of ["Tarefas", "Agenda", "Artefatos"]) {
+  for (const name of ["Painel", "Tarefas", "Agenda", "Artefatos"]) {
     expect(tab(name)).toBeInTheDocument();
     expect(tab(name)).toHaveTextContent(name);
     expect(tab(name).querySelector("[aria-hidden]")).not.toBeNull();
   }
   expect(tab("Agenda")).toHaveAttribute("aria-current", "page");
+  // O Agente é a última aba: o nome à vista é "Agente" e o acessível diz o que ele abre.
+  expect(within(bar()).getByRole("button", { name: "Buscar e criar", hidden: true })).toHaveTextContent("Agente");
+});
+
+test("o Painel é a primeira aba, leva à tela dele e não tem menu de opções", () => {
+  nav.pathname = "/user-1/painel";
+  render(<MobileNavigation userId="user-1" />);
+
+  expect(tab("Painel")).toHaveAttribute("href", "/user-1/painel");
+  expect(tab("Painel")).toHaveAttribute("aria-current", "page");
+  expect(tab("Agenda")).not.toHaveAttribute("aria-current");
+  expect(bar().style.getPropertyValue("--nav-index")).toBe("0");
+
+  // Tocar de novo na aba atual não navega nem abre menu: o Painel não publica filtros.
+  fireEvent.click(tab("Painel"));
+  expect(bar()).not.toHaveAttribute("data-menu-open");
+  expect(nav.push).not.toHaveBeenCalled();
 });
 
 test("tocar na aba Agenda, já selecionada, abre o menu de opções e não navega; tocar de novo fecha", () => {
@@ -382,14 +399,15 @@ test("sem tela de toque, focar a busca não muda a gaveta", () => {
   expect(within(menu("artefatos")).queryByRole("button", { name: "Recolher o teclado", hidden: true })).toBeNull();
 });
 
-test("Execuções não é aba: a dock tem as três abas de sempre e nenhuma delas leva às execuções", () => {
+test("Execuções não é aba: a barra tem as cinco abas de sempre e nenhuma delas leva às execuções", () => {
   nav.pathname = "/user-1/execucoes/threads/t-1";
   render(<MobileNavigation userId="user-1" />);
 
   expect(within(bar()).queryByRole("link", { name: "Execuções", hidden: true })).toBeNull();
-  expect(["Tarefas", "Agenda", "Artefatos"].map((name) => tab(name).getAttribute("href"))).toEqual(["/user-1/tarefas", "/user-1", "/user-1/notas"]);
-  expect(bar().style.getPropertyValue("--nav-count")).toBe("3");
-  // O chat (o círculo na ponta) segue na barra.
+  expect(["Painel", "Tarefas", "Agenda", "Artefatos"].map((name) => tab(name).getAttribute("href"))).toEqual(["/user-1/painel", "/user-1/tarefas", "/user-1", "/user-1/notas"]);
+  expect(bar().style.getPropertyValue("--nav-count")).toBe("5");
+  // A Agenda segue marcada (a pílula fica na terceira aba) e o chat é a aba Agente, na ponta.
+  expect(bar().style.getPropertyValue("--nav-index")).toBe("2");
   expect(within(bar()).getByRole("button", { name: "Buscar e criar", hidden: true })).toBeInTheDocument();
 });
 
@@ -427,11 +445,13 @@ test("o detalhe da thread e as outras rotas de Execuções seguem com o menu da 
   expect(menu("execuções")).toBeNull();
 });
 
-test("o visitante do link da agenda tem as mesmas três abas", () => {
+test("o visitante do link da agenda tem só as três abas de seção, sem o Painel e sem o Agente", () => {
   setReadOnly(true);
   try {
     render(<MobileNavigation userId="user-1" />);
     expect(within(bar()).queryByRole("link", { name: "Execuções", hidden: true })).toBeNull();
+    expect(within(bar()).queryByRole("link", { name: "Painel", hidden: true })).toBeNull();
+    expect(within(bar()).queryByRole("button", { name: "Buscar e criar", hidden: true })).toBeNull();
     expect(bar().style.getPropertyValue("--nav-count")).toBe("3");
   } finally {
     setReadOnly(false);

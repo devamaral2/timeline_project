@@ -36,7 +36,7 @@
   z-index: 19;
   left: 0;
   right: 0;
-  bottom: calc(74px + env(safe-area-inset-bottom));
+  bottom: calc(81px + env(safe-area-inset-bottom));
   max-width: var(--app-width);
   margin-inline: auto;
   padding: 0 16px 8px;

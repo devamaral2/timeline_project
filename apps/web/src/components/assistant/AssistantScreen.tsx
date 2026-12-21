@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDto, type ProjectDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
 import { ArrowUp, History, Plus, Square } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +12,6 @@ import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
 import { appendTurn, dropTurn, startThread, useThread } from "@/lib/assistant/thread-store";
 import { cancelAgentRun, createAgentRun, listAgentRuns } from "@/lib/api/agent-runs";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
-import { listProjects } from "@/lib/api/projects";
 import { toggledReviewChoice } from "@/lib/agent-chat/review-choice";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import styles from "./assistant.module.css";
@@ -30,8 +29,6 @@ const REFRESH_MS = 3000;
 export function AssistantScreen({ userId }: { userId: string }) {
   const thread = useThread();
   const [runs, setRuns] = useState<AgentRunDto[]>([]);
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
-  const [projectId, setProjectId] = useState("");
   const [pane, setPane] = useState("conversa");
   const [infos, setInfos] = useState<Record<string, TurnInfo>>({});
   const [text, setText] = useState("");
@@ -51,11 +48,6 @@ export function AssistantScreen({ userId }: { userId: string }) {
 
   useEffect(() => {
     load().catch(() => {});
-    // Toda execução tem projeto: o da pessoa (o pessoal) já vem escolhido, e quem quiser troca. Sem lista, o servidor põe o padrão.
-    listProjects().then((found) => {
-      setProjects(found);
-      setProjectId((current) => current || found.find((project) => project.personal)?.id || "");
-    }, () => {});
   }, [load]);
 
   const active = useMemo(() => openRuns(runs), [runs]);
@@ -93,7 +85,8 @@ export function AssistantScreen({ userId }: { userId: string }) {
     setSending(true);
     setNotice(null);
     try {
-      const created = await createAgentRun({ prompt, ...(projectId ? { projectId } : {}) }, { idempotencyKey: keyRef.current });
+      // O campo não escolhe projeto: toda execução tem um, e o servidor põe o padrão da pessoa.
+      const created = await createAgentRun({ prompt }, { idempotencyKey: keyRef.current });
       keyRef.current = newIdempotencyKey();
       appendTurn(created.id);
       setText("");
@@ -184,12 +177,6 @@ export function AssistantScreen({ userId }: { userId: string }) {
           autoComplete="off"
           maxLength={20000}
         />
-        <select className={styles.project} value={projectId} onChange={(event) => setProjectId(event.target.value)} aria-label="Projeto da execução">
-          <option value="">Projeto padrão</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>{project.name}</option>
-          ))}
-        </select>
         {pending ? (
           <button type="button" className={styles.send} aria-label="Parar" disabled={cancelling} onClick={() => void stop()}>
             <Square aria-hidden fill="currentColor" />

@@ -59,10 +59,10 @@ function RunRow({ card, index, total, hidden }: { card: ExecutionRun; index: num
 }
 
 /**
- * A gaveta de execução: o que os agentes estão fazendo agora, presa acima da barra de navegação nas três abas. Mostra as
+ * A gaveta de execução: o que os agentes estão fazendo agora, presa acima da barra de navegação nas abas das seções. Mostra as
  * execuções em andamento da mais recente para a mais antiga, em três alturas (uma linha, três linhas e todas). Tocar no
  * cabeçalho alterna entre três e todas, a seta dupla recolhe a uma linha e tocar na linha recolhida volta a três.
- * Sem execução em andamento ela não é desenhada. `active` diz se a tela atual tem a barra (as três abas); `covered`,
+ * Sem execução em andamento ela não é desenhada. `active` diz se a tela atual tem a barra (as abas das seções); `covered`,
  * se o chat ou o menu da seção cobre a tela. A tela por baixo reserva no fim a altura atual da gaveta (o espaçador).
  */
 export function ExecutionDrawer({ active, covered = false }: { active: boolean; covered?: boolean }) {

@@ -64,12 +64,12 @@ test("enviar abre uma execucao, a resposta chega ao vivo pelo stream e a convers
   const input = screen.getByRole("textbox", { name: "Mensagem para o assistente" });
   expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
   fireEvent.change(input, { target: { value: "  organize a semana  " } });
-  await screen.findByRole("option", { name: "Casa" });
-  fireEvent.change(screen.getByRole("combobox", { name: "Projeto da execução" }), { target: { value: "p-casa" } });
+  // O campo não tem seletor de projeto: o servidor põe o padrão da pessoa.
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
   await waitFor(() => expect(FakeStream.last).toBeDefined());
-  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "organize a semana", projectId: "p-casa" }]);
+  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "organize a semana" }]);
   const turn = await screen.findByRole("region", { name: "Turno 1" });
   expect(within(turn).getByText("organize a semana")).toBeInTheDocument();
   expect(input).toHaveValue("");
