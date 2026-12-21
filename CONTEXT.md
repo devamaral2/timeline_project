@@ -165,7 +165,7 @@ Uma etapa de uma **Execução de agente**, registrada por um par de **Atualizaç
 _Avoid_: etapa, step do processo, processo
 
 **Gaveta de execução**:
-Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as conversas com um turno aberto (as 50 mais recentes de `GET /api/requests`), da mais recente para a mais antiga; cada linha abre a conversa. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
+Gaveta presa acima da barra de navegação, no Painel, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as conversas com um turno aberto (as 50 mais recentes de `GET /api/requests`), da mais recente para a mais antiga; cada linha abre a conversa. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
 _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
 **Aba de status**:
