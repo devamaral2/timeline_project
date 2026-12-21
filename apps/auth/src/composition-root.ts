@@ -38,6 +38,8 @@ import { InspectInviteUseCase } from "./features/inspect-invite/usecases/inspect
 import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-invite.usecase";
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
+import { ScreenUpgradeProxy } from "./http/api-proxy/screen-upgrade-proxy";
+import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
 import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
@@ -80,6 +82,7 @@ export interface AuthCore {
   readonly manageAccessKeys: ManageAccessKeysUseCase;
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
+  readonly screenTickets: ScreenTickets;
   close(): Promise<void>;
 }
 
@@ -182,6 +185,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
+      screenTickets: new ScreenTickets(clock),
       close: () => database.close(),
     });
   });
@@ -197,6 +201,8 @@ export interface StartAuthOptions {
   readonly ensureSigningKey?: boolean;
   readonly overrides?: AuthCoreOverrides;
   readonly logger?: AuthLogger;
+  /** De quanto em quanto tempo uma tela aberta confere a sessao (os testes encurtam). */
+  readonly screenRecheckMs?: number;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
@@ -240,6 +246,15 @@ export async function startAuth(
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
+  const screenProxy = new ScreenUpgradeProxy({
+    apiServiceUrl: env.apiServiceUrl,
+    internalServiceKey: env.internalServiceKey,
+    tickets: core.screenTickets,
+    authorize: async ({ userId, sessionId }) => {
+      await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
+    },
+    ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+  });
   // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
   const computers = env.boxController
     ? new ComputerLifecycle({
@@ -261,6 +276,7 @@ export async function startAuth(
     closed = true;
     await computers?.stop();
     upgradeProxy.detach(http.server);
+    screenProxy.detach(http.server);
     try {
       await internal?.close();
       await http.close();
@@ -277,6 +293,7 @@ export async function startAuth(
     // O listener de upgrade é instalado antes do listen e removido no close,
     // sem depender de hooks de lifecycle de framework.
     upgradeProxy.attach(http.server);
+    screenProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
     let internalUrl: string | undefined;

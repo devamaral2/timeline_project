@@ -91,6 +91,9 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "POST", path: "/auth/access-keys", authentication: "bearer", success: json(201, "CreatedAccessKey"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria uma chave de acesso e a mostra uma única vez." },
   { method: "DELETE", path: "/auth/access-keys/{keyId}", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga uma chave de acesso da pessoa." },
 
+  // A tela do próprio computador (ADR 0065): só com sessão; o WebSocket em /api/computer/screen leva o bilhete.
+  { method: "POST", path: "/api/computer/screen-ticket", authentication: "bearer", success: json(201, "ComputerScreenTicket"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Entrega um bilhete de uso único para ver a tela do próprio computador." },
+
   // Administração.
   { method: "POST", path: "/auth/admin/invites", authentication: "bearer-super-admin", success: json(201, "CreatedInvite"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria convite com papéis e permissões diretas." },
 

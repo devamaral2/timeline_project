@@ -1,3 +1,4 @@
+import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
   agentRunDetailSchema,
@@ -130,6 +131,7 @@ export const documentedSchemas = {
   DeployStepLogRead: deployStepLogReadSchema,
   TagSuggestion: tagSuggestionSchema,
   PlaceSuggestion: placeSuggestionSchema,
+  ComputerScreenState: computerScreenStateSchema,
   ComposioConnections: composioConnectionsSchema,
   ComposioToolkit: composioToolkitSchema,
   ComposioToolkitDetail: composioToolkitDetailSchema,
@@ -189,6 +191,7 @@ export const documentedTags = [
   { name: "Tarefas", description: "A agenda, a lista de tarefas e cada tarefa de pessoa." },
   { name: "Tags", description: "Sugestão de tags já usadas." },
   { name: "Locais", description: "Busca de locais para o campo de local da tarefa." },
+  { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
@@ -455,6 +458,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
       limit: { description: "Quantas sugestões no máximo.", type: "integer", minimum: 1, default: 10 },
     },
     success: { status: 200, description: "As tags que começam com o texto.", schema: "TagSuggestion", list: true },
+  },
+
+  "GET /api/computer/screen": {
+    tag: "Computador",
+    summary: "Como está a tela do próprio computador",
+    description: "Só a sessão: nem o link da agenda nem uma chave entram. Ver a tela é um WebSocket no mesmo caminho, só de leitura, aberto com um bilhete de uso único que o auth entrega em `POST /api/computer/screen-ticket`.",
+    success: { status: 200, description: "Pronta, ligando ou indisponível, com o motivo.", schema: "ComputerScreenState" },
   },
 
   "GET /api/places": {
