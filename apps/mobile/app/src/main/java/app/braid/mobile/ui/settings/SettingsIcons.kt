@@ -37,6 +37,16 @@ internal object SettingsIcons {
             SvgPart("M19 10v2a7 7 0 0 1-14 0v-2"),
             SvgPart("M12 19v3"),
         )
+
+    /** `KeyRound` do lucide. */
+    val key =
+        listOf(
+            SvgPart(
+                "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1" +
+                    "a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+            ),
+            SvgPart(svgCircle(16.5f, 7.5f, 0.5f), fill = true),
+        )
     val vault =
         listOf(
             SvgPart(svgRect(3f, 3f, 18f, 18f, 2f)),

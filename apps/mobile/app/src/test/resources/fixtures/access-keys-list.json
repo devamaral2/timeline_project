@@ -1,0 +1,20 @@
+{
+  "keys": [
+    {
+      "id": "ak_laptop",
+      "name": "meu notebook",
+      "lastFour": "Ab12",
+      "createdAt": "2026-12-01T12:05:00.000Z",
+      "expiresAt": null,
+      "lastUsedAt": "2026-12-19T02:30:00.000Z"
+    },
+    {
+      "id": "ak_old",
+      "name": "servidor antigo",
+      "lastFour": "Cd34",
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "expiresAt": "2026-10-01T12:00:00.000Z",
+      "lastUsedAt": null
+    }
+  ]
+}

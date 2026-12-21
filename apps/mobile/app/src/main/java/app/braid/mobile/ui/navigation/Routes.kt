@@ -127,3 +127,7 @@ data class ConnectionDetailRoute(
 /** A tela "Vault" (chaves de IA e de serviços), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data object VaultRoute
+
+/** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data object AccessKeysRoute
