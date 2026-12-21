@@ -1,17 +1,17 @@
 import { readConfig } from "./config";
-import { inClusterTransport, KubernetesApplier } from "./kubernetes";
-import { UserBoxProvisioner } from "./provisioner";
+import { inClusterTransport, KubernetesClient } from "./kubernetes";
+import { KubernetesComputerHost } from "./kubernetes-computer-host";
 import { createBoxControllerServer } from "./server";
 
 /**
- * O controlador dos boxes (ADR 0057): cria o box de cada usuario que o auth pede. So ele fala com o Kubernetes, e so no namespace
- * dos boxes; o auth, a API e o worker nao tem credencial do cluster.
+ * O controlador dos boxes (ADR 0057 e 0064): cria, liga, desliga e apaga o computador de cada pessoa, como o auth pede. So ele fala
+ * com o Kubernetes, e so no namespace dos boxes; o auth, a API e o worker nao tem credencial do cluster.
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
   if (!config.kubernetes) throw new Error("KUBERNETES_SERVICE_HOST is not set: the box controller runs inside the cluster");
-  const provisioner = new UserBoxProvisioner({
-    kube: new KubernetesApplier(inClusterTransport(config.kubernetes)),
+  const computers = new KubernetesComputerHost({
+    kube: new KubernetesClient(inClusterTransport(config.kubernetes)),
     masterSecret: config.masterSecret,
     spec: config.box,
   });
@@ -19,7 +19,7 @@ async function bootstrap(): Promise<void> {
     host: config.host,
     port: config.port,
     token: config.token,
-    ensure: (userId, state) => provisioner.ensure(userId, state),
+    computers,
     log: (message) => console.log(message),
   });
   const port = await service.listen();

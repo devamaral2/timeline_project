@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createBoxControllerServer } from "./server";
+import { FakeComputerHost } from "./testing/fake-computer-host";
 
 const TOKEN = "t".repeat(40);
 const open: { close(): Promise<void> }[] = [];
@@ -7,72 +8,63 @@ afterEach(async () => {
   for (const service of open.splice(0)) await service.close();
 });
 
-async function start(ensure = async (userId: string, state: "running" | "paused") => ({ boxId: `box-of-${userId}`, url: `http://box-of-${userId}`, state })) {
-  const asked: string[] = [];
-  const service = createBoxControllerServer({
-    token: TOKEN,
-    ensure: async (userId, state) => {
-      asked.push(`${userId}:${state}`);
-      return ensure(userId, state);
-    },
-  });
+async function start() {
+  const host = new FakeComputerHost();
+  const logs: string[] = [];
+  const service = createBoxControllerServer({ token: TOKEN, computers: host, log: (message) => logs.push(message) });
   open.push(service);
-  return { url: `http://127.0.0.1:${await service.listen()}`, asked };
+  return { url: `http://127.0.0.1:${await service.listen()}`, host, logs };
 }
 
 // `null` manda sem cabecalho (um `undefined` cairia no padrao e mandaria o token certo).
-const post = (url: string, body: unknown, token: string | null = TOKEN) =>
-  fetch(`${url}/v1/boxes`, {
+const post = (url: string, operation: string, body: unknown, token: string | null = TOKEN) =>
+  fetch(`${url}/v1/boxes/${operation}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
+const answer = async (response: Response) => [response.status, await response.json()];
 
 describe("o servidor do controlador", () => {
-  it("com o token do auth garante o box do usuario e devolve o nome e o endereco", async () => {
-    const { url, asked } = await start();
+  it("com o token do auth atende as cinco operacoes do contrato", async () => {
+    const { url, host } = await start();
+    const user = { userId: "user-a" };
 
-    const response = await post(url, { userId: "user-a" });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, boxId: "box-of-user-a", url: "http://box-of-user-a", state: "running" });
-    expect(asked).toEqual(["user-a:running"]);
+    expect(await answer(await post(url, "address", user))).toEqual([200, { ok: true, address: null }]);
+    expect(await answer(await post(url, "ensure", user))).toEqual([200, { ok: true, address: "http://fake/user-a", power: "off" }]);
+    expect(await answer(await post(url, "wake", user))).toEqual([200, { ok: true, address: "http://fake/user-a" }]);
+    expect(host.computers.get("user-a")?.on).toBe(true);
+    expect(await answer(await post(url, "pause", user))).toEqual([200, { ok: true }]);
+    expect(host.computers.get("user-a")?.on).toBe(false);
+    expect(await answer(await post(url, "address", user))).toEqual([200, { ok: true, address: "http://fake/user-a" }]);
+    expect(await answer(await post(url, "delete", user))).toEqual([200, { ok: true }]);
+    expect(host.computers.size).toBe(0);
   });
 
-  it("pausa e volta o box pelo estado pedido; outro estado e 400", async () => {
-    const { url, asked } = await start();
+  it("sem token, com outro token, com GET ou com uma operacao que nao existe: nada muda", async () => {
+    const { url, host } = await start();
 
-    expect((await post(url, { userId: "user-a", state: "paused" })).status).toBe(200);
-    expect((await post(url, { userId: "user-a", state: "running" })).status).toBe(200);
-    expect((await post(url, { userId: "user-a", state: "deleted" })).status).toBe(400);
-    expect(asked).toEqual(["user-a:paused", "user-a:running"]);
-  });
-
-  it("sem token, com outro token ou com GET: nada e criado", async () => {
-    const { url, asked } = await start();
-
-    expect((await post(url, { userId: "user-a" }, null)).status).toBe(401);
-    expect((await post(url, { userId: "user-a" }, "x".repeat(40))).status).toBe(401);
-    expect((await fetch(`${url}/v1/boxes`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(405);
-    expect(asked).toEqual([]);
+    expect((await post(url, "wake", { userId: "user-a" }, null)).status).toBe(401);
+    expect((await post(url, "wake", { userId: "user-a" }, "x".repeat(40))).status).toBe(401);
+    expect((await fetch(`${url}/v1/boxes/wake`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(405);
+    for (const operation of ["list", "constructor", "toString", ""]) expect((await post(url, operation, { userId: "user-a" })).status).toBe(404);
+    expect(host.computers.size).toBe(0);
   });
 
   it("recusa um id vazio, com espaco, quebra de linha ou longo demais, e corpo que nao e JSON", async () => {
-    const { url, asked } = await start();
+    const { url, host } = await start();
 
-    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) expect((await post(url, { userId })).status).toBe(400);
-    expect((await post(url, "nao e json")).status).toBe(400);
-    expect(asked).toEqual([]);
+    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) expect((await post(url, "wake", { userId })).status).toBe(400);
+    expect((await post(url, "wake", "nao e json")).status).toBe(400);
+    expect(host.computers.size).toBe(0);
   });
 
-  it("uma falha do Kubernetes vira 502 sem detalhe, e o /health e aberto", async () => {
-    const { url } = await start(async () => {
-      throw new Error("Kubernetes answered 500");
-    });
+  it("uma falha do lugar vira 502 sem detalhe, o log diz a operacao, e o /health e aberto", async () => {
+    const { url, host, logs } = await start();
+    host.broken = true;
 
-    const response = await post(url, { userId: "user-a" });
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "provision_failed" });
+    expect(await answer(await post(url, "wake", { userId: "user-a" }))).toEqual([502, { error: "computer_host_failed" }]);
+    expect(logs.at(-1)).toContain("wake");
     expect((await fetch(`${url}/health`)).status).toBe(200);
   });
 });
