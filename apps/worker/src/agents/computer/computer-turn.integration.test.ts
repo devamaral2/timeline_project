@@ -92,8 +92,11 @@ describe("a execucao do coder acorda o computador antes de usar as ferramentas",
     expect(await payloadsOf(id, "progress")).toEqual([]);
     expect(box.headers).toEqual([]);
 
+    // Cada volta a fila nao escreve nada no log (nem `run.*`): uma espera longa nao enche a conversa de avisos.
+    const logged = (await host.store.log.read(id)).map((entry) => entry.type);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect((await turn()).status).toBe("queued");
+    expect((await host.store.log.read(id)).map((entry) => entry.type)).toEqual(logged);
     free = true;
     await new Promise((resolve) => setTimeout(resolve, 50));
     const finished = await turn();
@@ -125,5 +128,7 @@ describe("a execucao do coder acorda o computador antes de usar as ferramentas",
     await host.store.jobs.requestCancel(id, "u1");
 
     expect((await host.store.runs.get(id))?.status).toBe("cancelled");
+    // Cancelada na fila, o worker nao roda mais: o uso nao e encerrado por ele, e vence sozinho no auth (2 minutos).
+    expect(computers.calls.filter((call) => call.startsWith("release"))).toEqual([]);
   });
 });
