@@ -507,7 +507,7 @@ AUTH_WEB_APP_URL=https://timeline.SEUDOMINIO
 AUTH_KEY_ENCRYPTION_KEY=...
 AUTH_INTERNAL_SERVICE_KEY=...
 API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
-BACKEND_URL=http://api.braid.svc.cluster.local:3001
+BACKEND_URL=http://auth.braid.svc.cluster.local:3002
 ```
 
 Se a aplicação usar IA, configure também as chaves de IA (no mínimo a do provedor do modelo padrão, por exemplo
@@ -915,7 +915,8 @@ não configure redirecionamento HTTP→HTTPS no Traefik neste fluxo.
 
 ```bash
 source /opt/braid/env.sh
-for mapping in "timeline web 3000" "api api 3001" "auth auth 3002"; do
+# O host `api` vai para o auth: ele confere quem chama e repassa `/api/*` à API por dentro do cluster.
+for mapping in "timeline web 3000" "api auth 3002" "auth auth 3002"; do
   read -r sub service port <<< "$mapping"
   cat > "/opt/braid/k8s/ingress-$sub.yaml" <<EOF
 apiVersion: networking.k8s.io/v1
@@ -949,8 +950,10 @@ anterior. O campo ADDRESS pode ficar vazio com Traefik ClusterIP; isso não é e
 
 Depois da primeira instalação, os três Ingress são reaplicados a cada deploy a
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
-que uma cópia manual em `/opt/braid/k8s` não deixe o host da API apontando para
-outro serviço.
+que uma cópia manual em `/opt/braid/k8s` não deixe um host apontando para outro
+serviço. O host da API aponta para o **auth** de propósito, e a NetworkPolicy
+`api-from-auth-and-mcp-only` impede qualquer outro pod, inclusive o Traefik, de
+abrir conexão com a API. O deploy prova as duas coisas e falha se alguma não valer.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
 
@@ -959,10 +962,12 @@ TRAEFIK_IP=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterI
 curl -fsS -o /dev/null -w 'web=%{http_code}\n' -H "Host: timeline.$DOMAIN" "http://$TRAEFIK_IP"
 curl -fsS -H "Host: auth.$DOMAIN" "http://$TRAEFIK_IP/health/ready"
 curl -fsS -H "Host: auth.$DOMAIN" "http://$TRAEFIK_IP/.well-known/jwks.json" | jq -e '.keys | length > 0'
+curl -fsS -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/ready"
 curl -sS -o /dev/null -w 'api=%{http_code}\n' -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/api/tasks"
 ```
 
-Esperado: web 200, readiness do auth saudável, `true` para existência de chave
+Esperado: web 200, readiness do auth saudável nos dois hosts (`/health/ready` só
+existe no auth, então prova que `api.*` chega a ele), `true` para existência de chave
 pública e 401 na API sem token. `jq` aqui lê o array `keys` do JSON e verifica
 se há pelo menos uma chave. Um 401 prova proteção da rota, não sucesso do banco.
 
@@ -1426,6 +1431,10 @@ done
 kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP não assentou na imagem anterior"
 ```
 
+**Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
+direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
+antes: `kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only`. A volta só da imagem, acima, não precisa disso.
+
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
 template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
 estar numa versão anterior ao `securityContext` dos containers e à retirada do Secret
@@ -1618,7 +1627,7 @@ free -h
 | `CrashLoopBackOff`             | Processo encerra; leia `kubectl -n braid logs POD --previous`                       |
 | Auth ready 503                 | Compare versão esperada no código com `auth_schema_meta`, confira grants e chave ativa |
 | API responde 401               | Sem token isso é esperado; valide pelo login real no web                               |
-| Web 502 em `/api/*`            | Confira API pronta e `BACKEND_URL` incorporada no build                                |
+| Web 502 em `/api/*`            | Confira API e auth prontos e `BACKEND_URL` (o endereço do auth) incorporada no build    |
 | Cloudflare 1033                | Tunnel sem conector saudável; confira deployment/logs cloudflared                      |
 | Cloudflare 502                 | Tunnel conectado, mas origem inacessível; confira Service Traefik e URL interna        |
 | Traefik 404                    | Não encontrou rota; confira hostname, HTTP Host Header e Ingress                       |

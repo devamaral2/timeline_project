@@ -85,8 +85,8 @@ kubectl apply -f /opt/braid/k8s/apps.yaml
 # A politica de rede do MCP mudou de nome (so a API chega la). O `apply` nao apaga o objeto antigo: sem esta linha ele
 # ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
 kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
-# Os Ingress tambem vem do checkout: a copia manual de /opt/braid/k8s ja apontou o host da API para o auth. O deploy
-# substitui o dominio e reaplica os tres, sem depender do que estiver no arquivo antigo.
+# Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver na
+# copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
 kubectl apply -f /opt/braid/k8s/ingresses.yaml
 # Se um rollout nao assenta, mostra por que antes de falhar: status dos pods,
@@ -147,8 +147,40 @@ TRAEFIK_IP=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterI
 SMOKE_RETRY=(--retry 10 --retry-delay 3 --retry-all-errors)
 curl -fsS "${SMOKE_RETRY[@]}" -o /dev/null -w 'web=%{http_code}\n' -H "Host: web.$DOMAIN" "http://$TRAEFIK_IP"
 curl -fsS "${SMOKE_RETRY[@]}" -H "Host: auth.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null
-API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/api/tasks")
-test "$API_STATUS" = 401
+# O host da API tem de chegar ao auth (o gateway), nunca direto a API: `/health/ready` so existe no auth. O 401 de
+# `/api/tasks` sozinho nao prova isso, porque a API tambem o devolve.
+curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null || {
+  echo "api.$DOMAIN nao chega ao auth: confira o Ingress api" >&2
+  exit 1
+}
+# Uma identidade inventada pelo cliente nao vale nada sem sessao.
+API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" -H "x-auth-user-id: smoke" "http://$TRAEFIK_IP/api/tasks")
+test "$API_STATUS" = 401 || { echo "api.$DOMAIN/api/tasks sem sessao devolveu $API_STATUS, e nao 401" >&2; exit 1; }
+
+# A API so aceita conexao do auth e do MCP (NetworkPolicy api-from-auth-and-mcp-only). Tenta abrir a porta de dentro de
+# um pod e imprime ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
+api_port_from() {
+  kubectl -n braid exec "deploy/$1" -- node -e '
+    const socket = require("node:net").connect({ host: "api.braid.svc.cluster.local", port: 3001 });
+    const done = (state) => { console.log(state); process.exit(0); };
+    socket.setTimeout(3000, () => done("FECHADA"));
+    socket.once("connect", () => done("ABERTA"));
+    socket.once("error", (error) => done(error.code === "ENOTFOUND" || error.code === "EAI_AGAIN" ? "SEM_DNS" : "FECHADA"));'
+}
+# O auth primeiro: com a API fora do ar, "o web nao alcanca" nao provaria nada. A regra leva alguns segundos para valer
+# num pod recem-criado, entao cada lado tem algumas tentativas.
+expect_api_port() {
+  local app=$1 expected=$2 state="" attempt
+  for attempt in 1 2 3 4 5; do
+    state=$(api_port_from "$app") || state="ERRO"
+    [[ "$state" == "$expected" ]] && return 0
+    sleep "${API_PORT_RETRY_DELAY:-3}"
+  done
+  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-and-mcp-only." >&2
+  return 1
+}
+expect_api_port auth ABERTA
+expect_api_port web FECHADA
 
 printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 rm -f /opt/braid/force-rebuild

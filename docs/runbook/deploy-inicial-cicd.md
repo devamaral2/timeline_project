@@ -333,11 +333,8 @@ curl -sS -o /dev/null -w 'api=%{http_code}\n' "https://api.$DOMAIN/api/tasks"
 
 O check do SDK imprime nomes das variáveis resolvidas, não seus valores.
 Espere Web 200 e `/api/tasks` 401 sem sessão. Teste login e leitura/gravação
-de uma tarefa pelo navegador. Agora atualize o manifesto do Ingress público
-`api` para o Service `auth`, porta `3002`, e aplique-o. Confira com
-`kubectl -n braid get ingress api -o yaml` que a rota ativa aponta para Auth;
-mantenha o manifesto persistente em `/opt/braid/k8s/` igual à rota aplicada.
-Se o mobile usa `api.SEUDOMINIO`, teste-o depois dessa troca. Confirme que os pods
+de uma tarefa pelo navegador. O deploy aplica o Ingress público `api` já apontado
+para o Service `auth`, porta `3002`, e falha se o host não chegar a ele. Confirme que os pods
 novos usam `onepassword-loader`. Só depois trate da retirada dos Secrets e
 arquivos de ambiente antigos; confira antes se nenhum workload ou rotina de
 backup ainda os consome.

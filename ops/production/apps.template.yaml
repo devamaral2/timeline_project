@@ -279,6 +279,26 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: api-from-auth-and-mcp-only
+  namespace: braid
+spec:
+  podSelector:
+    matchLabels: {app: api}
+  policyTypes: [Ingress]
+  # Da internet so se chega a API pelo auth, que confere quem chama (ingress.template.yaml). O MCP ainda fala direto com
+  # ela, com a chave do gateway, e sai daqui quando passar pelo auth. O deploy-release.sh prova o bloqueio a cada release.
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+        - podSelector:
+            matchLabels: {app: mcp}
+      ports:
+        - {protocol: TCP, port: 3001}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: mcp-from-api-only
   namespace: braid
 spec:
