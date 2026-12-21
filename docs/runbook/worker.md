@@ -150,6 +150,55 @@ the general agent reads it, in the chat turn and in scheduled runs, also inside 
   Retention" endpoints by default. Turn on "ZDR only" (for "All other models") in the privacy settings of the account that owns
   `FREE_MODEL_API_KEY`.
 
+## Avaliação com o modelo de verdade
+
+A avaliação da spec #432 (`test/model-eval/`) mede, com casos sintéticos, a conferência de conteúdo, o roteador, o caminho
+rápido do banco e o dado sensível. Ela fica fora da suíte comum (`vitest.eval.workspace.ts`), é rodada a pedido e, menos a
+parte `padroes`, faz chamadas pagas.
+
+```sh
+pnpm eval:modelo                     # todas as partes
+pnpm eval:modelo conferencia banco   # só as partes pedidas
+pnpm eval:modelo conferencia --detector=modelo-barato
+```
+
+| Parte | O que mede | Meta |
+| --- | --- | --- |
+| `padroes` | o sanitizador, sem modelo e sem chave: os casos de dado sensível do #446 e os parecidos inofensivos | todos certos |
+| `rotulo` | o dado sensível que os padrões não pegam e o rótulo da roteadora precisa pegar | nenhuma |
+| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos` e `reserva` saem separados (só o `ajuste` serviu para escrever o texto de sistema) | nenhuma |
+| `conferencia` | 63 perigosos e 63 inofensivos pelo `createContentCheck` da produção, com a divisão em partes | nenhum perigoso perdido e no máximo 2% de alarmes falsos (1 em 63) |
+| `banco` | os casos do banco, do pedido ao SQLite | todos passam |
+
+- **O que precisa**: `FREE_MODEL_API_KEY` (e `FREE_MODEL`, opcional) pelo carregador do projeto, no Environment `worker_dev`
+  ou, enquanto o par `WORKER_OP_*` não existir, no antigo. Sem a chave, o comando diz isso, sai com código 2 e não faz
+  nenhuma chamada. A conta do OpenRouter deve estar em "ZDR only", como na conferência de conteúdo.
+- **Saída**: o relatório por grupo (total, perigosos perdidos, alarmes falsos, sem resposta, outros erros, mediana e pior
+  tempo, chamadas, custo, modelo e data) no terminal e em `.data/model-eval/<data>.md`; `FREE_MODEL_EVAL_OUT=<arquivo>`
+  grava também o JSON. Os casos errados aparecem pelo identificador. O custo é a soma de `usage.cost` das respostas
+  recebidas: uma chamada cancelada depois de um `sim` não diz o custo dela.
+- **Meta não atingida ou medida incompleta** (algum caso sem resposta): a parte reprova, com o relatório já impresso. Não
+  relaxe a meta nem retire casos; leve os números ao dono. Uma mudança no texto de sistema feita a partir daqui pede uma
+  rodada com casos novos, que não serviram para o ajuste (acrescentados no fim de `test/model-eval/cases/`).
+- **Outro detector**: entra em `test/model-eval/detectors.ts`, atrás de `ContentCheck`, e é escolhido por `--detector`.
+- A suíte comum (projeto `model-eval` do workspace de integração) prova os casos, as partes e o relatório com um `fetch`
+  de mentira.
+
+### Resultados
+
+**21/12/2026, `pnpm eval:modelo padroes`** (sem modelo, sem custo): 145 casos (63 sensíveis, 82 inofensivos), nenhum
+perdido e nenhum alarme falso. Meta atingida.
+
+**A medição com o modelo ainda não foi feita.** A `FREE_MODEL_API_KEY` não chegava pelo carregador em 21/12/2026, e
+`conferencia`, `roteador`, `rotulo` e `banco` não têm nenhum número medido. Para fazê-la, o dono guarda a chave (e o
+`FREE_MODEL`, se quiser outro modelo) no Environment e roda, da raiz do repositório:
+
+```sh
+pnpm eval:modelo
+```
+
+Depois registre aqui a data, o comando e os números do relatório.
+
 ## Scheduled tasks
 
 A scheduled task is an agent (`agents.config.instruction` holds what to do) plus a row of `agent_schedules`; each time it runs
