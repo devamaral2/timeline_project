@@ -31,6 +31,8 @@ val releaseKeyAlias = providers.environmentVariable("MOBILE_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("MOBILE_KEY_PASSWORD").orNull
 val releaseApiBaseUrl = providers.environmentVariable("MOBILE_API_BASE_URL").orNull ?: "https://api.SEUDOMINIO"
 val releaseAuthBaseUrl = providers.environmentVariable("MOBILE_AUTH_BASE_URL").orNull ?: "https://auth.SEUDOMINIO"
+// Opcional: vazio, o app deduz o endereço do MCP do endereço do Auth (`mcpPublicUrl`).
+val releaseMcpPublicUrl = providers.environmentVariable("MOBILE_MCP_PUBLIC_URL").orNull.orEmpty()
 val hasReleaseSigning =
     listOf(
         releaseKeystorePath,
@@ -78,6 +80,7 @@ android {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"${localProp("braid.apiUrl", "http://localhost:3001")}\"")
             buildConfigField("String", "AUTH_BASE_URL", "\"${localProp("braid.authUrl", "http://localhost:3002")}\"")
+            buildConfigField("String", "MCP_PUBLIC_URL", buildConfigString(localProp("braid.mcpUrl", "")))
         }
         release {
             isMinifyEnabled = false
@@ -86,6 +89,7 @@ android {
             }
             buildConfigField("String", "API_BASE_URL", buildConfigString(releaseApiBaseUrl))
             buildConfigField("String", "AUTH_BASE_URL", buildConfigString(releaseAuthBaseUrl))
+            buildConfigField("String", "MCP_PUBLIC_URL", buildConfigString(releaseMcpPublicUrl))
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
