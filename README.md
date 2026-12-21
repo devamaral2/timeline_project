@@ -93,7 +93,7 @@ corepack enable pnpm
 pnpm install
 ```
 
-2. Exporte `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell. As variáveis do `.env.example` são resolvidas no 1Password; o passo a passo está em `docs/runbook/onepassword.md`. `pnpm secrets:check` confere se estão todas lá.
+2. Exporte `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell. Os segredos do `.env.example` são resolvidos no 1Password, e o resto usa o valor do próprio arquivo; o passo a passo está em `docs/runbook/onepassword.md`. `pnpm secrets:check` confere se estão todas lá.
 3. Suba os serviços:
 
 ```bash

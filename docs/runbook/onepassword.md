@@ -14,8 +14,12 @@ export OP_ENVIRONMENT_ID='timeline-local'
 pnpm secrets:check
 ```
 
-O loader usa `.env.example` como contrato completo no modo padrão. Os overrides
-locais permitidos ficam em `.env.local`, que não entra no Git.
+O loader usa `.env.example` como contrato completo no modo padrão. Só segredo precisa
+estar no Environment de desenvolvimento: endereços, portas, `NODE_ENV` e limites de senha
+usam o valor do próprio `.env.example` quando não estão lá. Um segredo fica vazio no
+`.env.example` e, se faltar no Environment, o loader para e diz qual é. Com
+`ONEPASSWORD_SCOPE` (produção) esses valores locais nunca são usados. Os overrides locais
+permitidos ficam em `.env.local`, que não entra no Git.
 
 ## Ambiente de produção
 

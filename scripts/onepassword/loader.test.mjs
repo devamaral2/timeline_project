@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -299,5 +299,35 @@ test("the run token secret is optional for the worker (default scope) and for th
   for (const scope of ["mcp-runtime"]) {
     assert.ok(scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
     assert.ok(!scopeKeys(scope).required.includes("AGENT_RUN_TOKEN_SECRET"), scope);
+  }
+});
+
+test("without a scope, only secrets have to be in 1Password", () => {
+  const { required } = defaultScope();
+  const missing = missingRequired(required, new Map(), {}, localDefaults(undefined));
+
+  // Uma chave nova aqui e uma chave a mais que todo ambiente de desenvolvimento precisa ter no 1Password: so segredo.
+  assert.deepEqual(missing.sort(), [
+    "ADMIN_PASSWORD",
+    "AUTH_INTERNAL_SERVICE_KEY",
+    "AUTH_KEY_ENCRYPTION_KEY",
+    "OPENROUTER_API_KEY",
+  ]);
+});
+
+test("the local defaults send the browser through Auth and leave optional keys alone", () => {
+  const defaults = localDefaults(undefined);
+
+  assert.equal(defaults.BACKEND_URL, "http://127.0.0.1:3002");
+  assert.equal(defaults.NODE_ENV, "development");
+  for (const key of defaultScope().optional) assert.equal(defaults[key], undefined, key);
+});
+
+test("a production scope never falls back to a local value from the env example", () => {
+  for (const scope of ["api-runtime", "auth-runtime", "mcp-runtime", "web-build"]) assert.deepEqual(localDefaults(scope), {});
+
+  const missing = missingRequired(scopeKeys("auth-runtime").required, new Map(), {}, localDefaults("auth-runtime"));
+  for (const key of ["NODE_ENV", "AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL"]) {
+    assert.ok(missing.includes(key), key);
   }
 });
