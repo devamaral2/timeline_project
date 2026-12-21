@@ -1,5 +1,6 @@
 import type { CreateScheduledTaskUseCase } from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { runIdOf } from "../../http/run-header";
 
 export const createScheduledTaskOperation = {
   method: "POST",
@@ -16,6 +17,6 @@ export const createScheduledTaskOperation = {
 export function createScheduledTaskRoute(create: Pick<CreateScheduledTaskUseCase, "execute">): ApiRoute {
   return {
     ...createScheduledTaskOperation,
-    handler: ({ body, actor }) => create.execute(body, actor),
+    handler: ({ body, actor, headers }) => create.execute(body, actor, runIdOf(headers)),
   };
 }

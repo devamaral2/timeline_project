@@ -68,7 +68,7 @@ export class CreateScheduledTaskUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async execute(input: unknown, actor: AuthenticatedUser): Promise<{ taskId: string }> {
+  async execute(input: unknown, actor: AuthenticatedUser, createdByRunId?: string): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
@@ -82,6 +82,7 @@ export class CreateScheduledTaskUseCase {
       projectId,
       schedule,
       nextRunAt: nextRunAfter(schedule, now),
+      ...(createdByRunId ? { createdByRunId } : {}),
     }, MAX_ACTIVE_SCHEDULED_TASKS);
     if (result.outcome === "limit") throw scheduledLimitError();
     return { taskId: result.taskId };

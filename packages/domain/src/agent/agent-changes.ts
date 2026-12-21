@@ -258,7 +258,7 @@ export class AgentChangeStager {
     const tasks = this.createdTasks.map(({ entity }) => ({ op: "create" as const, entity: Task.create(entity) }));
     return {
       userId: this.input.userId,
-      projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
+      projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name, createdByRunId: this.input.runId })),
       artifacts: [
         ...this.createdArtifacts.map(({ entity }) => ({ op: "create" as const, entity })),
         ...this.videoArtifactUpdates,

@@ -27,6 +27,7 @@ export const projects = defineTable("projects", {
   /** So a cor escolhida; `null` e a automatica. */
   color: c.text.nullable(),
   description: c.text,
+  createdByRunId: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
