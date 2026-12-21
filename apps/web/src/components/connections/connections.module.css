@@ -129,6 +129,10 @@
 .action[data-danger] { color: var(--destructive); }
 .action[data-confirming="true"] { border-color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, transparent); }
 
+/* Sem a chave do Composio: o aviso e o caminho até o Vault */
+.keyMissing { display: flex; flex-direction: column; align-items: flex-start; }
+.keyMissing a { text-decoration: none; }
+
 /* Campo de busca sem caixa: apenas fio inferior */
 .underlineSearch {
   display: flex;

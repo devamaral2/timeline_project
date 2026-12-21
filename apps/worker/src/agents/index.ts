@@ -1,6 +1,5 @@
 import type { JobHandler } from "@repo/agents";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
-import { ComposioConnectionsGateway, type ConnectionsGateway } from "@repo/connections";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
@@ -25,6 +24,8 @@ import { createDomainDocumentWriter } from "./format-transcription/document-writ
 import { createEntityEditHandler, ENTITY_EDIT_KIND } from "./entity-edit/entity-edit";
 import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
+import { createConnectionsFeature } from "./connections/connections";
+import { createPersonGateways, type PersonGateways } from "./connections/person-gateways";
 import type { FreeUsageOptions } from "./free-usage/free-run";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
@@ -74,8 +75,8 @@ export interface AgentsContextOptions {
   freeUsage?: FreeUsageOptions;
   /** O chaveiro do vault (ADR 0066), que `takeVaultKeyring` montou: com ele a execucao usa as chaves de quem a pediu. */
   vaultKeyring?: VaultKeyring;
-  /** Gateway do Composio para gerar guias de conexoes (`toolkit-guide`); padrao usa `COMPOSIO_API_KEY`. */
-  connections?: ConnectionsGateway;
+  /** O gateway do Composio com a chave de cada pessoa (Conexoes e `toolkit-guide`); os testes passam um de mentira. */
+  connections?: PersonGateways;
 }
 
 /**
@@ -101,10 +102,8 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
     places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
-  const connections =
-    options.connections ??
-    (process.env.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(process.env.COMPOSIO_API_KEY) : undefined);
   const openKeys = createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), keyring: options.vaultKeyring, logger: options.logger });
+  const connections = options.connections ?? createPersonGateways();
   // O modelo de tudo o que roda em nome de alguem: o padrao da pessoa, com a chave dela (spec #434).
   const models = options.models ?? createPersonModels(modelStateSources(options.store, options.appDatabase));
   const person = { models, openKeys };
@@ -124,7 +123,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, ...person }),
           [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
-          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, ...person }),
+          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),
           ...options.handlers,
         },
         logger: options.logger,
@@ -132,6 +131,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         concurrency: options.concurrency,
         aliveFile: options.aliveFile,
       }),
+      createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, logger: options.logger }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),

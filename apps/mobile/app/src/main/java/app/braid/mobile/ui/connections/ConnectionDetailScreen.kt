@@ -142,6 +142,7 @@ private data class DocLinkEntry(
 @Composable
 fun ConnectionDetailScreen(
     onBack: () -> Unit,
+    onOpenVault: () -> Unit,
     viewModel: ConnectionDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -162,6 +163,7 @@ fun ConnectionDetailScreen(
     ConnectionDetailContent(
         state = state,
         onBack = onBack,
+        onOpenVault = onOpenVault,
         onRetry = viewModel::retry,
         onRefresh = viewModel::refresh,
         onConnect = viewModel::connect,
@@ -188,6 +190,7 @@ fun ConnectionDetailScreen(
 fun ConnectionDetailContent(
     state: ConnectionDetailUiState,
     onBack: () -> Unit,
+    onOpenVault: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onConnect: () -> Unit,
@@ -213,7 +216,7 @@ fun ConnectionDetailContent(
             refreshing = state.refreshing,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxWidth().weight(1f),
-            enabled = state.phase == ConnectionDetailPhase.Ready,
+            enabled = state.phase == ConnectionDetailPhase.Ready || state.phase == ConnectionDetailPhase.KeyMissing,
         ) {
             Column(
                 Modifier
@@ -225,8 +228,8 @@ fun ConnectionDetailContent(
             ) {
                 when (state.phase) {
                     ConnectionDetailPhase.Loading -> Message("Carregando conexão…")
-                    ConnectionDetailPhase.NotFound ->
-                        Message("Serviço não encontrado ou Composio não configurado neste servidor.")
+                    ConnectionDetailPhase.KeyMissing -> ComposioKeyMissing(onOpenVault)
+                    ConnectionDetailPhase.NotFound -> Message("Serviço não encontrado no seu projeto do Composio.")
                     ConnectionDetailPhase.Failed ->
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Message("Não foi possível carregar os detalhes da conexão. Tente novamente.", alert = true)

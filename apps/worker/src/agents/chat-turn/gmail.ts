@@ -1,5 +1,5 @@
 import type { AgentCapability } from "@repo/agents";
-import { ComposioToolExecutor, composioToolExecutorFromEnv, type ExternalToolExecutor } from "@repo/connections";
+import { ComposioToolExecutor, composioHttpStatus, type ExternalToolExecutor } from "@repo/connections";
 import { createGmailCapability, GmailNotConfiguredError, type GmailPort } from "../gmail-capability/gmail-capability";
 import type { RunKeys } from "../run-keys/run-keys";
 import { hasEmailCommand } from "./commands";
@@ -8,40 +8,23 @@ import type { TurnContext } from "./destination";
 /** Onde a conversa guarda que o dono ligou o Gmail nela (`agent_conversations.meta`). */
 export const GMAIL_META_KEY = "gmailEnabled";
 
-/** O status HTTP do erro do SDK do Composio, que o guarda no proprio erro ou na causa dele. */
-function httpStatusOf(error: unknown): number | undefined {
-  let current = error as { statusCode?: unknown; status?: unknown; cause?: unknown } | undefined;
-  for (let depth = 0; current && depth < 4; depth += 1) {
-    const status = current.statusCode ?? current.status;
-    if (typeof status === "number") return status;
-    current = current.cause as typeof current;
-  }
-  return undefined;
-}
-
 /**
- * O Gmail da execucao com a chave do Composio de quem a pediu (porta `run-keys`); quem nao salvou nenhuma segue no caminho de
- * antes, com a chave do ambiente do worker (ate a #476), que e da instalacao: com `shared: false` ela nao e usada. O que o Composio devolve e o erro dele saem mascarados daqui, antes da
- * conferencia de conteudo e do modelo. So o 401 recusa a chave: 403, limite de pedidos, erro dele e rede sao passageiros ou de
- * permissao de uma ferramenta.
+ * O Gmail da execucao com a chave do Composio de quem a pediu (porta `run-keys`): sem ela, a ferramenta diz que o Composio nao
+ * esta configurado para a pessoa, e nenhuma outra chave a substitui. O que o Composio devolve e o erro dele saem mascarados
+ * daqui, antes da conferencia de conteudo e do modelo. So o 401 recusa a chave: 403, limite de pedidos, erro dele e rede sao
+ * passageiros ou de permissao de uma ferramenta.
  */
-export function personGmailPort(keys: RunKeys, options: { shared?: boolean } = {}): GmailPort {
+export function personGmailPort(keys: RunKeys): GmailPort {
   let own: ExternalToolExecutor | undefined;
-  let shared: ExternalToolExecutor | undefined;
   return {
     async execute(userId, tool, args) {
       const key = await keys.get("composio");
-      let port: ExternalToolExecutor | undefined;
-      if (key) port = own ??= new ComposioToolExecutor(key);
-      else if (options.shared !== false) {
-        keys.mask.add(process.env.COMPOSIO_API_KEY ?? "");
-        port = shared ??= composioToolExecutorFromEnv();
-      }
-      if (!port) throw new GmailNotConfiguredError();
+      if (!key) throw new GmailNotConfiguredError();
+      own ??= new ComposioToolExecutor(key);
       try {
-        return keys.mask.deep(await port.execute(userId, tool, args));
+        return keys.mask.deep(await own.execute(userId, tool, args));
       } catch (error) {
-        if (key && httpStatusOf(error) === 401) {
+        if (composioHttpStatus(error) === 401) {
           const refusal = await keys.refused("composio");
           if (refusal) throw refusal;
         }

@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.GuideRefreshLimitException
 import app.braid.mobile.domain.connections.GuideStatus
@@ -33,7 +34,7 @@ internal const val GUIDE_REFRESH_LIMIT_NOTICE = "O guia deste serviço já foi a
 internal const val PROMPT_COPIED_NOTICE = "Pedido copiado para colar no chat."
 internal const val PROMPT_COPY_FAILED_NOTICE = "Não foi possível copiar automaticamente. Selecione o texto do exemplo."
 
-enum class ConnectionDetailPhase { Loading, Ready, NotFound, Failed }
+enum class ConnectionDetailPhase { Loading, Ready, KeyMissing, NotFound, Failed }
 
 enum class ToolFilter(
     val label: String,
@@ -140,7 +141,8 @@ class ConnectionDetailViewModel
         /** Puxar para recarregar sem apagar o conteúdo já carregado. */
         fun refresh() {
             val current = mutableState.value
-            if (current.phase != ConnectionDetailPhase.Ready || current.refreshing) return
+            val refreshable = current.phase == ConnectionDetailPhase.Ready || current.phase == ConnectionDetailPhase.KeyMissing
+            if (!refreshable || current.refreshing) return
             mutableState.update { it.copy(refreshing = true, confirmingId = null) }
             val started = generation
             viewModelScope.launch {
@@ -152,11 +154,19 @@ class ConnectionDetailViewModel
                         ) {
                             it.copy(refreshing = false)
                         } else {
-                            it.copy(detail = updated, refreshing = false, notice = null)
+                            it.copy(phase = ConnectionDetailPhase.Ready, detail = updated, refreshing = false, notice = null)
                         }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: ConnectionKeyMissingException) {
+                    mutableState.update {
+                        if (started != generation) {
+                            it.copy(refreshing = false)
+                        } else {
+                            it.copy(phase = ConnectionDetailPhase.KeyMissing, detail = null, refreshing = false)
+                        }
+                    }
                 } catch (_: ToolkitNotFoundException) {
                     mutableState.update {
                         if (started != generation) {
@@ -216,6 +226,12 @@ class ConnectionDetailViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: ConnectionKeyMissingException) {
+                    if (started != generation) {
+                        reloadIfStillLoading()
+                    } else {
+                        mutableState.update { it.copy(phase = ConnectionDetailPhase.KeyMissing, detail = null) }
+                    }
                 } catch (_: ToolkitNotFoundException) {
                     if (started != generation) {
                         reloadIfStillLoading()
@@ -268,6 +284,8 @@ class ConnectionDetailViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: ConnectionKeyMissingException) {
+                    mutableState.update { it.copy(phase = ConnectionDetailPhase.KeyMissing, detail = null) }
                 } catch (_: Exception) {
                     // Falha transitória mantém o estado visível e continua tentando no próximo ciclo.
                 }
@@ -321,7 +339,8 @@ class ConnectionDetailViewModel
                     // Passou do limite da semana: a releitura traz a data em que a próxima cabe.
                     mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_LIMIT_NOTICE, ok = false)) }
                     load()
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(refreshingGuide = false) }
@@ -356,7 +375,8 @@ class ConnectionDetailViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null) }
@@ -388,7 +408,8 @@ class ConnectionDetailViewModel
                     load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_DISCONNECT_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null, confirmingId = null) }

@@ -88,6 +88,23 @@ class ConnectionDetailViewModelTest {
     ) = withContext(Dispatchers.Default) { withTimeout(5_000) { while (reads(path) < count) delay(5) } }
 
     @Test
+    fun `without the person's Composio key the detail says so, and reads again once there is one`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH, status(409))
+            val viewModel = newViewModel("gmail")
+
+            val missing = viewModel.settled()
+            assertEquals(ConnectionDetailPhase.KeyMissing, missing.phase)
+            assertNull(missing.detail)
+
+            backend.route("GET", DETAIL_GMAIL_PATH, fixture("connections-detail-gmail-generating"))
+            viewModel.refresh()
+
+            val ready = viewModel.state.first { it.phase == ConnectionDetailPhase.Ready }
+            assertEquals("gmail", ready.detail?.slug)
+        }
+
+    @Test
     fun `loads toolkit detail with accounts, docs, tools and generating guide`() =
         runTest {
             backend.route("GET", DETAIL_GMAIL_PATH, fixture("connections-detail-gmail-generating"))

@@ -1,5 +1,6 @@
 import { rowDecoder, sql, type SqliteDatabase, type Tx } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
+import { SqliteComposioRequestRepository } from "./composio-requests-repository";
 import {
   type ComposioToolkitGuideRecord,
   getToolkitGuideIn,
@@ -94,6 +95,7 @@ export class AgentsStore {
   readonly usage: UsageRepository;
   /** O retrato dos provedores de modelos: o worker publica, a API le (spec #434). */
   readonly providerCatalog: SqliteProviderCatalogRepository;
+  readonly composioRequests: SqliteComposioRequestRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -115,6 +117,7 @@ export class AgentsStore {
     this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
     this.usage = new UsageRepository(this.context);
     this.providerCatalog = new SqliteProviderCatalogRepository(database);
+    this.composioRequests = new SqliteComposioRequestRepository(database);
   }
 
   /**

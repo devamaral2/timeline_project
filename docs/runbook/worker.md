@@ -45,9 +45,10 @@ loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snaps
 enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
 result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
 
-Two uses: the Gmail tools of a chat turn use the person's Composio key (without one they still use `COMPOSIO_API_KEY` of the
-worker, until #476), and the external MCPs of the general agent use the person's `exa`, `firecrawl`, `github` and `ai-memory` keys
-(see "The general agent, with roles"). Scheduled runs have the door but mount no tool that uses it.
+Three uses: the Gmail tools of a chat turn and the Connections requests use the person's Composio key (without one they say
+Composio is not set up for that person; no other key is used), and the external MCPs of the general agent use the person's `exa`,
+`firecrawl`, `github` and `ai-memory` keys (see "The general agent, with roles"). Scheduled runs have the door but mount no tool that
+uses it.
 
 A key sealed with a version of the pair the worker does not have fails the run with its own error, naming the version, and the
 key is not marked: it is not treated as a missing key.
@@ -55,6 +56,19 @@ key is not marked: it is not treated as a missing key.
 A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
 attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
 other failure (403, 429, 5xx, network) leaves the key as it is.
+
+## Connections (Composio)
+
+The API never opens the vault, so every Composio call behind `/api/ai/connections*` runs here (#476). The API writes a request in
+`agents.db` (`composio_requests`: the person and the operation, never a key), `src/agents/connections/` answers it with that
+person's key and the API reads the answer and deletes the row; rows the API never read leave after five minutes. These requests are
+not runs: opening Connections creates no run and no thread. They have their own slots, so a long chat turn does not hold them. The
+catalog cache is per person. The shared guide of a service (`toolkit-guide`) is written with the key of whoever opened it, and is
+only shown to a person whose own project has the service.
+
+Each person uses a key of their own Composio project. Accounts connected in the old installation project (the former
+`COMPOSIO_API_KEY`) do not carry over: each person saves a Composio key in the Vault and connects the accounts again. Deleting the
+old accounts, and the old project key in 1Password and in the production secrets, is the owner's step.
 
 ## The pod: startup, health and shutdown
 

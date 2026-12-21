@@ -21,6 +21,7 @@ import {
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
+import type { PersonConnections } from "./person-connections";
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
@@ -140,14 +141,15 @@ afterEach(() => {
 });
 
 function appWith(gateway: ConnectionsGateway | undefined, agents?: AgentsStore) {
+  const connections: PersonConnections = { forUser: async () => gateway };
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),
-    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(gateway)),
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents)),
-    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents)),
-    startComposioConnectionRoute(new StartComposioConnectionUseCase(gateway)),
-    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(gateway)),
+    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(connections)),
+    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(connections)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents)),
+    startComposioConnectionRoute(new StartComposioConnectionUseCase(connections)),
+    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(connections)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
@@ -169,7 +171,7 @@ test("GET /api/ai/connections lists the user's accounts with the service name, w
   await app.close();
 });
 
-test("without the Composio key the list says it is not configured and the other routes answer 404", async () => {
+test("without the person's Composio key the list says it is not configured and the other routes answer 409", async () => {
   const app = appWith(undefined);
 
   const list = await app.inject({ method: "GET", url: "/api/ai/connections", headers: session });
@@ -179,7 +181,7 @@ test("without the Composio key the list says it is not configured and the other 
   const remove = await app.inject({ method: "DELETE", url: "/api/ai/connections/ca_gmail", headers: session });
 
   expect(JSON.parse(list.body)).toEqual({ configured: false, connections: [] });
-  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([404, 404, 404, 404]);
+  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([409, 409, 409, 409]);
   await app.close();
 });
 
@@ -475,7 +477,7 @@ test("refresh accepts 3 per service in 7 days and answers 429 with the next date
   await app.close();
 });
 
-test("failed guide returns error and recovers on refresh; missing toolkit or unconfigured Composio returns 404", async () => {
+test("failed guide returns error and recovers on refresh; missing toolkit returns 404 and a person without a key 409", async () => {
   tempAgents = openTempAgentsStore();
   const agents = tempAgents.store;
   const app = appWith(new FakeComposio(), agents);
@@ -515,7 +517,7 @@ test("failed guide returns error and recovers on refresh; missing toolkit or unc
     url: "/api/ai/connections/toolkits/gmail/guide/refresh",
     headers: session,
   });
-  expect(unconfigured.statusCode).toBe(404);
+  expect(unconfigured.statusCode).toBe(409);
   await unconfiguredApp.close();
 });
 
@@ -588,12 +590,13 @@ test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfi
   tempAgents = openTempAgentsStore();
   const agents = tempAgents.store;
   const gateway = new FakeComposio();
+  const connections: PersonConnections = { forUser: async () => gateway };
   const problem = { code: "model_key_missing", message: "Falta a chave do provedor Groq." };
   const modelProblem = async (userId: string) => (userId === "auth-user-1" ? problem : undefined);
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents, modelProblem)),
-    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents, modelProblem)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   const other = { ...session, "x-auth-user-id": "other-user" };
   const open = async (headers: Record<string, string>) =>
