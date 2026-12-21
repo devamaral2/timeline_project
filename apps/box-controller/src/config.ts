@@ -13,7 +13,7 @@ const schema = z.object({
   BOX_CONTROLLER_AUTH_JWKS_URL: HTTP_URL.optional(),
   /**
    * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao: um box so alcanca a
-   * internet publica (ADR 0057). Sem ele o box so aceita a credencial anterior.
+   * internet publica (ADR 0057). Sem ele o box nao tem como conferir a credencial e nao sobe.
    */
   AGENT_BOX_AUTH_JWKS_URL: HTTP_URL.optional(),
   /** O namespace dos boxes (o mesmo `AGENT_BOX_NAMESPACE` do worker). */

@@ -137,8 +137,7 @@ if kubectl -n braid get svc postgres >/dev/null 2>&1 && [[ "$(auth_users)" == "0
 fi
 
 # O MCP atende os agentes das pessoas (ADR 0060) e o do app; web, auth e API nao dependem dele. Se nao
-# subir, avisa e segue: nao trava a release das aplicacoes. Causa comum: faltam
-# campos do scope mcp-runtime no Environment do 1Password (docs/runbook/onepassword.md).
+# subir, avisa e segue: nao trava a release das aplicacoes. O MCP nao tem segredo: confira o log do pod.
 MCP_READY=1
 if ! kubectl -n braid rollout status deployment/mcp --timeout=300s; then
   rollout_diagnostics mcp

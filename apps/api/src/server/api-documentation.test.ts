@@ -86,6 +86,16 @@ describe("documento e referência públicos", () => {
   });
 });
 
+describe("marca da API interna", () => {
+  // O `scripts/mobile/release.sh` recusa publicar o Android com o endereco da API interna reconhecendo este esquema no openapi.
+  test("o /openapi.json servido continua trazendo o esquema gateway-key, que a publicação do Android procura", async () => {
+    const app = await serverWith(stubRoutes());
+    const response = await app.inject({ method: "GET", url: "/openapi.json" });
+    expect(response.body).toContain('"gateway-key"');
+    await app.close();
+  });
+});
+
 describe("descrição das operações", () => {
   test("o documento ganha filtros opcionais, corpo e resposta a partir do catálogo", () => {
     const document = apiOpenApiDocument(DECLARED_API_OPERATIONS);

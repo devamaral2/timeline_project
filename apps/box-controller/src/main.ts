@@ -13,6 +13,7 @@ async function bootstrap(): Promise<void> {
   const config = readConfig();
   if (!config.kubernetes) throw new Error("KUBERNETES_SERVICE_HOST is not set: the box controller runs inside the cluster");
   if (!config.authJwksUrl) throw new Error("BOX_CONTROLLER_AUTH_JWKS_URL is not set: the controller verifies the signed requests from the auth");
+  if (!config.box.authJwksUrl) throw new Error("AGENT_BOX_AUTH_JWKS_URL is not set: the boxes verify the run token with the auth's public keys");
   const computers = new KubernetesComputerHost({
     kube: new KubernetesClient(inClusterTransport(config.kubernetes)),
     spec: config.box,

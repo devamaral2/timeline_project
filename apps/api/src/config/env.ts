@@ -3,10 +3,8 @@ import { z } from "zod";
 
 const serverSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(3001),
-  // Interface em que o Nest escuta. O padrao — e o unico valor de producao — e
-  // o loopback: quem fala com o backend e o Next, na mesma maquina. Em
-  // desenvolvimento, `0.0.0.0` deixa o app mobile rodando no celular alcancar a
-  // API pela rede local.
+  // Interface em que a API escuta. Fora do cluster so vale o loopback (o padrao): quem a alcanca e o auth, na mesma maquina, e
+  // o celular entra pelo auth. No cluster o container usa `0.0.0.0` e a NetworkPolicy deixa chegar so o pod do auth.
   API_HOST: z.string().min(1).default("127.0.0.1"),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   // Dono da configuracao editavel do agente (ADR 0004). Sem valor, ninguem altera a configuracao.

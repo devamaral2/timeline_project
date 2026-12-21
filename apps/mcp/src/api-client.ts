@@ -106,7 +106,7 @@ export class ApiClient {
     if (!response.ok) {
       const message = describeFailure(response.status, text);
       // A mensagem vai ao modelo: mesmo que a resposta repita a credencial, ela nao vai junto.
-      throw new ApiError(response.status, message.replaceAll(this.relayed, "[credencial]"));
+      throw new ApiError(response.status, this.relayed ? message.replaceAll(this.relayed, "[credencial]") : message);
     }
     return (text ? JSON.parse(text) : undefined) as T;
   }

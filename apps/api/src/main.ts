@@ -1,5 +1,5 @@
 import { agentsDatabasePath } from "@repo/agents/store";
-import { loadRootEnv, Logger } from "@repo/runtime";
+import { assertLocalBind, loadRootEnv, Logger } from "@repo/runtime";
 import { getDatabaseEnv, getServerEnv } from "./config/env";
 import { createApiRuntime } from "./server/composition-root";
 
@@ -9,7 +9,8 @@ import { createApiRuntime } from "./server/composition-root";
  * /api/*.
  *
  * `API_HOST=0.0.0.0` abre a porta para a rede: e o que o container usa, e la quem
- * limita o acesso e a NetworkPolicy (`ops/production/apps.template.yaml`).
+ * limita o acesso e a NetworkPolicy (`ops/production/apps.template.yaml`). Fora do cluster o bind so pode ser o da
+ * maquina (`assertLocalBind`): o celular e o navegador entram pelo auth.
  */
 async function bootstrap(): Promise<void> {
   // Antes de qualquer coisa que leia process.env — os gateways resolvem as
@@ -21,6 +22,8 @@ async function bootstrap(): Promise<void> {
   const databasePath = getDatabaseEnv().API_DATABASE_PATH;
 
   const { API_PORT, API_HOST } = getServerEnv();
+  // A API confia na identidade que o auth manda e nao tem segredo para conferir quem chama (#470): fora do cluster, so a maquina.
+  assertLocalBind("API_HOST", API_HOST);
   const runtime = await createApiRuntime({
     databasePath,
     databaseMode: "existing",
