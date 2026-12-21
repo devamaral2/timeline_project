@@ -1,0 +1,100 @@
+package app.braid.mobile.domain.vault
+
+/** Port do `lib/vault/labels.ts` do web: nomes dos serviços, situação, espera e o que o leitor de tela anuncia. */
+
+private val SERVICE_LABELS =
+    mapOf(
+        "openrouter" to "OpenRouter",
+        "anthropic" to "Anthropic",
+        "openai" to "OpenAI",
+        "composio" to "Composio",
+        "exa" to "Exa",
+        "firecrawl" to "Firecrawl",
+        "github" to "GitHub",
+        "ai-memory" to "ai-memory",
+    )
+
+/** Um nome que o app não conhece aparece como veio, sem sumir da tela. */
+fun vaultServiceLabel(name: String): String = SERVICE_LABELS[name] ?: name
+
+fun vaultStatusLabel(key: VaultKey): String =
+    when (key.status) {
+        VaultKeyStatus.Checking -> if (key.checkFailed) "Sem resposta do serviço" else "Conferindo…"
+        VaultKeyStatus.Valid -> "Válida"
+        VaultKeyStatus.Rejected -> "Recusada"
+    }
+
+/** A situação que a tela pinta. */
+enum class VaultStatusTone { Checking, Valid, Rejected, Failed }
+
+fun vaultStatusTone(
+    status: VaultKeyStatus,
+    checkFailed: Boolean,
+): VaultStatusTone =
+    when (status) {
+        VaultKeyStatus.Checking -> if (checkFailed) VaultStatusTone.Failed else VaultStatusTone.Checking
+        VaultKeyStatus.Valid -> VaultStatusTone.Valid
+        VaultKeyStatus.Rejected -> VaultStatusTone.Rejected
+    }
+
+/** Ainda pode mudar sozinha: conferindo, com o worker ainda tentando. */
+fun vaultEntryPending(entry: VaultEntry): Boolean =
+    listOfNotNull(entry.current, entry.candidate).any { it.status == VaultKeyStatus.Checking && !it.checkFailed }
+
+private const val SECONDS_PER_MINUTE = 60L
+
+/** Quanto esperar depois do limite de gravação, em minutos arredondados para cima. */
+fun vaultWaitLabel(seconds: Long?): String {
+    if (seconds == null) return "um pouco"
+    val minutes = maxOf(1L, (seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE)
+    return if (minutes == 1L) "1 minuto" else "$minutes minutos"
+}
+
+/** As mudanças de situação entre duas leituras da lista. */
+fun vaultStatusAnnouncements(
+    previous: List<VaultEntry>,
+    next: List<VaultEntry>,
+): List<String> {
+    val before = previous.associateBy { it.name }
+    return next.mapNotNull { entry -> before[entry.name]?.let { announcement(it, entry) } }
+}
+
+private fun announcement(
+    old: VaultEntry,
+    entry: VaultEntry,
+): String? {
+    val service = vaultServiceLabel(entry.name)
+    val current = entry.current
+    val candidate = entry.candidate
+
+    // `lastFour` nulo e vazio contam como o mesmo, como na assinatura do web.
+    fun VaultKey?.changedFrom(other: VaultKey?) =
+        this?.copy(lastFour = this.lastFour.orEmpty()) != other?.copy(lastFour = other.lastFour.orEmpty())
+
+    if (candidate != null && old.candidate != null && candidate.changedFrom(old.candidate)) {
+        return when {
+            candidate.status == VaultKeyStatus.Rejected && current != null ->
+                "$service: a chave nova foi recusada. A chave anterior continua valendo."
+            candidate.status == VaultKeyStatus.Rejected -> "$service: chave recusada."
+            candidate.status == VaultKeyStatus.Valid -> "$service: chave válida."
+            candidate.checkFailed -> "$service: o serviço não respondeu à chave nova."
+            else -> "$service: ${vaultStatusLabel(candidate)}."
+        }
+    }
+    if (old.candidate != null && candidate == null && current?.status == VaultKeyStatus.Valid && current.changedFrom(old.current)) {
+        val ending =
+            current.lastFour
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { ", ${VaultTexts.lastFour(it)}" }
+                .orEmpty()
+        return "$service: chave válida$ending."
+    }
+    if (current != null && old.current != null && current.changedFrom(old.current)) {
+        return when (current.status) {
+            VaultKeyStatus.Rejected -> "$service: a chave em uso foi recusada pelo serviço."
+            VaultKeyStatus.Valid -> "$service: chave válida."
+            VaultKeyStatus.Checking -> "$service: ${vaultStatusLabel(current)}."
+        }
+    }
+    return null
+}

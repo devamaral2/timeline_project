@@ -1,0 +1,45 @@
+{
+  "ready": false,
+  "keys": [
+    {
+      "name": "openrouter",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "anthropic",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "openai",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "composio",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "exa",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "firecrawl",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "github",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "ai-memory",
+      "current": null,
+      "candidate": null
+    }
+  ]
+}

@@ -1,0 +1,693 @@
+{
+  "serviceLabel": [
+    {
+      "args": [
+        "openrouter"
+      ],
+      "result": "OpenRouter"
+    },
+    {
+      "args": [
+        "anthropic"
+      ],
+      "result": "Anthropic"
+    },
+    {
+      "args": [
+        "openai"
+      ],
+      "result": "OpenAI"
+    },
+    {
+      "args": [
+        "composio"
+      ],
+      "result": "Composio"
+    },
+    {
+      "args": [
+        "exa"
+      ],
+      "result": "Exa"
+    },
+    {
+      "args": [
+        "firecrawl"
+      ],
+      "result": "Firecrawl"
+    },
+    {
+      "args": [
+        "github"
+      ],
+      "result": "GitHub"
+    },
+    {
+      "args": [
+        "ai-memory"
+      ],
+      "result": "ai-memory"
+    },
+    {
+      "args": [
+        "mistral"
+      ],
+      "result": "mistral"
+    }
+  ],
+  "statusLabel": [
+    {
+      "args": [
+        "checking",
+        false
+      ],
+      "result": "Conferindo…"
+    },
+    {
+      "args": [
+        "checking",
+        true
+      ],
+      "result": "Sem resposta do serviço"
+    },
+    {
+      "args": [
+        "valid",
+        false
+      ],
+      "result": "Válida"
+    },
+    {
+      "args": [
+        "rejected",
+        false
+      ],
+      "result": "Recusada"
+    }
+  ],
+  "statusTone": [
+    {
+      "args": [
+        "checking",
+        false
+      ],
+      "result": "checking"
+    },
+    {
+      "args": [
+        "checking",
+        true
+      ],
+      "result": "failed"
+    },
+    {
+      "args": [
+        "valid",
+        false
+      ],
+      "result": "valid"
+    },
+    {
+      "args": [
+        "rejected",
+        false
+      ],
+      "result": "rejected"
+    }
+  ],
+  "entryPending": [
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "a1b2",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          },
+          "candidate": null
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "a1b2",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          },
+          "candidate": null
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "a1b2",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          }
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "a1b2",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          }
+        }
+      ],
+      "result": false
+    }
+  ],
+  "waitLabel": [
+    {
+      "args": [
+        null
+      ],
+      "result": "um pouco"
+    },
+    {
+      "args": [
+        1
+      ],
+      "result": "1 minuto"
+    },
+    {
+      "args": [
+        60
+      ],
+      "result": "1 minuto"
+    },
+    {
+      "args": [
+        61
+      ],
+      "result": "2 minutos"
+    },
+    {
+      "args": [
+        1800
+      ],
+      "result": "30 minutos"
+    },
+    {
+      "args": [
+        3600
+      ],
+      "result": "60 minutos"
+    }
+  ],
+  "announcements": [
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave recusada."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "old1",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "old1",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: a chave nova foi recusada. A chave anterior continua valendo."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave válida."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": true,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: o serviço não respondeu à chave nova."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: Conferindo…."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave válida, termina em a1b2."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": {
+              "lastFour": null,
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": null,
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave válida."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "old1",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave válida, termina em a1b2."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: a chave em uso foi recusada pelo serviço."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: chave válida."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        "OpenAI: Conferindo…."
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        [],
+        [
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "a1b2",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          }
+        ]
+      ],
+      "result": []
+    }
+  ]
+}
