@@ -1,9 +1,12 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-17
 ---
 
 # Vault: a pessoa cadastra as próprias chaves, cifradas no `app.db` com uma chave mestra
+
+> Substituída pela [ADR 0066](./0066-vault-com-par-de-chaves.md): o vault usa um par de chaves (a API só cifra, só o worker
+> abre), guarda os 4 últimos caracteres em claro e não tem a chave do ambiente como alternativa. Nada abaixo vale mais.
 
 Acrescenta a tela **Vault** (Configurações → Vault, `/{userId}/vault` no web e a tela equivalente no Android), que lista
 todas as chaves que a pessoa guardou no app: a chave de API de cada provedor de modelos a que tem acesso (OpenRouter,
