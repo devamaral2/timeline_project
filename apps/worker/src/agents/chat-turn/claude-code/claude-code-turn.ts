@@ -48,7 +48,7 @@ export interface ClaudeCodeProviderTurnOptions {
   /** Como o agente nasce; os testes entregam um `claude` de mentira. */
   createAgent?: (config: ClaudeCodeAgentConfig) => ClaudeCodeChat;
   /** O emissor do token por execucao na porta interna do auth; os testes trocam o relogio dele. */
-  createIssuer?: (url: string) => RunTokenIssuer;
+  createIssuer?: (url: string, credentialFile?: string) => RunTokenIssuer;
 }
 
 /** A agenda de um turno: o MCP que o `claude` recebe e, com o token da execucao, o que o encerra e o fecha. */
@@ -62,14 +62,20 @@ interface Agenda {
  * Com o emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061), o MCP do app pelo auth com o token da execucao, atras do repasse do turno;
  * o primeiro token e pedido aqui, antes de a mensagem ser entregue. Sem ele, o caminho anterior (`MCP_TOKEN`).
  */
-async function openAgenda(source: Source, owner: string, ctx: TurnContext, createIssuer: (url: string) => RunTokenIssuer): Promise<Agenda> {
+async function openAgenda(
+  source: Source,
+  owner: string,
+  ctx: TurnContext,
+  createIssuer: (url: string, credentialFile?: string) => RunTokenIssuer,
+): Promise<Agenda> {
   const issuerUrl = source.AUTH_INTERNAL_URL?.trim();
   if (!issuerUrl) {
     const server = agendaOf(source, owner);
     return { ...(server ? { server } : {}), close: async () => undefined };
   }
+  const credentialFile = source.AUTH_CREDENTIAL_FILE?.trim() || undefined;
   const credential = openRunCredential(
-    createIssuer(issuerUrl),
+    createIssuer(issuerUrl, credentialFile),
     { userId: ctx.run.userId, runId: ctx.run.id, projectId: ctx.run.projectId ?? null, role: "organizador", destination: "app-mcp" },
     { signal: ctx.signal },
   );
@@ -132,7 +138,9 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
   const readEnv = options.env ?? (() => process.env as Source);
   const now = options.now ?? (() => new Date());
   const createAgent = options.createAgent ?? ((config: ClaudeCodeAgentConfig) => new ClaudeCodeAgent(config));
-  const createIssuer = options.createIssuer ?? ((url: string) => createRunTokenIssuer({ url }));
+  const createIssuer =
+    options.createIssuer ??
+    ((url: string, credentialFile?: string) => createRunTokenIssuer({ url, ...(credentialFile ? { credentialFile } : {}) }));
 
   return {
     providers: [PROVIDER],

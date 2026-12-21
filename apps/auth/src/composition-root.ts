@@ -26,6 +26,8 @@ import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/au
 import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
 import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "./config/security-policy";
+import { readFile } from "node:fs/promises";
+import { createWorkerCredentialVerifier, type WorkerCredentialVerifier } from "./auth-core/security/worker-credential";
 import { createAuthInternalServer, type AuthInternalServer } from "./server/internal-server";
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
@@ -193,7 +195,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
 export interface StartAuthOptions {
   /** 0 pede uma porta efêmera, como nos testes HTTP reais. */
   readonly port?: number;
-  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção ela não sobe de modo algum. */
+  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção exige a identidade do worker. */
   readonly internalPort?: number;
   readonly host?: string;
   /** A suíte de startup desliga a garantia para observar o estado sem chave. */
@@ -255,8 +257,32 @@ export async function startAuth(
         log: (message) => process.stderr.write(`${message}\n`),
       })
     : undefined;
-  // A porta interna (ADR 0061). Sem uma identidade para o worker (ticket 8/9), producao nunca a liga.
-  const internalPort = env.nodeEnv === "production" ? undefined : (options.internalPort ?? env.internalPort);
+  // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em
+  // desenvolvimento escuta so a maquina local.
+  const workerIdentity = env.workerCredential;
+  const fetchJwks = async (): Promise<unknown> => {
+    if (!workerIdentity) throw new Error("identidade do worker nao configurada");
+    const headers: Record<string, string> = {};
+    if (workerIdentity.jwksTokenFile) {
+      const token = (await readFile(workerIdentity.jwksTokenFile, "utf8")).trim();
+      if (!token) throw new Error("token do JWKS vazio");
+      headers.authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(workerIdentity.jwksUrl, { headers, signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) throw new Error(`O JWKS respondeu ${response.status}.`);
+    return response.json();
+  };
+  const workerCredential: WorkerCredentialVerifier | undefined = workerIdentity
+    ? createWorkerCredentialVerifier({
+        fetchJwks,
+        issuer: workerIdentity.issuer,
+        namespace: workerIdentity.namespace,
+        serviceAccount: workerIdentity.serviceAccount,
+        now: () => core.clock.now().getTime(),
+      })
+    : undefined;
+  const requestedInternalPort = options.internalPort ?? env.internalPort;
+  const internalPort = env.nodeEnv === "production" && !workerCredential ? undefined : requestedInternalPort;
   let internal: AuthInternalServer | undefined;
   let closed = false;
 
@@ -285,7 +311,11 @@ export async function startAuth(
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
     let internalUrl: string | undefined;
     if (internalPort !== undefined) {
-      internal = createAuthInternalServer({ issueRunToken: core.issueRunToken, logger });
+      internal = createAuthInternalServer({
+        issueRunToken: core.issueRunToken,
+        logger,
+        ...(workerCredential ? { workerCredential } : {}),
+      });
       internalUrl = await internal.listen(internalPort);
     }
     computers?.start();

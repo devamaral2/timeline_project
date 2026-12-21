@@ -29,10 +29,12 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
    `{token, expiresIn}`), num servidor separado do público. A porta pública responde 404, e nenhum Ingress nem Service aponta a
    interna. Só sai token para pessoa ativa; para as demais, `403 {"code":"user_inactive"}`, distinto de uma falha passageira.
    Renovar é pedir de novo.
-6. **Sem identidade do worker ainda**: a porta interna só existe fora de produção, em `127.0.0.1`, e só atende quem a chama por um
-   nome da própria máquina (`AUTH_INTERNAL_PORT`; cada worktree tem a sua, na faixa 3700-3799). Em produção ela não sobe, qualquer
-   que seja o ambiente, e o worker segue no caminho anterior. O ticket 8/9 lhe dá a identidade e a liga. Fora de produção, qualquer
-   processo da máquina de desenvolvimento pode pedir um token de qualquer pessoa ativa do banco local.
+6. **Sem identidade do worker ainda (até o #469)**: no desenho original a porta interna só existia fora de produção, em
+   `127.0.0.1`, e só atendia quem a chama por um nome da própria máquina (`AUTH_INTERNAL_PORT`; cada worktree tem a sua, na faixa
+   3700-3799). Em produção ela não subia, e o worker seguia no caminho anterior. Fora de produção, qualquer processo da máquina de
+   desenvolvimento pode pedir um token de qualquer pessoa ativa do banco local. Em produção, a [ADR 0069](./0069-identidade-do-worker-em-producao.md)
+   dá ao worker a credencial de conta de serviço do Kubernetes e liga a porta interna só para o pod dele; o caminho de
+   desenvolvimento continua sendo o desta ADR.
 7. **O worker renova** (`apps/worker/src/agents/run-token`, `AUTH_INTERNAL_URL`): pede ao abrir a execução, renova a dois terços da
    validade, tenta de novo as falhas passageiras, para de vez quando o auth recusa a pessoa e para quando a execução acaba. Quem usa
    o token o lê a cada chamada.
@@ -52,8 +54,8 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
 1. **O box confere o token por execução** (`apps/agent-box/src/credential.ts`): assinatura do auth, destino `computer`, a pessoa dona
    (`AGENT_BOX_OWNER_USER_ID`) e o papel `coder`. O projeto e a execução vêm só do token.
 2. **O worker pede um token por execução** quando há `AUTH_INTERNAL_URL` (um `lease` para o destino `computer`, papel `coder`) e o lê a
-   cada chamada de ferramenta. Se o auth recusa a pessoa, a execução termina e não é tentada de novo. Sem a porta interna (a produção,
-   até o ticket 8/9) ele segue assinando com o segredo do box.
+   cada chamada de ferramenta. Se o auth recusa a pessoa, a execução termina e não é tentada de novo. Sem a porta interna (até o
+   #469, que a liga em produção pela ADR 0069) ele segue assinando com o segredo do box.
 3. **Como a chave pública chega ao computador**: o box lê o JWKS pelo **endereço público do auth** (`AGENT_BOX_AUTH_JWKS_URL`, que o
    controlador põe no Deployment de cada pessoa). A regra de rede da ADR 0057 não muda: o box continua alcançando só o DNS e a
    internet pública. Ele busca a chave na primeira conferência e de novo quando aparece um `kid` desconhecido, então uma troca da chave
@@ -76,7 +78,7 @@ assinado pode ser reapresentado dentro dos 60 s por quem já esteja na rede do c
 
 ## O que muda nas ADRs anteriores
 
-O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (a produção, até o ticket 8/9).
+O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (até o #469, ADR 0069, que liga o emissor em produção).
 
 - **0053**, itens 2 e 4: com o emissor, o token deixa de ser assinado pelo worker com `AGENT_RUN_TOKEN_SECRET`, e o worker deixa
   de usar o `BRAID_MCP_URL` (ticket 6/9).

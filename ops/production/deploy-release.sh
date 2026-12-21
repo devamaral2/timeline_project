@@ -162,6 +162,60 @@ test "$API_STATUS" = 401 || { echo "api.$DOMAIN/api/tasks sem sessao devolveu $A
 MCP_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -X POST -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/mcp")
 test "$MCP_STATUS" = 401 || { echo "api.$DOMAIN/mcp sem credencial devolveu $MCP_STATUS, e nao 401" >&2; exit 1; }
 
+# A porta interna do auth (token por execucao, ADR 0061 e ADR 0069) nao pode aparecer no endereco publico: o mesmo pedido chega
+# ao auth pelo Ingress nos dois hosts e tem de ser 404.
+for host in "auth.$DOMAIN" "api.$DOMAIN"; do
+  INTERNAL_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -X POST -H "Host: $host" \
+    -H "content-type: application/json" --data '{}' "http://$TRAEFIK_IP/internal/run-tokens") || INTERNAL_STATUS="000"
+  test "$INTERNAL_STATUS" = 404 || { echo "$host/internal/run-tokens publico devolveu $INTERNAL_STATUS, e nao 404" >&2; exit 1; }
+done
+
+# Depois de o worker subir, prova que ele consegue um token do auth com a credencial de servico montada: roda dentro do container
+# `worker` o mesmo pedido da emissao, para uma pessoa ativa do banco do auth. So imprime OK ou o motivo, nunca a credencial nem o token.
+active_user() {
+  kubectl -n braid exec deploy/auth -- node -e '
+    const db = new (process.getBuiltinModule("node:sqlite").DatabaseSync)(process.env.AUTH_DATABASE_PATH, { readOnly: true });
+    console.log(db.prepare("SELECT id FROM users WHERE status = ? ORDER BY created_at LIMIT 1").get("active")?.id ?? "");'
+}
+WORKER_TOKEN_CHECK='
+const fs = require("node:fs");
+(async () => {
+  const userId = process.argv[1];
+  if (!userId) { console.log("SEM_PESSOA_ATIVA: nao ha pessoa ativa para conferir o token"); process.exit(1); }
+  const file = process.env.AUTH_CREDENTIAL_FILE;
+  if (!file) { console.log("SEM_CREDENCIAL: AUTH_CREDENTIAL_FILE nao esta definido"); process.exit(1); }
+  let credential;
+  try { credential = fs.readFileSync(file, "utf8").trim(); } catch { console.log("SEM_CREDENCIAL: nao foi possivel ler o arquivo da credencial"); process.exit(1); }
+  if (!credential) { console.log("SEM_CREDENCIAL: o arquivo da credencial esta vazio"); process.exit(1); }
+  const url = process.env.AUTH_INTERNAL_URL;
+  if (!url) { console.log("SEM_ENDERECO: AUTH_INTERNAL_URL nao esta definido"); process.exit(1); }
+  try {
+    const response = await fetch(url.replace(/\/+$/, "") + "/internal/run-tokens", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + credential },
+      body: JSON.stringify({ userId, runId: "release-check", projectId: null, role: "researcher", destination: "app-mcp" }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status !== 200) { console.log("RECUSADO: o auth respondeu HTTP " + response.status); process.exit(1); }
+    const body = await response.json().catch(() => ({}));
+    if (typeof body.token !== "string" || !body.token) { console.log("SEM_TOKEN: o auth respondeu sem token"); process.exit(1); }
+    console.log("OK");
+  } catch (error) {
+    console.log("FALHA: " + (error && error.name === "TimeoutError" ? "tempo esgotado" : "falha de rede"));
+    process.exit(1);
+  }
+})();
+'
+ACTIVE_USER_ID=$(active_user 2>/dev/null || true)
+if [[ -z "$ACTIVE_USER_ID" ]]; then
+  echo "::warning title=Token do worker::Nao deu para achar uma pessoa ativa para conferir o token do worker." >&2
+elif WORKER_TOKEN_OUTPUT=$(kubectl -n braid exec deploy/api -c worker -- node -e "$WORKER_TOKEN_CHECK" "$ACTIVE_USER_ID" 2>/dev/null) && [[ "$WORKER_TOKEN_OUTPUT" == "OK" ]]; then
+  echo "Worker: o auth emitiu o token da execucao com a credencial de servico."
+else
+  REASON=${WORKER_TOKEN_OUTPUT:-"nao foi possivel executar a conferencia no worker"}
+  echo "::warning title=Token do worker::O worker nao conseguiu um token do auth depois de subir: ${REASON}. Confira a credencial projetada e a porta interna (docs/runbook/deploy-k3s.md)." >&2
+fi
+
 # A API so aceita conexao do auth e do MCP (NetworkPolicy api-from-auth-and-mcp-only). Tenta abrir a porta de dentro de
 # um pod e imprime ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
 api_port_from() {

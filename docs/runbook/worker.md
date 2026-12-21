@@ -99,8 +99,9 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
 | `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
-| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools and the box of the `coder` ([agent-box](agent-box.md#credential)) use that token; in production the port is off. |
-| `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). |
+| `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools and the box of the `coder` ([agent-box](agent-box.md#credential)) use that token. In production the manifest points it at `http://auth-internal.braid.svc.cluster.local:3700` ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). |
+| `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). In production `http://auth.braid.svc.cluster.local:3002`. |
+| `AUTH_CREDENTIAL_FILE` | none | Only with `AUTH_INTERNAL_URL`, in production: the mounted file of the worker's Kubernetes service-account credential (`/var/run/braid/auth/token`). The worker reads it on every request, so kubelet rotation needs no restart. Without it (development), the auth internal port accepts the local caller. Never printed. |
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057), the previous credential. Without it and without `AUTH_INTERNAL_URL` the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
@@ -148,8 +149,10 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
   auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
   expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being
-  active, the run ends as failed, with the reason on screen and no retry. Without the issuer (production, for now) it connects to
-  `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`. In both, the MCP acts as the owner of the run, each
+  active, the run ends as failed, with the reason on screen and no retry. Without the issuer (development without the internal port)
+  it connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`. In production the manifest points the
+  worker at the internal auth port and mounts its service-account credential ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md));
+  the previous secrets stay until ticket 9/9. In both, the MCP acts as the owner of the run, each
   call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what was written, and what a call touched is
   recorded as `entity.touched` in the log. The `claude_code` provider takes the same path through a per-turn relay on `127.0.0.1`.
 - **The box**: the `coder` gets the `workspace` capability (files, shell and browser) from the box of the user of the run (ADR 0057),
@@ -318,9 +321,13 @@ and both writing to both files. It builds the apps first (cached by turbo). Run 
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
-- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service) and
-  `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a
-  box. `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in
-  `worker-runtime` and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`.
-  `ops/production/agent-wiring.test.mjs` checks the wiring.
+- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service, the previous path),
+  `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE`, and `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of
+  `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a box. The pod uses the ServiceAccount
+  `braid-worker`; only the `worker` container mounts the projected volume `auth-credential` (audience `braid-auth`), and the API and
+  the migrate initContainer do not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
+  with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `api` pod.
+  `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `worker-runtime`
+  and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`; both remain as the previous path until ticket
+  9/9. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - Memory: the `api` container has a limit of 768Mi (request 192Mi), the `worker` 1Gi (request 256Mi) and `migrate` 512Mi.

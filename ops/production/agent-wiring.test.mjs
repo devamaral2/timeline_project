@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { podOf } from "./manifest.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -110,15 +111,87 @@ test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o c
   for (const name of ["worker-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
 });
 
-test("a porta interna do auth (o token por execucao, ADR 0061) nao esta em Ingress, Service nem manifesto, e em producao fica desligada", () => {
+test("em producao o worker usa a porta interna do auth e a credencial de conta de servico projetada so no container worker (ADR 0069)", () => {
+  const apiPod = podOf("apps.template.yaml", "api");
+  const [migrate] = apiPod.initContainers;
+  const [api, worker] = apiPod.containers;
+  assert.equal(worker.env.AUTH_INTERNAL_URL, "http://auth-internal.braid.svc.cluster.local:3700");
+  assert.equal(worker.env.AUTH_SERVICE_URL, "http://auth.braid.svc.cluster.local:3002");
+  assert.equal(worker.env.AUTH_CREDENTIAL_FILE, "/var/run/braid/auth/token");
+  assert.equal(migrate.env.AUTH_INTERNAL_URL, undefined);
+  assert.equal(api.env.AUTH_INTERNAL_URL, undefined);
+  assert.equal(migrate.env.AUTH_SERVICE_URL, undefined);
+  assert.equal(api.env.AUTH_CREDENTIAL_FILE, undefined);
+  assert.equal(migrate.env.AUTH_CREDENTIAL_FILE, undefined);
+  // O worker vai ao MCP pelo auth; a API e o auth tambem falam com ele pelo endereco interno do cluster.
+  assert.equal(worker.env.AUTH_SERVICE_URL, envOf(apps, "AUTH_SERVICE_URL"));
+
+  const auth = podOf("apps.template.yaml", "auth").containers[0];
+  assert.equal(auth.env.AUTH_INTERNAL_PORT, "3700");
+  assert.equal(auth.env.AUTH_WORKER_TOKEN_ISSUER, "https://kubernetes.default.svc.cluster.local");
+  assert.equal(auth.env.AUTH_WORKER_TOKEN_JWKS_URL, "https://kubernetes.default.svc.cluster.local/openid/v1/jwks");
+  assert.equal(auth.env.AUTH_KUBERNETES_TOKEN_FILE, "/var/run/braid/kube-token/token");
+  assert.equal(auth.env.AUTH_WORKER_NAMESPACE, "braid");
+  assert.equal(auth.env.AUTH_WORKER_SERVICE_ACCOUNT, "braid-worker");
+  assert.equal(auth.env.NODE_EXTRA_CA_CERTS, "/var/run/braid/kube-ca/ca.crt");
+
+  const apiDeployment = documentOf(apps, "Deployment", "api");
+  assert.match(apiDeployment, /^      serviceAccountName: braid-worker$/m);
+  assert.match(apiDeployment, /^      automountServiceAccountToken: false$/m);
+  assert.match(
+    apiDeployment,
+    /- name: auth-credential\n\s+projected:\n\s+sources:\n\s+- serviceAccountToken:\n\s+audience: braid-auth\n\s+expirationSeconds: 3600\n\s+path: token/,
+  );
+  assert.match(documentOf(apps, "ServiceAccount", "braid-worker"), /^automountServiceAccountToken: false$/m);
+  // So o worker monta a credencial; a API e as migrations nao a recebem.
+  assert.match(worker.raw, /- \{name: auth-credential, mountPath: \/var\/run\/braid\/auth, readOnly: true\}/);
+  assert.doesNotMatch(api.raw, /auth-credential/);
+  assert.doesNotMatch(migrate.raw, /auth-credential/);
+  // Nenhum outro pod ganha a credencial do worker; so o auth projeta um token proprio para ler o JWKS publico do cluster (sem a
+  // audiencia braid-auth, e sem permissao nova: o ClusterRole padrao de discovery ja vale para todo ServiceAccount).
+  for (const name of ["web", "mcp"]) assert.doesNotMatch(documentOf(apps, "Deployment", name), /serviceAccountToken:|auth-credential/, name);
+  assert.doesNotMatch(documentOf(apps, "Deployment", "auth"), /auth-credential|audience: braid-auth/);
+  assert.match(documentOf(apps, "Deployment", "auth"), /^      serviceAccountName: auth$/m);
+  assert.match(auth.raw, /- \{name: kube-jwks-token, mountPath: \/var\/run\/braid\/kube-token, readOnly: true\}/);
+  assert.equal([...apps.matchAll(/audience: braid-auth/g)].length, 1, "a audiencia braid-auth so existe na credencial do worker");
+  assert.doesNotMatch(boxes, /serviceAccountToken:|auth-credential/);
+  assert.doesNotMatch(read("ops/production/ai-memory.yaml"), /serviceAccountToken:|auth-credential/);
+  // A CA do cluster no auth e um ConfigMap publico, nao uma credencial.
+  assert.match(documentOf(apps, "Deployment", "auth"), /configMap:\n\s+name: kube-root-ca\.crt/);
+});
+
+test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de rede so aceita o pod do worker", () => {
   const ingress = read("ops/production/ingress.template.yaml");
   // Todo Ingress que chega ao auth chega a porta publica.
   assert.deepEqual([...ingress.matchAll(/name: auth\n\s+port:\n\s+number: (\d+)/g)].map((match) => match[1]), ["3002", "3002"]);
-  assert.deepEqual([...documentOf(apps, "Service", "auth").matchAll(/port: (\d+), targetPort: (\d+)/g)].map((match) => match[1]), ["3002"]);
-  for (const manifest of [apps, ingress, boxes]) assert.doesNotMatch(manifest, /AUTH_INTERNAL_(PORT|URL)|\b3700\b|internal\/run-tokens/);
+  assert.doesNotMatch(ingress, /auth-internal|3700|internal\/run-tokens/);
+
+  const publicAuth = documentOf(apps, "Service", "auth");
+  assert.deepEqual([...publicAuth.matchAll(/port: (\d+), targetPort: (\d+)/g)].map((match) => match[1]), ["3002"]);
+  assert.doesNotMatch(publicAuth, /3700/);
+  const internalService = documentOf(apps, "Service", "auth-internal");
+  assert.match(internalService, /selector: \{app: auth\}/);
+  assert.match(internalService, /- \{port: 3700, targetPort: 3700\}/);
+
+  const policy = documentOf(apps, "NetworkPolicy", "auth-internal-from-worker-only");
+  assert.match(policy, /podSelector:\n    matchLabels: \{app: auth\}\n  policyTypes: \[Ingress\]/);
+  // A porta publica continua aberta; a interna so aceita o pod da API, onde o worker roda.
+  assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3002", "3700"]);
+  assert.equal((policy.match(/- from:/g) ?? []).length, 1);
+  assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: api\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
+});
+
+test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", () => {
+  // O teste anterior proibia AUTH_INTERNAL_* nos manifestos porque a porta interna nao existia em producao (#467). Com a identidade
+  // de servico do worker (#469), o manifesto aponta o worker para a porta interna e o auth para a credencial que confere; o que
+  // continua fora do 1Password sao os nomes da porta e da credencial, que sao configuracao versionada, nunca valores secretos.
   assert.match(read("apps/auth/Dockerfile"), /^ENV NODE_ENV=production$/m);
   const loader = read("scripts/onepassword/loader.mjs");
   for (const scope of ["auth-runtime", "api-runtime", "worker-runtime"]) {
-    assert.doesNotMatch(loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0], /AUTH_INTERNAL_(PORT|URL)/, scope);
+    assert.doesNotMatch(
+      loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0],
+      /AUTH_INTERNAL_(PORT|URL)|AUTH_CREDENTIAL_FILE|AUTH_WORKER_/,
+      scope,
+    );
   }
 });
