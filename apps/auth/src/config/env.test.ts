@@ -100,6 +100,9 @@ describe("auth environment", () => {
     expect(getRuntimeEnv(base()).maxAwakeComputers).toBe(3);
     expect(getRuntimeEnv(base({ AGENT_BOX_MAX_AWAKE: "7" })).maxAwakeComputers).toBe(7);
     for (const invalid of ["0", "-1", "2.5", "tres"]) expect(() => getRuntimeEnv(base({ AGENT_BOX_MAX_AWAKE: invalid }))).toThrow(/AGENT_BOX_MAX_AWAKE/);
+    expect(getRuntimeEnv(base()).computerSleepAfterMs).toBe(30 * 60_000);
+    expect(getRuntimeEnv(base({ AGENT_BOX_SLEEP_AFTER_MINUTES: "45" })).computerSleepAfterMs).toBe(45 * 60_000);
+    expect(() => getRuntimeEnv(base({ AGENT_BOX_SLEEP_AFTER_MINUTES: "0" }))).toThrow(/AGENT_BOX_SLEEP_AFTER_MINUTES/);
   });
 
   it("uses password-login defaults without any MFA or SMTP configuration", () => {

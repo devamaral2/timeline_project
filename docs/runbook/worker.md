@@ -103,8 +103,7 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). In production `http://auth.braid.svc.cluster.local:3002`. |
 | `AUTH_CREDENTIAL_FILE` | none | Only with `AUTH_INTERNAL_URL`, in production: the mounted file of the worker's Kubernetes service-account credential (`/var/run/braid/auth/token`). The worker reads it on every request, so kubelet rotation needs no restart. Without it (development), the auth internal port accepts the local caller. Never printed. |
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057), the previous credential. Without it and without `AUTH_INTERNAL_URL` the `coder` runs as `researcher`. |
-| `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
-| `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
+| `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path. Without it, the `coder` uses the computer of the person, which the worker asks the auth to wake (`AUTH_INTERNAL_URL`), and the address is the one the auth answers. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md#waking-and-sleeping). |
 | `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
 | `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
@@ -322,8 +321,8 @@ and both writing to both files. It builds the apps first (cached by turbo). Run 
   `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
 - `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service, the previous path),
-  `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE`, and `AGENT_BOX_NAMESPACE=braid-boxes` (the boxes of
-  `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a box. The pod uses the ServiceAccount
+  `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE` (the computers of `braid-boxes` are woken through the auth, and
+  their addresses come from it). Only the API pod reaches a box. The pod uses the ServiceAccount
   `braid-worker`; only the `worker` container mounts the projected volume `auth-credential` (audience `braid-auth`), and the API and
   the migrate initContainer do not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
   with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `api` pod.

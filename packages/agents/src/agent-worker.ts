@@ -1,5 +1,5 @@
 import type { AgentsStore } from "./agents-store";
-import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "./errors";
+import { LeaseLostError, RunCancelledError, RunDeferredError, RunFailedError, WorkerShutdownError } from "./errors";
 import type { AgentJob, AgentRun, JobFence } from "./records";
 import { EXTERNALLY_CLAIMED_KINDS } from "./transcription-run";
 
@@ -203,10 +203,21 @@ export class AgentWorker {
     // Desligando, o job volta a fila na hora, sem gastar tentativa: outro worker o retoma de onde parou, sem esperar o lease.
     if (cause(WorkerShutdownError)) return this.release(fence);
     if (cause(RunCancelledError)) return this.close(fence, { status: "cancelled" });
+    if (error instanceof RunDeferredError) return this.defer(fence, error.delayMs);
     const retryable = error instanceof RunFailedError ? error.retryable : true;
     const message = error instanceof Error ? error.message : String(error);
     this.options.log?.(`Job ${fence.jobId} failed`, error);
     await this.close(fence, { status: "failed", error: message, retryable });
+  }
+
+  private async defer(fence: JobFence, delayMs: number): Promise<void> {
+    try {
+      await this.options.store.jobs.defer(fence, delayMs);
+    } catch (error) {
+      if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before it could be deferred`);
+      // O banco indisponivel: o lease vence e o `recover` o devolve a fila.
+      else this.options.log?.(`Job ${fence.jobId} could not be deferred`, error);
+    }
   }
 
   private async release(fence: JobFence): Promise<void> {

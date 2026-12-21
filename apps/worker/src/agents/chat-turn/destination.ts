@@ -65,6 +65,8 @@ export const TURN_UPDATE_TYPES = [
   "role.applied",
   "capability.unavailable",
   "mcp.connected",
+  // O computador da pessoa ligando, esperando vaga, pronto ou que nao ligou (ADR 0064).
+  "computer.state",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];

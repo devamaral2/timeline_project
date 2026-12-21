@@ -1,5 +1,6 @@
 import { request as httpRequest, type IncomingMessage, type Server } from "node:http";
 import { request as httpsRequest } from "node:https";
+import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
@@ -14,6 +15,7 @@ import type { UpgradeProxyLogger } from "./api-upgrade-proxy";
 
 /** De quanto em quanto tempo as telas abertas conferem a sessao. */
 export const SCREEN_RECHECK_MS = 2000;
+const KEEP_ALIVE_MS = 30_000;
 const FORWARDED = ["sec-websocket-key", "sec-websocket-version"] as const;
 
 export interface ScreenUpgradeProxyOptions {
@@ -23,6 +25,8 @@ export interface ScreenUpgradeProxyOptions {
   /** Lanca quando a sessao, a conta ou o papel nao valem mais. */
   authorize(identity: ScreenIdentity): Promise<void>;
   recheckMs?: number;
+  /** Chamado quando a tela abre; o que volta e chamado quando ela fecha (ADR 0064: uma tela aberta impede a pausa). */
+  opened?(identity: ScreenIdentity): () => void;
   logger?: UpgradeProxyLogger;
 }
 
@@ -104,6 +108,13 @@ export class ScreenUpgradeProxy {
       upstream.on("error", () => socket.destroy());
       upstream.once("close", () => socket.destroy());
       socket.once("close", () => upstream.destroy());
+      // Um navegador que sumiu sem fechar (a maquina dormiu) derruba o soquete, e a tela deixa de contar como aberta.
+      (socket as Partial<Socket>).setKeepAlive?.(true, KEEP_ALIVE_MS);
+      const close = this.options.opened?.(identity);
+      if (close) {
+        if (socket.destroyed) close();
+        else socket.once("close", close);
+      }
       upstream.pipe(socket).pipe(upstream);
     });
     proxy.once("response", (response) => {

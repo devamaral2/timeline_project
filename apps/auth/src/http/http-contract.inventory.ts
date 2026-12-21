@@ -95,6 +95,7 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
 
   // A tela do próprio computador (ADR 0065): só com sessão; o WebSocket em /api/computer/screen leva o bilhete.
   { method: "POST", path: "/api/computer/screen-ticket", authentication: "bearer", success: json(201, "ComputerScreenTicket"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Entrega um bilhete de uso único para ver a tela do próprio computador." },
+  { method: "POST", path: "/api/computer/wake", authentication: "bearer", success: json(200, "ComputerPowerState"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Liga o computador da própria pessoa e diz como ele está." },
 
   // Administração.
   { method: "POST", path: "/auth/admin/invites", authentication: "bearer-super-admin", success: json(201, "CreatedInvite"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria convite com papéis e permissões diretas." },

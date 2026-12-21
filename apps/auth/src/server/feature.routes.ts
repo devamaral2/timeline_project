@@ -20,6 +20,8 @@ import type { AccessKeyRouteDependencies } from "../features/access-keys/http/ac
 import { accessKeyRoutes } from "../features/access-keys/http/access-keys.routes";
 import type { ComputerScreenRouteDependencies } from "../features/computer-screen/http/computer-screen.routes";
 import { computerScreenRoutes } from "../features/computer-screen/http/computer-screen.routes";
+import type { ComputerPowerRouteDependencies } from "../features/computer-power/http/computer-power.routes";
+import { computerPowerRoutes } from "../features/computer-power/http/computer-power.routes";
 import type { AuthRoute } from "./routes";
 
 /** As dependências das operações de feature já migradas para o Fastify. */
@@ -33,7 +35,8 @@ export type AuthFeatureDependencies = LoginWithPasswordRouteDependencies &
   CreateInviteRouteDependencies &
   ShareLinkRouteDependencies &
   AccessKeyRouteDependencies &
-  ComputerScreenRouteDependencies;
+  ComputerScreenRouteDependencies &
+  ComputerPowerRouteDependencies;
 
 /**
  * A tabela das rotas de feature, montada a partir das declarações de cada
@@ -53,5 +56,6 @@ export function authFeatureRoutes(dependencies: AuthFeatureDependencies): AuthRo
     ...shareLinkRoutes(dependencies),
     ...accessKeyRoutes(dependencies),
     ...computerScreenRoutes(dependencies),
+    ...computerPowerRoutes(dependencies),
   ];
 }
