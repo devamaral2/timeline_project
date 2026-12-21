@@ -1,5 +1,5 @@
 import { type DefaultModelDto } from "@repo/contracts/providers";
-import type { RequestDto } from "@repo/contracts";
+import type { ModelSelection, RequestDto } from "@repo/contracts";
 import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
@@ -19,6 +19,7 @@ import { type ApiWorkerSeam, type SeamWorker, startApiWorkerSeam, startHttpModel
 const OWNER = "default-model-owner";
 const OTHER = "default-model-other";
 const AMBIENT = "sentinela-do-ambiente";
+const OTHER_MODEL = "google/gemini-4-neon";
 const pair = generateVaultKeyPair(1);
 const keyring = loadVaultKeyring(pair.privateKey);
 
@@ -68,8 +69,8 @@ async function withSession<T = unknown>(userId: string, method: string, path: st
   return { status: response.status, json: (text ? JSON.parse(text) : undefined) as T };
 }
 
-async function say(userId: string, text: string): Promise<RequestDto> {
-  const created = await seam.call<{ requestId: string }>(userId, "POST", "/api/requests", { userId, text });
+async function say(userId: string, text: string, more: { sessionId?: string; model?: ModelSelection } = {}): Promise<RequestDto> {
+  const created = await seam.call<{ requestId: string }>(userId, "POST", "/api/requests", { userId, text, ...more });
   expect(created.status).toBe(202);
   const read = async () => (await seam.call<RequestDto>(userId, "GET", `/api/requests/${created.json.requestId}`)).json;
   await until(async () => !["queued", "running"].includes((await read()).status), 20_000, `o fim do pedido "${text}"`);
@@ -103,6 +104,14 @@ test("duas pessoas ligam o provedor, escolhem o padrao, conversam, apagam a chav
     expect(new Set(sent.map((request) => request.authorization))).toEqual(new Set([`Bearer ${keys[userId]}`]));
     expect(sent.map((request) => request.body).join("")).not.toContain(AMBIENT);
   }
+
+  // Trocar o modelo numa conversa vale para ela e nao muda o padrao.
+  const switched: ModelSelection = { provider: AGENT_PROVIDER, model: OTHER_MODEL, effort: "low" };
+  const opened = await say(OTHER, "abre uma conversa sem roteiro");
+  const changed = await say(OTHER, "agora noutro modelo sem roteiro", { sessionId: opened.requestId, model: switched });
+  expect(changed.requestId).toBe(opened.requestId);
+  expect([opened.turns?.at(-1)?.answeredBy?.model, changed.turns?.at(-1)?.answeredBy?.model]).toEqual([AGENT_MODEL, OTHER_MODEL]);
+  expect((await withSession<DefaultModelDto>(OTHER, "GET", path)).json).toEqual({ default: choice, status: "ready" });
 
   expect((await withSession(OTHER, "DELETE", `/api/ai/vault/${AGENT_PROVIDER}`)).status).toBe(204);
   sent.length = 0;

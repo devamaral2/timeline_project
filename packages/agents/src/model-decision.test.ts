@@ -26,61 +26,56 @@ const CATALOG: DecisionProvider[] = [
 const conversation: ModelChoice = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" };
 const personDefault: ModelChoice = { provider: "groq", model: "gpt-oss", effort: "high" };
 
-/** Todas as combinacoes de escolha da conversa, padrao e o estado da chave do provedor que vale. */
+/** Todas as combinacoes de escolha da conversa e padrao, cada um com o estado da sua chave e do seu modelo. */
 describe("decideModel: todas as combinacoes de chave, escolha da conversa e padrao", () => {
-  type KeyState = "com chave" | "sem chave" | "chave recusada";
-  const combinations = [true, false].flatMap((hasConversation) =>
-    [true, false].flatMap((hasDefault) =>
-      (["com chave", "sem chave", "chave recusada"] as KeyState[]).flatMap((winner) =>
-        // O estado do provedor que NAO vale nao pode mudar o resultado.
-        (["com chave", "sem chave"] as KeyState[]).map((other) => ({ hasConversation, hasDefault, winner, other })),
-      ),
-    ),
-  );
+  type State = "ausente" | "com chave" | "sem chave" | "chave recusada" | "aposentado";
+  const STATES: readonly State[] = ["ausente", "com chave", "sem chave", "chave recusada", "aposentado"];
+  const combinations = [...STATES, "claude_code" as const].flatMap((inConversation) => STATES.map((asDefault) => ({ inConversation, asDefault })));
 
-  it.each(combinations)("conversa=$hasConversation padrao=$hasDefault chave=$winner outra=$other", ({ hasConversation, hasDefault, winner, other }) => {
-    const chosen = hasConversation ? conversation : hasDefault ? personDefault : undefined;
-    const winnerId = chosen?.provider;
-    const otherId = winnerId === "anthropic" ? "groq" : "anthropic";
-    const connected = [...(winner === "com chave" && winnerId ? [winnerId] : []), ...(other === "com chave" ? [otherId] : [])];
-    const refused = winner === "chave recusada" && winnerId ? [winnerId] : [];
+  /** A escolha num estado: a da conversa e na Anthropic e o padrao no Groq, entao a chave de um nao e a do outro. */
+  const choiceIn = (base: ModelChoice, state: State | "claude_code"): ModelChoice | undefined => {
+    if (state === "ausente") return undefined;
+    if (state === "claude_code") return { provider: "claude_code", model: "default", effort: "low" };
+    return state === "aposentado" ? { ...base, model: "velho" } : base;
+  };
+  const providerIn = (base: ModelChoice, state: State | "claude_code", wanted: State): string[] => (state === wanted ? [base.provider] : []);
+  const REASONS = { "sem chave": "missing_key", "chave recusada": "refused", aposentado: "retired" } as const;
 
+  it.each(combinations)("conversa=$inConversation padrao=$asDefault", ({ inConversation, asDefault }) => {
     const decision = decideModel({
-      conversation: hasConversation ? conversation : undefined,
-      default: hasDefault ? personDefault : undefined,
-      connected,
-      refused,
+      conversation: choiceIn(conversation, inConversation),
+      default: choiceIn(personDefault, asDefault),
+      // Um modelo aposentado com o provedor ligado continua aposentado.
+      connected: [
+        ...providerIn(conversation, inConversation, "com chave"),
+        ...providerIn(conversation, inConversation, "aposentado"),
+        ...providerIn(personDefault, asDefault, "com chave"),
+        ...providerIn(personDefault, asDefault, "aposentado"),
+      ],
+      refused: [...providerIn(conversation, inConversation, "chave recusada"), ...providerIn(personDefault, asDefault, "chave recusada")],
       catalog: CATALOG,
     });
 
-    if (!chosen) expect(decision).toEqual({ ok: false, reason: "not_configured" });
-    else if (winner === "com chave") {
-      expect(decision).toEqual({
-        ok: true,
-        choice: chosen,
-        source: hasConversation ? "conversation" : "default",
-        credential: { owner: "person", provider: chosen.provider },
-      });
-    } else {
-      expect(decision).toMatchObject({ ok: false, reason: winner === "sem chave" ? "missing_key" : "refused", choice: chosen });
+    // O `claude_code` nao e escolha das chamadas do pi: com ele na conversa vale o padrao.
+    const fromConversation = inConversation !== "ausente" && inConversation !== "claude_code";
+    const source = fromConversation ? "conversation" : "default";
+    const state = fromConversation ? inConversation : asDefault;
+    if (state === "ausente") return expect(decision).toEqual({ ok: false, reason: "not_configured" });
+    const chosen = choiceIn(fromConversation ? conversation : personDefault, state) as ModelChoice;
+    if (state === "com chave") {
+      return expect(decision).toEqual({ ok: true, choice: chosen, source, credential: { owner: "person", provider: chosen.provider } });
     }
+    return expect(decision).toMatchObject({ ok: false, reason: REASONS[state], source, choice: chosen });
   });
+});
 
+describe("decideModel: o que saiu do catalogo", () => {
   it.each<[string, Partial<ModelDecisionInput>]>([
     ["modelo que saiu do catalogo", { default: { provider: "anthropic", model: "velho", effort: "low" } }],
     ["provedor que saiu do catalogo", { default: { provider: "sumiu", model: "x", effort: "low" } }],
     ["a escolha aposentada nao cai no padrao valido", { conversation: { provider: "groq", model: "velho", effort: "low" }, default: conversation }],
   ])("%s pede outra escolha", (_label, input) => {
     expect(decideModel({ ...input, connected: ["anthropic", "groq"], catalog: CATALOG })).toMatchObject({ ok: false, reason: "retired" });
-  });
-
-  it("o claude_code da conversa nao e escolha das chamadas do pi: vale o padrao", () => {
-    const claude: ModelChoice = { provider: "claude_code", model: "default", effort: "low" };
-    expect(decideModel({ conversation: claude, default: personDefault, connected: ["groq"], catalog: CATALOG })).toMatchObject({
-      ok: true,
-      choice: personDefault,
-      source: "default",
-    });
   });
 });
 
