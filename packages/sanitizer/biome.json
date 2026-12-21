@@ -1,0 +1,22 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"extends": "//",
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": ["@repo/*", "@earendil-works/*", "node:*", "better-sqlite3"],
+								"message": "@repo/sanitizer e uma funcao pura: sem banco, sem rede, sem modelo e sem outro pacote do repositorio."
+							}
+						]
+					}
+				}
+			}
+		},
+		"includes": ["**", "!**/*.test.ts"]
+	}
+}

@@ -1,0 +1,110 @@
+/**
+ * O JavaScript volta atras quando uma expressao falha, e um texto montado para isso trava o processo. Cada padrao tem aqui
+ * as suas entradas hostis, no tamanho maximo aceito: o comeco do padrao repetido sem nunca fechar, sequencias longas da
+ * classe de caracteres do corpo e quase-acertos alternados. Padrao novo sem entrada aqui quebra o primeiro teste.
+ */
+import { describe, expect, it } from "vitest";
+import { DETECTORS } from "./detectors";
+import { maskSensitiveData, SANITIZER_MAX_CHARS, sanitize } from "./index";
+import { viewOf } from "./view";
+
+/** Folgado: a maquina e dividida. Um padrao quadratico neste tamanho passa de um segundo. */
+const CEILING_MS = 250;
+
+const fill = (unit: string, prefix = "") => (prefix + unit.repeat(Math.ceil(SANITIZER_MAX_CHARS / unit.length))).slice(0, SANITIZER_MAX_CHARS);
+
+const HEADER = ["-----BEGIN ", "PRIVATE KEY-----"].join("");
+const FOOTER = ["-----END ", "PRIVATE KEY-----"].join("");
+
+const openers = {
+  key: [fill(HEADER), fill(`${HEADER}\n`), fill("-----BEGIN A A A "), fill("A ", "-----BEGIN "), fill("b3BlbnNzaC1rZXktdjEAAAAA\n", `${HEADER}\n`), fill(" \n", HEADER), fill("\\n", HEADER), fill("Version: 1\n", `${HEADER}\n`), fill(FOOTER)],
+};
+
+const prefixed = (prefix: string, body = "a") => [fill(prefix), fill(body, prefix), fill(`${prefix}${body.repeat(8)} `), fill(`${prefix.slice(0, -1)} `)];
+
+const assignment = [fill("a", "X"), fill("-a", "X"), fill("_KEY", "A"), fill("password:"), fill("password: "), fill("password=\""), fill("A_KEY = "), fill("\\", "password"), fill(" ", "password:"), fill(".", "password="), fill("token:'")];
+const phrase = (word: string) => [fill(`${word} `), fill(`${word} é `), fill(`${word}: `), fill(`${word} é é é `), fill(" ", `${word} é`), fill("a", `${word} é `), fill("1", `${word} `), fill(`${word} é "`)];
+
+const HOSTILE: Record<string, readonly string[]> = {
+  private_key: openers.key,
+  private_key_block: openers.key,
+  sk: [...prefixed("sk-"), fill("%3Dsk-"), fill("-", "sk-")],
+  stripe: prefixed("sk_live_"),
+  github: prefixed("ghp_"),
+  github_pat: prefixed("github_pat_"),
+  gitlab: [...prefixed("glpat-"), fill(".a", `glpat-${"a".repeat(20)}`)],
+  npm: prefixed("npm_"),
+  pypi: prefixed("pypi-AgE"),
+  ai_memory: prefixed("aim_"),
+  aws: prefixed("AKIA", "A"),
+  google: prefixed("AIza"),
+  gemini: prefixed("AQ.Ab"),
+  google_oauth: prefixed("1//"),
+  meta: prefixed("EAA"),
+  telegram: [...prefixed("123456:AA"), fill("1"), fill("123456:")],
+  ghl: prefixed("pit-", "0"),
+  slack: prefixed("xoxb-"),
+  slack_app: prefixed("xapp-"),
+  jwt: [...prefixed("eyJ"), fill("eyJaaaaaaaaaaaaaaaa."), fill("eyJ-"), fill(".eyJ")],
+  base64_json: [...prefixed("eyJ"), fill("eyJ+"), fill("eyJ/")],
+  bearer: [fill("bearer "), fill(" ", "bearer"), fill("a", "bearer ")],
+  url_credentials: [fill("a"), fill("a:"), fill("a://"), fill("a://b:"), fill("a", "a://b:"), fill("a+", "x"), fill("a://b:c"), fill("@", "a://b:")],
+  card: [fill("1 "), fill("1"), fill("4111 "), fill("4 "), fill("4111 111 "), fill("12345678901234 ")],
+  cpf: [fill("111.111.111-1"), fill("1."), fill("cpf "), fill("cpf 111 "), fill("cpf")],
+  assignment,
+  password_phrase: phrase("senha"),
+  pin_phrase: phrase("pin"),
+  code_phrase: [...phrase("otp"), fill("código de "), fill(" ", "código"), fill("código de verificação é ")],
+  cvv_phrase: phrase("cvv"),
+  key_phrase: [...phrase("token"), fill(" ", "api"), fill("chave de ")],
+  value_first: [fill("1234 é o "), fill(" ", "1234"), fill("1234 é o meu "), fill("1")],
+  bearer_any: [fill("bearer "), fill("a", "bearer ")],
+  assignment_any: assignment,
+  credential_path: [fill("/a"), fill("/.ssh"), fill("\\.config/"), fill("/"), fill("/.ssha")],
+};
+for (const id of Object.keys(HOSTILE)) if (HOSTILE[`${id}_any`] === undefined && DETECTORS.some((item) => item.id === `${id}_any`)) HOSTILE[`${id}_any`] = HOSTILE[id] as string[];
+
+const elapsed = (run: () => unknown) => {
+  const started = performance.now();
+  run();
+  return performance.now() - started;
+};
+
+describe("entradas hostis no tamanho maximo", () => {
+  it("todo padrao tem as suas", () => {
+    expect(DETECTORS.filter((detector) => !HOSTILE[detector.id]?.length).map((detector) => detector.id)).toEqual([]);
+  });
+
+  it.each(DETECTORS.map((detector) => [detector.id, detector] as const))("%s responde dentro do teto", (id, detector) => {
+    for (const [index, input] of (HOSTILE[id] ?? []).entries()) {
+      expect(input.length).toBe(SANITIZER_MAX_CHARS);
+      const view = viewOf(input).text;
+      expect(elapsed(() => detector.find(view)), `${id}, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS);
+    }
+  });
+
+  it("o texto inteiro, com todos os padroes juntos, tambem responde", () => {
+    const inputs = [...new Set(Object.values(HOSTILE).flat()), fill("\u200b"), fill("é\u200b"), fill("é".normalize("NFD")), fill("\u0301", "a")];
+    for (const [index, input] of inputs.entries()) {
+      expect(elapsed(() => sanitize(input)), `sanitize, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS * 4);
+      expect(elapsed(() => maskSensitiveData(input)), `mascara, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS * 4);
+    }
+  }, 120_000);
+});
+
+describe("tamanho maximo", () => {
+  it("acima dele o texto e recusado por tamanho, com ou sem dado sensivel", () => {
+    expect(sanitize("a".repeat(SANITIZER_MAX_CHARS))).toEqual({ ok: true });
+    expect(sanitize("a".repeat(SANITIZER_MAX_CHARS + 1))).toEqual({ ok: false, reason: "too_long" });
+    expect(sanitize("\u200b".repeat(SANITIZER_MAX_CHARS + 1))).toEqual({ ok: false, reason: "too_long" });
+  });
+
+  it("um valor no fim de um texto do tamanho maximo e achado", () => {
+    const secret = " minha senha é Tigre#2024";
+    expect(sanitize("a ".repeat(SANITIZER_MAX_CHARS).slice(0, SANITIZER_MAX_CHARS - secret.length) + secret)).toMatchObject({ ok: false });
+  });
+
+  it("a mascara vale para qualquer tamanho", () => {
+    expect(maskSensitiveData(`${"a ".repeat(SANITIZER_MAX_CHARS)}minha senha é Tigre#2024`)).toContain("[REDACTED:password]");
+  });
+});
