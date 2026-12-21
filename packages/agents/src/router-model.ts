@@ -8,7 +8,7 @@
  * confere aqui: se nao responder, o pedido segue para o agente geral com o motivo gravado.
  */
 import { DEFAULT_EFFORT } from "./model-catalog";
-import { decideModel, type DecisionProvider, modelDecisionFailure } from "./model-decision";
+import { type DecisionProvider, decideModel, modelDecisionFailure } from "./model-decision";
 
 export const ROUTER_MODEL_PROVIDER = "openrouter";
 export const MODEL_PRIVACY_CODE = "model_privacy_unsupported";

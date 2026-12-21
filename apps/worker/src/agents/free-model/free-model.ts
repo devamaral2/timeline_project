@@ -146,7 +146,7 @@ async function complete<T>(options: FreeModelOptions, call: Call, format: Format
   let result: Result<T> = { answer: null, reason: "cancelled" };
   for (let round = 0; round < ATTEMPTS && !call.signal?.aborted; round += 1) {
     result = await attempt(options.fetch ?? globalThis.fetch, call, format, apiKey, model);
-    if (result.answer !== null || result.reason === "key_refused") return result;
+    if (!("reason" in result) || result.reason === "key_refused") return result;
   }
   return result;
 }
