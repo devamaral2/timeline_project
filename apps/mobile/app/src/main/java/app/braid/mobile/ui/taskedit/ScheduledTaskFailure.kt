@@ -35,6 +35,6 @@ fun scheduledTaskFailure(
         is ScheduledForbiddenException -> action.forbidden
         is ScheduledKeySpentException -> if (action == ScheduledAction.Create) SENT_MESSAGE else REFUSED_FORM_NOTICE
         is ScheduleNotFoundException -> if (action == ScheduledAction.Edit) GONE_MESSAGE else action.failed
-        is InvalidInputException -> REFUSED_FORM_NOTICE
+        is InvalidInputException -> cause.text ?: REFUSED_FORM_NOTICE
         else -> action.failed
     }

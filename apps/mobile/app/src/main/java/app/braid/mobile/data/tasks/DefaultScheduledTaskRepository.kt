@@ -6,6 +6,7 @@ import app.braid.mobile.data.http.HTTP_CONFLICT
 import app.braid.mobile.data.http.HTTP_FORBIDDEN
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.HTTP_UNPROCESSABLE
+import app.braid.mobile.data.http.sensitiveRefusalText
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.task.InvalidInputException
@@ -120,7 +121,7 @@ private fun refusal(failure: HttpException): Exception =
             if (codeOf(failure) == SCHEDULED_LIMIT_CODE) ScheduledLimitException(failure) else ScheduledSendPendingException(failure)
         HTTP_FORBIDDEN -> ScheduledForbiddenException(failure)
         HTTP_NOT_FOUND -> ScheduleNotFoundException(failure)
-        HTTP_BAD_REQUEST -> InvalidInputException(failure)
+        HTTP_BAD_REQUEST -> InvalidInputException(failure, sensitiveRefusalText(failure))
         HTTP_UNPROCESSABLE -> ScheduledKeySpentException(failure)
         else -> failure
     }

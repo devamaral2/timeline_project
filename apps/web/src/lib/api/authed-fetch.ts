@@ -1,5 +1,6 @@
 "use client";
 
+import { SENSITIVE_DATA_CODE } from "@repo/contracts";
 import { isReadOnly } from "@/lib/session/read-only-store";
 import { refreshSessionOutcome } from "@/lib/session/refresh-session";
 import { loadSession } from "@/lib/session/use-session";
@@ -14,19 +15,22 @@ export class ApiError extends Error {
     message: string,
     /** O `code` do corpo, quando a API manda um para separar recusas de mesmo status. */
     readonly code?: string,
+    /** O texto que a API escreveu para a pessoa; so a recusa por dado sensivel o traz. */
+    readonly userText?: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-/** O `code` do corpo de uma recusa; sem corpo JSON ou sem o campo, nada. */
-async function refusalCode(response: Response): Promise<string | undefined> {
+/** O `code` do corpo de uma recusa e, na de dado sensivel, o texto para a pessoa; sem corpo JSON ou sem o campo, nada. */
+async function refusalBody(response: Response): Promise<{ code?: string; userText?: string }> {
   try {
-    const body = (await response.json()) as { code?: unknown } | null;
-    return typeof body?.code === "string" ? body.code : undefined;
+    const body = (await response.json()) as { code?: unknown; error?: unknown } | null;
+    const code = typeof body?.code === "string" ? body.code : undefined;
+    return { code, userText: code === SENSITIVE_DATA_CODE && typeof body?.error === "string" ? body.error : undefined };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -41,7 +45,8 @@ export async function authedFetch<T>(path: string, init: RequestInit = {}): Prom
   if (response.status === 304) return undefined as T;
 
   if (!response.ok) {
-    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`, await refusalCode(response));
+    const { code, userText } = await refusalBody(response);
+    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`, code, userText);
   }
 
   // PATCH e DELETE respondem 204: nao ha corpo para ler, e `json()` quebraria.

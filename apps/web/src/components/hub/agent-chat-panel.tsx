@@ -190,6 +190,8 @@ export function AgentChatPanel({
   listenOnOpen = false,
 }: AgentChatPanelProps) {
   const [prompt, setPrompt] = useState("");
+  // O campo esvazia ao enviar: o que foi digitado fica guardado para voltar quando a API recusa por dado sensivel.
+  const sentRef = useRef<{ sent: string; typed: string } | null>(null);
   const [activeCommand, setActiveCommand] = useState(0);
   // A vista da conversa: so ela, ou com o processo da IA (em paralelo quando ha largura; no lugar dela quando nao).
   const [pane, setPane] = useState<"chat" | "process">("chat");
@@ -202,6 +204,13 @@ export function AgentChatPanel({
   useEffect(() => {
     void chat.recover();
   }, [chat.recover]);
+  // A recusa por dado sensivel devolve a mensagem ao campo, para a pessoa corrigir; o que ela ja escreveu depois fica.
+  useEffect(() => {
+    const refused = chat.refused;
+    if (!refused) return;
+    const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
+    setPrompt((current) => (current.trim() ? `${typed}\n${current}` : typed).slice(0, 4000));
+  }, [chat.refused]);
   const commandsId = useId();
   // Aberto pela pessoa, o chat ja monta ouvindo (se da para falar com a IA agora).
   const listensOnOpen = listenOnOpen && chat.ready && !chat.pending;
@@ -322,6 +331,14 @@ export function AgentChatPanel({
     </p>
   );
 
+  /** Envia o que foi digitado ou dito, com a janela livre quando ha uma, e guarda o original. */
+  function sendDraft(typed: string): boolean {
+    const sent = freeWindow ? requestWithWindow(freeWindow, typed) : typed;
+    if (!chat.send(sent)) return false;
+    sentRef.current = { sent: sent.trim(), typed };
+    return true;
+  }
+
   function updatePrompt(value: string) {
     setPrompt(value);
     setActiveCommand(0);
@@ -366,7 +383,7 @@ export function AgentChatPanel({
       picker.show();
       return;
     }
-    if (chat.send(freeWindow ? requestWithWindow(freeWindow, draft) : draft)) {
+    if (sendDraft(draft)) {
       // Enviar o que foi dito fecha o microfone: o pedido ja foi.
       if (listening) cancel();
       updatePrompt("");
@@ -380,7 +397,7 @@ export function AgentChatPanel({
     // "para", "chega": a fala que manda parar nao vira pedido.
     if (isStopSpeech(transcript)) return;
     const text = (prompt ? `${prompt} ${transcript}` : transcript).slice(0, 4000);
-    if (!parseCommand(text) && chat.send(freeWindow ? requestWithWindow(freeWindow, text) : text)) {
+    if (!parseCommand(text) && sendDraft(text)) {
       updatePrompt("");
       onClearFreeWindow?.();
       return;

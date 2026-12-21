@@ -142,9 +142,10 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
         }
         if (code) {
-          const notice = agent && code === "unavailable" ? turn.message : undefined;
+          const notice = code === "sensitive_data" || (agent && code === "unavailable") ? turn.message : undefined;
           opened.push({
-            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id, reuseMessageId: false,
+            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: code === "sensitive_data" ? "" : turn.text, messageId: turn.id,
+            reuseMessageId: false,
           });
         }
       });

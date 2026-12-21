@@ -159,7 +159,7 @@ internal class ChatSender(
                 try {
                     repository.start(user, text, session, id, selection)
                 } catch (failure: ChatRequestException) {
-                    follower.fail(id, failure.failure)
+                    follower.fail(id, failure.failure, failure.text)
                     return@launch
                 }
             // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
@@ -262,7 +262,7 @@ internal class ChatSender(
                         return@launch
                     }
                     if (failure is ChatRequestException) {
-                        follower.fail(id, failure.failure)
+                        follower.fail(id, failure.failure, failure.text)
                         return@launch
                     }
                     throw failure

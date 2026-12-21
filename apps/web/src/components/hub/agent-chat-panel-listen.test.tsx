@@ -40,6 +40,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     model: { options: null, selection: null, favorites: [], chooseProvider: () => {}, chooseModel: () => {}, chooseEffort: () => {}, toggleFavorite: () => {}, load: async () => {} },
     send: () => false,
     retry: () => {},
+    refused: null,
     cancel: () => {},
     startNewConversation: () => {},
     ...overrides,

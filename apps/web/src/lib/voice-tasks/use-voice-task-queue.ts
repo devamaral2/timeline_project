@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestEntityDto } from "@repo/contracts";
-import { agentEndText } from "@/lib/agent-chat/use-agent-chat";
+import { agentEndText, failedRequestText } from "@/lib/agent-chat/use-agent-chat";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { operationId } from "@/lib/api/operation-id";
 import { cancelRequest, getRequest, listRequests, startVoiceRequest } from "@/lib/api/requests";
@@ -20,6 +21,8 @@ export interface VoiceJob {
   error?: string;
   progress?: string;
   cancelling?: boolean;
+  /** Recusado por dado sensivel: a fala nao fica guardada no aparelho e nao ha "Tentar de novo" (seria recusada de novo). */
+  sensitive?: boolean;
 }
 
 /** O que ficou no navegador antes deste formato: `jobId` era o id de um job da API antiga, que a nova não conhece. */
@@ -56,7 +59,7 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
     jobsRef.current = next;
     setJobs(next);
     try {
-      if (key) localStorage.setItem(key, JSON.stringify(next));
+      if (key) localStorage.setItem(key, JSON.stringify(next.filter((job) => !job.sensitive)));
     } catch { /* Os pedidos aceitos continuam na lista do servidor. */ }
   }, [key]);
 
@@ -85,8 +88,11 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
           onCreatedRef.current(created);
         } else {
           terminal = true;
-          const error = agentEndText(request.status) ?? request.message ?? CREATION_FAILED;
-          commit(jobsRef.current.map((item) => item.id !== job.id ? item : { ...item, status: "error", error, cancelling: false }));
+          const sensitive = request.errorCode === "sensitive_data";
+          const error = sensitive
+            ? failedRequestText("sensitive_data", request.message)
+            : agentEndText(request.status) ?? request.message ?? CREATION_FAILED;
+          commit(jobsRef.current.map((item) => item.id !== job.id ? item : { ...item, status: "error", error, cancelling: false, sensitive }));
         }
       }
     } catch (error) {
@@ -94,10 +100,12 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
       // Recusa da API antes de aceitar (dado inválido, sem permissão, sem usuário) não se refaz sozinha.
       terminal = !job.requestId && error instanceof ApiRequestError
         && ["invalid_input", "forbidden", "not_found"].includes(error.kind);
+      const refused = refusalText(error);
       commit(jobsRef.current.map((item) => item.id !== job.id ? item : {
         ...item, status: terminal ? "error" : "pending",
-        error: terminal ? "Não entendi o que você falou." : undefined,
+        error: terminal ? refused ?? "Não entendi o que você falou." : undefined,
         progress: "Reconectando — seu pedido continua salvo.",
+        sensitive: Boolean(refused),
       }));
     } finally {
       if (generationRef.current === generation) runningRef.current = false;
