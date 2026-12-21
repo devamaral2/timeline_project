@@ -2,6 +2,7 @@
 
 import { ChevronRight, KeyRound, LogOut, Moon, Plug, Sun, SunMoon } from "lucide-react";
 import Link from "next/link";
+import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
@@ -44,7 +45,7 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
       {user && !user.readOnly ? (
         <Link href={`/${user.userId}/chaves-de-acesso`} className={styles.settingsLink} onClick={onNavigate}>
           <KeyRound aria-hidden />
-          <span>Chaves de acesso<small>Ligar o seu agente a este app pelo MCP</small></span>
+          <span>{ACCESS_KEY_TEXTS.title}<small>{ACCESS_KEY_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}
