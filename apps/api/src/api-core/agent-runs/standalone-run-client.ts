@@ -1,3 +1,4 @@
+import type { UsageReservation } from "@repo/agents/store";
 import type { AgentRunKind, AgentRunPayload } from "@repo/contracts/agent-runs";
 import { HttpError } from "../../common/http-errors";
 import type { AgentRunRecord } from "./agent-runtime-client";
@@ -17,6 +18,8 @@ export interface StandaloneRunRequest<K extends StandaloneRunKind = StandaloneRu
    * novo devolve a que ja existe. Sem ela, cada chamada e uma execucao nova.
    */
   dedupeKey?: string;
+  /** O registro de uso do pedido (ver `CreateAgentRunRequest.usage`). */
+  usage?: UsageReservation;
 }
 
 export interface StandaloneRun {

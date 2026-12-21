@@ -153,6 +153,23 @@ test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () 
   expect(await screen.findByText("Execução não encontrada.")).toBeInTheDocument();
 });
 
+test.each([
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Provedores."],
+] as const)("a execucao que falhou por %s mostra o texto proprio e o atalho para Configuracoes", async (code, text) => {
+  const error = `${code}: ${text}`;
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-2", status: "failed", error, finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-2", 1, "run.queued", {}), runUpdate("run-2", 2, "run.finished", { status: "failed", error })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-2" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  expect(screen.queryByText(new RegExp(code))).toBeNull();
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
+});
+
 test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "run-3", status: "succeeded", prompt: "organize a semana", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],

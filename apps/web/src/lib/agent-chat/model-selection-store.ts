@@ -5,31 +5,41 @@ import { useCallback, useSyncExternalStore } from "react";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
 import { type ModelFavorite, readStoredFavorites, toggleFavorite, writeStoredFavorites } from "./model-favorites";
 import {
-  type StoredModelSelection, providerOf, readStoredSelection, resolveSelection, withEffort, withModel, withProvider,
-  writeStoredSelection,
+  type StoredModelSelection, defaultSelectionState, providerOf, resolveSelection, withEffort, withModel, withProvider,
 } from "./model-selection";
 
 /**
- * A escolha de provedor, modelo e esforco, uma so para a pagina: o campo do chat e o campo de edicao do detalhe
- * mostram a mesma e a mandam em todo pedido. O que o servidor oferece (`options`) e lido uma vez e guardado ate
- * alguem pedir de novo; a escolha (`state`) fica no aparelho a cada troca, e os favoritos da folha tambem.
+ * A escolha de provedor, modelo e esforço, uma só para a página: o campo do chat e o campo de edição do detalhe
+ * mostram a mesma e a mandam em todo pedido. O que o servidor oferece (`options`) é lido uma vez e guardado até
+ * alguém pedir de novo; o padrão da pessoa vem do servidor (`options.default`), e trocar numa conversa não o muda.
  */
+export type ModelSelectionStatus = "idle" | "loading" | "ready" | "off" | "error";
+
 interface Snapshot {
-  /** O que o servidor oferece; `null` antes da leitura e quando o modo modelo nao existe neste ambiente. */
+  /** O que o servidor oferece; `null` antes da leitura e quando nenhum provedor está ligado (404). */
   options: ModelOptionsDto | null;
   /** A escolha atual e o ultimo modelo de cada provedor, ja conferidos contra `options`. */
   state: StoredModelSelection | null;
   /** Os modelos favoritos, na ordem em que foram guardados; lidos do aparelho junto com as opcoes. */
   favorites: readonly ModelFavorite[];
+  /** `off` é o 404 de quem ainda não ligou nenhum provedor; `error`, uma falha de rede. */
+  status: ModelSelectionStatus;
 }
 
-const EMPTY: Snapshot = { options: null, state: null, favorites: [] };
+const EMPTY: Snapshot = { options: null, state: null, favorites: [], status: "idle" };
 
 let snapshot: Snapshot = EMPTY;
 /** A leitura em curso: quem pede as opcoes enquanto ela anda espera a mesma. */
 let loading: Promise<ModelOptionsDto> | null = null;
-/** A ultima leitura disse que o modo modelo nao existe aqui: quem so quer a escolha nao pergunta de novo a cada pedido. */
+/** A ultima leitura disse que a pessoa nao tem provedor: quem so quer a escolha nao pergunta de novo a cada pedido. */
 let off: ModelOffError | null = null;
+/**
+ * De onde veio a escolha em memória, que diz o que uma releitura das opções faz com ela: a do padrão acompanha o padrão
+ * novo do servidor; a da pessoa é conferida contra as opções; a de uma conversa fica como está (chave apagada ou modelo
+ * aposentado viram o erro do servidor, nunca outro provedor em silêncio).
+ */
+type SelectionOrigin = "default" | "pick" | "conversation";
+let origin: SelectionOrigin = "default";
 const listeners = new Set<() => void>();
 
 function publish(next: Snapshot): void {
@@ -45,26 +55,29 @@ function subscribe(listener: () => void): () => void {
 }
 
 function commit(state: StoredModelSelection): void {
+  // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
+  origin = "pick";
   publish({ ...snapshot, state });
-  writeStoredSelection(state);
 }
 
 /**
- * Le as opcoes do servidor e confere a escolha guardada contra elas. Uma leitura que deu certo vale ate `fresh`
- * pedir outra. Sem nenhum provedor com chave a API responde 404 e isto lanca `ModelOffError`, que fica lembrado ate
- * um `fresh` (o comando de modelo, "Nova conversa"); uma falha de rede nao e lembrada nem apaga o que ja foi lido.
+ * Le as opcoes do servidor e confere a escolha contra elas. Uma leitura que deu certo vale ate `fresh` pedir outra.
+ * Sem nenhum provedor com chave a API responde 404 e isto lanca `ModelOffError`, que fica lembrado ate um `fresh`
+ * (o comando de modelo, "Nova conversa"); uma falha de rede nao e lembrada nem apaga o que ja foi lido.
+ * A releitura trata a escolha conforme a origem dela (`SelectionOrigin`).
  */
 export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
   if (loading) return loading;
   if (!fresh && snapshot.options) return Promise.resolve(snapshot.options);
   if (!fresh && off) return Promise.reject(off);
+  if (!snapshot.options) publish({ ...snapshot, status: "loading" });
   loading = getModelOptions().then(
     (options) => {
       loading = null;
       off = null;
-      const state = resolveSelection(options, snapshot.state ?? readStoredSelection());
-      publish({ options, state, favorites: readStoredFavorites() });
-      writeStoredSelection(state);
+      const state = origin === "conversation" && snapshot.state ? snapshot.state
+        : resolveSelection(options, origin === "pick" ? snapshot.state : null);
+      publish({ options, state, favorites: readStoredFavorites(), status: "ready" });
       return options;
     },
     (error: unknown) => {
@@ -72,7 +85,9 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
       if (error instanceof ModelOffError) {
         off = error;
         // O modo saiu do ar: o seletor nao mostra uma lista que o servidor ja nao oferece.
-        if (snapshot.options) publish({ ...snapshot, options: null });
+        publish({ ...snapshot, options: null, status: "off" });
+      } else {
+        publish({ ...snapshot, status: snapshot.options ? "ready" : "error" });
       }
       throw error;
     },
@@ -80,7 +95,11 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
   return loading;
 }
 
-/** A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando o modo nao existe. */
+export function modelSelectionStatus(): ModelSelectionStatus {
+  return snapshot.status;
+}
+
+/** A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando nao ha provedor. */
 export function currentModelSelection(): ModelSelection | undefined {
   return snapshot.options ? snapshot.state?.current : undefined;
 }
@@ -102,11 +121,31 @@ export async function modelSelectionForRequest(): Promise<ModelSelection | undef
   return currentModelSelection();
 }
 
+/** Volta o seletor ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. */
+export function resetModelSelection(): void {
+  origin = "default";
+  if (!snapshot.options) {
+    publish({ ...snapshot, state: null });
+    return;
+  }
+  publish({ ...snapshot, state: defaultSelectionState(snapshot.options) });
+}
+
+/** Mostra no seletor o modelo de uma conversa aberta (o que o servidor gravou nela). */
+export function setModelSelection(selection: ModelSelection | null | undefined): void {
+  if (!selection) {
+    resetModelSelection();
+    return;
+  }
+  origin = "conversation";
+  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
+}
+
 /** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */
 export function chooseModelProvider(provider: ModelProvider): ModelSelection | undefined {
   const { options, state } = snapshot;
   if (!options || !providerOf(options, provider)) return undefined;
-  const next = withProvider(options, state ?? resolveSelection(options, readStoredSelection()), provider);
+  const next = withProvider(options, state ?? resolveSelection(options, null), provider);
   commit(next);
   return next.current;
 }
@@ -138,6 +177,7 @@ export function chooseModelEffort(effort: ModelEffort): void {
 export function resetModelSelectionStore(): void {
   loading = null;
   off = null;
+  origin = "default";
   snapshot = EMPTY;
   for (const listener of listeners) listener();
 }
@@ -148,6 +188,8 @@ export interface ModelSelectionControls {
   selection: ModelSelection | null;
   /** Os modelos favoritos da folha da escolha, na ordem em que foram guardados. */
   favorites: readonly ModelFavorite[];
+  /** `off` quando a pessoa ainda não ligou nenhum provedor (o campo explica e leva a Configurações). */
+  status: ModelSelectionStatus;
   chooseProvider: (provider: ModelProvider) => void;
   /** Troca o modelo; com `provider`, o provedor junto (a escolha feita na aba de favoritos ou de outro provedor). */
   chooseModel: (model: string, provider?: ModelProvider) => void;
@@ -165,7 +207,7 @@ const getServerSnapshot = () => EMPTY;
 
 /** A escolha de modelo para um campo: acompanha as trocas feitas em qualquer outro campo da pagina. */
 export function useModelSelection(): ModelSelectionControls {
-  const { options, state, favorites } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { options, state, favorites, status } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const chooseProvider = useCallback((provider: ModelProvider) => {
     chooseModelProvider(provider);
   }, []);
@@ -174,6 +216,7 @@ export function useModelSelection(): ModelSelectionControls {
     options,
     selection: options ? (state?.current ?? null) : null,
     favorites,
+    status,
     chooseProvider,
     chooseModel,
     chooseEffort: chooseModelEffort,

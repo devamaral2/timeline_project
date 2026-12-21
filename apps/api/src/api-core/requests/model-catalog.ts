@@ -64,7 +64,8 @@ const sharedLists = new CatalogModelLists();
 /**
  * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. O Claude Code da assinatura so entra para o dono da
  * maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros. A escolha padrao e a da pessoa
- * quando ela da para usar; senao, o primeiro provedor ligado.
+ * quando ela da para usar; senao, o primeiro provedor ligado, e a dela vai em `unavailableDefault` (o web nao troca de
+ * provedor em silencio, spec #434).
  */
 export async function modelOptions(
   person: PersonProviders,
@@ -89,6 +90,7 @@ export async function modelOptions(
     providers,
     efforts: [...MODEL_EFFORTS],
     default: usable ? chosen : { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT },
+    ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
   };
 }
 

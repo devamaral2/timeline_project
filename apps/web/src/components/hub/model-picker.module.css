@@ -78,6 +78,8 @@
 .pick[aria-pressed="true"] > .name { font-weight: 600; }
 .pick:hover > .name { color: var(--brand-accent); }
 .via { flex: none; margin-left: auto; font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--muted); }
+.defaultTag { flex: none; margin-left: auto; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.via + .defaultTag { margin-left: 0; }
 .star { flex: none; display: grid; place-items: center; width: 44px; height: 48px; margin-right: -10px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--input); cursor: pointer; }
 .star:focus-visible { outline-offset: -2px; }
 .star svg { width: 20px; height: 20px; stroke-width: 1.6; transform: scale(.88); transition: transform var(--motion-sheet-toggle) var(--ease-out), fill var(--duration-fast); }

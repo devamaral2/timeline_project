@@ -61,7 +61,7 @@ beforeEach(async () => {
     projects: new SqliteProjectQuery(app.db),
     recurrences,
     workouts: new SqliteWorkoutCatalog(app.db),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(store), taskCards, artifacts, recurrences }),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(store, async () => ({ credential: "own" })), taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
   faux = await createFauxModel();

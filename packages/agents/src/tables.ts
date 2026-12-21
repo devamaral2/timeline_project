@@ -169,4 +169,5 @@ export const usageTable = defineTable("agent_usage", {
   steps: c.integer,
   createdAt: c.timestamp,
   refundedAt: c.timestamp.nullable(),
+  counted: c.boolean,
 });

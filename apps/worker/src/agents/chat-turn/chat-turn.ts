@@ -1,4 +1,4 @@
-import { awaitingUser, decideModel, DEFAULT_EFFORT, FREE_PROVIDER, type HistorySettings, type JobHandler, type ModelChoice, type ModelDecision, RunFailedError } from "@repo/agents";
+import { awaitingUser, decideModel, DEFAULT_EFFORT, FREE_PROVIDER, type HistorySettings, type JobHandler, type ModelChoice, type ModelDecision, modelDecisionError, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
@@ -112,6 +112,10 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       const work = async (): Promise<{ outcome: unknown; question?: string }> => {
         const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
         if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
+        // Quem nao tem saldo nem chave nao gasta o modelo do app: a roteadora e o caminho rapido sao dele e ficam atras do mesmo
+        // portao do modelo da pessoa. Quem tem chave salva, ainda sem modelo escolhido, segue. Com `resolveDestination` injetada (testes), nao ha portao (#491).
+        const failure = options.resolveDestination || free || decision.ok || ctx.model.requested?.provider === "claude_code" ? undefined : modelDecisionError(decision);
+        if (failure && (await new SqliteVaultKeyStore(options.appDatabase).list(job.run.userId)).length === 0) throw new RunFailedError(failure, false);
         const destination = destinations.require(await resolveDestination(ctx));
         const outcome = await destination.run(ctx);
         if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {

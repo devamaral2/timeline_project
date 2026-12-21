@@ -206,6 +206,13 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
   },
   {
+    route: "/[userId]/provedores",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/provedores`,
+    // O dono da varredura não tem provedor ligado: a tela abre com a lista de provedores do catálogo (o padrão pode estar sem chave).
+    ready: (page) => expect(page.getByRole("region", { name: "Provedores" }).getByRole("listitem").first()).toBeVisible(),
+  },
+  {
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,

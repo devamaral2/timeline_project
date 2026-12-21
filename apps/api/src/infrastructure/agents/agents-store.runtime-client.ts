@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { type AgentRun, type AgentsStore, ConversationNotFoundError, FreeLimitReachedError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
-import { HttpError, NotFoundError } from "../../common/http-errors";
-import { DEFAULT_AGENT_RUN_KIND, FREE_LIMIT_REACHED_CODE, type FreeLimitReachedErrorBody, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
+import { NotFoundError } from "../../common/http-errors";
+import { DEFAULT_AGENT_RUN_KIND, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
+import { refusedByLimit } from "../../api-core/requests/free-limit";
 import { taskSituationOfThread } from "../../api-core/threads/threads.service";
 import type {
   AgentConversationRecord,
@@ -74,14 +75,19 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
    * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
    */
   async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {
-    const { run, created } = await this.store.enqueueRun({
-      userId: request.userId,
-      kind: request.kind,
-      projectId: request.projectId,
-      payload: request.payload,
-      dedupeKey: request.dedupeKey,
-    });
-    return { run: toAgentRunRecord(run), created };
+    try {
+      const { run, created } = await this.store.enqueueRun({
+        userId: request.userId,
+        kind: request.kind,
+        projectId: request.projectId,
+        payload: request.payload,
+        dedupeKey: request.dedupeKey,
+        ...(request.usage ? { usage: request.usage } : {}),
+      });
+      return { run: toAgentRunRecord(run), created };
+    } catch (error) {
+      throw refusedByLimit(error);
+    }
   }
 
   /**
@@ -181,17 +187,6 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
     const updated = await this.store.conversations.update(conversationId, update, userId);
     return updated !== undefined;
   }
-}
-
-/** Sem vaga gratis, o erro proprio do pedido (`free_limit_reached`, com o usado e o limite); os demais sobem como sao. */
-function refusedByLimit(error: unknown): unknown {
-  if (!(error instanceof FreeLimitReachedError)) return error;
-  const details: Omit<FreeLimitReachedErrorBody, "error"> = { code: FREE_LIMIT_REACHED_CODE, used: error.used, limit: error.limit };
-  return new HttpError(
-    403,
-    `Você já usou os seus ${error.limit} pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.`,
-    { ...details },
-  );
 }
 
 export function toAgentRunRecord(run: AgentRun): AgentRunRecord {

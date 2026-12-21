@@ -2,11 +2,22 @@
  * A execucao de um pedido gratis no worker (spec #436, ADR 0068). Quem diz que ela e gratis e o **registro de uso** que a API
  * gravou junto com a execucao: o worker nunca decide isso de novo, entao a chave do app so paga o que foi contado.
  */
-import { FREE_REQUEST_MAX_STEPS, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, type JobContext, type ResolvedModel, resolveFreeModel, RunFailedError } from "@repo/agents";
+import {
+  FREE_REQUEST_MAX_STEPS,
+  FREE_STEP_LIMIT_CODE,
+  FREE_UNAVAILABLE_CODE,
+  type FreeUsageSettings,
+  type JobContext,
+  type ResolvedModel,
+  resolveFreeModel,
+  RunFailedError,
+} from "@repo/agents";
 
 export interface FreeUsageOptions {
   /** `FREE_MODEL_API_KEY`, lida pela config do worker. Sem ela o pedido registrado como gratis falha. */
   apiKey?: string | undefined;
+  /** O modelo e o total por pessoa: para os pedidos que o worker cria (o disparo agendado, a transcricao, o alimento). */
+  settings?: FreeUsageSettings | undefined;
   /** So dos testes: o modelo roteirizado, que recebe a chave como o pi a receberia. */
   resolveModel?: typeof resolveFreeModel;
 }
@@ -28,15 +39,17 @@ const stepLimit = () =>
 
 /**
  * A execucao gratis do job; `undefined` quando o registro dela nao e `free`. `hide` poe a chave do app na mascara da execucao,
- * antes de qualquer chamada.
+ * antes de qualquer chamada. `recordId` e a execucao que leva o registro, quando nao e a do job (a formatacao e paga pela
+ * transcricao).
  */
 export async function openFreeRun(
   job: Pick<JobContext, "store" | "run">,
   options: FreeUsageOptions,
   hide: (value: string) => void,
+  recordId: string = job.run.id,
 ): Promise<FreeRun | undefined> {
-  const { store, run } = job;
-  const record = await store.usage.get(run.id);
+  const { store } = job;
+  const record = await store.usage.get(recordId);
   const model = record?.credential === "free" ? record.model : null;
   if (!model) return undefined;
   const ceiling = new AbortController();
@@ -54,7 +67,7 @@ export async function openFreeRun(
       const resolved = await resolveModel(model, { apiKey });
       if (!step) return resolved;
       const streamFn: ResolvedModel["streamFn"] = async (wanted, context, streamOptions) => {
-        if (!(await store.usage.takeStep(run.id, FREE_REQUEST_MAX_STEPS))) {
+        if (!(await store.usage.takeStep(recordId, FREE_REQUEST_MAX_STEPS))) {
           const reason = stepLimit();
           ceiling.abort(reason);
           throw reason;

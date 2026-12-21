@@ -6,7 +6,7 @@ import { type CSSProperties, type KeyboardEvent, type RefObject, useCallback, us
 import { createPortal } from "react-dom";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import { type ModelTab, modelRows } from "@/lib/agent-chat/model-favorites";
-import { EFFORT_LABELS, providerName } from "@/lib/agent-chat/model-selection";
+import { EFFORT_LABELS, providerName, providerOf } from "@/lib/agent-chat/model-selection";
 import type { ModelSelectionControls } from "@/lib/agent-chat/model-selection-store";
 import styles from "./model-picker.module.css";
 import { ProviderMark } from "./provider-marks";
@@ -106,7 +106,9 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   // A aba é só o que a lista mostra: trocar de aba não troca a escolha.
-  const [tab, setTab] = useState<ModelTab>(selection.provider);
+  // A escolha pode ser de um provedor que não é mais oferecido (chave apagada): a folha abre no primeiro oferecido.
+  const homeTab: ModelTab = providerOf(options, selection.provider)?.id ?? options.providers[0]?.id ?? "favorites";
+  const [tab, setTab] = useState<ModelTab>(homeTab);
   const [query, setQuery] = useState("");
   const efforts = options.efforts;
   const level = Math.max(0, efforts.indexOf(selection.effort));
@@ -130,7 +132,7 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
   // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e a busca voltam ao começo a cada abertura, não a cada troca da escolha.
   useEffect(() => {
     if (!open) return;
-    setTab(selection.provider);
+    setTab(homeTab);
     setQuery("");
   }, [open]);
 
@@ -246,7 +248,7 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
                   type="button"
                   className={styles.pick}
                   data-model-row
-                  aria-label={tab === "favorites" ? `${row.name}, ${providerName(options, row.provider)}` : undefined}
+                  aria-label={tab === "favorites" ? `${row.name}, ${providerName(options, row.provider)}` : row.name}
                   aria-pressed={row.selected}
                   onClick={() => controls.chooseModel(row.id, row.provider)}
                 >
@@ -254,6 +256,7 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
                   <span className={styles.name}>{row.name}</span>
                   {tab === "favorites" ? <span className={styles.via}>{row.provider}</span> : null}
                 </button>
+                {row.default ? <span className={styles.defaultTag} data-model-default>Padrão</span> : null}
                 <button
                   type="button"
                   className={styles.star}

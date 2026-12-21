@@ -1,4 +1,5 @@
 import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus, TurnCacheSummaryDto } from "@repo/contracts";
+import type { ChatFailureCode } from "./chat-failures";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
 
@@ -24,7 +25,7 @@ export type AgentChatMessage =
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
    * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.
    */
-  | { id: string; role: "error"; text: string; retryText: string; messageId: string; reuseMessageId: boolean }
+  | { id: string; role: "error"; text: string; retryText: string; messageId: string; reuseMessageId: boolean; failureCode?: ChatFailureCode }
   /** A caixa de processo (ADR 003): `null` ate o servidor responder o primeiro estado. Nao entra no historico. */
   | { id: string; role: "process"; request: RequestDto | null }
   /**

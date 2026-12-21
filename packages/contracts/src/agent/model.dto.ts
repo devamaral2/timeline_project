@@ -71,6 +71,11 @@ export interface ModelOptionsDto {
   providers: ModelProviderOptionDto[];
   efforts: ModelEffort[];
   default: ModelSelection;
+  /**
+   * O padrão gravado da pessoa quando ele não dá para usar agora (chave apagada ou recusada, modelo aposentado); `default` é
+   * então o primeiro provedor ligado. Quem não pode trocar de provedor em silêncio (spec #434) usa este no lugar.
+   */
+  unavailableDefault?: ModelSelection;
 }
 
 /**

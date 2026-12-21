@@ -17,7 +17,11 @@ export interface TranscriptionRunsPort {
    * A execucao do video no dia: a que ainda espera o servico local ou a formatacao (`created: false`, com `placement` se o
    * documento dela ja foi gravado) ou uma nova, ainda sem lugar.
    */
-  open(userId: string, input: { url: string; videoId: string; day: string }): Promise<{ requestId: string; created: boolean; placement?: TranscriptionPlacement }>;
+  open(
+    userId: string,
+    /** `originRunId`: a execucao do agente que pediu. A mensagem que e so o link conta como este pedido, nao como mensagem (spec #436). */
+    input: { url: string; videoId: string; day: string; originRunId?: string | undefined },
+  ): Promise<{ requestId: string; created: boolean; placement?: TranscriptionPlacement }>;
   /** O documento do pedido foi gravado: a execucao guarda onde e passa a esperar o servico local. */
   placed(userId: string, requestId: string, place: TranscriptionPlacement): Promise<void>;
   /** A execucao que o planejador abriu e o lote nao usou (a chamada era o reenvio de uma ja gravada): sai da fila. */
