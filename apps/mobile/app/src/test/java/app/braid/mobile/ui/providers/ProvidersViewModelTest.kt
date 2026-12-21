@@ -8,6 +8,9 @@ import app.braid.mobile.data.vault.VaultApi
 import app.braid.mobile.domain.providers.DefaultModelStatus
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.RouterModelStatus
+import app.braid.mobile.domain.request.FreeUsageState
+import app.braid.mobile.domain.request.FreeUsageTone
+import app.braid.mobile.domain.request.freeUsageView
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.support.RequestGate
@@ -45,6 +48,7 @@ import org.junit.Test
 private const val PROVIDERS = "/api/ai/providers"
 private const val DEFAULT_MODEL = "/api/ai/default-model"
 private const val ROUTER_MODEL = "/api/ai/router-model"
+private const val FREE_USAGE = "/api/ai/free-usage"
 private const val GROQ = "/api/ai/vault/groq"
 private const val OPENAI = "/api/ai/vault/openai"
 private const val KEY = "gsk_0123456789abcdefz9z9"
@@ -131,6 +135,86 @@ class ProvidersViewModelTest {
             assertEquals(RouterModelStatus.App, state.routerModel?.status)
             assertEquals(1, backend.requestsTo("GET", DEFAULT_MODEL).size)
             assertEquals(1, backend.requestsTo("GET", ROUTER_MODEL).size)
+        }
+
+    @Test
+    fun `the free usage is read with the rest and the section shows what remains`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, fixture("free-usage-some"))
+            val viewModel = newViewModel()
+
+            val state = viewModel.settled()
+
+            assertEquals(ProvidersPhase.Ready, state.phase)
+            assertEquals(1, backend.requestsTo("GET", FREE_USAGE).size)
+            val view = freeUsageView(checkNotNull(state.freeUsage))
+            assertEquals(FreeUsageState.Available, view?.state)
+            assertEquals("Você usou 3 de 10 pedidos grátis. Restam 7.", view?.text)
+        }
+
+    @Test
+    fun `a spent free usage is a warning that leads to the providers`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, fixture("free-usage-spent"))
+            val viewModel = newViewModel()
+
+            val view = freeUsageView(checkNotNull(viewModel.settled().freeUsage))
+
+            assertEquals(FreeUsageState.Spent, view?.state)
+            assertEquals(FreeUsageTone.Warning, view?.tone)
+            assertEquals("Esgotado", view?.badge)
+        }
+
+    @Test
+    fun `the administrator has no limit`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, fixture("free-usage-unlimited"))
+            val viewModel = newViewModel()
+
+            val view = freeUsageView(checkNotNull(viewModel.settled().freeUsage))
+
+            assertEquals(FreeUsageState.Unlimited, view?.state)
+            assertNull(view?.used)
+        }
+
+    @Test
+    fun `an environment without free usage has no section`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, fixture("free-usage-off"))
+            val viewModel = newViewModel()
+
+            val state = viewModel.settled()
+
+            assertEquals(ProvidersPhase.Ready, state.phase)
+            assertNull(freeUsageView(checkNotNull(state.freeUsage)))
+        }
+
+    @Test
+    fun `a free usage that cannot be read does not take the screen down`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, status(500))
+            val viewModel = newViewModel()
+
+            val state = viewModel.settled()
+
+            assertEquals(ProvidersPhase.Ready, state.phase)
+            assertEquals(6, state.providers.size)
+            assertNull(state.freeUsage)
+            assertNull(state.listError)
+        }
+
+    @Test
+    fun `the free usage is read again with every refresh, so the section follows the server`() =
+        runTest {
+            backend.route("GET", FREE_USAGE, fixture("free-usage-last"), fixture("free-usage-spent"))
+            val viewModel = newViewModel()
+            viewModel.settled()
+
+            viewModel.refresh()
+            viewModel.state.first { !it.refreshing }
+
+            assertEquals(2, backend.requestsTo("GET", FREE_USAGE).size)
+            assertEquals(FreeUsageState.Spent, freeUsageView(checkNotNull(viewModel.state.value.freeUsage))?.state)
         }
 
     @Test
