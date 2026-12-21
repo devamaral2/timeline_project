@@ -42,15 +42,23 @@ async function freeUsedIn(tx: SqlExecutor, userId: string): Promise<number> {
 }
 
 /**
+ * A recusa que `reserveUsageIn` lancaria, sem lancar: para quem registra a execucao recusada em vez de desfazer a
+ * transacao (o disparo agendado). So vale dentro da transacao que a cria.
+ */
+export async function freeRefusalIn(tx: Tx, userId: string, usage: UsageReservation): Promise<FreeLimitReachedError | undefined> {
+  if (usage.credential !== "free") return undefined;
+  const used = await freeUsedIn(tx, userId);
+  return used >= usage.limit ? new FreeLimitReachedError(used, usage.limit) : undefined;
+}
+
+/**
  * Grava o registro da execucao que nasce, na transacao de quem a cria. No gratis, sem vaga lanca `FreeLimitReachedError` e a
  * transacao inteira volta: o `BEGIN IMMEDIATE` serializa a contagem e a gravacao, tambem entre processos.
  */
 export async function reserveUsageIn(tx: Tx, entry: { runId: string; userId: string; kind: string; usage: UsageReservation }, at: Date): Promise<void> {
   const { usage } = entry;
-  if (usage.credential === "free") {
-    const used = await freeUsedIn(tx, entry.userId);
-    if (used >= usage.limit) throw new FreeLimitReachedError(used, usage.limit);
-  }
+  const refusal = await freeRefusalIn(tx, entry.userId, usage);
+  if (refusal) throw refusal;
   await tx.execute(
     usageTable.insert({
       runId: entry.runId,
