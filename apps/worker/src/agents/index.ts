@@ -46,6 +46,8 @@ export interface AgentsContextOptions {
   logger: LogSink;
   pollMs?: number;
   concurrency?: number;
+  /** O sinal de vida do laco de jobs (ver `createAgentJobsFeature`). */
+  aliveFile?: string;
   /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
   reportedRunsSweepMs?: number;
   /** O modelo do agente geral. Ausente, o worker sobe e recusa as execucoes dele. */
@@ -116,6 +118,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         logger: options.logger,
         pollMs: options.pollMs,
         concurrency: options.concurrency,
+        aliveFile: options.aliveFile,
       }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),

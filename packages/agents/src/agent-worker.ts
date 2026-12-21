@@ -65,7 +65,7 @@ interface Running {
 
 /**
  * O laco do worker sobre a fila `agent_jobs`: recupera o que perdeu o lease, pega jobs, renova o lease enquanto o
- * handler roda e fecha o job e a execucao. Quem agenda os `tick` (um timer, o supervisor) e do app que hospeda o worker.
+ * handler roda e fecha o job e a execucao. Quem agenda os `tick` (um timer) e do app que hospeda o worker.
  */
 export class AgentWorker {
   private readonly running = new Map<string, Running>();

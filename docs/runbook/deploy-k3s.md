@@ -601,9 +601,9 @@ kubectl -n observability get secrets
 A chave PEM é extraída pelo `jq` com quebras de linha reais. Isso evita copiar
 aspas de um `.env` para dentro da chave. A API aceita esse formato.
 
-Se optou por IA, adicione as chaves de IA (veja o passo 8) ao scope `api-runtime` do Environment de produção no
-1Password. Não use mais um patch de Secret Kubernetes: o loader da API resolve
-essas variáveis no boot.
+Se optou por IA, adicione as chaves de IA (veja o passo 8) ao Environment de produção no
+1Password (contratos `api-runtime` e `worker-runtime`, [runbook do 1Password](./onepassword.md)). Não use mais um patch de
+Secret Kubernetes: o loader da API e o do worker resolvem essas variáveis no boot.
 
 Não copie `private/` para o Git. Base64 em um Secret não é proteção por si só.
 O arquivo de senhas é necessário para recuperação: faça a cópia externa
@@ -715,8 +715,8 @@ isso pode apagar o banco.
 
 As execuções de IA ficam no `agents.db`, um arquivo SQLite no volume `api-data`
 do pod ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)), criado pelas
-migrations que o entrypoint aplica ao subir. O worker roda dentro do próprio pod
-da API e lê esse banco; não há broker, Service, Secret nem variável obrigatória
+migrations que o `initContainer` `migrate` aplica antes de o pod subir. O worker é o segundo
+container do pod da API ([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)) e lê esse banco; não há broker, Service, Secret nem variável obrigatória
 para a fila. O runbook das execuções é [agent-runs.md](./agent-runs.md).
 
 Se esta VPS já recebeu uma versão anterior deste roteiro, ela ainda tem o
@@ -1033,6 +1033,7 @@ spec:
     metadata:
       labels: {app: cloudflared}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:latest
@@ -1420,7 +1421,10 @@ K3S_IMAGES=$(sudo k3s ctr -n k8s.io images list -q)
 for svc in api auth mcp web; do
   grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
 done
-for svc in api auth mcp web; do
+# O pod da API tem tres containers da mesma imagem (as migrations, a API e o worker): os tres voltam juntos.
+kubectl -n braid set image deployment/api "migrate=braid-api:$SHA" "api=braid-api:$SHA" "worker=braid-api:$SHA" \
+  || { echo "Falhou ao trocar a imagem de api; a release não foi registrada"; exit 1; }
+for svc in auth mcp web; do
   kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA" \
     || { echo "Falhou ao trocar a imagem de $svc; a release não foi registrada"; exit 1; }
 done
@@ -1430,6 +1434,11 @@ done
 # Como no deploy, o MCP não trava a volta: web, auth e API não dependem dele.
 kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP não assentou na imagem anterior"
 ```
+
+**Voltar para uma release anterior aos dois containers no pod da API** (ADR 0058): a imagem antiga sobe a API e o
+worker juntos, sob um supervisor, e não tem o passo de migrations que o pod novo pede. Trocar só a imagem não serve
+(o `set image` acima falha, ou o `initContainer` não acha `scripts/db`): volte o Deployment da API à revisão dela com
+`kubectl -n braid rollout undo deployment/api --to-revision=<N>` (abaixo), que traz o manifesto junto.
 
 **Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
 direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
@@ -1446,9 +1455,9 @@ Confira antes de registrar a release, e pare se algum resultado for diferente:
 ```bash
 # Vazio: o web não tem envFrom.
 kubectl -n braid get deploy web -o jsonpath='{.spec.template.spec.containers[0].envFrom}{"\n"}'
-# `true` nos quatro.
+# `true` em todos os containers (o pod da API tem tres: as migrations, a API e o worker).
 kubectl -n braid get deploy api auth mcp web \
-  -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.containers[0].securityContext.runAsNonRoot}{"\n"}{end}'
+  -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.initContainers[*].securityContext.runAsNonRoot}{" "}{.spec.template.spec.containers[*].securityContext.runAsNonRoot}{"\n"}{end}'
 ```
 
 Registre a release no mesmo terminal (o `$SHA` é o da release anterior). O registro só
@@ -1457,8 +1466,10 @@ pod pronto; um Deployment que ficou em zero réplica passa no `rollout status` s
 
 ```bash
 for svc in api auth mcp web; do
-  IMAGE=$(kubectl -n braid get deploy "$svc" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$svc\")].image}")
-  test "$IMAGE" = "braid-$svc:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
+  # Todos os containers do Deployment, o `initContainer` da API incluído.
+  for IMAGE in $(kubectl -n braid get deploy "$svc" -o jsonpath='{.spec.template.spec.initContainers[*].image} {.spec.template.spec.containers[*].image}'); do
+    test "$IMAGE" = "braid-$svc:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
+  done
 done
 for svc in api auth web; do
   READY=$(kubectl -n braid get deploy "$svc" -o jsonpath='{.status.readyReplicas}')
@@ -1535,9 +1546,10 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 
 ### Migration que falha na subida (API ou auth reiniciando)
 
-A API e o auth migram o próprio SQLite ao subir, uma transação por arquivo, e o pod antigo já saiu (`Recreate`).
-Se um arquivo falha, o deploy para no rollout e o pod fica em `CrashLoopBackOff`
-(`kubectl -n braid logs deploy/api --previous` mostra o erro). O arquivo que falhou é desfeito; os anteriores da mesma
+O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod
+antigo já saiu (`Recreate`). Se um arquivo falha, o deploy para no rollout e o pod fica reiniciando o passo
+(`Init:CrashLoopBackOff`; nem a API nem o worker sobem). `kubectl -n braid logs deploy/api -c migrate --previous`
+mostra o erro (`kubectl -n braid logs deploy/auth --previous`, no caso do auth). O arquivo que falhou é desfeito; os anteriores da mesma
 release ficam aplicados, e por isso a imagem antiga **não** volta a subir sozinha: ela recusa um banco mais novo.
 
 **O caminho é corrigir para frente.** A migration que falhou não está registrada no banco, então a correção é no
@@ -1629,7 +1641,9 @@ reaproveitar, tags do manifesto e o que a limpeza preserva).
 source /opt/braid/env.sh
 kubectl get pods -A
 kubectl -n braid get events --sort-by=.lastTimestamp
-kubectl -n braid logs deployment/api --tail=80
+kubectl -n braid logs deployment/api -c migrate --tail=40
+kubectl -n braid logs deployment/api -c api --tail=80
+kubectl -n braid logs deployment/api -c worker --tail=80
 kubectl -n braid logs deployment/auth --tail=80
 kubectl -n braid logs deployment/web --tail=80
 kubectl -n edge logs deployment/cloudflared --tail=80

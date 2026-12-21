@@ -29,11 +29,11 @@ no [runbook de deploy k3s](./deploy-k3s.md), sem reutilizar senhas locais.
 
 Os scopes de produção são:
 
-- `api-runtime`: `AUTH_SERVICE_URL`, `AUTH_INTERNAL_SERVICE_KEY` (o banco é um
-  arquivo SQLite no volume do pod, sem segredo; ADR 0024)
-  e, se usados, as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`,
-  `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`). Não há fila de jobs de IA para
-  configurar: as execuções vivem no `agents.db` e o worker as lê de lá.
+- `api-runtime` (o container `api`): `AUTH_INTERNAL_SERVICE_KEY` (o banco é um arquivo SQLite no volume do pod, sem
+  segredo; ADR 0024). Opcionais: as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
+  `OPENAI_API_KEY`), `MCP_URL`, `MCP_TOKEN`, `MCP_OWNER_USER_ID`, `AGENT_CONFIG_OWNER_USER_ID` e `COMPOSIO_API_KEY`.
+- `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
+  obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
 - `auth-runtime`: `NODE_ENV`, `AUTH_DATABASE_URL`, `AUTH_ISSUER`,
   `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`,
   `AUTH_AUDIENCE`, `API_SERVICE_URL`, a chave interna e os limites de senha.
@@ -46,14 +46,16 @@ Os scopes de produção são:
   token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
 
 - `box-controller-runtime`: `AGENT_BOX_MASTER_SECRET` (32+ caracteres, o mesmo valor do
-  `api-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
+  `worker-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
   `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
   box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
   [o runbook do box](./agent-box.md).
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
-- **As chaves do agente geral são do worker** (escopo `api-runtime`, o mesmo da API): as dos
-  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), as dos MCPs
+- **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
+  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `BONSAI_URL` e `BONSAI_TOKEN`, `COMPOSIO_API_KEY`,
+  `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
+  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), as dos MCPs
   externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
   `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
   dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória: o servidor MCP sem a variável
@@ -89,15 +91,16 @@ kubectl -n braid create secret generic onepassword-loader \
   --from-literal=OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID"
 ```
 
-Valide antes de iniciar os Deployments. Os containers de API e Auth usam,
-respectivamente, `ONEPASSWORD_SCOPE=api-runtime` e
-`ONEPASSWORD_SCOPE=auth-runtime`.
+Valide antes de iniciar os Deployments. Os containers `api`, `worker` e `auth` usam,
+respectivamente, `ONEPASSWORD_SCOPE=api-runtime`, `worker-runtime` e `auth-runtime`.
 
 ```bash
 OP_SERVICE_ACCOUNT_TOKEN="$(cat /opt/braid/private/onepassword-token)" \
   OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID" \
   ONEPASSWORD_SCOPE=api-runtime node scripts/onepassword/check.mjs
 ```
+
+Repita com `ONEPASSWORD_SCOPE=worker-runtime` e `auth-runtime`.
 
 Com `ONEPASSWORD_SCOPE`, o carregador (`scripts/onepassword/exec.mjs`) não repassa o
 `OP_SERVICE_ACCOUNT_TOKEN` ao processo filho: o token (que abre o Environment inteiro) sai

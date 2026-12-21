@@ -63,7 +63,8 @@ Cadastre as variáveis abaixo usando os valores atuais de produção:
 
 | Escopo no código | Variáveis obrigatórias no Environment                                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api-runtime`    | `AUTH_SERVICE_URL`, `AUTH_INTERNAL_SERVICE_KEY` (banco em SQLite no volume do pod, ADR 0024)                                                                                      |
+| `api-runtime`    | `AUTH_INTERNAL_SERVICE_KEY` (banco em SQLite no volume do pod, ADR 0024)                                                                                                          |
+| `worker-runtime` | nenhuma obrigatória (lista em [onepassword.md](./onepassword.md))                                                                                                                 |
 | `auth-runtime`   | `NODE_ENV`, `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`, `API_SERVICE_URL` |
 | `web-build`      | `BACKEND_URL`, `AUTH_SERVICE_URL`                                                                                                                                                 |
 
@@ -322,7 +323,8 @@ source /opt/braid/env.sh
 kubectl -n braid rollout status deployment/api --timeout=300s
 kubectl -n braid rollout status deployment/auth --timeout=300s
 kubectl -n braid rollout status deployment/web --timeout=300s
-kubectl -n braid exec deployment/api -- node scripts/onepassword/check.mjs
+kubectl -n braid exec deployment/api -c api -- node scripts/onepassword/check.mjs
+kubectl -n braid exec deployment/api -c worker -- node scripts/onepassword/check.mjs
 kubectl -n braid exec deployment/auth -- node scripts/onepassword/check.mjs
 source /opt/braid/release.env
 git -C /opt/braid/src rev-parse HEAD
@@ -374,7 +376,9 @@ kubectl -n braid get pods
 kubectl -n braid describe deployment api
 kubectl -n braid describe deployment auth
 kubectl -n braid describe deployment web
-kubectl -n braid logs deployment/api --tail=100
+kubectl -n braid logs deployment/api -c migrate --tail=40
+kubectl -n braid logs deployment/api -c api --tail=100
+kubectl -n braid logs deployment/api -c worker --tail=100
 kubectl -n braid logs deployment/auth --tail=100
 kubectl -n braid logs deployment/web --tail=100
 ```

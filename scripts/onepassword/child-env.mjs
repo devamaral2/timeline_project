@@ -1,3 +1,5 @@
+import { constants } from "node:os";
+
 const TOKEN_ENV = "OP_SERVICE_ACCOUNT_TOKEN";
 
 /**
@@ -15,4 +17,16 @@ export function childEnv(env, scope = process.env.ONEPASSWORD_SCOPE) {
   if (!scope) return env;
   const { [TOKEN_ENV]: _token, ...rest } = env;
   return rest;
+}
+
+/**
+ * Sai como o filho do carregador saiu: o mesmo codigo, ou o mesmo sinal. O carregador escuta SIGTERM e SIGINT para os
+ * repassar, entao solta os ouvintes antes de se matar; e nos containers ele e o processo 1, que o proprio sinal nao mata:
+ * ai sai com 128 + o numero do sinal, como um shell. Sem isso um app morto pelo OOM sairia com codigo 0 ("Completed").
+ */
+export function exitLike(code, signal) {
+  if (!signal) process.exit(code ?? 1);
+  process.removeAllListeners(signal);
+  process.kill(process.pid, signal);
+  setTimeout(() => process.exit(128 + (constants.signals[signal] ?? 0)), 100);
 }

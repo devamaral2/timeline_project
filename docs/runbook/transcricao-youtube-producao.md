@@ -242,7 +242,7 @@ Há três lugares diferentes. Trocar um pelo outro é o erro mais provável.
 
 | Variável | Escopo do carregador | Por que existe | Valor |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | `api-runtime` (opcional no escopo) | Depois que o transcritor entrega as falas, o **worker** (o segundo processo do pod da API) chama o Claude Haiku 5.5 para nomear os falantes e escrever o resumo (a execução `transcription-format`, modelo fixo `claude-haiku-5-5`; ver "The `transcription-format` run" em `docs/runbook/agent-runs.md`). Sem a chave, **toda formatação falha**: a execução termina `failed` e o documento mostra o aviso "a formatação do resultado falhou", mesmo com a transcrição perfeita | chave da Anthropic |
+| `ANTHROPIC_API_KEY` | `worker-runtime` (opcional no escopo) | Depois que o transcritor entrega as falas, o **worker** (o segundo container do pod da API) chama o Claude Haiku 5.5 para nomear os falantes e escrever o resumo (a execução `transcription-format`, modelo fixo `claude-haiku-5-5`; ver "The `transcription-format` run" em `docs/runbook/agent-runs.md`). Sem a chave, **toda formatação falha**: a execução termina `failed` e o documento mostra o aviso "a formatação do resultado falhou", mesmo com a transcrição perfeita | chave da Anthropic |
 
 Nenhuma outra variável nova na VPS. O auth não precisa de nada: a chave de dispositivo é uma
 linha no banco dele, não uma variável.
@@ -319,11 +319,11 @@ existe porque o comando ainda não foi rodado em produção.
 **A3. Conferir a chave da Anthropic sem imprimi-la.**
 
 ```bash
-kubectl -n braid exec deploy/api -- node scripts/onepassword/exec.mjs node -e 'console.log("ANTHROPIC_API_KEY:", process.env.ANTHROPIC_API_KEY ? "presente" : "AUSENTE")'
+kubectl -n braid exec deploy/api -c worker -- node scripts/onepassword/exec.mjs node -e 'console.log("ANTHROPIC_API_KEY:", process.env.ANTHROPIC_API_KEY ? "presente" : "AUSENTE")'
 ```
 
 **A4. Só se saiu `AUSENTE`.** No 1Password, abra o Environment de produção, crie
-`ANTHROPIC_API_KEY` e cole a chave. Depois reinicie só a API:
+`ANTHROPIC_API_KEY` e cole a chave. Depois reinicie só o pod da API (a API e o worker):
 
 ```bash
 kubectl -n braid rollout restart deploy/api

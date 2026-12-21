@@ -247,10 +247,8 @@ test("reports Environment API failures without starting the application", async 
 });
 
 test("defines minimal production scopes without requiring mobile or test variables", () => {
-  assert.deepEqual(scopeKeys("api-runtime").required, [
-    "AUTH_SERVICE_URL",
-    "AUTH_INTERNAL_SERVICE_KEY",
-  ]);
+  assert.deepEqual(scopeKeys("api-runtime").required, ["AUTH_INTERNAL_SERVICE_KEY"]);
+  assert.deepEqual(scopeKeys("worker-runtime").required, []);
   assert.ok(scopeKeys("auth-runtime").required.includes("AUTH_KEY_ENCRYPTION_KEY"));
   // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
   assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));
@@ -303,16 +301,16 @@ test("there is no 1Password scope for the user box: its owner and secret come fr
   assert.throws(() => scopeKeys("agent-box-runtime"));
 });
 
-test("the box master secret is optional for the worker (default and api scopes) and never in the MCP scope", () => {
-  for (const scope of [defaultScope(), scopeKeys("api-runtime")]) {
+test("the box master secret is optional for the worker (default and worker scopes) and never in the API or MCP scope", () => {
+  for (const scope of [defaultScope(), scopeKeys("worker-runtime")]) {
     assert.ok(scope.optional.includes("AGENT_BOX_MASTER_SECRET"));
     assert.ok(!scope.required.includes("AGENT_BOX_MASTER_SECRET"));
   }
-  assert.ok(!scopeKeys("mcp-runtime").optional.includes("AGENT_BOX_MASTER_SECRET"));
+  for (const name of ["api-runtime", "mcp-runtime"]) assert.ok(!scopeKeys(name).optional.includes("AGENT_BOX_MASTER_SECRET"), name);
 });
 
-test("the content check key and model are optional for the worker (default and api scopes): without them the app still starts", () => {
-  for (const scope of [defaultScope(), scopeKeys("api-runtime")]) {
+test("the content check key and model are optional for the worker (default and worker scopes): without them the app still starts", () => {
+  for (const scope of [defaultScope(), scopeKeys("worker-runtime")]) {
     for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
       assert.ok(scope.optional.includes(key), key);
       assert.ok(!scope.required.includes(key), key);
@@ -328,11 +326,57 @@ test("the default scope loads the external MCP keys when present but requires no
   }
 });
 
-test("the api scope (API and worker) loads the run token secret and the external MCP keys when present but requires none", () => {
-  const keys = ["AGENT_RUN_TOKEN_SECRET", "EXA_API_KEY", "FIRECRAWL_API_KEY", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL"];
-  for (const key of keys) {
-    assert.ok(scopeKeys("api-runtime").optional.includes(key), key);
-    assert.ok(!scopeKeys("api-runtime").required.includes(key), key);
+// Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
+// variavel nova passa por aqui.
+const API_KEYS = [
+  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN",
+  "MCP_URL", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
+];
+const WORKER_KEYS = [
+  "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_INJECTION_GUARD", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
+  "ANTHROPIC_API_KEY", "BONSAI_TOKEN", "BONSAI_URL", "BRAID_MCP_TOKEN", "BRAID_MCP_URL", "COMPOSIO_API_KEY", "EXA_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "MCP_URL", "OPENAI_API_KEY",
+  "OPENROUTER_API_KEY",
+];
+const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
+
+test("the API and the worker have their own closed lists of variables", () => {
+  assert.deepEqual(keysOf("api-runtime"), API_KEYS);
+  assert.deepEqual(keysOf("worker-runtime"), WORKER_KEYS);
+});
+
+/** Um 1Password que tem tudo: o que chega ao processo e so o que o scope dele pede. */
+const fullEnvironment = (values) => async () => ({
+  environments: { listSecrets: async () => Object.entries(values).map(([name, value]) => ({ name, value, concealed: true })) },
+});
+const load = (scope, source, values) =>
+  loadOnePasswordEnvironment(
+    { OP_SERVICE_ACCOUNT_TOKEN: "token-de-teste", OP_ENVIRONMENT_ID: "teste", ONEPASSWORD_SCOPE: scope, ...source },
+    fullEnvironment(values),
+  );
+
+test("each of the two containers receives only the variables of its own contract", async () => {
+  const everything = Object.fromEntries(readEnvKeys().map((key) => [key, `segredo-${key}`]));
+
+  const api = (await load("api-runtime", {}, everything)).env;
+  const worker = (await load("worker-runtime", {}, everything)).env;
+
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BONSAI_TOKEN", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY"]) {
+    assert.equal(api[key], undefined, key);
+  }
+  for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
+    assert.equal(worker[key], undefined, key);
+  }
+  assert.equal(api.AUTH_INTERNAL_SERVICE_KEY, "segredo-AUTH_INTERNAL_SERVICE_KEY");
+  assert.equal(worker.AGENT_BOX_MASTER_SECRET, "segredo-AGENT_BOX_MASTER_SECRET");
+});
+
+test("under a scope, what the container already has (the manifest) wins over the local default", async () => {
+  // Os dois containers tem de ler a mesma pasta de arquivos do agente, no volume: o padrao local (a pasta pessoal) e de cada
+  // container, e o que o Environment disser fica de fora (nao e segredo e nao esta no contrato).
+  for (const scope of ["api-runtime", "worker-runtime"]) {
+    const { env } = await load(scope, { AGENT_FILES_DIR: "/data/agent-files" }, { AUTH_INTERNAL_SERVICE_KEY: "k", AGENT_FILES_DIR: "/tmp/outra" });
+    assert.equal(env.AGENT_FILES_DIR, "/data/agent-files", scope);
   }
 });
 
@@ -389,7 +433,7 @@ test("a variavel que falta num scope vai no erro por nome, para o aviso do deplo
   const client = { environments: { listSecrets: async () => [{ name: "BOX_CONTROLLER_TOKEN", value: "s3gr3d0".repeat(6) }] } };
 
   await assert.rejects(
-    loadOnePasswordEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: "t", OP_ENVIRONMENT_ID: "e", ONEPASSWORD_SCOPE: "box-controller-runtime" }, client),
+    loadOnePasswordEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: "t", OP_ENVIRONMENT_ID: "e", ONEPASSWORD_SCOPE: "box-controller-runtime" }, async () => client),
     (cause) => {
       assert.deepEqual(cause.missing, ["AGENT_BOX_MASTER_SECRET"]);
       assert.doesNotMatch(cause.message, /s3gr3d0/);

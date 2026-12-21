@@ -6,21 +6,51 @@ metadata:
 spec:
   replicas: 1
   # Os bancos da API e do worker (app.db e agents.db) sao arquivos SQLite no volume do pod (ADR 0024): o pod novo so sobe
-  # depois que o antigo saiu, para dois pods nunca abrirem os arquivos ao mesmo tempo. Dentro do pod, a API e o worker
-  # (dois processos Node, sob scripts/supervisor) abrem os mesmos arquivos, cada um com a sua conexao.
+  # depois que o antigo saiu, para dois pods nunca abrirem os arquivos ao mesmo tempo. Dentro do pod, a API e o worker sao
+  # dois containers (ADR 0058) que montam o mesmo volume, cada um com a sua conexao: sobem, caem, reiniciam e recebem
+  # variaveis por conta propria.
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: api}
   template:
     metadata:
       labels: {app: api}
+      annotations:
+        # `kubectl logs` e `kubectl exec` em `deploy/api` sem `-c` caem na API.
+        kubectl.kubernetes.io/default-container: api
     spec:
+      # Nada aqui fala com o Kubernetes: o pod nao recebe credencial dele.
+      automountServiceAccountToken: false
+      # A API e o worker recebem o SIGTERM juntos; o worker devolve a fila o job em andamento.
+      terminationGracePeriodSeconds: 30
       securityContext:
         # O usuario `node` da imagem (uid 1000) grava no volume.
         fsGroup: 1000
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: api-data}
+      initContainers:
+        # As migrations de app.db e de agents.db, nessa ordem, uma vez por subida do pod, antes dos dois containers. Se
+        # falharem, nenhum deles sobe. Nao tem segredo nenhum.
+        - name: migrate
+          image: braid-api:REPLACE_SHA
+          imagePullPolicy: Never
+          command: ["node", "scripts/db/migrate.cjs"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          env:
+            - {name: API_DATABASE_PATH, value: /data/api.sqlite}
+            - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
       containers:
         - name: api
           image: braid-api:REPLACE_SHA
@@ -36,29 +66,17 @@ spec:
           env:
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
-            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime).
-            - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado pelo release): o worker acha o box do usuario da
-            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
-            # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
-            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
-            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY vem do 1Password (scope api-runtime);
-            # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
-            - {name: FREE_MODEL, value: "~deepseek/deepseek-flash-latest"}
-            # Sem efeito desde #447 (a variavel nao e mais lida).
-            - {name: AGENT_INJECTION_GUARD, value: required}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
+            # A pasta de skills e agentes (ADR 0005): a API e o worker leem e escrevem a mesma, no volume.
+            - {name: AGENT_FILES_DIR, value: /data/agent-files}
           volumeMounts:
             - {name: data, mountPath: /data}
           envFrom:
             - secretRef: {name: onepassword-loader}
           ports:
             - {containerPort: 3001}
-          # As sondas so veem a porta da API. Um worker caido nao aparece aqui: quem cobre isso e o supervisor, que para a
-          # API e sai com erro quando o worker sai (fail-fast), e o pod reinicia inteiro.
           startupProbe:
             tcpSocket: {port: 3001}
             periodSeconds: 5
@@ -69,10 +87,66 @@ spec:
           livenessProbe:
             tcpSocket: {port: 3001}
             periodSeconds: 20
-          # Dois processos Node no mesmo container: a API (768Mi sozinha) e o worker, que carrega o runtime dos agentes (pi).
           resources:
-            requests: {cpu: 100m, memory: 384Mi}
-            limits: {cpu: "1", memory: 1280Mi}
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 768Mi}
+        - name: worker
+          image: braid-api:REPLACE_SHA
+          imagePullPolicy: Never
+          command: ["node", "scripts/onepassword/exec.mjs", "node", "apps/worker/dist/main.js"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          env:
+            # O contrato de variaveis do worker no carregador (a imagem traz o da API).
+            - {name: ONEPASSWORD_SCOPE, value: worker-runtime}
+            - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
+            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope worker-runtime; o mesmo valor no mcp-runtime).
+            - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado a mao): o worker acha o box do usuario da
+            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
+            # AGENT_BOX_MASTER_SECRET, scope worker-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY vem do 1Password (scope worker-runtime);
+            # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
+            - {name: FREE_MODEL, value: "~deepseek/deepseek-flash-latest"}
+            # Sem efeito desde #447 (a variavel nao e mais lida).
+            - {name: AGENT_INJECTION_GUARD, value: required}
+            - {name: API_DATABASE_PATH, value: /data/api.sqlite}
+            - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
+            - {name: AGENT_FILES_DIR, value: /data/agent-files}
+            # O sinal de vida do laco de jobs: cada rodada completa renova o arquivo, e as sondas olham a idade dele.
+            - {name: WORKER_ALIVE_FILE, value: /tmp/worker-alive}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          envFrom:
+            - secretRef: {name: onepassword-loader}
+          # O worker nao escuta porta: saudavel e o laco de jobs ter completado uma rodada no ultimo minuto. Um laco parado
+          # (processo de pe ou nao) reinicia so este container.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", 'test -n "$(find "$WORKER_ALIVE_FILE" -mmin -1 2>/dev/null)"']
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'test -n "$(find "$WORKER_ALIVE_FILE" -mmin -1 2>/dev/null)"']
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'test -n "$(find "$WORKER_ALIVE_FILE" -mmin -1 2>/dev/null)"']
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -92,6 +166,9 @@ metadata:
   namespace: braid
 spec:
   type: ClusterIP
+  # O pod so fica "pronto" com os dois containers prontos; sem isto um worker caido tiraria a API do Service (ADR 0058).
+  # O deploy continua esperando os dois: o `rollout status` olha o pod, nao o Service.
+  publishNotReadyAddresses: true
   selector: {app: api}
   ports:
     - {port: 3001, targetPort: 3001}
@@ -109,6 +186,7 @@ spec:
     metadata:
       labels: {app: web}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: web
           image: braid-web:REPLACE_SHA
@@ -171,6 +249,7 @@ spec:
     metadata:
       labels: {app: auth}
     spec:
+      automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
       volumes:
@@ -252,6 +331,7 @@ spec:
     metadata:
       labels: {app: mcp}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: mcp
           image: braid-mcp:REPLACE_SHA

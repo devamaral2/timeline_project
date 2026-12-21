@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { AgentFileInputError, AgentFileNotFoundError } from "./errors";
@@ -308,7 +308,8 @@ export class AgentFilesService {
     if (info?.isSymbolicLink()) throw new AgentFileInputError("O arquivo virou um link; a edição foi recusada.");
     await mkdir(dirname(target), { recursive: true });
     await this.assertInside(dirname(target));
-    const temporary = `${target}.${process.pid}.tmp`;
+    // Nome sorteado, nao o PID: a API e o worker escrevem na mesma pasta de containers diferentes, que repetem os PIDs.
+    const temporary = `${target}.${randomUUID()}.tmp`;
     await writeFile(temporary, text, "utf8");
     await rename(temporary, target);
   }

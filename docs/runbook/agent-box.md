@@ -185,7 +185,7 @@ the computers"):
    non-root, read-only root filesystem) and a Service. `ensure` keeps the current `replicas` (a new computer is asleep); `wake` sets
    1 and answers when the pod is ready (up to 120 s); `pause` sets 0; `delete` removes the four and answers when the volume is gone.
    Its service account can only `get`, `create`, `patch` and `delete` those four kinds, only in `braid-boxes`.
-3. **The worker finds it.** The API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `api-runtime`).
+3. **The worker finds it.** The `worker` container of the API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `worker-runtime`).
    For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
    that box. A run never gets the address or the secret of another user's box. (Ticket #442 replaces the computed address by the
    one the auth got from the controller.)
@@ -258,7 +258,7 @@ replaces: going back **twice** to such releases removes the computer images, and
 #### First publication
 
 1. In the 1Password Environment: `AGENT_BOX_MASTER_SECRET` (a new value of 32+ characters, not the `AGENT_RUN_TOKEN_SECRET`; scopes
-   `api-runtime` and `box-controller-runtime`) and `BOX_CONTROLLER_TOKEN` (scopes `box-controller-runtime` and `auth-runtime`).
+   `worker-runtime` and `box-controller-runtime`) and `BOX_CONTROLLER_TOKEN` (scopes `box-controller-runtime` and `auth-runtime`).
 2. **Choose the storage class now** (see "Disk: storage class options"). The first publication already creates the volume of every
    existing user, and a volume never changes class. With the k3s default, the check of step 5 fails on the disk limit.
 3. Have disk space on the VPS: the box image carries Chromium.

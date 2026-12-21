@@ -18,6 +18,11 @@ export interface WorkerEnv {
   /** De quanto em quanto tempo a varredura das tarefas agendadas (ADR 0036) olha o que venceu. */
   scheduledSweepMs: number;
   /**
+   * O arquivo de sinal de vida do laco de jobs (`WORKER_ALIVE_FILE`, #453): a sonda do container olha a idade dele. So o
+   * manifesto de producao o define; em desenvolvimento nada e escrito.
+   */
+  aliveFile?: string;
+  /**
    * O provedor e o modelo do agente geral (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`), do catalogo do pi-ai. As credenciais
    * saem das variaveis do provedor (`OPENROUTER_API_KEY`...). Sem eles, o worker sobe e recusa cada execucao com a
    * razao: nao ha chave nem modelo no codigo.
@@ -121,6 +126,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentsCancelPollMs: agentsCancelPollMs(source),
     deploySweepMs: positiveInteger(source, "WORKER_DEPLOY_SWEEP_MS", DEPLOY_SWEEP_INTERVAL_MS),
     scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
+    aliveFile: text(source, "WORKER_ALIVE_FILE"),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),

@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
-# Imagem da API (Fastify) e do worker (apps/worker): os dois processos do mesmo container (#350), sob o supervisor de
-# scripts/supervisor. Uma imagem so porque os dois abrem os mesmos arquivos SQLite do volume do pod (ADR 0024): um pod,
-# um volume, cada processo com a sua conexao.
+# Imagem da API (Fastify) e do worker (apps/worker): a mesma imagem, com comandos diferentes (ADR 0058). No pod da API de
+# producao ela roda tres containers: o `initContainer` das migrations (scripts/db/migrate.cjs), a API (o CMD daqui) e o
+# worker (o `command` do manifesto). Os tres abrem os mesmos arquivos SQLite do volume do pod (ADR 0024): um pod, um
+# volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
 # @repo/agents, @repo/agent-files, @repo/claude-code, @repo/routing, @repo/voice, @repo/sanitizer, @repo/runtime, @repo/sqlite,
@@ -99,17 +100,17 @@ COPY --link --from=builder /app/packages/agent-files/dist ./packages/agent-files
 COPY --link --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --link --from=builder /app/apps/worker/dist ./apps/worker/dist
 # O que o agente com papel do worker le do disco ao lado do `dist` (as instrucoes dos papeis, a config dos MCPs e as skills,
-# ADR 0050): sem estas tres pastas o worker nao sobe (o supervisor derruba a API junto).
+# ADR 0050): sem estas tres pastas o worker nao sobe.
 COPY --link --from=pruner /app/apps/worker/roles ./apps/worker/roles
 COPY --link --from=pruner /app/apps/worker/config ./apps/worker/config
 COPY --link --from=pruner /app/apps/worker/skills ./apps/worker/skills
-# As migrations rodam no entrypoint, uma vez, antes dos processos (ADR 0024): o migrador as le de
+# As migrations rodam no initContainer, uma vez, antes dos processos (ADR 0024 e 0058): o migrador as le de
 # packages/domain/migrations e packages/agents/migrations (a pasta fica ao lado do dist do pacote, que a resolve por
 # caminho relativo a __dirname).
 COPY --link --from=pruner /app/packages/domain/migrations ./packages/domain/migrations
 COPY --link --from=pruner /app/packages/agents/migrations ./packages/agents/migrations
 COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --link --from=pruner /app/scripts/supervisor ./scripts/supervisor
+COPY --link --from=pruner /app/scripts/db ./scripts/db
 COPY --link --from=pruner /app/.env.example ./.env.example
 
 # 127.0.0.1 dentro do container nao e alcancavel de fora dele, entao o bind
@@ -124,6 +125,6 @@ ENV API_DATABASE_PATH=/data/api.sqlite
 ENV AGENTS_DATABASE_PATH=/data/agents.sqlite
 # O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so consegue verificar uid numerico.
 USER 1000:1000
-# O carregador do 1Password repassa SIGTERM e SIGINT ao supervisor, que migra os dois bancos, sobe a API e o worker, para
-# um quando o outro cai e desliga os dois com graca.
-CMD ["node", "scripts/onepassword/exec.mjs", "node", "scripts/supervisor/entrypoint.mjs"]
+# A API. O carregador do 1Password repassa SIGTERM e SIGINT ao processo e sai como ele saiu. O worker troca o comando e o
+# ONEPASSWORD_SCOPE no manifesto; as migrations trocam o comando e nao usam o carregador.
+CMD ["node", "scripts/onepassword/exec.mjs", "node", "apps/api/dist/main.js"]

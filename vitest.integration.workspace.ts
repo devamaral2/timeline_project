@@ -162,7 +162,8 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
-      // O supervisor e o entrypoint do container, com processos e sinais de verdade (a API e o worker construidos).
+      // O pod da API (ADR 0058) com processos e sinais de verdade: as migrations, a API e o worker construidos. O nome do
+      // projeto vem de quando um supervisor juntava os dois processos (#350).
       name: "supervisor",
       root: "./test/supervisor",
       environment: "node",

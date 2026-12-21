@@ -40,10 +40,10 @@ card-model
 design system
 robo
 
-# Dos scripts, so o carregador do 1Password e o supervisor entram nas imagens.
+# Dos scripts, so o carregador do 1Password e o passo de migrations entram nas imagens.
 scripts/*
 !scripts/onepassword
-!scripts/supervisor
+!scripts/db
 
 # Estado local, bancos, chaves e relatorios de teste: nunca no contexto.
 .data

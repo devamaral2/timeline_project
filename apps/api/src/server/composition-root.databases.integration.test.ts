@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createApiRuntime } from "./composition-root";
 
 /**
- * Sob o supervisor do container, quem aplica as migrations e o entrypoint, uma vez, antes dos processos (#350): a API
- * so abre os arquivos e recusa o que nao foi migrado, em vez de migrar sozinha e disputar o schema com o worker.
+ * No container, quem aplica as migrations e o `initContainer` do pod, uma vez, antes da API e do worker (ADR 0058): a
+ * API so abre os arquivos e recusa o que nao foi migrado, em vez de migrar sozinha e disputar o schema com o worker.
  */
 
 const GATEWAY_KEY = "gateway-key-with-at-least-32-characters!!";

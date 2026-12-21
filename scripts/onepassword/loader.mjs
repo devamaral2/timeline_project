@@ -51,13 +51,32 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   ...MCP_SERVER_KEYS,
 ]);
 const SCOPES = Object.freeze({
+  // A API e o worker sao dois containers do mesmo pod (ADR 0058), cada um com o proprio contrato: so o que o codigo dele le.
+  // O que nao e segredo e o manifesto traz (os caminhos no volume, as URLs internas) fica fora daqui.
   "api-runtime": {
-    // O banco e um arquivo SQLite
-    // no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024).
-    required: ["AUTH_SERVICE_URL", "AUTH_INTERNAL_SERVICE_KEY"],
+    // O banco e um arquivo SQLite no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024).
+    required: ["AUTH_INTERNAL_SERVICE_KEY"],
     optional: [
+      // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "OPENROUTER_API_KEY",
-      "AGENT_FILES_DIR",
+      "ANTHROPIC_API_KEY",
+      "OPENAI_API_KEY",
+      "MCP_URL",
+      "MCP_TOKEN",
+      "MCP_OWNER_USER_ID",
+      "AGENT_CONFIG_OWNER_USER_ID",
+      // Conexoes do Composio (`/api/ai/connections`).
+      "COMPOSIO_API_KEY",
+    ],
+  },
+  "worker-runtime": {
+    required: [],
+    optional: [
+      // Os provedores de modelo do agente geral, as conexoes do Composio e o dono da configuracao do agente.
+      "OPENROUTER_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "OPENAI_API_KEY",
+      "COMPOSIO_API_KEY",
       "AGENT_CONFIG_OWNER_USER_ID",
       // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
       "BONSAI_URL",
@@ -68,16 +87,12 @@ const SCOPES = Object.freeze({
       "FREE_MODEL",
       // Sem efeito desde #447: o manifesto ainda o traz; aqui so para nao recusar um valor.
       "AGENT_INJECTION_GUARD",
-      // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
-      "ANTHROPIC_API_KEY",
-      "OPENAI_API_KEY",
+      // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
       "MCP_URL",
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
-      // Conexoes do Composio (`/api/ai/connections`).
-      "COMPOSIO_API_KEY",
-      // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
-      // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
+      // O agente geral com papeis (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as chaves dos
+      // MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
       "AGENT_RUN_TOKEN_SECRET",
       // Os boxes dos usuarios (ADR 0057): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
       // sai do id do usuario e do AGENT_BOX_NAMESPACE do manifesto. Sem o segredo o coder roda como researcher.
@@ -359,7 +374,7 @@ export async function resolveOnePasswordSecret(key, source = process.env) {
   return entries[0][1];
 }
 
-export async function loadOnePasswordEnvironment(source = process.env, providedClient) {
+export async function loadOnePasswordEnvironment(source = process.env, connect = createClient) {
   const token = source[TOKEN_ENV];
   const environmentId = source[ENVIRONMENT_ID_ENV];
   if (!token) throw error(`${TOKEN_ENV} não está definido`, [TOKEN_ENV]);
@@ -368,7 +383,7 @@ export async function loadOnePasswordEnvironment(source = process.env, providedC
   const scope = source.ONEPASSWORD_SCOPE;
   const definition = scope ? scopeKeys(scope) : defaultScope();
   const keys = [...new Set([...definition.required, ...definition.optional])];
-  const client = providedClient ?? (await createClient(token));
+  const client = await connect(token);
   const localOverrides = readLocalOverrides();
   const defaults = localDefaults(scope);
   const variables = await readEnvironment(client, environmentId);
@@ -379,13 +394,16 @@ export async function loadOnePasswordEnvironment(source = process.env, providedC
       missing,
     );
   }
+  // Sob um scope (producao), o que o container ja traz (o manifesto) vale mais que o padrao local: com o padrao, a API e o
+  // worker, em containers separados, leriam cada um a propria pasta de arquivos do agente em vez da pasta do volume.
+  const initial = scope ? Object.fromEntries(Object.entries(INITIAL_VALUES).filter(([key]) => !source[key])) : INITIAL_VALUES;
   const entries = keys.flatMap((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || defaults[key];
+    const value = variables.get(key) || localOverrides[key] || initial[key] || defaults[key];
     return typeof value === "string" && value.length > 0 ? [[key, value]] : [];
   });
   const resolved = Object.fromEntries(entries);
   const withFallbacks = {
-    ...INITIAL_VALUES,
+    ...initial,
     API_SERVICE_URL: `http://127.0.0.1:${localOverrides.API_PORT ?? source.API_PORT ?? INITIAL_VALUES.API_PORT}`,
     ...localOverrides,
     ...resolved,
