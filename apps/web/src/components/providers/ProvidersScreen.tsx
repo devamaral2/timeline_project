@@ -152,6 +152,11 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     }
   }, [applyCatalog]);
 
+  /** O que acabou de ser gravado vale mais que uma releitura começada antes: a resposta dela é descartada. */
+  const discardPendingReads = () => {
+    roundRef.current += 1;
+  };
+
   useEffect(() => {
     if (!readOnly) void load();
   }, [load, readOnly]);
@@ -254,6 +259,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     setAnnouncement("");
     try {
       const entry: VaultEntryDto<string> = await saveVaultKey(provider.id, value);
+      discardPendingReads();
       updateProvider(provider.id, {
         current: entry.current,
         candidate: entry.candidate,
@@ -328,6 +334,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
         model: pickedDefault.model,
         effort: defaultEffort,
       });
+      discardPendingReads();
       setDefaultModelState(result);
       setDefaultPick(null);
       setEffortPick(null);
@@ -368,6 +375,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     setAnnouncement("");
     try {
       const result = await setRouterModel({ provider: pickedRouter.provider, model: pickedRouter.model });
+      discardPendingReads();
       setRouterModelState(result);
       setRouterPick(null);
       setAnnouncement(TEXTS.routerSaved(pickedRouter.modelName));
@@ -401,6 +409,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     setAnnouncement("");
     try {
       const result = await clearRouterModel();
+      discardPendingReads();
       setRouterModelState(result);
       setRouterPick(null);
       setAnnouncement(TEXTS.routerCleared);

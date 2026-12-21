@@ -8,6 +8,7 @@
 .titleLine { composes: titleLine from "../connections/connections.module.css"; flex-wrap: wrap; }
 .name { composes: name from "../connections/connections.module.css"; overflow-wrap: anywhere; }
 .alias { composes: alias from "../connections/connections.module.css"; }
+.underlineSearch { composes: underlineSearch from "../connections/connections.module.css"; }
 .action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
 
 .row { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }

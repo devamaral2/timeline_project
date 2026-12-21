@@ -1,6 +1,6 @@
 import type { DefaultModelDto, ProviderDto, ProvidersDto, RouterModelDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -505,4 +505,43 @@ test("puxar para atualizar relê todos os dados", async () => {
   expect(client.listProviders).toHaveBeenCalledTimes(2);
   expect(client.getDefaultModel).toHaveBeenCalledTimes(2);
   expect(client.getRouterModel).toHaveBeenCalledTimes(2);
+});
+
+/** Segura a releitura em voo: quem chama só a resolve depois de gravar. */
+function holdReload() {
+  let release = () => {};
+  const stale = providers();
+  client.listProviders.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(stale); }));
+  const done = currentPullRefresh()?.();
+  return async () => {
+    release();
+    await done;
+  };
+}
+
+test("uma releitura começada antes de gravar não desfaz na tela o que acabou de ser salvo", async () => {
+  await readyScreen();
+  client.setDefaultModel.mockResolvedValue(defaultModel({ default: { provider: "groq", model: "openai/gpt-oss-20b", effort: "high" } }));
+
+  const releaseBeforeDefault = holdReload();
+  fireEvent.change(screen.getByLabelText("Escolher o modelo padrão"), { target: { value: "groq::openai/gpt-oss-20b" } });
+  fireEvent.change(screen.getByLabelText("Esforço"), { target: { value: "high" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar modelo padrão" }));
+  await waitFor(() => expect(announcement()).toHaveTextContent("Modelo padrão salvo"));
+  await act(releaseBeforeDefault);
+  expect(within(region("Modelo padrão")).getByText("Em uso: GPT OSS 20B (Groq) · esforço alto")).toBeInTheDocument();
+
+  const releaseBeforeRouter = holdReload();
+  fireEvent.change(screen.getByLabelText("Modelo do roteador"), { target: { value: "openrouter::deepseek/deepseek-v4-flash" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar modelo do roteador" }));
+  await waitFor(() => expect(announcement()).toHaveTextContent("Modelo do roteador salvo"));
+  await act(releaseBeforeRouter);
+  expect(within(region("Roteador")).getByText("Usando: DeepSeek V4 Flash (OpenRouter).")).toBeInTheDocument();
+
+  const releaseBeforeKey = holdReload();
+  fillKey("OpenAI", "sk-chave-0123456789-2222");
+  submitKey("OpenAI");
+  await waitFor(() => expect(announcement()).toHaveTextContent("Chave de OpenAI salva"));
+  await act(releaseBeforeKey);
+  expect(providerRow("openai")).toHaveTextContent("Nova chave: termina em 2222 · Conferindo…");
 });
