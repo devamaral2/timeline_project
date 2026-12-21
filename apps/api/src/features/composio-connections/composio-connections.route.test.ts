@@ -590,12 +590,13 @@ test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfi
   tempAgents = openTempAgentsStore();
   const agents = tempAgents.store;
   const gateway = new FakeComposio();
+  const connections: PersonConnections = { forUser: async () => gateway };
   const problem = { code: "model_key_missing", message: "Falta a chave do provedor Groq." };
   const modelProblem = async (userId: string) => (userId === "auth-user-1" ? problem : undefined);
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents, modelProblem)),
-    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents, modelProblem)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
   ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   const other = { ...session, "x-auth-user-id": "other-user" };
   const open = async (headers: Record<string, string>) =>

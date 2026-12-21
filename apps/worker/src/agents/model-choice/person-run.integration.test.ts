@@ -120,7 +120,7 @@ async function startContext(): Promise<void> {
     logger,
     pollMs: 10,
     vaultKeyring: keyring,
-    connections: gateway,
+    connections: () => gateway,
     scheduled: { sweepMs: 60_000 },
     models: createPersonModels(modelStateSources(store, app.database), {
       resolveProvider: (selection, options) => resolveProviderModel(selection, { ...options, fetch: service }),
