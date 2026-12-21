@@ -5,6 +5,7 @@ import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.isModelSettingsCode
+import app.braid.mobile.domain.request.isServerTextRefusal
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
@@ -52,14 +53,16 @@ internal suspend fun <T> translatingStartFailures(block: suspend () -> T): T =
     } catch (failure: HttpException) {
         // O corpo só se lê uma vez: o código e o texto saem dele juntos.
         val body = refusalBody(failure)
-        val refusal = body?.takeIf { it.code == SENSITIVE_DATA_CODE && failure.code() == HTTP_BAD_REQUEST }?.error
+        val sensitive = body?.takeIf { it.code == SENSITIVE_DATA_CODE && failure.code() == HTTP_BAD_REQUEST }?.error
         val code =
             when {
-                refusal != null -> ChatFailureCode.SensitiveData
-                // A chave do modelo da pessoa apagada ou recusada, ou o modelo aposentado, em qualquer status: o texto é o do código.
+                sensitive != null -> ChatFailureCode.SensitiveData
+                // A chave do modelo da pessoa apagada ou recusada, o modelo aposentado e os erros do uso grátis, em qualquer status.
                 isModelSettingsCode(body?.code) -> ChatFailureCode.fromCode(body?.code)
                 else -> chatFailureOf(failure.code())
             }
+        // O fim do uso grátis e o modelo só do administrador trazem o texto do servidor (o total); os demais, o do código.
+        val refusal = sensitive ?: body?.takeIf { isServerTextRefusal(it.code) }?.error
         throw ChatRequestException(code, failure, refusal)
     } catch (failure: Exception) {
         throw ChatRequestException(ChatFailureCode.ConnectionFailed, failure)

@@ -49,7 +49,7 @@ class ModelErrorsFixturesTest {
     }
 
     @Test
-    fun `only the three model codes lead to the shortcut for the providers`() {
+    fun `the model codes and the free usage codes lead to the shortcut for the providers`() {
         for (case in cases("isModelSettingsFailure")) {
             val code =
                 case.args[0]

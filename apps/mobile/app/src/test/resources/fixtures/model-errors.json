@@ -29,6 +29,51 @@
     },
     {
       "args": [
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      ],
+      "result": {
+        "code": "free_limit_reached",
+        "text": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      }
+    },
+    {
+      "args": [
+        "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      ],
+      "result": {
+        "code": "free_step_limit",
+        "text": "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      }
+    },
+    {
+      "args": [
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      ],
+      "result": {
+        "code": "free_unavailable",
+        "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      }
+    },
+    {
+      "args": [
+        "admin_only_model: Este modelo só vale para quem administra o app."
+      ],
+      "result": {
+        "code": "admin_only_model",
+        "text": "Este modelo só vale para quem administra o app."
+      }
+    },
+    {
+      "args": [
+        "free_limit_reached:"
+      ],
+      "result": {
+        "code": "free_limit_reached",
+        "text": ""
+      }
+    },
+    {
+      "args": [
         "model_key_missing:"
       ],
       "result": {
@@ -97,6 +142,36 @@
     },
     {
       "args": [
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      ],
+      "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+    },
+    {
+      "args": [
+        "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      ],
+      "result": "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+    },
+    {
+      "args": [
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      ],
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "admin_only_model: Este modelo só vale para quem administra o app."
+      ],
+      "result": "Este modelo só vale para quem administra o app."
+    },
+    {
+      "args": [
+        "free_limit_reached:"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
         "model_key_missing:"
       ],
       "result": ""
@@ -154,6 +229,30 @@
     {
       "args": [
         "model_retired"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_limit_reached"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_step_limit"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_unavailable"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin_only_model"
       ],
       "result": true
     },
