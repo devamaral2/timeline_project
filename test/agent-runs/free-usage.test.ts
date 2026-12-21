@@ -1,7 +1,7 @@
 import { FREE_LIMIT_REACHED_CODE, type RequestDto } from "@repo/contracts";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { AGENT_MODEL } from "../e2e/model-mocks.mjs";
 import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } from "../integration/api-worker-seam";
 
@@ -46,7 +46,7 @@ afterAll(async () => {
   stopMock?.();
 });
 
-test("a conta nova sem chave conversa com o modelo e a chave do app, e no limite a criacao e recusada", async () => {
+it("a conta nova sem chave conversa com o modelo e a chave do app, e no limite a criacao e recusada", async () => {
   await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY } });
   vi.stubEnv("OPENROUTER_API_KEY", AMBIENT);
 

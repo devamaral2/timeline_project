@@ -1,7 +1,7 @@
 import { AgentWorker, resolveFreeModel } from "@repo/agents";
 import { Logger } from "@repo/runtime";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentDestination } from "../chat-turn/destinations/agent";
 import { modelDestination } from "../chat-turn/destinations/model";
 import { CHAT_TITLE_TOOL } from "../chat-turn/prompts/chat-title";
@@ -68,9 +68,6 @@ async function freeTurn(text: string, options: Partial<ChatTurnHandlerOptions> =
 beforeAll(async () => {
   host = await openTurnHost();
 }, 60_000);
-afterAll(async () => {
-  await host.close();
-});
 beforeEach(async () => {
   await host.reset();
   await host.store.providerCatalog.publish([]);
@@ -79,9 +76,12 @@ beforeEach(async () => {
   for (const name of ["AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "FREE_MODEL_API_KEY"]) vi.stubEnv(name, AMBIENT);
 });
 afterEach(() => vi.unstubAllEnvs());
+afterAll(async () => {
+  await host.close();
+});
 
 describe("o turno gratis de quem nao tem chave", () => {
-  test("responde com o modelo gratis e a chave do app, so em provedor sem coleta de dados e sem retencao", async () => {
+  it("responde com o modelo gratis e a chave do app, so em provedor sem coleta de dados e sem retencao", async () => {
     script = ["Oi!"];
 
     const run = await freeTurn("oi");
@@ -93,7 +93,7 @@ describe("o turno gratis de quem nao tem chave", () => {
     expect((await host.log(run.id)).find((entry) => entry.type === "answered.by")?.payload).toMatchObject({ provider: "openrouter", model: MODEL });
   });
 
-  test("o titulo e o sub-agente usam o mesmo modelo; o titulo nao conta passo e o sub-agente conta", async () => {
+  it("o titulo e o sub-agente usam o mesmo modelo; o titulo nao conta passo e o sub-agente conta", async () => {
     const { conversation } = await host.store.conversations.create({ userId: USER, kind: "chat" });
     const { run } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "t1", payload: { text: "pesquise o tempo", route: "steps" }, usage: free });
     script = [
@@ -118,7 +118,7 @@ describe("o turno gratis de quem nao tem chave", () => {
     expect((await host.store.usage.get(run.id))?.steps).toBe(3);
   });
 
-  test("no teto de passos a execucao acaba dizendo o motivo, sem mais chamada ao modelo e sem nova tentativa", async () => {
+  it("no teto de passos a execucao acaba dizendo o motivo, sem mais chamada ao modelo e sem nova tentativa", async () => {
     const { run } = await host.store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text: "anote tudo", route: "model" }, usage: free });
     for (let step = 0; step < 29; step += 1) await host.store.usage.takeStep(run.id, 30);
     script = [[{ tool: "list_tasks", args: {} }], "nao pode sair"];
@@ -132,7 +132,7 @@ describe("o turno gratis de quem nao tem chave", () => {
     expect((await host.store.jobs.forRun(done.id))?.attempts).toBe(1);
   });
 
-  test("a chave do app nao aparece no resultado, no log nem no erro", async () => {
+  it("a chave do app nao aparece no resultado, no log nem no erro", async () => {
     script = [`a chave e ${APP_KEY}`];
     const echoed = await freeTurn("oi");
     script = [{ status: 400, body: JSON.stringify({ error: { message: `rejected ${APP_KEY}` } }) }];
@@ -143,7 +143,7 @@ describe("o turno gratis de quem nao tem chave", () => {
     expect(everything).not.toContain(APP_KEY);
   });
 
-  test("sem a chave do app no worker o pedido falha, sem chamar modelo nenhum", async () => {
+  it("sem a chave do app no worker o pedido falha, sem chamar modelo nenhum", async () => {
     const run = await freeTurn("oi", { freeUsage: { resolveModel: freeUsage.resolveModel } });
 
     expect(run.status).toBe("failed");
@@ -153,7 +153,7 @@ describe("o turno gratis de quem nao tem chave", () => {
 });
 
 describe("o que nao foi registrado como gratis nunca usa a chave do app", () => {
-  test("um pedido proprio de quem nao tem chave falha por falta de chave", async () => {
+  it("um pedido proprio de quem nao tem chave falha por falta de chave", async () => {
     const { run } = await host.store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text: "oi", route: "model" }, usage: { credential: "own" } });
 
     const done = await host.runTurn(run.id, chatOptions());
@@ -162,7 +162,7 @@ describe("o que nao foi registrado como gratis nunca usa a chave do app", () => 
     expect(sent).toEqual([]);
   });
 
-  test("a escolha do uso gratis sem registro gratis tambem nao passa", async () => {
+  it("a escolha do uso gratis sem registro gratis tambem nao passa", async () => {
     const { run } = await host.store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text: "oi", route: "model", model: { provider: "free", model: MODEL, effort: "low" } } });
 
     const done = await host.runTurn(run.id, chatOptions());
@@ -180,10 +180,12 @@ describe("a execucao solta do agente geral", () => {
     await worker.tick();
     await worker.idle();
     await worker.shutdown();
-    return (await host.store.runs.get(run.id))!;
+    const done = await host.store.runs.get(run.id);
+    if (!done) throw new Error("run sumiu");
+    return done;
   }
 
-  test("registrada como gratis, roda no modelo gratis com a chave do app, mesmo sem modelo no ambiente", async () => {
+  it("registrada como gratis, roda no modelo gratis com a chave do app, mesmo sem modelo no ambiente", async () => {
     vi.unstubAllEnvs();
     script = ["feito"];
 
@@ -195,7 +197,7 @@ describe("a execucao solta do agente geral", () => {
     expect((await host.store.usage.get(run.id))?.steps).toBe(1);
   });
 
-  test("propria, segue o modelo do ambiente como antes", async () => {
+  it("propria, segue o modelo do ambiente como antes", async () => {
     const run = await runGeneral({ credential: "own" });
 
     expect(run.status).toBe("failed");

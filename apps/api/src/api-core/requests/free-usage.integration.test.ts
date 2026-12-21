@@ -1,6 +1,6 @@
 import { FREE_LIMIT_REACHED_CODE, FREE_PROVIDER_ID } from "@repo/contracts";
 import { sql } from "@repo/sqlite";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
 import { startModelRequestRoute } from "../../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
@@ -47,7 +47,7 @@ const usage = async () =>
   );
 
 describe("o pedido de quem nao tem chave", () => {
-  test("entra no uso gratis: 202, um turno sem modelo no payload e o registro com o modelo do app", async () => {
+  it("entra no uso gratis: 202, um turno sem modelo no payload e o registro com o modelo do app", async () => {
     const app = setup();
 
     const created = await say(app, "o que tenho amanha?", "m1");
@@ -59,7 +59,7 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  test("no limite: 403 free_limit_reached com o usado e o limite, sem execucao nem conversa; o outro usuario segue", async () => {
+  it("no limite: 403 free_limit_reached com o usado e o limite, sem execucao nem conversa; o outro usuario segue", async () => {
     const app = setup();
     await say(app, "um", "m1");
 
@@ -73,7 +73,7 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  test("subir o limite (o que a reinicializacao da API aplica) libera na hora, contando o ja usado", async () => {
+  it("subir o limite (o que a reinicializacao da API aplica) libera na hora, contando o ja usado", async () => {
     const app = setup();
     await say(app, "um", "m1");
     expect((await say(app, "dois", "m2")).status).toBe(403);
@@ -85,7 +85,7 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  test("reenviar o clientMessageId no limite devolve o mesmo pedido, sem gastar", async () => {
+  it("reenviar o clientMessageId no limite devolve o mesmo pedido, sem gastar", async () => {
     const app = setup();
     const first = await say(app, "um", "m1");
 
@@ -96,7 +96,7 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  test("o dado sensivel e recusado antes da reserva: nao gasta vaga", async () => {
+  it("o dado sensivel e recusado antes da reserva: nao gasta vaga", async () => {
     const app = setup();
 
     const refused = await say(app, "meu CPF e 529.982.247-25", "m1");
@@ -107,7 +107,7 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  test("muitos pedidos ao mesmo tempo com uma vaga: so um entra, sem conversa vazia", async () => {
+  it("muitos pedidos ao mesmo tempo com uma vaga: so um entra, sem conversa vazia", async () => {
     const app = setup();
 
     const results = await Promise.all(Array.from({ length: 12 }, (_, index) => say(app, `pedido ${index}`, `m${index}`)));
@@ -121,7 +121,7 @@ describe("o pedido de quem nao tem chave", () => {
 });
 
 describe("quando o pedido nao e gratis", () => {
-  test("quem tem chave usa a dele: registrado como proprio, sem limite", async () => {
+  it("quem tem chave usa a dele: registrado como proprio, sem limite", async () => {
     const app = setup({ withKey: ["ana"] });
 
     await say(app, "um", "m1");
@@ -131,7 +131,7 @@ describe("quando o pedido nao e gratis", () => {
     await app.close();
   });
 
-  test("um padrao sem chave nao cai no gratis: o registro e proprio, com o modelo do padrao, e o worker falha", async () => {
+  it("um padrao sem chave nao cai no gratis: o registro e proprio, com o modelo do padrao, e o worker falha", async () => {
     const app = setup();
     await kit.sources.preferences.setIfAbsent("ana", { provider: "groq", model: "gpt-oss", effort: "medium" });
 
@@ -142,7 +142,7 @@ describe("quando o pedido nao e gratis", () => {
     await app.close();
   });
 
-  test("sem o uso gratis ligado, o pedido segue como proprio e o worker recusa por falta de chave", async () => {
+  it("sem o uso gratis ligado, o pedido segue como proprio e o worker recusa por falta de chave", async () => {
     const app = setup({ free: undefined });
 
     expect((await say(app, "um", "m1")).status).toBe(202);
@@ -154,7 +154,7 @@ describe("quando o pedido nao e gratis", () => {
 describe("a escolha do uso gratis e o modo modelo", () => {
   const free = { provider: FREE_PROVIDER_ID, model: MODEL, effort: "low" };
 
-  test("quem tem chave escolhe o gratis e ele conta; o modelo fora do FREE_MODEL e recusado", async () => {
+  it("quem tem chave escolhe o gratis e ele conta; o modelo fora do FREE_MODEL e recusado", async () => {
     vi.stubEnv("FREE_MODEL", MODEL);
     vi.stubEnv("FREE_REQUEST_LIMIT", "1");
     const app = setup({ withKey: ["ana"] });
@@ -170,7 +170,7 @@ describe("a escolha do uso gratis e o modo modelo", () => {
     await app.close();
   });
 
-  test("com o uso gratis desligado, a escolha dele e recusada", async () => {
+  it("com o uso gratis desligado, a escolha dele e recusada", async () => {
     vi.stubEnv("FREE_REQUEST_LIMIT", "0");
     const app = setup();
 
@@ -183,7 +183,7 @@ describe("POST /api/agent-runs (criacao de execucao)", () => {
   const actor = { userId: "ana" };
   const agentRuns = () => new CreateAgentRunUseCase(kit.runtime, { find: async () => undefined }, kit.reserve);
 
-  test("a execucao solta e o turno de uma conversa contam um cada, e o limite vale", async () => {
+  it("a execucao solta e o turno de uma conversa contam um cada, e o limite vale", async () => {
     kit = new ChatCreationKit({ free: { model: MODEL, limit: 2 } });
     const created = await agentRuns().execute({ prompt: "organize" }, actor);
     const conversationId = await kit.starts.start({ userId: "ana", text: "oi" }, actor);
@@ -194,7 +194,7 @@ describe("POST /api/agent-runs (criacao de execucao)", () => {
     expect(await kit.store.usage.get(created.id)).toMatchObject({ kind: "general-agent", credential: "free", model: MODEL });
   });
 
-  test("o Idempotency-Key repetido do turno nao gasta outra vaga", async () => {
+  it("o Idempotency-Key repetido do turno nao gasta outra vaga", async () => {
     kit = new ChatCreationKit({ free: { model: MODEL, limit: 2 } });
     const conversationId = await kit.starts.start({ userId: "ana", text: "oi" }, actor);
 

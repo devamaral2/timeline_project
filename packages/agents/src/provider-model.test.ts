@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 import { offeredProviders } from "./offered-providers";
 import { resolveFreeModel, resolveProviderModel } from "./provider-model";
 
@@ -92,7 +92,7 @@ describe("resolveProviderModel", () => {
 });
 
 describe("resolveFreeModel (uso gratis, spec #436)", () => {
-  test.each([
+  it.each([
     ["o modelo gratis do catalogo", "~deepseek/deepseek-flash-latest"],
     ["um modelo que o catalogo do pi nao tem", "casa/modelo-novo"],
   ])("%s vai ao OpenRouter com a chave do app, so em provedor sem coleta de dados e com retencao zero", async (_name, model) => {
