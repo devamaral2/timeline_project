@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, KeyRound, LogOut, Monitor, Moon, Plug, Sun, SunMoon, Vault } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
 import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 import { COMPUTER_TEXTS } from "@/lib/computer/texts";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { VAULT_TEXTS } from "@/lib/vault/texts";
 import { ShareLinkSetting } from "./share-link-setting";
@@ -16,7 +17,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência, computador, conexões, chaves de acesso e conta, as opções do antigo menu do cabeçalho. */
+/** A tela "Configurações" do painel: aparência, computador, conexões, chaves de acesso, provedores e conta, as opções do antigo menu do cabeçalho. */
 export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
@@ -55,6 +56,13 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         <Link href={`/${user.userId}/chaves-de-acesso`} className={styles.settingsLink} onClick={onNavigate}>
           <KeyRound aria-hidden />
           <span>{ACCESS_KEY_TEXTS.title}<small>{ACCESS_KEY_TEXTS.settingsHint}</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
+      {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/provedores`} className={styles.settingsLink} onClick={onNavigate}>
+          <Sparkles aria-hidden />
+          <span>{PROVIDERS_TEXTS.title}<small>{PROVIDERS_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}
