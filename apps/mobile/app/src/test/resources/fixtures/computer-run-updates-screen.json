@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "seq": 1,
+      "type": "computer.state",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "state": "waking"
+      }
+    },
+    {
+      "seq": 2,
+      "type": "computer.state",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "state": "ready"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "tool.started",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "toolCallId": "t3",
+        "name": "browser_navigate"
+      }
+    },
+    {
+      "seq": 4,
+      "type": "screen.wait",
+      "at": "2026-12-04T13:00:00.000Z",
+      "data": {
+        "state": "waiting"
+      }
+    }
+  ],
+  "cursor": 4,
+  "finished": false
+}

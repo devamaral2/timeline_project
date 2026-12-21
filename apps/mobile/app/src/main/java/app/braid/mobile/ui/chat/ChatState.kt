@@ -1,6 +1,7 @@
 package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.agentrun.RunConversation
 import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ClaudeCommand
@@ -138,8 +139,18 @@ data class ConversationRoute(
     val agent: ChatAgent?,
 )
 
+/** O log da execução do turno da mensagem [messageId], lido para o computador; [active] enquanto o turno anda. */
+data class ChatRun(
+    val messageId: String,
+    val runId: String,
+    val conversation: RunConversation = RunConversation.Empty,
+    val active: Boolean = true,
+)
+
 data class ChatUiState(
     val open: Boolean = false,
+    /** O turno que o chat acompanha ou acabou de acompanhar, para o aviso do computador e o atalho da tela. */
+    val run: ChatRun? = null,
     val messages: List<ChatMessage> = emptyList(),
     val pending: ChatPending? = null,
     val turns: List<ChatTurn> = emptyList(),
@@ -195,6 +206,17 @@ data class ChatUiState(
     val refusedText: String? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
+
+    /**
+     * O [run] só vale enquanto a mensagem dele é a última da pessoa na conversa da tela (o "+" e outra conversa o escondem), e
+     * anda enquanto o turno dela roda.
+     */
+    val shownRun: ChatRun?
+        get() {
+            val last = messages.lastOrNull { it is ChatMessage.User }?.id
+            val shown = run?.takeIf { it.messageId == last } ?: return null
+            return shown.copy(active = shown.active && turns.any { it.id == shown.messageId && it.running })
+        }
 
     /** O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. */
     val readOnly: Boolean get() = conversation?.local == true

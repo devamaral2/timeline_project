@@ -1,0 +1,257 @@
+[
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "tool.started",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "toolCallId": "t1",
+            "name": "list_tasks"
+          }
+        }
+      ],
+      "cursor": 1,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": false,
+      "waitingScreen": false,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "tool.started",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "toolCallId": "t1",
+            "name": "browser_snapshot"
+          }
+        }
+      ],
+      "cursor": 1,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": true,
+      "waitingScreen": false,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "tool.started",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "toolCallId": "t1",
+            "name": "codemode",
+            "args": {
+              "script": "await desktop_screenshot()"
+            }
+          }
+        }
+      ],
+      "cursor": 1,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": true,
+      "waitingScreen": false,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "tool.started",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "toolCallId": "t1",
+            "name": "browser_navigate",
+            "args": {
+              "url": "https://exemplo.test"
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "type": "screen.wait",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waiting"
+          }
+        }
+      ],
+      "cursor": 2,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": true,
+      "waitingScreen": true,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "tool.started",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "toolCallId": "t1",
+            "name": "browser_navigate",
+            "args": {
+              "url": "https://exemplo.test"
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "type": "screen.wait",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waiting"
+          }
+        },
+        {
+          "seq": 3,
+          "type": "screen.wait",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "resumed"
+          }
+        }
+      ],
+      "cursor": 3,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": true,
+      "waitingScreen": false,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waking"
+          }
+        }
+      ],
+      "cursor": 1,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": false,
+      "waitingScreen": false,
+      "computer": {
+        "state": "waking"
+      }
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waiting",
+            "awake": 3,
+            "max": 3
+          }
+        }
+      ],
+      "cursor": 1,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": false,
+      "waitingScreen": false,
+      "computer": {
+        "state": "waiting",
+        "awake": 3,
+        "max": 3
+      }
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waking"
+          }
+        },
+        {
+          "seq": 2,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "ready"
+          }
+        }
+      ],
+      "cursor": 2,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": false,
+      "waitingScreen": false,
+      "computer": null
+    }
+  },
+  {
+    "updates": {
+      "items": [
+        {
+          "seq": 1,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "waiting",
+            "awake": 1,
+            "max": 1
+          }
+        },
+        {
+          "seq": 2,
+          "type": "computer.state",
+          "at": "2026-12-04T13:00:00.000Z",
+          "data": {
+            "state": "start_failed"
+          }
+        }
+      ],
+      "cursor": 2,
+      "finished": false
+    },
+    "expected": {
+      "usesScreen": false,
+      "waitingScreen": false,
+      "computer": {
+        "state": "start_failed"
+      }
+    }
+  }
+]

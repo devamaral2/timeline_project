@@ -1,0 +1,32 @@
+{
+  "id": "R00000000000000000000000C1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "running",
+  "title": "Entre no site de teste",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-12-04T13:00:00.000Z",
+  "updatedAt": "2026-12-04T13:00:00.000Z",
+  "text": "Entre no site de teste",
+  "steps": [],
+  "entities": [],
+  "turns": [
+    {
+      "id": "turn-1",
+      "runId": "RUN0000000000000000000000C1",
+      "route": "steps",
+      "status": "running",
+      "text": "Entre no site de teste",
+      "createdAt": "2026-12-04T13:00:00.000Z",
+      "steps": [],
+      "entities": []
+    }
+  ]
+}

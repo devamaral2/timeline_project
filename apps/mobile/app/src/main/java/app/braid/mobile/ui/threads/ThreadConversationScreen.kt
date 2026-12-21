@@ -46,6 +46,8 @@ import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.agentRunErrorText
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
+import app.braid.mobile.ui.computer.ComputerNotice
+import app.braid.mobile.ui.computer.ScreenShortcut
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
@@ -62,6 +64,7 @@ import java.time.Instant
 fun ThreadConversationPage(
     onBack: () -> Unit,
     onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
+    onOpenComputer: () -> Unit,
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -78,6 +81,7 @@ fun ThreadConversationPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onShowEarlier = viewModel::showEarlier,
+        onOpenComputer = onOpenComputer,
     )
 }
 
@@ -88,6 +92,7 @@ internal fun ThreadConversationScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onShowEarlier: () -> Unit,
+    onOpenComputer: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -117,7 +122,7 @@ internal fun ThreadConversationScreen(
                     }
                 }
             } else {
-                Conversation(content, onShowEarlier)
+                Conversation(content, onShowEarlier, onOpenComputer)
             }
         }
     }
@@ -127,6 +132,7 @@ internal fun ThreadConversationScreen(
 private fun Conversation(
     content: ThreadConversationUiState.Content,
     onShowEarlier: () -> Unit,
+    onOpenComputer: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val notices = if (content.notice != null) 1 else 0
@@ -153,7 +159,7 @@ private fun Conversation(
         if (content.hasEarlier) {
             item(key = "earlier") { BraidPill(text = "Mostrar anteriores", onClick = onShowEarlier) }
         }
-        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now) }
+        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now, onOpenComputer) }
     }
 }
 
@@ -185,6 +191,7 @@ private fun Header(content: ThreadConversationUiState.Content) {
 private fun Block(
     block: ConversationBlock,
     now: Instant,
+    onOpenComputer: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -222,7 +229,7 @@ private fun Block(
         when (val conversation = block.conversation) {
             RunConversationState.Loading -> RunLine(RUN_CONVERSATION_LOADING_TEXT)
             RunConversationState.Failed -> RunLine(RUN_CONVERSATION_FAILED_TEXT, alert = true)
-            is RunConversationState.Loaded -> Turns(block, conversation.conversation)
+            is RunConversationState.Loaded -> Turns(block, conversation.conversation, onOpenComputer)
         }
     }
 }
@@ -231,6 +238,7 @@ private fun Block(
 private fun Turns(
     block: ConversationBlock,
     conversation: RunConversation,
+    onOpenComputer: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -255,6 +263,8 @@ private fun Turns(
                 )
             }
         }
+        conversation.computerNotice(run.status.active)?.let { ComputerNotice(it, run.id) }
+        if (conversation.screenShortcut(run.status.active)) ScreenShortcut(conversation.waitingScreen, onOpenComputer)
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
             RunLine(agentRunErrorText(run.error), alert = true)
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
