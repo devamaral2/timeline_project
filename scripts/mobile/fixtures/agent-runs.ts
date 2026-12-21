@@ -220,6 +220,12 @@ const fullLog = updatesPage([
   // A conferencia de conteudo (#449): o conteudo retido e o barrado entram no log e a conversa passa por eles sem mudar.
   { seq: 17, type: "content.withheld", data: { source: "web", tool: "web_read", address: "https://exemplo.test/a", reason: "timeout" } },
   { seq: 18, type: "content.blocked", data: { source: "terminal", tool: "bash" } },
+  // Uma execucao antiga, roteada pelo modelo local que saiu (#458): o log dela continua abrindo.
+  {
+    seq: 19,
+    type: "routing.decision",
+    data: { destination: "agent", confidence: 1, answers: {}, latencyMs: 2500, model: "modelo-antigo", source: "bonsai", role: "researcher", roleSource: "bonsai" },
+  },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);

@@ -64,6 +64,10 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
   `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL`. A versão nova não os lê de lá, mas
   uma versão anterior à separação dos segredos (#451) só sobe com eles. Falta algum, acrescente-o no aplicativo.
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
+- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem, com valor (os mesmos de
+  `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
+  deles. Depois que a versão estiver no ar, apague as variáveis do modelo local listadas no
+  [passo do dono da ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono).
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
   `BRAID_VPS_ADMIN_HOST` no `.env.local` ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)).
 - No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa:
@@ -241,7 +245,7 @@ passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo 
 - [ ] passos 1 a 4 feitos e conferidos, em produção e no computador de casa;
 - [ ] da spec #431: o #470 no ar (saem `AUTH_INTERNAL_SERVICE_KEY`, o segredo do token de execução, o mestre dos
   computadores, o token do controlador, o `MCP_TOKEN` e o `MCP_OWNER_USER_ID`);
-- [ ] da spec #432: o #458 no ar (saem o Bonsai e o que ele pedia);
+- [ ] da spec #432: o #458 no ar (o modelo local sai de vez, com o que ele pedia, ADR 0062);
 - [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente), com cada pessoa já com as
   próprias chaves salvas no vault e as contas do Composio religadas;
 - [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente);

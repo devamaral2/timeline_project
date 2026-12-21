@@ -106,7 +106,6 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path. Without it, the `coder` uses the computer of the person, which the worker asks the auth to wake (`AUTH_INTERNAL_URL`), and the address is the one the auth answers. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md#waking-and-sleeping). |
 | `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
 | `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
-| `AGENT_INJECTION_GUARD` | none | No effect since #447: the check cannot be turned off. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 
@@ -118,8 +117,6 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `BONSAI_URL` | nothing | No longer read: the router and the fast database path use `FREE_MODEL_API_KEY`. |
-| `BONSAI_TOKEN` | nothing | No longer read, like `BONSAI_URL`. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token (`MCP_TOKEN` and `MCP_URL` are not used). |
@@ -170,7 +167,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 
 Everything that comes from outside (web, external MCPs, Gmail, every tool of the box but `write`, `edit` and `desktop_skills_get`,
 and the `AGENTS.md` of the repository) is checked before the general agent reads it, in the chat turn and in scheduled runs, also
-inside a codemode script. Both the result and the error message of a tool are checked. Code:
+inside a codemode script. Both the result and the error message of a tool are checked ([ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md)). Code:
 `apps/worker/src/agents/injection-guard/` and `apps/worker/src/agents/free-model/`.
 
 - The text is split into parts of 6000 characters that overlap by 500; up to 8 parts of an execution are checked at once. Every
