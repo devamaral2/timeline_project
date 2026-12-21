@@ -122,6 +122,9 @@ importers:
       '@repo/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
+      '@repo/sanitizer':
+        specifier: workspace:*
+        version: link:../../packages/sanitizer
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite

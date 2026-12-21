@@ -1,6 +1,6 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import type { ConversationProjectResult, RequestDto } from "@repo/contracts";
+import { type ConversationProjectResult, type RequestDto, type SensitiveDataRefusalDto, sensitiveDataText } from "@repo/contracts";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import type { Destination } from "../../apps/worker/src/agents/chat-turn/destination";
@@ -42,6 +42,7 @@ const store = (): AgentsStore => {
 
 let counter = 0;
 const newUser = (): string => `create-${++counter}-${Date.now()}`;
+const CARD = ["4111 1111", " 1111 1111"].join("");
 const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" } as const;
 
 const post = <T = unknown>(user: string, path: string, body: unknown) => seam.call<T>(user, "POST", path, body);
@@ -95,18 +96,44 @@ test("POST /api/requests: 202 com o id da conversa, o worker roteia, o agente ge
   expect(listed.map((item) => item.id)).toEqual([started.json.requestId]);
 });
 
-test("dado sensivel no pedido: o pedido falha com o codigo sensitive_data no contrato dos clientes, sem chamar modelo", async () => {
+test("dado sensivel no pedido: a API responde 400 com o tipo e nada chega ao agents.db nem ao worker", async () => {
+  const user = newUser();
+
+  const refused = await post<SensitiveDataRefusalDto>(user, "/api/requests", { userId: user, text: `paga a conta com o cartão ${CARD}`, clientMessageId: "msg-1" });
+
+  expect(refused.status).toBe(400);
+  expect(refused.json).toEqual({ error: sensitiveDataText("card"), code: "sensitive_data", kind: "card" });
+  expect((await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json).toEqual([]);
+});
+
+test("um pedido que so fala de senha, com exemplo generico, vai do campo ate o agente", async () => {
+  const user = newUser();
+  const { faux, ai, model, streamFn } = await createFauxModel();
+  script(faux, ai, "Senhas", [ai.fauxAssistantMessage("Use uma frase longa.")]);
+  await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
+  const text = "como crio uma senha forte? no exemplo use sua-senha-aqui";
+
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text, clientMessageId: "msg-1" });
+
+  expect(started.status).toBe(202);
+  expect(await settled(user, started.json.requestId)).toMatchObject({ status: "completed", message: "Use uma frase longa.", turns: [{ text }] });
+});
+
+test("o valor que chega por outra origem e recusado pelo worker, e o pedido traz o mesmo texto da API, com o tipo", async () => {
   const user = newUser();
   const { faux, ai, model, streamFn } = await createFauxModel();
   faux.setResponses([ai.fauxAssistantMessage("nunca")]);
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "paga a conta", clientMessageId: "msg-1" });
+  const runId = (await get(user, started.json.requestId)).json.turns?.[0]?.runId as string;
+  // O texto trocado no `agents.db` faz as vezes de um pedido que nao passou pela API (antes de o worker o pegar).
+  const agents = store();
+  await agents.runs.setPayload(runId, { text: `paga a conta com o cartão ${CARD}`, route: "steps" }, { userId: user });
+
   await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
-
-  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "paga a conta com o cartão 4111 1111 1111 1111", clientMessageId: "msg-1" });
-
-  expect(started.status).toBe(202);
   const dto = await settled(user, started.json.requestId);
-  expect(requestSchema.safeParse(dto).success).toBe(true);
-  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data" });
+
+  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+  expect(dto.turns?.[0]).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataText("card") });
 });
 
 test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escolhido e a ferramenta de dominio escreve", async () => {

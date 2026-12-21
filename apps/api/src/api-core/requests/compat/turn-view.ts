@@ -2,6 +2,8 @@ import type {
   AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
   TurnCacheSummaryDto, TurnResponderDto,
 } from "@repo/contracts";
+import { sensitiveDataText } from "@repo/contracts";
+import { parseSensitiveDataMessage } from "@repo/sanitizer";
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
 import { isOpenRequestStatus, requestStatusOf } from "./status-map";
@@ -168,9 +170,10 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const tools = toolsOf(run, folded);
   const steps = stepsOf(folded, tools);
   const entities = await entitiesOf(run, folded, app);
-  const message = messageOf(run, folded, status, steps);
-  const progress = progressOf(run, folded, status, steps);
   const errorCode = errorCodeOf(status, run.error);
+  // A recusa do worker chega as telas com o mesmo texto da recusa da API, com o tipo que o erro da execucao guarda.
+  const message = errorCode === "sensitive_data" ? sensitiveDataText(parseSensitiveDataMessage(run.error ?? "")) : messageOf(run, folded, status, steps);
+  const progress = progressOf(run, folded, status, steps);
   const answeredBy = responderOf(run, folded, status, shape.route);
   const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
