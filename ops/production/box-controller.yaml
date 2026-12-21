@@ -1,7 +1,8 @@
 # Os boxes dos usuarios (ADR 0057 e 0064): um computador por usuario, criado dormindo quando o usuario nasce, e o controlador que
 # os cria, liga, desliga e apaga.
-# NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
-# constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
+# Aplicado pelo deploy-release.sh em cada release, depois de o app passar, com a tag das duas imagens que ele constroi (#444). O
+# release tambem poe os IPv4 do proprio no no `except` da regra de saida. Nunca `kubectl delete -f` deste arquivo: ele apaga o
+# namespace dos computadores e, com ele, os arquivos de todo mundo. Roteiro e conferencia: docs/runbook/agent-box.md.
 #
 # Como as pecas se ligam:
 # - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e guarda o estado do computador de cada um
@@ -14,7 +15,7 @@
 #   assina o token do coder com o segredo daquele box. O box confere a assinatura e o dono.
 # - A rede: so o pod da API chega aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
 #   ao Kubernetes (so a internet publica e o DNS). As imagens: braid-box-controller:<sha> e braid-agent-box:<sha>, importadas no k3s
-#   como as outras (`k3s ctr images import`); o release ainda nao as constroi.
+#   como as outras (`k3s ctr images import`).
 apiVersion: v1
 kind: Namespace
 metadata:

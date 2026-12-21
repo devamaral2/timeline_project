@@ -2,15 +2,16 @@
 // e uma "VPS" de mentira num diretorio temporario (o script usa /opt/braid; o teste reescreve o prefixo).
 // Cobre a escolha entre construir e reaproveitar, o sed do manifesto e as tags que a limpeza preserva.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SERVICES = ["api", "auth", "mcp", "web"];
+const SERVICES = ["api", "auth", "mcp", "web", "agent-box", "box-controller"];
+const APPS = ["api", "auth", "mcp", "web"];
 const sha = (char) => char.repeat(40);
 const OLD_PREVIOUS = sha("b");
 const STALE = sha("c");
@@ -25,6 +26,7 @@ describe("deploy-release.sh com stubs", () => {
   let base; // commit da imagem que roda
   let webChange; // commit que muda so o web
   let docsChange; // commit que muda so a documentacao
+  let boxChange; // commit que muda so o computador
 
   const write = (path, content, mode) => {
     mkdirSync(dirname(path), { recursive: true });
@@ -42,7 +44,23 @@ describe("deploy-release.sh com stubs", () => {
   // `running` e a tag que todos os servicos usam; `tags` troca a de servicos especificos (um servico sem mudanca fica numa
   // imagem mais velha que a ultima release); `release` e o que o release.env registra (padrao: `running`).
   // `apiPort` e o que cada pod ve da porta da API; `apiHost` e quem atende o host publico dela.
-  const deploy = ({ target, running = base, tags = {}, release = running, k3sHas = SERVICES, force = "", apiPort = {}, apiHost = "auth" }) => {
+  // `computers` sao as imagens dos Deployments dos computadores (o de quem dorme tambem); `"FALHA"` e a listagem que nao responde.
+  // `firstRelease` e o cluster sem o controlador; `controller` descreve a falha dele; `extraImages` sao tags soltas no Docker e no k3s.
+  const deploy = ({
+    target,
+    running = base,
+    tags = {},
+    release = running,
+    k3sHas = SERVICES,
+    force = "",
+    apiPort = {},
+    apiHost = "auth",
+    computers = [],
+    firstRelease = false,
+    controller = {},
+    extraImages = [],
+    nodeIps = "203.0.113.7",
+  }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
     write(join(root, "api-host"), apiHost);
@@ -52,21 +70,39 @@ describe("deploy-release.sh com stubs", () => {
     write(join(box, "force-rebuild"), force);
     if (!force) rmSync(join(box, "force-rebuild"));
     for (const service of SERVICES) write(join(root, `running-${service}`), tags[service] ?? running);
+    if (firstRelease) for (const service of ["agent-box", "box-controller"]) rmSync(join(root, `running-${service}`));
+    write(join(root, "computers"), computers === "FALHA" ? "FALHA" : computers.join(" "));
+    write(join(root, "controller-down"), controller.down ? "1" : "");
+    write(join(root, "controller-apply-fails"), controller.applyFails ? "1" : "");
+    write(join(root, "controller-termination"), controller.termination ?? "");
+    write(join(root, "extra-images"), extraImages.join("\n"));
+    write(join(root, "node-ips"), nodeIps);
     write(join(root, "target"), target);
     write(join(root, "k3s-has"), k3sHas.join("\n"));
     git(src, "checkout", "-q", "--detach", target);
-    const out = execFileSync("bash", [join(root, "deploy.sh"), target], {
+    const run = spawnSync("bash", [join(root, "deploy.sh"), target], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root, API_PORT_RETRY_DELAY: "0" },
-      stdio: ["ignore", "pipe", "inherit"],
     });
+    if (run.status !== 0) throw new Error(`deploy saiu com ${run.status}: ${run.stderr}`);
     const calls = readFileSync(join(root, "calls.log"), "utf8").split("\n").filter(Boolean);
-    return { out, calls, manifest: readFileSync(join(box, "k8s/apps.yaml"), "utf8") };
+    const read = (path) => readFileSync(join(box, path), "utf8");
+    return {
+      out: run.stdout,
+      all: run.stdout + run.stderr,
+      calls,
+      manifest: read("k8s/apps.yaml"),
+      boxes: existsSync(join(box, "k8s/box-controller.yaml")) ? read("k8s/box-controller.yaml") : "",
+    };
   };
   const built = ({ calls }) => SERVICES.filter((s) => calls.some((c) => c.startsWith("docker build") && c.includes(`-t braid-${s}:`)));
   const tagged = ({ calls }) => SERVICES.filter((s) => calls.some((c) => c.startsWith(`docker tag braid-${s}:`)));
-  const imageOf = ({ manifest }, service) => manifest.match(new RegExp(`image: braid-${service}:([0-9a-f]{40})`))?.[1];
+  const imageOf = ({ manifest, boxes }, service) =>
+    service === "agent-box"
+      ? boxes.match(/name: AGENT_BOX_IMAGE, value: braid-agent-box:([0-9a-f]{40})/)?.[1]
+      : (service === "box-controller" ? boxes : manifest).match(new RegExp(`image: braid-${service}:([0-9a-f]{40})`))?.[1];
+  const removedBy = ({ calls }) => calls.filter((c) => c.startsWith("docker rmi") || c.includes("images rm")).join("\n");
 
   before(() => {
     root = mkdtempSync(join(tmpdir(), "deploy-release-"));
@@ -76,7 +112,7 @@ describe("deploy-release.sh com stubs", () => {
     for (const dir of ["k8s", "private", "bin"]) mkdirSync(join(box, dir), { recursive: true });
     mkdirSync(src, { recursive: true });
     git(src, "init", "-q");
-    for (const file of ["service-changes.sh", "apps.template.yaml", "ingress.template.yaml"]) {
+    for (const file of ["service-changes.sh", "apps.template.yaml", "ingress.template.yaml", "box-controller.yaml"]) {
       mkdirSync(join(src, "ops/production"), { recursive: true });
       cpSync(join(HERE, file), join(src, "ops/production", file));
     }
@@ -89,6 +125,7 @@ describe("deploy-release.sh com stubs", () => {
     base = git(src, "rev-parse", "HEAD");
     webChange = commit({ "apps/web/index.ts": "2" }, "web");
     docsChange = commit({ "docs/x.md": "1" }, "docs");
+    boxChange = commit({ "apps/agent-box/index.ts": "2" }, "computador");
 
     write(join(box, "env.sh"), "export DOMAIN=x.test OP_ENVIRONMENT_ID=e\n");
     write(join(box, "private/onepassword-token"), "t");
@@ -103,7 +140,8 @@ describe("deploy-release.sh com stubs", () => {
       `#!/bin/bash
 ${log}
 if [[ "$1" == images ]]; then
-  for s in api auth mcp web; do for t in $(cat "$STUB_ROOT"/running-*) ${OLD_PREVIOUS} ${STALE}; do echo "braid-$s:$t"; done; done
+  for s in ${SERVICES.join(" ")}; do for t in $(cat "$STUB_ROOT"/running-*) ${OLD_PREVIOUS} ${STALE}; do echo "braid-$s:$t"; done; done
+  cat "$STUB_ROOT/extra-images"; echo
 fi
 exit 0
 `,
@@ -113,7 +151,19 @@ exit 0
       join(bin, "kubectl"),
       `#!/bin/bash
 ${log}
-if [[ "$*" == *"get deployment"* ]]; then printf 'braid-%s:%s' "$5" "$(cat "$STUB_ROOT/running-$5")"; fi
+if [[ "$*" == *"-n braid-boxes get deployments"* ]]; then
+  [[ "$(cat "$STUB_ROOT/computers")" == FALHA ]] && exit 1
+  cat "$STUB_ROOT/computers"
+elif [[ "$*" == *"get deployment"* ]]; then
+  # A imagem do computador nao tem Deployment proprio: e a variavel que o controlador manda aos computadores.
+  svc=$5; [[ "$*" == *AGENT_BOX_IMAGE* ]] && svc=agent-box
+  [[ -f "$STUB_ROOT/running-$svc" ]] || exit 1
+  printf 'braid-%s:%s' "$svc" "$(cat "$STUB_ROOT/running-$svc")"
+fi
+if [[ "$*" == *"get nodes"* ]]; then cat "$STUB_ROOT/node-ips"; fi
+if [[ "$*" == *"apply -f"*box-controller.yaml* && -s "$STUB_ROOT/controller-apply-fails" ]]; then echo "error: forbidden" >&2; exit 1; fi
+if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/controller-down" ]]; then exit 1; fi
+if [[ "$*" == *"get pods -l app=box-controller"*terminated.message* ]]; then cat "$STUB_ROOT/controller-termination"; fi
 if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
 if [[ "$*" == *"svc traefik"* ]]; then echo 10.0.0.1; fi
 if [[ "$*" == *"exec deploy/"*"node:net"* ]]; then
@@ -130,7 +180,8 @@ exit 0
       `#!/bin/bash
 ${log}
 if [[ "$*" == *"images list -q"* ]]; then
-  for s in $(cat "$STUB_ROOT/k3s-has"); do echo "docker.io/library/braid-$s:$(cat "$STUB_ROOT/running-$s")"; done
+  for s in $(cat "$STUB_ROOT/k3s-has"); do [[ -f "$STUB_ROOT/running-$s" ]] && echo "docker.io/library/braid-$s:$(cat "$STUB_ROOT/running-$s")"; done
+  for i in $(cat "$STUB_ROOT/extra-images"); do echo "docker.io/library/$i"; done
 elif [[ "$*" == *"images list"* ]]; then
   cat "$STUB_ROOT/target"
 fi
@@ -184,13 +235,14 @@ exit 0
     for (const [name, scenario] of Object.entries(cases)) {
       assert.throws(() => deploy({ target: webChange, ...scenario }), name);
       assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`, name);
+      assert.doesNotMatch(readFileSync(join(root, "calls.log"), "utf8"), /apply -f \S*box-controller/, `${name}: os computadores ficam na versao antiga`);
     }
   });
 
-  test("so o web mudou: constroi o web e reaproveita os outros tres", () => {
+  test("so o web mudou: constroi o web e reaproveita os outros", () => {
     const result = deploy({ target: webChange });
     assert.deepEqual(built(result), ["web"]);
-    assert.deepEqual(tagged(result), ["api", "auth", "mcp"]);
+    assert.deepEqual(tagged(result), ["api", "auth", "mcp", "agent-box", "box-controller"]);
     for (const service of ["api", "auth", "mcp"]) assert.equal(imageOf(result, service), base, `${service} segue na imagem em uso`);
     assert.equal(imageOf(result, "web"), webChange);
     assert.match(result.calls.find((c) => c.startsWith("docker save")), new RegExp(`braid-mcp:${webChange}`));
@@ -226,12 +278,12 @@ exit 0
     assert.throws(() => readFileSync(join(box, "force-rebuild")), "o arquivo e apagado ao fim da release");
   });
 
-  test("force-rebuild all constroi os quatro", () => {
+  test("force-rebuild all constroi todos", () => {
     assert.deepEqual(built(deploy({ target: docsChange, running: webChange, force: "all" })), SERVICES);
   });
 
   test("imagem ausente do k3s: constroi esse servico em vez de reaproveitar", () => {
-    const result = deploy({ target: docsChange, running: webChange, k3sHas: ["api", "auth", "web"] });
+    const result = deploy({ target: docsChange, running: webChange, k3sHas: SERVICES.filter((s) => s !== "mcp") });
     assert.deepEqual(built(result), ["mcp"]);
   });
 
@@ -245,5 +297,101 @@ exit 0
     assert.doesNotMatch(build, /--no-cache/);
     assert.match(build, /--build-arg BUILD_NONCE=\d+/);
     assert.match(build, /--secret id=onepassword-token/);
+  });
+
+  test("os manifestos dos computadores saem do checkout, com a versao certa de cada imagem, depois de as duas irem ao cluster", () => {
+    const result = deploy({ target: boxChange, running: docsChange });
+
+    assert.deepEqual(built(result), ["agent-box"]);
+    assert.equal(imageOf(result, "agent-box"), boxChange, "imagem nova do computador");
+    assert.equal(imageOf(result, "box-controller"), docsChange, "o controlador reaproveita a dele");
+    assert.equal(imageOf(result, "auth"), docsChange, "o auth nao muda nesta release");
+    assert.doesNotMatch(result.boxes, /REPLACE_SHA/);
+    const save = result.calls.find((c) => c.startsWith("docker save"));
+    for (const service of SERVICES) assert.ok(save.includes(`braid-${service}:${boxChange}`), service);
+    const at = (part) => result.calls.findIndex((c) => c.includes(part));
+    assert.ok(at("images import") < at("apply -f " + join(box, "k8s/box-controller.yaml")), "importa antes de aplicar");
+    assert.ok(at("rollout status deployment/box-controller") > 0, "espera o controlador");
+    assert.doesNotMatch(result.calls.join("\n"), /delete (-f|namespace|pvc|persistentvolumeclaim|deployment)/, "atualizar nunca apaga nada dos computadores");
+  });
+
+  test("primeira publicacao, sem controlador no cluster: constroi as duas imagens", () => {
+    const result = deploy({ target: docsChange, running: webChange, firstRelease: true });
+
+    assert.deepEqual(built(result), ["agent-box", "box-controller"]);
+    assert.equal(imageOf(result, "agent-box"), docsChange);
+    assert.equal(imageOf(result, "box-controller"), docsChange);
+  });
+
+  test("voltar a release anterior traz de volta as duas imagens", () => {
+    const result = deploy({ target: docsChange, running: boxChange });
+
+    assert.deepEqual(built(result), ["agent-box"]);
+    assert.deepEqual(tagged(result).includes("box-controller"), true);
+    assert.equal(imageOf(result, "agent-box"), docsChange);
+    assert.equal(imageOf(result, "box-controller"), boxChange);
+  });
+
+  test("a limpeza preserva a imagem de qualquer computador, tambem a de quem dorme, alem da atual e da anterior", () => {
+    const sleeping = sha("d");
+    const orphan = sha("e");
+    const result = deploy({
+      target: docsChange,
+      running: webChange,
+      computers: [`braid-agent-box:${sleeping}`, `braid-agent-box:${webChange}`],
+      extraImages: [`braid-agent-box:${sleeping}`, `braid-agent-box:${orphan}`, `braid-web:${sleeping}`],
+    });
+
+    const removed = removedBy(result);
+    assert.ok(!removed.includes(`braid-agent-box:${sleeping}`), "a imagem de quem dorme fica");
+    assert.ok(removed.includes(`braid-web:${sleeping}`), "a mesma tag em outra imagem sai");
+    assert.ok(removed.includes(`braid-agent-box:${orphan}`), "a imagem que ninguem usa sai");
+    assert.ok(removed.includes(`braid-agent-box:${STALE}`));
+    assert.ok(result.calls.some((c) => c.includes("images rm") && c.includes(`braid-agent-box:${orphan}`)), "tambem no k3s");
+    for (const tag of [webChange, docsChange]) assert.ok(!removed.includes(tag), "atual e anterior ficam");
+  });
+
+  test("sem conseguir listar os computadores, a limpeza nao apaga nenhuma imagem deles", () => {
+    const result = deploy({ target: docsChange, running: webChange, computers: "FALHA" });
+
+    assert.doesNotMatch(removedBy(result), /braid-agent-box:/);
+    assert.ok(removedBy(result).includes(`braid-web:${STALE}`), "as outras seguem sendo limpas");
+    assert.match(result.all, /::warning.*computadores/);
+  });
+
+  test("o controlador que nao sobe nao trava a release: avisa, mostra o diagnostico sem log e diz o nome da variavel, nunca o valor", () => {
+    const result = deploy({
+      target: docsChange,
+      running: webChange,
+      controller: { down: true, termination: "variaveis ausentes: AGENT_BOX_MASTER_SECRET, BOX_CONTROLLER_TOKEN valor=s3gr3d0-que-nao-sai" },
+    });
+
+    assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${docsChange}\n`);
+    assert.match(result.all, /::warning title=Controlador dos computadores fora do ar::.*AGENT_BOX_MASTER_SECRET BOX_CONTROLLER_TOKEN/);
+    assert.match(result.all, /Diagnostico do rollout de box-controller/);
+    assert.doesNotMatch(result.all, /s3gr3d0/);
+    assert.doesNotMatch(result.calls.join("\n"), /kubectl .*\blogs\b/);
+    assert.ok(!result.calls.some((c) => c.includes("images rm")), "com um rollout por assentar o k3s nao e limpo");
+    assert.match(result.out, /Deploy concluído/);
+  });
+
+  test("o apply dos manifestos dos computadores que falha tambem so avisa", () => {
+    const result = deploy({ target: docsChange, running: webChange, controller: { applyFails: true } });
+
+    assert.match(result.all, /::warning title=Controlador dos computadores fora do ar::/);
+    assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${docsChange}\n`);
+  });
+
+  test("os enderecos do proprio no saem da internet que o computador alcanca (a API do Kubernetes nao e publica para ele)", () => {
+    const egress = (result) => result.boxes.match(/except: \[([^\]]*)\]/)[1].split(",").map((part) => part.trim());
+
+    const withPublicIp = deploy({ target: docsChange, running: webChange, nodeIps: "203.0.113.7 fe80::1 203.0.113.7" });
+    assert.ok(egress(withPublicIp).includes("203.0.113.7/32"));
+    assert.ok(egress(withPublicIp).includes("10.0.0.0/8"), "as faixas privadas continuam fora");
+    assert.equal(egress(withPublicIp).filter((entry) => entry.includes(":")).length, 0, "so IPv4");
+
+    const withoutNodes = deploy({ target: docsChange, running: webChange, nodeIps: "" });
+    assert.equal(egress(withoutNodes).length, 6);
+    assert.match(withoutNodes.all, /::warning.*no do cluster/);
   });
 });

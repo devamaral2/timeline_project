@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired } from "./loader.mjs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired, loadOnePasswordEnvironment } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -381,4 +383,31 @@ test("derives AUTH_INTERNAL_URL from the worktree's own internal port, and never
   const old = applyLocalOverrides(defaults, { WORKTREE_SLUG: "velha" });
   assert.equal(old.AUTH_INTERNAL_PORT, undefined);
   assert.equal(old.AUTH_INTERNAL_URL, undefined);
+});
+
+test("a variavel que falta num scope vai no erro por nome, para o aviso do deploy, sem nenhum valor", async () => {
+  const client = { environments: { listSecrets: async () => [{ name: "BOX_CONTROLLER_TOKEN", value: "s3gr3d0".repeat(6) }] } };
+
+  await assert.rejects(
+    loadOnePasswordEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: "t", OP_ENVIRONMENT_ID: "e", ONEPASSWORD_SCOPE: "box-controller-runtime" }, client),
+    (cause) => {
+      assert.deepEqual(cause.missing, ["AGENT_BOX_MASTER_SECRET"]);
+      assert.doesNotMatch(cause.message, /s3gr3d0/);
+      return true;
+    },
+  );
+});
+
+test("o exec deixa o nome que falta na mensagem de termino do container, e so o nome", () => {
+  const folder = mkdtempSync(join(tmpdir(), "termination-"));
+  const log = join(folder, "termination-log");
+  writeFileSync(log, "");
+  const run = spawnSync("node", [join(dirname(fileURLToPath(import.meta.url)), "exec.mjs"), "true"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, BRAID_TERMINATION_LOG: log, OP_ENVIRONMENT_ID: "e" },
+  });
+
+  assert.equal(run.status, 1);
+  assert.equal(readFileSync(log, "utf8"), "variaveis ausentes: OP_SERVICE_ACCOUNT_TOKEN\n");
+  rmSync(folder, { recursive: true, force: true });
 });

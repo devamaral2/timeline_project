@@ -39,7 +39,7 @@ spec:
             # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
             # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope api-runtime; o mesmo valor no mcp-runtime).
             - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado a mao): o worker acha o box do usuario da
+            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado pelo release): o worker acha o box do usuario da
             # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
             # AGENT_BOX_MASTER_SECRET, scope api-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}

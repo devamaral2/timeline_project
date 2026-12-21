@@ -188,8 +188,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "COMPOSE_PROJECT_NAME",
 ]);
 
-function error(message) {
-  return new Error(`[1Password] ${message}`);
+/** `missing`: so os NOMES das variaveis que faltam, que o exec deixa na mensagem de termino do container. */
+function error(message, missing) {
+  return Object.assign(new Error(`[1Password] ${message}`), missing ? { missing } : {});
 }
 
 function readEnvEntries(file) {
@@ -358,16 +359,16 @@ export async function resolveOnePasswordSecret(key, source = process.env) {
   return entries[0][1];
 }
 
-export async function loadOnePasswordEnvironment(source = process.env) {
+export async function loadOnePasswordEnvironment(source = process.env, providedClient) {
   const token = source[TOKEN_ENV];
   const environmentId = source[ENVIRONMENT_ID_ENV];
-  if (!token) throw error(`${TOKEN_ENV} não está definido`);
-  if (!environmentId) throw error(`${ENVIRONMENT_ID_ENV} não está definido`);
+  if (!token) throw error(`${TOKEN_ENV} não está definido`, [TOKEN_ENV]);
+  if (!environmentId) throw error(`${ENVIRONMENT_ID_ENV} não está definido`, [ENVIRONMENT_ID_ENV]);
 
   const scope = source.ONEPASSWORD_SCOPE;
   const definition = scope ? scopeKeys(scope) : defaultScope();
   const keys = [...new Set([...definition.required, ...definition.optional])];
-  const client = await createClient(token);
+  const client = providedClient ?? (await createClient(token));
   const localOverrides = readLocalOverrides();
   const defaults = localDefaults(scope);
   const variables = await readEnvironment(client, environmentId);
@@ -375,6 +376,7 @@ export async function loadOnePasswordEnvironment(source = process.env) {
   if (missing.length > 0) {
     throw error(
       `configuração incompleta no Environment '${environmentId}' para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${missing.join("\n- ")}`,
+      missing,
     );
   }
   const entries = keys.flatMap((key) => {

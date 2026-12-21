@@ -57,12 +57,16 @@ export interface BoxSpec {
   cpuLimit: string;
 }
 
+/** A configuracao que impede a subida: so o nome das variaveis, porque o valor pode ser um segredo. */
+export class ConfigError extends Error {
+  constructor(readonly variables: string[]) {
+    super(`Invalid box controller configuration: ${variables.join(", ")}`);
+  }
+}
+
 export function readConfig(source: Readonly<Record<string, string | undefined>> = process.env): BoxControllerConfig {
   const parsed = schema.safeParse(source);
-  if (!parsed.success) {
-    // So o nome da variavel: o valor pode ser um segredo.
-    throw new Error(`Invalid box controller configuration: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}`);
-  }
+  if (!parsed.success) throw new ConfigError(parsed.error.issues.map((issue) => issue.path.join(".")));
   const env = parsed.data;
   const box: BoxSpec = {
     namespace: env.AGENT_BOX_NAMESPACE,

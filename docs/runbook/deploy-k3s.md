@@ -1470,6 +1470,21 @@ cp /opt/braid/previous-release.env /opt/braid/release.env
 O `/opt/braid/k8s/apps.yaml` fica com o SHA da release que falhou até o próximo deploy, que o
 reescreve.
 
+Os computadores das pessoas voltam junto: as duas imagens deles (`braid-box-controller` e `braid-agent-box`) também têm a
+tag da release anterior no k3s. Nada de arquivo é apagado; quem dorme continua dormindo. Se a release anterior for de antes
+de o deploy incluir os computadores, não há essas tags e eles ficam como estão.
+
+```bash
+source /opt/braid/previous-release.env
+K3S_IMAGES=$(sudo k3s ctr -n k8s.io images list -q)
+for img in box-controller agent-box; do
+  grep -qE "(^|/)braid-$img:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$img:$SHA no k3s; nada foi alterado"; exit 1; }
+done
+kubectl -n braid set image deployment/box-controller "box-controller=braid-box-controller:$SHA"
+kubectl -n braid set env deployment/box-controller "AGENT_BOX_IMAGE=braid-agent-box:$SHA"
+kubectl -n braid rollout status deployment/box-controller --timeout=300s
+```
+
 Se a falha for do próprio manifesto, e não da imagem (por exemplo
 `CreateContainerConfigError` depois de uma mudança no `securityContext`), não use os comandos
 acima: trocar a imagem cria outra revisão com a mesma política que falha. Volte o Deployment
@@ -1566,15 +1581,21 @@ Estes comandos de troca de arquivo não foram ensaiados no cluster.
 
 ### Quais imagens cada release reconstrói
 
-O `deploy-release.sh` só constrói a imagem do serviço cujas entradas mudaram. Para cada um de `api`, `auth`, `mcp` e
-`web` ele lê no cluster a tag da imagem que está no ar, compara os arquivos mudados entre esse commit e o novo e olha a
+O `deploy-release.sh` só constrói a imagem do serviço cujas entradas mudaram. Para cada um de `api`, `auth`, `mcp`,
+`web`, `agent-box` (o computador de cada pessoa) e `box-controller` (quem os cria) ele lê no cluster a tag da imagem que está no ar, compara os arquivos mudados entre esse commit e o novo e olha a
 tabela de `ops/production/service-changes.sh` (o app, os workspaces dos quais ele depende e o que é comum a todos:
 lockfile, `turbo.json`, `tsconfig.base.json`, `scripts/onepassword`). Mudou algo da tabela: constrói. Não mudou:
 
-- a imagem velha ganha também a tag do commit novo (`docker tag`), para que `braid-<serviço>:$SHA` exista para os quatro
+- a imagem velha ganha também a tag do commit novo (`docker tag`), para que `braid-<serviço>:$SHA` exista para todos
   e o rollback por SHA continue valendo;
 - o manifesto segue apontando para a tag que já roda, então o Kubernetes não recria o pod;
-- a limpeza de imagens preserva essas tags em uso, além das da release atual e da anterior.
+- a limpeza de imagens preserva essas tags em uso, além das da release atual, da anterior e das de qualquer computador,
+  também o que dorme.
+
+Os computadores não têm passo manual: o deploy aplica o `ops/production/box-controller.yaml` depois de o app passar e, se o
+controlador não subir, avisa (com o nome da variável que faltar, nunca o valor) e segue. A ordem da primeira publicação, a
+conferência (`sudo bash /opt/braid/src/ops/production/check-computers.sh`) e o disco estão no
+[runbook do box](agent-box.md). Nunca rode `kubectl delete -f ops/production/box-controller.yaml`: ele apaga os arquivos.
 
 Na dúvida o script constrói: imagem ausente do Docker ou do k3s, commit base fora do clone, Deployment inexistente.
 Mudanças que não passam por um commit não são vistas, em especial os valores do 1Password que o web lê em build time
@@ -1584,9 +1605,9 @@ Mudanças que não passam por um commit não são vistas, em especial os valores
 echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
 ```
 
-A imagem base do Node está fixada por digest nos quatro Dockerfiles (`ARG NODE_IMAGE=node:24-bookworm-slim@sha256:...`,
-a mesma nos quatro, conferida por `pnpm ops:test`). Para pegar uma base nova, troque o digest nos quatro arquivos e
-faça o commit: a mudança em `apps/*/Dockerfile` reconstrói as quatro imagens, e o `docker build` baixa a base pelo
+A imagem base do Node está fixada por digest nos Dockerfiles dos seis serviços (`ARG NODE_IMAGE=node:24-bookworm-slim@sha256:...`,
+a mesma em todos, conferida por `pnpm ops:test`). Para pegar uma base nova, troque o digest em todos e
+faça o commit: a mudança em `apps/*/Dockerfile` reconstrói as imagens, e o `docker build` baixa a base pelo
 digest se ela não estiver no Docker. Para achar o digest atual, no seu computador:
 
 ```bash
