@@ -77,6 +77,10 @@ spec:
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
             # A pasta de skills e agentes (ADR 0005): a API e o worker leem e escrevem a mesma, no volume.
             - {name: AGENT_FILES_DIR, value: /data/agent-files}
+            # A chave publica do vault (ADR 0066), que nao e segredo: com ela a API so cifra. O valor `vN:...` e o que o
+            # `pnpm vault:keygen` mostra, e quem o poe aqui e o dono (docs/runbook/onepassword.md). Vazia, o vault nao esta
+            # pronto e nada e gravado. A privada nunca passa por este container.
+            - {name: VAULT_PUBLIC_KEY, value: ""}
           volumeMounts:
             - {name: data, mountPath: /data}
           # O que a API le de FREE_MODEL e FREE_REQUEST_LIMIT: nao e segredo, e o `pnpm secrets:push worker` o grava (ADR 0059).

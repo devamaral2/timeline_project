@@ -40,6 +40,11 @@
       "types": "./dist/agent-runs/index.d.ts",
       "default": "./dist/agent-runs/index.js"
     },
+    "./vault": {
+      "react-native": "./src/vault.ts",
+      "types": "./dist/vault.d.ts",
+      "default": "./dist/vault.js"
+    },
     "./artifact-types": {
       "react-native": "./src/artifact-types.ts",
       "types": "./dist/artifact-types.d.ts",
