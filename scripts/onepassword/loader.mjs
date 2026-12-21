@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { READABLE_NAMES } from "./environments.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
@@ -51,64 +52,50 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
 const SCOPES = Object.freeze({
   "api-runtime": {
     // O banco e um arquivo SQLite
-    // no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024).
-    required: ["AUTH_SERVICE_URL", "AUTH_INTERNAL_SERVICE_KEY"],
+    // no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024). Enderecos nao sao daqui: vem do
+    // manifesto (environments.mjs).
+    required: ["AUTH_INTERNAL_SERVICE_KEY"],
     optional: [
       "OPENROUTER_API_KEY",
-      "AGENT_FILES_DIR",
       "AGENT_CONFIG_OWNER_USER_ID",
       // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
       "BONSAI_URL",
       "BONSAI_TOKEN",
-      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required; aqui so para nao recusar um valor.
+      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required, e o que ele traz vence.
       "AGENT_INJECTION_GUARD",
       // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
-      "MCP_URL",
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
       // Conexoes do Composio (`/api/ai/connections`).
       "COMPOSIO_API_KEY",
-      // O agente geral com papeis roda no worker (ADR 0050): o MCP do app (BRAID_MCP_URL), o segredo dos tokens por execucao e as
+      // O agente geral com papeis roda no worker (ADR 0050): o segredo dos tokens por execucao e as
       // chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
       "AGENT_RUN_TOKEN_SECRET",
       // Os boxes dos usuarios (ADR 0057): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
       // sai do id do usuario e do AGENT_BOX_NAMESPACE do manifesto. Sem o segredo o coder roda como researcher.
       "AGENT_BOX_MASTER_SECRET",
-      ...MCP_SERVER_KEYS,
+      // O endereco do MCP do app vem do manifesto, nao do 1Password.
+      ...MCP_SERVER_KEYS.filter((key) => key !== "BRAID_MCP_URL"),
     ],
   },
   "auth-runtime": {
-    // O banco e um arquivo SQLite no volume do pod (AUTH_DATABASE_PATH, no manifesto), sem segredo (ADR 0025).
-    required: [
-      "NODE_ENV",
-      "AUTH_ISSUER",
-      "AUTH_AUDIENCE",
-      "AUTH_PUBLIC_URL",
-      "AUTH_WEB_APP_URL",
-      "AUTH_KEY_ENCRYPTION_KEY",
-      "AUTH_INTERNAL_SERVICE_KEY",
-      "API_SERVICE_URL",
-    ],
+    // O banco e um arquivo SQLite no volume do pod (AUTH_DATABASE_PATH, no manifesto), sem segredo (ADR 0025). Enderecos,
+    // NODE_ENV e limites de senha vem do manifesto; o emissor e o publico do token sao constantes do auth.
+    required: ["AUTH_KEY_ENCRYPTION_KEY", "AUTH_INTERNAL_SERVICE_KEY"],
     optional: [
-      "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS",
-      "AUTH_PASSWORD_EMAIL_LIMIT",
-      "AUTH_PASSWORD_IP_LIMIT",
-      "AUTH_PASSWORD_WINDOW_SECONDS",
-      // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem eles os pedidos
+      // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem ele os pedidos
       // ficam guardados na tabela user_box_requests ate o controlador existir.
-      "BOX_CONTROLLER_URL",
       "BOX_CONTROLLER_TOKEN",
     ],
   },
   // Servidor MCP da agenda, que o Claude Code usa para criar entidades (ADR 004). Age sempre como
-  // MCP_OWNER_USER_ID. Em producao API_SERVICE_URL vem do Environment, porque o
-  // fallback do loader aponta para 127.0.0.1.
+  // MCP_OWNER_USER_ID. O endereco da API (API_SERVICE_URL) vem do manifesto.
   "mcp-runtime": {
     required: ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"],
     // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do agente geral do worker; sem ele, so o dono.
-    optional: ["API_SERVICE_URL", "AGENT_RUN_TOKEN_SECRET"],
+    optional: ["AGENT_RUN_TOKEN_SECRET"],
   },
   // O controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede. Precisa do segredo mestre
   // (para gravar no Secret de cada box o segredo derivado dele) e do token que o auth apresenta. O box em si nao carrega o 1Password:
@@ -140,10 +127,6 @@ const SCOPES = Object.freeze({
     required: [],
     optional: ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"],
   },
-  "web-build": {
-    required: ["BACKEND_URL", "AUTH_SERVICE_URL"],
-    optional: ["NODE_ENV"],
-  },
 });
 const LOCAL_OVERRIDE_KEYS = new Set([
   // Marca o .env.local de uma worktree: com ele, as URLs entre os servicos saem das portas dela.
@@ -170,8 +153,6 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",
   "BACKEND_URL",
-  "AUTH_ISSUER",
-  "AUTH_PUBLIC_URL",
   "AUTH_WEB_APP_URL",
   "AUTH_SERVICE_URL",
   "API_SERVICE_URL",
@@ -204,7 +185,8 @@ export function readEnvKeys(file = ENV_EXAMPLE) {
  */
 export function localDefaults(scope, file = ENV_EXAMPLE) {
   if (scope) return {};
-  return Object.fromEntries(readEnvEntries(file).filter(([key, value]) => value && !DEFAULT_SCOPE_OPTIONAL_KEYS.has(key)));
+  const example = readEnvEntries(file).filter(([key, value]) => value && !DEFAULT_SCOPE_OPTIONAL_KEYS.has(key));
+  return { ...Object.fromEntries(example), ...INITIAL_VALUES };
 }
 
 export function readLocalOverrides(file = resolve(ROOT, ".env.local")) {
@@ -217,10 +199,10 @@ export function readLocalOverrides(file = resolve(ROOT, ".env.local")) {
   return overrides;
 }
 
-/** As chaves obrigatorias que nem o Environment, nem o .env.local, nem os padroes locais resolvem. */
+/** As chaves obrigatorias que nem o Environment, nem o .env.local, nem os padroes locais (ou o manifesto) resolvem. */
 export function missingRequired(required, variables, localOverrides, defaults = {}) {
   return required.filter((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || defaults[key];
+    const value = variables.get(key) || localOverrides[key] || defaults[key];
     return typeof value !== "string" || value.length === 0;
   });
 }
@@ -252,9 +234,7 @@ export function applyLocalOverrides(environment, overrides) {
   // interno, usado somente pelo Auth através de API_SERVICE_URL.
   env.BACKEND_URL = `http://127.0.0.1:${overrides.AUTH_PORT ?? env.AUTH_PORT}`;
   env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT ?? env.API_PORT}`;
-  env.AUTH_ISSUER = `http://127.0.0.1:${overrides.AUTH_PORT ?? env.AUTH_PORT}`;
-  env.AUTH_PUBLIC_URL = env.AUTH_ISSUER;
-  env.AUTH_SERVICE_URL = env.AUTH_ISSUER;
+  env.AUTH_SERVICE_URL = `http://127.0.0.1:${overrides.AUTH_PORT ?? env.AUTH_PORT}`;
   // Worktrees expostas pelo Caddy (<slug>.braid.local) gravam a propria origem.
   env.AUTH_WEB_APP_URL = overrides.AUTH_WEB_APP_URL ?? `http://localhost:${overrides.WEB_PORT ?? env.WEB_PORT}`;
   return env;
@@ -276,7 +256,8 @@ function readEnvironmentVariables(response, environmentId) {
     throw error(`o Environment '${environmentId}' retornou uma resposta inválida`);
   }
 
-  return new Map(response.map(({ name, value }) => [name, value]));
+  // So os nomes de environments.mjs: um endereco ou um nome antigo que sobrou no Environment nao chega a ninguem.
+  return new Map(response.filter(({ name }) => READABLE_NAMES.has(name)).map(({ name, value }) => [name, value]));
 }
 
 /** A única leitura do Environment: uma consulta traz tudo; sem `reveal` (o `true`), os valores ocultos viriam vazios. */
@@ -318,6 +299,10 @@ export function defaultScope() {
   };
 }
 
+export function scopeNames() {
+  return Object.keys(SCOPES);
+}
+
 export function scopeKeys(scope) {
   const definition = SCOPES[scope];
   if (!definition) throw error(`scope desconhecido: '${scope}'`);
@@ -341,7 +326,12 @@ export async function resolveOnePasswordSecret(key, source = process.env) {
   return entries[0][1];
 }
 
-export async function loadOnePasswordEnvironment(source = process.env) {
+/**
+ * Com scope (producao, e o MCP e o transcritor no computador), o que o processo ja recebeu vence: o manifesto nunca e
+ * trocado pelo Environment nem por um valor local do carregador. Sem scope (`pnpm dev`), valem o Environment, o
+ * .env.local da worktree e os padroes do projeto. `client` e `localOverrides` so sao passados pelos testes.
+ */
+export async function loadOnePasswordEnvironment(source = process.env, { client, localOverrides = readLocalOverrides() } = {}) {
   const token = source[TOKEN_ENV];
   const environmentId = source[ENVIRONMENT_ID_ENV];
   if (!token) throw error(`${TOKEN_ENV} não está definido`);
@@ -350,29 +340,29 @@ export async function loadOnePasswordEnvironment(source = process.env) {
   const scope = source.ONEPASSWORD_SCOPE;
   const definition = scope ? scopeKeys(scope) : defaultScope();
   const keys = [...new Set([...definition.required, ...definition.optional])];
-  const client = await createClient(token);
-  const localOverrides = readLocalOverrides();
   const defaults = localDefaults(scope);
-  const variables = await readEnvironment(client, environmentId);
-  const missing = missingRequired(definition.required, variables, localOverrides, defaults);
+  const variables = await readEnvironment(client ?? (await createClient(token)), environmentId);
+  const given = scope ? Object.fromEntries(Object.entries(source).filter(([, value]) => value)) : {};
+  const missing = missingRequired(definition.required, variables, localOverrides, { ...defaults, ...given });
   if (missing.length > 0) {
     throw error(
       `configuração incompleta no Environment '${environmentId}' para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${missing.join("\n- ")}`,
     );
   }
-  const entries = keys.flatMap((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || defaults[key];
-    return typeof value === "string" && value.length > 0 ? [[key, value]] : [];
-  });
-  const resolved = Object.fromEntries(entries);
-  const withFallbacks = {
-    ...INITIAL_VALUES,
-    API_SERVICE_URL: `http://127.0.0.1:${localOverrides.API_PORT ?? source.API_PORT ?? INITIAL_VALUES.API_PORT}`,
-    ...localOverrides,
-    ...resolved,
-  };
+  const resolved = Object.fromEntries(
+    keys.flatMap((key) => {
+      const value = variables.get(key) || localOverrides[key] || defaults[key];
+      return typeof value === "string" && value.length > 0 ? [[key, value]] : [];
+    }),
+  );
+  const projectValues = scope
+    ? {}
+    : {
+        ...INITIAL_VALUES,
+        API_SERVICE_URL: `http://127.0.0.1:${localOverrides.API_PORT ?? source.API_PORT ?? INITIAL_VALUES.API_PORT}`,
+      };
 
-  const environment = { ...source, ...withFallbacks };
+  const environment = { ...source, ...projectValues, ...localOverrides, ...resolved, ...given };
   delete environment.ONEPASSWORD_SCOPE;
   return {
     env: applyLocalOverrides(environment, localOverrides),

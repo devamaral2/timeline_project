@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired, loadOnePasswordEnvironment } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -173,8 +173,6 @@ test("keeps the browser backend on Auth and the API service internal", () => {
 
   assert.equal(environment.BACKEND_URL, "http://127.0.0.1:3102");
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
-  assert.equal(environment.AUTH_ISSUER, "http://127.0.0.1:3102");
-  assert.equal(environment.AUTH_PUBLIC_URL, "http://127.0.0.1:3102");
   assert.equal(environment.AUTH_SERVICE_URL, "http://127.0.0.1:3102");
   assert.equal(environment.AUTH_WEB_APP_URL, "http://localhost:3100");
   assert.equal(environment.AUTH_DATABASE_URL, undefined);
@@ -245,14 +243,12 @@ test("reports Environment API failures without starting the application", async 
 });
 
 test("defines minimal production scopes without requiring mobile or test variables", () => {
-  assert.deepEqual(scopeKeys("api-runtime").required, [
-    "AUTH_SERVICE_URL",
-    "AUTH_INTERNAL_SERVICE_KEY",
-  ]);
+  assert.deepEqual(scopeKeys("api-runtime").required, ["AUTH_INTERNAL_SERVICE_KEY"]);
   assert.ok(scopeKeys("auth-runtime").required.includes("AUTH_KEY_ENCRYPTION_KEY"));
   // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
   assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));
-  assert.deepEqual(scopeKeys("web-build").required, ["BACKEND_URL", "AUTH_SERVICE_URL"]);
+  // A imagem do web e construida so com valores versionados: nao existe scope de build (#451).
+  assert.throws(() => scopeKeys("web-build"));
   assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
 });
 
@@ -318,7 +314,7 @@ test("the default scope loads the external MCP keys when present but requires no
 });
 
 test("the api scope (API and worker) loads the run token secret and the external MCP keys when present but requires none", () => {
-  const keys = ["AGENT_RUN_TOKEN_SECRET", "EXA_API_KEY", "FIRECRAWL_API_KEY", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL"];
+  const keys = ["AGENT_RUN_TOKEN_SECRET", "EXA_API_KEY", "FIRECRAWL_API_KEY", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL"];
   for (const key of keys) {
     assert.ok(scopeKeys("api-runtime").optional.includes(key), key);
     assert.ok(!scopeKeys("api-runtime").required.includes(key), key);
@@ -356,10 +352,108 @@ test("the local defaults send the browser through Auth and leave optional keys a
 });
 
 test("a production scope never falls back to a local value from the env example", () => {
-  for (const scope of ["api-runtime", "auth-runtime", "mcp-runtime", "web-build"]) assert.deepEqual(localDefaults(scope), {});
+  for (const scope of ["api-runtime", "auth-runtime", "mcp-runtime"]) assert.deepEqual(localDefaults(scope), {});
 
   const missing = missingRequired(scopeKeys("auth-runtime").required, new Map(), {}, localDefaults("auth-runtime"));
-  for (const key of ["NODE_ENV", "AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL"]) {
-    assert.ok(missing.includes(key), key);
+  assert.deepEqual(missing, ["AUTH_KEY_ENCRYPTION_KEY", "AUTH_INTERNAL_SERVICE_KEY"]);
+});
+
+/** Um Environment de mentira, sem SDK: o que `listSecrets` devolveria para estes pares. */
+const fakeClient = (variables) => ({
+  environments: { listSecrets: async () => Object.entries(variables).map(([name, value]) => ({ name, value, concealed: true })) },
+});
+const credentials = { OP_SERVICE_ACCOUNT_TOKEN: "token-de-teste", OP_ENVIRONMENT_ID: "env-de-teste" };
+const load = async ({ scope, source = {}, environment = {}, localOverrides = {} }) =>
+  (await loadOnePasswordEnvironment(
+    { ...credentials, ...(scope ? { ONEPASSWORD_SCOPE: scope } : {}), ...source },
+    { client: fakeClient(environment), localOverrides },
+  )).env;
+
+// O que um Environment antigo ainda pode trazer: nada disso vale mais do que o manifesto.
+const STALE = {
+  NODE_ENV: "development",
+  API_SERVICE_URL: "http://stale.example.test",
+  AUTH_SERVICE_URL: "http://stale.example.test",
+  AUTH_WEB_APP_URL: "http://stale.example.test",
+  AUTH_ISSUER: "http://stale.example.test",
+  AUTH_AUDIENCE: "stale",
+  AUTH_PUBLIC_URL: "http://stale.example.test",
+  AUTH_PASSWORD_EMAIL_LIMIT: "999",
+  API_PORT: "9",
+  MCP_URL: "http://stale.example.test/mcp",
+  DESCONHECIDA: "fora-das-listas",
+};
+
+test("auth in production: what the manifest defines survives a stale Environment", async () => {
+  const manifest = {
+    NODE_ENV: "production",
+    API_SERVICE_URL: "http://api.braid.svc.cluster.local:3001",
+    AUTH_WEB_APP_URL: "https://web.example.test",
+    AUTH_PASSWORD_EMAIL_LIMIT: "5",
+  };
+
+  const env = await load({
+    scope: "auth-runtime",
+    source: manifest,
+    environment: { ...STALE, AUTH_KEY_ENCRYPTION_KEY: "kek", AUTH_INTERNAL_SERVICE_KEY: "chave-interna" },
+  });
+
+  for (const [key, value] of Object.entries(manifest)) assert.equal(env[key], value, key);
+  assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek");
+  assert.equal(env.AUTH_INTERNAL_SERVICE_KEY, "chave-interna");
+  for (const key of ["AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_PUBLIC_URL", "AUTH_SERVICE_URL", "DESCONHECIDA"]) {
+    assert.equal(env[key], undefined, key);
   }
+});
+
+test("api and mcp in production: the manifest address wins, and no loopback is injected when it is absent", async () => {
+  const secrets = { AUTH_INTERNAL_SERVICE_KEY: "chave", MCP_TOKEN: "t", MCP_OWNER_USER_ID: "dono" };
+
+  const api = await load({ scope: "api-runtime", source: { AUTH_SERVICE_URL: "http://auth:3002" }, environment: { ...STALE, ...secrets } });
+  assert.equal(api.AUTH_SERVICE_URL, "http://auth:3002");
+  assert.equal(api.API_SERVICE_URL, undefined);
+  assert.equal(api.MCP_URL, undefined);
+
+  const mcp = await load({ scope: "mcp-runtime", source: { API_SERVICE_URL: "http://api:3001" }, environment: { ...STALE, ...secrets } });
+  assert.equal(mcp.API_SERVICE_URL, "http://api:3001");
+
+  const bare = await load({ scope: "api-runtime", environment: secrets });
+  for (const key of ["AUTH_SERVICE_URL", "API_SERVICE_URL", "API_PORT", "WEB_PORT", "AGENT_FILES_DIR"]) {
+    assert.equal(bare[key], undefined, key);
+  }
+});
+
+test("in production the manifest also wins over a variable still in transition", async () => {
+  const env = await load({
+    scope: "api-runtime",
+    source: { AGENT_INJECTION_GUARD: "required" },
+    environment: { AGENT_INJECTION_GUARD: "off", AUTH_INTERNAL_SERVICE_KEY: "chave" },
+  });
+
+  assert.equal(env.AGENT_INJECTION_GUARD, "required");
+});
+
+test("in development addresses and ports come from the project and the worktree file, never from 1Password", async () => {
+  const environment = {
+    BACKEND_URL: "http://stale.example.test",
+    AUTH_PORT: "9",
+    AUTH_PASSWORD_EMAIL_LIMIT: "999",
+    BRAID_MCP_URL: "http://stale.example.test/mcp",
+    ADMIN_PASSWORD: "senha",
+    AUTH_KEY_ENCRYPTION_KEY: "kek",
+    AUTH_INTERNAL_SERVICE_KEY: "chave",
+    OPENROUTER_API_KEY: "openrouter",
+  };
+
+  const main = await load({ environment });
+  assert.equal(main.BACKEND_URL, "http://127.0.0.1:3002");
+  assert.equal(main.AUTH_PORT, "3002");
+  assert.equal(main.AUTH_PASSWORD_EMAIL_LIMIT, "5");
+  assert.equal(main.BRAID_MCP_URL, undefined);
+  assert.equal(main.ADMIN_PASSWORD, "senha");
+
+  const worktree = await load({ environment, localOverrides: { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102", API_PORT: "3101" } });
+  assert.equal(worktree.AUTH_PORT, "3102");
+  assert.equal(worktree.BACKEND_URL, "http://127.0.0.1:3102");
+  assert.equal(worktree.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
