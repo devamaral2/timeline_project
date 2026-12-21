@@ -6,7 +6,7 @@ import type { ChatAgent } from "./chat-mode-command";
 import type {
   AgentChatConversation, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace, ChatOpenTarget,
 } from "./chat-types";
-import { useModelSelection } from "./model-selection-store";
+import { resetModelSelection, setModelSelection, useModelSelection } from "./model-selection-store";
 
 /** O que o chat guarda de uma conversa que a tela mostra, e como o mudar (as refs e o estado, que os outros ganchos leem). */
 export type ChatSession = ReturnType<typeof useChatSession>;
@@ -124,13 +124,25 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     setConversation(next);
   }, []);
 
-  /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes nao a mudam. */
+  /**
+   * A conversa da tela e o modelo que o servidor guardou nela. Trocar o modelo numa conversa a atualiza dali em diante
+   * sem mexer no padrão da pessoa, e o seletor mostra o da conversa aberta (ou o padrão, numa conversa sem escolha).
+   */
   const rememberConversation = useCallback((id: string, mode: ChatAgent | null, model: ModelSelection | undefined) => {
     setTaskId(id);
-    if (fixedRef.current?.id === id) return;
+    if (fixedRef.current?.id === id) {
+      if (mode === fixedRef.current.mode && model === undefined) return;
+      fixedRef.current = { id, mode, ...(model ? { model } : {}) };
+      setConversationModel(model);
+      if (model) setModelSelection(model);
+      else resetModelSelection();
+      return;
+    }
     fixedRef.current = { id, mode, ...(model ? { model } : {}) };
     setConversationModel(model);
     setConversationRoute({ mode });
+    if (model) setModelSelection(model);
+    else resetModelSelection();
   }, []);
 
   /** A conversa fixada, se a mensagem de `mode` a continua (na mesma rota); senao ela abre outra, com o seletor. */

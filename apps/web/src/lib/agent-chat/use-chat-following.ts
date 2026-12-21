@@ -105,6 +105,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           retryText: code === "sensitive_data" ? "" : request?.text ?? "",
           messageId: id,
           reuseMessageId: RESUMABLE.has(code),
+          failureCode: code,
         },
       ]);
       if (code === "sensitive_data" && request) commitRefused({ id, sent: request.text });

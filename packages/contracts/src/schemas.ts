@@ -822,6 +822,7 @@ export const modelOptionsSchema = z.object({
   }).strict()),
   efforts: z.array(modelEffortSchema),
   default: modelSelectionSchema,
+  unavailableDefault: modelSelectionSchema.optional(),
 }).strict();
 
 /** `RequestQueryResult`: as linhas de uma consulta, limitadas pelo servidor. */

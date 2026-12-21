@@ -331,9 +331,10 @@ function openTurn(
   const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
   if (conversation?.kind === "chat" && (modes(store).get(conversation.id) ?? "steps") === body.route) {
     pastTurns(store).set(conversation.id, [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation)]);
-    const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, ...kept } = conversation;
+    const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, model: previousModel, ...kept } = conversation;
+    const model = body.model ?? previousModel;
     requests(store).set(conversation.id, requestSchema.parse({
-      ...kept, status: "queued", route: body.route, text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
+      ...kept, ...(model ? { model } : {}), status: "queued", route: body.route, text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
     }) as RequestDto);
     if (body.clientMessageId !== undefined) clientMessages(store).set(`${body.userId}\u0000${body.clientMessageId}`, conversation.id);
     return { status: 202, body: { requestId: conversation.id } };

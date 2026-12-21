@@ -4,15 +4,13 @@ import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
-import { operationId } from "@/lib/api/operation-id";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
 import { agentOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
-import { EFFORT_LABELS, modelName, providerName } from "./model-selection";
-import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
+import { currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
@@ -68,9 +66,13 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     watchInBackground,
   ]);
 
-  /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */
+  /**
+   * Comecar de novo e estado local e nunca trava. O seletor continua no campo, mas volta ao padrão da pessoa (o da
+   * conversa anterior não vai para a próxima); as opções são lidas de novo, por trás.
+   */
   const startNewConversation = useCallback(() => {
     leaveScreen();
+    resetModelSelection();
     void loadModelOptions(true).catch(() => undefined);
   }, [leaveScreen]);
 
@@ -102,7 +104,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const code = error instanceof ApiError && error.status === 401 ? "session_expired" : "connection_failed";
         commitMessages((current) => [
           ...current,
-          { id: `open-${id}-error`, role: "error", text: ERROR_TEXTS[code], retryText: "", messageId: id, reuseMessageId: false },
+          { id: `open-${id}-error`, role: "error", text: ERROR_TEXTS[code], retryText: "", messageId: id, reuseMessageId: false, failureCode: code },
         ]);
         return;
       }
@@ -145,7 +147,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;
           opened.push({
             id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: code === "sensitive_data" ? "" : turn.text, messageId: turn.id,
-            reuseMessageId: false,
+            reuseMessageId: false, failureCode: code,
           });
         }
       });
@@ -207,18 +209,6 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   );
 
   /**
-   * `/model` numa conversa que ja comecou: o modelo e o do primeiro turno e nao muda, entao o chat diz qual e, em vez de
-   * abrir a folha da escolha (que so vale para uma conversa nova).
-   */
-  const showConversationModel = useCallback(() => {
-    const fixed = fixedRef.current?.model;
-    if (!fixed) return;
-    const options = currentModelOptions();
-    const text = `Esta conversa usa ${modelName(options, fixed)} (${providerName(options, fixed.provider)}), esforço ${EFFORT_LABELS[fixed.effort].toLowerCase()}, o modelo do primeiro turno. Para escolher outro, comece uma conversa nova com o +.`;
-    commitMessages((current) => [...current, { id: `${operationId()}-model-notice`, role: "assistant", text, entities: [] }]);
-  }, [commitMessages, fixedRef]);
-
-  /**
    * Ao abrir o chat: le a lista de pedidos abertos do servidor. As conversas (`chat`) com turno aberto que nao sao a da
    * tela (as de antes de recarregar, ou comecadas em outro aparelho) vao para a faixa "Em andamento", acompanhadas por
    * tras; a conversa da tela nunca recebe turno de outra. A conversa da tela, se ha uma, segue pelo proprio envio. Um
@@ -244,5 +234,5 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const run of deferredRef.current.splice(0)) run();
   }, [deferredRef, disposedRef, recoveringRef, sessionRef, userId, watchInBackground]);
 
-  return { openConversation, startNewConversation, showConversationModel, recover, toggleReview };
+  return { openConversation, startNewConversation, recover, toggleReview };
 }

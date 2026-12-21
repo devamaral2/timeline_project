@@ -100,8 +100,9 @@ const STORED_TEXTS: (string | null)[] = [
   '[{"provider":"openrouter","model":"google/gemini-4-neon"},{"provider":"anthropic","model":"claude-haiku-5-5"}]',
   // Repetido: fica o primeiro; o mesmo modelo em outro provedor é outro favorito.
   '[{"provider":"anthropic","model":"a"},{"provider":"anthropic","model":"a"},{"provider":"openai","model":"a"}]',
-  // Provedor desconhecido, ausente ou que não é texto; modelo vazio, ausente ou que não é texto.
-  '[{"provider":"x","model":"a"},{"model":"a"},{"provider":1,"model":"a"},{"provider":"openai","model":""},{"provider":"openai"},{"provider":"openai","model":7}]',
+  // Provedor vazio, ausente ou que não é texto; modelo vazio, ausente ou que não é texto. Um provedor que o app não
+  // conhece fica de fora daqui: o web o guarda (o catálogo é do servidor) e o Android só a partir do #485.
+  '[{"provider":"","model":"a"},{"model":"a"},{"provider":1,"model":"a"},{"provider":"openai","model":""},{"provider":"openai"},{"provider":"openai","model":7}]',
   // Entradas que não são objetos.
   '[null,1,"openai",[],true,{"provider":"openai","model":"gpt-6.2-sol"}]',
   // Campos a mais são ignorados.
