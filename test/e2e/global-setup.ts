@@ -89,7 +89,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   try {
 
-    const [apiPort, authPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
+    const [apiPort, authPort, webPort, screenBoxPort] = await Promise.all([freePort(), freePort(), freePort(), freePort()]);
+    // A tela do computador: a API fala com um roteador de boxes que o cenario de `computer-screen` sobe nesta porta.
+    const screenRootSecret = randomBytes(32).toString("hex");
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
@@ -143,7 +145,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ]);
 
     const preload = resolve(__dirname, "external-mocks.mjs");
-    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], env);
+    // So na API: o worker com um box local passaria a chama-lo nas execucoes.
+    const screenEnv = { AGENT_SCREEN_ROOT_SECRET: screenRootSecret, AGENT_LOCAL_BOX_URL: `http://127.0.0.1:${screenBoxPort}` };
+    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], { ...env, ...screenEnv });
     processes.push(api.child);
     await ready(`${apiUrl}/api/tasks`, api);
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
@@ -163,6 +167,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // O processo do worker: a fumaca confere que ele e outro que o do teste.
     process.env.E2E_WORKER_PID = String(worker.child.pid);
     process.env.E2E_WEB_URL = webUrl;
+    process.env.E2E_SCREEN_ROOT_SECRET = screenRootSecret;
+    process.env.E2E_SCREEN_BOX_PORT = String(screenBoxPort);
     return cleanup;
   } catch (error) {
     await cleanup();
