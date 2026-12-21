@@ -135,7 +135,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 
 ## The content check
 
-Everything that comes from outside (web, external MCPs, the box's `browser_*`, `read` and `grep` tools, Gmail) is checked before
+Everything that comes from outside (web, external MCPs, the box's `browser_*`, `desktop_*`, `read` and `grep` tools, Gmail) is checked before
 the general agent reads it, in the chat turn and in scheduled runs, also inside a codemode script. Code:
 `apps/worker/src/agents/injection-guard/` and `apps/worker/src/agents/free-model/`.
 
