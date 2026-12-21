@@ -25,14 +25,12 @@ describe("o pod da API", () => {
     for (const container of [migrate, api, worker]) assert.equal(container.image, "braid-api:REPLACE_SHA", container.name);
   });
 
-  test("a API e o CMD da imagem; o worker troca o comando e o contrato de variaveis no carregador", () => {
+  test("a API e o CMD da imagem e o worker troca o comando: os dois sobem o node direto, sem carregador (#461)", () => {
     const dockerfile = read("apps/api/Dockerfile");
-    assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=api-runtime$/m);
-    assert.match(dockerfile, /^CMD \["node", "scripts\/onepassword\/exec\.mjs", "node", "apps\/api\/dist\/main\.js"\]$/m);
+    assert.match(dockerfile, /^CMD \["node", "apps\/api\/dist\/main\.js"\]$/m);
     assert.equal(api.command, undefined);
-    assert.equal(api.env.ONEPASSWORD_SCOPE, undefined);
-    assert.deepEqual(worker.command, ["node", "scripts/onepassword/exec.mjs", "node", "apps/worker/dist/main.js"]);
-    assert.equal(worker.env.ONEPASSWORD_SCOPE, "worker-runtime");
+    assert.deepEqual(worker.command, ["node", "apps/worker/dist/main.js"]);
+    for (const container of [migrate, api, worker]) assert.equal(container.env.ONEPASSWORD_SCOPE, undefined, container.name);
     // O que o manifesto manda rodar tem de estar na imagem.
     assert.match(dockerfile, /^COPY .*--from=pruner \/app\/scripts\/db \.\/scripts\/db$/m);
     assert.match(dockerfile, /^COPY .*--from=builder \/app\/apps\/worker\/dist \.\/apps\/worker\/dist$/m);

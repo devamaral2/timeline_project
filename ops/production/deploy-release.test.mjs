@@ -63,6 +63,7 @@ describe("deploy-release.sh com stubs", () => {
     nodeIps = "203.0.113.7",
     stuck,
     statuses = "",
+    waiting = "",
     mcpStatus = "401",
     internalStatus = "404",
     workerToken = "OK",
@@ -75,6 +76,7 @@ describe("deploy-release.sh com stubs", () => {
     write(join(root, "api-host"), apiHost);
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
+    write(join(root, "waiting"), waiting);
     write(join(root, "mcp-status"), mcpStatus);
     write(join(root, "internal-status"), internalStatus);
     write(join(root, "worker-token"), workerToken);
@@ -186,6 +188,7 @@ if [[ "$*" == *"exec deploy/auth"* && "$*" == *"ORDER BY created_at"* ]]; then c
 if [[ "$*" == *"exec deploy/api -c worker"* ]]; then cat "$STUB_ROOT/worker-token"; [[ "$(cat "$STUB_ROOT/worker-token")" == "OK" ]]; fi
 if [[ "$*" == *"get pods -l app="*"jsonpath"* && "$*" != *terminated.message* ]]; then echo pod-x; fi
 if [[ "$*" == *"get pod pod-x"*".ready}"* ]]; then cat "$STUB_ROOT/statuses"; fi
+if [[ "$*" == *"get pod pod-x"*"waiting.message"* && "$*" != *".ready}"* ]]; then cat "$STUB_ROOT/waiting"; fi
 if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
 if [[ "$*" == *"svc traefik"* ]]; then echo 10.0.0.1; fi
 if [[ "$*" == *"exec deploy/"*"node:net"* ]]; then
@@ -226,20 +229,19 @@ exit 0
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
-  test("cada container referencia so o proprio Secret, opcional; a API so o ConfigMap dela; o resto nenhum dos novos (ADR 0059)", () => {
+  test("cada container referencia so o proprio Secret, obrigatorio; a API so o ConfigMap dela; o resto nenhum (ADR 0059, #461)", () => {
     const result = deploy({ target: docsChange, running: webChange });
     const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
     const refs = Object.fromEntries(Object.entries(rendered).map(([container, { envFrom }]) => [container, envFrom]));
-    const loader = { kind: "secretRef", name: "onepassword-loader", optional: false };
-    // Opcionais ate a troca: o pod sobe com ou sem eles. Depois do carregador, para o valor novo vencer.
-    const own = (kind, name) => ({ kind, name, optional: true });
+    // O Secret do servico e obrigatorio: sem ele o container nao sobe. So o ConfigMap da API, que nao e segredo, e opcional.
+    const own = (kind, name) => ({ kind, name, optional: kind === "configMapRef" });
 
     assert.deepEqual(refs, {
       "api/migrate": [],
-      "api/api": [loader, own("configMapRef", "api-config")],
-      "api/worker": [loader, own("secretRef", "worker-secrets")],
+      "api/api": [own("configMapRef", "api-config")],
+      "api/worker": [own("secretRef", "worker-secrets")],
       "web/web": [],
-      "auth/auth": [loader, own("secretRef", "auth-secrets")],
+      "auth/auth": [own("secretRef", "auth-secrets")],
       "mcp/mcp": [],
       "box-controller/box-controller": [],
     });
@@ -291,6 +293,21 @@ exit 0
     assert.match(stderr, /Nao ficou pronto: worker/);
     assert.doesNotMatch(stderr, /Nao ficou pronto: (api|migrate)/);
     assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`);
+  });
+
+  test("Secret do servico que falta: o diagnostico diz qual Secret e qual comando o envia, e o deploy nao termina (#461)", () => {
+    for (const [secret, service] of [["worker-secrets", "worker"], ["auth-secrets", "auth"]]) {
+      const stderr = failure({
+        target: webChange,
+        stuck: service === "worker" ? "api" : "auth",
+        statuses: "app api true\napp worker false\n",
+        waiting: `worker CreateContainerConfigError secret "${secret}" not found\n`,
+      });
+      assert.match(stderr, new RegExp(`Falta o Secret ${secret}`));
+      assert.match(stderr, new RegExp(`pnpm secrets:push ${service}`));
+    }
+    const stderr = failure({ target: webChange, stuck: "api", statuses: "app worker false\n", waiting: "worker ImagePullBackOff back-off\n" });
+    assert.doesNotMatch(stderr, /Falta o Secret/);
   });
 
   test("migration que falha: o diagnostico aponta o passo de migrations, e nao os dois que nem subiram", () => {

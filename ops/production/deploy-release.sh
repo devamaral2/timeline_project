@@ -98,6 +98,18 @@ kubectl apply -f /opt/braid/k8s/ingresses.yaml
 # Se um rollout nao assenta, mostra por que antes de falhar: qual container nao
 # ficou pronto, status dos pods, ultimo encerramento de cada um e eventos. Sem `kubectl logs`: o log do
 # Actions e publico e o log da aplicacao pode carregar dados sensiveis.
+# O Secret de cada servico e obrigatorio (#461): sem ele o container nao sobe (`CreateContainerConfigError: secret "x" not found`).
+# O aviso diz qual Secret falta e o comando que o envia, so com nomes. Os outros motivos de espera nao entram aqui.
+missing_secret_hint() {
+  local pod=$1 secret service
+  kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name} {.state.waiting.reason} {.state.waiting.message}{"\n"}{end}{range .status.containerStatuses[*]}{.name} {.state.waiting.reason} {.state.waiting.message}{"\n"}{end}' 2>/dev/null \
+    | grep -E ' CreateContainerConfigError ' | grep -oE '(worker|auth)-secrets' | sort -u \
+    | while read -r secret; do
+        service=${secret%-secrets}
+        echo "Falta o Secret ${secret}: no computador do dono, rode 'pnpm secrets:push ${service}' (docs/runbook/troca-segredos-por-servico.md)." >&2
+      done || true
+}
+
 rollout_diagnostics() {
   local app=$1 pod
   echo "::group::Diagnostico do rollout de $app" >&2
@@ -110,6 +122,7 @@ rollout_diagnostics() {
     kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
     kubectl -n braid get events --field-selector "involvedObject.name=$pod" --sort-by=.lastTimestamp \
       -o custom-columns=TYPE:.type,REASON:.reason,MESSAGE:.message >&2 || true
+    missing_secret_hint "$pod"
   done
   echo "::endgroup::" >&2
 }
@@ -271,11 +284,11 @@ fi
 sed "${SED_ARGS[@]}" -e "s/REPLACE_DOMAIN/$DOMAIN/g" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
 
 # Como o MCP, o controlador nao trava a release das aplicacoes: avisa e segue. O aviso traz so NOMES de variavel, tirados da
-# mensagem de termino do container (que o carregador do 1Password e o controlador escrevem), nunca o log nem um valor.
+# mensagem de termino do container (que o controlador escreve), nunca o log nem um valor.
 missing_box_variables() {
   kubectl -n braid get pods -l app=box-controller \
     -o jsonpath='{.items[*].status.containerStatuses[*].lastState.terminated.message} {.items[*].status.containerStatuses[*].state.terminated.message}' 2>/dev/null \
-    | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER|OP)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
+    | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
 }
 BOX_READY=1
 if ! kubectl apply -f /opt/braid/k8s/box-controller.yaml; then

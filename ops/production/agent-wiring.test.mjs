@@ -44,7 +44,7 @@ test("o MCP do app atende no host da API, atras do auth: so o auth chega a ele, 
   assert.equal(envOf(deployment("auth"), "MCP_SERVICE_URL"), "http://mcp.braid.svc.cluster.local:3003");
   assert.equal(envOf(deployment("mcp"), "AUTH_SERVICE_URL"), "http://auth.braid.svc.cluster.local:3002");
   assert.equal(envOf(deployment("mcp"), "API_SERVICE_URL"), undefined);
-  assert.doesNotMatch(deployment("mcp"), /envFrom|secretRef|onepassword-loader/);
+  assert.doesNotMatch(deployment("mcp"), /envFrom|secretRef/);
   const ingresses = read("ops/production/ingress.template.yaml");
   assert.doesNotMatch(ingresses, /name: mcp\b/);
   assert.doesNotMatch(apps, /^kind: Ingress$/m);
@@ -115,7 +115,7 @@ test("os segredos antigos sairam das listas, dos escopos e dos manifestos: so o 
     assert.doesNotMatch(boxes, word, `box-controller.yaml: ${name}`);
   }
   assert.doesNotMatch(loader, /mcp-runtime|box-controller-runtime/);
-  assert.doesNotMatch(boxes, /envFrom|onepassword-loader/);
+  assert.doesNotMatch(boxes, /envFrom/);
 });
 
 test("em producao o worker usa a porta interna do auth e a credencial de conta de servico projetada so no container worker (ADR 0069)", () => {

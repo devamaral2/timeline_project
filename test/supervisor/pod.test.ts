@@ -15,7 +15,7 @@ import { type Launched, launch } from "./launch";
 
 /**
  * O pod da API (#453, ADR 0058) com processos e sinais de verdade: o passo de migrations, a API e o worker construidos, cada
- * um no proprio processo e com os comandos do manifesto (sem o carregador do 1Password, que nao e o assunto), sobre bancos
+ * um no proprio processo e com os comandos do manifesto (nenhum leva carregador do 1Password), sobre bancos
  * temporarios. O que e do Kubernetes (esperar o initContainer, reiniciar um container so) esta no manifesto, conferido em
  * `ops/production/api-pod.test.mjs`. E tambem a fumaca do build: o que roda aqui e `node dist/...`.
  */
@@ -29,10 +29,9 @@ interface Container {
 const pod = podOf("apps.template.yaml", "api") as { initContainers: Container[]; containers: Container[] };
 const named = (name: string): Container => [...pod.initContainers, ...pod.containers].find((each) => each.name === name) as Container;
 
-/** O comando do container sem o carregador na frente: o resto e o que o container roda. */
+/** O comando do container sem o `node` na frente: o resto e o que o container roda. Nenhum leva carregador (#461). */
 function nodeArgs(command: string[]): string[] {
-  const loader = command.indexOf("scripts/onepassword/exec.mjs");
-  return command.slice(loader < 0 ? 1 : loader + 2);
+  return command.slice(1);
 }
 /** A API e o CMD da imagem. */
 const apiCommand = JSON.parse(/^CMD (\[.*\])$/m.exec(readFileSync(join(root, "apps/api/Dockerfile"), "utf8"))?.[1] ?? "[]") as string[];

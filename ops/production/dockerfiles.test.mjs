@@ -114,3 +114,31 @@ test("a imagem do MCP leva o dist de @repo/runtime e nao tem segredo proprio", (
 test("a imagem do auth leva o dist de @repo/runtime, do token por execucao", () => {
   assert.match(dockerfiles.auth, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
 });
+
+// #461: nenhuma imagem leva o carregador do 1Password, o SDK ou o arquivo de contrato das variaveis (`.env.example`). O que o
+// servico le chega pelo Secret e pelo manifesto; o carregador so existe no computador de quem desenvolve e de quem opera.
+test("nenhuma das imagens leva o carregador, o SDK do 1Password nem o contrato das variaveis", () => {
+  for (const name of SERVICES) {
+    assert.doesNotMatch(dockerfiles[name], /scripts\/onepassword|ONEPASSWORD_SCOPE|\.env\.example|@1password|exec\.mjs/, name);
+    assert.doesNotMatch(dockerfiles[name], /^CMD \["node", "scripts\//m, `${name}: o CMD sobe o app direto, sem carregador`);
+  }
+  assert.match(dockerfiles.api, /^CMD \["node", "apps\/api\/dist\/main\.js"\]$/m);
+  assert.match(dockerfiles.auth, /^CMD \["node", "apps\/auth\/dist\/main\.js"\]$/m);
+});
+
+test("o SDK do 1Password fica fora das dependencias de producao de todo workspace", () => {
+  const manifests = [read("package.json"), ...["apps", "packages"].flatMap((dir) =>
+    readdirSync(join(ROOT, dir)).flatMap((folder) => {
+      try {
+        return [read(`${dir}/${folder}/package.json`)];
+      } catch {
+        return [];
+      }
+    }))].map((text) => JSON.parse(text));
+  for (const manifest of manifests) {
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+      assert.equal(manifest[field]?.["@1password/sdk"], undefined, `${manifest.name ?? "raiz"}: ${field}`);
+    }
+  }
+  assert.ok(JSON.parse(read("package.json")).devDependencies["@1password/sdk"], "o carregador do desenvolvimento ainda usa o SDK");
+});

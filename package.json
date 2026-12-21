@@ -22,7 +22,7 @@
     "secrets:push": "node scripts/secrets/push.mjs",
     "secrets:check-one": "node scripts/onepassword/check-one.mjs",
     "secrets:exec": "node scripts/onepassword/exec.mjs",
-    "build": "node scripts/onepassword/exec.mjs turbo run build",
+    "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "pnpm run test:unit",
@@ -64,10 +64,10 @@
     "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
   },
   "dependencies": {
-    "@1password/sdk": "^0.6.0",
     "@typesafe-ai/sdk": "^0.6.0"
   },
   "devDependencies": {
+    "@1password/sdk": "^0.6.0",
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.63.0",
     "@repo/normalization": "workspace:*",

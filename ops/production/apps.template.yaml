@@ -94,7 +94,7 @@ spec:
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
-            # O que nao e segredo vem daqui, nunca do 1Password. As portas sao explicitas tambem porque o Kubernetes injeta
+            # O que nao e segredo vem daqui. As portas sao explicitas tambem porque o Kubernetes injeta
             # `API_PORT=tcp://...` (o Service `api`): so o valor do manifesto o substitui.
             - {name: NODE_ENV, value: production}
             - {name: API_HOST, value: "0.0.0.0"}
@@ -115,9 +115,9 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
           # O que a API le de FREE_MODEL e FREE_REQUEST_LIMIT: nao e segredo, e o `pnpm secrets:push worker` o grava (ADR 0059).
-          # Ela nao tem Secret proprio.
+          # A API nao referencia Secret nenhum. O ConfigMap e opcional de proposito: sem ele valem os padroes do codigo, e a API
+          # sobe antes do primeiro envio.
           envFrom:
-            - secretRef: {name: onepassword-loader}
             - configMapRef: {name: api-config, optional: true}
           ports:
             - {containerPort: 3001}
@@ -137,7 +137,7 @@ spec:
         - name: worker
           image: braid-api:REPLACE_SHA
           imagePullPolicy: Never
-          command: ["node", "scripts/onepassword/exec.mjs", "node", "apps/worker/dist/main.js"]
+          command: ["node", "apps/worker/dist/main.js"]
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -146,8 +146,6 @@ spec:
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
-            # O contrato de variaveis do worker no carregador (a imagem traz o da API).
-            - {name: ONEPASSWORD_SCOPE, value: worker-runtime}
             # O auth interno (ADR 0061 e ADR 0069): o token por execucao sai da porta interna, o MCP do app e chamado pelo auth, e a
             # credencial de servico projetada (lida a cada pedido) e o que o auth confere. Nao ha segredo combinado entre worker, MCP
             # e box.
@@ -157,8 +155,8 @@ spec:
             # O computador de cada pessoa (ADR 0064): o worker o pede ao auth pela porta interna acima, que o liga e responde o
             # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
             # (role.applied: box_unavailable).
-            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
-            # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
+            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do Secret
+            # `worker-secrets` (sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
@@ -168,11 +166,11 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: auth-credential, mountPath: /var/run/braid/auth, readOnly: true}
-          # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059): depois do carregador, e o que ele traz vence o
-          # 1Password. Opcional ate a troca: sem ele o container sobe pelo caminho antigo.
+          # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059) e a unica fonte dos segredos dele, e e obrigatorio:
+          # sem ele o container nao sobe (`CreateContainerConfigError: secret "worker-secrets" not found`) e o deploy diz o que
+          # falta e qual comando envia. Nenhum outro container do pod o recebe.
           envFrom:
-            - secretRef: {name: onepassword-loader}
-            - secretRef: {name: worker-secrets, optional: true}
+            - secretRef: {name: worker-secrets}
           # O worker nao escuta porta: saudavel e o laco de jobs ter completado uma rodada no ultimo minuto. Um laco parado
           # (processo de pe ou nao) reinicia so este container.
           startupProbe:
@@ -253,8 +251,7 @@ spec:
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             # O endereco publico do MCP (o auth), que a tela Chaves de acesso mostra: o deploy troca REPLACE_DOMAIN.
             - {name: MCP_PUBLIC_URL, value: https://api.REPLACE_DOMAIN/mcp}
-          # Sem envFrom do onepassword-loader: o web nao tem segredo (nem em build) e o pod voltado a internet nao recebe o
-          # token que abre o Environment inteiro. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
+          # Sem envFrom: o web nao tem segredo (nem em build) e o pod voltado a internet nao referencia Secret nenhum. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
           ports:
             - {containerPort: 3000}
           startupProbe:
@@ -365,10 +362,9 @@ spec:
             - {name: data, mountPath: /data}
             - {name: kube-ca, mountPath: /var/run/braid/kube-ca, readOnly: true}
             - {name: kube-jwks-token, mountPath: /var/run/braid/kube-token, readOnly: true}
-          # O Secret proprio do auth (`pnpm secrets:push auth`, ADR 0059), do mesmo jeito que o do worker.
+          # O Secret proprio do auth (`pnpm secrets:push auth`, ADR 0059), obrigatorio como o do worker.
           envFrom:
-            - secretRef: {name: onepassword-loader}
-            - secretRef: {name: auth-secrets, optional: true}
+            - secretRef: {name: auth-secrets}
           ports:
             - {containerPort: 3002}
           startupProbe:
