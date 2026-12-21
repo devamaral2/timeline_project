@@ -154,3 +154,18 @@ export const composioToolkitGuidesTable = defineTable("composio_toolkit_guides",
   generatedAt: c.text.nullable(),
   updatedAt: c.timestamp,
 });
+
+/** De quem e a credencial de um pedido (spec #436): da pessoa, do uso gratis do app ou do administrador. */
+export const USAGE_CREDENTIALS = ["own", "free", "admin"] as const;
+export type UsageCredential = (typeof USAGE_CREDENTIALS)[number];
+
+export const usageTable = defineTable("agent_usage", {
+  runId: c.text,
+  userId: c.text,
+  kind: c.text,
+  credential: c.oneOf(USAGE_CREDENTIALS),
+  provider: c.text.nullable(),
+  model: c.text.nullable(),
+  steps: c.integer,
+  createdAt: c.timestamp,
+});
