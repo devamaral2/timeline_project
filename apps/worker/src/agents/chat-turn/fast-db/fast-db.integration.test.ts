@@ -16,14 +16,18 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createChatTurnHandler } from "../chat-turn";
 import { createTranscriptionRunsPort } from "../../reported-runs/transcription/transcription-runs-port";
-import { createQueryDestination } from "../destinations/query";
-import { createWriteDestination } from "../destinations/write";
-import { type BonsaiCompletion, localInstant, resolveDay, RoutingUnavailableError } from "@repo/routing";
+import { queryDestination } from "../destinations/query";
+import { writeDestination } from "../destinations/write";
+import { localInstant, resolveDay, type SchemaCompletion } from "@repo/routing";
+import { createFreeSchemaModel } from "../../free-model/free-model";
+import { commandResponse } from "./db-scenario";
+import type { FakeCommand } from "./eval-cases";
 
 /**
- * O caminho rapido do Bonsai (ADR 0056) nos destinos `write` e `query`, pelo laco de verdade do worker, sobre `agents.db` e
- * `app.db` de verdade. O Bonsai e de mentira (devolve a linha dada); o modelo roteirizado do pi so responde quando o comando
- * nao cabe (`outro`, um projeto que nao existe, o Bonsai fora do ar) e o destino volta ao agente de antes.
+ * O caminho rapido (spec #432) nos destinos `write` e `query`, pelo laco de verdade do worker, sobre `agents.db` e `app.db`
+ * de verdade. O modelo barato e de mentira (a porta de verdade sobre uma resposta dada); o modelo roteirizado do pi so
+ * responde quando o comando nao cabe (`outro`, um campo que nao confere, a porta sem resposta) e o destino volta ao agente
+ * de antes.
  */
 let app: SqliteTestContext;
 let workspace: AgentWorkspace;
@@ -45,7 +49,7 @@ beforeEach(async () => {
   await app.reset();
   app.database.handle.exec(`INSERT INTO projects (id, user_id, name, personal, glyph) VALUES ('${PROJECT}', '${USER}', 'diario', 1, 'wave');`);
   temp = openTempAgentsDatabase();
-  store = new AgentsStore(temp.database, { cancelPollMs: 20 });
+  store = new AgentsStore(temp.database, { cancelPollMs: 20, retryDelayMs: () => 0 });
   const artifacts = new SqliteArtifactRepository(app.db);
   const taskCards = new SqliteTaskCardQuery(app.db);
   const recurrences = new SqliteRecurrenceRepository(app.db);
@@ -60,7 +64,7 @@ beforeEach(async () => {
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
   faux = await createFauxModel();
-  line = "outro";
+  reply = OTHER_WRITE;
   calls.length = 0;
 });
 afterEach(async () => {
@@ -68,22 +72,28 @@ afterEach(async () => {
   temp.cleanup();
 });
 
-let line: string | Error = "outro";
+/** O que o modelo de mentira responde nas proximas chamadas: um comando, ou uma falha do servico. */
+let reply: FakeCommand | Response;
 const calls: string[] = [];
-const bonsai: BonsaiCompletion = async (request) => {
-  calls.push(request.user);
-  if (line instanceof Error) throw line;
-  return { text: line, model: "bonsai-teste" };
-};
+const freeSchema: SchemaCompletion = createFreeSchemaModel({
+  apiKey: "chave-de-teste",
+  fetch: async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    calls.push(body.messages[1].content);
+    return reply instanceof Response ? reply.clone() : commandResponse(body, reply);
+  },
+});
+const OTHER_WRITE = { op: "outro" };
 
-async function startWorker(destination: "write" | "query" = "write") {
+async function startWorker(destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema) {
   const resolveModel = async (): Promise<ResolvedModel> => ({ model: faux.model, streamFn: faux.streamFn });
   const handler = createChatTurnHandler({
     workspace,
     appDatabase: app.database,
     agent: { provider: "faux", model: "faux", resolveModel },
-    destinations: [createWriteDestination({ bonsai }), createQueryDestination({ bonsai })],
+    destinations: [writeDestination, queryDestination],
     resolveDestination: () => destination,
+    freeSchema: port,
   });
   const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
   workers.push(worker);
@@ -91,9 +101,9 @@ async function startWorker(destination: "write" | "query" = "write") {
   return worker;
 }
 
-async function runTurn(text: string, destination: "write" | "query" = "write") {
+async function runTurn(text: string, destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema) {
   const { run } = await store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text, route: "steps" } });
-  const worker = await startWorker(destination);
+  const worker = await startWorker(destination, port);
   await worker.idle();
   const done = await store.runs.get(run.id);
   if (!done) throw new Error("run sumiu");
@@ -105,7 +115,7 @@ const updates = async (runId: string, type: string) => (await store.log.read(run
 
 describe("escrita rapida", () => {
   test("criar com dia e hora: uma tarefa de referencia na agenda, sem modelo, no passo entity, com entity.touched", async () => {
-    line = "criar | Dentista | amanha | 09:00 | -";
+    reply = { op: "criar", nome: "Dentista", dia: "amanha", hora: "09:00" };
     const run = await runTurn("amanhã tenho dentista às 9h");
 
     expect(run.status).toBe("succeeded");
@@ -116,19 +126,19 @@ describe("escrita rapida", () => {
     expect((run.result as { text: string }).text).toMatch(/^Pronto: criei "Dentista" para .*09:00\.$/);
     expect(await updates(run.id, "step.finished")).toEqual([expect.objectContaining({ id: "entity", status: "completed" })]);
     expect(await updates(run.id, "entity.touched")).toEqual([expect.objectContaining({ kind: "task", operation: "create" })]);
-    // O Bonsai viu o agora e o pedido entre marcas.
+    // O modelo viu o agora e o pedido entre marcas.
     expect(calls[0]).toMatch(/^Agora: .*\n[\s\S]*<pedido>\namanhã tenho dentista às 9h\n<\/pedido>$/);
   });
 
   test("criar sem hora e algo a fazer (todo), sem horario", async () => {
-    line = "criar | Comprar ração | - | - | -";
+    reply = { op: "criar", nome: "Comprar ração" };
     await runTurn("cria uma tarefa de comprar ração");
     expect((await tasks("name, status, started_at")).rows).toEqual([{ name: "Comprar ração", status: "todo", started_at: null }]);
   });
 
   test("concluir uma tarefa da lista numerada: a tarefa com status fica done", async () => {
     app.database.handle.exec(`INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Pagar o aluguel', NULL);`);
-    line = "concluir | #1";
+    reply = { op: "concluir", task: "Pagar o aluguel" };
     const run = await runTurn("já paguei o aluguel");
 
     expect(run.status).toBe("succeeded");
@@ -138,7 +148,7 @@ describe("escrita rapida", () => {
   });
 
   test("outro: volta ao agente de escrita de antes, que grava pelo modelo", async () => {
-    line = "outro";
+    reply = OTHER_WRITE;
     faux.faux.setResponses([
       faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { notes: [{ name: "Lista", content: "ovos" }] } as never, { id: "c1" })], { stopReason: "toolUse" }),
       faux.ai.fauxAssistantMessage("Acrescentei."),
@@ -153,7 +163,7 @@ describe("escrita rapida", () => {
 
   test("mover para um projeto que nao existe nao cria projeto: volta ao agente de escrita", async () => {
     app.database.handle.exec(`INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Ensaio', NULL);`);
-    line = "mover | #1 | sexta";
+    reply = { op: "mover", task: "Ensaio", projeto: "sexta" };
     faux.faux.setResponses([faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { taskEdits: [{ id: "AT00000000000000000000001", name: "Ensaio" }] } as never, { id: "c1" })], { stopReason: "toolUse" }), faux.ai.fauxAssistantMessage("Ok.")]);
     const run = await runTurn("passa o ensaio para sexta");
 
@@ -161,17 +171,116 @@ describe("escrita rapida", () => {
     expect((await app.query("SELECT name FROM projects")).rows).toEqual([{ name: "diario" }]);
   });
 
-  test("Bonsai fora do ar: volta ao agente de escrita", async () => {
-    line = new RoutingUnavailableError("provider");
-    faux.faux.setResponses([faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { tasks: [{ name: "X" }] } as never, { id: "c1" })], { stopReason: "toolUse" }), faux.ai.fauxAssistantMessage("Feito.")]);
+  const agentWrites = (name: string) => [
+    faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { tasks: [{ name }] } as never, { id: "c1" })], { stopReason: "toolUse" }),
+    faux.ai.fauxAssistantMessage("Feito."),
+  ];
+
+  test.each<[string, () => FakeCommand | Response]>([
+    ["o servico fora do ar", () => new Response("x", { status: 503 })],
+    ["sem provedor que atenda as condicoes", () => new Response("{}", { status: 404 })],
+    ["campo a mais", () => ({ op: "criar", nome: "Rapido", porque: "x" })],
+    ["data que nao existe", () => ({ op: "criar", nome: "Rapido", dia: "2026-02-30" })],
+    ["hora que o pedido nao diz", () => ({ op: "criar", nome: "Rapido", hora: "18:48" })],
+    ["dia que o pedido nao diz", () => ({ op: "criar", nome: "Rapido", dia: "sexta" })],
+    ["projeto que existe mas o pedido nao diz", () => ({ op: "criar", nome: "Rapido", projeto: "diario" })],
+  ])("%s: volta ao agente de escrita, que grava sozinho", async (_name, answer) => {
+    reply = answer();
+    faux.faux.setResponses(agentWrites("Do agente"));
     const run = await runTurn("cria X");
+
     expect(run.result).toEqual({ text: "Feito." });
+    expect((await tasks("name")).rows).toEqual([{ name: "Do agente" }]);
+    expect((await updates(run.id, "step.started")).length).toBe(1);
+  });
+
+  test("sem a chave: nenhuma chamada sai e o pedido segue o agente de escrita", async () => {
+    let sent = 0;
+    faux.faux.setResponses(agentWrites("Do agente"));
+    const run = await runTurn("cria X", "write", createFreeSchemaModel({ fetch: async () => { sent += 1; return new Response("{}"); } }));
+
+    expect(run.result).toEqual({ text: "Feito." });
+    expect(sent).toBe(0);
+  });
+
+  test("uma pergunta nao conclui a tarefa, mesmo quando o modelo manda concluir", async () => {
+    app.database.handle.exec(`INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Pagar o aluguel', NULL);`);
+    reply = { op: "concluir", task: "Pagar o aluguel" };
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { notes: [{ name: "N", content: "x" }] } as never, { id: "c1" })], { stopReason: "toolUse" }), faux.ai.fauxAssistantMessage("Ainda nao.")]);
+    const run = await runTurn("eu já paguei o aluguel?");
+
+    expect(run.result).toEqual({ text: "Ainda nao." });
+    expect((await tasks("name, status")).rows).toEqual([{ name: "Pagar o aluguel", status: "todo" }]);
+  });
+});
+
+describe("execucao repetida", () => {
+  /** Roda o worker ate a execucao, que tem nova tentativa sem espera, terminar bem. */
+  async function finish(worker: AgentWorker, runId: string) {
+    await expect.poll(async () => {
+      await worker.tick();
+      await worker.idle();
+      return (await store.runs.get(runId))?.status;
+    }, { timeout: 10_000 }).toBe("succeeded");
+  }
+
+  /** Roda a execucao ate o caminho rapido gravar e morrer antes de responder; depois roda de novo, com outra resposta do modelo. */
+  async function crashAfterWriteThenRetry(text: string, first: FakeCommand, second: FakeCommand | Response) {
+    reply = first;
+    const { run: queued } = await store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text, route: "steps" } });
+    // A queda: a gravacao entra no app.db e o registro do que ela tocou (o passo seguinte, no agents.db) falha.
+    const append = store.log.append.bind(store.log);
+    let crashed = false;
+    store.log.append = (async (...args: Parameters<typeof append>) => {
+      if (!crashed && args[1].some((entry) => entry.type === "entity.touched")) {
+        crashed = true;
+        throw new Error("queda");
+      }
+      return append(...args);
+    }) as typeof append;
+    const worker = await startWorker("write");
+    await worker.idle();
+    expect(crashed).toBe(true);
+    reply = second;
+    await finish(worker, queued.id);
+    return queued.id;
+  }
+
+  test("nao pergunta de novo nem grava de novo: a mesma escrita e a mesma resposta", async () => {
+    const runId = await crashAfterWriteThenRetry("cria uma tarefa de comprar ração", { op: "criar", nome: "Comprar ração" }, OTHER_WRITE);
+
+    expect((await tasks("name")).rows).toEqual([{ name: "Comprar ração" }]);
+    expect((await store.runs.get(runId))?.result).toEqual({ text: 'Pronto: criei "Comprar ração".' });
+    expect(calls).toHaveLength(1);
+    expect(await updates(runId, "entity.touched")).toHaveLength(1);
+  });
+
+  test("uma nota nao vira duas, mesmo que o modelo respondesse outra coisa", async () => {
+    await crashAfterWriteThenRetry("anota: comprar tinta", { op: "anotar", texto: "comprar tinta" }, { op: "criar", nome: "Comprar tinta" });
+
+    expect((await app.query("SELECT name FROM artifacts WHERE type = 'text'")).rows).toEqual([{ name: "comprar tinta" }]);
+    expect((await tasks("name")).rows).toEqual([]);
+  });
+
+  test("o que o caminho rapido deixou para o agente continua com ele na nova tentativa", async () => {
+    reply = OTHER_WRITE;
+    const { run: queued } = await store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text: "cria X", route: "steps" } });
+    // O agente falha na primeira tentativa, sem gravar; na segunda, o modelo barato ja responderia um comando.
+    faux.faux.setResponses([() => { throw new Error("queda"); }]);
+    const worker = await startWorker("write");
+    await worker.idle();
+    reply = { op: "criar", nome: "Do rapido" };
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { tasks: [{ name: "Do agente" }] } as never, { id: "c1" })], { stopReason: "toolUse" }), faux.ai.fauxAssistantMessage("Feito.")]);
+    await finish(worker, queued.id);
+
+    expect((await tasks("name")).rows).toEqual([{ name: "Do agente" }]);
+    expect(calls).toHaveLength(1);
   });
 });
 
 describe("consulta rapida", () => {
   test("agenda de um dia: o SELECT pronto roda no sandbox do usuario, o passo query fecha com as linhas e a resposta sai delas", async () => {
-    line = "agenda | hoje";
+    reply = { consulta: "agenda", dia: "hoje" };
     const { run: queued } = await store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text: "o que tenho hoje?", route: "steps" } });
     const at = localInstant(resolveDay("hoje", queued.createdAt), "15:00");
     app.database.handle.exec(`
@@ -189,14 +298,14 @@ describe("consulta rapida", () => {
   });
 
   test("buscar: escapa aspas e curingas do texto", async () => {
-    line = "buscar | 100% d'agua";
+    reply = { consulta: "buscar", texto: "100% d'agua" };
     const run = await runTurn("tomei 100% d'agua?", "query");
     expect(run.status).toBe("succeeded");
     expect(run.result).toEqual({ text: "Não achei nenhuma tarefa com esse nome." });
   });
 
   test("outro: volta ao agente de consulta de antes", async () => {
-    line = "outro";
+    reply = { consulta: "outro" };
     faux.faux.setResponses([
       faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("query_sql", { sql: "SELECT count(*) AS n FROM tasks" } as never, { id: "q1" })], { stopReason: "toolUse" }),
       faux.ai.fauxAssistantMessage("Nenhuma."),

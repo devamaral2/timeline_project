@@ -1,10 +1,12 @@
-import { type BonsaiCompletion, intentUserText, localDay, localInstant, parseWriteIntent, resolveDay, RoutingUnavailableError, WRITE_INTENT, type WriteIntent } from "@repo/routing";
+import { intentUserText, localDay, localInstant, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";
 import { loadWriteContext, type TaskCandidate } from "../write/write-context";
 
-/** Quantas tarefas vao numeradas com o pedido: cada uma custa ~12 tokens, e em CPU o Bonsai le ~16 tokens por segundo. */
+/** Quantas tarefas vao numeradas com o pedido. */
 export const FAST_WRITE_CANDIDATES = 8;
+/** O prazo de cada tentativa: passou disso, o pedido segue o agente de escrita. */
+const TIMEOUT_MS = 8_000;
 
 const WEEKDAY_CODES = { domingo: "sun", segunda: "mon", terca: "tue", quarta: "wed", quinta: "thu", sexta: "fri", sabado: "sat" } as const;
 const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -42,18 +44,21 @@ export function pickCandidates(tasks: readonly TaskCandidate[], message: string,
 }
 
 const sameName = (a: string, b: string) => fold(a).trim() === fold(b).trim();
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** O texto aparece inteiro, sem ser pedaco de outra palavra ("casa" nao esta em "casamento"). Os dois ja sem acento e em minusculas. */
+const mentions = (said: string, text: string) => new RegExp(`(?<![a-z0-9])${escaped(text.trim())}(?![a-z0-9])`).test(said);
 
 /** A hora `HH:MM` local de um ISO com fuso. */
 const hhmmOf = (iso: string) => new Date(Date.parse(iso) - 3 * 60 * 60 * 1000).toISOString().slice(11, 16);
 
 /**
- * O comando so vale quando o que ele traz esta no pedido: o Bonsai de 2 bits as vezes inventa uma hora, um dia ou um projeto
- * (no teste, "acrescenta ovos na lista de compras" virou uma tarefa as 18:48 num projeto novo "Lista de compras"). Fora disso o
- * pedido segue o agente de escrita, que le o contexto inteiro.
+ * O comando so vale quando o que ele traz esta no pedido: um modelo pequeno as vezes inventa uma hora, um dia ou um projeto
+ * (no teste do modelo local, "acrescenta ovos na lista de compras" virou uma tarefa as 18:48 num projeto novo "Lista de
+ * compras"). Fora disso o pedido segue o agente de escrita, que le o contexto inteiro.
  * - a hora: o numero dela aparece no pedido, ou e a hora que a tarefa ja tinha ("no mesmo horario");
  * - o dia: a palavra (ou a data) aparece no pedido;
- * - o projeto: ja existe, ou o pedido diz "projeto <nome>";
- * - concluir e cancelar: o pedido nao e uma pergunta ("eu ja paguei o aluguel?" pergunta, nao conta).
+ * - o projeto: o pedido diz o nome de um que existe, ou "projeto <nome>";
+ * - concluir e cancelar: o pedido nao traz uma pergunta ("eu ja paguei o aluguel?" pergunta, nao conta).
  */
 export function grounded(intent: WriteIntent, input: { message: string; candidates: readonly TaskCandidate[]; projects: readonly string[] }): boolean {
   const said = fold(input.message);
@@ -63,7 +68,7 @@ export function grounded(intent: WriteIntent, input: { message: string; candidat
   const daySaid = (day: string | undefined) =>
     day === undefined || (/^\d{4}-/.test(day) ? said.includes(day.slice(8)) : said.includes(fold(day)) || (day === "hoje" && /\bagora\b/.test(said)));
   const projectSaid = (project: string | undefined) =>
-    project === undefined || input.projects.some((name) => sameName(name, project)) || said.includes(`projeto ${fold(project)}`);
+    project === undefined || mentions(said, input.projects.some((name) => sameName(name, project)) ? fold(project) : `projeto ${fold(project)}`);
   const target = (index: number) => input.candidates[index - 1];
   switch (intent.op) {
     case "create":
@@ -74,10 +79,11 @@ export function grounded(intent: WriteIntent, input: { message: string; candidat
       return projectSaid(intent.project);
     case "complete":
     case "cancel":
-      return !input.message.trim().endsWith("?");
+      return !input.message.includes("?");
     case "reschedule":
       return timeSaid(intent.time, target(intent.target)?.startedAt) && daySaid(intent.day);
     case "move":
+      return projectSaid(intent.project);
     case "other":
       return true;
   }
@@ -139,7 +145,7 @@ export function applyChangesOf(intent: WriteIntent, input: { candidates: readonl
     }
     case "move": {
       const task = target(intent.target);
-      // So para um projeto que existe: um nome que o Bonsai inventou nao vira projeto novo.
+      // So para um projeto que existe: um nome inventado nao vira projeto novo.
       const project = input.projects.find((name) => sameName(name, intent.project));
       return task && project ? { taskEdits: [{ id: task.id, project }] } : undefined;
     }
@@ -183,45 +189,57 @@ export function answerOf(intent: WriteIntent, args: Record<string, unknown>, can
 }
 
 /** A chave de idempotencia da escrita rapida: uma por execucao, entao uma nova tentativa devolve o que ja foi gravado. */
-export const fastWriteCallId = (runId: string) => `bonsai-write:${runId}`;
+export const fastWriteCallId = (runId: string) => `fast-write:${runId}`;
+
+/** A chave dos metadados da execucao onde fica o que o caminho rapido decidiu. */
+const DECIDED_KEY = "fastWrite";
 
 /**
- * A escrita pelo Bonsai (ADR 0056): o comando curto vira UMA chamada de `apply_changes` da capability de dominio, a mesma
- * ferramenta do agente de escrita (grava tudo ou nada, marca a execucao, registra `entity.touched`). Devolve `undefined`
- * quando o pedido nao cabe num comando (`outro`, um `#n` fora da lista, um projeto que nao existe) ou o Bonsai nao
- * respondeu: o destino segue com o agente de escrita de antes.
+ * O que o caminho rapido decidiu nesta execucao: gravar estes argumentos e responder esta frase, ou deixar para o agente de
+ * escrita. Vale uma vez so, para uma execucao repetida nao gravar duas vezes: a resposta do modelo pode mudar.
  */
-export async function fastWrite(ctx: TurnContext, complete: BonsaiCompletion, step: StepInit): Promise<TurnOutcome | undefined> {
+type Decided = { args: Record<string, unknown>; answer: string } | { skipped: true };
+
+async function decide(ctx: TurnContext): Promise<Decided> {
   const now = ctx.run.createdAt;
   const message = promptOf(ctx.turn.text);
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
   const candidates = pickCandidates(context.tasks, message, now);
-  let line: string;
-  try {
-    line = (
-      await complete({
-        system: WRITE_INTENT.system,
-        user: intentUserText(message, now, candidates.map((task) => ({ label: candidateLabel(task) }))),
-        grammar: WRITE_INTENT.grammar,
-        maxTokens: WRITE_INTENT.maxTokens,
-        timeoutMs: 60_000,
-        signal: ctx.signal,
-      })
-    ).text;
-  } catch (error) {
-    if (ctx.signal.aborted) throw error;
-    if (error instanceof RoutingUnavailableError) return undefined;
-    throw error;
-  }
-  const intent = parseWriteIntent(line, candidates.length);
-  if (!grounded(intent, { message, candidates, projects: context.projects })) return undefined;
+  const { answer: intent } = await ctx.freeSchema({
+    system: WRITE_INTENT.system,
+    user: intentUserText(message, now, candidates.map((task) => ({ label: candidateLabel(task) }))),
+    schema: writeIntentSchema(candidates.length),
+    maxTokens: WRITE_INTENT.maxTokens,
+    timeoutMs: TIMEOUT_MS,
+    signal: ctx.signal,
+  });
+  // A porta nao lanca: um cancelamento volta como "sem resposta" e nao pode virar decisao.
+  ctx.signal.throwIfAborted();
+  if (!intent || !grounded(intent, { message, candidates, projects: context.projects })) return { skipped: true };
   const args = applyChangesOf(intent, { candidates, projects: context.projects, now });
-  if (!args) return undefined;
+  return args ? { args, answer: answerOf(intent, args, candidates) } : { skipped: true };
+}
+
+/**
+ * A escrita rapida (spec #432): o comando que o modelo barato preenche vira UMA chamada de `apply_changes` da capability de
+ * dominio, a mesma ferramenta do agente de escrita (grava tudo ou nada, marca a execucao, registra `entity.touched`). Devolve
+ * `undefined` quando o pedido nao cabe num comando (`outro`, um campo que nao confere) ou o modelo nao respondeu: o destino
+ * segue com o agente de escrita de antes, sem nada gravado aqui.
+ */
+export async function fastWrite(ctx: TurnContext, step: StepInit): Promise<TurnOutcome | undefined> {
+  const stored = (await ctx.store.runs.get(ctx.run.id))?.meta[DECIDED_KEY] as Decided | undefined;
+  const decided = stored ?? (await decide(ctx));
+  if (!stored) {
+    // Antes de gravar, para uma queda no meio nao perguntar de novo. Os metadados nao tem a posse do job: quem a perdeu nao decide.
+    await ctx.confirmLease();
+    await ctx.store.runs.setMeta(ctx.run.id, { [DECIDED_KEY]: decided }, { userId: ctx.run.userId });
+  }
+  if ("skipped" in decided) return undefined;
   const apply = ctx.domain.capability().tools?.find((tool) => tool.name === "apply_changes");
   if (!apply) return undefined;
   // O passo `entity` do agente de escrita: so abre quando ha o que gravar (sem comando, o agente de escrita abre o dele).
   return ctx.updates.withStep(step, async () => {
-    await apply.execute(fastWriteCallId(ctx.run.id), args as never, ctx.signal);
-    return { text: answerOf(intent, args, candidates) };
+    await apply.execute(fastWriteCallId(ctx.run.id), decided.args as never, ctx.signal);
+    return { text: decided.answer };
   });
 }
