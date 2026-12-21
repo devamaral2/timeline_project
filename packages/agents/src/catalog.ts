@@ -4,3 +4,4 @@
  */
 export * from "./model-catalog";
 export * from "./model-decision";
+export * from "./router-model";

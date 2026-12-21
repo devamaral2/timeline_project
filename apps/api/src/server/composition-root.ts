@@ -129,6 +129,8 @@ import {
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
 import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
+import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
+import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
 import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
@@ -355,6 +357,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const vaultKeys = new SqliteVaultKeyStore(database);
     const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
+    const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -490,6 +493,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       getDefaultModelRoute(defaultModel),
       setDefaultModelRoute(defaultModel),
+      getRouterModelRoute(routerModel),
+      setRouterModelRoute(routerModel),
+      clearRouterModelRoute(routerModel),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
