@@ -34,7 +34,7 @@ agente deixam de existir como entidade (tarefa é só de pessoa).
 3. **O transcrito do turno são as atualizações dele** (`message`, `tool.*`, `step.*`, `usage`...). A conversa anterior volta ao
    modelo como o texto final dos turnos anteriores (`result.text`); a regra "só o texto, últimas 20 trocas" da ADR 0019 segue.
    Quem muda de rota muda de conversa: a rota (`steps` ou `model`) e o modelo do primeiro turno valem para a conversa inteira
-   (`meta.model`, o primeiro turno vence), como na ADR 0026.
+   (`meta.model`, o primeiro turno vence), como na ADR 0026. (Desde a spec #434, #479, só a rota vale assim: o modelo pode ser trocado numa conversa e vale dali em diante, sem mudar o padrão da pessoa.)
 4. **O status é o do turno, a fase diz o resto.** A conversa tem o status do último turno (cinco status e uma fase, ADR 0040);
    a leitura de compatibilidade (`GET /api/requests/:id`) devolve o `RequestDto` com `turns`, `steps`, `entities`, `trace`,
    `answeredBy`, `progress` e `model` montados das atualizações, e o `id` é o da conversa. Pedir o turno pelo id da execução

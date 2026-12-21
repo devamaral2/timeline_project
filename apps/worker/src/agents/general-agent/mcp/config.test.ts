@@ -5,42 +5,51 @@ import { loadPiMcp } from "./pi-mcp";
 const parse = async (servers: Record<string, unknown>) => parseMcpConfig({ mcpServers: servers }, (await loadPiMcp()).validateMcpServerConfig);
 
 describe("a configuracao dos servidores MCP", () => {
-  it("troca ${VAR} do ambiente na URL, nos cabecalhos, nos argumentos e no ambiente do processo", async () => {
+  it("troca ${VAULT_KEY} pela chave da pessoa nos cabecalhos", async () => {
     const specs = await parse({
-      exa: { url: "https://mcp.example/${EXA_PATH}", headers: { "x-api-key": "${EXA_API_KEY}" } },
-      shell: { command: "npx", args: ["-y", "pkg@${PKG_TAG}"], env: { TOKEN: "${SHELL_TOKEN}" } },
+      github: { url: "https://mcp.example/mcp", vaultKey: "github", headers: { Authorization: "Bearer ${VAULT_KEY}", "x-fixo": "um" } },
     });
 
-    const env = { EXA_PATH: "mcp", EXA_API_KEY: "k-1", PKG_TAG: "1.2.3", SHELL_TOKEN: "t-1" };
-
-    expect(resolveServer(specs.get("exa")!, env)).toEqual({
+    expect(resolveServer(specs.get("github")!, "k-1")).toEqual({
       ok: true,
-      server: { kind: "http", url: "https://mcp.example/mcp", headers: { "x-api-key": "k-1" } },
+      server: { url: "https://mcp.example/mcp", headers: { Authorization: "Bearer k-1", "x-fixo": "um" } },
     });
-    expect(resolveServer(specs.get("shell")!, env)).toEqual({
-      ok: true,
-      server: { kind: "stdio", command: "npx", args: ["-y", "pkg@1.2.3"], env: { TOKEN: "t-1" } },
-    });
+    expect(resolveServer(specs.get("github")!)).toEqual({ ok: false });
+    expect(resolveServer(specs.get("github")!, "")).toEqual({ ok: false });
   });
 
-  it("variavel ausente ou vazia deixa o servidor indisponivel e diz o nome dela, nunca o valor das outras", async () => {
+  it("nenhuma outra variavel e trocada: o ambiente da instalacao nunca entra num endereco ou num cabecalho", async () => {
+    process.env.EXA_API_KEY = "chave-da-instalacao";
     const specs = await parse({
-      exa: { url: "https://mcp.example/mcp", headers: { "x-api-key": "${EXA_API_KEY}", "x-other": "${OTHER}" } },
+      antigo: { url: "https://mcp.example/mcp", headers: { "x-api-key": "${EXA_API_KEY}" } },
+      vault: { url: "https://mcp.example/mcp", vaultKey: "exa", headers: { "x-api-key": "${VAULT_KEY}", "x-other": "${EXA_API_KEY}" } },
+      url: { url: "${AI_MEMORY_URL}" },
     });
+    delete process.env.EXA_API_KEY;
 
-    const result = resolveServer(specs.get("exa")!, { EXA_API_KEY: "", OTHER: "segredo-que-nao-vaza" });
-
-    expect(result).toEqual({ ok: false, missing: ["EXA_API_KEY"] });
+    expect(resolveServer(specs.get("antigo")!)).toEqual({ ok: false });
+    expect(resolveServer(specs.get("vault")!, "da-pessoa")).toEqual({ ok: false });
+    expect(resolveServer(specs.get("url")!)).toEqual({ ok: false });
   });
 
-  it("${VAR:-padrao} usa o padrao quando a variavel falta", async () => {
-    const specs = await parse({ fc: { command: "npx", env: { URL: "${FIRECRAWL_API_URL:-https://api.firecrawl.dev}" } } });
+  it("um servidor que seria um processo do worker derruba a leitura, mesmo desligado", async () => {
+    await expect(parse({ shell: { command: "npx", args: ["-y", "pkg"] } })).rejects.toThrow(/shell.*HTTP/);
+    await expect(parse({ off: { command: "npx", enabled: false } })).rejects.toThrow(/off.*HTTP/);
+  });
 
-    expect(resolveServer(specs.get("fc")!, {})).toMatchObject({ ok: true, server: { env: { URL: "https://api.firecrawl.dev" } } });
-    expect(resolveServer(specs.get("fc")!, { FIRECRAWL_API_URL: "http://127.0.0.1:3102" })).toMatchObject({
-      ok: true,
-      server: { env: { URL: "http://127.0.0.1:3102" } },
-    });
+  it("um servico que o vault nao conhece, um endereco com variavel ou um cabecalho sem a chave derrubam a leitura", async () => {
+    const entry = { url: "https://mcp.example/mcp", headers: { "x-api-key": "${VAULT_KEY}" } };
+
+    await expect(parse({ a: { ...entry, vaultKey: "xpto" } })).rejects.toThrow(/a.*vaultKey/);
+    await expect(parse({ b: { url: "${ONDE}", vaultKey: "exa", headers: entry.headers } })).rejects.toThrow(/b.*vaultKey/);
+    await expect(parse({ c: { url: entry.url, vaultKey: "exa" } })).rejects.toThrow(/c.*VAULT_KEY/);
+  });
+
+  it("um endereco com usuario ou senha derruba a leitura, sem repetir o valor", async () => {
+    const reading = parse({ d: { url: "https://ana:s3nha-no-endereco@mcp.example/mcp" } });
+
+    await expect(reading).rejects.toThrow(/d/);
+    await expect(reading).rejects.not.toThrow(/s3nha-no-endereco/);
   });
 
   it("guarda a descricao, o prefixo das tools e o limite de tempo de cada chamada", async () => {

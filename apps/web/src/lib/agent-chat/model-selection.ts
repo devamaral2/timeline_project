@@ -11,15 +11,14 @@ export interface StoredModelSelection {
   models: Partial<Record<ModelProvider, string>>;
 }
 
-const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
 const EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 
-/** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor sem chave. */
+/** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor que a pessoa nao ligou. */
 export function providerOffText(provider: ModelProvider): string {
   if (provider === "claude_code") return "O Claude Code da assinatura não está ligado neste ambiente.";
-  return provider === "openrouter"
-    ? "O OpenRouter não está ligado neste ambiente."
-    : `A ${provider === "openai" ? "OpenAI" : "Anthropic"} não está ligada neste ambiente.`;
+  if (provider === "openrouter") return "O OpenRouter não está ligado neste ambiente.";
+  if (provider === "openai") return "A OpenAI não está ligada neste ambiente.";
+  return provider === "anthropic" ? "A Anthropic não está ligada neste ambiente." : `O provedor ${provider} não está ligado neste ambiente.`;
 }
 
 export function providerOf(options: ModelOptionsDto, id: ModelProvider): ModelProviderOptionDto | undefined {
@@ -48,8 +47,9 @@ export function isClaudeCode(selection: Pick<ModelSelection, "provider"> | null 
   return selection?.provider === "claude_code";
 }
 
+/** O catalogo de provedores e o do servidor (spec #434): quem confere se o guardado ainda vale e `resolveSelection`. */
 function isProvider(value: unknown): value is ModelProvider {
-  return typeof value === "string" && (PROVIDERS as readonly string[]).includes(value);
+  return typeof value === "string" && value.length > 0;
 }
 
 function isEffort(value: unknown): value is ModelEffort {
@@ -66,8 +66,7 @@ export function readStoredSelection(): StoredModelSelection | null {
     const { current, models } = parsed as { current?: Partial<ModelSelection>; models?: Record<string, unknown> };
     if (!current || !isProvider(current.provider) || typeof current.model !== "string" || !isEffort(current.effort)) return null;
     const remembered: StoredModelSelection["models"] = {};
-    for (const provider of PROVIDERS) {
-      const model = models?.[provider];
+    for (const [provider, model] of Object.entries(models ?? {})) {
       if (typeof model === "string") remembered[provider] = model;
     }
     return { current: { provider: current.provider, model: current.model, effort: current.effort }, models: remembered };

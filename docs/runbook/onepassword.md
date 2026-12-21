@@ -169,6 +169,69 @@ Environment `worker_dev`:
 pnpm vault:keygen --out /tmp/vault-dev.key
 ```
 
+### Trocar o par do vault
+
+Ninguém precisa salvar as chaves de novo: durante a troca o worker tem a privada nova e a anterior, abre o que está nas duas
+e recifra para a nova ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md), item 12). Siga **nesta ordem**: o worker ganha a
+versão nova antes de a API cifrar com ela. Ao contrário, o que for salvo no meio não abre. Os exemplos vão da `v1` para a
+`v2`; numa troca seguinte, some um nas duas.
+
+1. **Gere o par**, no seu computador. A versão é a próxima:
+
+   ```bash
+   pnpm vault:keygen --version 2
+   ```
+
+2. **Arquive a privada anterior** no seu gerenciador de senhas, **fora** do `worker_prod` (a lista fechada recusa uma variável
+   a mais), com a versão no nome. Um backup de antes da troca só abre com ela.
+3. **Worker primeiro.** No aplicativo do 1Password, a `VAULT_PRIVATE_KEY` do `worker_prod` passa a ter as duas, **a nova na
+   frente**, separadas por vírgula: `v2:…,v1:…`. Depois, no seu computador:
+
+   ```bash
+   pnpm secrets:push worker
+   ```
+
+   **Confira** no servidor que o worker leu as duas. O aviso diz `atual v2, anterior v1` e quantas linhas ainda usam a `v1`
+   (só contagem e versão, nunca valor):
+
+   ```bash
+   kubectl -n braid logs deploy/api -c worker | grep 'vault:'
+   ```
+
+   Se disser `atual v1, anterior v2`, a ordem está invertida e o worker está recifrando para a versão antiga: corrija e envie
+   de novo.
+4. **Depois a API.** Ponha a pública nova (`v2:…`) em `VAULT_PUBLIC_KEY`, no container `api` de
+   `ops/production/apps.template.yaml`, num PR, e publique. **Confira** no servidor (a resposta é `v2`):
+
+   ```bash
+   kubectl -n braid exec deploy/api -c api -- sh -c 'echo "${VAULT_PUBLIC_KEY%%:*}"'
+   ```
+
+5. **Espere o aviso de que a anterior pode sair**, já com a publicação do passo 4 no ar. O worker recifra na subida e a cada
+   minuto, continua de onde parou depois de um reinício e não desfaz o que a pessoa apagou ou trocou no meio:
+
+   ```text
+   vault: troca do par (atual v2, anterior v1): … 0 ainda usam a v1. A v1 pode sair de VAULT_PRIVATE_KEY assim que a API cifrar com a v2 (VAULT_PUBLIC_KEY).
+   ```
+
+   O worker não vê a chave pública que a API usa: é o passo 4 que garante a segunda metade da frase. O aviso só se repete
+   quando algo muda.
+
+   Se disser que linhas **não abrem**, a `v1` ainda não sai: confira se a privada antiga colada é a certa. Se for, aquelas
+   linhas estão estragadas, e só a pessoa as resolve, salvando a chave de novo ou apagando-a (na execução, ela vê que a chave
+   não pôde ser aberta).
+6. **Tire a anterior:** a `VAULT_PRIVATE_KEY` fica só com a `v2:…`, e `pnpm secrets:push worker`. **Confira** que o log não
+   diz `versao 1 do par, que este worker nao tem` e que uma execução com chave salva termina.
+
+**Voltar atrás**, antes do passo 6: volte a `VAULT_PUBLIC_KEY` para a `v1` e publique; depois deixe a `VAULT_PRIVATE_KEY`
+como `v1:…,v2:…` e envie. O worker recifra de volta para a `v1`, e a `v2` sai pelo mesmo aviso. Depois do passo 6, voltar é
+repor a `v1` arquivada como anterior (`v2:…,v1:…`).
+
+Só duas versões cabem no chaveiro: termine uma troca antes de começar a próxima.
+
+**Se a troca é porque a privada vazou**, recifrar protege só o banco em uso. Uma cópia antiga do banco, ou um backup, continua
+abrindo com a privada antiga: cada pessoa precisa trocar as próprias chaves nos serviços de origem.
+
 ## Ambiente de produção (caminho antigo)
 
 Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
@@ -207,11 +270,10 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `COMPOSIO_API_KEY`,
   `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), as dos MCPs
-  externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
-  `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
-  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória: o servidor MCP sem a variável
-  fica de fora da execução (`capability.unavailable`). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
+  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
+  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
+  `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
+  chave no Vault (saem no #487). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
   dispensam o 1Password em produção: o manifesto do pod da API os traz
   (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
   nenhuma chave de modelo, de MCP nem do 1Password. Ver

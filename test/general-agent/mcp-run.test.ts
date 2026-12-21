@@ -21,7 +21,7 @@ afterEach(async () => {
 /** O ambiente: so o servidor `ext` (ou os que o teste diz) vale para o researcher, qualquer que seja o catalogo de papeis. */
 async function runtime(servers: Record<string, unknown>, only: string[]): Promise<McpRuntime> {
   const specs = parseMcpConfig({ mcpServers: servers }, (await loadPiMcp()).validateMcpServerConfig);
-  return { specs, env: {}, cache: new ToolListCache(), connectTimeoutMs: 2000, serversFor: () => only };
+  return { specs, cache: new ToolListCache(), connectTimeoutMs: 2000, serversFor: () => only };
 }
 
 describe("a retomada depois de uma queda, com as tools do MCP externo (P8)", () => {
@@ -101,7 +101,7 @@ describe("a capability mcp no worker", () => {
     const model = await createFauxModel();
     const { faux, ai } = model;
     const mcp = await runtime(
-      { ok: { url: fake.url }, exa: { url: "https://mcp.exa.example/mcp", headers: { "x-api-key": "${EXA_API_KEY}" } } },
+      { ok: { url: fake.url }, exa: { url: "https://mcp.exa.example/mcp", vaultKey: "exa", headers: { "x-api-key": "${VAULT_KEY}" } } },
       ["ok", "exa"],
     );
     faux.setResponses([
@@ -117,7 +117,7 @@ describe("a capability mcp no worker", () => {
     const connected = events.find((event) => event.type === "mcp.connected");
     const unavailable = events.find((event) => event.type === "capability.unavailable" && (event.payload as { name: string }).name === "mcp:exa");
     expect(connected?.payload).toEqual({ server: "ok", tools: 1 });
-    expect(unavailable?.payload).toEqual({ name: "mcp:exa", reason: "missing_env: EXA_API_KEY" });
+    expect(unavailable?.payload).toEqual({ name: "mcp:exa", reason: "not_connected" });
     expect(parseAgentRunUpdateData("mcp.connected", connected?.payload)?.success).toBe(true);
     expect(parseAgentRunUpdateData("capability.unavailable", unavailable?.payload)?.success).toBe(true);
     const toolResult = events.find((event) => event.type === "message" && JSON.stringify(event.payload).includes("eco: oi"));

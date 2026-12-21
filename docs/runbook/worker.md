@@ -15,12 +15,16 @@ The worker is organised by context:
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
   `src/agents/scheduled-tasks/` (see below).
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. One today, `vault-key-check`
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Two today, both about the vault: `vault-key-check`
   ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
   the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried
   a few times and then given up. Without `VAULT_PRIVATE_KEY` the worker starts, warns, and the keys stay waiting. (The deploy and
   local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
-  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
+  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.) The other is `vault-reseal`, the swap of the key pair:
+  with two versions in `VAULT_PRIVATE_KEY` (`current,previous`) it seals the rows of the previous one again for the current
+  one (public key derived from the private one), at start-up and every minute, writing a row only if it did not change since it
+  was read. It logs counts and versions only: how many rows still use the previous version, when it can leave, and rows of a
+  version the worker does not have. The order of a swap is in [the 1Password runbook](./onepassword.md#trocar-o-par-do-vault).
 
 **Model providers (spec #434).** At start-up the `agents` context (`src/agents/provider-catalog/`) writes a snapshot of the
 installed pi's single-key providers (id, name, chat models, effort levels) to `provider_catalog` in `agents.db`. The API never
@@ -41,8 +45,12 @@ loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snaps
 enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
 result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
 
-Today one use: the Gmail tools of a chat turn use the person's Composio key. Without one they still use `COMPOSIO_API_KEY` of the
-worker (until #476). Scheduled runs have the door but mount no tool that uses it.
+Two uses: the Gmail tools of a chat turn use the person's Composio key (without one they still use `COMPOSIO_API_KEY` of the
+worker, until #476), and the external MCPs of the general agent use the person's `exa`, `firecrawl`, `github` and `ai-memory` keys
+(see "The general agent, with roles"). Scheduled runs have the door but mount no tool that uses it.
+
+A key sealed with a version of the pair the worker does not have fails the run with its own error, naming the version, and the
+key is not marked: it is not treated as a missing key.
 
 A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
 attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
@@ -137,11 +145,17 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
   (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders
   next to `dist/`.
-- **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): the keys are `EXA_API_KEY`,
-  `FIRECRAWL_API_KEY` (`FIRECRAWL_API_URL` optional), `GITHUB_MCP_TOKEN` and `AI_MEMORY_URL`, read from `process.env` when the file is
-  loaded and **never** from the file (it only has `${VAR}`). They come from the `worker-runtime` scope of 1Password; none is required: a
-  server without its variable is left out of the run (`capability.unavailable`). A stdio server (firecrawl) receives only a minimal
-  environment plus what its entry declares, never the keys of the worker.
+- **External MCPs** (`config/mcp.json`: `exa`, `context7`, `firecrawl`, `github`, `ai-memory`): all remote, over HTTP. The worker
+  starts no third-party program for them, and a `command` entry in the file stops the boot. `exa`, `firecrawl`, `github` and
+  `ai-memory` use the key the owner of the run saved in the Vault under the same name (`vaultKey` in the file), sent only in a
+  header (`${VAULT_KEY}`), through the door of the section above; `context7` needs none. Nothing of them comes from the
+  environment. Without a key the server is left out of the run (`capability.unavailable`, reason `not_connected`). The HTTP 401 of
+  a server marks the key as `rejected` and fails the run; a key already rejected fails every run that would connect that server
+  (roles `researcher` and `coder`), until the person saves another or deletes it. The hosted Firecrawl does not answer 401 to a
+  bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
+  Requests with a key never follow a redirect.
+- **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
+  repository is public). The Vault checks the person's key against the same address. `AI_MEMORY_URL` is no longer read.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
   auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
   expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being

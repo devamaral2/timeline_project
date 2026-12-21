@@ -66,8 +66,6 @@ export interface LoadGeneralAgentEnvironmentOptions {
   authServiceUrl?: string;
   /** O arquivo da credencial de servico do worker (ADR 0069), lido a cada pedido ao auth. */
   authCredentialFile?: string;
-  /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
-  env?: Readonly<Record<string, string | undefined>>;
   mcpConfigFile?: string;
 }
 
@@ -120,7 +118,6 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
   const { validateMcpServerConfig } = await loadPiMcp();
   const mcp: McpRuntime = {
     specs: readMcpConfigFile(options.mcpConfigFile ?? MCP_CONFIG_FILE, validateMcpServerConfig),
-    env: options.env ?? process.env,
     cache: new ToolListCache(),
   };
   return {

@@ -22,7 +22,7 @@ export function ModelFacts({ provider, model }: ModelFactsProps) {
       <DetailFact label="Provedor">
         <span className={styles.provider}>
           <ProviderMark provider={provider} aria-hidden />
-          {providerNames[provider]}
+          {providerNames[provider] ?? provider}
         </span>
       </DetailFact>
       {model ? <DetailFact label="Modelo"><ModelName provider={provider} model={model} /></DetailFact> : null}

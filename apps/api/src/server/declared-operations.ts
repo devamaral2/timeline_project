@@ -64,6 +64,7 @@ import {
   listVaultKeysOperation,
   saveVaultKeyOperation,
 } from "../features/vault-keys/vault-keys.route";
+import { getDefaultModelOperation, setDefaultModelOperation } from "../features/default-model/default-model.route";
 import { listProvidersOperation } from "../features/providers/providers.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
@@ -129,6 +130,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   saveVaultKeyOperation,
   deleteVaultKeyOperation,
   listProvidersOperation,
+  getDefaultModelOperation,
+  setDefaultModelOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,

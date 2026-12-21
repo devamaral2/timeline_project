@@ -4,13 +4,19 @@ import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/te
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { startRequestRoute } from "./start-request.route";
 
+const CATALOG = [
+  { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] },
+  { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
+];
+const route = () => startRequestRoute(kit.starts, async () => CATALOG);
+
 /** `POST /api/requests` sobre o agents.db: as mesmas regras de entrada de antes da #352, o turno no lugar do pedido antigo. */
 let kit: ChatCreationKit;
 const body = { userId: "owner-1", text: "o que tenho amanhã?", context: { screen: "agenda" } };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -28,7 +34,7 @@ afterEach(() => {
 });
 
 test("a operacao e a de sempre: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startRequestRoute(kit.starts);
+  const { method, path, status, authentication } = route();
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests", status: 202, authentication: "gateway-session" });
 });
 
@@ -59,7 +65,6 @@ test("a segunda mensagem com a sessao responde o mesmo id, e reenviar o clientMe
 });
 
 test("aceita o modelo que o campo do chat mostra e o projectId opcional", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   const app = setup();
   const model = { provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" };
   const projectId = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
@@ -92,15 +97,22 @@ test("sem a identidade do gateway e 401 antes de qualquer validacao", async () =
 });
 
 test.each([
-  ["de um provedor sem chave", { provider: "openai", model: "gpt-6.2-sol", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test", OPENAI_API_KEY: "" }],
-  ["fora da lista do provedor", { provider: "anthropic", model: "claude-3", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test" }],
-  ["sem esforco", { provider: "anthropic", model: "claude-haiku-5-5" }, { ANTHROPIC_API_KEY: "sk-test" }],
-])("recusa o modelo %s com 400", async (_label, model, env) => {
-  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  ["de um provedor fora do catalogo", { provider: "azure", model: "gpt-6.2-sol", effort: "low" }],
+  ["fora da lista do provedor", { provider: "anthropic", model: "claude-3", effort: "low" }],
+  ["sem esforco", { provider: "anthropic", model: "claude-haiku-5-5" }],
+])("recusa o modelo %s com 400", async (_label, model) => {
   const app = setup();
 
   expect((await post(app, { ...body, model })).status).toBe(400);
   expect(await kit.store.conversations.list("owner-1")).toEqual([]);
+  await app.close();
+});
+
+test("um provedor sem chave e aceito: a falta dela e o erro proprio da execucao", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "");
+  const app = setup();
+
+  expect((await post(app, { ...body, model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } })).status).toBe(202);
   await app.close();
 });
 

@@ -1,5 +1,5 @@
 import { artifactModelOf } from "@repo/domain";
-import { isCatalogProvider, type ModelChoice, RunFailedError } from "@repo/agents";
+import { RunFailedError } from "@repo/agents";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
@@ -16,31 +16,24 @@ const WRITE_STEP = { id: "entity", agent: "entity", label: "Criando e atualizand
 /** Chamadas ao modelo no maximo: uma busca ou duas, a escrita, uma correcao e a resposta. */
 const MAX_TURNS = 8;
 
-/** O modelo que escreve: a escolha do usuario no turno ou o padrao do ambiente. O `claude_code` e do modo modelo, nao do pi. */
-function writeChoice(ctx: TurnContext): ModelChoice | undefined {
-  const { requested, fallback } = ctx.model;
-  return requested && requested.provider !== "claude_code" ? requested : fallback;
-}
-
 async function run(ctx: TurnContext) {
-  const choice = writeChoice(ctx);
-  const resolved = await ctx.model.resolve(choice);
+  const { choice } = ctx.model;
+  const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
   const streamFn = await streamAtEffort(resolved);
   // O "agora" e o da criacao da execucao: uma nova tentativa ve o mesmo contexto e as mesmas datas relativas.
   const now = ctx.run.createdAt;
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
   const history = await ctx.history();
-  // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua do turno, que pode ser `claude_code`).
+  // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
   const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
-    const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
-    const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
-    if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+    const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+    if (choice) await recordAnsweredBy(ctx, choice);
 
     try {
       const answer = await ctx.runAgent({

@@ -1,10 +1,11 @@
-import { checkProviderKey } from "@repo/agents";
+import { checkProviderKey, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
+import { modelStateSources } from "./agents/model-choice/person-models";
 import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
@@ -21,8 +22,7 @@ async function bootstrap(): Promise<void> {
   loadRootEnv();
   const env = getWorkerEnv();
   const logger = new Logger("Worker");
-  // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho, servidor MCP nem um
-  // `${VAR}` do `config/mcp.json`.
+  // A chave do modelo barato so segue pela config, ate a porta: fora do ambiente ela nao alcanca processo filho.
   delete process.env.FREE_MODEL_API_KEY;
   // A privada do vault tambem: vira o chaveiro aqui e sai do ambiente.
   const vaultKeyring = takeVaultKeyring(process.env, logger);
@@ -37,7 +37,7 @@ async function bootstrap(): Promise<void> {
   }
 
   // Os papeis, as skills e o `config/mcp.json` do agente geral sao lidos na partida: um arquivo que falta derruba a subida, e nao a
-  // primeira execucao. O ambiente do processo e de onde saem as chaves dos MCPs externos (`${VAR}`).
+  // primeira execucao. Os MCPs externos usam a chave de cada pessoa, do vault: nada do ambiente chega a eles.
   let generalAgent: Awaited<ReturnType<typeof loadGeneralAgentEnvironment>>;
   try {
     generalAgent = await loadGeneralAgentEnvironment({
@@ -45,7 +45,6 @@ async function bootstrap(): Promise<void> {
       authInternalUrl: env.authInternalUrl,
       authServiceUrl: env.authServiceUrl,
       authCredentialFile: env.authCredentialFile,
-      env: process.env,
     });
   } catch (error) {
     agentsDatabase.close();
@@ -53,10 +52,12 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
+  const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) });
+
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
-        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId) }),
+        store: agentsStore,
         appDatabase,
         logger,
         pollMs: env.agentsPollMs,
@@ -73,7 +74,12 @@ async function bootstrap(): Promise<void> {
       createDomainContext({
         database: appDatabase,
         logger,
-        vault: { keyring: vaultKeyring, checker: createHttpKeyChecker({ aiMemoryUrl: env.aiMemoryUrl, providers: checkProviderKey }) },
+        // A chave do ai-memory e conferida no mesmo endereco em que ela e usada, o versionado em `config/mcp.json`.
+        vault: {
+          keyring: vaultKeyring,
+          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: checkProviderKey }),
+          onAccepted: (userId) => readModelState(modelStateSources(agentsStore, appDatabase), userId),
+        },
       }),
     ],
     databases: [agentsDatabase, appDatabase],

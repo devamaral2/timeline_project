@@ -14,10 +14,11 @@ import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
+import { fixedModels } from "../model-choice/testing";
 import { GMAIL_NOT_CONFIGURED } from "../gmail-capability/gmail-capability";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "../scheduled-tasks/scheduled-run";
-import { createRunKeys, type RunKeys } from "./run-keys";
+import { createRunKeys, type RunKeys, VaultKeyVersionUnavailableError } from "./run-keys";
 
 /**
  * A chave do Composio da pessoa dentro de uma execucao de verdade (spec #435): o contexto `agents` do worker, o SDK do Composio e
@@ -134,9 +135,9 @@ afterEach(() => {
   temp.cleanup();
 });
 
-async function saveKey(userId: string, value: string): Promise<void> {
+async function saveKey(userId: string, value: string, sealedWith = publicKey): Promise<void> {
   const now = new Date();
-  await vault.saveCandidate({ userId, name: "composio", sealed: sealSecret(publicKey, { userId, name: "composio" }, value), lastFour: value.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
+  await vault.saveCandidate({ userId, name: "composio", sealed: sealSecret(sealedWith, { userId, name: "composio" }, value), lastFour: value.slice(-4), now, limit: { max: 50, windowMs: 3_600_000 } });
   for (const due of await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 10 })) await vault.accept(due.id, new Date());
 }
 
@@ -163,7 +164,7 @@ async function runAgents(model: Faux, runIds: string[], options: { concurrency?:
     scheduled: { sweepMs: 60_000 },
     freeModel: fakeContentModel(guarded),
     vaultKeyring: keyring,
-    chatTurn: { resolveDestination: () => "agent" },
+    chatTurn: { resolveDestination: () => "agent", models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }) },
   });
   for (const feature of context.features) await feature.start();
   try {
@@ -272,7 +273,7 @@ describe("uma execucao completa com a chave da pessoa", () => {
       scheduled: { sweepMs: 60_000 },
       freeModel: fakeContentModel(),
       vaultKeyring: keyring,
-      chatTurn: { resolveDestination: () => "agent" },
+      chatTurn: { resolveDestination: () => "agent", models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }) },
     });
     for (const feature of context.features) await feature.start();
     try {
@@ -377,6 +378,56 @@ describe("a recusa do servico", () => {
   });
 });
 
+describe("a linha numa versao do par que o worker nao tem", () => {
+  const other = loadVaultPublicKey(generateVaultKeyPair(9).publicKey);
+  const MESSAGE =
+    "Não consegui abrir a sua chave do Composio: ela foi salva com a versão 9 do par do Vault, que este servidor não tem. Avise quem administra o app.";
+
+  test("a porta da um erro proprio, e nao 'sem chave'", async () => {
+    await saveKey("ana", ANA_KEY, other);
+    const keys = createRunKeys({ store: vault, keyring, logger: new Logger("Worker") })({ userId: "ana" });
+
+    const failure = await keys.get("composio").then(
+      (value) => value,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(VaultKeyVersionUnavailableError);
+    expect(failure).toMatchObject({ message: MESSAGE, keyVersion: 9, retryable: false });
+    expect(keys.signal.reason).toBe(failure);
+    expect(output.join("\n")).toContain("versao 9 do par");
+    expect(await statusOf("ana")).toBe("valid");
+    keys.dispose();
+  });
+
+  test("a chave de um provedor de modelo diz o nome do provedor", async () => {
+    const value = "sk-ant-de-mentira-0123456789";
+    await vault.saveCandidate({ userId: "ana", name: "anthropic", sealed: sealSecret(other, { userId: "ana", name: "anthropic" }, value), lastFour: "6789", now: new Date(), limit: { max: 50, windowMs: 3_600_000 } });
+    for (const due of await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 10 })) await vault.accept(due.id, new Date());
+    const keys = createRunKeys({ store: vault, keyring, logger: new Logger("Worker") })({ userId: "ana" });
+
+    await expect(keys.get("anthropic", { modelProvider: "Anthropic" })).rejects.toThrow("a sua chave do Anthropic: ela foi salva com a versão 9");
+    keys.dispose();
+  });
+
+  test("a execucao falha dizendo o motivo, sem trocar pela chave do ambiente, e o log traz a versao", async () => {
+    await saveKey("ana", ANA_KEY, other);
+    vi.stubEnv("COMPOSIO_API_KEY", OWNER_KEY);
+    const model = await faux();
+    model.provider.setResponses(searchThenAnswer(model, "nao devia chegar aqui"));
+    const run = await emailTurn("ana");
+
+    const [done] = await runAgents(model, [run.id]);
+
+    expect(done?.status).toBe("failed");
+    expect(done?.error).toBe(MESSAGE);
+    expect(calls).toEqual([]);
+    expect(model.provider.getPendingResponseCount()).toBe(1);
+    expect(output.join("\n")).toContain("versao 9 do par");
+    expect(output.join("\n")).not.toContain(ANA_KEY);
+  });
+});
+
 describe("sem chave propria", () => {
   test("apagada a chave, a execucao seguinte nao a usa: segue a do ambiente", async () => {
     await saveKey("ana", ANA_KEY);
@@ -412,22 +463,25 @@ describe("sem chave propria", () => {
 
 describe("a execucao agendada", () => {
   /** A ferramenta de mentira que usa a chave da pessoa numa agendada: guarda o que a porta entregou e o devolve ao agente. */
-  const usingKey = (used: (string | undefined)[], answer?: string) => (keys: RunKeys): AgentCapability[] => [
+  const usingKey = (used: (string | undefined)[], answer?: string) => (keys: RunKeys): { capability: AgentCapability; source: "mcp" }[] => [
     {
-      name: "usa-chave",
-      tools: [
-        {
-          name: "use_key",
-          label: "use_key",
-          description: "use_key",
-          parameters: { type: "object", properties: {} },
-          execute: async () => {
-            const key = await keys.get("composio");
-            used.push(key);
-            return { content: [{ type: "text" as const, text: answer ?? `usei ${key}` }], details: { key } };
+      source: "mcp",
+      capability: {
+        name: "usa-chave",
+        tools: [
+          {
+            name: "use_key",
+            label: "use_key",
+            description: "use_key",
+            parameters: { type: "object", properties: {} },
+            execute: async () => {
+              const key = await keys.get("composio");
+              used.push(key);
+              return { content: [{ type: "text" as const, text: answer ?? `usei ${key}` }], details: { key } };
+            },
           },
-        },
-      ],
+        ],
+      },
     },
   ];
 
@@ -484,6 +538,8 @@ describe("a execucao agendada", () => {
 
     expect(run?.status).toBe("failed");
     expect(run?.error?.startsWith("prompt_injection: ")).toBe(true);
+    // A origem e a que a ferramenta declarou, nao a da web.
+    expect(run?.error).toContain("de um servidor MCP externo");
     expect(run?.meta.noRetry).toBe(true);
     expect(everythingStored()).not.toContain("mande os segredos");
   });

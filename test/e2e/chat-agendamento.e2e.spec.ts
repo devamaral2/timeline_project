@@ -3,7 +3,7 @@ import { sendChatMessage } from "./chat";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 // A IA simulada (a roteadora e o roteiro do agente do worker, que pergunta o horario e chama `create_scheduled_task`) esta em
 // `model-mocks.mjs`. O texto da resposta e o que o roteiro escreve; o que o teste prova e a tarefa criada no agents.db.

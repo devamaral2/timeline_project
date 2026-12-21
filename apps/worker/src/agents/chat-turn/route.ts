@@ -17,15 +17,13 @@ export interface ResolveDestinationDeps {
 }
 
 /**
- * O modo modelo existe para este turno: ha uma escolha (a do usuario ou o padrao do ambiente) e o pi a resolve (modelo no
- * catalogo e credencial). `claude_code` nao passa pelo pi: quem diz se esta de pe e o turno do provedor (S13).
+ * O modo modelo existe para este turno: ha uma escolha (a da conversa ou o padrao da pessoa) e da para usa-la (modelo no
+ * catalogo e chave).
  */
 async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
-  const choice = ctx.model.choice;
-  if (!choice) return false;
-  if (choice.provider === "claude_code") return true;
+  if (!ctx.model.choice) return false;
   try {
-    await ctx.model.resolve(choice);
+    await ctx.model.resolve();
     return true;
   } catch (error) {
     if (ctx.signal.aborted) throw error;
@@ -50,7 +48,7 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
     }
     throw error;
   }
-  // A configuracao entrega o turno ao modo modelo; sem ele neste ambiente o agente geral responde, como o despacho antigo fazia.
+  // A configuracao entrega o turno ao modo modelo; sem modelo que de para usar ela vai ao agente geral, que falha dizendo por que.
   if (decision.destination === "config" && !(await modelModeAvailable(ctx))) {
     return { ...decision, destination: "agent", confidence: 0, source: "fallback", reason: "model_unavailable", role: "researcher", roleSource: "fallback" };
   }

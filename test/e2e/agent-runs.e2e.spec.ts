@@ -11,7 +11,7 @@ import { webUrl } from "./web-url";
  * uma palavra no prompt); `agent-runs-seam.ts` so le o `agents.db`. Cada turno da conversa e uma execucao. O stream SSE
  * que as telas abrem passa pelo `proxy.ts` e pelo rewrite do Next, pelo gateway e chega a API.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 const conversation = (page: Page) => page.getByRole("list", { name: "Conversa da execução" });
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).locator("..");

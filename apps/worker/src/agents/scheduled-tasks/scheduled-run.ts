@@ -20,7 +20,7 @@ import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
-import { contentRecorder, createContentCheck, createInjectionTripwire, PromptInjectionError } from "../injection-guard/guard";
+import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
 import { createFreeModel } from "../free-model/free-model";
 import { maskCapability, type OpenRunKeys, type RunKeys, usingRunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
@@ -35,10 +35,11 @@ export interface ScheduledRunHandlerOptions {
   /** A porta das chaves de quem e a tarefa (`run-keys/`): a execucao a abre sem a pessoa presente. */
   openKeys?: OpenRunKeys;
   /**
-   * As ferramentas que usam a chave da pessoa numa execucao agendada. Hoje nenhuma em producao (o Gmail nao entra na
-   * agendada); quem trouxer uma a monta aqui, com a porta desta execucao.
+   * As ferramentas que usam a chave da pessoa numa execucao agendada, cada uma com a origem do que ela devolve, para a conferencia
+   * de conteudo. Hoje nenhuma em producao (o Gmail e os MCPs externos nao entram na agendada); quem trouxer uma a monta aqui, com a
+   * porta desta execucao.
    */
-  keyedCapabilities?: (keys: RunKeys) => readonly AgentCapability[];
+  keyedCapabilities?: (keys: RunKeys) => readonly { capability: AgentCapability; source: InternetSource }[];
 }
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -108,7 +109,9 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
     // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
-    const keyed = keys ? (options.keyedCapabilities?.(keys) ?? []).map((capability) => tripwire.guard(maskCapability(capability, keys.mask), "web")) : [];
+    const keyed = keys
+      ? (options.keyedCapabilities?.(keys) ?? []).map(({ capability, source }) => tripwire.guard(maskCapability(capability, keys.mask), source))
+      : [];
     const setup = {
       model: resolved.model,
       streamFn: resolved.streamFn,

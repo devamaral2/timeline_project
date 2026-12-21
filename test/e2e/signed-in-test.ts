@@ -1,10 +1,11 @@
 import { test as base, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
+import { connectModel } from "./connect-model";
 import { createE2eUserForFile, type E2eUser } from "./create-file-user";
 import { signInThroughScreen } from "./login-screen";
 type StorageState = Exclude<NonNullable<BrowserContextOptions["storageState"]>, string>;
 
-async function signIn(browser: Browser, user: E2eUser): Promise<StorageState> {
+async function signIn(browser: Browser, user: E2eUser, options: SignInOptions): Promise<StorageState> {
   // Sem sessao de proposito: `browser.newContext()` herda o `storageState` da fixture, e num worker que repete o `beforeAll`
   // (modo aleatorio, `fullyParallel`) isso era a sessao do usuario do arquivo anterior: a tela de login nem aparecia.
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -12,14 +13,20 @@ async function signIn(browser: Browser, user: E2eUser): Promise<StorageState> {
     const page = await context.newPage();
     await blockExternalBrowserRequests(page);
     await signInThroughScreen(page, user);
+    if (options.model) await connectModel(page);
     return await context.storageState();
   } finally {
     await context.close();
   }
 }
 
+/** `model` liga um provedor de mentira e escolhe o modelo padrão dos dois usuários, para os cenários que conversam com a IA. */
+interface SignInOptions {
+  model?: boolean;
+}
+
 // Uso: `const { test } = signedInTest(__filename); test("...", async ({ page, owner, other, otherPage }) => {...})`; `page` ja entra como `owner`.
-export function signedInTest(file: string) {
+export function signedInTest(file: string, options: SignInOptions = {}) {
   let owner: E2eUser;
   let other: E2eUser;
   let ownerState: StorageState;
@@ -48,7 +55,7 @@ export function signedInTest(file: string) {
     test.setTimeout(120_000);
     owner = await createE2eUserForFile(file);
     other = await createE2eUserForFile(file);
-    [ownerState, otherState] = await Promise.all([signIn(browser, owner), signIn(browser, other)]);
+    [ownerState, otherState] = await Promise.all([signIn(browser, owner, options), signIn(browser, other, options)]);
   });
 
   return { test };
