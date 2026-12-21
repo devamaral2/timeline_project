@@ -244,9 +244,12 @@ describe("o cliente MCP por stdio", () => {
   it("o processo nao herda o ambiente do worker, so o que a configuracao declara", async () => {
     process.env.WORKER_SECRET_FOR_TEST = "nao-herdar";
     cleanup.push(async () => void delete process.env.WORKER_SECRET_FOR_TEST);
+    process.env.FREE_MODEL_API_KEY = "chave-da-conferencia";
+    cleanup.push(async () => void delete process.env.FREE_MODEL_API_KEY);
     const { call } = await mount({ servers: await specsOf({ proc: { ...stdio, env: { DECLARED: "${DECLARED_VALUE}" } } }), env: { DECLARED_VALUE: "ok-1" } });
 
     expect(await call("mcp__proc__env", { name: "WORKER_SECRET_FOR_TEST" })).toBe("");
+    expect(await call("mcp__proc__env", { name: "FREE_MODEL_API_KEY" })).toBe("");
     expect(await call("mcp__proc__env", { name: "DECLARED" })).toBe("ok-1");
   });
 

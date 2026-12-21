@@ -188,8 +188,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 - **A box is paused, never removed.** A suspended or disabled user's box is paused (`replicas: 0`, the volume stays), and a status
   change back resumes it. A deleted user keeps the volume until someone removes it by hand, and nothing pauses an idle box yet.
-- **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
-  a `curl` in `bash` reaches the model unchecked.
+- **The content check does not read the output of `bash`.** Of the box, the `browser_*`, `read` and `grep` tools are checked
+  (`docs/runbook/worker.md`, "The content check"); what a `curl` in `bash` prints reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.

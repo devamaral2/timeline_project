@@ -54,7 +54,7 @@ afterEach(async () => {
 });
 
 type Model = Awaited<ReturnType<typeof createFauxModel>>;
-type Call = [name: string, args: Record<string, unknown>];
+type Call = [name: string, args: Record<string, string>];
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
 
 /** O agente roteirizado: uma rodada com as chamadas dadas e uma resposta. `results` e o texto que ele recebeu das tools. */

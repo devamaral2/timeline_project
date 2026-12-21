@@ -333,6 +333,13 @@ export const modelMockHandlers = () => [
     const label = BONSAI_ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
     return HttpResponse.json({ model: "bonsai-e2e", text: label });
   }),
-  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe.
-  http.post(OPENROUTER_ENDPOINT, async ({ request }) => agentCompletionResponse(await request.json(), request.signal)),
+  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe. A conferencia do que
+  // entra de fora (worker, `free-model`) usa o mesmo endereco e se reconhece pelo formato preso da resposta: aqui diz sempre `não`.
+  http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
+    const body = await request.json();
+    if (body.response_format?.json_schema?.name === "resposta") {
+      return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
+    }
+    return agentCompletionResponse(body, request.signal);
+  }),
 ];
