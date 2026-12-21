@@ -39,7 +39,9 @@ async function bootstrap(): Promise<void> {
   } else {
     console.warn(`[agent-box] ferramentas desligadas: ${config.tools.reason}`);
   }
-  const service = createAgentBox({ host: config.host, port: config.port, box, tokenSecret: config.tokenSecret, ownerUserId: config.ownerUserId });
+  // Quem ve a tela pelo app (ADR 0065): so com tela e com o segredo dela.
+  const viewer = screen && config.screenSecret ? { secret: config.screenSecret, vncSocket: screen.vncSocket, status: () => screen.status() } : undefined;
+  const service = createAgentBox({ host: config.host, port: config.port, box, tokenSecret: config.tokenSecret, ownerUserId: config.ownerUserId, ...(viewer ? { viewer } : {}) });
   const port = await service.listen();
   const where = config.layout.kind === "local" ? `modo local, acesso completo a partir de ${config.layout.folder}` : `workspace ${config.workspaceRoot}`;
   console.log(`[agent-box] pronto em ${config.host}:${port}${box ? ` (${where}, boot ${box.bootId})` : " (so /health)"}`);

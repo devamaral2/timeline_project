@@ -30,6 +30,7 @@ export interface ComputerScreenOptions {
   chromiumPath: string;
   xvfbPath?: string;
   openboxPath?: string;
+  x11vncPath?: string;
   cdpPort?: number;
   /** Onde ficam o soquete do X e a pasta da sessao. Padrao: `/tmp` (o Xvfb so cria o soquete ali). */
   tmpDir?: string;
@@ -53,11 +54,13 @@ async function closeBrowser(endpoint: string): Promise<void> {
 
 /**
  * A tela do computador da pessoa (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox) e um Chromium visivel,
- * sempre aberto, com o perfil no volume. Tudo supervisionado: o que cai volta sozinho, sem tocar no box. Nenhum deles escuta fora do
- * conteiner: o X so tem soquete local e o CDP so atende o loopback.
+ * sempre aberto, com o perfil no volume, e o x11vnc, por onde a pessoa ve a tela. Tudo supervisionado: o que cai volta sozinho, sem
+ * tocar no box. Nenhum deles escuta fora do conteiner: o X e o x11vnc so tem soquete local e o CDP so atende o loopback.
  */
 export class ComputerScreen implements BoxScreen {
   readonly cdpEndpoint: string;
+  /** O soquete unix do x11vnc: a tela para ver. Nenhuma porta. */
+  readonly vncSocket: string;
   private readonly supervisor: Supervisor;
   private readonly folders: string[];
 
@@ -75,6 +78,8 @@ export class ComputerScreen implements BoxScreen {
     const socket = join(sockets, `X${DISPLAY.slice(1)}`);
     const framebuffer = options.framebufferDir ?? "/dev/shm/agent-box-screen";
     const profile = join(home, PROFILE_FOLDER);
+    const vncSocket = join(runtime, "vnc.sock");
+    this.vncSocket = vncSocket;
     this.folders = [home, runtime, cache, framebuffer];
     const env = { ...inherited, DISPLAY, XDG_RUNTIME_DIR: runtime, XDG_CACHE_HOME: cache };
 
@@ -131,7 +136,19 @@ export class ComputerScreen implements BoxScreen {
       ready: async () => (await fetch(`${this.cdpEndpoint}/json/version`, { signal: AbortSignal.timeout(1000) })).ok,
       quit: () => closeBrowser(this.cdpEndpoint),
     };
-    this.supervisor = new Supervisor([xvfb, openbox, chromium], options.supervisor);
+    // Quem mostra a tela a pessoa (ADR 0065): so le (`-viewonly`, e o box filtra de novo), so atende o soquete unix, sem comandos
+    // externos, sem controle remoto, sem area de transferencia e sem ler o `.x11vncrc` da pasta pessoal.
+    const x11vnc: SupervisedProcess = {
+      name: "x11vnc",
+      command: options.x11vncPath ?? "x11vnc",
+      args: ["-display", DISPLAY, "-unixsock", vncSocket, "-rfbport", "0", "-rfbportv6", "-1", "-noipv6", "-no6", "-viewonly", "-forever", "-shared", "-nopw", "-norc", "-noremote", "-nocmds", "-nosel", "-noxdamage", "-quiet"],
+      env,
+      needs: ["xvfb"],
+      optional: true,
+      prepare: () => rm(vncSocket, { force: true }),
+      ready: async () => existsSync(vncSocket),
+    };
+    this.supervisor = new Supervisor([xvfb, openbox, chromium, x11vnc], options.supervisor);
   }
 
   /** Cria as pastas que a sessao precisa e sobe os processos; nao espera a tela ficar pronta. */

@@ -26,6 +26,7 @@ const packageAliases = {
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
   "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
+  "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),

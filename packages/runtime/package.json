@@ -20,6 +20,10 @@
     "./user-box": {
       "types": "./dist/user-box.d.ts",
       "default": "./dist/user-box.js"
+    },
+    "./screen-token": {
+      "types": "./dist/screen-token.d.ts",
+      "default": "./dist/screen-token.js"
     }
   },
   "files": [

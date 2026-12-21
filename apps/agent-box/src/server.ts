@@ -1,12 +1,16 @@
-import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse, STATUS_CODES } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Server as McpServer } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { type RunTokenClaims, verifyRunToken } from "@repo/runtime/run-token";
+import { verifyScreenToken } from "@repo/runtime/screen-token";
 import type { Box } from "./box/box";
+import { ScreenViewers, type ViewersOptions } from "./screen/viewers";
 
 export const MCP_PATH = "/mcp";
+/** A tela do computador: o estado (`GET`) e a conexao de leitura (WebSocket), so com a credencial da tela. */
+export const SCREEN_PATH = "/v1/screen";
 /** O maior corpo que uma requisicao leva: um `write` de um arquivo grande cabe, um despejo sem fim nao. */
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
 /** O formato da chave que o `apps/mcp` e a API aceitam no `idempotency-key` (a mesma regra). */
@@ -30,6 +34,12 @@ export interface AgentBoxOptions {
   ownerUserId?: string;
   /** O relogio do token (ms); os testes o fixam. */
   now?: () => number;
+  /** A tela para ver (ADR 0065). Sem ela (modo local, ou sem `AGENT_BOX_SCREEN_SECRET`), `/v1/screen` nao existe. */
+  viewer?: ViewersOptions & {
+    /** O segredo da tela deste box (`AGENT_BOX_SCREEN_SECRET`): nao chama ferramentas, e o das ferramentas nao abre a tela. */
+    secret: string;
+    status(): "starting" | "ready";
+  };
 }
 
 export interface AgentBox {
@@ -72,6 +82,16 @@ const toolCallsIn = (body: unknown): number => (Array.isArray(body) ? body : [bo
 export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const { box } = options;
   const now = options.now ?? Date.now;
+  const viewer = options.viewer;
+  const viewers = viewer ? new ScreenViewers(viewer) : undefined;
+
+  /** Quem pode ver a tela: o dono, com a credencial da tela. O status da recusa, ou nada quando pode. */
+  function screenRefusal(req: IncomingMessage): 401 | 403 | undefined {
+    const presented = header(req, "authorization");
+    const claims = presented?.startsWith("Bearer ") ? verifyScreenToken(presented.slice("Bearer ".length), viewer?.secret, now()) : undefined;
+    if (!claims || !options.ownerUserId) return 401;
+    return claims.userId === options.ownerUserId ? undefined : 403;
+  }
 
   /**
    * Quem chama: o token por execucao assinado com o segredo deste box, do dono do box e do papel `coder`. Responde 401 ou 403 e devolve
@@ -124,6 +144,12 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
         const screen = box?.screenStatus();
         return reply(res, 200, { ok: true, ...(screen ? { screen } : {}) });
       }
+      if (viewer && path === SCREEN_PATH) {
+        const refused = screenRefusal(req);
+        if (refused) return reply(res, refused, { error: refused === 401 ? "unauthorized" : "not_the_owner" });
+        if (req.method !== "GET") return reply(res, 405, { error: "method_not_allowed" });
+        return reply(res, 200, { screen: viewer.status() });
+      }
       if (!box) return reply(res, 404);
 
       const routes = ["/mcp", "/v1/runs/self/cancel", "/v1/runs/self/release", "/v1/workspace/instructions"];
@@ -146,6 +172,15 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
     }
   });
 
+  if (viewers) {
+    server.on("upgrade", (req, socket, head) => {
+      socket.on("error", () => socket.destroy());
+      const refused = (req.url ?? "").split("?")[0] === SCREEN_PATH ? screenRefusal(req) : 404;
+      if (refused) return void socket.end(`HTTP/1.1 ${refused} ${STATUS_CODES[refused]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      viewers.accept(req, socket, head);
+    });
+  }
+
   return {
     server,
     listen: () =>
@@ -159,6 +194,8 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());
+        // A conexao que virou WebSocket sai da conta do servidor: e derrubada aqui.
+        viewers?.close();
         server.closeAllConnections();
       }),
   };

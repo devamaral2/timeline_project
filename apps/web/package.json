@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@novnc/novnc": "^1.7.0",
     "@repo/contracts": "workspace:*",
     "@repo/theme": "workspace:*",
     "@repo/timeline": "workspace:*",

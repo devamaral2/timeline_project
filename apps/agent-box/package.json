@@ -13,10 +13,12 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/mcp": "0.0.87",
     "@repo/runtime": "workspace:*",
+    "ws": "^8.21.3",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0"
   }
