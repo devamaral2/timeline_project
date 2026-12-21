@@ -604,8 +604,8 @@ Se optou por IA, adicione as chaves de IA (veja o passo 8) ao Environment de pro
 Secret Kubernetes: o loader da API e o do worker resolvem essas variáveis no boot.
 
 Não copie `private/` para o Git. Base64 em um Secret não é proteção por si só.
-O arquivo de senhas é necessário para recuperação: faça a cópia externa
-indicada no passo de backup.
+O backup não leva `private/`: a cópia externa das senhas é a que você acabou de
+guardar no gerenciador de senhas.
 
 ## 10. Subir PostgreSQL com disco persistente
 
@@ -1232,10 +1232,12 @@ O deploy do GitHub Actions executa este mesmo backup antes de cada release. A
 cópia para fora da VPS e a rotina diária continuam manuais; não há alerta
 configurado.
 
-Vamos guardar os dois bancos, papéis PostgreSQL, Secrets, manifests e configurações.
+O pacote leva os bancos (e os dumps do PostgreSQL antigo, enquanto ele existir), os manifests e a configuração. **Não
+leva segredo nenhum**: nem Secret do cluster, nem a pasta `/opt/braid/private`. Quem restaura os repõe
+([restaurar um backup](./restaurar-backup.md)).
 A cópia cifrada precisa sair da VPS para sobreviver à perda do servidor.
-Os dois dumps são consistentes individualmente, mas não são uma transação
-conjunta entre bases.
+Os bancos são consistentes individualmente, mas não são uma transação
+conjunta entre eles.
 
 **Servidor / Bash:**
 
@@ -1245,12 +1247,12 @@ chmod 700 /opt/braid/bin/backup.sh
 /opt/braid/bin/backup.sh
 ```
 
+A cópia instalada não se atualiza sozinha: repita o `cp` quando o `backup.sh` mudar no repositório.
 O script usa a passphrase root-only criada no passo 9. Guarde uma cópia dela no
-gerenciador de senhas: sem ela não há recuperação. A listagem `pg_restore --list` detecta arquivos
-inválidos, mas ainda não prova que uma restauração completa funciona.
+gerenciador de senhas: sem ela não há recuperação, e ela não vai dentro do pacote.
 
-O diretório também contém dumps **sem cifra**, protegidos pelas permissões do
-usuário. Mantenha o acesso da VPS restrito. Não disponibilize esse diretório
+As cópias em claro dos bancos só existem na pasta enquanto o script roda: no fim sobram o pacote cifrado e o `.sha256`.
+Mantenha o acesso da VPS restrito e não disponibilize esse diretório
 por Ingress. O checksum serve para comparar a transferência.
 
 **Computador / PowerShell:** informe o mesmo usuário e a chave privada que
@@ -1275,42 +1277,20 @@ este roteiro não remove backups automaticamente.
 
 ### Ensaio de restauração sem substituir os bancos em uso
 
-**Servidor / Bash:** use o timestamp exibido pelo backup.
+**Servidor / Bash:** use o timestamp exibido pelo backup. Um pacote criado pelo deploy é do root: rode com `sudo`.
 
 ```bash
 read -rp "Timestamp do backup, ex. 20260907T150000Z: " BACKUP_STAMP
 [[ "$BACKUP_STAMP" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "Timestamp inválido"; exit 1; }
-RESTORE_DIR=$(mktemp -d /opt/braid/backups/restore-check.XXXXXX)
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -pass "file:/opt/braid/private/backup-passphrase" \
-  -in "/opt/braid/backups/$BACKUP_STAMP/bundle.tar.gz.enc" \
-  -out "$RESTORE_DIR/bundle.tar.gz"
-tar -xzf "$RESTORE_DIR/bundle.tar.gz" -C "$RESTORE_DIR"
-
-# A API e um arquivo SQLite: confira a copia com o `node:sqlite` da imagem da API.
-docker run --rm -v "$RESTORE_DIR/backups/$BACKUP_STAMP:/restore:ro" "braid-api:$SHA" node -e '
-  const db = new (process.getBuiltinModule("node:sqlite").DatabaseSync)("/restore/api.sqlite", { readOnly: true });
-  console.log(db.prepare("PRAGMA integrity_check").get(), db.prepare("SELECT count(*) AS tabelas FROM sqlite_schema WHERE type = '"'"'table'"'"'").get());'
-kubectl -n braid exec postgres-0 -- createdb -U postgres restore_check_auth
-kubectl -n braid exec -i postgres-0 -- pg_restore -U postgres \
-  --exit-on-error --no-owner --no-privileges -d restore_check_auth \
-  < "$RESTORE_DIR/backups/$BACKUP_STAMP/braid_auth.dump"
-kubectl -n braid exec postgres-0 -- psql -U postgres -d restore_check_auth -c '\dt'
+sudo bash /opt/braid/src/ops/production/restore-check.sh "/opt/braid/backups/$BACKUP_STAMP"
 ```
 
-Esperado: restore sem erros e tabelas presentes. Os bancos reais não foram
-substituídos. Se os nomes `restore_check_*` já existirem, inspecione o ensaio
-anterior; não sobreponha. Depois do sucesso, remova **somente os bancos de ensaio**:
+Esperado: `api.sqlite`, `agents.sqlite` e `auth.sqlite` com `ok` e a contagem de tabelas, e `Ensaio concluido`. O script
+confere o `.sha256`, abre o pacote numa pasta temporária, confere os bancos com a imagem da API no ar e apaga tudo; o
+cluster e os bancos reais não são tocados.
 
-```bash
-kubectl -n braid exec postgres-0 -- dropdb -U postgres restore_check_auth
-```
-
-Os dumps permanecem e permitem repetir o teste. Em recuperação de desastre,
-recrie a infraestrutura, restaure papéis e bancos com os donos originais,
-recupere os Secrets e use imagens correspondentes ao commit salvo. O ensaio
-acima deliberadamente ignora donos/permissões para verificar os dados em bases
-temporárias; não é um comando para substituir produção.
+Os dumps do PostgreSQL antigo, se o pacote os tiver, não entram nesse ensaio. A recuperação de um servidor perdido, do
+cluster vazio ao app no ar, está em [restaurar um backup](./restaurar-backup.md).
 
 Este backup não inclui os volumes de Prometheus/Grafana.
 É proteção dos dados da aplicação e de sua configuração. O `agents.db` (os jobs e

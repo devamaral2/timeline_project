@@ -331,9 +331,10 @@ Cada merge em `main` executa o CI e cria um deploy sujeito às regras do
 Environment. `/opt/braid/release.env` registra o SHA concluído;
 `/opt/braid/previous-release.env` guarda a referência anterior. O backup
 fica em `/opt/braid/backups/TIMESTAMP/`. Copie o arquivo cifrado e seu
-`.sha256` para fora da VPS e ensaie uma restauração. Dumps, bancos e YAML de
-Secrets só ficam em disco dentro do arquivo cifrado; nas pastas de backups
-anteriores, o script apaga as cópias soltas que o pacote da própria pasta já
+`.sha256` para fora da VPS e ensaie uma restauração
+([restaurar um backup](./restaurar-backup.md)). O pacote não leva segredo nenhum;
+dumps e bancos só ficam em disco dentro do arquivo cifrado, e nas pastas de backups
+anteriores o script apaga as cópias soltas que o pacote da própria pasta já
 contém. Ele não apaga backups antigos: defina a retenção. O deploy não reverte
 migrations automaticamente; volte uma imagem apenas se o schema for
 compatível. O `braid-deploy` recusa commits fora da `main`, desde que a cópia
