@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { cancelRequest, getRequest } from "@/lib/api/requests";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import { ERROR_TEXTS, RESUMABLE, SERVER_TEXT_CODES, endCode, type ChatFailureCode } from "./chat-failures";
+import { ERROR_TEXTS, RESUMABLE, endCode, explainedByServer, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
 import { agentOf, turnAnswered, turnRunning } from "./chat-turns";
@@ -183,7 +183,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
       if (view.entities.length > 0) onEntitiesChangedRef.current?.();
       // O agente desligado e o dado sensivel: o servidor escreve o aviso, que diz mais que o texto do codigo.
-      const serverText = (view.errorCode && SERVER_TEXT_CODES.has(view.errorCode)) || (agentOf(view.route) && view.errorCode === "unavailable");
+      const serverText = explainedByServer(view.errorCode) || (agentOf(view.route) && view.errorCode === "unavailable");
       fail(id, endCode(view.status) ?? view.errorCode ?? "internal", serverText ? view.message : undefined);
     },
     [applyView, commitMessages, commitPending, fail, followingRef, onEntitiesChangedRef, pendingRef],

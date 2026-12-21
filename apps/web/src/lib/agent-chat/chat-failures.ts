@@ -1,4 +1,4 @@
-import { isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_RETIRED_CODE, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
+import { isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -12,6 +12,7 @@ export type ChatFailureCode =
   | "model_key_missing"
   | "model_key_refused"
   | "model_retired"
+  | "prompt_injection"
   | "conflict"
   | "unavailable"
   | "cancelled"
@@ -31,6 +32,8 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
   model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
   model_retired: "Este modelo não está mais disponível. Escolha outro.",
+  // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
+  prompt_injection: "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
   unavailable: "A IA está indisponível agora. Tente de novo em instantes.",
   cancelled: "Pedido cancelado.",
@@ -82,14 +85,18 @@ export function startFailureText(error: unknown): string {
 }
 
 /**
- * As falhas em que o servidor manda o texto no `message` do pedido: a recusa por dado sensivel (que diz o tipo) e os erros
- * do modelo da pessoa (que dizem o provedor ou o modelo).
+ * As falhas em que o `message` do pedido diz o que o codigo sozinho nao diz: o tipo do dado sensivel, a origem do conteudo
+ * barrado e, nos erros do modelo da pessoa, o provedor ou o modelo.
  */
-export const SERVER_TEXT_CODES: ReadonlySet<ChatFailureCode> = new Set(["sensitive_data", "model_key_missing", "model_key_refused", "model_retired"]);
+export function explainedByServer(code: string | undefined): boolean {
+  return code !== undefined && SERVER_TEXT_CODES.has(code);
+}
 
-/** O texto de um pedido que terminou mal: o do servidor nos codigos acima; nos demais, o texto do codigo. */
+const SERVER_TEXT_CODES: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, PROMPT_INJECTION_CODE, "model_key_missing", "model_key_refused", "model_retired"]);
+
+/** O texto de um pedido que terminou mal: o do servidor, quando so ele explica a falha; nas demais, o do codigo. */
 export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {
-  return SERVER_TEXT_CODES.has(code) && message ? message : ERROR_TEXTS[code];
+  return explainedByServer(code) && message ? message : ERROR_TEXTS[code];
 }
 
 /** Por que o envio do pedido falhou, do ponto de vista do chat. */

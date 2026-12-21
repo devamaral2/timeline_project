@@ -335,6 +335,10 @@
       "text": "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores."
     },
     {
+      "code": "prompt_injection",
+      "text": "Parei a execução: um conteúdo externo tentava dar ordens ao agente."
+    },
+    {
       "code": "conflict",
       "text": "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo."
     },

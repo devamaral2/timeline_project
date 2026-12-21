@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api/authed-fetch";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
 import { operationId } from "@/lib/api/operation-id";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import { ERROR_TEXTS, endCode, SERVER_TEXT_CODES } from "./chat-failures";
+import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
 import { agentOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
@@ -142,7 +142,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
         }
         if (code) {
-          const notice = SERVER_TEXT_CODES.has(code) || (agent && code === "unavailable") ? turn.message : undefined;
+          const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;
           opened.push({
             id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: code === "sensitive_data" ? "" : turn.text, messageId: turn.id,
             reuseMessageId: false,

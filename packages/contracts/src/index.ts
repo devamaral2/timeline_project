@@ -36,6 +36,8 @@ export type * from "./agent/agent-trace.dto";
 export type * from "./agent/request.dto";
 export * from "./agent/sensitive-data";
 export * from "./agent/model.dto";
+export * from "./agent/prompt-injection";
+export * from "./agent/run-error-text";
 export type * from "./providers";
 export type * from "./agent/composio-connection.dto";
 export type * from "./agent-runs/agent-run.dto";

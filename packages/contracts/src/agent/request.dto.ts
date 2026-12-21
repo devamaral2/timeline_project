@@ -35,6 +35,11 @@ export type RequestErrorCode =
    * pedido traz o texto com o tipo (`sensitiveDataText`).
    */
   | "sensitive_data"
+  /**
+   * Um conteudo de fora tentava dar ordens ao agente e a execucao parou, sem nova tentativa (#449). O `message` do pedido diz de
+   * onde ele veio (`promptInjectionText`).
+   */
+  | "prompt_injection"
   | "conflict"
   | "unavailable"
   | "cancelled"

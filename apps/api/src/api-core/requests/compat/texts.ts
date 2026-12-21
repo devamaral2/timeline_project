@@ -57,7 +57,7 @@ export function toolLabel(name: string): string {
 export const ENTITY_LABELS: Record<"task" | "artifact", string> = { task: "Tarefa", artifact: "Artefato" };
 
 const MODEL_ERROR_CODES: readonly RequestErrorCode[] = [MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE];
-const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal", ...MODEL_ERROR_CODES];
+const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled", "internal", ...MODEL_ERROR_CODES];
 
 /** O texto que o worker escreveu para a pessoa nos erros do modelo dela (`<code>: <texto>`); `undefined` nos outros. */
 export function modelErrorTextOf(errorCode: RequestErrorCode | undefined, error: string | null): string | undefined {

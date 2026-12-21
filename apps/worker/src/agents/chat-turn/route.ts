@@ -73,6 +73,21 @@ async function recordedDecision(ctx: TurnContext): Promise<RecordedDecision | un
   }
 }
 
+/** O ultimo `computer.state` que o turno gravou: quem volta da fila nao repete o mesmo aviso. */
+export async function recordedComputer(ctx: TurnContext): Promise<AgentRunUpdateData<"computer.state"> | undefined> {
+  let last: AgentRunUpdateData<"computer.state"> | undefined;
+  for (let afterSeq = 0; ; ) {
+    const page = await ctx.store.log.read(ctx.run.id, { afterSeq, limit: DECISION_LOG_PAGE });
+    for (const entry of page) {
+      if (entry.type !== "computer.state") continue;
+      const parsed = parseAgentRunUpdateData("computer.state", entry.payload);
+      if (parsed?.success) last = parsed.data as AgentRunUpdateData<"computer.state">;
+    }
+    if (page.length < DECISION_LOG_PAGE) return last;
+    afterSeq = page[page.length - 1]?.seq ?? afterSeq;
+  }
+}
+
 /**
  * O papel do agente geral que a roteadora gravou neste turno (ADR 0051). Sem decisao no log (o destino foi fixado de fora, nos
  * testes) ou sem papel nela (um log de antes dos papeis), `researcher`: na duvida e ele, que contem o organizador.

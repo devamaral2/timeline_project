@@ -19,6 +19,7 @@ import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.followRequest
 import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.request.runningStepLabel
@@ -227,7 +228,8 @@ class EntityEditViewModel
                 mutableState.update { it.copy(draft = restoreRefused(it.draft, sent)) }
                 fail(view.message ?: agentFailureText(SENSITIVE_DATA_CODE))
             } else {
-                fail(agentFailureText(endCode(view.status) ?: view.errorCode))
+                val code = endCode(view.status) ?: view.errorCode
+                fail(view.message?.takeIf { explainedByServer(code) } ?: agentFailureText(code))
             }
         }
 

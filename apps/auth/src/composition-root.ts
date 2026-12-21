@@ -48,6 +48,8 @@ import { HttpBoxControllerClient } from "./features/user-box/box-controller.clie
 import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
 import { UserComputerRepository } from "./features/user-box/user-computers.repository";
+import { ComputerUseRepository } from "./features/user-box/computer-uses.repository";
+import { keepAwakeWhileOpen } from "./features/computer-power/computer-power";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -234,10 +236,24 @@ export async function startAuth(
 ): Promise<RunningAuth> {
   const core = await composeAuthCore(env, options.overrides);
   const logger = options.logger ?? new ConsoleAuthLogger();
+  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
+  const computers = env.boxController
+    ? new ComputerLifecycle({
+        requests: new UserBoxRequestRepository(core.database),
+        computers: new UserComputerRepository(core.database),
+        controller: new HttpBoxControllerClient({ ...env.boxController, sign: (userId, operation) => core.signBoxRequest.execute(userId, operation) }),
+        clock: core.clock,
+        uses: new ComputerUseRepository(core.database),
+        maxAwake: env.maxAwakeComputers,
+        sleepAfterMs: env.computerSleepAfterMs,
+        log: (message) => process.stderr.write(`${message}\n`),
+      })
+    : undefined;
 
   const http = createAuthHttpServer({
     dependencies: {
       ...core,
+      computers: () => computers,
       proxy: {
         env: core.env,
         authorization: core.authorizationService,
@@ -260,18 +276,8 @@ export async function startAuth(
       await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
     },
     ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+    opened: (identity) => keepAwakeWhileOpen(() => computers, identity),
   });
-  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
-  const computers = env.boxController
-    ? new ComputerLifecycle({
-        requests: new UserBoxRequestRepository(core.database),
-        computers: new UserComputerRepository(core.database),
-        controller: new HttpBoxControllerClient({ ...env.boxController, sign: (userId, operation) => core.signBoxRequest.execute(userId, operation) }),
-        clock: core.clock,
-        maxAwake: env.maxAwakeComputers,
-        log: (message) => process.stderr.write(`${message}\n`),
-      })
-    : undefined;
   // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em
   // desenvolvimento escuta so a maquina local.
   const workerIdentity = env.workerCredential;
@@ -330,6 +336,7 @@ export async function startAuth(
     if (internalPort !== undefined) {
       internal = createAuthInternalServer({
         issueRunToken: core.issueRunToken,
+        computers: () => computers,
         logger,
         ...(workerCredential ? { workerCredential } : {}),
       });

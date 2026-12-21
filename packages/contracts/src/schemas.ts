@@ -853,7 +853,7 @@ export const requestEditEntityTypeSchema = z.enum([
 ]);
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum([
-  "invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled",
+  "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
   "model_key_missing", "model_key_refused", "model_retired", "internal",
 ]);
 

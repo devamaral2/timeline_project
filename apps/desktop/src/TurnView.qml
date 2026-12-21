@@ -335,7 +335,9 @@ Item {
                 color: theme.fg
                 font.pixelSize: theme.textLead
                 wrapMode: Text.Wrap
-                textFormat: Text.MarkdownText
+                // The server's reason for a prompt injection stop ends with the address the content came from:
+                // plain text, so that address never becomes a link to click.
+                textFormat: root.turn.errorCode === "prompt_injection" ? Text.PlainText : Text.MarkdownText
                 linkColor: theme.brand
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }

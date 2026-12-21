@@ -24,7 +24,7 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   // No modo modelo, que e de qualquer pessoa com chave propria, a credencial do dono nao age por outra: sem a chave do
   // Composio dela, so o dono (`MCP_OWNER_USER_ID`) cai na chave do ambiente.
   const gmail = await gmailCapabilities(ctx, personGmailPort(ctx.keys, { shared: ctx.run.userId === claudeCodeOwner() }));
-  // O Gmail traz conteudo de fora: passa pelo Bonsai antes do modelo (ADR 0057).
+  // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
   const extras = [...chatCapabilities(ctx), ...gmail.map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = createTurnUsageRecorder(ctx, choice, resolved.model);
   await recordAnsweredBy(ctx, choice);
