@@ -26,7 +26,12 @@ test("apagar a chave mostra o erro próprio com atalho no chat e numa execução
 
   const deleted = await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`));
   expect(deleted.status()).toBe(204);
-  await expect.poll(async () => (await page.request.get(webUrl("/api/requests/model/options"))).status(), { timeout: 15_000 }).toBe(404);
+  // Com saldo do uso grátis (spec #436) a pessoa sem chave ainda tem opções; o padrão dela é que deixou de existir.
+  await expect
+    .poll(async () => ((await (await page.request.get(webUrl("/api/requests/model/options"))).json()) as { unavailableDefault?: unknown }).unavailableDefault !== undefined, {
+      timeout: 15_000,
+    })
+    .toBe(true);
 
   await textbox.fill("segunda mensagem sem a chave");
   await chat(page).getByRole("button", { name: "Enviar mensagem" }).click();

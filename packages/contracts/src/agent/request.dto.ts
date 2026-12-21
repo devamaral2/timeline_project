@@ -49,6 +49,11 @@ export type RequestErrorCode =
   | "model_key_refused"
   /** O modelo ou o provedor saiu do catalogo. */
   | "model_retired"
+  /** O uso gratis (spec #436): o total acabou, o teto de passos do pedido, o app sem a chave gratis, o modelo so do administrador. */
+  | "free_limit_reached"
+  | "free_step_limit"
+  | "free_unavailable"
+  | "admin_only_model"
   | "internal";
 
 /** Tela em que o usuario estava. So ids: o agente busca os dados ele mesmo. */

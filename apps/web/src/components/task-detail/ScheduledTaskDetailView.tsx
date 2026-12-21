@@ -2,6 +2,7 @@
 
 import { isOpenRequestStatus, type Schedule, type ScheduledTaskDto } from "@repo/contracts";
 import { Pencil, Play, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { BackLink, DetailFact, DetailFacts, DetailFrame, DetailMenu, DetailMessage, DetailSection, detailIcon, MenuItem, Prose } from "@/components/detail/detail-parts";
@@ -12,9 +13,11 @@ import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { DeleteTaskDialog } from "@/components/tasks/DeleteTaskDialog";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import controls from "@/components/ui/controls.module.css";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { deleteScheduledTask, getScheduledTask, runScheduledTask, updateScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { freeRefusalText } from "@/lib/providers/free-refusal";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
@@ -108,7 +111,12 @@ export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }
           <Play aria-hidden />
           {running || manual.starting ? "Executando…" : "Executar agora"}
         </button>
-        {manual.error ? <DetailMessage alert>{manual.error}</DetailMessage> : null}
+        {manual.error ? (
+          <DetailMessage alert>
+            {manual.error}
+            {manual.freeRefused ? <> <Link href={modelSettingsHref(userId)}>{MODEL_SETTINGS_LINK_TEXT}</Link></> : null}
+          </DetailMessage>
+        ) : null}
       </div>
     </>
   );
@@ -209,16 +217,28 @@ function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => P
 function useRunNow(taskId: string, reloadAfterWrite: () => Promise<void>) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Provedores. */
+  const [freeRefused, setFreeRefused] = useState(false);
   const key = useRef<string | null>(null);
 
   async function start() {
     setStarting(true);
     setError(null);
+    setFreeRefused(false);
     key.current ??= newIdempotencyKey();
     try {
       await runScheduledTask(taskId, { idempotencyKey: key.current });
       key.current = null;
     } catch (cause) {
+      const refusal = freeRefusalText(cause);
+      if (refusal) {
+        // Nada foi criado, e a recusa é uma resposta: a próxima tentativa (depois de salvar uma chave) abre um pedido novo.
+        key.current = null;
+        setError(refusal);
+        setFreeRefused(true);
+        setStarting(false);
+        return;
+      }
       if (!(cause instanceof ApiRequestError && cause.kind === "conflict")) {
         setError("Não foi possível executar agora. Tente de novo.");
         setStarting(false);
@@ -232,5 +252,5 @@ function useRunNow(taskId: string, reloadAfterWrite: () => Promise<void>) {
     setStarting(false);
   }
 
-  return { start, starting, error };
+  return { start, starting, error, freeRefused };
 }
