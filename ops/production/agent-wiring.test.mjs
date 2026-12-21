@@ -75,3 +75,16 @@ test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o c
   assert.equal(scope("agent-box-runtime"), "");
   for (const name of ["api-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
 });
+
+test("a porta interna do auth (o token por execucao, ADR 0061) nao esta em Ingress, Service nem manifesto, e em producao fica desligada", () => {
+  const ingress = read("ops/production/ingress.template.yaml");
+  // Todo Ingress que chega ao auth chega a porta publica.
+  assert.deepEqual([...ingress.matchAll(/name: auth\n\s+port:\n\s+number: (\d+)/g)].map((match) => match[1]), ["3002", "3002"]);
+  assert.deepEqual([...documentOf(apps, "Service", "auth").matchAll(/port: (\d+), targetPort: (\d+)/g)].map((match) => match[1]), ["3002"]);
+  for (const manifest of [apps, ingress, boxes]) assert.doesNotMatch(manifest, /AUTH_INTERNAL_(PORT|URL)|\b3700\b|internal\/run-tokens/);
+  assert.match(read("apps/auth/Dockerfile"), /^ENV NODE_ENV=production$/m);
+  const loader = read("scripts/onepassword/loader.mjs");
+  for (const scope of ["auth-runtime", "api-runtime"]) {
+    assert.doesNotMatch(loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0], /AUTH_INTERNAL_(PORT|URL)/, scope);
+  }
+});

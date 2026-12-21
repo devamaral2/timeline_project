@@ -112,6 +112,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       API_PORT: String(apiPort),
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
+      // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
+      AUTH_INTERNAL_PORT: "",
+      AUTH_INTERNAL_URL: "",
       OPENROUTER_API_KEY: "e2e-mocked-key",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",

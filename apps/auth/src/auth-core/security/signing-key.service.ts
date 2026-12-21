@@ -1,6 +1,8 @@
 import { type KeyObject } from 'node:crypto';
+import { AUTH_RUN_TOKEN_TYPE, type AuthRunTokenPayload } from '@repo/runtime/auth-run-token';
 import { decryptSecret, encryptSecret } from './key-encryption';
 import {
+  signCompactJwt,
   signJwt,
   type SignAccessToken,
 } from './jwt';
@@ -12,6 +14,7 @@ import {
 } from '../../domain/crypto/signing-key';
 import { PostgresSigningKeyRepository, type NewStoredSigningKey, type StoredSigningKey } from './postgres-signing-key.repository';
 import { SecretGenerator } from '../../common/secret-generator';
+import type { SigningKeyForSigning } from '../../domain/users/user';
 
 export class SigningKeyService {
   private privateKeys = new Map<string, KeyObject>();
@@ -54,6 +57,14 @@ export class SigningKeyService {
       { ...claims, jti: this.secretGenerator.randomId() },
       { kid: key.kid, privateKey: this.privateKeyFor(key) },
     );
+  /** O token por execucao (ADR 0061), com a chave que assina a sessao e um `typ` proprio. */
+  signRunToken(key: SigningKeyForSigning, payload: Omit<AuthRunTokenPayload, 'jti'>): string {
+    return signCompactJwt(
+      AUTH_RUN_TOKEN_TYPE,
+      { ...payload, jti: this.secretGenerator.randomId() },
+      { kid: key.kid, privateKey: this.privateKeyFor(key) },
+    );
+  }
   async publicKeyFor(kid: string): Promise<PublicSigningJwk | null> {
     const found = this.snapshot.get(kid);
     if (found) return found;

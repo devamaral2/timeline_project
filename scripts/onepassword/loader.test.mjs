@@ -363,3 +363,13 @@ test("a production scope never falls back to a local value from the env example"
     assert.ok(missing.includes(key), key);
   }
 });
+
+test("derives AUTH_INTERNAL_URL from the worktree's own internal port, and never borrows the main checkout's", () => {
+  const defaults = { AUTH_INTERNAL_PORT: "3700", AUTH_INTERNAL_URL: "http://127.0.0.1:3700" };
+  assert.equal(applyLocalOverrides(defaults, { WORKTREE_SLUG: "a", AUTH_INTERNAL_PORT: "3701" }).AUTH_INTERNAL_URL, "http://127.0.0.1:3701");
+  assert.equal(applyLocalOverrides(defaults, {}).AUTH_INTERNAL_URL, "http://127.0.0.1:3700");
+  // Uma worktree preparada antes da porta interna fica sem ela, e nao no auth da principal.
+  const old = applyLocalOverrides(defaults, { WORKTREE_SLUG: "velha" });
+  assert.equal(old.AUTH_INTERNAL_PORT, undefined);
+  assert.equal(old.AUTH_INTERNAL_URL, undefined);
+});

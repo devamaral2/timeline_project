@@ -9,6 +9,10 @@ export interface RuntimeEnv {
   nodeEnv: "development" | "test" | "production";
   host: string;
   port: number;
+  /**
+   * A porta interna, a da emissao do token por execucao (ADR 0061), so em 127.0.0.1. Sem ela, ou em producao, a porta nao sobe.
+   */
+  internalPort?: number;
   /** O arquivo SQLite do auth (ADR 0025). */
   databasePath: string;
   issuer: string;
@@ -31,7 +35,7 @@ export interface RuntimeEnv {
 }
 
 const runtimeKeys = [
-  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_DATABASE_PATH", "AUTH_ISSUER", "AUTH_AUDIENCE",
+  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH", "AUTH_ISSUER", "AUTH_AUDIENCE",
   "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL",
@@ -47,6 +51,7 @@ const runtimeSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   AUTH_PORT: positiveInteger.default(3002),
   AUTH_HOST: nonEmpty.default("127.0.0.1"),
+  AUTH_INTERNAL_PORT: positiveInteger.optional(),
   AUTH_DATABASE_PATH: nonEmpty.optional(),
   AUTH_ISSUER: nonEmpty,
   AUTH_AUDIENCE: nonEmpty.default("timeline-api"),
@@ -106,6 +111,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     nodeEnv: raw.NODE_ENV,
     host: raw.AUTH_HOST,
     port: raw.AUTH_PORT,
+    ...(raw.AUTH_INTERNAL_PORT && raw.NODE_ENV !== "production" ? { internalPort: raw.AUTH_INTERNAL_PORT } : {}),
     databasePath: databasePathOf(raw.AUTH_DATABASE_PATH),
     issuer: raw.AUTH_ISSUER,
     audience: raw.AUTH_AUDIENCE,
