@@ -60,6 +60,20 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     expect(pod.volumes.some((volume: any) => volume.hostPath)).toBe(false);
   });
 
+  it("a pasta pessoal fica no volume da pessoa: nada montado por cima dela, e so /tmp e /dev/shm sao passageiros (ADR 0065)", () => {
+    const pod = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }), "Deployment").spec.template.spec;
+
+    expect(pod.containers[0].volumeMounts.map((mount: any) => mount.mountPath).sort()).toEqual(["/dev/shm", "/tmp", "/workspace"]);
+    expect(pod.volumes.map((volume: any) => volume.name).sort()).toEqual(["shm", "tmp", "workspace"]);
+  });
+
+  it("pede a memoria que cobre a tela parada, e o limite vem da configuracao", () => {
+    const resources = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec: { ...spec, memoryLimit: "2Gi" }, power: "on" }), "Deployment").spec.template.spec.containers[0].resources;
+
+    expect(resources.requests.memory).toBe("768Mi");
+    expect(resources.limits.memory).toBe("2Gi");
+  });
+
   it("um id hostil nao vira outro nome, outro namespace nem outro caminho", () => {
     for (const hostile of ["../user-b", "user-a/other", "UPPER", "a".repeat(128)]) {
       for (const object of userBoxManifests({ userId: hostile, masterSecret: MASTER, spec, power: "on" })) {

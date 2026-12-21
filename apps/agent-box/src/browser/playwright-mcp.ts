@@ -17,6 +17,8 @@ export const browserToolName = (name: string): string => (name.startsWith("brows
 export interface BrowserOptions {
   /** O Chromium a usar (`AGENT_BOX_CHROMIUM_PATH`); sem ele o Playwright procura o proprio, que a imagem do box nao traz. */
   executablePath?: string;
+  /** O navegador da tela (ADR 0065): com ele o processo se prende ao Chromium que ja esta no ar, em vez de abrir um. */
+  cdpEndpoint?: string;
 }
 
 export interface BrowserToolDefinition {
@@ -69,9 +71,10 @@ export interface BrowserProcessOptions extends BrowserOptions {
 }
 
 /**
- * Um processo `@playwright/mcp` (stdio) com um Chromium so dele: sem perfil em disco (`--isolated`), sem `file://` nem arquivos
- * fora da pasta do projeto, saidas em `.browser/`. Sobe na primeira chamada e morre no `close`; se cair sozinho, a proxima chamada
- * sobe outro (com abas e cookies novos). Os processos de duas execucoes nunca se falam.
+ * Um processo `@playwright/mcp` (stdio): sem `file://` nem arquivos fora da pasta do projeto, saidas em `.browser/`. Sobe na primeira
+ * chamada e morre no `close`; se cair sozinho, a proxima chamada sobe outro. Sem tela, o Chromium e so dele, sem perfil em disco
+ * (`--isolated`), e os processos de duas execucoes nunca se falam. Com a tela (`cdpEndpoint`), ele se prende ao Chromium da pessoa, que
+ * nao e filho dele: fechar o processo nao fecha o navegador, e o perfil e um so.
  */
 export class BrowserProcess {
   private connecting: Promise<Client> | undefined;
@@ -95,22 +98,27 @@ export class BrowserProcess {
   }
 
   private async connect(): Promise<Client> {
-    const { folder, executablePath } = this.options;
+    const { folder, executablePath, cdpEndpoint } = this.options;
+    const browser = cdpEndpoint
+      ? ["--cdp-endpoint", cdpEndpoint]
+      : [
+          "--headless",
+          "--isolated",
+          // O container e o sandbox do navegador (o Chromium nao cria o proprio sem capabilities).
+          "--no-sandbox",
+          ...(executablePath ? ["--executable-path", executablePath] : []),
+        ];
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
         cliPath(),
-        "--headless",
-        "--isolated",
+        ...browser,
         "--ignore-roots",
-        // O container e o sandbox do navegador (o Chromium nao cria o proprio sem capabilities).
-        "--no-sandbox",
         // O print fica no arquivo e o modelo o ve com `read`: a imagem nao viaja duas vezes nem entra no diario da chamada.
         "--image-responses",
         "omit",
         "--output-dir",
         join(folder, BROWSER_FOLDER),
-        ...(executablePath ? ["--executable-path", executablePath] : []),
       ],
       cwd: folder,
       env: inheritedEnv(this.options.env),
@@ -145,6 +153,7 @@ export class BrowserProcess {
 
   async call(original: string, args: unknown, signal: AbortSignal | undefined): Promise<BrowserCallResult> {
     const client = await this.client();
+    if (this.options.cdpEndpoint && original !== "browser_tabs") await this.showCurrentTab(client, signal);
     const result = (await client.callTool({ name: original, arguments: (args ?? {}) as Record<string, unknown> }, undefined, {
       ...(signal ? { signal } : {}),
       // O navegador pode demorar numa pagina lenta, e a execucao e que decide quando desistir: o prazo do worker vale.
@@ -153,7 +162,22 @@ export class BrowserProcess {
     return { content: contentOf(result.content), isError: result.isError === true };
   }
 
-  /** Mata o processo do Playwright e, com ele, o Chromium. Idempotente. */
+  /**
+   * Traz para a frente a aba em que o processo age: a pessoa ve o que o agente faz, e o Chromium visivel nao tira print de uma aba
+   * escondida (depois de um reinicio, ou de uma aba nova aberta por um clique, a aba visivel pode ser outra).
+   */
+  private async showCurrentTab(client: Client, signal: AbortSignal | undefined): Promise<void> {
+    const options = { ...(signal ? { signal } : {}), timeout: 10_000 };
+    try {
+      const listed = (await client.callTool({ name: "browser_tabs", arguments: { action: "list" } }, undefined, options)) as { content?: unknown };
+      const current = /^- (\d+): \(current\)/m.exec(contentOf(listed.content).map((block) => (block.type === "text" ? block.text : "")).join("\n"))?.[1];
+      if (current !== undefined) await client.callTool({ name: "browser_tabs", arguments: { action: "select", index: Number(current) } }, undefined, options);
+    } catch {
+      // Sem abas, ou um dialogo aberto: a chamada em si diz o que houver.
+    }
+  }
+
+  /** Mata o processo do Playwright e, com ele, o Chromium que for dele. Idempotente. */
   async close(): Promise<void> {
     this.closed = true;
     const transport = this.transport;

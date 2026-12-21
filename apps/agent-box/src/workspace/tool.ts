@@ -16,6 +16,8 @@ export interface BoxTool {
   description: string;
   /** JSON Schema dos argumentos, como o `tools/list` do MCP o publica. */
   parameters: Record<string, unknown>;
+  /** Ferramenta da tela do computador (ADR 0065): so roda com a posse da tela. */
+  screen?: boolean;
   /** Uma falha lanca um erro; o servidor a devolve como resultado com `isError`. */
   execute(toolCallId: string, params: unknown, signal?: AbortSignal): Promise<ToolResult>;
 }

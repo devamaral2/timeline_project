@@ -1,13 +1,19 @@
 #!/usr/bin/env node
-// Fumaca da imagem do box (ticket 417): sobe a imagem, abre uma pagina servida no proprio container com `browser_navigate`, tira o
-// print, le o print com `read` (tem de voltar uma imagem), confere que duas execucoes nao dividem cookies e que o `release` mata o
-// Chromium. Precisa do Docker, da imagem construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
+// Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
+// apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, o
+// que fica quando o conteiner e trocado, e que nada escuta fora do loopback alem da porta do box. Precisa do Docker, da imagem
+// construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
 //
 //   docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .
 //   node apps/agent-box/scripts/smoke-image.mjs [imagem]
+//
+// O volume da pessoa e uma pasta temporaria do host montada em /workspace, apagada no fim (o script nao cria volume do Docker).
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { chmodSync, mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -15,60 +21,247 @@ const require = createRequire(import.meta.url);
 const { signRunToken } = require("../../../packages/runtime/dist/run-token.js");
 
 const image = process.argv[2] ?? "braid-agent-box:dev";
-const name = `agent-box-smoke-${process.pid}`;
 const secret = randomBytes(32).toString("hex");
 const owner = "smoke";
+const volume = mkdtempSync(join(tmpdir(), "agent-box-smoke-"));
+// Como a pasta que o armazenamento do k3s cria para o volume: gravavel pelo usuario do pod.
+chmodSync(volume, 0o777);
+const containers = [];
+let name = "";
 let base = "";
-const token = (runId, projectId) => signRunToken({ secret, userId: owner, runId, projectId, role: "coder", ttlMs: 3_600_000, now: Date.now() });
-const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" });
-const browserProcesses = () => docker("top", name, "-o", "pid,args").split("\n").filter((line) => /chromium|playwright/.test(line)).length;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function call(runId, projectId, tool, args = {}) {
-  const client = new Client({ name: "smoke", version: "1" });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token(runId, projectId)}` } } }));
-  try {
-    const result = await client.callTool({ name: tool, arguments: args });
-    if (result.isError) throw new Error(`${tool}: ${result.content.map((block) => block.text ?? "").join("")}`);
-    return result.content;
-  } finally {
-    await client.close();
-  }
-}
-const textOf = (content) => content.map((block) => block.text ?? "").join("\n");
+const PAGE_PORT = 8099;
+const MAGENTA = 0xff00aa;
+const GREEN = 0x00ff55;
+/** A pagina de teste, servida dentro do conteiner: `/entrar` da um login (um cookie que dura e um de sessao), `/` mostra quem entrou. */
+const PAGE_SERVER = `require("node:http").createServer((request, response) => {
+  if (request.url.startsWith("/entrar")) response.setHeader("set-cookie", ["login=ana; Max-Age=3600; HttpOnly", "sessao=viva; HttpOnly"]);
+  const color = request.url.startsWith("/verde") ? "#00ff55" : "#ff00aa";
+  response.setHeader("content-type", "text/html");
+  response.end('<!doctype html><title>Teste</title><body style="margin:0;height:100vh;background:' + color + '"><p id="quem">' + (request.headers.cookie || "ninguem") + "</p>");
+}).listen(${PAGE_PORT}, "127.0.0.1")`;
+const page = (path = "/") => `http://127.0.0.1:${PAGE_PORT}${path}`;
+
+const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+const inside = (script) => docker("exec", name, "node", "-e", script);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const token = (runId, projectId) => signRunToken({ secret, userId: owner, runId, projectId, role: "coder", ttlMs: 3_600_000, now: Date.now() });
+
 const check = (ok, what) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
   if (!ok) process.exitCode = 1;
 };
 
-docker("run", "-d", "--name", name, "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`, "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`, "--shm-size", "1g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "-p", "127.0.0.1::3800", image, "node", "/app/apps/agent-box/dist/main.js");
-try {
+async function call(runId, projectId, tool, args = {}, key) {
+  const client = new Client({ name: "smoke", version: "1" });
+  const headers = { authorization: `Bearer ${token(runId, projectId)}`, ...(key ? { "idempotency-key": key } : {}) };
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers } }));
+  try {
+    const result = await client.callTool({ name: tool, arguments: args }, undefined, { timeout: 120_000 });
+    return { isError: result.isError === true, content: result.content, text: result.content.map((block) => block.text ?? "").join("\n") };
+  } finally {
+    await client.close();
+  }
+}
+/** Uma chamada que tem de dar certo. */
+async function ran(runId, projectId, tool, args, key) {
+  const result = await call(runId, projectId, tool, args, key);
+  if (result.isError) throw new Error(`${tool}: ${result.text}`);
+  return result;
+}
+const control = (action, runId, projectId) => fetch(`${base}/v1/runs/self/${action}`, { method: "POST", headers: { authorization: `Bearer ${token(runId, projectId)}` } });
+
+const health = () => fetch(`${base}/health`).then((response) => response.json(), () => undefined);
+
+async function until(what, condition, timeoutMs = 30_000) {
+  const limit = Date.now() + timeoutMs;
+  while (Date.now() < limit) {
+    if (await condition()) return true;
+    await sleep(100);
+  }
+  throw new Error(`prazo vencido esperando ${what}`);
+}
+
+/**
+ * Sobe um conteiner com o que o pod tem (apps/box-controller/src/manifests.ts): sem root, sem capabilities, sem escalar privilegio,
+ * seccomp e AppArmor padrao, raiz so leitura, `/tmp` vazio (o emptyDir, com o grupo do fsGroup), `/dev/shm` de 1 GiB, o volume da
+ * pessoa em /workspace, os limites de memoria e CPU, e do ambiente so o que o Secret e o manifesto dao. O CMD e o da imagem.
+ */
+async function start(suffix) {
+  name = `agent-box-smoke-${process.pid}-${suffix}`;
+  containers.push(name);
+  const since = Date.now();
+  docker(
+    "run", "-d", "--name", name,
+    "--user", "1000:1000",
+    "--read-only",
+    "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges:true",
+    "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=2777,gid=1000",
+    "--shm-size", "1g",
+    "-v", `${volume}:/workspace`,
+    "--memory", "3g", "--cpus", "2",
+    "-e", "AGENT_BOX_MODE=container",
+    "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`,
+    "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`,
+    "-p", "127.0.0.1::3800",
+    image,
+  );
   // O Docker escolhe uma porta livre do host (a saida e `127.0.0.1:<porta>`).
   base = `http://127.0.0.1:${docker("port", name, "3800/tcp").trim().split("\n")[0].split(":").pop()}`;
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    if (await fetch(`${base}/health`).then((response) => response.ok, () => false)) break;
-    await sleep(200);
+  await until("a tela ficar pronta", async () => (await health())?.screen === "ready", 60_000);
+  const readyMs = Date.now() - since;
+  docker("exec", "-d", name, "node", "-e", PAGE_SERVER);
+  await until("a pagina de teste", () => inside(`fetch("${page()}").then((r) => console.log(r.status), () => console.log(0))`).trim() === "200");
+  return readyMs;
+}
+
+/** Quanto da tela inteira tem a cor, lendo o framebuffer que o Xvfb mapeia (formato XWD): o que um print da tela mostraria. */
+function screenShare(color) {
+  const dump = execFileSync("docker", ["exec", name, "cat", "/dev/shm/agent-box-screen/Xvfb_screen0"], { maxBuffer: 32 * 1024 * 1024 });
+  const [headerSize, width, height, bytesPerLine, colors] = [0, 4, 5, 12, 19].map((field) => dump.readUInt32BE(field * 4));
+  const pixels = headerSize + colors * 12;
+  let found = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) if ((dump.readUInt32LE(pixels + y * bytesPerLine + x * 4) & 0xffffff) === color) found += 1;
   }
-  // A pagina local: o proprio /health do box, servido dentro do container.
-  const page = "http://127.0.0.1:3800/health";
-  await call("run-a", "proj-a", "browser_navigate", { url: page });
-  const shot = textOf(await call("run-a", "proj-a", "browser_take_screenshot"));
+  return found / (width * height);
+}
+const shows = (color) => until("a tela mudar", () => screenShare(color) > 0.5, 10_000).then(() => true, () => false);
+
+/** Os processos do conteiner (menos o que pergunta): pid, linha de comando e ambiente. */
+const processes = () =>
+  JSON.parse(
+    inside(`const fs = require("node:fs"); const out = [];
+      for (const pid of fs.readdirSync("/proc").filter((n) => /^\\d+$/.test(n) && Number(n) !== process.pid)) {
+        const read = (file) => { try { return fs.readFileSync("/proc/" + pid + "/" + file, "utf8").split("\\0").join(" "); } catch { return ""; } };
+        out.push({ pid: Number(pid), cmd: read("cmdline"), env: read("environ") });
+      }
+      console.log(JSON.stringify(out));`),
+  );
+const pidsOf = (pattern) => processes().filter((entry) => pattern.test(entry.cmd)).map((entry) => entry.pid);
+/** O processo principal do Chromium (os filhos dele levam `--type=`). */
+const browserPid = () => processes().find((entry) => entry.cmd.startsWith("/usr/lib/chromium/chromium ") && !entry.cmd.includes("--type="))?.pid;
+const xvfbPid = () => pidsOf(/^Xvfb /)[0];
+const kill = (pid) => inside(`process.kill(${pid}, "SIGKILL")`);
+
+/** As escutas (TCP em LISTEN e UDP sem par) que atendem fora do loopback, por porta. */
+function exposedPorts() {
+  return JSON.parse(
+    inside(`const fs = require("node:fs"); const out = [];
+      const loopback = (address) => /^[0-9A-F]{6}7F$/.test(address) || address === "00000000000000000000000001000000" || /^0000000000000000FFFF0000[0-9A-F]{6}7F$/.test(address);
+      for (const [file, listening] of [["tcp", "0A"], ["tcp6", "0A"], ["udp", "07"], ["udp6", "07"]]) {
+        for (const line of fs.readFileSync("/proc/net/" + file, "utf8").trim().split("\\n").slice(1)) {
+          const [, local, , state] = line.trim().split(/\\s+/);
+          const [address, port] = local.split(":");
+          if (state === listening && !loopback(address)) out.push(file + ":" + parseInt(port, 16));
+        }
+      }
+      console.log(JSON.stringify(out));`),
+  );
+}
+
+const cookiesShown = async (runId, projectId) => {
+  await ran(runId, projectId, "browser_navigate", { url: page() });
+  return (await ran(runId, projectId, "browser_evaluate", { function: "() => document.getElementById('quem').textContent" })).text;
+};
+
+try {
+  const readyMs = await start("a");
+  check(true, `tela pronta ${readyMs} ms depois do docker run (meta da spec, do pedido a tela: 20 s)`);
+  await sleep(10_000);
+  console.log(`     memoria com a tela parada: ${docker("stats", "--no-stream", "--format", "{{.MemUsage}}", name).trim()}`);
+  check(exposedPorts().join() === "tcp:3800", `so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
+
+  // O que o agente abre e o que esta na tela.
+  await ran("run-a", "proj-a", "browser_navigate", { url: page("/entrar") });
+  check(await shows(MAGENTA), "o browser_navigate muda a pagina da tela: a captura da tela inteira mostra a pagina");
+  const shot = (await ran("run-a", "proj-a", "browser_take_screenshot")).text;
   const saved = /\((\.browser\/page-[^)]+\.png)\)/.exec(shot)?.[1];
-  check(saved !== undefined, `o print foi salvo na pasta do projeto (${saved})`);
-  const seen = await call("run-a", "proj-a", "read", { path: saved });
-  check(seen.some((block) => block.type === "image" && block.mimeType === "image/png"), "o `read` devolve o print como imagem");
+  const seen = saved ? (await ran("run-a", "proj-a", "read", { path: saved })).content : [];
+  check(seen.some((block) => block.type === "image" && block.mimeType === "image/png"), "o print do navegador fica no projeto e o `read` o devolve como imagem");
 
-  await call("run-a", "proj-a", "browser_evaluate", { function: "() => { document.cookie = 'k=a'; return 1; }" });
-  await call("run-b", "proj-b", "browser_navigate", { url: page });
-  const cookieOfB = textOf(await call("run-b", "proj-b", "browser_evaluate", { function: "() => document.cookie" }));
-  check(!cookieOfB.includes("k=a"), "outra execucao, outro projeto, nao ve o cookie");
+  // Uma aba nova aberta pela pagina fica visivel; a acao seguinte do agente volta a mostrar a aba em que ele esta.
+  await ran("run-a", "proj-a", "browser_evaluate", { function: "() => { window.open('/verde'); return 1; }" });
+  check(await shows(GREEN), "a aba nova aparece na tela");
+  const again = await call("run-a", "proj-a", "browser_take_screenshot");
+  check(!again.isError && (await shows(MAGENTA)), "a acao do agente traz a aba dele para a frente (e o print de uma aba escondida nao trava)");
 
-  check(browserProcesses() > 0, "o navegador esta no ar durante a execucao");
-  for (const [runId, projectId] of [["run-a", "proj-a"], ["run-b", "proj-b"]]) {
-    await fetch(`${base}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token(runId, projectId)}` } });
-  }
-  await sleep(3000);
-  check(browserProcesses() === 0, "o release mata o navegador (Chromium incluido)");
+  // A posse da tela.
+  const refused = await call("run-b", "proj-b", "browser_snapshot");
+  check(refused.isError && /tela.*run-a/.test(refused.text), "outra execucao recebe o motivo enquanto a tela esta em uso");
+
+  // Um navegador so.
+  const first = browserPid();
+  await control("release", "run-a", "proj-a");
+  const seenByB = await cookiesShown("run-b", "proj-b");
+  check(seenByB.includes("ninguem") === false, "a execucao seguinte, de outro projeto, encontra o mesmo perfil (o login da anterior)");
+  await control("cancel", "run-b", "proj-b");
+  check(first !== undefined && browserPid() === first, "release e cancel nao fecham o navegador");
+
+  // O navegador cai e volta sozinho.
+  let since = Date.now();
+  kill(first);
+  await until("o navegador voltar", async () => browserPid() !== undefined && browserPid() !== first && (await health())?.screen === "ready", 20_000);
+  const browserBack = Date.now() - since;
+  await ran("run-c", "proj-c", "browser_navigate", { url: page() });
+  check(await shows(MAGENTA), `o navegador volta sozinho (${browserBack} ms) e o agente segue usando a tela`);
+
+  // A sessao grafica cai no meio de um comando: ela volta, e o comando e o diario seguem.
+  const oldX = xvfbPid();
+  const command = { command: "echo x >> vezes.txt; sleep 8; echo terminou; wc -l < vezes.txt" };
+  const long = call("run-c", "proj-c", "bash", command, "run-c:longo");
+  await sleep(2000);
+  since = Date.now();
+  kill(oldX);
+  await until("a sessao grafica voltar", async () => xvfbPid() !== undefined && xvfbPid() !== oldX && (await health())?.screen === "ready", 20_000);
+  const sessionBack = Date.now() - since;
+  const finished = await long;
+  const repeated = await call("run-c", "proj-c", "bash", command, "run-c:longo");
+  check(!finished.isError && /terminou\n1/.test(finished.text), `a sessao grafica volta sozinha (${sessionBack} ms) sem derrubar o comando em andamento`);
+  check(repeated.text === finished.text, "o diario responde a chamada repetida sem rodar de novo");
+  await ran("run-c", "proj-c", "browser_navigate", { url: page("/entrar") });
+  check(await shows(MAGENTA), "a tela volta a mostrar o que o agente abre");
+
+  // O segredo do box nao chega aos processos da tela.
+  const screen = processes().filter((entry) => /Xvfb|openbox|chromium/.test(entry.cmd));
+  // O ambiente dos tres principais tem de ser legivel (senao a prova nao valeria nada).
+  const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], browserPid()].map((pid) => screen.find((entry) => entry.pid === pid));
+  check(mains.every((entry) => entry?.env.includes("DISPLAY=:99")), "o ambiente do Xvfb, do openbox e do Chromium foi lido");
+  check(screen.every((entry) => !entry.env.includes(secret) && !entry.env.includes("AGENT_BOX_TOKEN_SECRET")), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
+  check(exposedPorts().join() === "tcp:3800", `depois do uso, so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
+
+  // O conteiner e trocado, o volume fica.
+  await ran("run-c", "proj-c", "bash", { command: 'echo meu > "$HOME/nota.txt"; echo codigo > app.txt' });
+  await control("release", "run-c", "proj-c");
+  since = Date.now();
+  docker("stop", name);
+  console.log(`     o conteiner parou em ${Date.now() - since} ms`);
+  const exit = docker("inspect", "--format", "{{.State.ExitCode}}", name).trim();
+  check(exit === "0", `o box sai limpo no SIGTERM (codigo ${exit})`);
+  docker("rm", name);
+  const secondReady = await start("b");
+  check(true, `tela pronta no conteiner seguinte em ${secondReady} ms`);
+  const files = (await ran("run-d", "proj-c", "bash", { command: 'cat "$HOME/nota.txt" app.txt' })).text;
+  check(files.includes("meu") && files.includes("codigo"), "o arquivo da pasta pessoal e o do projeto continuam la");
+  const logged = await cookiesShown("run-d", "proj-c");
+  check(logged.includes("login=ana"), "o login da pagina de teste continua la");
+  check(logged.includes("sessao=viva"), "o login de sessao (sem prazo) tambem continua la");
+} catch (error) {
+  console.log(`FAIL ${error instanceof Error ? error.message : String(error)}`);
+  console.log(docker("logs", "--tail", "30", name));
+  process.exitCode = 1;
 } finally {
-  docker("rm", "-f", name);
+  for (const container of containers) {
+    try {
+      docker("rm", "-f", container);
+    } catch {
+      // Ja removido.
+    }
+  }
+  try {
+    rmSync(volume, { recursive: true, force: true });
+  } catch {
+    console.log(`     sobrou a pasta temporaria do volume: ${volume}`);
+  }
 }

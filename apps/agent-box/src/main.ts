@@ -1,18 +1,23 @@
 import { Box } from "./box/box";
 import { statePathsAt, sweepState } from "./box/state";
 import { readConfig } from "./config";
+import { ComputerScreen } from "./screen/computer";
 import { createAgentBox } from "./server";
 
 /**
  * O box do coder (ADR 0050, ADR 0057): o laco do agente roda no worker, e o box so executa as ferramentas que precisam de isolamento
  * (arquivos, shell e navegador), como um servidor MCP por HTTP, e responde `GET /health`. Cada usuario tem o seu: na nuvem, o
- * container que o `apps/box-controller` cria quando o usuario nasce; no computador do dono, o modo `local`, com acesso completo.
+ * container que o `apps/box-controller` cria quando o usuario nasce, com a tela do computador (ADR 0065); no computador do dono, o
+ * modo `local`, com acesso completo e sem tela.
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
   let box: Box | undefined;
+  // A tela do computador (ADR 0065): sobe junto, sem segurar o box, e se cuida sozinha (o que cai volta).
+  const screen = config.screen ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium" }) : undefined;
   if (config.tools.enabled) {
     box = new Box({
+      ...(screen ? { screen } : {}),
       workspaceRoot: config.workspaceRoot,
       layout: config.layout,
       stateRoot: config.stateRoot,
@@ -21,6 +26,12 @@ async function bootstrap(): Promise<void> {
       browser: { executablePath: config.chromiumPath },
     });
     await box.init();
+    await screen?.start();
+    const since = Date.now();
+    void screen?.ready().then(
+      () => console.log(`[agent-box] tela pronta em ${Date.now() - since} ms`),
+      (error: unknown) => console.warn(`[agent-box] ${error instanceof Error ? error.message : String(error)}`),
+    );
     // O navegador de uma execucao cuja posse venceu parada morre aqui: a posse so e conferida quando alguem chama o box.
     box.startSweeper(60_000);
     const removed = await sweepState(statePathsAt(config.stateRoot), config.journalTtlMs, Date.now());
@@ -39,6 +50,8 @@ async function bootstrap(): Promise<void> {
     closing = true;
     await service.close();
     await box?.close();
+    // O navegador fecha com calma: e assim que os cookies vao para o volume antes de o conteiner sair.
+    await screen?.stop();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown());

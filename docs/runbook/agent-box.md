@@ -1,7 +1,7 @@
 # The agent box (`apps/agent-box`)
 
 Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0057](../adr/0057-um-box-por-usuario.md),
-[ADR 0064](../adr/0064-contrato-do-lugar-onde-o-computador-roda.md), specs #412 and #433. This page is what you need to run the box, to call it and to read what it keeps on disk.
+[ADR 0064](../adr/0064-contrato-do-lugar-onde-o-computador-roda.md) (where it runs), [ADR 0065](../adr/0065-tela-no-box-e-um-navegador-so.md) (the screen), specs #412 and #433. This page is what you need to run the box, to call it and to read what it keeps on disk.
 
 **Every user has their own box** (ADR 0057): in the cloud, a container that `apps/box-controller` creates, asleep, when the user is created;
 on the owner's computer, the same server in **local mode**, with full access to the owner's files. A box serves only its owner.
@@ -30,7 +30,7 @@ argument; a token without a project (or with an id that is not a folder name) is
 
 | Route | What |
 | --- | --- |
-| `GET /health` | `{ "ok": true }`, no credential |
+| `GET /health` | `{ "ok": true }`, no credential; with a screen also `"screen": "starting"` or `"ready"` |
 | `POST /mcp` | the MCP: `tools/list`, `tools/call`. One `tools/call` per request when `idempotency-key` is sent |
 | `POST /v1/runs/self/cancel` | kills the commands in flight of the run in the token and releases its workspace |
 | `POST /v1/runs/self/release` | only releases the workspace (the run ended) |
@@ -54,6 +54,9 @@ goes to `AGENT_BOX_STATE_DIR` (default `$XDG_STATE_HOME/braid-agent-box` or `~/.
 files. The destructive-command gate still applies. Local mode turns the tools on outside a container: choosing it is the consent.
 
 ## The browser
+
+This section is the box **without a screen** (local mode, the tests). With the screen (the cloud image) the browser is the person's:
+see "A sessão gráfica" below for what changes.
 
 The `tools/list` of the box also has the `browser_*` tools (`browser_navigate`, `browser_snapshot`, `browser_take_screenshot`,
 `browser_click`, `browser_type`, `browser_evaluate`, `browser_tabs`...), from `@playwright/mcp`, **pinned to an exact version in
@@ -82,6 +85,43 @@ would have no token, no project, no journal, no ownership and no cap: wrapping g
 `AGENT_BOX_CHROMIUM_PATH`: the Chromium the browser uses. The image sets `/usr/bin/chromium` (Debian package). In `pnpm dev` on the
 host set it to yours (`/usr/bin/chromium`); without it the Playwright looks for its own build, which `playwright install` of another
 version may not have.
+
+## A sessão gráfica
+
+No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, ADR 0065). No modo `local` ela não existe.
+
+**Os processos**, filhos do processo do box, cada um reiniciado sozinho quando cai (espera de 200 ms que dobra até 5 s):
+
+| Processo | O que é | Quando cai |
+| --- | --- | --- |
+| `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros dois saem e sobem de novo depois dele |
+| `openbox` | o gerenciador de janelas | só ele volta |
+| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` | só ele volta, com o mesmo perfil |
+
+Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
+No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subindo de novo`.
+
+**Pastas.** O box cria ao subir o que o pod não traz: `/tmp/.X11-unix` (o soquete do X), `/tmp/agent-box-screen`
+(`XDG_RUNTIME_DIR`), `/tmp/cache` e a pasta pessoal `HOME=/workspace/.home`, **no volume**: o perfil do navegador fica em
+`.home/.config/chromium-computador`. Antes de subir o Chromium, o box apaga as travas `Singleton*` do perfil (elas guardam o nome do
+contêiner anterior). Ao desligar, ele fecha o navegador pelo CDP (`Browser.close`): um `SIGTERM` no Chromium perde os cookies
+ainda não gravados. Depois de um fechamento assim, abas e logins de sessão voltam; depois de uma queda, o Chromium pode abrir a
+página inicial do Debian (`start.duckduckgo.com`) e perder os cookies dos últimos segundos. O cache HTTP fica em `/tmp/cache`; o
+que os sites guardam, inclusive o `CacheStorage` de service workers, é do perfil e fica no volume.
+
+**Ferramentas da tela.** As `browser_*` rodam com um `@playwright/mcp --cdp-endpoint` por execução, preso ao Chromium da tela:
+fechar o processo (`release`, `cancel`, posse vencida) não fecha o navegador. Antes de cada chamada o box traz a aba atual do agente
+para a frente. Só com a **posse da tela** (`.box/screen/`): uma execução por vez; outra recebe "A tela do computador está em uso pela
+execução <runId>". Um diálogo (`alert`) deixado aberto segue as regras do Playwright MCP (`browser_handle_dialog`).
+
+**Captura da tela inteira** (para conferir à mão): o Xvfb mapeia a tela em `/dev/shm/agent-box-screen/Xvfb_screen0` (formato XWD),
+que o teste de fumaça lê.
+
+**Memória e tempo** (medidos em 21/12/2026 com o teste de fumaça, num Docker local de 16 CPUs, contêiner com 2 CPUs): tela pronta de
+1,6 a 2,1 s depois do `docker run`; tela parada em cerca de 290 MiB pelo `docker stats` (a spec mediu 660 MB noutro desenho). O pod
+pede 768 MiB, e o limite é `AGENT_BOX_MEMORY_LIMIT` do controlador. No k3s some o tempo de agendar o pod e das sondas.
+
+**Ainda não há** como ver a tela pelo app, nem servidor VNC, D-Bus ou árvore de acessibilidade.
 
 ## The journal
 
@@ -305,7 +345,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
-- **No visible desktop yet.** The box runs a headless Chromium per run; there is no noVNC or display the owner can watch.
+- **The screen is not shown in the app yet.** The cloud box has a visible desktop (ADR 0065), but nothing serves it outside the
+  container; local mode has no screen at all.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
@@ -331,8 +372,12 @@ once), the owner's cancellation, the codemode. `apps/agent-box/src/server.test.t
 confinement, the journal (once, wait, restart, client gone), cancellation, ownership and the cap.
 `apps/agent-box/src/server.browser.test.ts` does the same with a real Chromium (`AGENT_BOX_TEST_CHROMIUM`, `/usr/bin/chromium` or the
 one `pnpm exec playwright install chromium` left in `~/.cache/ms-playwright`): a local page, the screenshot read back as an image, no
-shared cookies between runs, and the browser (Chromium included) dying at release, cancel, expired ownership and shutdown. The same
-checks run inside the image with `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
-`docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built): it starts the container, opens the
-`/health` of the box with `browser_navigate`, takes the screenshot, reads it with `read`, checks the cookies between two runs and that
-`release` leaves no Chromium running.
+shared cookies between runs, and the browser (Chromium included) dying at release, cancel, expired ownership and shutdown.
+`apps/agent-box/src/server.screen.test.ts` covers the box with a screen (one browser, screen ownership, restart, login kept) with a real
+Chromium and a fake X server; `src/screen/supervisor.test.ts` covers the restarts.
+
+The image is proven by `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
+`docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built). It runs the container with the
+restrictions and writable volumes of the pod (read-only root, no capabilities, no new privileges, empty `/tmp`, the volume on
+`/workspace`, a temporary host folder) and checks the whole screen, the one browser, the ownership, the restarts, the environment of
+the screen processes, the listening ports and what survives a replaced container.

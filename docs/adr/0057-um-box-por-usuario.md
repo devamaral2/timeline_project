@@ -61,7 +61,7 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
   depois.
 - O box local só é alcançado por um worker na mesma máquina. Um worker de produção falando com o computador do dono precisa de uma
   conexão aberta a partir do computador (pareamento e túnel reverso), ainda não feita.
-- A tela visível do desktop (noVNC) fica fora desta decisão.
+- A tela visível do desktop (noVNC) fica fora desta decisão. **Alterado pela ADR 0065**: o box passou a ter tela e um navegador só.
 - O que o sanitizador ainda não lê: o que o `bash` do box baixa (um `curl`), o WebFetch do provider `claude_code` (roda no
   processo do Claude Code) e imagens. Numa CPU o Bonsai lê alguns milhares de tokens por minuto, então uma página longa atrasa a
   execução; o prazo de cada pergunta é de 120 s, e passado ele o conteúdo é retido.

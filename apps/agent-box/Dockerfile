@@ -4,7 +4,9 @@
 # container por usuario. Contexto de build na raiz do monorepo. Nenhum segredo entra na imagem, e o box NAO roda o loader do
 # 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
 # para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
-# bash e o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`). So a porta do box e exposta.
+# bash, o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`) e a tela do computador
+# (ADR 0065): o servidor grafico (Xvfb) e o gerenciador de janelas (openbox). So a porta do box e exposta: o X so tem soquete local e
+# a depuracao do Chromium so atende o loopback.
 #
 #   docker build -f apps/agent-box/Dockerfile -t braid-agent-box .
 #   docker compose -f apps/agent-box/compose.yaml up --build
@@ -52,12 +54,13 @@ FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
 
 # git (o coder trabalha em repositorios), ripgrep e fd (as tools grep e find; no Debian o fd se chama fdfind), o Chromium do Debian
-# (um .deb de verdade, nao um snap) com fontes, e tini para recolher os processos que o bash e o navegador deixam orfaos.
+# (um .deb de verdade, nao um snap) com fontes, o Xvfb e o openbox da tela, e tini para recolher os processos que o bash e o navegador
+# deixam orfaos.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation tini \
+ && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox tini \
  && ln -s "$(command -v fdfind)" /usr/local/bin/fd
 
 WORKDIR /app
@@ -68,18 +71,24 @@ COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/apps/agent-box/dist ./apps/agent-box/dist
 
 # O volume do workspace: uma pasta por projeto, o unico lugar onde as tools de arquivo escrevem, e o estado do box (diario das
-# chamadas e posses) em `.box/`. O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so verifica uid numerico. O HOME
-# dele guarda o cache do que o `bash` do coder baixar e a pasta de configuracao do Chromium.
+# chamadas e posses) em `.box/`, e a pasta pessoal em `.home/` (o perfil do navegador e os logins da pessoa: nada disso sai quando o
+# conteiner e trocado). O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so verifica uid numerico. Cache e
+# temporarios ficam fora do volume, no `/tmp`.
 RUN mkdir -p /workspace && chown 1000:1000 /workspace
 ENV WORKSPACE_ROOT=/workspace
 # Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a rede (so o pod da API chega, e um box nao chega a
 # outro), alem do token por execucao assinado com o segredo deste usuario.
 ENV AGENT_BOX_HOST=0.0.0.0
 ENV AGENT_BOX_PORT=3800
-# O navegador do coder (as tools `browser_*`, o @playwright/mcp na versao fixada do package.json, um processo por execucao) usa o
-# Chromium da imagem, sem sandbox do Chromium (o container e o sandbox) e sem baixar navegador: o box passa --executable-path.
+# O navegador do coder e o da tela: o Chromium da imagem, visivel e sempre aberto, sem sandbox do Chromium (o container e o sandbox)
+# e sem baixar navegador. As tools `browser_*` (o @playwright/mcp na versao fixada do package.json) se prendem a ele.
 ENV AGENT_BOX_CHROMIUM_PATH=/usr/bin/chromium
-ENV HOME=/home/node
+ENV AGENT_BOX_SCREEN=1
+# A pasta pessoal no volume (o box a cria ao subir). O cache do npm, do pnpm, do pip e do navegador fica no /tmp.
+ENV HOME=/workspace/.home
+ENV XDG_CACHE_HOME=/tmp/cache
+ENV npm_config_cache=/tmp/cache/npm
+ENV npm_config_store_dir=/tmp/cache/pnpm
 VOLUME ["/workspace"]
 EXPOSE 3800
 USER 1000:1000
