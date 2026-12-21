@@ -68,7 +68,7 @@ function positiveInteger(value: string | string[] | undefined): number | undefin
   return Number.isInteger(requested) && requested > 0 ? requested : undefined;
 }
 
-/** `GET /api/ai/connections`: as contas do usuario no Composio; sem a chave, `configured: false`. */
+/** `GET /api/ai/connections`: as contas do usuario no Composio; sem a chave dele, `configured: false`. */
 export function listComposioConnectionsRoute(useCase: ListComposioConnectionsUseCase): ApiRoute {
   return {
     ...listComposioConnectionsOperation,
@@ -80,8 +80,8 @@ export function listComposioConnectionsRoute(useCase: ListComposioConnectionsUse
 export function searchComposioToolkitsRoute(useCase: SearchComposioToolkitsUseCase): ApiRoute {
   return {
     ...searchComposioToolkitsOperation,
-    handler: ({ query }): Promise<ComposioToolkitDto[]> =>
-      useCase.execute({ query: single(query.query) ?? "", limit: positiveInteger(query.limit) }),
+    handler: ({ query, actor }): Promise<ComposioToolkitDto[]> =>
+      useCase.execute(actor.userId, { query: single(query.query) ?? "", limit: positiveInteger(query.limit) }),
   };
 }
 

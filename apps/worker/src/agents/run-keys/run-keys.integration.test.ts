@@ -429,7 +429,7 @@ describe("a linha numa versao do par que o worker nao tem", () => {
 });
 
 describe("sem chave propria", () => {
-  test("apagada a chave, a execucao seguinte nao a usa: segue a do ambiente", async () => {
+  test("apagada a chave, a execucao seguinte nao usa nem ela nem a do ambiente", async () => {
     await saveKey("ana", ANA_KEY);
     vi.stubEnv("COMPOSIO_API_KEY", OWNER_KEY);
     const model = await faux();
@@ -440,11 +440,12 @@ describe("sem chave propria", () => {
     await vault.remove("ana", "composio");
     calls = [];
     model.provider.setResponses(searchThenAnswer(model));
-    const [done] = await runAgents(model, [(await emailTurn("ana")).id]);
+    const run = await emailTurn("ana");
+    const [done] = await runAgents(model, [run.id]);
 
     expect(done?.status).toBe("succeeded");
-    expect(calls.map((call) => call.key)).not.toContain(ANA_KEY);
-    expect(calls.map((call) => call.key)).toContain(OWNER_KEY);
+    expect(calls).toEqual([]);
+    expect(JSON.stringify(await store.log.transcript(run.id))).toContain(GMAIL_NOT_CONFIGURED);
     expect(everythingStored()).not.toContain(OWNER_KEY);
   });
 

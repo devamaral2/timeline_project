@@ -17,7 +17,7 @@ export const connectionsRoutes = {
   deleteConnection: "DELETE /api/ai/connections/{connectionId}",
 } as const;
 
-/** As contas do usuario no Composio; `configured: false` quando o servidor nao tem a chave do Composio. */
+/** As contas do usuario no Composio; `configured: false` quando ele nao tem a propria chave do Composio no Vault. */
 export function listConnections(): Promise<ComposioConnectionsDto> {
   return apiRequest<ComposioConnectionsDto>("GET", "/api/ai/connections");
 }

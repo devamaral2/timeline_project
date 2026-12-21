@@ -34,9 +34,6 @@ const serverSchema = z.object({
   // `~/Documents/projects` quando existe, senao a pasta pessoal).
   BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
   BRAID_CLAUDE_CWD: z.string().min(1).optional(),
-  // Conexoes do Composio (`/api/ai/connections`): a chave do projeto Composio. Sem ela, a pagina de conexoes diz que o
-  // Composio nao esta configurado e as rotas que buscam ou mudam respondem 404.
-  COMPOSIO_API_KEY: z.string().min(1).optional(),
   // A tela do computador de cada pessoa (ADR 0065). A API nao tem segredo para ela: repassa a credencial que o auth assina. O box
   // fica no namespace dos boxes, ou, no computador do dono (`pnpm dev`), em AGENT_LOCAL_BOX_URL. Sem endereco, a pagina diz que nao
   // ha computador.
@@ -81,7 +78,6 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
-    COMPOSIO_API_KEY: read("COMPOSIO_API_KEY"),
     AGENT_BOX_NAMESPACE: read("AGENT_BOX_NAMESPACE"),
     AGENT_LOCAL_BOX_URL: read("AGENT_LOCAL_BOX_URL"),
     VAULT_PUBLIC_KEY: read("VAULT_PUBLIC_KEY"),

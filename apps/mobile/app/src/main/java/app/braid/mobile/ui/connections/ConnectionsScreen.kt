@@ -75,6 +75,7 @@ private const val ALERT_BG_ALPHA = 0.12f
 fun ConnectionsScreen(
     onBack: () -> Unit,
     onOpenToolkit: (String) -> Unit,
+    onOpenVault: () -> Unit,
     viewModel: ConnectionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -97,6 +98,7 @@ fun ConnectionsScreen(
         onRefresh = viewModel::refresh,
         onQuery = viewModel::setQuery,
         onOpenToolkit = onOpenToolkit,
+        onOpenVault = onOpenVault,
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
     )
@@ -109,6 +111,7 @@ fun ConnectionsContent(
     onRefresh: () -> Unit,
     onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
+    onOpenVault: () -> Unit,
     onConnect: (String) -> Unit,
     onDisconnect: (Connection) -> Unit,
 ) {
@@ -139,8 +142,7 @@ fun ConnectionsContent(
                 when (state.phase) {
                     ConnectionsPhase.Loading -> Message("Carregando conexões…")
                     ConnectionsPhase.Failed -> Message("Não foi possível carregar as conexões. Tente novamente.", alert = true)
-                    ConnectionsPhase.Unconfigured ->
-                        Message("O Composio não está configurado neste servidor: falta a chave do projeto (COMPOSIO_API_KEY).")
+                    ConnectionsPhase.Unconfigured -> ComposioKeyMissing(onOpenVault)
                     ConnectionsPhase.Ready -> Body(state, onQuery, onOpenToolkit, onConnect, onDisconnect)
                 }
             }
