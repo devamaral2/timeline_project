@@ -23,7 +23,8 @@ import org.junit.Test
 class FreeUsageFixturesTest {
     private val texts = Fixtures.json("free-usage-texts").jsonObject
 
-    private fun usage(name: String): FreeUsage = BraidJson.decodeFromString(FreeUsageDto.serializer(), Fixtures.text("free-usage-$name")).toDomain()
+    private fun usage(name: String): FreeUsage =
+        BraidJson.decodeFromString(FreeUsageDto.serializer(), Fixtures.text("free-usage-$name")).toDomain()
 
     private fun options(name: String): ModelOptions =
         checkNotNull(BraidJson.decodeFromString(ModelOptionsDto.serializer(), Fixtures.text("free-options-$name")).toDomain())
@@ -88,19 +89,38 @@ class FreeUsageFixturesTest {
     @Test
     fun `the texts with numbers are the ones of the web`() {
         for (case in cases("used")) {
-            val args = case.jsonObject.getValue("args").jsonArray.map { it.text().toInt() }
+            val args =
+                case.jsonObject
+                    .getValue("args")
+                    .jsonArray
+                    .map { it.text().toInt() }
             assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.used(args[0], args[1], args[2]))
         }
         for (case in cases("spent")) {
-            val limit = case.jsonObject.getValue("args").jsonArray[0].text().toInt()
+            val limit =
+                case.jsonObject
+                    .getValue("args")
+                    .jsonArray[0]
+                    .text()
+                    .toInt()
             assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.spent(limit))
         }
         for (case in cases("rowRemaining")) {
-            val remaining = case.jsonObject.getValue("args").jsonArray[0].text().toInt()
+            val remaining =
+                case.jsonObject
+                    .getValue("args")
+                    .jsonArray[0]
+                    .text()
+                    .toInt()
             assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.rowRemaining(remaining))
         }
         for (case in cases("chatOffSpent")) {
-            val limit = case.jsonObject.getValue("args").jsonArray[0].text().toInt()
+            val limit =
+                case.jsonObject
+                    .getValue("args")
+                    .jsonArray[0]
+                    .text()
+                    .toInt()
             assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.chatOffSpent(limit))
         }
     }
@@ -129,7 +149,14 @@ class FreeUsageFixturesTest {
 
     @Test
     fun `the row of the picker says what remains next to the free model only`() {
-        val byName = mapOf("free-only" to "only", "with-key" to "with-key", "last" to "last", "admin" to "admin", "spent" to "spent-with-key")
+        val byName =
+            mapOf(
+                "free-only" to "only",
+                "with-key" to "with-key",
+                "last" to "last",
+                "admin" to "admin",
+                "spent" to "spent-with-key",
+            )
         for (case in cases("rowNote")) {
             val name = case.jsonObject.getValue("name").text()
             val provider = ModelProvider(case.jsonObject.getValue("provider").text())

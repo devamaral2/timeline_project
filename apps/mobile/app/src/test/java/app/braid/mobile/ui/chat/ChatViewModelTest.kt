@@ -10,14 +10,14 @@ import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
-import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.ModelSelectionStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorStatus
-import app.braid.mobile.domain.request.FREE_PROVIDER
-import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.start
+import app.braid.mobile.domain.request.FREE_PROVIDER
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection

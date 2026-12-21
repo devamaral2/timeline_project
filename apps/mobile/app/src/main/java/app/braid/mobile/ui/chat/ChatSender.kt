@@ -14,13 +14,13 @@ import app.braid.mobile.domain.chat.providerOf
 import app.braid.mobile.domain.chat.providerOffText
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.EntityKind
-import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.transcription.TranscriptionRepository
 import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope

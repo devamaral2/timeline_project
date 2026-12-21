@@ -1,13 +1,13 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.FreeUsageTexts
-import app.braid.mobile.domain.request.freeRowNote
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.freeRowNote
 import java.util.Locale
 
 /** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */

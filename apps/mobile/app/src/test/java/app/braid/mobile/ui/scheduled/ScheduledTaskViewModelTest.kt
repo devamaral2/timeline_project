@@ -1,6 +1,5 @@
 package app.braid.mobile.ui.scheduled
 
-import app.braid.mobile.support.Fixtures
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
@@ -10,6 +9,7 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -250,7 +250,14 @@ class ScheduledTaskViewModelTest {
             viewModel.runNow()
             val refused = viewModel.until { !it.starting && it.runError != null }
 
-            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.runError)
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
             assertTrue(refused.freeRefused)
             assertEquals("nothing was started, nothing to re-read", before, reads(schedulePath))
 
@@ -273,7 +280,14 @@ class ScheduledTaskViewModelTest {
             viewModel.runNow()
             val refused = viewModel.until { !it.starting && it.runError != null }
 
-            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.runError)
+            assertEquals(
+                Fixtures
+                    .json("admin-only-model-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
             assertTrue(refused.freeRefused)
         }
 

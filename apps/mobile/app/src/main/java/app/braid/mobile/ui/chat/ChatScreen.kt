@@ -95,9 +95,9 @@ import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.parseClaudeCommand
 import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.start
-import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.appendTranscript
+import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.isModelCommand
 import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.task.TaskSituation

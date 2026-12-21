@@ -1,7 +1,5 @@
 package app.braid.mobile.ui.chat
 
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
@@ -35,6 +33,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -234,7 +234,14 @@ class ChatTranscriptionTest {
             val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
 
             val error = failed.messages.last() as ChatMessage.Error
-            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, error.text)
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                error.text,
+            )
             assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
             assertTrue(error.failureCode?.modelSettings == true)
         }

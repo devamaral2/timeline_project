@@ -9,8 +9,6 @@ import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionText
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -27,6 +25,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -211,7 +211,14 @@ class AddVideoTest {
 
             val refused = form.until { it.error != null }
 
-            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.error)
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
             assertTrue(refused.freeRefused)
             assertTrue(refused.open)
             assertEquals(video, refused.link)
@@ -235,7 +242,14 @@ class AddVideoTest {
 
             val refused = form.until { it.error != null }
 
-            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.getValue("error").jsonPrimitive.content, refused.error)
+            assertEquals(
+                Fixtures
+                    .json("admin-only-model-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
             assertTrue(refused.freeRefused)
             form.type("$video&t=1")
             assertFalse(form.state.value.freeRefused)
