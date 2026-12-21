@@ -25,6 +25,20 @@ The worker is organised by context:
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
 
+## The person's keys inside a run
+
+`src/agents/run-keys/` is the only door to the keys of the person who owns a run (spec #435, ADR 0066). One per run, built from
+`run.userId`: a key is read from the vault and opened only when something asks for it, lives in memory until the run ends and
+enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
+result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
+
+Today one use: the Gmail tools of a chat turn use the person's Composio key. Without one they still use `COMPOSIO_API_KEY` of the
+worker (until #476). Scheduled runs have the door but mount no tool that uses it.
+
+A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
+attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
+other failure (403, 429, 5xx, network) leaves the key as it is.
+
 ## The pod: startup, health and shutdown
 
 `ops/production/apps.template.yaml`, Deployment `api`: three containers of the same image (`apps/api/Dockerfile`), all with the
