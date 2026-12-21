@@ -309,6 +309,15 @@ test("the box master secret is optional for the worker (default and api scopes) 
   assert.ok(!scopeKeys("mcp-runtime").optional.includes("AGENT_BOX_MASTER_SECRET"));
 });
 
+test("the content check key and model are optional for the worker (default and api scopes): without them the app still starts", () => {
+  for (const scope of [defaultScope(), scopeKeys("api-runtime")]) {
+    for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
+      assert.ok(scope.optional.includes(key), key);
+      assert.ok(!scope.required.includes(key), key);
+    }
+  }
+});
+
 test("the default scope loads the external MCP keys when present but requires none", () => {
   const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
   for (const key of keys) {
@@ -362,4 +371,14 @@ test("a production scope never falls back to a local value from the env example"
   for (const key of ["NODE_ENV", "AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL"]) {
     assert.ok(missing.includes(key), key);
   }
+});
+
+test("derives AUTH_INTERNAL_URL from the worktree's own internal port, and never borrows the main checkout's", () => {
+  const defaults = { AUTH_INTERNAL_PORT: "3700", AUTH_INTERNAL_URL: "http://127.0.0.1:3700" };
+  assert.equal(applyLocalOverrides(defaults, { WORKTREE_SLUG: "a", AUTH_INTERNAL_PORT: "3701" }).AUTH_INTERNAL_URL, "http://127.0.0.1:3701");
+  assert.equal(applyLocalOverrides(defaults, {}).AUTH_INTERNAL_URL, "http://127.0.0.1:3700");
+  // Uma worktree preparada antes da porta interna fica sem ela, e nao no auth da principal.
+  const old = applyLocalOverrides(defaults, { WORKTREE_SLUG: "velha" });
+  assert.equal(old.AUTH_INTERNAL_PORT, undefined);
+  assert.equal(old.AUTH_INTERNAL_URL, undefined);
 });

@@ -1,8 +1,21 @@
-import type { BoxState } from "./user-box-requests.repository";
+/** Ligado ou dormindo, como o lugar onde o computador roda o ve. */
+export type ComputerPower = "on" | "off";
 
-/** O que o auth pede ao apps/box-controller (ADR 0057): que o usuario tenha o box dele, no ar ou pausado. Idempotente. */
+/**
+ * O que o auth pede ao apps/box-controller, que implementa o contrato do lugar onde o computador roda (ADR 0064). Tudo idempotente.
+ * O endereco do computador vem na resposta: o auth o guarda e nunca o calcula.
+ */
 export interface BoxController {
-  requestBox(userId: string, state: BoxState): Promise<void>;
+  /** Cria ou atualiza sem mudar se esta ligado ou dormindo; um computador novo nasce dormindo. */
+  ensure(userId: string): Promise<{ address: string; power: ComputerPower }>;
+  /** So responde quando o computador atende. */
+  wake(userId: string): Promise<{ address: string }>;
+  /** Desliga; o disco fica. */
+  pause(userId: string): Promise<void>;
+  /** Apaga o computador e o volume. */
+  delete(userId: string): Promise<void>;
+  /** A revisao da configuracao dos computadores: muda quando o controlador sobe com outra imagem ou outro limite. */
+  revision(): Promise<string>;
 }
 
 export interface HttpBoxControllerOptions {
@@ -10,22 +23,58 @@ export interface HttpBoxControllerOptions {
   url: URL;
   /** `BOX_CONTROLLER_TOKEN`: o mesmo que o controlador confere. */
   token: string;
-  timeoutMs?: number;
   fetch?: typeof fetch;
 }
 
-/** O cliente HTTP do controlador: `POST /v1/boxes {userId, state}` com o Bearer; qualquer resposta que nao e 2xx e erro. */
+type Operation = "ensure" | "wake" | "pause" | "delete";
+
+/** Acordar e apagar esperam o cluster: o prazo daqui e maior que o do controlador (120 s e 60 s). */
+const TIMEOUT_MS: Record<Operation, number> = { ensure: 15_000, wake: 150_000, pause: 15_000, delete: 90_000 };
+
+/** O cliente HTTP do controlador: `POST /v1/boxes/<operacao> {userId}` com o Bearer; o que nao e 2xx e erro. */
 export class HttpBoxControllerClient implements BoxController {
   constructor(private readonly options: HttpBoxControllerOptions) {}
 
-  async requestBox(userId: string, state: BoxState): Promise<void> {
+  async ensure(userId: string): Promise<{ address: string; power: ComputerPower }> {
+    const body = await this.post("ensure", userId);
+    if (body.power !== "on" && body.power !== "off") throw new Error("box-controller answered without the power state");
+    return { address: addressOf(body), power: body.power };
+  }
+
+  async wake(userId: string): Promise<{ address: string }> {
+    return { address: addressOf(await this.post("wake", userId)) };
+  }
+
+  async pause(userId: string): Promise<void> {
+    await this.post("pause", userId);
+  }
+
+  async delete(userId: string): Promise<void> {
+    await this.post("delete", userId);
+  }
+
+  async revision(): Promise<string> {
+    const response = await (this.options.fetch ?? fetch)(new URL("/health", this.options.url), { signal: AbortSignal.timeout(TIMEOUT_MS.ensure) });
+    if (!response.ok) throw new Error(`box-controller answered ${response.status}`);
+    const body = (await response.json()) as { revision?: unknown } | null;
+    if (typeof body?.revision !== "string") throw new Error("box-controller answered without the revision");
+    return body.revision;
+  }
+
+  private async post(operation: Operation, userId: string): Promise<{ address?: unknown; power?: unknown }> {
     const doFetch = this.options.fetch ?? fetch;
-    const response = await doFetch(new URL("/v1/boxes", this.options.url), {
+    const response = await doFetch(new URL(`/v1/boxes/${operation}`, this.options.url), {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${this.options.token}` },
-      body: JSON.stringify({ userId, state }),
-      signal: AbortSignal.timeout(this.options.timeoutMs ?? 15_000),
+      body: JSON.stringify({ userId }),
+      signal: AbortSignal.timeout(TIMEOUT_MS[operation]),
     });
     if (!response.ok) throw new Error(`box-controller answered ${response.status}`);
+    return ((await response.json()) ?? {}) as { address?: unknown; power?: unknown };
   }
+}
+
+function addressOf(body: { address?: unknown }): string {
+  if (typeof body.address !== "string" || !body.address) throw new Error("box-controller answered without the address");
+  return body.address;
 }

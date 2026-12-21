@@ -162,6 +162,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@repo/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite

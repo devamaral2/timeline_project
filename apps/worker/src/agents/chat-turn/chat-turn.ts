@@ -2,6 +2,7 @@ import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelectio
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
+import type { ChoiceCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
@@ -35,6 +36,8 @@ export interface ChatTurnHandlerOptions {
    * no padrao). Parametro para o catalogo de papeis (#393) ligar valores proprios a cada papel.
    */
   history?: Partial<HistorySettings>;
+  /** O modelo barato na nuvem que confere o conteudo de fora (`free-model/`). Sem valor, o conteudo de fora fica retido. */
+  freeModel?: ChoiceCompletion;
 }
 
 /**
@@ -65,6 +68,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       resolveModel,
       generalAgent: options.generalAgent,
       history: options.history,
+      freeModel: options.freeModel,
     });
     // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
     // `claude_code` tem o `/compact` dele e a conversa dele fica la.

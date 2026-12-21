@@ -9,6 +9,10 @@ export interface RuntimeEnv {
   nodeEnv: "development" | "test" | "production";
   host: string;
   port: number;
+  /**
+   * A porta interna, a da emissao do token por execucao (ADR 0061), so em 127.0.0.1. Sem ela, ou em producao, a porta nao sobe.
+   */
+  internalPort?: number;
   /** O arquivo SQLite do auth (ADR 0025). */
   databasePath: string;
   issuer: string;
@@ -20,9 +24,11 @@ export interface RuntimeEnv {
   internalServiceKey?: string;
   /**
    * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
-   * `user_box_requests` e saem quando ele for configurado.
+   * `user_box_requests` e `user_computers` e saem quando ele for configurado.
    */
   boxController?: { url: URL; token: string };
+  /** `AGENT_BOX_MAX_AWAKE`: quantos computadores podem estar ligados ao mesmo tempo (ADR 0064). */
+  maxAwakeComputers: number;
   passwordBlocklistTimeoutMs: number;
   limits: {
     passwordEmail: { attempts: number; windowSeconds: number };
@@ -31,11 +37,11 @@ export interface RuntimeEnv {
 }
 
 const runtimeKeys = [
-  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_DATABASE_PATH", "AUTH_ISSUER", "AUTH_AUDIENCE",
+  "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH", "AUTH_ISSUER", "AUTH_AUDIENCE",
   "AUTH_PUBLIC_URL", "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL",
-  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN",
+  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
 ] as const;
@@ -47,6 +53,7 @@ const runtimeSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   AUTH_PORT: positiveInteger.default(3002),
   AUTH_HOST: nonEmpty.default("127.0.0.1"),
+  AUTH_INTERNAL_PORT: positiveInteger.optional(),
   AUTH_DATABASE_PATH: nonEmpty.optional(),
   AUTH_ISSUER: nonEmpty,
   AUTH_AUDIENCE: nonEmpty.default("timeline-api"),
@@ -57,6 +64,7 @@ const runtimeSchema = z.object({
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
   BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
+  AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
   AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS: positiveInteger.default(2000),
   AUTH_PASSWORD_EMAIL_LIMIT: positiveInteger.default(5),
   AUTH_PASSWORD_IP_LIMIT: positiveInteger.default(30),
@@ -106,6 +114,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     nodeEnv: raw.NODE_ENV,
     host: raw.AUTH_HOST,
     port: raw.AUTH_PORT,
+    ...(raw.AUTH_INTERNAL_PORT && raw.NODE_ENV !== "production" ? { internalPort: raw.AUTH_INTERNAL_PORT } : {}),
     databasePath: databasePathOf(raw.AUTH_DATABASE_PATH),
     issuer: raw.AUTH_ISSUER,
     audience: raw.AUTH_AUDIENCE,
@@ -115,6 +124,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     keyEncryptionKey,
     internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
     ...(boxController ? { boxController } : {}),
+    maxAwakeComputers: raw.AGENT_BOX_MAX_AWAKE,
     passwordBlocklistTimeoutMs: raw.AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS,
     limits,
   });

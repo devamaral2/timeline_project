@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { deriveUserBoxSecret, USER_BOX_PORT, userBoxId } from "@repo/runtime/user-box";
+import type { ComputerPower } from "./computer-host";
 import type { BoxSpec } from "./config";
 
 /** Um objeto do Kubernetes, como o server-side apply o recebe (JSON e YAML valido). */
@@ -18,15 +19,12 @@ export const BOX_ID_LABEL = "braid.dev/box";
 export const BOX_OWNER_ANNOTATION = "braid.dev/owner-user-id";
 export const MANAGED_BY = { "app.kubernetes.io/managed-by": "braid-box-controller" } as const;
 
-/** No ar (um pod) ou pausado (nenhum pod; o volume e o Secret ficam). */
-export type BoxState = "running" | "paused";
-
 export interface UserBoxManifestsInput {
   userId: string;
   masterSecret: string;
   spec: BoxSpec;
-  /** Padrao: `running`. */
-  state?: BoxState;
+  /** Ligado (um pod) ou dormindo (nenhum pod; o volume e o Secret ficam). */
+  power: ComputerPower;
 }
 
 /**
@@ -34,7 +32,7 @@ export interface UserBoxManifestsInput {
  *
  * - **Secret** `<box>`: o dono e o segredo DESTE box (derivado do mestre pelo id). O mestre nunca entra no namespace dos boxes.
  * - **PVC** `<box>-workspace`: o volume do usuario. Nenhum outro pod o monta.
- * - **Deployment** `<box>`: um pod no ar, ou nenhum com o box pausado (o usuario suspenso ou desativado), `Recreate` (o volume e RWO), sem a conta de servico do Kubernetes, sem as variaveis de servico
+ * - **Deployment** `<box>`: um pod no ar, ou nenhum com o box dormindo, `Recreate` (o volume e RWO), sem a conta de servico do Kubernetes, sem as variaveis de servico
  *   do cluster, sem root, sem capabilities, so leitura fora do volume e do `/tmp`.
  * - **Service** `<box>`: aponta so para o pod com o rotulo deste box.
  *
@@ -75,7 +73,7 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
     kind: "Deployment",
     metadata: { name, namespace, labels, annotations },
     spec: {
-      replicas: (input.state ?? "running") === "paused" ? 0 : 1,
+      replicas: input.power === "on" ? 1 : 0,
       strategy: { type: "Recreate" },
       selector: { matchLabels: { [BOX_ID_LABEL]: name } },
       template: {
