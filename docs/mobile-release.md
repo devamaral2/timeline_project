@@ -116,6 +116,10 @@ Crie estes Secrets no repositório, usando o mesmo item do 1Password:
   `MOBILE_AUTH_BASE_URL`), não a do serviço da API; veja "Qual URL usar" abaixo
 - `MOBILE_AUTH_BASE_URL`: URL HTTPS real do auth de produção
 
+O endereço do MCP que a tela "Chaves de acesso" copia sai do de autenticação: `https://auth.<domínio>` vira
+`https://api.<domínio>/mcp`, o `MCP_PUBLIC_URL` do web. Só numa instalação que publique o MCP em outro endereço,
+passe `MOBILE_MCP_PUBLIC_URL` no ambiente do `assembleRelease`.
+
 Quando uma alteração do mobile chegar à `main`, o job `mobile-release` decodifica
 o keystore apenas no diretório temporário do runner, executa `assembleRelease` e
 publica o APK assinado como artifact `braid-mobile-release`. Nenhum APK é
