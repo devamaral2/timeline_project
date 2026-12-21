@@ -3,7 +3,8 @@
 // apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, as
 // ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, que a tela se ve
 // pela porta do box so para ver, e que nada escuta fora do loopback alem da porta do box. As chamadas levam o token por execucao como
-// o auth o assina (ADR 0061), conferido pelo box no JWKS que um servidor dentro do conteiner publica. Precisa do Docker, da imagem
+// o auth o assina (ADR 0061) e a tela a credencial que ele assina (ADR 0065), conferidos pelo box no JWKS que um servidor dentro do
+// conteiner publica. Precisa do Docker, da imagem
 // construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
 //
 //   docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .
@@ -21,11 +22,10 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { WebSocket } from "ws";
 
 const require = createRequire(import.meta.url);
-const { signScreenToken } = require("../../../packages/runtime/dist/screen-token.js");
+const { userBoxId } = require("../../../packages/runtime/dist/user-box.js");
 
 const image = process.argv[2] ?? "braid-agent-box:dev";
 const secret = randomBytes(32).toString("hex");
-const screenSecret = randomBytes(32).toString("hex");
 const owner = "smoke";
 // O auth de mentira: a chave com que os tokens sao assinados e o JWKS dela, que o box busca dentro do conteiner.
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -80,6 +80,14 @@ const token = (runId, projectId, destination = "computer") => {
   const now = Math.floor(Date.now() / 1000);
   const payload = { sub: owner, run: runId, role: "coder", prj: projectId, aud: destination, iat: now, exp: now + 600, jti: randomUUID() };
   const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "smoke" })}.${part(payload)}`;
+  return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
+};
+
+/** A credencial da tela como o auth a assina ao trocar o bilhete. */
+const screenToken = () => {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { sub: owner, cmp: userBoxId(owner), aud: "screen", iat: now, exp: now + 60, jti: randomUUID() };
+  const input = `${part({ alg: "EdDSA", typ: "screen+jwt", kid: "smoke" })}.${part(payload)}`;
   return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
 };
 
@@ -140,7 +148,6 @@ async function start(suffix) {
     "-e", "AGENT_BOX_MODE=container",
     "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`,
     "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`,
-    "-e", `AGENT_BOX_SCREEN_SECRET=${screenSecret}`,
     "-e", `AGENT_BOX_AUTH_JWKS_URL=http://127.0.0.1:${JWKS_PORT}/.well-known/jwks.json`,
     "-p", "127.0.0.1::3800",
     image,
@@ -205,7 +212,7 @@ function exposedPorts() {
  * Quem olha a tela por `/v1/screen`: o aperto de mao RFB, a imagem que chega (32 bits, sem compressao) e o envio de mouse e teclado,
  * que o box tem de descartar. Recusa e `undefined`.
  */
-async function viewScreen(token = signScreenToken({ secret: screenSecret, userId: owner })) {
+async function viewScreen(token = screenToken()) {
   const socket = new WebSocket(`${base.replace("http", "ws")}/v1/screen`, ["binary"], { headers: { authorization: `Bearer ${token}` } });
   let buffer = Buffer.alloc(0);
   let closed = false;
@@ -536,7 +543,7 @@ try {
   const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], pidsOf(/chrome_crashpad_handler/)[0]].map((pid) => screen.find((entry) => entry.pid === pid));
   check(mains.every((entry) => entry?.env.includes("DISPLAY=:99")), "o ambiente do Xvfb, do openbox e do Chromium foi lido");
   check(screen.some((entry) => /agent-desktop/.test(entry.cmd) && entry.env.includes("DBUS_SESSION_BUS_ADDRESS")), "o ambiente do agent-desktop foi lido");
-  check(screen.every((entry) => ![secret, screenSecret, "AGENT_BOX_TOKEN_SECRET", "AGENT_BOX_SCREEN_SECRET"].some((value) => entry.env.includes(value))), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
+  check(screen.every((entry) => ![secret, "AGENT_BOX_TOKEN_SECRET"].some((value) => entry.env.includes(value))), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
   check(exposedPorts().join() === "tcp:3800", `depois do uso, so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
 
   // O conteiner e trocado, o volume fica.

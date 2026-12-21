@@ -4,13 +4,16 @@ import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
+import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
 import type { UpgradeProxyLogger } from "./api-upgrade-proxy";
 
 /**
- * O WebSocket da tela do computador (ADR 0065): troca o bilhete pela identidade da sessao e encaminha a API, que o leva ao box dela.
+ * O WebSocket da tela do computador (ADR 0065): troca o bilhete pela identidade da sessao, assina a credencial da tela dela e
+ * encaminha a API, que a leva ao box. A credencial so vale para abrir: a tela ja aberta nao depende dela nem da chave que a assinou.
  * Nada do que o cliente mandou segue alem do aperto de mao. Enquanto a tela esta aberta, a sessao e conferida de novo: sair da conta,
- * ser suspenso ou perder o papel a fecha. A recusa e a do proxy do chat: o soquete cai. Nem bilhete nem imagem vao para log.
+ * ser suspenso ou perder o papel a fecha. A recusa e a do proxy do chat: o soquete cai. Nem bilhete, nem credencial, nem imagem vao
+ * para log.
  */
 
 /** De quanto em quanto tempo as telas abertas conferem a sessao. */
@@ -24,6 +27,8 @@ export interface ScreenUpgradeProxyOptions {
   tickets: Pick<ScreenTickets, "consume">;
   /** Lanca quando a sessao, a conta ou o papel nao valem mais. */
   authorize(identity: ScreenIdentity): Promise<void>;
+  /** A credencial da tela da pessoa, assinada pelo auth. */
+  credential(userId: string): Promise<string>;
   recheckMs?: number;
   /** Chamado quando a tela abre; o que volta e chamado quando ela fecha (ADR 0064: uma tela aberta impede a pausa). */
   opened?(identity: ScreenIdentity): () => void;
@@ -72,11 +77,11 @@ export class ScreenUpgradeProxy {
     socket.once("close", () => this.open.delete(screen));
     void this.options
       .authorize(identity)
-      .then(() => this.forward(request, socket, head, identity))
+      .then(async () => this.forward(request, socket, head, identity, await this.options.credential(identity.userId)))
       .catch(() => socket.destroy());
   };
 
-  private forward(request: IncomingMessage, socket: Duplex, head: Buffer, identity: ScreenIdentity): void {
+  private forward(request: IncomingMessage, socket: Duplex, head: Buffer, identity: ScreenIdentity, credential: string): void {
     if (socket.destroyed) return;
     const gatewayKey = this.options.internalServiceKey;
     if (!gatewayKey) return void socket.destroy();
@@ -90,6 +95,7 @@ export class ScreenUpgradeProxy {
       "x-auth-user-id": identity.userId,
       "x-auth-session-id": identity.sessionId,
       [CREDENTIAL_HEADER]: "session",
+      [SCREEN_CREDENTIAL_HEADER]: credential,
     };
     for (const name of FORWARDED) {
       const value = request.headers[name];

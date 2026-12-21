@@ -42,6 +42,7 @@ import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-in
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
 import { ScreenUpgradeProxy } from "./http/api-proxy/screen-upgrade-proxy";
+import { IssueScreenCredentialUseCase } from "./features/computer-screen/issue-screen-credential.usecase";
 import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
@@ -88,6 +89,7 @@ export interface AuthCore {
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
   readonly screenTickets: ScreenTickets;
+  readonly issueScreenCredential: IssueScreenCredentialUseCase;
   readonly signBoxRequest: SignBoxRequestUseCase;
   close(): Promise<void>;
 }
@@ -192,6 +194,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
       screenTickets: new ScreenTickets(clock),
+      issueScreenCredential: new IssueScreenCredentialUseCase(database, signingKeyService, clock),
       signBoxRequest: new SignBoxRequestUseCase(database, signingKeyService, clock),
       close: () => database.close(),
     });
@@ -261,6 +264,7 @@ export async function startAuth(
         deviceKeyAuthenticator: core.authenticateDeviceKey,
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
+        screenCredential: (userId) => core.issueScreenCredential.execute(userId),
         clock: core.clock,
       },
     },
@@ -272,6 +276,7 @@ export async function startAuth(
     apiServiceUrl: env.apiServiceUrl,
     internalServiceKey: env.internalServiceKey,
     tickets: core.screenTickets,
+    credential: (userId) => core.issueScreenCredential.execute(userId),
     authorize: async ({ userId, sessionId }) => {
       await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
     },

@@ -445,7 +445,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
     const screenBoxes = createScreenBoxDirectory(
-      options.screen ?? { screenRootSecret: serverEnv.AGENT_SCREEN_ROOT_SECRET, namespace: serverEnv.AGENT_BOX_NAMESPACE, localUrl: serverEnv.AGENT_LOCAL_BOX_URL },
+      options.screen ?? { namespace: serverEnv.AGENT_BOX_NAMESPACE, localUrl: serverEnv.AGENT_LOCAL_BOX_URL },
     );
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),

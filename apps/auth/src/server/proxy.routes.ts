@@ -8,8 +8,10 @@ import {
   MCP_PATH,
   RUN_HEADER,
 } from "@repo/contracts/access-key";
+import { COMPUTER_SCREEN_PATH } from "@repo/contracts/computer-screen";
 import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthorizationService } from "../auth-core/security/authorization.service";
 import { authenticateBearer, type HeaderCarrier } from "../auth-core/security/access-token-authentication";
@@ -41,6 +43,8 @@ export interface ApiProxyDependencies {
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
+  /** A credencial da tela do computador da pessoa (ADR 0065), que so a sessao dela leva. */
+  readonly screenCredential: (userId: string) => Promise<string>;
   /** O relogio com que o token por execucao e conferido; sem ele, o do processo. */
   readonly clock?: Pick<Clock, "now">;
 }
@@ -227,8 +231,12 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
       }));
     }
 
+    // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
+    const asksScreen = request.method === "GET" && new URL(request.url, deps.env.apiServiceUrl).pathname === COMPUTER_SCREEN_PATH;
+
     await forwardToApi(deps.env, request, reply, {
       "x-auth-user-id": actor.userId,
+      ...(asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(actor.userId) } : {}),
       "x-auth-session-id": actor.sessionId,
       // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
       ...(admin ? { [ADMIN_HEADER]: "true" } : {}),

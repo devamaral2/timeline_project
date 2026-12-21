@@ -116,8 +116,6 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
     VAULT_PRIVATE_KEY: ["worker"],
     FREE_MODEL_API_KEY: ["worker"],
     FREE_REQUEST_LIMIT: ["api", "worker"],
-    // A raiz da tela (ADR 0065), que o carregador deriva: so a API abre a tela de alguem.
-    AGENT_SCREEN_ROOT_SECRET: ["api"],
   };
   for (const [name, apps] of Object.entries(owners)) {
     assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);

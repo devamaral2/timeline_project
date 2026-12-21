@@ -8,8 +8,8 @@
 # So a porta do box e publicada, e so em 127.0.0.1. O dono e o endereco do JWKS entram por variavel de ambiente do compose (nada na
 # imagem): o box confere o token por execucao que o auth assina (ADR 0061). O AGENT_BOX_TOKEN_SECRET e a credencial anterior, opcional:
 # o deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, dono) de @repo/runtime/user-box. Em producao quem cria o box de cada usuario e o
-# apps/box-controller. Com AGENT_BOX_SCREEN_SECRET, a pagina Computador do web mostra a tela deste box (ADR 0065). Para o
-# desenvolvimento, `pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs` deriva os segredos sem os mostrar
+# apps/box-controller. A pagina Computador do web mostra a tela deste box com a credencial que o auth assina (ADR 0065), conferida pelo
+# mesmo JWKS. Para o desenvolvimento, `pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs` deriva o segredo sem o mostrar
 # (docs/runbook/agent-box.md).
 name: braid-agent-box
 
@@ -24,8 +24,6 @@ services:
       AGENT_BOX_AUTH_JWKS_URL: ${AGENT_BOX_AUTH_JWKS_URL:?defina AGENT_BOX_AUTH_JWKS_URL, o endereco do /.well-known/jwks.json do auth}
       # A credencial anterior (64 caracteres), so enquanto o worker ainda assina com ela.
       AGENT_BOX_TOKEN_SECRET: ${AGENT_BOX_TOKEN_SECRET:-}
-      # O segredo da tela do dono (sem valor aqui: vem do ambiente, se houver); sem ele o box nao deixa ninguem ver a tela.
-      AGENT_BOX_SCREEN_SECRET: ${AGENT_BOX_SCREEN_SECRET:-}
       # Uma execucao por projeto: a posse vence depois deste tempo sem chamada (ms), e este e o teto de execucoes com posse.
       AGENT_BOX_IDLE_MS: ${AGENT_BOX_IDLE_MS:-1800000}
       AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}
