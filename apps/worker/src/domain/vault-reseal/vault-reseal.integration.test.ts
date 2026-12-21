@@ -3,7 +3,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring, openSecret, type VaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret, type VaultPublicKey } from "@repo/vault/seal";
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDomainContext } from "..";
 import { resealVaultKeys, createVaultResealFeature, type VaultResealStore } from "./vault-reseal";
 
@@ -46,6 +46,17 @@ afterAll(async () => {
 
 type State = "candidate" | "current" | "rejected";
 
+interface Row {
+  id: string;
+  user_id: string;
+  name: string;
+  slot: string;
+  status: string;
+  key_version: number;
+  enc: Buffer;
+  ciphertext: Buffer;
+}
+
 /** Grava como a API grava (cifrada com a publica) e leva a linha ao estado pedido, como a conferencia faria. */
 async function save(userId: string, name: string, { publicKey = oldPublic as VaultPublicKey, state = "current" as State, salt = "", sealedFor = userId } = {}) {
   await store.saveCandidate({
@@ -63,19 +74,10 @@ async function save(userId: string, name: string, { publicKey = oldPublic as Vau
 }
 
 /** As linhas como estao no banco, na ordem em que a recifragem as le (`id`). */
-const rows = () =>
-  ctx.database.handle.prepare("SELECT id, user_id, name, slot, status, key_version, enc, ciphertext FROM vault_keys ORDER BY id").all() as {
-    id: string;
-    user_id: string;
-    name: string;
-    slot: string;
-    status: string;
-    key_version: number;
-    enc: Buffer;
-    ciphertext: Buffer;
-  }[];
+const rows = (): Row[] =>
+  ctx.database.handle.prepare("SELECT id, user_id, name, slot, status, key_version, enc, ciphertext FROM vault_keys ORDER BY id").all() as unknown as Row[];
 
-const open = (keyring: VaultKeyring, row: ReturnType<typeof rows>[number]) =>
+const open = (keyring: VaultKeyring, row: Row) =>
   openSecret(keyring, { userId: row.user_id, name: row.name }, { keyVersion: row.key_version, enc: row.enc, ciphertext: row.ciphertext });
 
 /** A versao do par em que esta a linha de cada pessoa (um `ulid` do mesmo milissegundo nao diz quem gravou antes). */
@@ -93,7 +95,7 @@ const storeWith = (overrides: Partial<VaultResealStore>): VaultResealStore => ({
 });
 
 describe("a recifragem", () => {
-  test("passa todas as linhas da versao anterior para a atual, sem mudar o resto", async () => {
+  it("passa todas as linhas da versao anterior para a atual, sem mudar o resto", async () => {
     await save("ana", "openai");
     await save("ana", "exa", { state: "candidate" });
     await save("bia", "openai", { state: "rejected" });
@@ -109,18 +111,18 @@ describe("a recifragem", () => {
     expect(logs).toEqual([expect.stringMatching(/3 linha\(s\) recifrada\(s\).*0 ainda usam a v1.*A v1 pode sair de VAULT_PRIVATE_KEY.*v2/s)]);
   });
 
-  test("a conferencia que ja tinha lido a linha continua valendo depois dela", async () => {
+  it("a conferencia que ja tinha lido a linha continua valendo depois dela", async () => {
     await save("ana", "openai", { state: "candidate" });
     const [claimed] = rows();
 
     await pass();
-    await store.accept((claimed as { id: string }).id, now);
+    await store.accept(claimed?.id ?? "", now);
 
     const found = await store.findUsable("ana", "openai");
     expect(found?.keyVersion).toBe(2);
   });
 
-  test("uma chave apagada ou trocada durante a recifragem fica como a pessoa deixou", async () => {
+  it("uma chave apagada ou trocada durante a recifragem fica como a pessoa deixou", async () => {
     await save("ana", "openai");
     await save("bia", "openai");
     await save("caio", "openai");
@@ -142,12 +144,12 @@ describe("a recifragem", () => {
 
     expect(await store.findUsable("ana", "openai")).toBeUndefined();
     expect(rows().map((row) => row.user_id).sort()).toEqual(["bia", "caio"]);
-    const bia = rows().find((row) => row.user_id === "bia") as ReturnType<typeof rows>[number];
+    const bia = rows().find((row) => row.user_id === "bia") as Row;
     expect(open(after, bia)).toBe(secretOf("bia", "openai", "-trocada"));
     expect(logs).toEqual([expect.stringMatching(/1 linha\(s\) recifrada\(s\).*0 ainda usam a v1/s)]);
   });
 
-  test("depois de cair no meio, a subida seguinte termina o que faltou", async () => {
+  it("depois de cair no meio, a subida seguinte termina o que faltou", async () => {
     await save("ana", "openai");
     await save("bia", "openai");
     await save("caio", "openai");
@@ -170,7 +172,7 @@ describe("a recifragem", () => {
     expect(rows()[0]?.ciphertext).toEqual(done);
   });
 
-  test("uma linha que nao abre nao segura as outras, e a anterior ainda nao pode sair", async () => {
+  it("uma linha que nao abre nao segura as outras, e a anterior ainda nao pode sair", async () => {
     await save("bia", "openai", { sealedFor: "ana" });
     await save("caio", "openai");
 
@@ -181,7 +183,7 @@ describe("a recifragem", () => {
     expect(logs.join()).not.toContain("pode sair de VAULT_PRIVATE_KEY");
   });
 
-  test("uma versao que o worker nao tem aparece no log, com a contagem, e as linhas ficam", async () => {
+  it("uma versao que o worker nao tem aparece no log, com a contagem, e as linhas ficam", async () => {
     await save("ana", "openai");
     await save("bia", "openai", { state: "rejected" });
 
@@ -191,7 +193,7 @@ describe("a recifragem", () => {
     expect(logs).toEqual([expect.stringMatching(/2 linha\(s\) usam a versao 1 do par, que este worker nao tem/)]);
   });
 
-  test("sem troca em andamento, nao ha o que dizer nem o que mudar", async () => {
+  it("sem troca em andamento, nao ha o que dizer nem o que mudar", async () => {
     await save("ana", "openai");
     const untouched = rows();
 
@@ -201,7 +203,7 @@ describe("a recifragem", () => {
     expect(logs).toEqual([]);
   });
 
-  test("o log so traz contagem e versao: nem valor, nem pessoa, nem chave do par", async () => {
+  it("o log so traz contagem e versao: nem valor, nem pessoa, nem chave do par", async () => {
     await save("pessoa-ana", "openai");
     await save("pessoa-bia", "openai", { sealedFor: "pessoa-ana" });
 
@@ -219,13 +221,13 @@ describe("a recifragem", () => {
 describe("o job da recifragem no contexto domain", () => {
   const feature = (intervalMs: number) => createVaultResealFeature({ store, keyring: during, logger, intervalMs });
 
-  test("o contexto o traz junto da conferencia", () => {
+  it("o contexto o traz junto da conferencia", () => {
     const context = createDomainContext({ database: ctx.database, logger, vault: { keyring: during } });
 
     expect(context.features.map((item) => item.name)).toEqual(["vault-key-check", "vault-reseal"]);
   });
 
-  test("roda na subida e de novo depois: o que a API cifrou com a publica antiga tambem passa", async () => {
+  it("roda na subida e de novo depois: o que a API cifrou com a publica antiga tambem passa", async () => {
     await save("ana", "openai");
     const job = feature(10);
     await job.start();
@@ -240,12 +242,20 @@ describe("o job da recifragem no contexto domain", () => {
     expect(logs).toEqual([expect.stringContaining("1 linha(s) recifrada(s)"), expect.stringContaining("1 linha(s) recifrada(s)")]);
   });
 
-  test("sem novidade, nao repete o aviso a cada rodada", async () => {
-    const job = feature(5);
-    await job.start();
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    await job.stop();
+  it("sem novidade, nao repete o aviso a cada rodada", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const rounds = vi.spyOn(store, "versionCounts");
+    const job = feature(1_000);
+    try {
+      await job.start();
+      await vi.advanceTimersByTimeAsync(5_000);
+      await job.stop();
+    } finally {
+      vi.useRealTimers();
+    }
 
+    expect(rounds.mock.calls.length).toBeGreaterThan(1);
+    rounds.mockRestore();
     expect(logs).toEqual([expect.stringMatching(/0 linha\(s\) recifrada\(s\).*0 ainda usam a v1.*A v1 pode sair/s)]);
   });
 });

@@ -1,3 +1,4 @@
+import { setImmediate as yieldToLoop } from "node:timers/promises";
 import type { VaultKeyStore, VaultVersionCount } from "@repo/domain";
 import type { LogSink } from "@repo/runtime";
 import { resealSecret, VaultError, type VaultKeyring } from "@repo/vault/open";
@@ -57,7 +58,7 @@ async function resealPass({ store, keyring, batch = BATCH }: VaultResealOptions,
         }
       }
       // Cada linha e uma conta de curva, sincrona: entre os lotes, o resto do worker anda.
-      await new Promise((resolve) => setImmediate(resolve));
+      await yieldToLoop();
     }
   }
   return { previousVersion, resealed, unopenable, counts: await store.versionCounts() };
@@ -113,7 +114,7 @@ export async function resealVaultKeys(options: VaultResealOptions, stopped: () =
 
 /** O job da recifragem: uma rodada na subida e uma a cada intervalo. Sem novidade, nao repete o que ja disse. */
 export function createVaultResealFeature(options: VaultResealOptions): WorkerFeature {
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let timer: NodeJS.Timeout | undefined;
   let ticking: Promise<void> | undefined;
   let stopped = false;
   let said: string | undefined;
@@ -145,7 +146,7 @@ export function createVaultResealFeature(options: VaultResealOptions): WorkerFea
     },
     async stop() {
       stopped = true;
-      if (timer) clearInterval(timer);
+      clearInterval(timer);
       timer = undefined;
       await ticking;
     },
