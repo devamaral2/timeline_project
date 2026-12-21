@@ -71,7 +71,7 @@ verdade"). Se a meta não for atingida, os números vão a ele antes de fechar o
 
 ## Passo do dono
 
-1. **Antes de publicar**: conferir que `FREE_MODEL_API_KEY` e `FREE_MODEL` existem no ambiente de produção do worker.
+1. **Antes de publicar**: conferir que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem no ambiente de produção do worker.
 2. **Depois que a versão nova estiver no ar**: apagar `BONSAI_URL`, `BONSAI_TOKEN` e `AGENT_INJECTION_GUARD` do Environment do
    1Password (e do `.env.local` de quem os tiver). O código novo ignora o que sobrar.
 
