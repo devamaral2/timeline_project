@@ -6,7 +6,7 @@
 import { createWriteStream, type WriteStream } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateTail, type TruncationResult } from "./truncate";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead, truncateTail, type TruncationResult } from "./truncate";
 
 /** The file with the whole text of a long output. Its folder is readable by the confined tools, never writable. */
 export interface OutputSpill {
@@ -27,6 +27,18 @@ export function createOutputSpill(dir: string): OutputSpill {
       return { path, stream: createWriteStream(path, { mode: 0o600 }) };
     },
   };
+}
+
+/**
+ * Cuts a text past the limits of the other tools (2000 lines or 50 KB), keeping the head and writing the whole text to a file that
+ * `read` reaches: a huge page or screen tree does not fill the context of the model.
+ */
+export async function cappedText(text: string, spill: OutputSpill, prefix: string): Promise<string> {
+  const cut = truncateHead(text, { maxLines: DEFAULT_MAX_LINES, maxBytes: DEFAULT_MAX_BYTES });
+  if (!cut.truncated) return text;
+  const { path, stream } = await spill.open(prefix);
+  await new Promise<void>((done) => stream.end(text, done));
+  return `${cut.content}\n\n[Showing the first ${cut.outputLines} of ${cut.totalLines} lines (${formatSize(cut.outputBytes)} of ${formatSize(cut.totalBytes)}). Full output: ${path}]`;
 }
 
 /** The file with the whole output stops growing here: a command that never ends must not fill the disk. */

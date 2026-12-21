@@ -4,6 +4,8 @@ import { roleForTools } from "./role";
 /** O texto de um artefato `router` do dono, escrito a partir dos mesmos parametros que a roteadora usa. */
 export interface RouterArtifactSpec {
   name: string;
+  /** Os nomes que o mesmo artefato ja teve: quem o grava atualiza o que achar com um deles, em vez de criar outro. */
+  previousNames?: string[];
   body: string;
   tags: string[];
 }
@@ -15,18 +17,19 @@ function labelLine(label: string, meaning: (typeof ROUTER_LABELS)[keyof typeof R
 }
 
 /**
- * O artefato `router` da roteadora de entrada (o Bonsai, ADR 0056): os rotulos, o que cada um faz e o texto de sistema. So
+ * O artefato `router` da roteadora de entrada: os rotulos, o que cada um faz e o texto de sistema. So
  * monta o texto; quem o grava e mantem em dia (a API, com o repositorio de artefatos do dominio) nao e este pacote.
  */
 export function routerArtifacts(): RouterArtifactSpec[] {
   return [
     {
-      name: "Bonsai · Despacho",
-      tags: ["bonsai", "despacho"],
+      name: "Roteador · Despacho",
+      previousNames: ["Bonsai · Despacho"],
+      tags: ["roteador", "despacho"],
       body: [
-        "# Bonsai · Despacho",
-        `Uma chamada ao Bonsai 2 Ternary 9B, sem pensar, com a resposta presa a um rótulo. Antes dela, o sanitizador (\`@repo/sanitizer\`) já recusa o pedido com o valor de uma senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF. \`${SENSITIVE_LABEL}\` vira erro; \`consulta\` e \`registro\` vão ao caminho rápido do banco; o resto vai ao agente geral com as ferramentas escolhidas. Com o Bonsai fora do ar, o pedido vai ao agente geral como researcher.`,
-        `- Timeout: ${ROUTING_CONFIG.timeoutMs} ms`,
+        "# Roteador · Despacho",
+        `Uma chamada a um modelo barato na nuvem, sem ferramentas e sem raciocínio, com a resposta presa a um rótulo da lista. Antes dela, o sanitizador (\`@repo/sanitizer\`) já recusa o pedido com o valor de uma senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF. \`${SENSITIVE_LABEL}\` vira erro; \`consulta\` e \`registro\` vão para o banco do app; o resto vai ao agente geral com as ferramentas escolhidas. Sem resposta (sem chave, fora do ar, prazo estourado ou resposta fora da lista), o pedido vai ao agente geral como researcher.`,
+        `- Prazo de cada tentativa: ${ROUTING_CONFIG.timeoutMs} ms, com uma nova tentativa`,
         "## Rótulos",
         Object.entries(ROUTER_LABELS)
           .map(([label, meaning]) => labelLine(label, meaning))

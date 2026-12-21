@@ -26,6 +26,8 @@ export interface RuntimeEnv {
   audience: string;
   webAppUrl: URL;
   apiServiceUrl: string;
+  /** O `apps/mcp`, para onde o `/mcp` publico vai depois de a chave de acesso ser conferida (ADR 0060). */
+  mcpServiceUrl: string;
   keyEncryptionKey: Buffer;
   internalServiceKey?: string;
   /**
@@ -46,7 +48,7 @@ const runtimeKeys = [
   "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH",
   "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
-  "API_SERVICE_URL",
+  "API_SERVICE_URL", "MCP_SERVICE_URL",
   "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
@@ -65,6 +67,7 @@ const runtimeSchema = z.object({
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
   AUTH_INTERNAL_SERVICE_KEY: nonEmpty.min(32).optional(),
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
+  MCP_SERVICE_URL: nonEmpty.optional(),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
   BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
   AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
@@ -123,6 +126,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     audience: ACCESS_TOKEN_AUDIENCE,
     webAppUrl: parseUrl(raw.AUTH_WEB_APP_URL, "AUTH_WEB_APP_URL"),
     apiServiceUrl: raw.API_SERVICE_URL,
+    mcpServiceUrl: raw.MCP_SERVICE_URL ?? localMcpUrl(source.MCP_PORT),
     keyEncryptionKey,
     internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
     ...(boxController ? { boxController } : {}),
@@ -130,6 +134,14 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     passwordBlocklistTimeoutMs: raw.AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS,
     limits,
   });
+}
+
+/**
+ * Sem `MCP_SERVICE_URL` (desenvolvimento), o MCP esta no loopback, na porta da worktree (`MCP_PORT`) ou na primeira da faixa.
+ * So numero vale: no cluster o Kubernetes injeta `MCP_PORT=tcp://...` por causa do Service `mcp`.
+ */
+function localMcpUrl(port: string | undefined): string {
+  return `http://127.0.0.1:${/^\d+$/.test(port ?? "") ? port : "3900"}`;
 }
 
 /** A raiz do monorepo, a partir de `src/config` ou de `dist/config`. */

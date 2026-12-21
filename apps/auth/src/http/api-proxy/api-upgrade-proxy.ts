@@ -31,9 +31,11 @@ export class ApiUpgradeProxy {
 
     const target = new URL(requestUrl.pathname + requestUrl.search, this.apiServiceUrl);
     const requestFn = target.protocol === "https:" ? httpsRequest : httpRequest;
+    // Como no proxy HTTP, todo `x-auth-*` do cliente e descartado: o upgrade nao autentica, entao nenhum chega a API.
+    const headers = Object.fromEntries(Object.entries(request.headers).filter(([name]) => !name.startsWith("x-auth-")));
     const proxy = requestFn(target, {
       method: request.method,
-      headers: { ...request.headers, host: target.host },
+      headers: { ...headers, host: target.host },
     });
     proxy.once("upgrade", (response, upstreamSocket, upstreamHead) => {
       const statusLine = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage ?? "Switching Protocols"}\r\n`;

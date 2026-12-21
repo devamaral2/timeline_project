@@ -23,6 +23,7 @@ import { completeStructured, resolveBuiltinModel } from "@repo/agents";
 import { z } from "zod";
 import { type BonsaiCompletion, decideRoute, localDay, localInstant, resolveDay, SensitiveDataError } from "@repo/routing";
 import { sanitize } from "@repo/sanitizer";
+import { createFreeModel } from "../../free-model/free-model";
 import { createResolveDestination } from "../route";
 import { namedDestination } from "../test-host";
 import { createBonsaiCompletion } from "./bonsai-client";
@@ -30,8 +31,9 @@ import { DB_CASES, ROUTER_CASES, type RouterExpected } from "./eval-cases";
 
 /**
  * A AVALIACAO do Bonsai de verdade (ADR 0056), fora da suite comum: so roda com `BONSAI_EVAL_URL` (um servidor de
- * `apps/bonsai` no ar). Mede, em casos SINTETICOS em portugues (`eval-cases.ts`): a roteadora (dado sensivel, destino e
- * ferramentas) e as operacoes do banco de ponta a ponta (roteadora + caminho rapido + `app.db` de verdade), com o tempo de
+ * `apps/bonsai` no ar) e `FREE_MODEL_API_KEY` (a roteadora, o modelo barato na nuvem; `FREE_MODEL` troca o modelo). Mede, em
+ * casos SINTETICOS em portugues (`eval-cases.ts`): a roteadora (dado sensivel, destino e ferramentas) e as operacoes do banco
+ * de ponta a ponta (roteadora + caminho rapido + `app.db` de verdade), com o tempo de
  * cada uma. Com `BONSAI_EVAL_OUT`, grava o resultado em JSON nesse caminho.
  */
 const URL_ = process.env.BONSAI_EVAL_URL;
@@ -65,6 +67,7 @@ function catalogPort(selection: string): BonsaiCompletion {
 }
 
 const real: BonsaiCompletion = MODEL_ ? catalogPort(MODEL_) : createBonsaiCompletion({ url: () => URL_ });
+const router = createFreeModel({ apiKey: process.env.FREE_MODEL_API_KEY, model: process.env.FREE_MODEL });
 const results: Record<string, unknown> = {};
 let app: SqliteTestContext;
 let workspace: AgentWorkspace;
@@ -117,7 +120,7 @@ async function startWorker() {
     appDatabase: app.database,
     agent: { provider: "faux", model: "faux", resolveModel },
     destinations: [createWriteDestination({ bonsai: real }), createQueryDestination({ bonsai: real }), namedDestination("agent"), namedDestination("config")],
-    resolveDestination: createResolveDestination({ complete: real }),
+    resolveDestination: createResolveDestination({ complete: router }),
   });
   const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
   workers.push(worker);
@@ -142,10 +145,9 @@ const toolsOf: Record<string, RouterExpected> = { conversa: "nenhuma", internet:
 const RANK: Record<string, number> = { nenhuma: 0, internet: 1, codigo: 2, ambos: 2 };
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-describe.skipIf(!URL_ && !MODEL_)("avaliacao do Bonsai de verdade (ou do modelo de BONSAI_EVAL_MODEL)", () => {
+describe.skipIf((!URL_ && !MODEL_) || !process.env.FREE_MODEL_API_KEY)("avaliacao do Bonsai de verdade (ou do modelo de BONSAI_EVAL_MODEL)", () => {
   test("a roteadora: dado sensivel, destino e ferramentas", async () => {
-    await decideRoute({ message: "aquecendo" }, { complete: real, clock: Date.now }).catch(() => undefined);
-    const rows: { text: string; set: string; expected: string; got: string; ms: number; detector?: string }[] = [];
+        const rows: { text: string; set: string; expected: string; got: string; ms: number; detector?: string }[] = [];
     for (const item of ROUTER_CASES) {
       const started = Date.now();
       let got: string;
@@ -156,12 +158,12 @@ describe.skipIf(!URL_ && !MODEL_)("avaliacao do Bonsai de verdade (ou do modelo 
           rows.push({ text: item.text, set: item.set, expected: item.expected, got: "SENSIVEL", ms: Date.now() - started, detector: "sanitizador" });
           continue;
         }
-        const decision = await decideRoute({ message: item.text }, { complete: real, clock: Date.now });
+        const decision = await decideRoute({ message: item.text }, { complete: router, clock: Date.now });
         got = decision.destination === "query" ? "consulta" : decision.destination === "write" ? "registro" : decision.destination === "config" ? "config" : (toolsOf[decision.label ?? ""] ?? `fallback:${decision.reason}`);
       } catch (error) {
         if (!(error instanceof SensitiveDataError)) throw error;
         got = "SENSIVEL";
-        detector = "bonsai";
+        detector = "roteadora";
       }
       rows.push({ text: item.text, set: item.set, expected: item.expected, got, ms: Date.now() - started, ...(detector ? { detector } : {}) });
     }

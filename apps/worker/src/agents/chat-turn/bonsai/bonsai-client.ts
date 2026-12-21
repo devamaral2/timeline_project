@@ -1,5 +1,8 @@
-import { type BonsaiCompletion, ROUTING_CONFIG, RoutingUnavailableError } from "@repo/routing";
+import { type BonsaiCompletion, RoutingUnavailableError } from "@repo/routing";
 import { z } from "zod";
+
+/** O prazo de quem nao diz um: o do servidor do Bonsai, em CPU. */
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 const response = z.object({ text: z.string(), model: z.string() });
 
@@ -12,7 +15,7 @@ export interface BonsaiClientOptions {
   fetch?: typeof fetch;
 }
 
-/** Ha um servidor do Bonsai neste ambiente (`BONSAI_URL`). Sem ele o caminho rapido do banco nao roda e a roteadora cai no agente. */
+/** Ha um servidor do Bonsai neste ambiente (`BONSAI_URL`). Sem ele o caminho rapido do banco nao roda. */
 export function bonsaiConfigured(): boolean {
   return Boolean(process.env.BONSAI_URL?.trim());
 }
@@ -29,7 +32,7 @@ export function createBonsaiCompletion(options: BonsaiClientOptions = {}): Bonsa
   return async (request) => {
     const base = url();
     if (!base) throw new RoutingUnavailableError("no_url");
-    const timeout = AbortSignal.timeout(request.timeoutMs ?? ROUTING_CONFIG.timeoutMs);
+    const timeout = AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
     const secret = token();
     try {

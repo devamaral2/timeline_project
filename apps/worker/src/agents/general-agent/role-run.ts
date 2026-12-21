@@ -60,6 +60,9 @@ export interface MountedRole {
   finish(error?: unknown): Promise<void>;
 }
 
+/** As tools do box que devolvem o que esta na tela: as do navegador e as da tela inteira. */
+const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
+
 /** As tools do box que devolvem o texto de arquivos do computador. */
 const BOX_FILE_READERS: ReadonlySet<string> = new Set(["read", "grep"]);
 
@@ -211,11 +214,11 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
     // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
-    // Do box passam pela conferencia o navegador (paginas da internet) e o texto de `read` e `grep`: sem isso, um arquivo baixado e
-    // depois lido escaparia dela.
+    // Do box passam pela conferencia o navegador (paginas da internet), a tela (o `desktop_*` le essas paginas e os programas) e o texto
+    // de `read` e `grep`: sem isso, um arquivo baixado e depois lido escaparia dela.
     const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
     const workspace = boxWorkspace
-      ? guard(guard(boxWorkspace, "browser", (tool) => tool.name.startsWith("browser_")), "terminal", (tool) => BOX_FILE_READERS.has(tool.name))
+      ? guard(guard(boxWorkspace, "browser", (tool) => BOX_SCREEN_TOOLS.test(tool.name)), "terminal", (tool) => BOX_FILE_READERS.has(tool.name))
       : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {

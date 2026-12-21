@@ -1,17 +1,17 @@
 import { RunFailedError } from "@repo/agents";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import { type BonsaiCompletion, type Clock, decideRoute, forcedDecision, type RoutingDecision, SensitiveDataError, toRunUpdate } from "@repo/routing";
+import { type ChoiceCompletion, type Clock, decideRoute, forcedDecision, type RoutingDecision, SensitiveDataError, toRunUpdate } from "@repo/routing";
+import { sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { hasEmailCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
-import { createBonsaiCompletion } from "./bonsai/bonsai-client";
 import { ensureChatTitle } from "./title/chat-title";
 
 /** Escolhe o nome do destino do turno. Pode gravar `routing.decision` e passos pelo `ctx`. */
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
 
 export interface ResolveDestinationDeps {
-  /** A chamada ao Bonsai: a porta da roteadora (e do caminho rapido do banco). */
-  complete: BonsaiCompletion;
+  /** O modelo barato na nuvem (`free-model/`): a porta da roteadora. */
+  complete: ChoiceCompletion;
   /** O relogio que mede a latencia da roteadora; padrao `Date.now`. */
   clock?: Clock;
 }
@@ -42,11 +42,11 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   try {
     decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete: deps.complete, clock: deps.clock, signal: ctx.signal });
   } catch (error) {
-    // O rotulo SENSIVEL do Bonsai (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
-    // e escolhido.
+    // O rotulo SENSIVEL da roteadora (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
+    // e escolhido. Ela nao diz o tipo do dado.
     if (error instanceof SensitiveDataError) {
       await ctx.setPhase(null);
-      throw new RunFailedError(error.message, false);
+      throw new RunFailedError(sensitiveDataMessage(UNTYPED_SENSITIVE_KIND), false);
     }
     throw error;
   }
@@ -87,8 +87,9 @@ export async function recordedRole(ctx: TurnContext): Promise<AgentRole> {
  * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
  * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
  * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao. O titulo
- * da conversa (`ensureChatTitle`) e gerado junto, para qualquer destino. Em novas tentativas da mesma execucao, o destino
- * ja gravado em `routing.decision` e reaproveitado sem chamar a roteadora outra vez.
+ * da conversa (`ensureChatTitle`) e gerado para qualquer destino, so depois que a roteadora aceitou o texto: o que ela recusa
+ * por dado sensivel nao vai ao modelo do titulo. Em novas tentativas da mesma execucao, o destino ja gravado em
+ * `routing.decision` e reaproveitado sem chamar a roteadora outra vez.
  */
 export function createResolveDestination(deps: ResolveDestinationDeps): ResolveDestination {
   const resolved = { complete: deps.complete, clock: deps.clock ?? Date.now };
@@ -101,9 +102,9 @@ export function createResolveDestination(deps: ResolveDestinationDeps): ResolveD
     await ctx.setPhase(null);
     return decision.destination;
   }
-  // O titulo da conversa nasce junto com a escolha do destino, qualquer que seja ele (a rota de modelo tambem).
-  return async (ctx) => (await Promise.all([route(ctx), ensureChatTitle(ctx)]))[0];
+  return async (ctx) => {
+    const destination = await route(ctx);
+    await ensureChatTitle(ctx);
+    return destination;
+  };
 }
-
-/** O padrao de producao: a roteadora e o Bonsai de verdade (`BONSAI_URL` lida do ambiente a cada turno; sem ela, agente geral). */
-export const defaultResolveDestination: ResolveDestination = createResolveDestination({ complete: createBonsaiCompletion() });

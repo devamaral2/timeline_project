@@ -63,12 +63,14 @@ describe("deploy-release.sh com stubs", () => {
     nodeIps = "203.0.113.7",
     stuck,
     statuses = "",
+    mcpStatus = "401",
   }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
     write(join(root, "api-host"), apiHost);
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
+    write(join(root, "mcp-status"), mcpStatus);
     rmSync(join(root, "calls.log"), { force: true });
     write(join(box, "release.env"), `export SHA=${release}\n`);
     write(join(box, "previous-release.env"), `export SHA=${OLD_PREVIOUS}\n`);
@@ -200,7 +202,9 @@ exit 0
     write(
       join(bin, "curl"),
       `#!/bin/bash
+${log}
 if [[ "$*" == *"/api/tasks"* ]]; then printf 401; fi
+if [[ "$*" == *"-X POST"*"Host: api."*"/mcp" ]]; then cat "$STUB_ROOT/mcp-status"; fi
 if [[ "$*" == *"Host: api."*"/health/ready"* && "$(cat "$STUB_ROOT/api-host")" != auth ]]; then exit 22; fi
 exit 0
 `,
@@ -274,6 +278,13 @@ exit 0
   test("apaga a politica de rede antiga do MCP, sem falhar quando ela nao existe mais", () => {
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found"));
+    assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found"));
+  });
+
+  test("a release prova que o /mcp do host da API responde 401 sem credencial", () => {
+    const { calls } = deploy({ target: webChange });
+    assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes("-X POST") && call.includes("Host: api.x.test") && call.endsWith("/mcp")));
+    assert.match(failure({ target: webChange, mcpStatus: "200" }), /api\.x\.test\/mcp sem credencial devolveu 200, e nao 401/);
   });
 
   test("o host publico da API vai para o auth, e nenhum Ingress aponta para o servico api", () => {

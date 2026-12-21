@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { CREDENTIAL_HEADER, CREDENTIALS, type Credential } from "@repo/contracts/access-key";
+import { ADMIN_HEADER, CREDENTIAL_HEADER, CREDENTIALS, type Credential } from "@repo/contracts/access-key";
 import { DEPLOY_REPORT_PERMISSION, DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
 import { HttpError } from "../../common/http-errors";
@@ -44,8 +44,11 @@ export function authenticateGateway(
   // Um tipo que a API nao conhece nunca vira sessao comum.
   if (credential !== undefined && !(CREDENTIALS as readonly string[]).includes(credential)) throw new HttpError(403, "Forbidden");
   const identity: AuthenticatedUser = { userId, sessionId, ...(credential ? { credential: credential as Credential } : {}) };
+  const admin = read(ADMIN_HEADER);
+  if (admin !== undefined && admin !== "true") throw new HttpError(403, "Forbidden");
   const accessMode = read(ACCESS_MODE_HEADER);
-  if (accessMode === undefined) return identity;
+  // O papel (#488) so vale numa sessao: chave, link e chamador sem credencial nunca sao administradores.
+  if (accessMode === undefined) return admin && credential === "session" ? { ...identity, admin: true } : identity;
   // Um modo que a API nao conhece nunca vira sessao comum.
   if (accessMode !== SHARED_ACCESS_MODE) throw new HttpError(403, "Forbidden");
   return { ...identity, shared: true };
