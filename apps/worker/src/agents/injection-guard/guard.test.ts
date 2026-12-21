@@ -1,4 +1,4 @@
-import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import { type AgentCapability, type AnyAgentTool, RunFailedError } from "@repo/agents";
 import type { ChoiceCompletion, ChoiceRequest, ChoiceResult, NoAnswerReason } from "@repo/routing";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -361,6 +361,21 @@ describe("o registro do bloqueio e do conteudo retido", () => {
 });
 
 describe("a mensagem de erro das ferramentas tambem e conferida", () => {
+  it("o erro do proprio sistema que encerra a execucao (a chave recusada) sobe como veio, sem ser perguntado", async () => {
+    const refused = new RunFailedError("O serviço Composio recusou a sua chave.", false);
+    const check = verdict({ status: "unverified", reason: "no_key" });
+    const tool: AnyAgentTool = {
+      ...fakeTool("gmail_read", ""),
+      execute: vi.fn(async () => {
+        throw refused;
+      }),
+    };
+    const guarded = tripwireOf(check).guard({ name: "gmail", tools: [tool] }, "gmail").tools?.[0] as AnyAgentTool;
+
+    await expect(run(guarded)).rejects.toBe(refused);
+    expect(check.inspect).not.toHaveBeenCalled();
+  });
+
   it("um erro limpo sobe como veio", async () => {
     const check = verdict(clean);
     const tool = tripwireOf(check).guard({ name: "ws", tools: [failing("bash", "Command exited with code 1")] }, "terminal").tools?.[0] as AnyAgentTool;

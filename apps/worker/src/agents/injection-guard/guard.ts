@@ -259,6 +259,8 @@ export function createInjectionTripwire(check: ContentCheck, options: InjectionT
         result = await tool.execute(toolCallId, params, signal);
       } catch (error) {
         halt();
+        // Um erro que encerra a execucao e escrito pelo sistema (a chave recusada, por exemplo), nao vem de fora: sobe como veio.
+        if (error instanceof RunFailedError) throw error;
         // Cancelada, a chamada nao e conferida, e o texto dela tambem nao segue (um script do codemode o leria).
         if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error(ABORTED_MESSAGE);
         const message = error instanceof Error ? error.message : String(error);
