@@ -21,7 +21,9 @@ export type AuthAuthentication =
   /** Bearer de sessão + `*:manage` inteiro (`admin`). */
   | "bearer-super-admin"
   /** Chave de dispositivo (`Bearer bdk_...`) da operação local de transcrição. */
-  | "device-key";
+  | "device-key"
+  /** Chave de acesso da pessoa (`Bearer bak_...`), a única credencial do `/mcp`. */
+  | "access-key";
 
 /** O que o cliente recebe quando a operação dá certo. */
 export interface AuthSuccessContract {
@@ -95,6 +97,7 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "POST", path: "/auth/admin/invites", authentication: "bearer-super-admin", success: json(201, "CreatedInvite"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria convite com papéis e permissões diretas." },
 
   // Proxy Auth -> API.
+  { method: "ALL", path: "/mcp", authentication: "access-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Confere a chave de acesso e entrega o pedido ao MCP do app (ADR 0060)." },
   { method: "ALL", path: "/api/*", authentication: "bearer", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Autoriza por recurso/ação e repassa para a API com a identidade validada; a chave de acesso só entra na lista fechada de rotas (ADR 0060)." },
   { method: "ALL", path: "/api/transcription-worker/*", authentication: "device-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Porta exclusiva da chave de dispositivo; repassa dono e permissão de transcrição." },
 ]);

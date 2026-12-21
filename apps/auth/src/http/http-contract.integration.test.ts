@@ -701,7 +701,7 @@ describe("Auth HTTP contract baseline", () => {
       it("recusa nas rotas comuns o corpo que a Leitura diária aceita", async () => {
         const pageSized = bodyOf("markdown", 200 * 1024);
 
-        const refused = await call("/api/tasks", {
+        const refused = await call("/api/requests", {
           method: "POST", headers: { "content-type": "application/json" }, body: pageSized,
         });
         expect(refused.status).toBe(413);
