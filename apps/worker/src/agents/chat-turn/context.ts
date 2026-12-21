@@ -15,7 +15,7 @@ import {
   runAgent,
 } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
-import type { ChoiceCompletion } from "@repo/routing";
+import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
@@ -27,7 +27,7 @@ import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
-import { createFreeModel } from "../free-model/free-model";
+import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -54,6 +54,8 @@ export interface TurnContextInput {
    * retido. Nada desliga a conferencia.
    */
   freeModel?: ChoiceCompletion;
+  /** O mesmo modelo na forma do esquema (caminho rapido do banco). Sem valor, a porta sem chave: o pedido segue o agente. */
+  freeSchema?: SchemaCompletion;
 }
 
 function createTurnModel(input: TurnContextInput): TurnModel {
@@ -98,6 +100,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     updates,
     generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     model,
+    freeSchema: input.freeSchema ?? createFreeSchemaModel(),
     providers: input.providers,
     domain: {
       workspace: input.workspace,

@@ -15,6 +15,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { InternetSource } from "../injection-guard/guard";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
+import type { SchemaCompletion } from "@repo/routing";
 import type { z } from "zod";
 
 /**
@@ -206,6 +207,10 @@ export interface TurnContext {
    * `only` escolhe quais tools (padrao: todas).
    */
   guardInternet(capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean): AgentCapability;
+  /**
+   * O modelo barato na nuvem que preenche um esquema (spec #432), do caminho rapido do banco. Sem chave, nunca responde.
+   */
+  readonly freeSchema: SchemaCompletion;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
   completeStructured<S extends z.ZodType>(
     input: Omit<CompleteStructuredInput<S>, "run">,
