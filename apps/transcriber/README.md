@@ -169,20 +169,22 @@ os dele ([runbook](../../docs/runbook/pipeline-local.md#relato-do-deploy-ao-brai
    Environment (**View environment > Manage environment > Copy environment ID**).
 
 4. Guarde os dois no `op.env` do serviço (e não no arquivo que a sessão gráfica carrega, de onde as worktrees os
-   leriam):
+   leriam). Escreva os valores pelo editor, não num comando:
 
    ```bash
    mkdir -p ~/.config/braid-transcriber
    umask 077
-   cat > ~/.config/braid-transcriber/op.env <<'ENV'
-   TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN=...
-   TRANSCRIBER_OP_ENVIRONMENT_ID=...
-   ENV
+   nano ~/.config/braid-transcriber/op.env
    ```
+
+   O arquivo tem duas linhas: `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN=` e `TRANSCRIBER_OP_ENVIRONMENT_ID=`, cada uma seguida
+   do valor.
 
 O serviço lê o Environment pelo carregador do projeto, no escopo `transcriber-runtime`
 (`scripts/onepassword/loader.mjs`), sem escrever a chave em arquivo. Enquanto `TRANSCRIBER_OP_…` não existir, ele aceita
 o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo.
+Quem está trocando o caminho antigo pelo novo segue a ordem do
+[roteiro da troca](../../docs/runbook/troca-segredos-por-servico.md) (passo 4).
 Quando falta uma variável, o aviso diz o nome dela e o Environment. Sem resposta do 1Password ele tenta três vezes, sobe
 sem a chave e atende só as worktrees; depois de corrigir, `systemctl --user restart braid-transcriber`.
 

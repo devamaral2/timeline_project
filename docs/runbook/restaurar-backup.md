@@ -7,14 +7,15 @@ Os blocos marcados **servidor** rodam no servidor novo, com o seu usuário; os m
 repositório. Onde aparecer `SEUDOMINIO`, `usuario@vps-nova` ou `<CARIMBO>`, use o seu valor.
 
 A montagem de um cluster inteiro a partir de um pacote não foi ensaiada de ponta a ponta. O passo que grava os bancos nos
-volumes (`restore-data.sh`) foi provado num k3s descartável.
+volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 
 ## O que ter em mãos
 
 - o `bundle.tar.gz.enc` e o `.sha256` dele, copiados para fora do servidor antigo ([passo 20](./deploy-k3s.md));
 - a **passphrase do backup**, do seu gerenciador de senhas. Sem ela o pacote não abre;
 - o 1Password no seu computador, com `auth_prod` e `worker_prod`; enquanto o caminho antigo existir, também o Environment
-  antigo e o token da Service Account dele;
+  antigo e o token da Service Account dele. Se a [troca](./troca-segredos-por-servico.md) ainda não foi feita, só o antigo:
+  pule o `pnpm secrets:push` do passo 8;
 - acesso ao GitHub e à conta da Cloudflare.
 
 ## O que não volta
@@ -85,7 +86,8 @@ ls backups/
 ```
 
 A pasta que o `ls` mostra é o `<CARIMBO>` do pacote. Um pacote feito antes de o backup deixar de levar segredos traz também
-`private/` e YAML de Secrets: não os copie; os passos abaixo repõem tudo.
+`private/` e YAML de Secrets (depois de um `pnpm secrets:push`, com `auth-secrets` e `worker-secrets` dentro; o
+`api-config` não): não os copie; os passos abaixo repõem tudo.
 
 Ajuste o `/opt/braid/env.sh` ao servidor novo (`PUB_IFACE` e `PUBLIC_IP`; o `DOMAIN` fica):
 
@@ -114,6 +116,10 @@ git -C /opt/braid/src checkout --detach "$SHA"
 ```
 
 Sem `release.env` no pacote, fique na `main` e grave `export SHA=<commit>` nesse arquivo.
+
+Um commit anterior à separação dos segredos (#451) só sobe com `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`,
+`AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL` no Environment antigo, além do token e
+do `OP_ENVIRONMENT_ID` do passo 5.
 
 ## 5. Namespaces e os segredos que não vêm do seu computador
 

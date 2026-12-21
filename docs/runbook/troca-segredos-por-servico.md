@@ -8,12 +8,15 @@ Regras de todo o roteiro:
 - siga em ordem, e só avance com a conferência do passo certa;
 - um valor só é digitado ou copiado **dentro do aplicativo do 1Password** ou num arquivo seu, pelo editor. Nenhum comando
   recebe um valor, e nenhuma conferência mostra um: só nomes;
-- **não apague nem altere variável nos Environments antigos antes do passo 5.** É deles que se volta atrás.
+- **não apague nem altere variável nos Environments antigos antes do passo 5.** É deles que se volta atrás. Vale também
+  para o que o runbook de outra spec mandar apagar no 1Password;
+- **prazo:** os passos 1 e 2 precisam estar feitos antes de **20/01/2027**, quando o 1Password remove a leitura que a versão
+  hoje no ar usa (#450). Depois dessa data não há volta para uma release anterior ao #450: ela não lê mais o Environment.
 
 | Passo | Onde | Precisa do código no ar |
 | --- | --- | --- |
 | 1. Criar os Environments e os acessos | aplicativo do 1Password | não |
-| 2. Publicar, enviar os segredos e conferir | seu computador e servidor | uma publicação **sem** o #461 |
+| 2. Publicar, enviar os segredos e conferir | seu computador e servidor | uma publicação **com** o #460 e **sem** o #461 |
 | 3. Desenvolvimento em `auth_dev` e `worker_dev` | seu computador | na sua cópia principal |
 | 4. Transcritor e pipeline com acesso próprio | computador de casa | na sua cópia principal |
 | **Ponto de merge do #461** | GitHub | — |
@@ -42,7 +45,19 @@ ocultos. A conferência que vale é a dos passos seguintes: o envio e o carregad
 
 ## 2. Publicar, enviar os segredos e conferir cada serviço
 
-**Antes de publicar:**
+### O que vai nessa versão
+
+- **Com o #460.** O deploy faz um backup com o script do commit que está publicando, antes de aplicar os manifests: com o
+  #460, esse pacote já sai sem segredos.
+- **Sem o #461.**
+- **O #470 vai junto com o #419**, como você decidiu na #431. A ordem de aplicação dentro da versão está no runbook dele.
+- **O #487 pede escolha sua.** Cada pessoa precisa salvar as próprias chaves no Vault antes dele, e o Vault chega nesta
+  versão. Se o #487 for junto, ninguém consegue salvar antes: o que usa a chave da pessoa fica parado até ela salvar, depois
+  do passo 2.4. Para não parar, publique o #487 numa versão posterior a este passo.
+
+### Antes de publicar
+
+Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): faça estas conferências antes do merge.
 
 - No Environment de produção **antigo**, confira que existem `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`,
   `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL`. A versão nova não os lê de lá, mas
@@ -50,23 +65,57 @@ ocultos. A conferência que vale é a dos passos seguintes: o envio e o carregad
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
   `BRAID_VPS_ADMIN_HOST` no `.env.local` ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)).
+- No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa:
+
+  ```bash
+  cat /opt/braid/release.env
+  cd /opt/braid/src
+  GIT_SSH_COMMAND="ssh -i /opt/braid/private/github-deploy -o IdentitiesOnly=yes" git fetch origin feat/agente-b
+  source /opt/braid/release.env
+  git diff --name-only --diff-filter=A "$SHA" FETCH_HEAD -- '*/migrations/*.sql'
+  for app in api auth web mcp; do echo "== $app"; kubectl -n braid rollout history "deployment/$app" | tail -3; done
+  ```
 
 ### 2.1 Publicar
 
-**Faça:** publique a versão que tem os manifests com os Secrets por serviço, **sem o #461** (publicar é uma autorização
-sua). O `onepassword-loader` continua valendo.
+**Faça:** junte o #419 na `main` (publicar é uma autorização sua). O `onepassword-loader` continua valendo. Faça os passos
+2.2 e 2.3 em seguida: até o 2.3, o worker só tem a `FREE_MODEL_API_KEY` se ela estiver no Environment antigo, e sem ela o
+conteúdo de fora (web, MCPs externos, navegador, arquivos do computador e Gmail) não chega ao agente.
 
 **Confira:** `kubectl -n braid get pods` sem reinícios, login e uma tarefa nova. A cópia do backup instalada no servidor não
-se atualiza sozinha; reinstale-a, faça um backup e guarde esse primeiro pacote sem segredos fora do servidor:
+se atualiza sozinha; reinstale-a, faça um backup e guarde esse pacote sem segredos fora do servidor:
 
 ```bash
 sudo install -m 0750 -o root -g root /opt/braid/src/ops/production/backup.sh /opt/braid/bin/backup.sh
 sudo /opt/braid/bin/backup.sh
 ```
 
-**Voltar atrás:** publique o commit anterior ([passo 21](./deploy-k3s.md#21-atualizar-o-código-e-voltar-à-imagem-anterior)).
-Se ele for anterior ao #451, precisa das oito variáveis acima no Environment antigo, do arquivo do token e do
-`OP_ENVIRONMENT_ID`.
+**Voltar atrás.** Se a lista de migrations que você anotou estiver vazia, volte as imagens e os manifests como no
+[passo 21](./deploy-k3s.md#21-atualizar-o-código-e-voltar-à-imagem-anterior). Se não estiver (a `feat/agente-b` traz
+migrations nos três bancos), **a imagem anterior não sobe sobre o banco migrado**: ela recusa um banco mais novo. O primeiro
+caminho é corrigir para frente. Só sem correção volte, e **o que foi gravado desde a publicação se perde**:
+
+1. Pare quem grava nos bancos: `kubectl -n braid scale deployment/api deployment/auth --replicas=0`.
+2. Ponha os três bancos como estavam antes: `api.sqlite` e `agents.sqlite` (volume `api-data`) e `auth.sqlite` (volume
+   `auth-data`). Cada um tem, no próprio volume, a cópia `<banco>.antes-de-<primeira migration nova dele>.sqlite`; os
+   comandos para achar o volume e trocar os arquivos estão em
+   [migration que falha na subida](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando). O pacote que o
+   deploy fez antes de aplicar, em `/opt/braid/backups/`, tem os mesmos três bancos.
+3. Volte cada Deployment à revisão que você anotou, que traz o manifesto junto, e suba:
+
+   ```bash
+   for app in api auth web mcp; do
+     read -rp "Revisão anterior de $app: " N
+     kubectl -n braid rollout undo "deployment/$app" --to-revision="$N"
+   done
+   kubectl -n braid scale deployment/api deployment/auth --replicas=1
+   for app in api auth web mcp; do kubectl -n braid rollout status "deployment/$app" --timeout=300s; done
+   ```
+
+Prefira este `rollout undo` a um `braid-deploy` do commit antigo: o deploy antigo roda o `backup.sh` antigo, que põe todos os
+Secrets do namespace no pacote, `worker-secrets` inclusive. Uma release anterior ao #451 precisa ainda das oito variáveis
+acima no Environment antigo, do arquivo do token e do `OP_ENVIRONMENT_ID`. A troca dos arquivos não foi ensaiada num
+cluster.
 
 ### 2.2 Auth
 
@@ -178,16 +227,15 @@ passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo 
 
 - [ ] passos 1 a 4 feitos e conferidos, em produção e no computador de casa;
 - [ ] da spec #431: o #470 no ar (saem `AUTH_INTERNAL_SERVICE_KEY`, o segredo do token de execução, o mestre dos
-  computadores, o token do controlador e os do MCP);
+  computadores, o token do controlador, o `MCP_TOKEN` e o `MCP_OWNER_USER_ID`);
 - [ ] da spec #432: o #458 no ar (saem o Bonsai e o que ele pedia);
-- [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente). Antes de publicá-lo, cada
-  pessoa salva as próprias chaves no vault e religa as contas do Composio;
-- [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o `COMPOSIO_API_KEY` fora do ambiente;
+- [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente), com cada pessoa já com as
+  próprias chaves salvas no vault e as contas do Composio religadas;
+- [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente);
 - [ ] no PR do #461, a sua confirmação de que a troca foi feita.
 
-Enquanto aquelas specs não entrarem, as variáveis delas continuam só no Environment antigo. São, portanto, **duas
-publicações**: uma sem o #461 (passo 2) e outra com ele. Numa versão só, não há como conferir cada serviço antes nem voltar
-ao caminho antigo.
+Enquanto aquelas specs não entrarem, as variáveis delas continuam só no Environment antigo. O #461 é sempre uma **segunda
+publicação**, depois da do passo 2: numa versão só, não há como conferir cada serviço antes nem voltar ao caminho antigo.
 
 ## 5. Depois do #461: revogar o acesso antigo e apagar o Environment antigo
 
@@ -224,5 +272,8 @@ recrie o Secret ([caminho antigo](./onepassword.md#ambiente-de-produção-caminh
 
 **Voltar atrás:** **não há.** O Environment apagado não volta, e uma versão anterior ao #461 não sobe sem os valores dele.
 
-**Os pacotes de backup antigos** continuam levando o token antigo, a chave do repositório, as senhas geradas e uma cópia da
-`AUTH_KEY_ENCRYPTION_KEY`, que segue em uso. Guarde-os como segredo ou apague os que já têm um substituto ensaiado.
+**Os pacotes de backup antigos** (feitos pelo `backup.sh` anterior ao #460) continuam levando o token antigo, a chave do
+repositório, as senhas geradas e a passphrase. Um pacote antigo feito depois de um `pnpm secrets:push` leva também
+`auth-secrets` e `worker-secrets` (a `AUTH_KEY_ENCRYPTION_KEY`, a `VAULT_PRIVATE_KEY` e a `FREE_MODEL_API_KEY`, que seguem
+em uso); o ConfigMap `api-config` não vai, e não é segredo. Guarde-os como segredo ou apague os que já têm um substituto
+ensaiado.
