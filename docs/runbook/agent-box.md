@@ -209,7 +209,9 @@ request and the controller re-applies each box. The volumes stay, who sleeps sta
 restarts with the new image; a run in the middle of a command follows the rule of a box restart (the journal).
 
 Going back to the previous release (`braid-deploy <sha>`, [deploy runbook, step 21](deploy-k3s.md)) brings back both images. A release
-from before this one does not touch the computers: they stay on the newest image.
+from before the computers were part of it does not touch them: they stay on the newest image. Its image cleanup only knows the release it
+replaces: going back **twice** to such releases removes the computer images, and a sleeping computer then fails to wake with
+`ErrImageNeverPull` (rebuild as in "Known limits").
 
 **Never `kubectl delete -f ops/production/box-controller.yaml`**: it deletes the namespace `braid-boxes` and, with it, everyone's files.
 
