@@ -14,6 +14,8 @@ export interface BoxController {
   pause(userId: string): Promise<void>;
   /** Apaga o computador e o volume. */
   delete(userId: string): Promise<void>;
+  /** A revisao da configuracao dos computadores: muda quando o controlador sobe com outra imagem ou outro limite. */
+  revision(): Promise<string>;
 }
 
 export interface HttpBoxControllerOptions {
@@ -49,6 +51,14 @@ export class HttpBoxControllerClient implements BoxController {
 
   async delete(userId: string): Promise<void> {
     await this.post("delete", userId);
+  }
+
+  async revision(): Promise<string> {
+    const response = await (this.options.fetch ?? fetch)(new URL("/health", this.options.url), { signal: AbortSignal.timeout(TIMEOUT_MS.ensure) });
+    if (!response.ok) throw new Error(`box-controller answered ${response.status}`);
+    const body = (await response.json()) as { revision?: unknown } | null;
+    if (typeof body?.revision !== "string") throw new Error("box-controller answered without the revision");
+    return body.revision;
   }
 
   private async post(operation: Operation, userId: string): Promise<{ address?: unknown; power?: unknown }> {

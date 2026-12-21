@@ -36,6 +36,14 @@ describe("o cliente do box-controller", () => {
     }
   });
 
+  it("a revisao vem do /health", async () => {
+    const { controller, calls } = client(() => Response.json({ ok: true, revision: "abc" }));
+
+    expect(await controller.revision()).toBe("abc");
+    expect(calls[0]?.url).toBe("http://box-controller.braid.svc.cluster.local:3810/health");
+    expect(calls[0]?.init.method ?? "GET").toBe("GET");
+  });
+
   it("uma resposta que nao e 2xx e erro, sem o corpo da resposta", async () => {
     const { controller } = client(() => new Response("segredo do outro lado", { status: 500 }));
 

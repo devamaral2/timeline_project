@@ -32,6 +32,8 @@ export class ComputerLifecycle {
   private planning: Promise<void> = Promise.resolve();
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
+  /** A ultima revisao que o controlador anunciou. */
+  private revision: string | undefined;
 
   constructor(private readonly options: ComputerLifecycleOptions) {}
 
@@ -58,6 +60,21 @@ export class ComputerLifecycle {
     return this.options.requests.requeueAll();
   }
 
+  /**
+   * O controlador subiu com outra imagem ou outro limite: reabre o "garantir que existe" de todos, para chegar a quem ja tem
+   * computador. A primeira revisao vista so e guardada: a subida do auth ja reaplica. Nunca lanca.
+   */
+  async checkRevision(): Promise<void> {
+    try {
+      const seen = await this.options.controller.revision();
+      if (this.stopped) return;
+      if (this.revision !== undefined && seen !== this.revision) await this.reopen();
+      this.revision = seen;
+    } catch (error) {
+      this.log(`nao leu a revisao dos computadores: ${messageOf(error)}`);
+    }
+  }
+
   /** Uma rodada: comeca o que esta pendente para quem esta livre, sem esperar o controlador. Nunca lanca. */
   tick(): Promise<void> {
     this.planning = this.planning.then(() => this.plan()).catch((error: unknown) => this.log(`nao leu o que esta pendente: ${messageOf(error)}`));
@@ -79,8 +96,9 @@ export class ComputerLifecycle {
     if (this.timer) return;
     void this.reopen()
       .catch((error: unknown) => this.log(`nao reabriu os pedidos: ${messageOf(error)}`))
+      .then(() => this.checkRevision())
       .then(() => this.tick());
-    this.timer = setInterval(() => void this.tick(), this.options.intervalMs ?? 5_000);
+    this.timer = setInterval(() => void this.checkRevision().then(() => this.tick()), this.options.intervalMs ?? 5_000);
     this.timer.unref();
   }
 

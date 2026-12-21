@@ -11,6 +11,8 @@ export interface BoxControllerServerOptions {
   token: string;
   /** O lugar onde os computadores rodam (ADR 0064). */
   computers: ComputerHost;
+  /** A revisao da configuracao dos computadores, no `/health`. */
+  revision: string;
   log?: (message: string) => void;
 }
 
@@ -52,15 +54,15 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 
 /**
  * O controlador dos boxes por HTTP (ADR 0057 e 0064): `POST /v1/boxes/<operacao> {userId}` com o Bearer do auth faz uma das cinco
- * operacoes do contrato no computador daquela pessoa (`ensure`, `wake`, `pause`, `delete`, `address`); `GET /health` e aberto.
- * Nao lista computadores e nao devolve o segredo de nenhum.
+ * operacoes do contrato no computador daquela pessoa (`ensure`, `wake`, `pause`, `delete`, `address`); `GET /health` e aberto e diz a
+ * revisao da configuracao dos computadores. Nao lista computadores e nao devolve o segredo de nenhum.
  */
 export function createBoxControllerServer(options: BoxControllerServerOptions): { server: Server; listen(): Promise<number>; close(): Promise<void> } {
   const server = createServer(async (req, res) => {
     const path = (req.url ?? "").split("?")[0] as string;
     let operation: string | undefined;
     try {
-      if (req.method === "GET" && path === "/health") return reply(res, 200, { ok: true });
+      if (req.method === "GET" && path === "/health") return reply(res, 200, { ok: true, revision: options.revision });
       operation = /^\/v1\/boxes\/([a-z]+)$/.exec(path)?.[1];
       const run = OPERATIONS.get(operation ?? "");
       if (!run) return reply(res, 404, { error: "not_found" });

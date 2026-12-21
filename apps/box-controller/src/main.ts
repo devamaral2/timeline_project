@@ -20,6 +20,7 @@ async function bootstrap(): Promise<void> {
     port: config.port,
     token: config.token,
     computers,
+    revision: config.revision,
     log: (message) => console.log(message),
   });
   const port = await service.listen();

@@ -380,6 +380,31 @@ describe("a subida do auth", () => {
     expect(controller.computers.get("b")?.disk).toBe(disks.get("b"));
   });
 
+  it("uma imagem nova do computador reaplica todos sem reiniciar o auth, sem acordar quem dorme nem pausar quem esta ligado", async () => {
+    const { lifecycle, controller, addUser } = await auth();
+    await addUser("a", "b");
+    await lifecycle.wake("a");
+    await lifecycle.settle();
+    controller.asked.length = 0;
+
+    await lifecycle.checkRevision();
+    await lifecycle.settle();
+    expect(controller.asked).toEqual([]);
+
+    controller.currentRevision = "rev-2";
+    controller.failing.add("revision:*");
+    await lifecycle.checkRevision();
+    controller.failing.clear();
+    await lifecycle.checkRevision();
+    await lifecycle.settle();
+    await lifecycle.checkRevision();
+    await lifecycle.settle();
+
+    expect(controller.asked.sort()).toEqual(["ensure:a", "ensure:b"]);
+    expect(controller.on).toEqual(["a"]);
+    expect(await states(lifecycle, "a", "b")).toEqual(["running", "paused"]);
+  });
+
   it("um acordar interrompido pela reinicializacao e pedido de novo", async () => {
     const { lifecycle, controller, boot, addUser } = await auth();
     await addUser("a");

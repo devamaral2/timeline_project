@@ -29,7 +29,9 @@ tem de sair. Ela também pede que o lugar onde os computadores rodam possa mudar
 6. **Suspensa ou desativada**, a pessoa sai da fila, o computador pausa e não acorda. Reativada, nada acorda sozinho.
 7. **Apagar a pessoa no banco do auth grava o pedido de exclusão na mesma transação** (gatilho em `users`). A linha sobrevive ao
    usuário até o controlador confirmar, então uma queda de um dos dois não deixa computador para trás.
-8. **A subida do auth reaplica todos** sem acordar quem dorme nem pausar quem está ligado. Quem não tem computador ganha um.
+8. **A subida do auth reaplica todos** sem acordar quem dorme nem pausar quem está ligado. Quem não tem computador ganha um. Uma
+   imagem ou um limite novo faz o mesmo sem reiniciar o auth: o controlador anuncia no `/health` uma revisão da configuração dos
+   computadores, e o auth, ao ver outra, reabre todos os pedidos.
 9. **Os limites ficam na configuração versionada**: `AGENT_BOX_CPU_LIMIT` (1), `AGENT_BOX_MEMORY_LIMIT` (2Gi), `AGENT_BOX_STORAGE`
    (5Gi) no controlador e `AGENT_BOX_MAX_AWAKE` (3) no auth. Um valor inválido impede a subida e diz o nome da variável.
 10. **O controlador ganha `delete`**, e só ele: nos quatro tipos que já aplica (Secret, PersistentVolumeClaim, Service e Deployment),

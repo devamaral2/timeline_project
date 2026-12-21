@@ -195,8 +195,9 @@ migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,s
 of a box only answers after a `wake`.
 `ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
 
-To move every existing box to a new image, restart the auth: it reopens every request and the controller re-applies each box (the
-volumes stay, who sleeps stays asleep and who is on restarts with the new image).
+A new box image or a new limit reaches every existing box by itself: the controller announces a revision of the box configuration
+in `GET /health`, and the auth, when it sees another one (or when it starts), reopens every request and the controller re-applies
+each box (the volumes stay, who sleeps stays asleep and who is on restarts with the new image).
 
 ## The worker side (`coder`)
 

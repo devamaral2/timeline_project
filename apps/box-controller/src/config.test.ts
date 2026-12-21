@@ -42,6 +42,14 @@ describe("a configuracao do controlador", () => {
     });
   });
 
+  it("a revisao muda com a imagem ou com um limite, e nao com o que nao chega ao computador", () => {
+    const revision = (extra: Record<string, string> = {}) => readConfig({ ...base, ...extra }).revision;
+
+    expect(revision()).toBe(revision({ BOX_CONTROLLER_PORT: "4000", BOX_CONTROLLER_TOKEN: "u".repeat(40) }));
+    expect(revision({ AGENT_BOX_IMAGE: "braid-agent-box:def" })).not.toBe(revision());
+    expect(revision({ AGENT_BOX_MEMORY_LIMIT: "4Gi" })).not.toBe(revision());
+  });
+
   it("o namespace precisa ser um rotulo DNS", () => {
     expect(() => readConfig({ ...base, AGENT_BOX_NAMESPACE: "Braid_Boxes" })).toThrow(/AGENT_BOX_NAMESPACE/);
   });

@@ -16,6 +16,13 @@ export class FakeBoxController implements BoxController {
   readonly failing = new Set<string>();
   private readonly held = new Map<string, Promise<void>>();
   private disks = 0;
+  /** A revisao da configuracao dos computadores; muda quando o controlador sobe com outra imagem. */
+  currentRevision = "rev-1";
+
+  async revision(): Promise<string> {
+    if (this.failing.has("revision:*")) throw new Error("box-controller answered 502");
+    return this.currentRevision;
+  }
 
   get on(): string[] {
     return [...this.computers].filter(([, computer]) => computer.on).map(([userId]) => userId).sort();

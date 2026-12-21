@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 const DNS_LABEL = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
@@ -40,6 +41,8 @@ export interface BoxControllerConfig {
   token: string;
   masterSecret: string;
   box: BoxSpec;
+  /** Muda quando a imagem ou um limite muda: o auth, ao ver outra, reaplica todos os computadores (ADR 0064). */
+  revision: string;
   kubernetes?: { host: string; port: number };
 }
 
@@ -61,20 +64,22 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
     throw new Error(`Invalid box controller configuration: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}`);
   }
   const env = parsed.data;
+  const box: BoxSpec = {
+    namespace: env.AGENT_BOX_NAMESPACE,
+    image: env.AGENT_BOX_IMAGE,
+    imagePullPolicy: env.AGENT_BOX_IMAGE_PULL_POLICY,
+    storage: env.AGENT_BOX_STORAGE,
+    ...(env.AGENT_BOX_STORAGE_CLASS ? { storageClass: env.AGENT_BOX_STORAGE_CLASS } : {}),
+    memoryLimit: env.AGENT_BOX_MEMORY_LIMIT,
+    cpuLimit: env.AGENT_BOX_CPU_LIMIT,
+  };
   return {
     port: env.BOX_CONTROLLER_PORT,
     host: env.BOX_CONTROLLER_HOST,
     token: env.BOX_CONTROLLER_TOKEN,
     masterSecret: env.AGENT_BOX_MASTER_SECRET,
-    box: {
-      namespace: env.AGENT_BOX_NAMESPACE,
-      image: env.AGENT_BOX_IMAGE,
-      imagePullPolicy: env.AGENT_BOX_IMAGE_PULL_POLICY,
-      storage: env.AGENT_BOX_STORAGE,
-      ...(env.AGENT_BOX_STORAGE_CLASS ? { storageClass: env.AGENT_BOX_STORAGE_CLASS } : {}),
-      memoryLimit: env.AGENT_BOX_MEMORY_LIMIT,
-      cpuLimit: env.AGENT_BOX_CPU_LIMIT,
-    },
+    box,
+    revision: createHash("sha256").update(JSON.stringify(box)).digest("hex").slice(0, 16),
     ...(env.KUBERNETES_SERVICE_HOST ? { kubernetes: { host: env.KUBERNETES_SERVICE_HOST, port: env.KUBERNETES_SERVICE_PORT } } : {}),
   };
 }

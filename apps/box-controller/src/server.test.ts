@@ -11,7 +11,7 @@ afterEach(async () => {
 async function start() {
   const host = new FakeComputerHost();
   const logs: string[] = [];
-  const service = createBoxControllerServer({ token: TOKEN, computers: host, log: (message) => logs.push(message) });
+  const service = createBoxControllerServer({ token: TOKEN, computers: host, revision: "rev-1", log: (message) => logs.push(message) });
   open.push(service);
   return { url: `http://127.0.0.1:${await service.listen()}`, host, logs };
 }
@@ -66,5 +66,11 @@ describe("o servidor do controlador", () => {
     expect(await answer(await post(url, "wake", { userId: "user-a" }))).toEqual([502, { error: "computer_host_failed" }]);
     expect(logs.at(-1)).toContain("wake");
     expect((await fetch(`${url}/health`)).status).toBe(200);
+  });
+
+  it("o /health diz a revisao da configuracao dos computadores", async () => {
+    const { url } = await start();
+
+    expect(await answer(await fetch(`${url}/health`))).toEqual([200, { ok: true, revision: "rev-1" }]);
   });
 });
