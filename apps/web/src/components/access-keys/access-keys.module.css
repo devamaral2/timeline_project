@@ -1,0 +1,37 @@
+/* A tela irma de "Conexoes": a mesma gramatica (Editorial Caderno), com o formulario e os blocos de configuracao. */
+.headBlock { composes: headBlock from "../connections/connections.module.css"; }
+.intro { composes: intro from "../connections/connections.module.css"; }
+.empty { composes: empty from "../connections/connections.module.css"; }
+.notice { composes: notice from "../connections/connections.module.css"; }
+.list { composes: list from "../connections/connections.module.css"; }
+.text { composes: text from "../connections/connections.module.css"; }
+.titleLine { composes: titleLine from "../connections/connections.module.css"; flex-wrap: wrap; }
+.name { composes: name from "../connections/connections.module.css"; margin: 0; overflow-wrap: anywhere; }
+.alias { composes: alias from "../connections/connections.module.css"; }
+.action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+.row > .text { flex: 1; min-width: 200px; }
+.facts { display: flex; flex-direction: column; color: var(--muted); font-size: 13px; line-height: 19px; }
+.expired { color: var(--destructive); font-weight: 600; }
+.confirm { display: grid; gap: 8px; width: 100%; font-size: 13.5px; line-height: 1.45; }
+.confirm p { margin: 0; }
+
+.form { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.field input, .field select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--input); border-radius: 4px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; }
+.field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.field input.secret { font-family: var(--font-mono); font-size: 13px; }
+
+.warning { margin: 0 0 12px; padding: 10px 12px; border-left: 2px solid var(--brand); background: var(--brand-soft); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.confirm .buttons { margin-top: 0; }
+
+.setup { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--hairline); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.code { margin: 0; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 4px; background: var(--soft); color: var(--ink); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+
+/* Alvo do foco depois de criar ou revogar. */
+.anchor:focus { outline: 0; }
+.anchor:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { mcpPublicUrl } from "@/lib/access-keys/mcp-url";
 import * as authService from "./auth-service";
 import {
   ACCESS_TOKEN_COOKIE,
@@ -91,7 +92,7 @@ export async function deleteShare(): Promise<NextResponse> {
   return response;
 }
 
-/** O link da agenda do proprio usuario. O 401 sem access token faz o cliente renovar a sessao e repetir. */
+/** Uma rota do proprio usuario. O 401 sem access token faz o cliente renovar a sessao e repetir. */
 async function withAccessToken<T>(
   request: NextRequest,
   run: (accessToken: string) => Promise<authService.AuthResult<T>>,
@@ -100,7 +101,39 @@ async function withAccessToken<T>(
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) return failure(401);
   const result = await run(accessToken);
-  return result.ok ? respond(result.data) : failure(normalizeStatus(result.status));
+  return result.ok ? respond(result.data) : failure(normalizeStatus(result.status), result.retryAfter);
+}
+
+/** Resposta que carrega chave de acesso (ou a lista delas): nada a guarda em cache. */
+function privately(response: NextResponse): NextResponse {
+  response.headers.set("cache-control", "no-store");
+  return response;
+}
+
+export function getAccessKeys(request: NextRequest): Promise<NextResponse> {
+  return withAccessToken(request, authService.listAccessKeys, ({ keys }) => privately(NextResponse.json({ keys, mcpUrl: mcpPublicUrl() })));
+}
+
+export async function postAccessKey(request: NextRequest): Promise<NextResponse> {
+  // So JSON, como no link da agenda: um formulario de outro site nao cria chave com a sessao de quem o abriu.
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
+  const body = await request.text();
+  return withAccessToken(
+    request,
+    (accessToken) => authService.createAccessKey(accessToken, body),
+    (data) => privately(NextResponse.json(data, { status: 201 })),
+  );
+}
+
+/** O id vai na query: uma rota dinamica aqui seria engolida pelo rewrite de `/api/*` (next.config). */
+export async function deleteAccessKey(request: NextRequest): Promise<NextResponse> {
+  const id = request.nextUrl.searchParams.get("id") ?? "";
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return failure(400);
+  return withAccessToken(
+    request,
+    (accessToken) => authService.revokeAccessKey(accessToken, id),
+    () => new NextResponse(null, { status: 204 }),
+  );
 }
 
 export function getShareLink(request: NextRequest): Promise<NextResponse> {

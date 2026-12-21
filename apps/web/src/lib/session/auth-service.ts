@@ -1,3 +1,4 @@
+import type { AccessKeySummary, CreatedAccessKey } from "@repo/contracts/access-key";
 import type { SessionTokens } from "./session-cookies";
 
 const AUTH_REQUEST_TIMEOUT_MS = 5_000;
@@ -135,4 +136,20 @@ export function createShareLink(accessToken: string): Promise<AuthResult<Created
 
 export function revokeShareLink(accessToken: string): Promise<AuthResult<void>> {
   return callAuth("/auth/share-link", { method: "DELETE", headers: bearer(accessToken) }, async () => undefined);
+}
+
+const ACCESS_KEYS = "/auth/access-keys";
+
+export function listAccessKeys(accessToken: string): Promise<AuthResult<{ keys: AccessKeySummary[] }>> {
+  return callAuth(ACCESS_KEYS, { method: "GET", headers: bearer(accessToken) }, (response) => response.json());
+}
+
+/** `body` e o JSON do navegador, como veio: quem o valida e o auth. */
+export function createAccessKey(accessToken: string, body: string): Promise<AuthResult<CreatedAccessKey>> {
+  const init = { method: "POST", headers: { ...bearer(accessToken), "content-type": "application/json" }, body };
+  return callAuth(ACCESS_KEYS, init, (response) => response.json());
+}
+
+export function revokeAccessKey(accessToken: string, id: string): Promise<AuthResult<void>> {
+  return callAuth(`${ACCESS_KEYS}/${id}`, { method: "DELETE", headers: bearer(accessToken) }, async () => undefined);
 }
