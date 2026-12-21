@@ -10,8 +10,8 @@ import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
-import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.isTurnAnswered
 import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.isOpenAgentStatus
@@ -187,9 +187,9 @@ internal class ChatFollower(
         }
         // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
         if (view.entities.isNotEmpty()) mutableEntitiesChanged.tryEmit(Unit)
-        // O agente desligado e a recusa por dado sensível: o servidor escreve o aviso, que diz mais que o texto do código.
+        // O agente desligado, a recusa por dado sensível e o conteúdo barrado: o servidor escreve o aviso, que diz mais.
         val agentOff = ChatAgent.of(view.route) != null && view.errorCode == "unavailable"
-        val notice = if (agentOff || view.errorCode == SENSITIVE_DATA_CODE) view.message else null
+        val notice = if (agentOff || explainedByServer(view.errorCode)) view.message else null
         fail(id, ChatFailureCode.fromCode(endCode(view.status) ?: view.errorCode), notice)
     }
 

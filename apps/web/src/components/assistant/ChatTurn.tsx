@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun, sensitiveDataRunText } from "@repo/contracts";
+import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
 import Link from "next/link";
 import { useEffect } from "react";
 import { RunProcess, processCount } from "@/components/agent-runs/RunProcess";
@@ -62,7 +62,7 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
   const answer = answerOf(timeline);
   const phase = detail ? runPhase(detail) : null;
   const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail?.error ?? "A execução falhou.") : null;
-  const failure = sensitiveDataRunText(rawFailure) ?? rawFailure;
+  const failure = agentRunErrorText(rawFailure) ?? rawFailure;
   const asked = detail ? askedOf(detail, timeline) : "";
   const tasks = detail?.tasks ?? [];
   const artifacts = detail?.artifacts ?? [];

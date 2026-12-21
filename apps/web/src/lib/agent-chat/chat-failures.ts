@@ -1,4 +1,4 @@
-import { isCancelledRequestStatus, isInterruptedRequestStatus, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
+import { isCancelledRequestStatus, isInterruptedRequestStatus, PROMPT_INJECTION_CODE, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -9,6 +9,7 @@ export type ChatFailureCode =
   | "forbidden"
   | "limit_reached"
   | "sensitive_data"
+  | "prompt_injection"
   | "conflict"
   | "unavailable"
   | "cancelled"
@@ -24,6 +25,8 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   limit_reached: "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
   // Sem o tipo; a recusa que o sabe traz o texto do servidor (`refusalText`, `failedRequestText`).
   sensitive_data: sensitiveDataText(),
+  // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
+  prompt_injection: "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
   unavailable: "A IA está indisponível agora. Tente de novo em instantes.",
   cancelled: "Pedido cancelado.",
@@ -74,12 +77,14 @@ export function startFailureText(error: unknown): string {
   return refusalText(error) ?? ERROR_TEXTS[startFailureCode(error)];
 }
 
-/**
- * O texto de um pedido que terminou mal. Na recusa por dado sensivel o worker chega as telas com o texto do servidor no
- * `message` do pedido, que diz o tipo; nas demais, o texto do codigo.
- */
+/** As falhas em que o `message` do pedido diz o que o codigo sozinho nao diz: o tipo do dado e a origem do conteudo. */
+export function explainedByServer(code: string | undefined): boolean {
+  return code === SENSITIVE_DATA_CODE || code === PROMPT_INJECTION_CODE;
+}
+
+/** O texto de um pedido que terminou mal: o do servidor, quando so ele explica a falha; nas demais, o do codigo. */
 export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {
-  return code === "sensitive_data" && message ? message : ERROR_TEXTS[code];
+  return explainedByServer(code) && message ? message : ERROR_TEXTS[code];
 }
 
 /** Por que o envio do pedido falhou, do ponto de vista do chat. */

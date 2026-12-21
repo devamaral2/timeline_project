@@ -1264,6 +1264,21 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `a request stopped by injection shows where the content came from and can be tried again`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("prompt-injection-refused-request"))
+            val chat = newViewModel()
+
+            chat.send("resuma a página")
+            val stopped = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = stopped.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("prompt-injection-refused-request").jsonObject.string("message"), error.text)
+            assertEquals("resuma a página", error.retryText)
+        }
+
+    @Test
     fun `the refusal of the worker shows the text of the server and hands the message back`() =
         runTest {
             serveAccepted()

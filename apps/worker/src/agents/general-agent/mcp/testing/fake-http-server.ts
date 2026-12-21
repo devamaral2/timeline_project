@@ -20,11 +20,15 @@ export interface FakeHttpServer {
   close(): Promise<void>;
 }
 
-export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number } = {}): Promise<FakeHttpServer> {
+export async function startFakeHttpMcp(tools: readonly FakeHttpTool[], options: { port?: number; instructions?: string } = {}): Promise<FakeHttpServer> {
   const headers: IncomingMessage["headers"][] = [];
   let listCalls = 0;
   const server: Server = createServer((request, response) => {
     headers.push(request.headers);
+    // A rota do box com o `AGENTS.md` do repositorio, quando o falso faz de box.
+    if (options.instructions !== undefined && request.method === "GET" && request.url === "/v1/workspace/instructions") {
+      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ text: options.instructions }));
+    }
     if (request.method !== "POST") return void response.writeHead(405).end();
     let body = "";
     request.on("data", (chunk: Buffer) => {

@@ -1,4 +1,5 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
+import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
@@ -36,10 +37,12 @@ export interface MountRoleOptions {
   run: { id: string; userId: string; projectId?: string | null };
   signal: AbortSignal;
   /**
-   * A conferencia de conteudo (spec #432): a web, os MCPs externos, o navegador e os arquivos do box passam por ela antes do
-   * modelo.
+   * A conferencia de conteudo (spec #432): a web, os MCPs externos, o navegador, o terminal e os arquivos do box passam por ela
+   * antes do modelo.
    */
   guardInternet: (capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean) => AgentCapability;
+  /** A mesma conferencia para o `AGENTS.md` do repositorio, que entra no prompt e nao numa tool (`TurnContext.screenContent`). */
+  screenContent: (text: string, origin: ContentOrigin) => Promise<string | undefined>;
   /** Grava no log da execucao o que a montagem conta; chamado em ordem, e a montagem espera por cada gravacao. */
   record(update: RoleUpdate): Promise<void>;
   /** Grava o que as tools do app tocaram (`entity.touched`), como o `domain-capability` grava (`storeRunUpdates`). */
@@ -70,8 +73,31 @@ export interface MountedRole {
 /** As tools do box que devolvem o que esta na tela: as do navegador e as da tela inteira. */
 const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
 
-/** As tools do box que devolvem o texto de arquivos do computador. */
-const BOX_FILE_READERS: ReadonlySet<string> = new Set(["read", "grep"]);
+/**
+ * As tools do box cujo texto nao vem de fora e por isso nao e conferido: o recibo de `write` e `edit` (so o caminho que o proprio
+ * modelo deu) e o `desktop_skills_get`, o manual embutido no binario de versao fixada do `agent-desktop`, que ensina a usar a tela e
+ * por isso se parece com ordens. Qualquer outra tool do box, inclusive uma nova, passa pela conferencia.
+ */
+const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
+
+/** O nome do `AGENTS.md` no registro da conferencia. */
+const REPOSITORY_ADDRESS = "AGENTS.md";
+
+/**
+ * O `AGENTS.md` do repositorio e conteudo de fora: passa pela mesma conferencia antes de entrar no prompt de sistema. O paragrafo
+ * que o box escreve antes dos arquivos fica de fora dela (e texto do produto que fala com o agente). Sem resposta, o agente segue
+ * sem os arquivos e le o aviso.
+ */
+async function screenedRepository(repository: AgentCapability, screen: MountRoleOptions["screenContent"]): Promise<AgentCapability> {
+  const text = repository.instruction ?? "";
+  const files = text.indexOf("\n\n## ");
+  const withheld = await screen(files < 0 ? text : text.slice(files + 2), { source: "terminal", tool: repository.name, address: REPOSITORY_ADDRESS });
+  if (!withheld) return repository;
+  return {
+    name: repository.name,
+    instruction: `As instruções do repositório (AGENTS.md / CLAUDE.md) não foram incluídas: não puderam ser conferidas contra prompt injection. ${withheld}`,
+  };
+}
 
 /** Onde o `$keep` do codemode grava no box: uma pasta por chamada do codemode, relativa a raiz do workspace do projeto. */
 const KEEP_FOLDER = ".codemode";
@@ -274,11 +300,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
     // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
-    // Do box passam pela conferencia o navegador (paginas da internet), a tela (o `desktop_*` le essas paginas e os programas) e o texto
-    // de `read` e `grep`: sem isso, um arquivo baixado e depois lido escaparia dela.
+    // Do box passam pela conferencia o navegador (paginas da internet), a tela (o `desktop_*` le essas paginas e os programas), a saida
+    // do terminal e o que se le dos arquivos: sem isso, um arquivo baixado e depois lido escaparia dela.
     const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    const external = (tool: AnyAgentTool) => !BOX_OWN_TEXT.has(tool.name);
     const workspace = boxWorkspace
-      ? guard(guard(boxWorkspace, "browser", (tool) => BOX_SCREEN_TOOLS.test(tool.name)), "terminal", (tool) => BOX_FILE_READERS.has(tool.name))
+      ? guard(
+          guard(boxWorkspace, "browser", (tool) => external(tool) && BOX_SCREEN_TOOLS.test(tool.name)),
+          "terminal",
+          (tool) => external(tool) && !BOX_SCREEN_TOOLS.test(tool.name),
+        )
       : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
@@ -297,7 +328,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
         : undefined;
 
     // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
-    const repository = workspace ? box?.repository : undefined;
+    const repository = workspace && box?.repository ? await screenedRepository(box.repository, options.screenContent) : undefined;
 
     const setup: RoleSetup = {
       model: options.model.model,

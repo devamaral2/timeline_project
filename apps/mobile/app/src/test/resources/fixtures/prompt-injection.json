@@ -1,0 +1,58 @@
+{
+  "runText": [
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio de um servidor MCP externo (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio de um servidor MCP externo (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do navegador do computador (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do navegador do computador (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do Gmail (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do Gmail (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do terminal ou dos arquivos do computador (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio do terminal ou dos arquivos do computador (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente. Endereço: https://exemplo.test/pagina"
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente. Endereço: https://exemplo.test/pagina"
+    },
+    {
+      "args": [
+        "internal: prompt_injection: boom"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "prompt_injection"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ]
+}

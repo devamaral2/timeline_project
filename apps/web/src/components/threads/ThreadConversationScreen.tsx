@@ -1,6 +1,6 @@
 "use client";
 
-import { type AgentRunDto, type ThreadDetailDto, isOpenAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type ThreadDetailDto, agentRunErrorText, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { RunConversation } from "@/components/agent-runs/RunConversation";
 import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
@@ -176,7 +176,7 @@ function RunBlock({ userId, run, number, now, current, onReady }: { userId: stri
         <>
           <RunConversation timeline={timeline} prompt={run.prompt} />
           {active && timeline.usesScreen ? <ScreenShortcut userId={userId} /> : null}
-          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{run.error}</p> : null}
+          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{agentRunErrorText(run.error) ?? run.error}</p> : null}
           {!active && !answered && run.status !== "failed" ? <p className={styles.blockNote}>Sem resposta textual registrada.</p> : null}
         </>
       )}

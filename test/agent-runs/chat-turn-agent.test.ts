@@ -1,6 +1,6 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { type RequestDto, sensitiveDataText } from "@repo/contracts";
+import { type RequestDto, ROUTER_SENSITIVE_DATA_TEXT } from "@repo/contracts";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { CHAT_TITLE_ANSWER } from "../e2e/model-mocks.mjs";
@@ -148,9 +148,9 @@ test("a roteadora ve uma senha: o turno falha com sensitive_data e a API entrega
   const finished = (await updatesOf(user, runs[0]?.id ?? "")).find((update) => update.type === "run.finished");
   expect(finished?.data).toMatchObject({ status: "failed" });
   expect(parseSensitiveDataMessage((finished?.data as { error: string }).error)).toBe(UNTYPED_SENSITIVE_KIND);
-  // Sem o tipo (a roteadora nao o diz), a tela recebe o texto generico da recusa.
+  // Sem o tipo (a roteadora nao o diz), o texto da recusa nao promete que nada foi enviado nem gravado.
   const view = await seam.call<RequestDto>(user, "GET", `/api/requests/${runs[0]?.id}`);
-  expect(view.json).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataText() });
+  expect(view.json).toMatchObject({ errorCode: "sensitive_data", message: ROUTER_SENSITIVE_DATA_TEXT });
 });
 
 test("a conversa de dois turnos: o segundo ve o primeiro, e o titulo nasce uma vez", async () => {

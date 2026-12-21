@@ -1,4 +1,4 @@
-import type { AgentRunDto } from "@repo/contracts";
+import { type AgentRunDto, agentRunErrorText } from "@repo/contracts";
 
 /**
  * As regras puras do detalhe da thread (spec 364, ticket 369) que nao sao da lista: o trecho de uma linha de cada execucao.
@@ -14,7 +14,7 @@ const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
  */
 export function runExcerpt(run: Pick<AgentRunDto, "status" | "error" | "result" | "meta">): string {
   if (run.status === "awaiting_user") return oneLine(run.meta?.askUser?.question ?? "");
-  if (run.status === "failed") return oneLine(run.error ?? "");
+  if (run.status === "failed") return oneLine(agentRunErrorText(run.error) ?? run.error ?? "");
   if (run.status !== "succeeded") return "";
   const text = (run.result as { text?: unknown } | null)?.text;
   if (typeof text !== "string") return "";

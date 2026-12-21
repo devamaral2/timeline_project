@@ -55,7 +55,7 @@ export function toolLabel(name: string): string {
 
 export const ENTITY_LABELS: Record<"task" | "artifact", string> = { task: "Tarefa", artifact: "Artefato" };
 
-const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal"];
+const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled", "internal"];
 
 /**
  * O codigo do erro de um pedido que nao terminou bem. `cancelled` e o do status; um erro que e (ou comeca com, antes de

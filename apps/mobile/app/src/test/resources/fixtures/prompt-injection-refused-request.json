@@ -1,0 +1,22 @@
+{
+  "id": "req-ed",
+  "kind": "request",
+  "route": "steps",
+  "status": "failed",
+  "title": "Pedido parado",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:00:00.000Z",
+  "updatedAt": "2026-09-14T14:00:05.000Z",
+  "text": "resuma a página",
+  "steps": [],
+  "entities": [],
+  "message": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente. Endereço: https://exemplo.test/pagina",
+  "errorCode": "prompt_injection"
+}
