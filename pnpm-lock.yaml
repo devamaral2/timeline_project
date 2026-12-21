@@ -82,6 +82,9 @@ importers:
       '@repo/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
+      agent-desktop:
+        specifier: 1.4.1
+        version: 1.4.1
       zod:
         specifier: 4.4.3
         version: 4.4.3
@@ -2343,6 +2346,13 @@ packages:
   agent-base@9.0.0:
     resolution: {integrity: sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA==}
     engines: {node: '>= 20'}
+
+  agent-desktop@1.4.1:
+    resolution: {integrity: sha512-LgqsrBxJlaSb7cFoBL1O5zKJLeCCUJ9h7geFGKCAAAlSKINBwvHy41aZGlTLJiKB2D9igg1T3PbbKt/TPa7Yaw==}
+    engines: {node: '>=18'}
+    cpu: [arm64, x64]
+    os: [darwin, win32, linux]
+    hasBin: true
 
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
@@ -5589,6 +5599,8 @@ snapshots:
   agent-base@7.1.4: {}
 
   agent-base@9.0.0: {}
+
+  agent-desktop@1.4.1: {}
 
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:

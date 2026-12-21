@@ -40,7 +40,7 @@ fi
 
 for var in ADMIN_PASSWORD; do
   if [ -z "${!var:-}" ]; then
-    echo "$var precisa estar disponível pelo 1Password (rode via 'pnpm worktree:provision')." >&2
+    echo "$var precisa estar no Environment auth_dev do 1Password (rode via 'pnpm worktree:provision')." >&2
     exit 1
   fi
 done
@@ -243,7 +243,7 @@ Worktree '$SLUG' pronta e rodando.
   mudar de pasta: cd $(pwd)   (rode os proximos comandos de dentro da worktree)
   link:      ${APP_URL}
              (aviso de certificado no navegador? rode uma vez: pnpm caddy:trust)
-  login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
+  login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD de auth_dev)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   auth interno: $(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT) (token por execucao, so em 127.0.0.1; ADR 0061)
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
