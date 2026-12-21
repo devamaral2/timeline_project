@@ -5,6 +5,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { RunTokenClaims } from "@repo/runtime/run-token";
 import { verifyScreenToken } from "@repo/runtime/screen-token";
+import { userBoxId } from "@repo/runtime/user-box";
 import type { Box } from "./box/box";
 import { type BoxCredentialOptions, checkCredential } from "./credential";
 import { ScreenViewers, type ViewersOptions } from "./screen/viewers";
@@ -27,10 +28,11 @@ export interface AgentBoxOptions extends BoxCredentialOptions {
    * `GET /health`: arquivos e shell do host do dono nunca vao a um coder.
    */
   box?: Box;
-  /** A tela para ver (ADR 0065). Sem ela (modo local, ou sem `AGENT_BOX_SCREEN_SECRET`), `/v1/screen` nao existe. */
+  /**
+   * A tela para ver (ADR 0065). Sem ela (modo local, ou box sem tela), `/v1/screen` nao existe. Quem abre traz a credencial da tela
+   * que o auth assina, conferida com as `authKeys`: sem elas ninguem a ve.
+   */
   viewer?: ViewersOptions & {
-    /** O segredo da tela deste box (`AGENT_BOX_SCREEN_SECRET`): nao chama ferramentas, e o das ferramentas nao abre a tela. */
-    secret: string;
     status(): "starting" | "ready";
   };
 }
@@ -78,12 +80,13 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const viewer = options.viewer;
   const viewers = viewer ? new ScreenViewers({ control: box?.control, ...viewer }) : undefined;
 
-  /** Quem pode ver a tela: o dono, com a credencial da tela. O status da recusa, ou nada quando pode. */
-  function screenRefusal(req: IncomingMessage): 401 | 403 | undefined {
+  /** Quem pode ver a tela: o dono deste computador, com a credencial da tela. O status da recusa, ou nada quando pode. */
+  async function screenRefusal(req: IncomingMessage): Promise<401 | 403 | undefined> {
     const presented = header(req, "authorization");
-    const claims = presented?.startsWith("Bearer ") ? verifyScreenToken(presented.slice("Bearer ".length), viewer?.secret, now()) : undefined;
-    if (!claims || !options.ownerUserId) return 401;
-    return claims.userId === options.ownerUserId ? undefined : 403;
+    const claims = presented?.startsWith("Bearer ") && options.authKeys ? await verifyScreenToken(presented.slice("Bearer ".length), { keys: options.authKeys, now: now() }) : undefined;
+    const owner = options.ownerUserId;
+    if (!claims || !owner) return 401;
+    return claims.userId === owner && claims.computerId === userBoxId(owner) ? undefined : 403;
   }
 
   /** Quem chama (`./credential`). Responde 401 ou 403 e devolve `undefined` quando nao vale. */
@@ -132,7 +135,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
         return reply(res, 200, { ok: true, ...(screen ? { screen } : {}) });
       }
       if (viewer && path === SCREEN_PATH) {
-        const refused = screenRefusal(req);
+        const refused = await screenRefusal(req);
         if (refused) return reply(res, refused, { error: refused === 401 ? "unauthorized" : "not_the_owner" });
         if (req.method !== "GET") return reply(res, 405, { error: "method_not_allowed" });
         return reply(res, 200, { screen: viewer.status() });
@@ -167,9 +170,12 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   if (viewers) {
     server.on("upgrade", (req, socket, head) => {
       socket.on("error", () => socket.destroy());
-      const refused = (req.url ?? "").split("?")[0] === SCREEN_PATH ? screenRefusal(req) : 404;
-      if (refused) return void socket.end(`HTTP/1.1 ${refused} ${STATUS_CODES[refused]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
-      viewers.accept(req, socket, head);
+      void (async () => {
+        const refused = (req.url ?? "").split("?")[0] === SCREEN_PATH ? await screenRefusal(req) : 404;
+        if (refused) return void socket.end(`HTTP/1.1 ${refused} ${STATUS_CODES[refused]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+        // Quem desistiu enquanto as chaves eram buscadas nao vira um espectador.
+        if (!socket.destroyed) viewers.accept(req, socket, head);
+      })().catch(() => socket.destroy());
     });
   }
 

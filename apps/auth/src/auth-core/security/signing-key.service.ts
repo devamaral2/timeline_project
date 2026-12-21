@@ -1,6 +1,7 @@
 import { type KeyObject } from 'node:crypto';
 import { AUTH_BOX_REQUEST_TYPE, type AuthBoxRequestPayload } from '@repo/runtime/auth-box-request';
 import { AUTH_RUN_TOKEN_TYPE, type AuthRunTokenPayload } from '@repo/runtime/auth-run-token';
+import { SCREEN_TOKEN_TYPE, type ScreenTokenPayload } from '@repo/runtime/screen-token';
 import { decryptSecret, encryptSecret } from './key-encryption';
 import {
   signCompactJwt,
@@ -70,6 +71,14 @@ export class SigningKeyService {
   signBoxRequest(key: SigningKeyForSigning, payload: Omit<AuthBoxRequestPayload, 'jti'>): string {
     return signCompactJwt(
       AUTH_BOX_REQUEST_TYPE,
+      { ...payload, jti: this.secretGenerator.randomId() },
+      { kid: key.kid, privateKey: this.privateKeyFor(key) },
+    );
+  }
+  /** A credencial da tela do computador (ADR 0065), com a mesma chave e um `typ` proprio. */
+  signScreenCredential(key: SigningKeyForSigning, payload: Omit<ScreenTokenPayload, 'jti'>): string {
+    return signCompactJwt(
+      SCREEN_TOKEN_TYPE,
       { ...payload, jti: this.secretGenerator.randomId() },
       { kid: key.kid, privateKey: this.privateKeyFor(key) },
     );
