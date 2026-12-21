@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { containersOfText } from "./manifest.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SERVICES = ["api", "auth", "mcp", "web", "agent-box", "box-controller"];
@@ -211,6 +212,28 @@ exit 0
     );
   });
   after(() => rmSync(root, { recursive: true, force: true }));
+
+  test("cada container referencia so o proprio Secret, opcional; a API so o ConfigMap dela; o resto nenhum dos novos (ADR 0059)", () => {
+    const result = deploy({ target: docsChange, running: webChange });
+    const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
+    const refs = Object.fromEntries(Object.entries(rendered).map(([container, { envFrom }]) => [container, envFrom]));
+    const loader = { kind: "secretRef", name: "onepassword-loader", optional: false };
+    // Opcionais ate a troca: o pod sobe com ou sem eles. Depois do carregador, para o valor novo vencer.
+    const own = (kind, name) => ({ kind, name, optional: true });
+
+    assert.deepEqual(refs, {
+      "api/migrate": [],
+      "api/api": [loader, own("configMapRef", "api-config")],
+      "api/worker": [loader, own("secretRef", "worker-secrets")],
+      "web/web": [],
+      "auth/auth": [loader, own("secretRef", "auth-secrets")],
+      "mcp/mcp": [loader],
+      "box-controller/box-controller": [loader],
+    });
+    assert.doesNotMatch(result.manifest + result.boxes, /secretKeyRef|configMapKeyRef/);
+    // Nenhum volume traz os objetos novos por outro caminho.
+    assert.doesNotMatch(result.manifest + result.boxes, /secretName:|configMap: \{/);
+  });
 
   test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
     const { manifest } = deploy({ target: docsChange, running: webChange, force: "api" });

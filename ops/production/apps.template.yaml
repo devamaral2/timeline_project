@@ -79,8 +79,11 @@ spec:
             - {name: AGENT_FILES_DIR, value: /data/agent-files}
           volumeMounts:
             - {name: data, mountPath: /data}
+          # O que a API le de FREE_MODEL e FREE_REQUEST_LIMIT: nao e segredo, e o `pnpm secrets:push worker` o grava (ADR 0059).
+          # Ela nao tem Secret proprio.
           envFrom:
             - secretRef: {name: onepassword-loader}
+            - configMapRef: {name: api-config, optional: true}
           ports:
             - {containerPort: 3001}
           startupProbe:
@@ -130,8 +133,11 @@ spec:
             - {name: WORKER_ALIVE_FILE, value: /tmp/worker-alive}
           volumeMounts:
             - {name: data, mountPath: /data}
+          # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059): depois do carregador, e o que ele traz vence o
+          # 1Password. Opcional ate a troca: sem ele o container sobe pelo caminho antigo.
           envFrom:
             - secretRef: {name: onepassword-loader}
+            - secretRef: {name: worker-secrets, optional: true}
           # O worker nao escuta porta: saudavel e o laco de jobs ter completado uma rodada no ultimo minuto. Um laco parado
           # (processo de pe ou nao) reinicia so este container.
           startupProbe:
@@ -295,8 +301,10 @@ spec:
             - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
           volumeMounts:
             - {name: data, mountPath: /data}
+          # O Secret proprio do auth (`pnpm secrets:push auth`, ADR 0059), do mesmo jeito que o do worker.
           envFrom:
             - secretRef: {name: onepassword-loader}
+            - secretRef: {name: auth-secrets, optional: true}
           ports:
             - {containerPort: 3002}
           startupProbe:
