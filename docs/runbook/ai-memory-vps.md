@@ -142,11 +142,9 @@ kubectl -n ai-memory get secret ai-memory-env -o jsonpath='{.data}' | jq 'keys'
 Esperado: `namespace/ai-memory created`, `secret/ai-memory-env created` e
 `["AI_MEMORY_AUTH_TOKEN"]`.
 
-Inclua o Secret no backup da VPS: em `ops/production/backup.sh`, ao lado da
-linha do `cloudflared-token`, acrescente
-`kubectl -n ai-memory get secrets ai-memory-env -o yaml > "$DEST/ai-memory-secret.yaml"`
-e o arquivo na lista do `tar`. Isso é uma mudança de código: entra por PR,
-como o resto de `ops/production`.
+O backup da VPS não leva Secrets: este não precisa entrar nele. Guarde o token no
+gerenciador de senhas; num servidor novo, repita este passo (com o mesmo token os
+clientes não mudam).
 
 ### A5. Subir o servidor
 
@@ -584,7 +582,7 @@ A chave pode ficar no Secret.
 
 ## O que ainda não está coberto
 
-- **Backup automático** do volume e do Secret (D1 e A4 são manuais até o PR no `backup.sh`).
+- **Backup automático** do volume (D1 é manual até o PR no `backup.sh`). O Secret não entra em backup (A4).
 - **Alerta** quando o pod cair. Os hooks guardam as capturas no spool local
   (`~/.local/share/ai-memory/hook-spool`) e reenviam depois. A confirmar
   quanto tempo e quanto volume o spool aguenta.

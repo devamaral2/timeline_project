@@ -65,7 +65,8 @@ pnpm secrets:exec -- pnpm --filter @repo/auth run db:copy-from-postgres
 ## Backup e restauração
 
 O `backup.sh` copia o arquivo com o banco no ar (`VACUUM INTO`), confere `PRAGMA integrity_check` e o guarda no pacote
-cifrado como `auth.sqlite`. Nunca copie o `.sqlite` e o `-wal` soltos. Para restaurar, pare o auth
+cifrado como `auth.sqlite`. Nunca copie o `.sqlite` e o `-wal` soltos. Num cluster novo, siga
+[restaurar um backup](./restaurar-backup.md). Para voltar só o auth num cluster em uso, pare o auth
 (`kubectl -n braid scale deployment/auth --replicas=0`), ponha a cópia em `/data/auth.sqlite` no volume, apague
 `auth.sqlite-wal` e `auth.sqlite-shm` e suba de novo.
 

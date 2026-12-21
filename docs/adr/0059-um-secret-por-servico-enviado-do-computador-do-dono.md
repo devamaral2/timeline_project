@@ -43,7 +43,8 @@ entregar isso a cada um sem que o servidor leia o 1Password.
 
 - Os valores ficam no cluster: o app volta depois de um reinício da VPS sem o dono. Quem é root no servidor os lê.
 - Trocar um valor no 1Password não muda nada até o dono rodar o comando.
-- Enquanto o backup levar os Secrets do namespace `braid` (até o #460), os dois novos vão junto, dentro do pacote cifrado.
+- O backup não leva Secret nenhum (#460): quem restaura um servidor repõe estes com o mesmo comando
+  ([restaurar um backup](../runbook/restaurar-backup.md)).
 - Encerrar o container em poucos minutos várias vezes faz o kubelet esperar cada vez mais antes de recriá-lo.
 
 ## Alternativas recusadas
