@@ -3,6 +3,7 @@ package app.braid.mobile.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.agentrun.RunLog
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
@@ -54,9 +55,10 @@ class ChatViewModel
         transcription: TranscriptionRepository,
         private val speech: SpeechRecognizer = NoSpeechRecognizer,
         microphone: MicrophonePermission = GrantedMicrophone,
+        runLog: RunLog = RunLog.None,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
-        private val follower = ChatFollower(store, repository, polling, viewModelScope)
+        private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)
         private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
         private val conversations = ChatConversations(store, follower, repository, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
