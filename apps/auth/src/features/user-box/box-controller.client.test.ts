@@ -6,6 +6,7 @@ function client(response: () => Response) {
   const controller = new HttpBoxControllerClient({
     url: new URL("http://box-controller.braid.svc.cluster.local:3810"),
     token: "t".repeat(40),
+    sign: async (userId, operation) => `assinado:${operation}:${userId}`,
     fetch: (async (url: URL, init: RequestInit) => {
       calls.push({ url: String(url), init });
       return response();
@@ -15,7 +16,7 @@ function client(response: () => Response) {
 }
 
 describe("o cliente do box-controller", () => {
-  it("cada operacao e um POST com o id no corpo e o Bearer do controlador, e o endereco vem na resposta", async () => {
+  it("cada operacao e um POST com o id no corpo, o pedido assinado e o Bearer anterior, e o endereco vem na resposta", async () => {
     const { controller, calls } = client(() => Response.json({ ok: true, address: "http://box-1:3800", power: "off" }));
 
     expect(await controller.ensure("user-a")).toEqual({ address: "http://box-1:3800", power: "off" });
@@ -34,6 +35,10 @@ describe("o cliente do box-controller", () => {
       expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${"t".repeat(40)}`);
       expect(JSON.parse(String(init.body))).toEqual({ userId: "user-a" });
     }
+    // Cada chamada leva o proprio pedido assinado, com a pessoa e a operacao dela.
+    expect(calls.map((call) => (call.init.headers as Record<string, string>)["x-braid-box-request"])).toEqual(
+      ["ensure", "wake", "pause", "delete"].map((operation) => `assinado:${operation}:user-a`),
+    );
   });
 
   it("a revisao vem do /health", async () => {

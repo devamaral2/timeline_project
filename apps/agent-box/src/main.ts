@@ -1,3 +1,4 @@
+import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
 import { Box } from "./box/box";
 import { statePathsAt, sweepState } from "./box/state";
 import { readConfig } from "./config";
@@ -39,7 +40,15 @@ async function bootstrap(): Promise<void> {
   } else {
     console.warn(`[agent-box] ferramentas desligadas: ${config.tools.reason}`);
   }
-  const service = createAgentBox({ host: config.host, port: config.port, box, tokenSecret: config.tokenSecret, ownerUserId: config.ownerUserId });
+  const service = createAgentBox({
+    host: config.host,
+    port: config.port,
+    box,
+    // As chaves do auth sao buscadas quando o primeiro token chega, e de novo quando aparece uma desconhecida (a chave foi trocada).
+    ...(config.authJwksUrl ? { authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl) }) } : {}),
+    tokenSecret: config.tokenSecret,
+    ownerUserId: config.ownerUserId,
+  });
   const port = await service.listen();
   const where = config.layout.kind === "local" ? `modo local, acesso completo a partir de ${config.layout.folder}` : `workspace ${config.workspaceRoot}`;
   console.log(`[agent-box] pronto em ${config.host}:${port}${box ? ` (${where}, boot ${box.bootId})` : " (so /health)"}`);

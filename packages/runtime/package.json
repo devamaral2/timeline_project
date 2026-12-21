@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./auth-box-request": {
+      "types": "./dist/auth-box-request.d.ts",
+      "default": "./dist/auth-box-request.js"
+    },
     "./auth-run-token": {
       "types": "./dist/auth-run-token.d.ts",
       "default": "./dist/auth-run-token.js"

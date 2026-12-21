@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, generateKeyPairSync, sign } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -22,6 +22,15 @@ function runToken(claims: Record<string, unknown> = {}, secret = SECRET): string
     JSON.stringify({ userId: "u-7", runId: "run-9", projectId: "p-casa", role: "organizador", exp: Math.floor(Date.now() / 1000) + 3600, ...claims }),
   ).toString("base64url");
   return `v1.${payload}.${createHmac("sha256", secret).update(`v1.${payload}`).digest("base64url")}`;
+}
+
+/** O token por execucao que o auth assina para o computador da pessoa (ADR 0061): assinatura boa, destino errado. */
+function computerToken(): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { sub: "u-7", run: "run-9", role: "coder", prj: "p-casa", aud: "computer", iat: now, exp: now + 600, jti: "j" };
+  const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "k1" })}.${part(payload)}`;
+  return `${input}.${sign(null, Buffer.from(input), generateKeyPairSync("ed25519").privateKey).toString("base64url")}`;
 }
 
 describe("the MCP serving an agent run (ADR 0053)", () => {
@@ -67,6 +76,7 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
         return `${version}.${Buffer.from(JSON.stringify({ userId: "u-8", runId: "run-9", role: "organizador", exp: 9_999_999_999 })).toString("base64url")}.${mac}`;
       }],
       ["a made-up token", () => "v1.x.y"],
+      ["the auth's run token for the person's computer", computerToken],
     ])("answers 401 to %s", async (_, make) => {
       const response = await post(make(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
       expect(response.status).toBe(401);

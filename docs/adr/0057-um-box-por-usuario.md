@@ -25,11 +25,13 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
 
 1. **Um box por usuário.** Nome, endereço e segredo do box saem do id do usuário por funções puras (`@repo/runtime/user-box`): o
    nome é um hash do id (`box-<24 hex>`), o endereço é o Service com esse nome no namespace `braid-boxes`, e o segredo é
-   `HMAC(AGENT_BOX_MASTER_SECRET, id)`. O worker chama com o `userId` da execução, que vem do banco.
+   `HMAC(AGENT_BOX_MASTER_SECRET, id)`. O worker chama com o `userId` da execução, que vem do banco. **Alterado pela ADR 0061**: o
+   token da chamada é assinado pelo auth, e o segredo derivado é a credencial anterior.
 2. **O box confere o dono.** O box recebe só o próprio segredo e o id do dono (`AGENT_BOX_TOKEN_SECRET`,
    `AGENT_BOX_OWNER_USER_ID`). Um token de outro usuário não fecha a assinatura; um que fechasse com outro `userId` é `403`. O segredo
    mestre fica no worker e no controlador; o `AGENT_RUN_TOKEN_SECRET` (do MCP do app) nunca chega a um box, e o worker recusa subir
-   com os dois iguais. O box não carrega o 1Password.
+   com os dois iguais. O box não carrega o 1Password. **Alterado pela ADR 0061**: o box confere a assinatura do auth, o destino
+   `computer`, o papel `coder` e o dono.
 3. **O box nasce com o usuário.** Um gatilho no banco do auth grava um pedido de box na mesma transação de todo `INSERT INTO users`,
    e os usuários que já existem ganham um na migração. O auth entrega os pedidos ao `apps/box-controller`, e o que falha volta. O
    controlador aplica, por server-side apply, o Secret, o volume, o Deployment e o Service daquele usuário. Aplicar de novo não muda

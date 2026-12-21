@@ -199,7 +199,7 @@ NODE_ADDRESSES=$(kubectl get nodes \
 if [[ -z "$NODE_ADDRESSES" ]]; then
   echo "::warning title=Rede dos computadores::Nao deu para ler o endereco do no do cluster; a regra de saida dos computadores ficou sem ele. Rode ops/production/check-computers.sh." >&2
 fi
-sed "${SED_ARGS[@]}" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
+sed "${SED_ARGS[@]}" -e "s/REPLACE_DOMAIN/$DOMAIN/g" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
 
 # Como o MCP, o controlador nao trava a release das aplicacoes: avisa e segue. O aviso traz so NOMES de variavel, tirados da
 # mensagem de termino do container (que o carregador do 1Password e o controlador escrevem), nunca o log nem um valor.
