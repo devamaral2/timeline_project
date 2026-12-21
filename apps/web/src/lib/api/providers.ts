@@ -14,7 +14,7 @@ export const providersRoutes = {
 
 /**
  * Os provedores de modelos que o catalogo do worker publica, com as chaves da pessoa em cada um (spec #434). Ligar e
- * desligar e pelo vault, com o id do provedor no lugar do nome da chave. A tela de Provedores ainda e do #482.
+ * desligar e pelo vault, com o id do provedor no lugar do nome da chave. A tela e `components/providers/ProvidersScreen`.
  */
 export function listProviders(): Promise<ProvidersDto> {
   return apiRequest<ProvidersDto>("GET", "/api/ai/providers");
@@ -29,7 +29,7 @@ export function setDefaultModel(selection: ModelSelection): Promise<DefaultModel
   return apiRequest<DefaultModelDto>("PUT", "/api/ai/default-model", { body: selection });
 }
 
-/** O modelo do roteador da pessoa e o estado dele agora (#481). A tela e do #482. */
+/** O modelo do roteador da pessoa e o estado dele agora (#481). */
 export function getRouterModel(): Promise<RouterModelDto> {
   return apiRequest<RouterModelDto>("GET", "/api/ai/router-model");
 }
