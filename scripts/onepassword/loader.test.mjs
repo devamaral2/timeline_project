@@ -311,6 +311,15 @@ test("the box master secret is optional for the worker (default and api scopes) 
   assert.ok(!scopeKeys("mcp-runtime").optional.includes("AGENT_BOX_MASTER_SECRET"));
 });
 
+test("the content check key and model are optional for the worker (default and api scopes): without them the app still starts", () => {
+  for (const scope of [defaultScope(), scopeKeys("api-runtime")]) {
+    for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
+      assert.ok(scope.optional.includes(key), key);
+      assert.ok(!scope.required.includes(key), key);
+    }
+  }
+});
+
 test("the default scope loads the external MCP keys when present but requires none", () => {
   const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
   for (const key of keys) {
