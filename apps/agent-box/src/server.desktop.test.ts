@@ -53,6 +53,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const FAKE = `
 import { appendFileSync, writeFileSync } from "node:fs";
 const [log] = process.argv.slice(2);
+const headed = process.argv.includes("--headed");
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\\n");
 const text = (value, isError) => ({ content: [{ type: "text", text: JSON.stringify(value) }], ...(isError ? { isError: true } : {}) });
 let buffer = "";
@@ -67,7 +68,7 @@ process.stdin.on("data", (data) => {
       send({ id, result: { tools: names.map((name) => ({ name, description: name, inputSchema: { type: "object", properties: { output_path: { type: "string" }, ref_id: { type: "string" } } } })) } });
     }
     if (method === "tools/call") {
-      appendFileSync(log, JSON.stringify({ pid: process.pid, name: params.name, args: params.arguments, env: process.env }) + "\\n");
+      appendFileSync(log, JSON.stringify({ pid: process.pid, headed, name: params.name, args: params.arguments, env: process.env }) + "\\n");
       if (params.name === "desktop_wait") return;
       if (params.name === "desktop_screenshot") {
         writeFileSync(params.arguments.output_path, Buffer.from("${PNG.toString("base64")}", "base64"));
@@ -140,7 +141,7 @@ const callTool = (url: string, runId: string, projectId: string, name: string, a
 
 const listTools = (url: string) => withClient(url, "run-list", "proj-a", undefined, async (client) => (await client.listTools()).tools);
 
-const calls = async (): Promise<{ pid: number; name: string; args: Record<string, unknown>; env: Record<string, string> }[]> =>
+const calls = async (): Promise<{ pid: number; headed: boolean; name: string; args: Record<string, unknown>; env: Record<string, string> }[]> =>
   (await readFile(log, "utf8").catch(() => ""))
     .split("\n")
     .filter(Boolean)
@@ -220,14 +221,16 @@ describe("as regras das outras ferramentas do box valem para as da tela", () => 
   it("uma execucao por vez usa a tela; o release libera e fecha o processo da outra", { timeout: TEST_TIMEOUT_MS }, async () => {
     const { url, box } = await start();
     expect((await callTool(url, "run-1", "proj-a", "desktop_snapshot")).isError).toBe(false);
-    const first = box.desktopPid("run-1") as number;
+    await callTool(url, "run-1", "proj-a", "desktop_click", { ref_id: "@a:e1" });
+    const first = box.desktopPids("run-1");
+    expect(first).toHaveLength(2);
 
     const refused = await callTool(url, "run-2", "proj-b", "desktop_snapshot");
     expect(refused.isError).toBe(true);
     expect(refused.text).toMatch(/tela do computador está em uso pela execução run-1/);
 
     await fetch(`${url}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token("run-1", "proj-a")}` } });
-    await until(() => !alive(first));
+    await until(() => !first.some(alive));
     expect((await callTool(url, "run-2", "proj-b", "desktop_snapshot")).isError).toBe(false);
   });
 
@@ -240,16 +243,37 @@ describe("as regras das outras ferramentas do box valem para as da tela", () => 
     expect((await calls()).filter((call) => call.name === "desktop_click")).toHaveLength(1);
   });
 
-  it("o cancelamento mata o processo com a acao no ar", { timeout: TEST_TIMEOUT_MS }, async () => {
+  it("o clique vai pela acao do elemento, sem `--headed`; o resto usa entrada fisica, nos mesmos ambiente e pasta pessoal", async () => {
     const { url } = await start();
+    for (const name of ["desktop_type", "desktop_click", "desktop_right_click", "desktop_press", "desktop_mouse_click"]) {
+      await callTool(url, "run-1", "proj-a", name, { ref_id: "@a:e1" });
+    }
+
+    const made = await calls();
+    expect(made.map((call) => [call.name, call.headed])).toEqual([
+      ["desktop_type", true],
+      ["desktop_click", false],
+      ["desktop_right_click", false],
+      ["desktop_press", true],
+      ["desktop_mouse_click", true],
+    ]);
+    // As refs ficam em `$HOME/.agent-desktop`: com pastas diferentes, o clique nao acharia o que a leitura deu.
+    expect(new Set(made.map((call) => call.env.HOME))).toEqual(new Set([join(root, ".home")]));
+    expect(made[1]?.env.DISPLAY).toBe(made[0]?.env.DISPLAY);
+  });
+
+  it("o cancelamento mata os processos com a acao no ar", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url, box } = await start();
+    await callTool(url, "run-1", "proj-a", "desktop_click", { ref_id: "@a:e1" });
     const waiting = callTool(url, "run-1", "proj-a", "desktop_wait", { ms: 600_000 }, "run-1:call-1");
-    await until(async () => (await calls()).length === 1);
-    const { pid } = await firstCall();
+    await until(async () => (await calls()).length === 2);
+    const pids = box.desktopPids("run-1");
+    expect(pids).toHaveLength(2);
 
     await fetch(`${url}/v1/runs/self/cancel`, { method: "POST", headers: { authorization: `Bearer ${token("run-1", "proj-a")}` } });
 
     expect((await waiting).isError).toBe(true);
-    await until(() => !alive(pid));
+    await until(() => !pids.some(alive));
   });
 
   it("o erro do agent-desktop volta como erro da ferramenta, com o motivo", async () => {

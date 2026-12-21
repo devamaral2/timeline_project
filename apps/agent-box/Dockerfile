@@ -56,13 +56,16 @@ ENV NODE_ENV=production
 
 # git (o coder trabalha em repositorios), ripgrep e fd (as tools grep e find; no Debian o fd se chama fdfind), o Chromium do Debian
 # (um .deb de verdade, nao um snap) com fontes, o Xvfb, o openbox, o D-Bus e o AT-SPI da tela, e tini para recolher os processos que o
-# bash, o navegador e a tela deixam orfaos. O machine-id e gravado aqui porque a raiz do pod e so leitura e o D-Bus o exige.
+# bash, o navegador e a tela deixam orfaos. O machine-id e gravado aqui porque a raiz do pod e so leitura e o D-Bus o exige. O
+# `/run/systemd` que sobra dos pacotes sai: com `/run/systemd/seats` o agent-desktop acha que ha um logind e exige `/run/user/<uid>`
+# para a entrada fisica (teclado e ponteiro), e no conteiner nao ha nem um nem outro.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git ripgrep fd-find chromium fonts-liberation xvfb openbox dbus at-spi2-core tini \
  && rm -f /etc/machine-id && dbus-uuidgen --ensure=/etc/machine-id \
+ && rm -rf /run/systemd \
  && ln -s "$(command -v fdfind)" /usr/local/bin/fd
 
 WORKDIR /app

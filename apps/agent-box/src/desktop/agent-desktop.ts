@@ -41,23 +41,29 @@ function binaryPath(): string {
 }
 
 /**
- * Um processo `agent-desktop mcp` (stdio): a tela pela arvore de acessibilidade. `--headed` porque a tela e de verdade e a pessoa a ve:
- * clique, teclado e rolagem usam entrada fisica no X. Sobe na primeira chamada e morre no `close`; os programas que ele abriu na
- * tela ficam abertos, porque sao do computador da pessoa e nao da execucao.
+ * O clique vai pela acao de acessibilidade do proprio elemento (sem `--headed`): o clique fisico confere antes o ponto na arvore, e
+ * numa pagina do Chromium, que tem irmaos sobrepostos nela, essa conferencia recusa qualquer elemento (`sibling_overlap`). Teclado e
+ * ponteiro precisam da entrada fisica (`--headed`). Os dois processos leem as mesmas refs, que ficam em disco.
  */
-export class AgentDesktopProcess {
+const SEMANTIC_TOOLS: ReadonlySet<string> = new Set(["desktop_click", "desktop_right_click"]);
+
+/** Um processo `agent-desktop mcp` (stdio). Sobe na primeira chamada e morre no `close`. */
+class AgentDesktopServer {
   private connecting: Promise<Client> | undefined;
   private transport: StdioClientTransport | undefined;
   private closed = false;
 
-  constructor(private readonly options: DesktopProcessOptions) {}
+  constructor(
+    private readonly options: DesktopProcessOptions,
+    private readonly flags: readonly string[],
+  ) {}
 
   /** O pid do processo, quando esta no ar. */
   get pid(): number | undefined {
     return this.transport?.pid ?? undefined;
   }
 
-  private client(): Promise<Client> {
+  client(): Promise<Client> {
     if (this.closed) return Promise.reject(new Error("A tela desta execução foi fechada."));
     this.connecting ??= this.connect();
     this.connecting.catch(() => {
@@ -74,9 +80,11 @@ export class AgentDesktopProcess {
       await mkdir(state, { recursive: true, mode: 0o700 });
       await chmod(state, 0o700);
     }
+    // O `close` pode ter chegado enquanto a pasta era preparada: depois dele nenhum processo sobe.
+    if (this.closed) throw new Error("A tela desta execução foi fechada.");
     const transport = new StdioClientTransport({
       command: this.options.command ?? binaryPath(),
-      args: this.options.args ?? ["mcp", "--headed"],
+      args: [...(this.options.args ?? ["mcp"]), ...this.flags],
       cwd: this.options.folder,
       env,
       stderr: "ignore",
@@ -98,12 +106,6 @@ export class AgentDesktopProcess {
       throw error;
     }
     return client;
-  }
-
-  /** As ferramentas do `agent-desktop` (o `tools/list` nao precisa de tela). */
-  async listTools(): Promise<DesktopToolDefinition[]> {
-    const { tools } = await (await this.client()).listTools();
-    return tools.map((tool) => ({ name: tool.name, description: tool.description ?? tool.name, parameters: tool.inputSchema }));
   }
 
   async call(name: string, args: Record<string, unknown>, signal: AbortSignal | undefined): Promise<DesktopCallResult> {
@@ -134,5 +136,40 @@ export class AgentDesktopProcess {
       }
     }
     await transport?.close().catch(() => undefined);
+  }
+}
+
+/**
+ * A tela pela arvore de acessibilidade: o `agent-desktop` de uma execucao. A tela e de verdade e a pessoa a ve, entao o padrao e
+ * `--headed` (entrada fisica no X); so o que esta em `SEMANTIC_TOOLS` vai por um segundo processo, sem ele. Os programas que ele abriu
+ * na tela ficam abertos no `close`, porque sao do computador da pessoa e nao da execucao.
+ */
+export class AgentDesktopProcess {
+  private readonly headed: AgentDesktopServer;
+  private readonly semantic: AgentDesktopServer;
+
+  constructor(options: DesktopProcessOptions) {
+    this.headed = new AgentDesktopServer(options, ["--headed"]);
+    this.semantic = new AgentDesktopServer(options, []);
+  }
+
+  /** Os pids dos processos no ar. */
+  get pids(): number[] {
+    return [this.headed.pid, this.semantic.pid].filter((pid) => pid !== undefined);
+  }
+
+  /** As ferramentas do `agent-desktop` (o `tools/list` nao precisa de tela). */
+  async listTools(): Promise<DesktopToolDefinition[]> {
+    const { tools } = await (await this.headed.client()).listTools();
+    return tools.map((tool) => ({ name: tool.name, description: tool.description ?? tool.name, parameters: tool.inputSchema }));
+  }
+
+  call(name: string, args: Record<string, unknown>, signal: AbortSignal | undefined): Promise<DesktopCallResult> {
+    return (SEMANTIC_TOOLS.has(name) ? this.semantic : this.headed).call(name, args, signal);
+  }
+
+  /** Mata os dois processos na hora. Idempotente. */
+  async close(): Promise<void> {
+    await Promise.all([this.headed.close(), this.semantic.close()]);
   }
 }

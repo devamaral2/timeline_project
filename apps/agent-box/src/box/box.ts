@@ -421,8 +421,8 @@ export class Box {
   }
 
   /** O pid do processo da tela da execucao, quando ele esta no ar. */
-  desktopPid(runId: string): number | undefined {
-    return this.desktops.get(runId)?.process.pid;
+  desktopPids(runId: string): number[] {
+    return this.desktops.get(runId)?.process.pids ?? [];
   }
 
   /**
