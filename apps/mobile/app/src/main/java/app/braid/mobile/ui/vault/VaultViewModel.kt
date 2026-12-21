@@ -92,7 +92,11 @@ class VaultViewModel
 
         fun refresh() {
             mutableState.update { it.copy(refreshing = true) }
-            viewModelScope.launch { load() }
+            viewModelScope.launch {
+                load()
+                // Só o puxar desliga o próprio indicador: o fim de uma leitura mais antiga não o apaga.
+                mutableState.update { it.copy(refreshing = false) }
+            }
         }
 
         /**
@@ -252,7 +256,6 @@ class VaultViewModel
                     }
                 }
             }
-            mutableState.update { it.copy(refreshing = false) }
             syncPolling()
         }
 
