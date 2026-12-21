@@ -48,6 +48,7 @@ import { DeleteTaskUseCase } from "../features/delete-task/delete-task.usecase";
 import { deliverTranscriptionRoute } from "../features/deliver-transcription/deliver-transcription.route";
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
+import { personProviders } from "../api-core/requests/model-catalog";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
@@ -352,10 +353,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     );
     const modelPreferences = new SqliteModelPreferenceStore(database);
     const vaultKeys = new SqliteVaultKeyStore(database);
-    const defaultModel = new DefaultModelUseCase(
-      { catalog: () => providerCatalog.read(), keys: (userId) => vaultKeys.list(userId), preferences: modelPreferences },
-      modelPreferences,
-    );
+    const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
+    const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -502,12 +501,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
-      getModelOptionsRoute(),
+      getModelOptionsRoute((userId) => personProviders(userId, modelSources)),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),
-      startRequestRoute(chatRequests),
+      startRequestRoute(chatRequests, modelSources.catalog),
       startEditRequestRoute(standaloneRequests),
-      startModelRequestRoute(chatRequests),
+      startModelRequestRoute(chatRequests, modelSources.catalog),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       listScheduledTasksRoute(listScheduledTasks),

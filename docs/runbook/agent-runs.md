@@ -154,12 +154,16 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
 - `clientMessageId` is the turn identity (`dedupe_key`); a new conversation is also keyed by it (`agent_conversations.external_key`),
   so a retried first message returns the same conversation, not a second empty one. One turn at a time per conversation
   (`concurrency_key` = conversation id): a message sent while a turn is open is accepted (202) and waits its turn.
-- The model of the first turn is kept in the conversation `meta.model` and wins on the later turns. On the steps route a
+- The model chosen in a turn is kept in the conversation `meta.model` and applies to the later ones; a message with another `model` switches the conversation from then on (the person's default model does not change, spec #434). On the steps route a
   `claude_code` choice is dropped (it only converses, ADR 0037). A `sessionId` that is a standalone run (voice, edit) opens a
   new conversation linked to it (`meta.sessionId`); a legacy request id is 404 (no production data to carry over).
-- `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
-  list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
-  owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
+- `/model` and `/api/requests` check a chosen model against the published provider catalog only (400, `code: model_retired`):
+  a provider without the person's key is accepted and the run fails with `model_key_missing`. 403 on `/model` only for
+  `claude_code` from whoever is not the machine owner, checked before the `claude` probe. `GET /api/requests/model/options`
+  lists the providers the person connected (404 when none), plus `claude_code` for that owner.
+- The person's default model: `GET`/`PUT /api/ai/default-model` (session only). The worker decides each call's model with
+  `decideModel` (`@repo/agents/catalog`): the conversation's choice, then the person's default. A run without a usable model
+  fails, without retry, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of its error.
 - The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and

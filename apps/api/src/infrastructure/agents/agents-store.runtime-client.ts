@@ -107,6 +107,10 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         turnId: request.turnId,
         payload: request.payload,
       });
+      // So o turno novo muda os metadados da conversa que existe: um reenvio antigo nao desfaz a troca de modelo.
+      if (created && request.conversationId !== undefined && request.conversationMeta) {
+        await this.store.conversations.update(conversationId, { meta: request.conversationMeta }, request.userId);
+      }
       return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? conversationId, created };
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;

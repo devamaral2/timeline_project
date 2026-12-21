@@ -140,13 +140,12 @@ describe("pedidos pelo Fastify", () => {
     expect(missing.json).toEqual({ error: "Request not found" });
   });
 
-  test("o modo modelo e 404 neste ambiente, antes de ler o corpo", async () => {
+  test("sem provedor ligado as opcoes do modo modelo sao 404, e a rota do modelo so recusa o corpo torto", async () => {
     const user = newUser();
     const headers = { ...session(user), origin: ORIGIN };
 
     const model = await call("POST", "/api/requests/model", { headers, body: { garbage: true } });
-    expect(model.status).toBe(404);
-    expect(model.json).toEqual({ error: "Not Found" });
+    expect(model.status).toBe(400);
 
     const options = await call("GET", "/api/requests/model/options", { headers });
     expect(options.status).toBe(404);
