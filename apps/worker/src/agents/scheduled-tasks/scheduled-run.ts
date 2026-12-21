@@ -4,6 +4,7 @@ import {
   createSubAgentCapability,
   createWebAccessCapability,
   isCatalogProvider,
+  type AgentCapability,
   type JobContext,
   type JobHandler,
   runAgent,
@@ -21,6 +22,7 @@ import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
 import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeModel } from "../free-model/free-model";
+import { type OpenRunKeys, type RunKeys, usingRunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export { SCHEDULED_RUN_KIND };
 
@@ -30,6 +32,13 @@ export interface ScheduledRunHandlerOptions {
   agent?: AgentModelConfig;
   /** O modelo barato na nuvem que confere o conteudo de fora (spec #432). Sem valor, o conteudo de fora fica retido. */
   freeModel?: ChoiceCompletion;
+  /** A porta das chaves de quem e a tarefa (`run-keys/`): a execucao a abre sem a pessoa presente. */
+  openKeys?: OpenRunKeys;
+  /**
+   * As ferramentas que usam a chave da pessoa numa execucao agendada. Hoje nenhuma em producao (o Gmail nao entra na
+   * agendada); quem trouxer uma a monta aqui, com a porta desta execucao.
+   */
+  keyedCapabilities?: (keys: RunKeys) => readonly AgentCapability[];
 }
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -93,11 +102,10 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
-    const result = await runAgent({
-      store,
-      runId: run.id,
-      fence,
-      signal: AbortSignal.any([signal, tripwire.signal]),
+    // As chaves sao de quem e a tarefa (`run.userId`) e saem da memoria quando o laco acaba.
+    const keys = options.openKeys?.(run);
+    const keyed = keys ? (options.keyedCapabilities?.(keys) ?? []) : [];
+    const setup = {
       model: resolved.model,
       streamFn: resolved.streamFn,
       instructions: scheduledRunInstructions({
@@ -108,10 +116,20 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
         attempt,
         scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
       }),
-      capabilities: [domain, web, subAgent],
-      active: [domain.name, web.name, subAgent.name],
+      capabilities: [domain, web, subAgent, ...keyed],
+      active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],
       prompt: instruction,
-    });
+    };
+    const runIt = (signals: AbortSignal[]) =>
+      runAgent({ ...(keys ? withRunKeys(setup, keys) : setup), store, runId: run.id, fence, signal: AbortSignal.any([signal, tripwire.signal, ...signals]) });
+    let result: Awaited<ReturnType<typeof runAgent>>;
+    try {
+      result = keys ? await usingRunKeys(keys, () => runIt([keys.signal])) : await runIt([]);
+    } catch (error) {
+      // A chave recusada nao muda sozinha: o varredor nao arma outra tentativa da tarefa.
+      if (error instanceof VaultKeyRefusedError) await store.runs.setMeta(run.id, { noRetry: true });
+      throw error;
+    }
 
     // Quanto custou, para o rastro da execucao (so provedores do catalogo: o modelo roteirizado dos testes fica de fora).
     const { provider, model } = options.agent ?? {};

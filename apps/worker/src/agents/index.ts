@@ -10,12 +10,14 @@ import {
   SqliteTaskCardQuery,
   SqliteTaskRepository,
   SqliteTranscriptionRequestPlanner,
+  SqliteVaultKeyStore,
   SqliteWorkoutCatalog,
   useFoodGenerationRuns,
 } from "@repo/domain/persistence";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { VaultKeyring } from "@repo/vault/open";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { AGENT_FILE_EDIT_KIND, createAgentFileEditHandler } from "./agent-file-edit/agent-file-edit";
@@ -37,6 +39,7 @@ import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
 import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
+import { createRunKeys } from "./run-keys/run-keys";
 import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND } from "./toolkit-guide/toolkit-guide";
 
 export interface AgentsContextOptions {
@@ -65,6 +68,8 @@ export interface AgentsContextOptions {
   freeModel?: ChoiceCompletion;
   /** O mesmo modelo na forma do esquema: o caminho rapido do banco no turno de conversa. */
   freeSchema?: SchemaCompletion;
+  /** O chaveiro do vault (ADR 0066), que `takeVaultKeyring` montou: com ele a execucao usa as chaves de quem a pediu. */
+  vaultKeyring?: VaultKeyring;
   /** Gateway do Composio para gerar guias de conexoes (`toolkit-guide`); padrao usa `COMPOSIO_API_KEY`. */
   connections?: ConnectionsGateway;
 }
@@ -98,6 +103,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
   const connections =
     options.connections ??
     (process.env.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(process.env.COMPOSIO_API_KEY) : undefined);
+  const openKeys = createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), keyring: options.vaultKeyring, logger: options.logger });
   return {
     name: "agents",
     features: [
@@ -109,12 +115,12 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, openKeys, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
-          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent, freeModel: options.freeModel }),
+          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent, freeModel: options.freeModel, openKeys }),
           [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, agent: options.agent }),
           ...options.handlers,
         },

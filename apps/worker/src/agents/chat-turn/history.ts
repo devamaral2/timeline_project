@@ -80,7 +80,7 @@ async function summarize(ctx: TurnContext, input: { turns: readonly HistoryTurn[
     sessionId: ctx.run.conversationId ?? ctx.run.id,
   });
   if (isCatalogProvider(choice.provider)) await createTurnUsageRecorder(ctx, choice, resolved.model).onCompactionUsage(result.usage);
-  const summary: ConversationSummary = { text: result.summary, summarizedThroughTurnId: last.id };
+  const summary: ConversationSummary = { text: ctx.keys.mask.text(result.summary), summarizedThroughTurnId: last.id };
   await ctx.store.conversations.update(ctx.run.conversationId as string, { meta: { summary } }, ctx.run.userId);
   return summary;
 }

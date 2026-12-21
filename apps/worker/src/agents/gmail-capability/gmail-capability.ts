@@ -1,4 +1,4 @@
-import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import { type AgentCapability, type AnyAgentTool, RunFailedError } from "@repo/agents";
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { ExternalToolExecutor } from "@repo/connections";
 
@@ -7,8 +7,11 @@ export const SEARCH_EMAILS_TOOL = "search_emails";
 export const READ_EMAIL_TOOL = "read_email";
 export const DRAFT_EMAIL_TOOL = "draft_email";
 
-/** O que a ferramenta devolve quando a chave do Composio nao esta no ambiente do worker. */
+/** O que a ferramenta devolve quando nao ha chave do Composio: nem a da pessoa no Vault nem a do ambiente do worker. */
 export const GMAIL_NOT_CONFIGURED = "O Gmail não está configurado neste ambiente (falta COMPOSIO_API_KEY). Diga isso ao dono.";
+
+/** A porta nao tem chave do Composio para esta execucao: a ferramenta responde `GMAIL_NOT_CONFIGURED`. */
+export class GmailNotConfiguredError extends Error {}
 
 /** O que a ferramenta devolve quando o dono nao conectou o Gmail em Configuracoes > Conexoes. */
 export const GMAIL_NOT_CONNECTED = "O Gmail não está conectado. Diga ao dono para conectar em Configurações → Conexões.";
@@ -92,6 +95,9 @@ export function createGmailCapability(options: GmailCapabilityOptions): AgentCap
     try {
       return render(await port.execute(run.userId, tool, args));
     } catch (error) {
+      // A recusa da chave falha a execucao: nao vira um texto que o modelo leia.
+      if (error instanceof RunFailedError) throw error;
+      if (error instanceof GmailNotConfiguredError) return GMAIL_NOT_CONFIGURED;
       const message = error instanceof Error ? error.message : String(error);
       return looksDisconnected(message) ? GMAIL_NOT_CONNECTED : `O Gmail recusou o pedido: ${message}`;
     }

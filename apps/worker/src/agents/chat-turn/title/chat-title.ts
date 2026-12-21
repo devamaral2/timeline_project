@@ -64,7 +64,7 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
       toolName: CHAT_TITLE_TOOL,
       timeoutMs: CHAT_TITLE_TIMEOUT_MS,
     });
-    const title = cleanChatTitle(value.title);
+    const title = ctx.keys.mask.text(cleanChatTitle(value.title));
     if (!title) return;
 
     // O usuario pode ter dado outro nome enquanto o modelo pensava: um nome escolhido vale mais.
