@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, type ProviderSnapshot } from "@repo/agents/store";
 import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
-import type { DefaultModelDto, ProvidersDto } from "@repo/contracts/providers";
-import { defaultModelSchema, providersSchema } from "@repo/contracts/schemas";
+import type { DefaultModelDto, ProvidersDto, RouterModelDto } from "@repo/contracts/providers";
+import { defaultModelSchema, providersSchema, routerModelSchema } from "@repo/contracts/schemas";
 import { VAULT_KEY_NAMES, type VaultDto } from "@repo/contracts/vault";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
@@ -236,6 +236,90 @@ describe("o modelo padrao da pessoa (spec #434, #479)", () => {
   it("so a sessao entra", async () => {
     for (const method of ["GET", "PUT"]) {
       const response = await call(method, PATH, { headers: { [CREDENTIAL_HEADER]: "access-key" }, ...(method === "PUT" ? { body: GROQ } : {}) });
+      expect(response.status, method).toBe(403);
+    }
+  });
+});
+
+describe("o modelo do roteador da pessoa (spec #434, #481)", () => {
+  const PATH = "/api/ai/router-model";
+  const CHOICE = { provider: "openrouter", model: "deepseek/deepseek-v4-flash" } as const;
+  const WITH_OPENROUTER: ProviderSnapshot[] = [
+    ...SNAPSHOT,
+    { id: "openrouter", name: "OpenRouter", defaultModel: CHOICE.model, models: [{ id: CHOICE.model, name: "DeepSeek V4 Flash", efforts: [] }] },
+  ];
+  const read = async (userId = "ana") => (await call("GET", PATH, { userId })).json as RouterModelDto;
+  const choose = (body: unknown, userId = "ana") => call("PUT", PATH, { userId, body });
+  const connect = async (name: string, userId = "ana") => {
+    await save(name, userId);
+    await accept(userId);
+  };
+  const empty = { model: null, status: "app", providers: ["openrouter"] };
+
+  beforeEach(() => worker.providerCatalog.publish(WITH_OPENROUTER));
+
+  it("sem escolha vale o do app", async () => {
+    const listed = await read();
+
+    expect(routerModelSchema.parse(listed)).toEqual(listed);
+    expect(listed).toEqual(empty);
+  });
+
+  it("grava, le e limpa, so para a pessoa dela e sem mexer no modelo padrao", async () => {
+    await connect("openrouter");
+    const before = (await call("GET", "/api/ai/default-model")).json;
+
+    const saved = await choose(CHOICE);
+
+    expect(saved.status).toBe(200);
+    expect(saved.json).toEqual({ ...empty, model: CHOICE, status: "ready" });
+    expect(await read()).toEqual(saved.json);
+    expect(await read("bia")).toEqual(empty);
+    expect((await call("GET", "/api/ai/default-model")).json).toEqual(before);
+
+    const cleared = await call("DELETE", PATH);
+
+    expect(cleared.status).toBe(200);
+    expect(cleared.json).toEqual(empty);
+    expect(await read()).toEqual(empty);
+  });
+
+  it("recusa o provedor que nao garante a privacidade, o sem chave e o modelo fora do catalogo, sem gravar", async () => {
+    await connect("groq");
+    const cases: [unknown, string | undefined][] = [
+      [{ provider: "groq", model: "openai/gpt-oss-20b" }, "model_privacy_unsupported"],
+      [CHOICE, "model_key_missing"],
+      [{ ...CHOICE, effort: "low" }, undefined],
+      [{ provider: "openrouter" }, undefined],
+    ];
+    for (const [body, code] of cases) {
+      const response = await choose(body);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(response.json.code, JSON.stringify(body)).toBe(code);
+    }
+    expect((await choose(cases[0]?.[0])).json.error).toMatch(/Groq.*OpenRouter/);
+    await connect("openrouter");
+    expect((await choose({ ...CHOICE, model: "nao-existe" })).json.code).toBe("model_retired");
+    expect(await read()).toEqual(empty);
+  });
+
+  it("apagada a chave, a escolha continua gravada e o estado diz que falta a chave", async () => {
+    await connect("openrouter");
+    await choose(CHOICE);
+    await call("DELETE", "/api/ai/vault/openrouter");
+
+    expect(await read()).toEqual({ ...empty, model: CHOICE, status: "missing_key" });
+  });
+
+  it("antes da primeira publicacao do catalogo nao grava", async () => {
+    await worker.database.execute(sql`DELETE FROM provider_catalog`);
+
+    expect((await choose(CHOICE)).status).toBe(503);
+  });
+
+  it("so a sessao entra", async () => {
+    for (const method of ["GET", "PUT", "DELETE"]) {
+      const response = await call(method, PATH, { headers: { [CREDENTIAL_HEADER]: "access-key" }, ...(method === "PUT" ? { body: CHOICE } : {}) });
       expect(response.status, method).toBe(403);
     }
   });

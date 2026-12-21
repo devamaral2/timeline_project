@@ -11,6 +11,19 @@ export interface ModelPreferenceRecord extends ModelPreferenceChoice {
   updatedAt: Date;
 }
 
+/** O modelo do roteador que a pessoa escolheu (spec #434, #481). */
+export interface RouterModelPreference {
+  provider: string;
+  model: string;
+}
+
+/** O modelo do roteador de cada pessoa no `app.db`, a parte do padrao; sem linha, vale o do app. */
+export interface RouterModelPreferenceStore {
+  getRouter(userId: string): Promise<RouterModelPreference | undefined>;
+  setRouter(userId: string, choice: RouterModelPreference, now?: Date): Promise<void>;
+  clearRouter(userId: string): Promise<void>;
+}
+
 /** O modelo padrao de cada pessoa no `app.db`; a API grava e le, o worker le a cada turno. */
 export interface ModelPreferenceStore {
   get(userId: string): Promise<ModelPreferenceRecord | undefined>;

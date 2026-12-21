@@ -131,6 +131,9 @@ const ABORTED_MESSAGE = "The tool call was aborted";
 
 const UNVERIFIED_REASON: Record<NoAnswerReason, string> = {
   no_key: "A conferência não está configurada: falta a FREE_MODEL_API_KEY.",
+  // A conferencia e sempre no modelo do app: `key_missing` e da escolha de roteador de uma pessoa (#481) e nao chega aqui.
+  key_missing: "A conferência está sem chave.",
+  key_refused: "A chave do modelo de conferência foi recusada.",
   no_provider: "Nenhum provedor do modelo de conferência atende às condições de privacidade.",
   unavailable: "O modelo de conferência não respondeu.",
   timeout: "O modelo de conferência não respondeu no prazo.",
