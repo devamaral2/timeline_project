@@ -190,6 +190,13 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible(),
   },
   {
+    route: "/[userId]/vault",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/vault`,
+    // O dono da varredura não tem chave: a tela abre no estado vazio, com um item por serviço.
+    ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
+  },
+  {
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,

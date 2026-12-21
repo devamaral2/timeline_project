@@ -38,3 +38,13 @@ test("Chaves de acesso aponta para a tela do usuário, e quem veio pelo link da 
   render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
   expect(screen.queryByRole("link", { name: /Chaves de acesso/ })).not.toBeInTheDocument();
 });
+
+test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+  const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.getByRole("link", { name: /Vault/ })).toHaveAttribute("href", "/user-1/vault");
+
+  unmount();
+  session.readOnly = true;
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: /Vault/ })).not.toBeInTheDocument();
+});
