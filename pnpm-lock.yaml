@@ -128,6 +128,9 @@ importers:
       '@repo/timeline':
         specifier: workspace:*
         version: link:../../packages/timeline
+      '@repo/vault':
+        specifier: workspace:*
+        version: link:../../packages/vault
       '@scalar/client-side-rendering':
         specifier: ^0.3.10
         version: 0.3.10
@@ -416,6 +419,9 @@ importers:
       '@repo/timeline':
         specifier: workspace:*
         version: link:../../packages/timeline
+      '@repo/vault':
+        specifier: workspace:*
+        version: link:../../packages/vault
       '@repo/voice':
         specifier: workspace:*
         version: link:../../packages/voice
@@ -636,6 +642,18 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../contracts
+    devDependencies:
+      '@repo/normalization':
+        specifier: workspace:*
+        version: link:../normalization
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/vault:
     devDependencies:
       '@repo/normalization':
         specifier: workspace:*

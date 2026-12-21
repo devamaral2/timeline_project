@@ -20,6 +20,7 @@
     "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
+    "@repo/vault": "workspace:*",
     "@scalar/client-side-rendering": "^0.3.10",
     "fastify": "^5.12.8",
     "ulid": "^3.0.1",

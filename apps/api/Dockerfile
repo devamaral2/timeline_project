@@ -5,9 +5,9 @@
 # um volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
-# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/routing, @repo/voice, @repo/sanitizer, @repo/runtime, @repo/sqlite e
-# @repo/timeline, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice e @repo/sanitizer; os dois usam
-# @repo/claude-code e @repo/agent-files).
+# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/routing, @repo/voice, @repo/sanitizer, @repo/runtime, @repo/sqlite,
+# @repo/timeline e @repo/vault, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice e @repo/sanitizer; os dois
+# usam @repo/claude-code e @repo/agent-files; no @repo/vault a API so cifra e o worker abre, ADR 0066).
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
@@ -94,6 +94,7 @@ COPY --link --from=builder /app/packages/connections/dist ./packages/connections
 COPY --link --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --link --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --link --from=builder /app/packages/sanitizer/dist ./packages/sanitizer/dist
+COPY --link --from=builder /app/packages/vault/dist ./packages/vault/dist
 COPY --link --from=builder /app/packages/agent-files/dist ./packages/agent-files/dist
 COPY --link --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --link --from=builder /app/apps/worker/dist ./apps/worker/dist

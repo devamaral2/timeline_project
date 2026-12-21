@@ -23,7 +23,7 @@ SHARED_INPUTS=(
 
 declare -A SERVICE_INPUTS=(
   # A imagem da API leva o worker e o supervisor (#350): os tres sao o mesmo container.
-  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/voice scripts/supervisor"
+  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/vault packages/voice scripts/supervisor"
   [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
   # O MCP confere o token por execucao com `@repo/runtime/run-token` (a imagem leva o dist do pacote).
   [mcp]="apps/mcp packages/contracts packages/normalization packages/runtime"
