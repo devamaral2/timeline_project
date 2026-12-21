@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createRunTokenIssuer, RunTokenIssuerError, RunTokenRefusedError, RunTokenUnavailableError } from "./run-token-issuer";
 
@@ -46,17 +49,20 @@ type Answer = { status: number; body: unknown } | "network-error";
 function fakeAuth() {
   const queue: Answer[] = [];
   const bodies: unknown[] = [];
+  const authorizations: (string | undefined)[] = [];
   let issued = 0;
   let down = false;
   return {
     queue,
     bodies,
+    authorizations,
     setDown(value: boolean) {
       down = value;
     },
     fetch: (async (url: string, init: RequestInit) => {
       expect(url).toBe("http://auth.interno/internal/run-tokens");
       bodies.push(JSON.parse(String(init.body)));
+      authorizations.push(new Headers(init.headers).get("authorization") ?? undefined);
       const answer = down ? "network-error" : (queue.shift() ?? { status: 200, body: { token: `token-${++issued}`, expiresIn: 600 } });
       if (answer === "network-error") throw new TypeError("fetch failed");
       return new Response(typeof answer.body === "string" ? answer.body : JSON.stringify(answer.body), { status: answer.status });
@@ -106,6 +112,38 @@ describe("cliente do token por execucao", () => {
     expect(auth.bodies).toHaveLength(1);
     expect(time.pending()).toBe(0);
     await expect(lease.token()).rejects.toThrow("encerrado");
+  });
+
+  it("le a credencial de servico do arquivo a cada pedido, entao a renovacao do cluster vale sem reiniciar o worker (ADR 0069)", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "worker-credential-"));
+    try {
+      const file = join(directory, "token");
+      writeFileSync(file, "credencial-1\n");
+      const time = fakeTime();
+      const auth = fakeAuth();
+      const issuer = createRunTokenIssuer({
+        url: "http://auth.interno/",
+        credentialFile: file,
+        fetch: auth.fetch,
+        now: time.now,
+        setTimer: time.setTimer,
+        waitMs: 20_000,
+      });
+      const lease = issuer.lease(request);
+
+      await expect(lease.token()).resolves.toBe("token-1");
+      expect(auth.authorizations).toEqual(["Bearer credencial-1"]);
+
+      // O kubelet troca o arquivo projetado: o proximo pedido ja le a credencial nova.
+      writeFileSync(file, "credencial-2\n");
+      await time.advance(399_000);
+      await time.advance(1_000);
+      await expect(lease.token()).resolves.toBe("token-2");
+      expect(auth.authorizations).toEqual(["Bearer credencial-1", "Bearer credencial-2"]);
+      lease.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it.each<Answer>([

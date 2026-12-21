@@ -56,6 +56,11 @@ export interface WorkerEnv {
    * (`<auth>/mcp`, o mesmo caminho da chave de acesso), com o token por execucao que o auth assina.
    */
   authServiceUrl?: string;
+  /**
+   * O arquivo da credencial de conta de servico do Kubernetes (`AUTH_CREDENTIAL_FILE`, ADR 0069), montado so no container do
+   * worker em producao. Sem ele (desenvolvimento), a porta interna confia no chamador local.
+   */
+  authCredentialFile?: string;
 }
 
 type Source = Record<string, string | undefined>;
@@ -144,8 +149,13 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
 }
 
 /** O emissor do token por execucao (ADR 0061) e o auth por onde o token vale; sem a porta interna, nenhum dos dois. */
-function authIssuer(source: Source): Pick<WorkerEnv, "authInternalUrl" | "authServiceUrl"> {
+function authIssuer(source: Source): Pick<WorkerEnv, "authInternalUrl" | "authServiceUrl" | "authCredentialFile"> {
   const authInternalUrl = httpUrl(source, "AUTH_INTERNAL_URL");
   if (authInternalUrl === undefined) return {};
-  return { authInternalUrl, authServiceUrl: httpUrl(source, "AUTH_SERVICE_URL") ?? "http://127.0.0.1:3002" };
+  const authCredentialFile = text(source, "AUTH_CREDENTIAL_FILE");
+  return {
+    authInternalUrl,
+    authServiceUrl: httpUrl(source, "AUTH_SERVICE_URL") ?? "http://127.0.0.1:3002",
+    ...(authCredentialFile === undefined ? {} : { authCredentialFile }),
+  };
 }

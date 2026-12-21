@@ -63,6 +63,8 @@ export interface LoadGeneralAgentEnvironmentOptions {
   /** A porta interna do auth e o endereco interno dele (`WorkerEnv`): com o primeiro o box, e com os dois as tools do app, usam o token do auth. */
   authInternalUrl?: string;
   authServiceUrl?: string;
+  /** O arquivo da credencial de servico do worker (ADR 0069), lido a cada pedido ao auth. */
+  authCredentialFile?: string;
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
   env?: Readonly<Record<string, string | undefined>>;
   mcpConfigFile?: string;
@@ -103,7 +105,14 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
     ...base,
     mcp,
     ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
-    ...(options.authInternalUrl ? { runTokenIssuer: createRunTokenIssuer({ url: options.authInternalUrl }) } : {}),
+    ...(options.authInternalUrl
+      ? {
+          runTokenIssuer: createRunTokenIssuer({
+            url: options.authInternalUrl,
+            ...(options.authCredentialFile ? { credentialFile: options.authCredentialFile } : {}),
+          }),
+        }
+      : {}),
     ...((options.boxMasterSecret || options.authInternalUrl) && (options.boxNamespace || options.localBoxUrl)
       ? {
           box: {
