@@ -48,7 +48,8 @@ function KindPaths({ kind }: { kind: TaskKind | AgentKind }) {
 
 /**
  * O ícone do tipo com o código escrito em mono ao lado. O código é o que o
- * leitor de tela anuncia; o ícone é decorativo. Sem cor própria: só o desenho.
+ * leitor de tela anuncia; o ícone é decorativo. O tipo de pessoa leva a cor do
+ * tipo (Padrão, Refeição, Sono e Treino), como a cápsula dos artefatos.
  *
  * `showCode={false}` é o modo das linhas da Agenda, de Tarefas e de Artefatos:
  * só o desenho, com o nome do tipo no lugar do código (a cápsula guarda o
@@ -62,7 +63,7 @@ export function TaskKindMark({ kind, size = 14, className, showCode = true, tone
   showCode?: boolean;
   /**
    * `"brand"`: o desenho do tipo de agente no contorno verde da marca (`--brand`), sem borda e sem fundo. É o das
-   * telas de detalhe (pedidos, vínculos, topo). Só vale para tipo de agente: o de pessoa segue neutro.
+   * telas de detalhe (pedidos, vínculos, topo). Só vale para tipo de agente: o de pessoa segue na cor do tipo.
    */
   tone?: "brand";
 }) {

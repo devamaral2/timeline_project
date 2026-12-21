@@ -121,6 +121,9 @@
      por tipo (a fonte dos matizes e `TYPE_HUES` em `lib/artifacts/artifact-model.ts`). */
   --kind-lightness: 0.53;
   --kind-chroma: 0.1;
+  /* O fio da cápsula de tipo: a mesma presença visual do claro ao escuro (50% no claro; menos no escuro, onde o
+     matiz claro do tema pesa mais). */
+  --kind-capsule-border-alpha: 0.5;
   /* Status e prioridade de tarefa: apelidos dos tokens acima, para que a mesma
      situacao tenha a mesma cor na agenda, na lista e no detalhe. Como `.dark`
      fica no <html>, eles trocam de tema junto com o que apontam. Concluida e o
@@ -229,6 +232,7 @@
   --tag-chroma: 0.08;
   --kind-lightness: 0.8;
   --kind-chroma: 0.095;
+  --kind-capsule-border-alpha: 0.45;
   --scrim: oklch(0 0 0 / 0.5);
   --faint: oklch(0.634 0.048 278); /* #8388a8 */
   --hairline: oklch(0.302 0.027 278.7); /* #2b2d3c */
@@ -276,6 +280,7 @@
   --tag-chroma: 0.08;
   --kind-lightness: 0.8;
   --kind-chroma: 0.095;
+  --kind-capsule-border-alpha: 0.5;
   --scrim: oklch(0 0 0 / 0.7);
   --faint: oklch(0.5214 0.0219 282.36); /* #676876 */
   --hairline: oklch(0.2248 0.0116 285.43); /* #1b1b21 */

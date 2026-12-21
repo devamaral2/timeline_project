@@ -38,13 +38,20 @@ class DocumentIconsTest {
             DocumentIcons.glyph(ArtifactType.WhatsAppSummary).map { it.pathData },
         )
         assertEquals(
-            listOf(
-                "M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 " +
-                    "2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17",
-                "m10 15 5-3-5-3z",
-            ),
-            DocumentIcons.glyph(ArtifactType.YoutubeTranscript).map { it.pathData },
+            listOf("M10 9.2v5.6l4.8-2.8z"),
+            DocumentIcons.glyph(ArtifactType.YoutubeTranscript).drop(1).map { it.pathData },
         )
+        assertEquals(DocumentIcons.skill, DocumentIcons.glyph(ArtifactType.Skill))
+        assertEquals(DocumentIcons.agent, DocumentIcons.glyph(ArtifactType.Agent))
+    }
+
+    @Test
+    fun `the types the domain will record already have their own drawing in the capsule`() {
+        val planned = listOf("image", "video", "audio", "pdf", "web_clip", "code")
+
+        assertEquals(planned.size, planned.map { DocumentIcons.capsuleGlyph(it) }.distinct().size)
+        planned.forEach { assertNotEquals(it, DocumentIcons.letterA, DocumentIcons.capsuleGlyph(it)) }
+        assertEquals(DocumentIcons.letterA, DocumentIcons.capsuleGlyph("tipo-novo"))
     }
 
     @Test
@@ -61,7 +68,7 @@ class DocumentIconsTest {
         assertEquals(DocumentIcons.newspaper, DocumentIcons.producedGlyph(ArtifactType.News))
         assertEquals(DocumentIcons.letter, DocumentIcons.producedGlyph(ArtifactType.EmailSummary))
         assertEquals(DocumentIcons.chat, DocumentIcons.producedGlyph(ArtifactType.WhatsAppSummary))
-        assertEquals(DocumentIcons.youtube, DocumentIcons.producedGlyph(ArtifactType.YoutubeTranscript))
+        assertEquals(DocumentIcons.transcript, DocumentIcons.producedGlyph(ArtifactType.YoutubeTranscript))
         assertEquals(DocumentIcons.glyph(ArtifactType.Router), DocumentIcons.producedGlyph(ArtifactType.Router))
         assertEquals(BraidIcons.fileText, DocumentIcons.producedGlyph(null))
         assertEquals(BraidIcons.fileText, DocumentIcons.producedGlyph(ArtifactType.Text))

@@ -144,7 +144,7 @@ class TaskArtifactsViewModelTest {
                 links.map { it.artifact.type },
             )
             assertEquals(
-                listOf(DocumentIcons.newspaper, DocumentIcons.letter, DocumentIcons.youtube),
+                listOf(DocumentIcons.newspaper, DocumentIcons.letter, DocumentIcons.transcript),
                 links.map { DocumentIcons.glyph(it.artifact.type) },
             )
             // O que a tarefa criou fica sem posição; os demais contam 1, 2.

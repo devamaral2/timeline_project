@@ -239,7 +239,7 @@ internal fun EntityRows(
                     TypeCapsule(
                         hue = artifactTypeHue(artifactType.code),
                         label = artifactTypeLabel(artifactType),
-                        glyph = DocumentIcons.glyph(artifactType),
+                        glyph = DocumentIcons.capsuleGlyph(artifactType.code),
                     )
                 } else {
                     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {

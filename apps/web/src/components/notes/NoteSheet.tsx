@@ -1,21 +1,30 @@
-import { Bot, FileText, Wrench, type LucideIcon } from "lucide-react";
+import { FileText, type LucideIcon } from "lucide-react";
 import { visualForItemType } from "@/components/tasks/task-visuals";
-import { CompassIcon, ChatIcon, LetterIcon, MovementIcon, NewspaperIcon, PulseIcon, RouteIcon, TreadmillIcon, YoutubeIcon } from "@/components/ui/type-icons";
+import { AgentIcon, CameraIcon, ChatIcon, CodeIcon, CompassIcon, LetterIcon, MovementIcon, NewspaperIcon, PdfIcon, PictureIcon, PulseIcon, RouteIcon, SkillIcon, SoundWaveIcon, TranscriptIcon, TreadmillIcon, WebClipIcon } from "@/components/ui/type-icons";
 import styles from "./note-sheet.module.css";
 
-/** Os tipos de artefato sem tarefa de mesmo nome: os de texto livre que não são a nota, o exercício e os arquivos do Hermes. */
+/**
+ * Os tipos de artefato sem tarefa de mesmo nome: os de texto livre que não são a nota, o exercício, os arquivos do Hermes
+ * e os que o domínio ainda vai gravar (imagem, vídeo, áudio, PDF, página salva e código).
+ */
 const OWN_ICONS: Record<string, LucideIcon> = {
   news: NewspaperIcon,
   email_summary: LetterIcon,
   whatsapp_summary: ChatIcon,
-  youtube_transcript: YoutubeIcon,
+  youtube_transcript: TranscriptIcon,
   workout: MovementIcon,
   walking_running: RouteIcon,
   treadmill: TreadmillIcon,
   free_training: PulseIcon,
-  skill: Wrench,
-  agent: Bot,
+  skill: SkillIcon,
+  agent: AgentIcon,
   router: CompassIcon,
+  image: PictureIcon,
+  video: CameraIcon,
+  audio: SoundWaveIcon,
+  pdf: PdfIcon,
+  web_clip: WebClipIcon,
+  code: CodeIcon,
 };
 
 /**

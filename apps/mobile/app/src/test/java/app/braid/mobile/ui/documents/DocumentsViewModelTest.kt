@@ -193,7 +193,7 @@ class DocumentsViewModelTest {
             )
             assertEquals(listOf("Notícias", "Resumo de e-mail", "Transcrição"), shown.map { artifactTypeLabel(it.type) })
             assertEquals(
-                listOf(DocumentIcons.newspaper, DocumentIcons.letter, DocumentIcons.youtube),
+                listOf(DocumentIcons.newspaper, DocumentIcons.letter, DocumentIcons.transcript),
                 shown.map { DocumentIcons.glyph(it.type) },
             )
             // Nenhum cai na letra da nota de texto, e os três são diferentes entre si.

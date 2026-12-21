@@ -93,6 +93,16 @@ test("cada lista cresce de 10 em 10, sozinha, e volta a 10", async () => {
   expect(rows("Artefatos")).toHaveLength(12);
 });
 
+test("o símbolo do tipo de tarefa de pessoa na lista do projeto leva o tipo para a cor", async () => {
+  install({ tasks: 1 });
+  renderProject();
+
+  const link = await screen.findByRole("link", { name: /Tarefa 01/ });
+  const mark = within(link).getByRole("img", { name: "Padrão" });
+  expect(mark).toHaveAttribute("data-actor", "human");
+  expect(mark).toHaveAttribute("data-kind", "common");
+});
+
 test("com até 10 não há botão de expandir, e a lista vazia diz que não há", async () => {
   install({ tasks: 10 });
   renderProject();
