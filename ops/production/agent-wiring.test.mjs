@@ -4,7 +4,7 @@
 // limites de cada computador e o maximo de ligados (ADR 0064) ficam nos manifestos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -86,6 +86,15 @@ test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o c
   assert.doesNotMatch(scope("box-controller-runtime"), /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL|AGENT_RUN_TOKEN_SECRET/);
   assert.equal(scope("agent-box-runtime"), "");
   for (const name of ["worker-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
+});
+
+test("a API acha o box de cada pessoa e abre so a tela: recebe a raiz da tela pelo carregador, nunca o segredo mestre (ADR 0065)", () => {
+  const api = apps.slice(apps.indexOf("        - name: api\n"), apps.indexOf("        - name: worker\n"));
+  assert.equal(envOf(api, "AGENT_BOX_NAMESPACE"), "braid-boxes");
+  assert.doesNotMatch(api, /AGENT_BOX_MASTER_SECRET|AGENT_SCREEN_ROOT_SECRET/);
+  const sources = readdirSync(join(ROOT, "apps/api/src"), { recursive: true }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  assert.ok(sources.length > 0);
+  for (const file of sources) assert.doesNotMatch(read(join("apps/api/src", file)), /AGENT_BOX_MASTER_SECRET|deriveUserBoxSecret|signRunToken/, file);
 });
 
 test("a porta interna do auth (o token por execucao, ADR 0061) nao esta em Ingress, Service nem manifesto, e em producao fica desligada", () => {

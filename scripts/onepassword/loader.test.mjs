@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -358,6 +359,19 @@ test("each of the two containers receives only the variables of its own contract
   }
   assert.equal(api.AUTH_INTERNAL_SERVICE_KEY, "segredo-AUTH_INTERNAL_SERVICE_KEY");
   assert.equal(worker.AGENT_BOX_MASTER_SECRET, "segredo-AGENT_BOX_MASTER_SECRET");
+});
+
+test("the API gets only the screen root derived from the box master secret, never the master; the worker does not get it (ADR 0065)", async () => {
+  const master = "m".repeat(40);
+  const environment = { AUTH_INTERNAL_SERVICE_KEY: "k", AGENT_BOX_MASTER_SECRET: master };
+  const expected = createHmac("sha256", master).update("braid-screen-root:v1").digest("hex");
+
+  const api = await load({ scope: "api-runtime", environment });
+  assert.equal(api.AGENT_SCREEN_ROOT_SECRET, expected);
+  assert.equal(api.AGENT_BOX_MASTER_SECRET, undefined);
+  assert.equal((await load({ scope: "worker-runtime", environment })).AGENT_SCREEN_ROOT_SECRET, undefined);
+  assert.equal((await load({ scope: "api-runtime", environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
+  assert.equal((await load({ scope: "api-runtime", environment: { ...environment, AGENT_BOX_MASTER_SECRET: "curto" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
 });
 
 test("under a scope, what the container already has (the manifest) wins over the local default", async () => {

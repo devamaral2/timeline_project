@@ -50,11 +50,14 @@ describe("o pod da API", () => {
   });
 
   test("cada container pede so o que o proprio codigo usa", () => {
-    for (const name of ["BRAID_MCP_URL", "AGENT_BOX_NAMESPACE", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE"]) {
+    for (const name of ["BRAID_MCP_URL", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE"]) {
       assert.ok(worker.env[name], `o worker sem ${name}`);
       assert.equal(api.env[name], undefined, `a API com ${name}`);
     }
     // Os dois processos leem o mesmo valor do cancelamento (ADR 0039, item 7): ou os dois o definem, ou nenhum.
+    // Os dois acham os boxes pelo mesmo namespace: o worker para as ferramentas, a API para a tela (ADR 0065).
+    assert.equal(api.env.AGENT_BOX_NAMESPACE, worker.env.AGENT_BOX_NAMESPACE);
+    assert.ok(api.env.AGENT_BOX_NAMESPACE);
     assert.equal(api.env.WORKER_AGENTS_CANCEL_POLL_MS, worker.env.WORKER_AGENTS_CANCEL_POLL_MS);
   });
 

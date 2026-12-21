@@ -72,6 +72,9 @@ spec:
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
+            # A tela do computador de cada pessoa (ADR 0065): a API acha o box pelo nome derivado do id de quem pediu, neste
+            # namespace. Ela so abre a tela: o carregador lhe da a raiz da tela, derivada do segredo mestre, nunca o mestre.
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             # O backup le o caminho daqui (ops/production/backup.sh).
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
