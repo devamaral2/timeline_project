@@ -58,6 +58,11 @@ import {
   searchComposioToolkitsOperation,
   startComposioConnectionOperation,
 } from "../features/composio-connections/composio-connections.route";
+import {
+  deleteVaultKeyOperation,
+  listVaultKeysOperation,
+  saveVaultKeyOperation,
+} from "../features/vault-keys/vault-keys.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
 import { startRequestOperation } from "../features/start-request/start-request.route";
@@ -118,6 +123,9 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   refreshComposioToolkitGuideOperation,
   startComposioConnectionOperation,
   deleteComposioConnectionOperation,
+  listVaultKeysOperation,
+  saveVaultKeyOperation,
+  deleteVaultKeyOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,

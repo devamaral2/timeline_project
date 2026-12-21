@@ -37,6 +37,8 @@ const serverSchema = z.object({
   // Conexoes do Composio (`/api/ai/connections`): a chave do projeto Composio. Sem ela, a pagina de conexoes diz que o
   // Composio nao esta configurado e as rotas que buscam ou mudam respondem 404.
   COMPOSIO_API_KEY: z.string().min(1).optional(),
+  // A chave publica do vault (ADR 0066, `vN:<chave>`): nao e segredo e a API so cifra com ela. Sem ela, o vault nao esta pronto.
+  VAULT_PUBLIC_KEY: z.string().min(1).optional(),
   NODE_ENV: z.string().optional(),
 });
 
@@ -71,6 +73,7 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
     COMPOSIO_API_KEY: read("COMPOSIO_API_KEY"),
+    VAULT_PUBLIC_KEY: read("VAULT_PUBLIC_KEY"),
     NODE_ENV: read("NODE_ENV"),
   });
 }
