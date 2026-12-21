@@ -73,7 +73,7 @@ describe("deploy-release.sh com stubs", () => {
     box = join(root, "opt/braid");
     src = join(box, "src");
     bin = join(root, "bin");
-    for (const dir of ["k8s", "private", "bin"]) mkdirSync(join(box, dir), { recursive: true });
+    for (const dir of ["k8s", "bin"]) mkdirSync(join(box, dir), { recursive: true });
     mkdirSync(src, { recursive: true });
     git(src, "init", "-q");
     for (const file of ["service-changes.sh", "apps.template.yaml", "ingress.template.yaml"]) {
@@ -90,8 +90,8 @@ describe("deploy-release.sh com stubs", () => {
     webChange = commit({ "apps/web/index.ts": "2" }, "web");
     docsChange = commit({ "docs/x.md": "1" }, "docs");
 
-    write(join(box, "env.sh"), "export DOMAIN=x.test OP_ENVIRONMENT_ID=e\n");
-    write(join(box, "private/onepassword-token"), "t");
+    // Sem id de Environment e sem arquivo de token: o deploy nao acessa o 1Password.
+    write(join(box, "env.sh"), "export DOMAIN=x.test\n");
     write(
       join(root, "deploy.sh"),
       readFileSync(join(HERE, "deploy-release.sh"), "utf8").replaceAll("/opt/braid", box),
@@ -239,11 +239,14 @@ exit 0
     assert.deepEqual(built(deploy({ target: docsChange, running: sha("f") })), SERVICES);
   });
 
-  test("o web refaz o estagio builder a cada build (nonce) e usa o segredo do 1Password", () => {
+  test("o web e construido como os outros: so o Dockerfile, sem segredo, argumento nem 1Password", () => {
     const build = deploy({ target: webChange }).calls.find((c) => c.startsWith("docker build") && c.includes("braid-web:"));
-    // Sem --no-cache (nem --no-cache-filter): o cache de base, pruner e deps vale; o BUILD_NONCE refaz so o builder.
-    assert.doesNotMatch(build, /--no-cache/);
-    assert.match(build, /--build-arg BUILD_NONCE=\d+/);
-    assert.match(build, /--secret id=onepassword-token/);
+    assert.equal(build, `docker build -f apps/web/Dockerfile -t braid-web:${webChange} .`);
+  });
+
+  test("o endereco publico do web no manifesto sai do dominio da instalacao, como nos Ingress", () => {
+    const { manifest } = deploy({ target: webChange });
+    assert.match(manifest, /\{name: AUTH_WEB_APP_URL, value: https:\/\/web\.x\.test\}/);
+    assert.doesNotMatch(manifest, /REPLACE_/);
   });
 });

@@ -8,7 +8,7 @@
 # ele depende (o `turbo prune` leva o fecho de dependencias). service-changes.test.mjs compara esta tabela com os
 # package.json e falha se um workspace de que um app depende ficar de fora, que seria uma imagem velha no ar.
 
-# Tudo o que entra em todas as imagens: instalacao, compilacao e o carregador do 1Password.
+# Tudo o que entra em todas as imagens: instalacao e compilacao.
 SHARED_INPUTS=(
   package.json
   pnpm-lock.yaml
@@ -17,16 +17,17 @@ SHARED_INPUTS=(
   tsconfig.base.json
   .npmrc
   .dockerignore
-  .env.example
-  scripts/onepassword
 )
+
+# O carregador do 1Password e o contrato de variaveis: entram nas imagens da API, do auth e do MCP. O web nao os leva.
+LOADER_INPUTS=".env.example scripts/onepassword"
 
 declare -A SERVICE_INPUTS=(
   # A imagem da API leva o worker e o supervisor (#350): os tres sao o mesmo container.
-  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sqlite packages/timeline packages/voice scripts/supervisor"
-  [auth]="apps/auth packages/contracts packages/normalization packages/sqlite"
+  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sqlite packages/timeline packages/voice scripts/supervisor $LOADER_INPUTS"
+  [auth]="apps/auth packages/contracts packages/normalization packages/sqlite $LOADER_INPUTS"
   # O MCP confere o token por execucao com `@repo/runtime/run-token` (a imagem leva o dist do pacote).
-  [mcp]="apps/mcp packages/normalization packages/runtime"
+  [mcp]="apps/mcp packages/normalization packages/runtime $LOADER_INPUTS"
   [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
 )
 

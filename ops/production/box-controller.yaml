@@ -83,6 +83,9 @@ spec:
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
+            - {name: NODE_ENV, value: production}
+            - {name: BOX_CONTROLLER_HOST, value: "0.0.0.0"}
+            - {name: BOX_CONTROLLER_PORT, value: "3810"}
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
             - {name: AGENT_BOX_IMAGE, value: braid-agent-box:REPLACE_SHA}
             - {name: AGENT_BOX_IMAGE_PULL_POLICY, value: Never}
