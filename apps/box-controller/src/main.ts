@@ -2,6 +2,7 @@ import { readConfig } from "./config";
 import { inClusterTransport, KubernetesClient } from "./kubernetes";
 import { KubernetesComputerHost } from "./kubernetes-computer-host";
 import { createBoxControllerServer } from "./server";
+import { reportStartFailure } from "./termination";
 
 /**
  * O controlador dos boxes (ADR 0057 e 0064): cria, liga, desliga e apaga o computador de cada pessoa, como o auth pede. So ele fala
@@ -34,6 +35,7 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((error: unknown) => {
+  reportStartFailure(error);
   console.error(`[box-controller] nao subiu: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 });
