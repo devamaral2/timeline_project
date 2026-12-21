@@ -2,6 +2,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { HttpWorkerApi } from "./api/http-worker-api";
 import { AudioCache } from "./cache/audio-cache";
+import { readCheckout } from "./checkout";
 import { ConfigError, loadConfig } from "./config";
 import { runCommand } from "./executors/command-runner";
 import { PyannoteDiarizer, WhisperCpp } from "./executors/local-tools";
@@ -27,7 +28,8 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const config = loadConfig(process.env);
+  // `src/` e `dist/` estão os dois a três pastas da raiz do repositório.
+  const config = loadConfig(process.env, readCheckout(join(__dirname, "..", "..", "..")));
   const workDir = join(config.cacheDir, "work");
   // O que sobrou de um trabalho interrompido (WAV temporário) não vale nada.
   await rm(workDir, { recursive: true, force: true });
