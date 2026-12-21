@@ -13,7 +13,7 @@ import {
   SqliteWorkoutCatalog,
   useFoodGenerationRuns,
 } from "@repo/domain/persistence";
-import type { ChoiceCompletion } from "@repo/routing";
+import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
@@ -62,6 +62,8 @@ export interface AgentsContextOptions {
   scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
   /** O modelo barato na nuvem (`free-model/`), com a chave que a config leu. Sem ele, o conteudo de fora fica retido. */
   freeModel?: ChoiceCompletion;
+  /** O mesmo modelo na forma do esquema: o caminho rapido do banco no turno de conversa. */
+  freeSchema?: SchemaCompletion;
   /** Gateway do Composio para gerar guias de conexoes (`toolkit-guide`); padrao usa `COMPOSIO_API_KEY`. */
   connections?: ConnectionsGateway;
 }
@@ -106,7 +108,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),

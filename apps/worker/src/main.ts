@@ -3,7 +3,7 @@ import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persis
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { createAgentsContext } from "./agents";
-import { createWorkerFreeModel } from "./agents/free-model/free-model";
+import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createDomainContext } from "./domain";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
@@ -56,6 +56,7 @@ async function bootstrap(): Promise<void> {
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
+        freeSchema: createFreeSchemaModel(env.freeModel),
       }),
       createDomainContext({ database: appDatabase, logger }),
     ],

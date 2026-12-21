@@ -1,45 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { intentUserText, localInstant, parseQueryIntent, parseWriteIntent, resolveDay } from "./db-intent";
+import { z } from "zod";
+import { intentUserText, localInstant, queryIntentSchema, resolveDay, writeIntentSchema } from "./db-intent";
 
 // Domingo, 20/12/2026, 18:00 em Sao Paulo.
 const now = new Date("2026-12-20T21:00:00.000Z");
 
-describe("parseWriteIntent", () => {
+/** A resposta do modelo no formato do esquema: todos os campos, `null` no que o comando nao usa. */
+const write = (fields: Record<string, unknown>) => ({ nome: null, texto: null, dia: null, hora: null, dias: null, projeto: null, tarefa: null, ...fields });
+const query = (fields: Record<string, unknown>) => ({ dia: null, periodo: null, texto: null, projeto: null, ...fields });
+
+describe("writeIntentSchema", () => {
   it.each([
-    ["criar | Dentista | amanha | 09:00 | -", { op: "create", name: "Dentista", day: "amanha", time: "09:00" }],
-    ["criar | Comprar ração | - | - | Casa", { op: "create", name: "Comprar ração", project: "Casa" }],
-    ["serie | Corrida | segunda,quarta | 07:00 | -", { op: "series", name: "Corrida", weekdays: ["segunda", "quarta"], time: "07:00" }],
-    ["anotar | ideia de app | Projetos", { op: "note", text: "ideia de app", project: "Projetos" }],
-    ["concluir | #2", { op: "complete", target: 2 }],
-    ["cancelar | #3", { op: "cancel", target: 3 }],
-    ["horario | #4 | - | 21:00", { op: "reschedule", target: 4, time: "21:00" }],
-    ["mover | #5 | Banda", { op: "move", target: 5, project: "Banda" }],
-    ["outro", { op: "other" }],
-  ])("%s", (text, intent) => {
-    expect(parseWriteIntent(text, 6)).toEqual(intent);
+    [{ op: "criar", nome: "Dentista", dia: "amanha", hora: "09:00" }, { op: "create", name: "Dentista", day: "amanha", time: "09:00" }],
+    [{ op: "criar", nome: "Comprar ração", projeto: "Casa" }, { op: "create", name: "Comprar ração", project: "Casa" }],
+    [{ op: "criar", nome: "Vacina", dia: "2028-02-29" }, { op: "create", name: "Vacina", day: "2028-02-29" }],
+    [{ op: "serie", nome: "Corrida", dias: ["segunda", "quarta", "segunda"], hora: "07:00" }, { op: "series", name: "Corrida", weekdays: ["segunda", "quarta"], time: "07:00" }],
+    [{ op: "anotar", texto: "ideia de app", projeto: "Projetos" }, { op: "note", text: "ideia de app", project: "Projetos" }],
+    [{ op: "concluir", tarefa: 2 }, { op: "complete", target: 2 }],
+    [{ op: "cancelar", tarefa: 3 }, { op: "cancel", target: 3 }],
+    [{ op: "horario", tarefa: 4, hora: "21:00" }, { op: "reschedule", target: 4, time: "21:00" }],
+    [{ op: "mover", tarefa: 5, projeto: "Banda" }, { op: "move", target: 5, project: "Banda" }],
+    [{ op: "outro" }, { op: "other" }],
+    // Em `outro` o que o modelo preencher a mais nao importa: o pedido segue o agente de qualquer jeito.
+    [{ op: "outro", nome: "x" }, { op: "other" }],
+  ])("%j", (fields, intent) => {
+    expect(writeIntentSchema(6).parse(write(fields))).toEqual(intent);
   });
 
-  it.each(["concluir | #7", "horario | #1 | - | -", "criar | X | ontem | - | -", "criar | X | - | 25:00 | -", "mover | #1 | -", "apagar | #1"])(
-    "%s vira outro",
-    (text) => {
-      expect(parseWriteIntent(text, 6)).toEqual({ op: "other" });
-    },
-  );
+  it.each([
+    ["campo a mais", { ...write({ op: "criar", nome: "X" }), porque: "x" }],
+    ["campo faltando", { op: "criar", nome: "X" }],
+    ["tipo errado", write({ op: "concluir", tarefa: "#2" })],
+    ["comando que nao existe", write({ op: "apagar", tarefa: 1 })],
+    ["tarefa fora da lista", write({ op: "concluir", tarefa: 7 })],
+    ["tarefa zero", write({ op: "concluir", tarefa: 0 })],
+    ["tarefa quebrada", write({ op: "concluir", tarefa: 1.5 })],
+    ["sem a tarefa", write({ op: "cancelar" })],
+    ["horario sem dia e sem hora", write({ op: "horario", tarefa: 1 })],
+    ["dia fora do formato", write({ op: "criar", nome: "X", dia: "ontem" })],
+    ["data que nao existe", write({ op: "criar", nome: "X", dia: "2026-02-30" })],
+    ["29 de fevereiro fora do ano bissexto", write({ op: "criar", nome: "X", dia: "2027-02-29" })],
+    ["hora fora do formato", write({ op: "criar", nome: "X", hora: "9h" })],
+    ["hora que nao existe", write({ op: "criar", nome: "X", hora: "25:00" })],
+    ["traco no lugar de null", write({ op: "criar", nome: "X", hora: "-" })],
+    ["texto vazio", write({ op: "criar", nome: "  " })],
+    ["nome com quebra de linha", write({ op: "criar", nome: "a\nb" })],
+    ["nome maior que o do dominio", write({ op: "criar", nome: "a".repeat(201) })],
+    ["serie sem dias", write({ op: "serie", nome: "X", dias: [] })],
+    ["dia da semana que nao existe", write({ op: "serie", nome: "X", dias: ["feriado"] })],
+    ["mover sem projeto", write({ op: "mover", tarefa: 1 })],
+    ["duas mudancas de uma vez", write({ op: "horario", tarefa: 1, hora: "21:00", projeto: "Casa" })],
+  ])("recusa: %s", (_name, fields) => {
+    expect(writeIntentSchema(6).safeParse(fields).success).toBe(false);
+  });
+
+  it("sem tarefas na lista, nenhum numero vale", () => {
+    expect(writeIntentSchema(0).safeParse(write({ op: "concluir", tarefa: 1 })).success).toBe(false);
+  });
+
+  it("vai ao provedor como um objeto fechado, com todos os campos obrigatorios", () => {
+    const wire = z.toJSONSchema(writeIntentSchema(6), { io: "input" }) as { type: string; required: string[]; additionalProperties: boolean; properties: Record<string, unknown> };
+    expect(wire.type).toBe("object");
+    expect(wire.additionalProperties).toBe(false);
+    expect(wire.required).toEqual(["op", "nome", "texto", "dia", "hora", "dias", "projeto", "tarefa"]);
+    expect(Object.keys(wire.properties)).toEqual(wire.required);
+    expect(wire.properties.nome).toEqual({ anyOf: [{ type: "string" }, { type: "null" }] });
+  });
 });
 
-describe("parseQueryIntent", () => {
+describe("queryIntentSchema", () => {
   it.each([
-    ["agenda | amanha", { op: "agenda", day: "amanha" }],
-    ["pendentes | Casa", { op: "pending", project: "Casa" }],
-    ["pendentes | -", { op: "pending" }],
-    ["atrasadas", { op: "overdue" }],
-    ["concluidas | semana", { op: "done", period: "semana" }],
-    ["buscar | aluguel", { op: "search", text: "aluguel" }],
-    ["anotacoes | Faculdade", { op: "notes", project: "Faculdade" }],
-    ["agenda | -", { op: "other" }],
-    ["outro", { op: "other" }],
-  ])("%s", (text, intent) => {
-    expect(parseQueryIntent(text)).toEqual(intent);
+    [{ consulta: "agenda", dia: "amanha" }, { op: "agenda", day: "amanha" }],
+    [{ consulta: "pendentes", projeto: "Casa" }, { op: "pending", project: "Casa" }],
+    [{ consulta: "pendentes" }, { op: "pending" }],
+    [{ consulta: "atrasadas" }, { op: "overdue" }],
+    [{ consulta: "concluidas", periodo: "semana" }, { op: "done", period: "semana" }],
+    [{ consulta: "buscar", texto: "aluguel" }, { op: "search", text: "aluguel" }],
+    [{ consulta: "anotacoes", projeto: "Faculdade" }, { op: "notes", project: "Faculdade" }],
+    [{ consulta: "outro" }, { op: "other" }],
+  ])("%j", (fields, intent) => {
+    expect(queryIntentSchema.parse(query(fields))).toEqual(intent);
+  });
+
+  it.each([
+    ["campo a mais", { ...query({ consulta: "atrasadas" }), sql: "DELETE" }],
+    ["agenda sem dia", query({ consulta: "agenda" })],
+    ["data que nao existe", query({ consulta: "agenda", dia: "2026-13-01" })],
+    ["periodo que nao existe", query({ consulta: "concluidas", periodo: "ano" })],
+    ["busca sem texto", query({ consulta: "buscar" })],
+    ["campo que a consulta nao usa", query({ consulta: "atrasadas", projeto: "Casa" })],
+  ])("recusa: %s", (_name, fields) => {
+    expect(queryIntentSchema.safeParse(fields).success).toBe(false);
   });
 });
 

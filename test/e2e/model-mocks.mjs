@@ -7,8 +7,8 @@ import { http, HttpResponse } from "msw";
 // `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
 //   1. A roteadora (o modelo barato na nuvem, no mesmo endpoint de chat completions, com a resposta presa a uma lista):
 //      responde `conversa`, e o turno cai no agente geral. As palavras `rota-consulta`, `rota-registro`, `rota-config`,
-//      `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O Bonsai (POST <BONSAI_URL>/v1/complete)
-//      ficou so com o caminho rapido do banco, e aqui responde sempre `outro`.
+//      `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O caminho rapido do banco pede o mesmo
+//      modelo com um esquema (`json_schema.name` = `campos`), e aqui a resposta e sempre `outro`: segue o agente do destino.
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
 //      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
@@ -303,8 +303,6 @@ async function agentCompletionResponse(body, signal) {
   return HttpResponse.json(agentCompletion(step));
 }
 
-/** O servidor do Bonsai dos testes (`BONSAI_URL`), do caminho rapido do banco; nada sai da maquina. */
-export const BONSAI_TEST_URL = "http://bonsai.e2e.invalid";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 // ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo da roteadora.
 // `rota-consulta`, `rota-registro` e `rota-config` escolhem o destino; `rota-sensivel` responde SENSIVEL (o turno falha
@@ -334,13 +332,20 @@ function choiceResponse(body) {
   return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));
 }
 
+/** O caminho rapido do banco: o comando `outro`, com os demais campos do esquema em `null`. */
+function commandResponse(body) {
+  const { required } = body.response_format.json_schema.schema;
+  const fields = Object.fromEntries(required.map((key) => [key, key === "op" || key === "consulta" ? "outro" : null]));
+  return HttpResponse.json(agentCompletion({ text: JSON.stringify(fields) }));
+}
+
 export const modelMockHandlers = () => [
-  http.post(`${BONSAI_TEST_URL}/v1/complete`, () => HttpResponse.json({ model: "bonsai-e2e", text: "outro" })),
   // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe. A roteadora e a
-  // conferencia (worker, `free-model`) usam o mesmo endereco e se reconhecem pelo formato preso da resposta.
+  // conferencia e o caminho rapido (worker, `free-model`) usam o mesmo endereco e se reconhecem pelo formato preso da resposta.
   http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
     const body = await request.json();
     if (body.response_format?.json_schema?.name === "resposta") return choiceResponse(body);
+    if (body.response_format?.json_schema?.name === "campos") return commandResponse(body);
     return agentCompletionResponse(body, request.signal);
   }),
 ];
