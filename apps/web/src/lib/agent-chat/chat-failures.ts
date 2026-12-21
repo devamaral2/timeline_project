@@ -1,4 +1,4 @@
-import { isCancelledRequestStatus, isInterruptedRequestStatus, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
+import { isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_RETIRED_CODE, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -9,6 +9,9 @@ export type ChatFailureCode =
   | "forbidden"
   | "limit_reached"
   | "sensitive_data"
+  | "model_key_missing"
+  | "model_key_refused"
+  | "model_retired"
   | "conflict"
   | "unavailable"
   | "cancelled"
@@ -24,6 +27,10 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   limit_reached: "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
   // Sem o tipo; a recusa que o sabe traz o texto do servidor (`refusalText`, `failedRequestText`).
   sensitive_data: sensitiveDataText(),
+  // O pedido que terminou assim traz o texto do servidor, que diz o provedor (`failedRequestText`).
+  model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
+  model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
+  model_retired: "Este modelo não está mais disponível. Escolha outro.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
   unavailable: "A IA está indisponível agora. Tente de novo em instantes.",
   cancelled: "Pedido cancelado.",
@@ -75,17 +82,21 @@ export function startFailureText(error: unknown): string {
 }
 
 /**
- * O texto de um pedido que terminou mal. Na recusa por dado sensivel o worker chega as telas com o texto do servidor no
- * `message` do pedido, que diz o tipo; nas demais, o texto do codigo.
+ * As falhas em que o servidor manda o texto no `message` do pedido: a recusa por dado sensivel (que diz o tipo) e os erros
+ * do modelo da pessoa (que dizem o provedor ou o modelo).
  */
+export const SERVER_TEXT_CODES: ReadonlySet<ChatFailureCode> = new Set(["sensitive_data", "model_key_missing", "model_key_refused", "model_retired"]);
+
+/** O texto de um pedido que terminou mal: o do servidor nos codigos acima; nos demais, o texto do codigo. */
 export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {
-  return code === "sensitive_data" && message ? message : ERROR_TEXTS[code];
+  return SERVER_TEXT_CODES.has(code) && message ? message : ERROR_TEXTS[code];
 }
 
 /** Por que o envio do pedido falhou, do ponto de vista do chat. */
 export function startFailureCode(error: unknown): ChatFailureCode {
   if (error instanceof ApiError && error.status === 401) return "session_expired";
   if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === SENSITIVE_DATA_CODE) return "sensitive_data";
+  if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === MODEL_RETIRED_CODE) return "model_retired";
   if (error instanceof ApiRequestError) {
     if (error.kind === "invalid_input") return "invalid_input";
     if (error.kind === "forbidden") return "forbidden";

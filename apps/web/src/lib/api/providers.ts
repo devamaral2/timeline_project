@@ -1,9 +1,12 @@
-import type { ProvidersDto } from "@repo/contracts/providers";
+import type { ModelSelection } from "@repo/contracts";
+import type { DefaultModelDto, ProvidersDto } from "@repo/contracts/providers";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
 export const providersRoutes = {
   listProviders: "GET /api/ai/providers",
+  getDefaultModel: "GET /api/ai/default-model",
+  setDefaultModel: "PUT /api/ai/default-model",
 } as const;
 
 /**
@@ -12,4 +15,13 @@ export const providersRoutes = {
  */
 export function listProviders(): Promise<ProvidersDto> {
   return apiRequest<ProvidersDto>("GET", "/api/ai/providers");
+}
+
+/** O modelo padrao da pessoa e o estado dele agora (spec #434). */
+export function getDefaultModel(): Promise<DefaultModelDto> {
+  return apiRequest<DefaultModelDto>("GET", "/api/ai/default-model");
+}
+
+export function setDefaultModel(selection: ModelSelection): Promise<DefaultModelDto> {
+  return apiRequest<DefaultModelDto>("PUT", "/api/ai/default-model", { body: selection });
 }
