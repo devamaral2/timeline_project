@@ -288,7 +288,7 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
    (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
-   the backup. Whoever edits skills and agents needs the `admin` role (it replaced `AGENT_CONFIG_OWNER_USER_ID`, #461).
+   the backup. Whoever edits skills and agents needs the `admin` role (#461).
 2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
    see "The model" below). The worker still needs `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
    turn goes to the general agent) and, for the `claude_code` provider, the `MCP_*`/`BRAID_CLAUDE_*` variables listed in

@@ -91,6 +91,21 @@ describe("o caminho antigo dos segredos saiu (#461)", () => {
     expect(conteudo("scripts/onepassword/environments.mjs")).not.toMatch(/IN_TRANSITION|em transi[cç][aã]o/i);
   });
 
+  it("os runbooks, o README e o guia nao mandam usar o carregador nem o dono da configuracao", () => {
+    // `onepassword.md` e `troca-segredos-por-servico.md` descrevem o que o dono tira da VPS e do cluster: citam os nomes para isso.
+    const DESCREVEM_A_SAIDA = new Set(["docs/runbook/onepassword.md", "docs/runbook/troca-segredos-por-servico.md"]);
+    const arquivos = execFileSync("git", ["ls-files", "-z", "README.md", "AGENTS.md", "docs/runbook", "apps/transcriber"], {
+      cwd: repositorio,
+      encoding: "utf8",
+    })
+      .split("\0")
+      .filter((arquivo) => /\.(md|service)$/.test(arquivo) && !DESCREVEM_A_SAIDA.has(arquivo));
+    const achados = arquivos.filter((arquivo) =>
+      /onepassword-loader|IN_TRANSITION|AGENT_CONFIG_OWNER_USER_ID|env\.tmpl/.test(conteudo(arquivo)),
+    );
+    expect(achados).toEqual([]);
+  });
+
   it("os arquivos que podem citar um nome removido existem, ou a permissao e velha", () => {
     for (const removido of REMOVIDOS) {
       for (const arquivo of Object.keys(removido.permitidos ?? {})) {
