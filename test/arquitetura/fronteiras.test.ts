@@ -490,6 +490,16 @@ describe("regras de fronteira", () => {
     });
   });
 
+  it.each([
+    ["./open.js", "packages/vault/src/open.ts", "packages/vault/src/open.ts"],
+    ["./keygen", "packages/vault/src/keygen/index.ts", "packages/vault/src/keygen.ts"],
+  ])("a entrada de cifrar nao alcanca a de abrir escrita como %s", (especificador, arquivo, alvo) => {
+    escrever("packages/vault/src/seal.ts", `import { a } from "${especificador}";`);
+    escrever(arquivo, "export const a = 1;");
+
+    expect(atravessadas()).toEqual([`packages/vault/src/seal.ts -> ${alvo}`]);
+  });
+
   describe("quem usa o vault", () => {
     it("a API so importa a entrada de cifrar", () => {
       const proibidos = ["@repo/vault", "@repo/vault/open", "@repo/vault/keygen", "../../../packages/vault/src/open", "../../../packages/vault/src/seal"];

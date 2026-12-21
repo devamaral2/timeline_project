@@ -286,19 +286,23 @@ function nomesCitados(arquivo: string, codigo: string, nomes: readonly string[])
   return [...citados];
 }
 
+/** O nome do modulo sem a extensao nem o `/index`: e assim que o import se compara com o arquivo proibido. */
+const semExtensao = (caminho: string) => caminho.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
+
 /** Os arquivos proibidos que a entrada carrega, direto ou por outro arquivo dela. */
 function alcancados(raiz: string, { entrada, naoAlcanca }: (typeof ENTRADAS)[number]): Violacao[] {
   const vistos = new Set<string>();
-  const visitar = (arquivo: string) => {
-    if (vistos.has(arquivo) || !existsSync(join(raiz, arquivo))) return;
-    vistos.add(arquivo);
+  const visitar = (modulo: string) => {
+    const arquivo = [`${modulo}.ts`, `${modulo}/index.ts`].find((caminho) => existsSync(join(raiz, caminho)));
+    if (vistos.has(modulo) || !arquivo) return;
+    vistos.add(modulo);
     for (const especificador of importados(readFileSync(join(raiz, arquivo), "utf8"))) {
-      if (especificador.startsWith(".")) visitar(`${join(dirname(arquivo), especificador)}.ts`);
-      if (especificador.startsWith("@repo/vault/")) visitar(`packages/vault/src/${especificador.slice("@repo/vault/".length)}.ts`);
+      if (especificador.startsWith(".")) visitar(semExtensao(join(dirname(arquivo), especificador)));
+      if (especificador.startsWith("@repo/vault/")) visitar(`packages/vault/src/${especificador.slice("@repo/vault/".length)}`);
     }
   };
-  visitar(entrada);
-  return naoAlcanca.filter((alvo) => vistos.has(alvo)).map((alvo) => ({ arquivo: entrada, alvo }));
+  visitar(semExtensao(entrada));
+  return naoAlcanca.filter((alvo) => vistos.has(semExtensao(alvo))).map((alvo) => ({ arquivo: entrada, alvo }));
 }
 
 export function violacoes(raiz: string): Violacao[] {
