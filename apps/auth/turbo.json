@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "passThroughEnv": ["OP_SERVICE_ACCOUNT_TOKEN", "OP_ENVIRONMENT_ID"]
+      "passThroughEnv": ["AUTH_KEY_ENCRYPTION_KEY"]
     }
   }
 }

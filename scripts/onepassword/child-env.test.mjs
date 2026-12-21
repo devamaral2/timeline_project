@@ -5,11 +5,9 @@ import { childEnv } from "./child-env.mjs";
 
 const loaded = { OP_SERVICE_ACCOUNT_TOKEN: "token", OP_ENVIRONMENT_ID: "env-id", AUTH_SERVICE_URL: "http://auth" };
 
-test("com scope, o filho nao recebe o token da Service Account", () => {
-  const env = childEnv(loaded, "api-runtime");
-  assert.equal("OP_SERVICE_ACCOUNT_TOKEN" in env, false);
-  assert.equal(env.AUTH_SERVICE_URL, "http://auth");
-  assert.equal(env.OP_ENVIRONMENT_ID, "env-id");
+test("com scope, o filho nao recebe nenhum par de acesso, de nenhum prefixo", () => {
+  const env = childEnv({ ...loaded, AUTH_OP_SERVICE_ACCOUNT_TOKEN: "t", WORKER_OP_ENVIRONMENT_ID: "i" }, "api-runtime");
+  assert.deepEqual(env, { AUTH_SERVICE_URL: "http://auth" });
 });
 
 test("sem scope, o token continua para os carregadores aninhados", () => {
