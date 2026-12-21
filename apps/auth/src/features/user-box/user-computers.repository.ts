@@ -53,6 +53,14 @@ export class UserComputerRepository {
     });
   }
 
+  /** Tentar de novo: o acordar que falhou nao espera o intervalo nem guarda o motivo. */
+  async retryNow(userId: string, now: Date): Promise<void> {
+    await this.db.query(
+      "UPDATE user_computers SET reason = NULL, retry_at = NULL, updated_at = $2 WHERE user_id = $1 AND reason = 'start_failed' AND state IN ('waiting', 'pausing')",
+      [userId, now],
+    );
+  }
+
   /** Alguem quer o computador desligado: sai da fila e, se ocupa vaga, desliga. */
   async requestPause(userId: string, now: Date): Promise<void> {
     await this.db.query(
@@ -114,7 +122,7 @@ export class UserComputerRepository {
       }
       await tx.query(
         `UPDATE user_computers SET state = CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = $1 AND status IN ${BLOCKED}) THEN 'pausing' ELSE 'running' END,
-            wanted_seq = NULL, reason = NULL, retry_at = NULL, failed_at = NULL
+            used_at = updated_at, wanted_seq = NULL, reason = NULL, retry_at = NULL, failed_at = NULL
           WHERE user_id = $1 AND state IN ('paused', 'waiting') AND deletion_requested_at IS NULL`,
         [userId],
       );
@@ -124,7 +132,7 @@ export class UserComputerRepository {
   /** So vale para quem ainda esta ligando: uma pausa pedida no meio continua pedida. */
   async wakeSucceeded(userId: string, address: string, now: Date): Promise<void> {
     await this.db.query(
-      "UPDATE user_computers SET state = 'running', address = $2, wanted_seq = NULL, reason = NULL, attempts = 0, last_error = NULL, updated_at = $3 WHERE user_id = $1 AND state = 'waking'",
+      "UPDATE user_computers SET state = 'running', address = $2, wanted_seq = NULL, reason = NULL, attempts = 0, last_error = NULL, used_at = $3, updated_at = $3 WHERE user_id = $1 AND state = 'waking'",
       [userId, address, now],
     );
   }

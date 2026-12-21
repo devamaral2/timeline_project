@@ -359,6 +359,8 @@ spec:
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
             # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
             - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
+            # Quanto um computador fica ligado sem execucao nem tela aberta antes de pausar; o disco fica.
+            - {name: AGENT_BOX_SLEEP_AFTER_MINUTES, value: "30"}
             # A porta interna do token por execucao (ADR 0061 e ADR 0069), fora do Ingress, e a credencial de servico do worker que
             # ela exige: assinatura, audiencia, validade, namespace e conta de servico conferidos pelo JWKS publico do cluster.
             - {name: AUTH_INTERNAL_PORT, value: "3700"}

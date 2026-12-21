@@ -1,15 +1,21 @@
 import type { Clock } from "../../common/clock";
 import type { BoxController } from "./box-controller.client";
+import type { ComputerUseKind, ComputerUseRepository } from "./computer-uses.repository";
 import type { UserBoxRequestRepository } from "./user-box-requests.repository";
 import type { ComputerRecord, UserComputerRepository } from "./user-computers.repository";
 
 export interface ComputerLifecycleOptions {
   requests: UserBoxRequestRepository;
   computers: UserComputerRepository;
+  uses: ComputerUseRepository;
   controller: BoxController;
   clock: Clock;
   /** `AGENT_BOX_MAX_AWAKE`: quantos computadores podem estar ligados ao mesmo tempo. */
   maxAwake: number;
+  /** `AGENT_BOX_SLEEP_AFTER_MINUTES`: quanto sem uso ate pausar. Padrao: 30 min. */
+  sleepAfterMs?: number;
+  /** Quanto um uso vale sem ser renovado. Padrao: 2 min. */
+  useTtlMs?: number;
   /** De quanto em quanto tempo olha o que esta pendente. Padrao: 5 s. */
   intervalMs?: number;
   /** Quanto o que falhou espera antes de voltar. Padrao: 30 s. */
@@ -20,6 +26,11 @@ export interface ComputerLifecycleOptions {
 }
 
 export type ComputerStatus = ComputerRecord & { max: number };
+
+/** Quem usa o computador renova o uso a cada `COMPUTER_USE_RENEW_MS`; sem isso ele vence em `COMPUTER_USE_TTL_MS`. */
+export const COMPUTER_USE_TTL_MS = 2 * 60_000;
+export const COMPUTER_USE_RENEW_MS = 30_000;
+export const DEFAULT_SLEEP_AFTER_MS = 30 * 60_000;
 
 /**
  * O ciclo de vida do computador de cada pessoa (ADR 0064). O estado mora no banco do auth, e daqui saem para o box-controller o que
@@ -42,6 +53,24 @@ export class ComputerLifecycle {
     await this.options.computers.requestWake(userId, this.options.clock.now());
     await this.tick();
     return this.status(userId);
+  }
+
+  /**
+   * Registra ou renova o uso de uma execucao ou de uma tela e pede o computador ligado. Enquanto o uso vive, o computador nao
+   * pausa. Com `retry`, o acordar que falhou e tentado na hora.
+   */
+  async use(userId: string, useId: string, kind: ComputerUseKind, options: { retry?: boolean } = {}): Promise<ComputerStatus | undefined> {
+    const { computers, uses, clock } = this.options;
+    const now = clock.now();
+    await uses.renew({ userId, useId, kind }, new Date(now.getTime() + (this.options.useTtlMs ?? COMPUTER_USE_TTL_MS)), now);
+    if (options.retry) await computers.retryNow(userId, now);
+    return this.wake(userId);
+  }
+
+  /** O uso acabou: o computador dorme depois do prazo, se ninguem mais o usar. */
+  async release(userId: string, useId: string): Promise<void> {
+    await this.options.uses.end(userId, useId, this.options.clock.now());
+    await this.tick();
   }
 
   /** Pede o computador desligado; o disco fica. */
@@ -116,6 +145,8 @@ export class ComputerLifecycle {
     const batch = this.options.batch ?? 20;
     const retryAfterMs = this.options.retryAfterMs ?? 30_000;
     const retryBefore = new Date(clock.now().getTime() - retryAfterMs);
+
+    await this.options.uses.sweep(clock.now(), new Date(clock.now().getTime() - (this.options.sleepAfterMs ?? DEFAULT_SLEEP_AFTER_MS)));
 
     for (const userId of await computers.pendingDeletions(retryBefore, batch)) {
       this.run(userId, {

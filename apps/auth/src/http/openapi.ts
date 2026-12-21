@@ -88,6 +88,9 @@ const operations: Record<string, Record<string, OpenApiOperation>> = {
   "/api/computer/screen-ticket": {
     post: { summary: "Pede um bilhete da tela", description: "Entrega um bilhete de uso único, que vale 15 segundos, para abrir em `/api/computer/screen` o WebSocket (subprotocolos `binary` e `bilhete.<bilhete>`) que mostra a tela do computador da própria pessoa, só para leitura. A resposta grava um cookie `HttpOnly` que o WebSocket precisa apresentar. Exige sessão.", tags: ["Computador"], security: bearer, responses: { "201": json({ $ref: "#/components/schemas/ComputerScreenTicket" }), ...protectedErrors } },
   },
+  "/api/computer/wake": {
+    post: { summary: "Liga o computador", description: "Pede o computador da própria pessoa ligado e responde como ele está: `running`, `waking` (ligando), `waiting` (esperando vaga, com quantos estão ligados e o máximo), `start_failed` (não ligou) ou `unmanaged` (a instalação não liga nem desliga computadores). Enquanto a página do computador está aberta ela repete o pedido: é o que impede a pausa. `retry` tenta na hora o que não ligou. Exige sessão.", tags: ["Computador"], security: bearer, requestBody: { ...request("ComputerWakeRequest"), required: false }, responses: { "200": json({ $ref: "#/components/schemas/ComputerPowerState" }), ...protectedErrors } },
+  },
   "/auth/admin/invites": {
     post: { summary: "Cria um convite", description: "Cria um usuário pendente, define seus papéis e permissões diretas e devolve o link de convite. Exige token de um superadministrador.", tags: ["Administração"], security: bearer, requestBody: request("CreateInviteRequest"), responses: { "201": json({ $ref: "#/components/schemas/CreatedInvite" }), "409": json({ $ref: "#/components/schemas/ErrorCode" }, "Já existe uma conta para o email informado."), ...protectedErrors } },
   },
@@ -136,6 +139,8 @@ export const authOpenApiDocument = {
       CreatedShareLink: object({ token: string("Segredo do link; só aparece aqui."), createdAt: dateTime("Quando o link foi gerado.") }),
       ResolveShareLinkRequest: object({ token: token("Segredo do link da agenda.") }),
       ComputerScreenTicket: object({ ticket: string("Bilhete de uso único para o WebSocket da tela.") }),
+      ComputerWakeRequest: object({ retry: { type: "boolean", description: "Tenta na hora o que não ligou." } }, []),
+      ComputerPowerState: object({ state: { type: "string", enum: ["running", "waking", "waiting", "start_failed", "unmanaged"] }, awake: { type: "integer", description: "Quantos computadores estão ligados." }, max: { type: "integer", description: "O máximo de computadores ligados." } }, ["state"]),
       ShareLinkOwner: object({ userId: string("ID do dono da agenda."), name: string("Nome do dono da agenda.") }),
       AccessKeys: object({ keys: { type: "array", items: object(accessKeyProperties) } }),
       CreateAccessKeyRequest: object({ name: string("Nome da chave.", 80), expiresAt: dateTime("Validade, opcional.") }, ["name"]),

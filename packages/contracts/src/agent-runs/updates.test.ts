@@ -26,6 +26,7 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "mcp.connected": { server: "exa", tools: 2 },
   // apps/worker `general-agent/roles/catalog.ts`: o papel pedido nao pode rodar aqui, e a execucao segue com outro
   "role.applied": { requested: "coder", applied: "researcher", reason: "no_workspace" },
+  "computer.state": { state: "waiting", awake: 3, max: 3 },
   // agents-store.runtime-client.ts `toUpdate`
   message: {
     role: "assistant",

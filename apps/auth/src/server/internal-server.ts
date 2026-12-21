@@ -7,6 +7,7 @@ import type { WorkerCredentialVerifier } from "../auth-core/security/worker-cred
 import type { AuthLogger } from "../common/logger";
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
 import { toAuthErrorResponse } from "../http/auth-error-response";
+import { type ComputerSource, useComputer } from "../features/computer-power/computer-power";
 
 /**
  * A porta interna do auth (ADR 0061 e ADR 0069): o que so os servicos da instalacao chamam, num servidor separado do publico. Nada
@@ -14,6 +15,9 @@ import { toAuthErrorResponse } from "../http/auth-error-response";
  * nome dela; em producao escuta no Service interno `auth-internal` e exige a credencial de conta de servico do worker.
  */
 export const RUN_TOKEN_PATH = "/internal/run-tokens";
+/** O worker pede o computador da pessoa de uma execucao, renova o uso e o encerra (ADR 0064). */
+export const COMPUTER_USE_PATH = "/internal/computers/uses";
+export const COMPUTER_RELEASE_PATH = "/internal/computers/uses/release";
 
 export const INTERNAL_HOST = "127.0.0.1";
 /** Em producao o Service interno do cluster precisa alcancar o listener. */
@@ -40,7 +44,12 @@ const runTokenRequest = z.strictObject({
   destination: z.enum(RUN_TOKEN_DESTINATIONS),
 });
 
+const computerUseRequest = z.strictObject({ userId: id, useId: id, retry: z.boolean().optional() });
+const computerReleaseRequest = z.strictObject({ userId: id, useId: id });
+
 export interface AuthInternalServerDependencies {
+  /** O ciclo de vida do computador de cada pessoa; sem ele o pedido responde `unmanaged`. */
+  readonly computers?: ComputerSource;
   readonly issueRunToken: Pick<IssueRunTokenUseCase, "execute">;
   readonly logger: AuthLogger;
   /** Em producao, confere a credencial do worker (ADR 0069); sem ela, vale o chamador local de desenvolvimento. */
@@ -97,6 +106,20 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
       if (error instanceof RunTokenRefusedError) return reply.code(403).send({ code: "user_inactive" });
       throw error;
     }
+  });
+
+  const computers: ComputerSource = dependencies.computers ?? (() => undefined);
+  fastify.post(COMPUTER_USE_PATH, async (request, reply) => {
+    const body = computerUseRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    reply.header("Cache-Control", "no-store");
+    return useComputer(computers, { ...body.data, kind: "run" });
+  });
+  fastify.post(COMPUTER_RELEASE_PATH, async (request, reply) => {
+    const body = computerReleaseRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    await computers()?.release(body.data.userId, body.data.useId);
+    return reply.code(204).send();
   });
 
   return {
