@@ -1,6 +1,6 @@
 import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, providerKeysFromEnv, readModelState,
+  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, providerKeysFromEnv, readModelState,
   selectionProblem as sharedSelectionProblem, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
@@ -122,6 +122,11 @@ export async function chatSelectionProblem(
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
 ): Promise<{ message: string; code?: string } | undefined> {
+  // A escolha do uso gratis (spec #436) vale quando ele esta ligado neste ambiente, e so para o modelo dele.
+  if (selection.provider === FREE_PROVIDER) {
+    const free = freeUsageSettings(env).settings;
+    return free?.model === selection.model ? undefined : { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
+  }
   if (selection.provider === "claude_code") {
     const message = await selectionProblem(selection, env, lists);
     return message ? { message } : undefined;

@@ -18,7 +18,7 @@ function build(conversation?: AgentConversationRecord, ownProject = true) {
     getConversation: vi.fn(async () => conversation),
   };
   const projects = { find: vi.fn(async () => (ownProject ? ({ id: "p1" } as never) : undefined)) };
-  return { runtime, projects, useCase: new CreateAgentRunUseCase(runtime as unknown as AgentRuntimeClient, projects) };
+  return { runtime, projects, useCase: new CreateAgentRunUseCase(runtime as unknown as AgentRuntimeClient, projects, async () => ({ credential: "own" })) };
 }
 
 describe("abrir uma execucao", () => {
@@ -27,7 +27,7 @@ describe("abrir uma execucao", () => {
 
     await useCase.execute({ prompt: "oi" }, actor, { idempotencyKey: "k1" });
 
-    expect(runtime.createRun).toHaveBeenCalledWith({ userId: "u1", prompt: "oi", projectId: undefined });
+    expect(runtime.createRun).toHaveBeenCalledWith({ userId: "u1", prompt: "oi", projectId: undefined, usage: { credential: "own" } });
     expect(runtime.createTurn).not.toHaveBeenCalled();
     expect(runtime.getConversation).not.toHaveBeenCalled();
   });
@@ -37,7 +37,7 @@ describe("abrir uma execucao", () => {
 
     const dto = await useCase.execute({ prompt: "e agora?", conversationId: "c1" }, actor, { idempotencyKey: "k1" });
 
-    expect(runtime.createTurn).toHaveBeenCalledWith({ userId: "u1", conversationId: "c1", prompt: "e agora?", idempotencyKey: "k1" });
+    expect(runtime.createTurn).toHaveBeenCalledWith({ userId: "u1", conversationId: "c1", prompt: "e agora?", idempotencyKey: "k1", usage: { credential: "own" } });
     expect(runtime.createRun).not.toHaveBeenCalled();
     expect(dto).toMatchObject({ id: "turn-1", conversationId: "c1", projectId: "p1" });
   });

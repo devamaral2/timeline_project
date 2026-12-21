@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
-import { NotFoundError } from "../../common/http-errors";
-import { DEFAULT_AGENT_RUN_KIND, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, FreeLimitReachedError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
+import { HttpError, NotFoundError } from "../../common/http-errors";
+import { DEFAULT_AGENT_RUN_KIND, FREE_LIMIT_REACHED_CODE, type FreeLimitReachedErrorBody, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
 import { taskSituationOfThread } from "../../api-core/threads/threads.service";
 import type {
   AgentConversationRecord,
@@ -39,11 +39,12 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         projectId: request.projectId,
         ...(request.threadId ? { threadId: request.threadId } : {}),
         payload: { prompt: request.prompt },
+        ...(request.usage ? { usage: request.usage } : {}),
       });
       return toAgentRunRecord(run);
     } catch (error) {
       if (error instanceof ThreadNotFoundError) throw new NotFoundError("Thread not found");
-      throw error;
+      throw refusedByLimit(error);
     }
   }
 
@@ -59,11 +60,12 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         kind: this.kind,
         turnId: request.idempotencyKey ?? randomUUID(),
         payload: { prompt: request.prompt },
+        ...(request.usage ? { usage: request.usage } : {}),
       });
       return toAgentRunRecord(run);
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
-      throw error;
+      throw refusedByLimit(error);
     }
   }
 
@@ -84,37 +86,42 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
 
   /**
    * O turno de chat (`chat-turn`) pelo caminho da conversa do store: a conversa nova nasce com a chave da primeira
-   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele. Um projeto no
-   * pedido vale sobre o da conversa.
+   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele, os dois na mesma
+   * transacao (o pedido sem vaga gratis nao deixa conversa). Um projeto no pedido vale sobre o da conversa.
    */
   async createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined> {
-    let conversationId = request.conversationId;
-    if (conversationId === undefined) {
-      const { conversation } = await this.store.conversations.create({
-        userId: request.userId,
-        kind: "chat",
-        ...(request.projectId ? { projectId: request.projectId } : {}),
-        ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
-        ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
-      });
-      conversationId = conversation.id;
-    } else if (request.projectId !== undefined) {
+    const turn = {
+      userId: request.userId,
+      turnId: request.turnId,
+      payload: request.payload,
+      ...(request.usage ? { usage: request.usage } : {}),
+    };
+    const { conversationId } = request;
+    if (conversationId !== undefined && request.projectId !== undefined) {
       if (!(await this.store.conversations.update(conversationId, { projectId: request.projectId }, request.userId))) return undefined;
     }
     try {
-      const { run, created } = await this.store.enqueueTurn(conversationId, {
-        userId: request.userId,
-        turnId: request.turnId,
-        payload: request.payload,
-      });
+      const { run, created } =
+        conversationId === undefined
+          ? await this.store.openTurn(
+              {
+                userId: request.userId,
+                kind: "chat",
+                ...(request.projectId ? { projectId: request.projectId } : {}),
+                ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
+                ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
+              },
+              turn,
+            )
+          : await this.store.enqueueTurn(conversationId, turn);
       // So o turno novo muda os metadados da conversa que existe: um reenvio antigo nao desfaz a troca de modelo.
-      if (created && request.conversationId !== undefined && request.conversationMeta) {
+      if (created && conversationId !== undefined && request.conversationMeta) {
         await this.store.conversations.update(conversationId, { meta: request.conversationMeta }, request.userId);
       }
-      return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? conversationId, created };
+      return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? (conversationId as string), created };
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
-      throw error;
+      throw refusedByLimit(error);
     }
   }
 
@@ -174,6 +181,17 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
     const updated = await this.store.conversations.update(conversationId, update, userId);
     return updated !== undefined;
   }
+}
+
+/** Sem vaga gratis, o erro proprio do pedido (`free_limit_reached`, com o usado e o limite); os demais sobem como sao. */
+function refusedByLimit(error: unknown): unknown {
+  if (!(error instanceof FreeLimitReachedError)) return error;
+  const details: Omit<FreeLimitReachedErrorBody, "error"> = { code: FREE_LIMIT_REACHED_CODE, used: error.used, limit: error.limit };
+  return new HttpError(
+    403,
+    `Você já usou os seus ${error.limit} pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.`,
+    { ...details },
+  );
 }
 
 export function toAgentRunRecord(run: AgentRun): AgentRunRecord {

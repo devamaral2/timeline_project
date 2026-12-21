@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideModel,
   defaultModelProblem,
+  FREE_PROVIDER,
   defaultModelStatus,
   initialDefaultModel,
   modelDecisionError,
@@ -76,6 +77,43 @@ describe("decideModel: o que saiu do catalogo", () => {
     ["a escolha aposentada nao cai no padrao valido", { conversation: { provider: "groq", model: "velho", effort: "low" }, default: conversation }],
   ])("%s pede outra escolha", (_label, input) => {
     expect(decideModel({ ...input, connected: ["anthropic", "groq"], catalog: CATALOG })).toMatchObject({ ok: false, reason: "retired" });
+  });
+});
+
+describe("o uso gratis e a terceira opcao (spec #436)", () => {
+  const free = { model: "~deepseek/deepseek-flash-latest" };
+  const appChoice = { provider: "openrouter", model: free.model, effort: "medium" };
+  const decide = (input: Partial<ModelDecisionInput>) => decideModel({ connected: [], catalog: CATALOG, free, ...input });
+
+  it("sem escolha na conversa e sem padrao, vale o modelo gratis, com a credencial do app", () => {
+    expect(decide({})).toEqual({ ok: true, choice: appChoice, source: "free", credential: { owner: "app", provider: "openrouter" } });
+  });
+
+  it("um padrao sem chave, recusado ou aposentado falha: nunca cai no gratis", () => {
+    expect(decide({ default: personDefault })).toMatchObject({ ok: false, reason: "missing_key", source: "default" });
+    expect(decide({ default: personDefault, refused: ["groq"] })).toMatchObject({ ok: false, reason: "refused" });
+    expect(decide({ default: { ...personDefault, model: "velho" }, connected: ["groq"] })).toMatchObject({ ok: false, reason: "retired" });
+    expect(decide({ conversation })).toMatchObject({ ok: false, reason: "missing_key", source: "conversation" });
+  });
+
+  it("a conversa escolhe o gratis, distinto do OpenRouter com a chave da pessoa, mesmo com padrao ligado", () => {
+    const chosen = { provider: FREE_PROVIDER, model: free.model, effort: "high" } as ModelChoice;
+    expect(decide({ conversation: chosen, default: personDefault, connected: ["groq"] })).toEqual({
+      ok: true,
+      choice: { ...appChoice, effort: "high" },
+      source: "conversation",
+      credential: { owner: "app", provider: "openrouter" },
+    });
+    expect(decide({ conversation: { provider: "openrouter", model: free.model, effort: "high" } })).toMatchObject({ ok: false });
+  });
+
+  it("com o gratis desligado nao ha terceira opcao, e a escolha dele falha", () => {
+    expect(decideModel({ connected: [], catalog: CATALOG })).toEqual({ ok: false, reason: "not_configured" });
+    expect(decideModel({ connected: [], catalog: CATALOG, conversation: { provider: FREE_PROVIDER, model: free.model, effort: "low" } })).toMatchObject({ ok: false, reason: "retired" });
+  });
+
+  it("o claude_code na conversa nao e escolha das chamadas do pi: sem padrao, o gratis", () => {
+    expect(decide({ conversation: { provider: "claude_code", model: "default", effort: "low" } })).toMatchObject({ ok: true, source: "free" });
   });
 });
 
