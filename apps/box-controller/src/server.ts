@@ -1,21 +1,34 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BoxState } from "./manifests";
-import type { EnsuredBox } from "./provisioner";
+import { userBoxId } from "@repo/runtime/user-box";
+import type { ComputerHost } from "./computer-host";
 
 export interface BoxControllerServerOptions {
   host?: string;
   port?: number;
-  /** `BOX_CONTROLLER_TOKEN`: so quem o tem (o auth) pede box. */
+  /** `BOX_CONTROLLER_TOKEN`: so quem o tem (o auth) pede alguma coisa. */
   token: string;
-  ensure(userId: string, state: BoxState): Promise<EnsuredBox>;
+  /** O lugar onde os computadores rodam (ADR 0064). */
+  computers: ComputerHost;
+  /** A revisao da configuracao dos computadores, no `/health`. */
+  revision: string;
   log?: (message: string) => void;
 }
 
 const MAX_BODY_BYTES = 4 * 1024;
 /** O id do usuario como o auth o grava: texto curto, sem quebra de linha nem caractere de controle. */
 const USER_ID = /^[\x21-\x7e]{1,128}$/;
+
+/** Cada operacao do contrato e o que ela responde. */
+type Operation = (computers: ComputerHost, userId: string) => Promise<object | void>;
+const OPERATIONS = new Map<string, Operation>([
+  ["ensure", (computers, userId) => computers.ensure(userId)],
+  ["wake", (computers, userId) => computers.wake(userId)],
+  ["pause", (computers, userId) => computers.pause(userId)],
+  ["delete", (computers, userId) => computers.delete(userId)],
+  ["address", async (computers, userId) => ({ address: (await computers.address(userId)) ?? null })],
+]);
 
 function reply(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
@@ -40,33 +53,35 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 }
 
 /**
- * O controlador dos boxes por HTTP (ADR 0057): `POST /v1/boxes {userId, state?}` com o Bearer do auth garante o box daquele usuario
- * no ar (`running`, o padrao) ou pausado (`paused`) e devolve o nome, o endereco e o estado; `GET /health` e aberto. Nao lista, nao apaga e nao devolve o segredo de box nenhum.
+ * O controlador dos boxes por HTTP (ADR 0057 e 0064): `POST /v1/boxes/<operacao> {userId}` com o Bearer do auth faz uma das cinco
+ * operacoes do contrato no computador daquela pessoa (`ensure`, `wake`, `pause`, `delete`, `address`); `GET /health` e aberto e diz a
+ * revisao da configuracao dos computadores. Nao lista computadores e nao devolve o segredo de nenhum.
  */
 export function createBoxControllerServer(options: BoxControllerServerOptions): { server: Server; listen(): Promise<number>; close(): Promise<void> } {
   const server = createServer(async (req, res) => {
-    const path = (req.url ?? "").split("?")[0];
+    const path = (req.url ?? "").split("?")[0] as string;
+    let operation: string | undefined;
     try {
-      if (req.method === "GET" && path === "/health") return reply(res, 200, { ok: true });
-      if (path !== "/v1/boxes") return reply(res, 404, { error: "not_found" });
+      if (req.method === "GET" && path === "/health") return reply(res, 200, { ok: true, revision: options.revision });
+      operation = /^\/v1\/boxes\/([a-z]+)$/.exec(path)?.[1];
+      const run = OPERATIONS.get(operation ?? "");
+      if (!run) return reply(res, 404, { error: "not_found" });
       if (!sameToken(req.headers.authorization, options.token)) return reply(res, 401, { error: "unauthorized" });
       if (req.method !== "POST") return reply(res, 405, { error: "method_not_allowed" });
-      let body: { userId?: unknown; state?: unknown } | null;
+      let body: { userId?: unknown } | null;
       try {
-        body = (await readBody(req)) as { userId?: unknown; state?: unknown } | null;
+        body = (await readBody(req)) as { userId?: unknown } | null;
       } catch {
         return reply(res, 400, { error: "bad_request" });
       }
       const userId = body?.userId;
       if (typeof userId !== "string" || !USER_ID.test(userId)) return reply(res, 400, { error: "invalid_user_id" });
-      const state = body?.state ?? "running";
-      if (state !== "running" && state !== "paused") return reply(res, 400, { error: "invalid_state" });
-      const box = await options.ensure(userId, state);
-      options.log?.(`[box-controller] box ${box.boxId} ${state === "paused" ? "pausado" : "no ar"}`);
-      return reply(res, 200, { ok: true, boxId: box.boxId, url: box.url, state: box.state });
+      const result = await run(options.computers, userId);
+      options.log?.(`[box-controller] ${operation} ${userBoxId(userId)}`);
+      return reply(res, 200, { ok: true, ...result });
     } catch (error) {
-      options.log?.(`[box-controller] falhou: ${error instanceof Error ? error.message : String(error)}`);
-      if (!res.headersSent) reply(res, 502, { error: "provision_failed" });
+      options.log?.(`[box-controller] ${operation} falhou: ${error instanceof Error ? error.message : String(error)}`);
+      if (!res.headersSent) reply(res, 502, { error: "computer_host_failed" });
     }
   });
   return {

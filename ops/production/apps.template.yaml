@@ -191,6 +191,8 @@ spec:
             # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
             # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
+            # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
+            - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
           volumeMounts:
             - {name: data, mountPath: /data}
           envFrom:

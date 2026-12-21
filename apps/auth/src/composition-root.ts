@@ -38,8 +38,9 @@ import { CreateInviteUseCase } from "./features/create-invite/usecases/create-in
 import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
-import { UserBoxDispatcher } from "./features/user-box/user-box-dispatcher";
+import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
+import { UserComputerRepository } from "./features/user-box/user-computers.repository";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -199,6 +200,8 @@ export interface RunningAuth {
   readonly internalUrl?: string;
   readonly core: AuthCore;
   readonly http: AuthHttpServer;
+  /** O ciclo de vida do computador de cada pessoa (ADR 0064); nada sem o box-controller configurado. */
+  readonly computers?: ComputerLifecycle;
   close(): Promise<void>;
 }
 
@@ -229,12 +232,14 @@ export async function startAuth(
     routes: options.routes,
   });
   const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
-  // O box de cada usuario novo (ADR 0057): os pedidos que o gatilho grava junto com o usuario saem daqui para o box-controller.
-  const userBoxes = env.boxController
-    ? new UserBoxDispatcher({
+  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
+  const computers = env.boxController
+    ? new ComputerLifecycle({
         requests: new UserBoxRequestRepository(core.database),
+        computers: new UserComputerRepository(core.database),
         controller: new HttpBoxControllerClient(env.boxController),
         clock: core.clock,
+        maxAwake: env.maxAwakeComputers,
         log: (message) => process.stderr.write(`${message}\n`),
       })
     : undefined;
@@ -246,7 +251,7 @@ export async function startAuth(
   const close = async (): Promise<void> => {
     if (closed) return;
     closed = true;
-    await userBoxes?.stop();
+    await computers?.stop();
     upgradeProxy.detach(http.server);
     try {
       await internal?.close();
@@ -271,8 +276,8 @@ export async function startAuth(
       internal = createAuthInternalServer({ issueRunToken: core.issueRunToken, logger });
       internalUrl = await internal.listen(internalPort);
     }
-    userBoxes?.start();
-    return { url, ...(internalUrl ? { internalUrl } : {}), core, http, close };
+    computers?.start();
+    return { url, ...(internalUrl ? { internalUrl } : {}), core, http, close, ...(computers ? { computers } : {}) };
   } catch (error) {
     await close().catch(() => undefined);
     throw error;

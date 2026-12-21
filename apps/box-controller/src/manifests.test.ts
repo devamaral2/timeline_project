@@ -9,7 +9,7 @@ const of = (objects: KubeObject[], kind: string) => objects.find((object) => obj
 
 describe("os objetos do box de um usuario (ADR 0057)", () => {
   it("Secret, volume, Deployment e Service, todos com o nome do box do usuario, no namespace dos boxes", () => {
-    const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
+    const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" });
     const name = userBoxId("user-a");
 
     expect(objects.map((object) => `${object.kind}/${object.metadata.name}`)).toEqual([
@@ -25,15 +25,15 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
   });
 
   it("o Secret leva o dono e o segredo DESTE box, nunca o segredo mestre", () => {
-    const secret = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }), "Secret");
+    const secret = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }), "Secret");
 
     expect(secret.stringData).toEqual({ AGENT_BOX_OWNER_USER_ID: "user-a", AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(MASTER, "user-a") });
-    expect(JSON.stringify(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }))).not.toContain(MASTER);
+    expect(JSON.stringify(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }))).not.toContain(MASTER);
   });
 
   it("dois usuarios nao dividem nada: nome, volume, Secret, seletor do Service e segredo sao de cada um", () => {
-    const a = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
-    const b = userBoxManifests({ userId: "user-b", masterSecret: MASTER, spec });
+    const a = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" });
+    const b = userBoxManifests({ userId: "user-b", masterSecret: MASTER, spec, power: "on" });
 
     const names = (objects: KubeObject[]) => objects.map((object) => object.metadata.name);
     expect(names(a).filter((name) => names(b).includes(name))).toEqual([]);
@@ -48,7 +48,7 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
   });
 
   it("o pod do box nao fala com o Kubernetes, nao ve os outros servicos, nao e root e so grava nos volumes dele", () => {
-    const pod = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec }), "Deployment").spec.template.spec;
+    const pod = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }), "Deployment").spec.template.spec;
     const container = pod.containers[0];
 
     expect(pod.automountServiceAccountToken).toBe(false);
@@ -62,7 +62,7 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
 
   it("um id hostil nao vira outro nome, outro namespace nem outro caminho", () => {
     for (const hostile of ["../user-b", "user-a/other", "UPPER", "a".repeat(128)]) {
-      for (const object of userBoxManifests({ userId: hostile, masterSecret: MASTER, spec })) {
+      for (const object of userBoxManifests({ userId: hostile, masterSecret: MASTER, spec, power: "on" })) {
         expect(object.metadata.namespace).toBe("braid-boxes");
         expect(object.metadata.name).toMatch(/^box-[0-9a-f]{24}(-workspace)?$/);
       }
@@ -70,8 +70,8 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
   });
 
   it("o box pausado fica sem pod, mas com o mesmo volume e o mesmo Secret", () => {
-    const running = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec });
-    const paused = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, state: "paused" });
+    const running = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" });
+    const paused = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "off" });
 
     expect(of(running, "Deployment").spec.replicas).toBe(1);
     expect(of(paused, "Deployment").spec.replicas).toBe(0);
