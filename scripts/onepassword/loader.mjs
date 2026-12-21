@@ -271,22 +271,23 @@ async function createClient(token) {
 }
 
 function readEnvironmentVariables(response, environmentId) {
-  if (!response || !Array.isArray(response.variables)) {
+  const isSecret = (item) => typeof item?.name === "string" && typeof item?.value === "string";
+  if (!Array.isArray(response) || !response.every(isSecret)) {
     throw error(`o Environment '${environmentId}' retornou uma resposta inválida`);
   }
 
-  return new Map(response.variables.map(({ name, value }) => [name, value]));
+  return new Map(response.map(({ name, value }) => [name, value]));
 }
 
 /**
  * Resolve o contrato solicitado a partir de um 1Password Environment.
- * O SDK retorna todas as variáveis do Environment em uma única consulta.
+ * O SDK retorna todas as variáveis do Environment em uma única consulta; sem `reveal`, os valores ocultos viriam vazios.
  */
 export async function resolveEnvironmentWithClient(client, environmentId, keys, fallbacks = {}) {
   let variables;
   try {
     variables = readEnvironmentVariables(
-      await client.environments.getVariables(environmentId),
+      await client.environments.listSecrets(environmentId, true),
       environmentId,
     );
   } catch (cause) {
@@ -354,7 +355,7 @@ export async function loadOnePasswordEnvironment(source = process.env) {
   let variables;
   try {
     variables = readEnvironmentVariables(
-      await client.environments.getVariables(environmentId),
+      await client.environments.listSecrets(environmentId, true),
       environmentId,
     );
   } catch (cause) {
