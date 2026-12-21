@@ -1,6 +1,6 @@
 import type { createFauxModel } from "@repo/agents/testing";
 import type { AgentsStore } from "@repo/agents/store";
-import type { BonsaiCompletion, ChoiceCompletion } from "@repo/routing";
+import type { ChoiceCompletion } from "@repo/routing";
 import { fakeContentModel } from "../injection-guard/testing";
 import type { ChatTurnHandlerOptions } from "../chat-turn/chat-turn";
 import { agentDestination } from "../chat-turn/destinations/agent";
@@ -10,16 +10,16 @@ import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "./
 /** SO PARA TESTES: o que os testes do agente com papel (no worker, ADR 0050) montam do mesmo jeito. */
 
 /**
- * O Bonsai de mentira, pelas mesmas chaves que os testes usavam no JEV: `code` responde `codigo` (o coder), `web` responde
- * `internet` (o researcher), `query`, `write` e `config` escolhem o destino; sem nenhuma, `conversa` (o organizador).
+ * A roteadora de mentira, pelas chaves que os testes usam: `code` responde `codigo` (o coder), `web` responde `internet`
+ * (o researcher), `query`, `write` e `config` escolhem o destino; sem nenhuma, `conversa` (o organizador).
  */
-export const bonsai = (yes: Record<string, number> = {}): BonsaiCompletion => {
+export const fakeRouter = (yes: Record<string, number> = {}): ChoiceCompletion => {
   const label = "code" in yes ? "codigo" : "web" in yes ? "internet" : "query" in yes ? "consulta" : "write" in yes ? "registro" : "config" in yes ? "config" : "conversa";
-  return async () => ({ model: "bonsai-teste", text: label });
+  return (async () => ({ model: "roteador-teste", answer: label })) as unknown as ChoiceCompletion;
 };
 
 export interface RoleTurnOptions {
-  /** As chaves do Bonsai de mentira (`bonsai`): o `web` escolhe o researcher e o `code` o coder. */
+  /** As chaves da roteadora de mentira (`fakeRouter`): o `web` escolhe o researcher e o `code` o coder. */
   yes?: Record<string, number>;
   /** Uma janela de contexto menor que a do modelo roteirizado: so assim a compactacao dispara com poucos tokens. */
   contextWindow?: number;
@@ -29,12 +29,12 @@ export interface RoleTurnOptions {
   freeModel?: ChoiceCompletion;
 }
 
-/** As opcoes do handler do `chat-turn` para o destino `agent` com o Bonsai de mentira e o modelo roteirizado. */
+/** As opcoes do handler do `chat-turn` para o destino `agent` com a roteadora de mentira e o modelo roteirizado. */
 export function roleTurnOptions(model: Awaited<ReturnType<typeof createFauxModel>>, options: RoleTurnOptions = {}): Partial<ChatTurnHandlerOptions> {
   const scripted = options.contextWindow ? { ...model.model, contextWindow: options.contextWindow } : model.model;
   return {
     destinations: [agentDestination],
-    resolveDestination: createResolveDestination({ complete: bonsai(options.yes) }),
+    resolveDestination: createResolveDestination({ complete: fakeRouter(options.yes) }),
     agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: scripted, streamFn: model.streamFn }) },
     generalAgent: { ...defaultGeneralAgentEnvironment(), ...options.environment },
     freeModel: options.freeModel ?? fakeContentModel(),

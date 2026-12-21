@@ -1,6 +1,6 @@
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import type { BonsaiCompletion } from "@repo/routing";
+import type { ChoiceCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { createResolveDestination } from "../route";
@@ -21,7 +21,7 @@ beforeEach(() => host.reset());
 const USER = "u1";
 
 /** A roteadora manda tudo ao agente geral (`conversa`); o que o teste olha e o titulo. */
-const allNo: BonsaiCompletion = async () => ({ model: "bonsai-teste", text: "conversa" });
+const allNo = (async () => ({ model: "roteador-teste", answer: "conversa" })) as unknown as ChoiceCompletion;
 const resolver = createResolveDestination({ complete: allNo });
 
 async function modelOptions(...replies: string[]): Promise<{ options: Partial<ChatTurnHandlerOptions>; seen: () => number }> {
@@ -147,4 +147,49 @@ test("o titulo sai tambem na rota de modelo, que nao passa pela roteadora", asyn
   await host.runTurn(run.id, { ...options, destinations: [namedDestination("model", "feito")], resolveDestination: resolver });
 
   expect(await titleOf(row.id)).toBe("Resumo com Claude");
+});
+
+/** A roteadora que so o rotulo de dado sensivel recusa: o sanitizador deixa estes textos passarem. */
+const sensitiveFor = (mark: string) =>
+  createResolveDestination({
+    complete: (async (request: { user: string }) => ({ model: "roteador-teste", answer: request.user.includes(mark) ? "SENSIVEL" : "conversa" })) as unknown as ChoiceCompletion,
+  });
+
+const REFUSED = "meu login é rafa e a senha é a mesma de sempre, confere o extrato";
+
+test("o turno que a roteadora recusou por dado sensivel nao vai ao modelo do titulo", async () => {
+  const { id, runId } = await conversation(REFUSED);
+  const { options, seen } = await modelOptions('{"title":"Nao deveria sair"}');
+
+  const run = await host.runTurn(runId, { ...options, resolveDestination: sensitiveFor("extrato") });
+
+  expect(run.status).toBe("failed");
+  expect(seen()).toBe(0);
+  expect(await titleOf(id)).toBeNull();
+});
+
+test("no turno seguinte, a primeira mensagem recusada pela roteadora continua fora do modelo do titulo", async () => {
+  const { id, runId } = await conversation(REFUSED);
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let prompt = "";
+  faux.setResponses([
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      prompt = JSON.stringify(context.messages.filter((message) => message.role === "user"));
+      return ai.fauxAssistantMessage('{"title":"Plano da semana"}');
+    },
+  ] as never);
+  const options: Partial<ChatTurnHandlerOptions> = {
+    destinations: [namedDestination("agent", "feito")],
+    resolveDestination: sensitiveFor("extrato"),
+    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+  };
+  await host.runTurn(runId, options);
+  const { run } = await host.store.enqueueTurn(id, { userId: USER, turnId: "t-2", payload: { text: "monte o plano da semana", route: "steps" } });
+
+  const second = await host.runTurn(run.id, options);
+
+  expect(second.status).toBe("succeeded");
+  expect(prompt).toContain("monte o plano da semana");
+  expect(prompt).not.toContain("extrato");
+  expect(await titleOf(id)).toBe("Plano da semana");
 });

@@ -5,9 +5,10 @@ import { http, HttpResponse } from "msw";
 //
 // O que acontece quando uma mensagem sai do chat do web (desde o corte da S22b, #352): a API abre um turno `chat-turn` no
 // `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
-//   1. Bonsai de entrada (POST <BONSAI_URL>/v1/complete): responde `conversa`, e o turno cai no agente geral. As palavras
-//      `bonsai-consulta`, `bonsai-registro`, `bonsai-config`, `bonsai-sensivel` e `bonsai-fora` escolhem outra resposta
-//      (ver `BONSAI_ROUTE_WORDS`).
+//   1. A roteadora (o modelo barato na nuvem, no mesmo endpoint de chat completions, com a resposta presa a uma lista):
+//      responde `conversa`, e o turno cai no agente geral. As palavras `rota-consulta`, `rota-registro`, `rota-config`,
+//      `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O Bonsai (POST <BONSAI_URL>/v1/complete)
+//      ficou so com o caminho rapido do banco, e aqui responde sempre `outro`.
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
 //      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
@@ -302,20 +303,19 @@ async function agentCompletionResponse(body, signal) {
   return HttpResponse.json(agentCompletion(step));
 }
 
-/** O servidor do Bonsai dos testes (`BONSAI_URL`); nada sai da maquina. */
+/** O servidor do Bonsai dos testes (`BONSAI_URL`), do caminho rapido do banco; nada sai da maquina. */
 export const BONSAI_TEST_URL = "http://bonsai.e2e.invalid";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo do Bonsai.
-// `bonsai-consulta`, `bonsai-registro` e `bonsai-config` escolhem o destino; `bonsai-sensivel` responde SENSIVEL (o turno falha
-// com `sensitive_data`); `bonsai-fora` faz o Bonsai responder 503. Sem palavra, `conversa` (o agente geral, organizador).
-// O comando curto do caminho rapido do banco (o pedido que tem gramatica) e sempre `outro`: o destino segue com o modelo.
-const BONSAI_ROUTE_WORDS = [
-  { word: /bonsai-consulta/i, label: "consulta" },
-  { word: /bonsai-registro/i, label: "registro" },
-  { word: /bonsai-config/i, label: "config" },
-  { word: /bonsai-sensivel/i, label: "SENSIVEL" },
+// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo da roteadora.
+// `rota-consulta`, `rota-registro` e `rota-config` escolhem o destino; `rota-sensivel` responde SENSIVEL (o turno falha
+// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, organizador).
+const ROUTE_WORDS = [
+  { word: /rota-consulta/i, label: "consulta" },
+  { word: /rota-registro/i, label: "registro" },
+  { word: /rota-config/i, label: "config" },
+  { word: /rota-sensivel/i, label: "SENSIVEL" },
 ];
-const BONSAI_DOWN_WORD = /bonsai-fora/i;
+const ROUTER_DOWN_WORD = /rota-fora/i;
 let counter = 0;
 
 const sleep = (ms, signal) =>
@@ -324,22 +324,23 @@ const sleep = (ms, signal) =>
     signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
+/** A roteadora e a conferencia do que entra de fora usam a mesma porta: so a roteadora tem `consulta` na lista de respostas. */
+function choiceResponse(body) {
+  const choices = body.response_format.json_schema.schema.properties.answer.enum;
+  if (!choices.includes("consulta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
+  const user = body.messages.find((message) => message.role === "user")?.content ?? "";
+  if (ROUTER_DOWN_WORD.test(user)) return HttpResponse.json({ error: { message: "indisponivel" } }, { status: 503 });
+  const label = ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
+  return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));
+}
+
 export const modelMockHandlers = () => [
-  http.post(`${BONSAI_TEST_URL}/v1/complete`, async ({ request }) => {
-    const { user = "", choices } = await request.json();
-    // Bonsai fora do ar: o roteamento cai no agente geral (`reason: bonsai_provider`).
-    if (BONSAI_DOWN_WORD.test(user)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
-    if (!choices) return HttpResponse.json({ model: "bonsai-e2e", text: "outro" });
-    const label = BONSAI_ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
-    return HttpResponse.json({ model: "bonsai-e2e", text: label });
-  }),
-  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe. A conferencia do que
-  // entra de fora (worker, `free-model`) usa o mesmo endereco e se reconhece pelo formato preso da resposta: aqui diz sempre `não`.
+  http.post(`${BONSAI_TEST_URL}/v1/complete`, () => HttpResponse.json({ model: "bonsai-e2e", text: "outro" })),
+  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe. A roteadora e a
+  // conferencia (worker, `free-model`) usam o mesmo endereco e se reconhecem pelo formato preso da resposta.
   http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
     const body = await request.json();
-    if (body.response_format?.json_schema?.name === "resposta") {
-      return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
-    }
+    if (body.response_format?.json_schema?.name === "resposta") return choiceResponse(body);
     return agentCompletionResponse(body, request.signal);
   }),
 ];
