@@ -123,6 +123,8 @@ export function applyChangesOf(intent: WriteIntent, input: { candidates: readonl
     case "complete": {
       const task = target(intent.target);
       if (!task) return undefined;
+      // A de referencia que ainda nao comecou nao pode terminar agora (o dominio recusa): fica com o agente de escrita.
+      if (!task.status && task.startedAt && Date.parse(task.startedAt) > now.getTime()) return undefined;
       // Com status: concluida agora. A de referencia (sem status) termina agora (regra 9 do agente de escrita).
       return { taskEdits: [task.status ? { id: task.id, status: "done", finishedAt: nowIso } : { id: task.id, estimatedFinishAt: nowIso }] };
     }
