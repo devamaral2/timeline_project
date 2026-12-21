@@ -40,14 +40,34 @@ class ProjectMarkSource(
 
 val LocalProjectMarks = compositionLocalOf { ProjectMarkSource() }
 
-/** Os traços de uma marca, a caixa que os enquadra ([origin] e [grid]), a espessura nela e a cor deles no tema. */
+/** Os traços de uma marca, a caixa que os enquadra ([side] é o lado do quadro), a espessura nela e a cor no tema. */
 internal data class ProjectMarkDrawing(
     val parts: List<SvgPart>,
     val color: Color,
-    val grid: Float,
+    val side: Float,
     val strokeWidth: Float,
     val origin: Offset,
 )
+
+/** O `GlyphFrame` em unidades do `SvgIcon`: o lado do quadro, o traço e o canto da caixa. */
+private data class FramedGlyph(
+    val side: Float,
+    val strokeWidth: Float,
+    val origin: Offset,
+)
+
+private fun framedGlyph(
+    paths: List<String>,
+    size: Dp,
+    grid: Float,
+): FramedGlyph {
+    val frame = glyphFrame(paths, size.value.toDouble(), grid.toDouble())
+    return FramedGlyph(
+        side = frame.side.toFloat(),
+        strokeWidth = frame.strokeWidth.toFloat(),
+        origin = Offset(frame.minX.toFloat(), frame.minY.toFloat()),
+    )
+}
 
 /** Nulo quando não há o que desenhar: sem catálogo, glifo que ele não conhece ou projeto ainda não salvo. */
 internal fun projectMarkDrawing(
@@ -58,13 +78,13 @@ internal fun projectMarkDrawing(
     size: Dp = MarkSize,
 ): ProjectMarkDrawing? {
     val glyph = catalog?.glyph(project.glyph) ?: return null
-    val frame = glyphFrame(glyph.paths, size.value.toDouble(), catalog.grid.toDouble())
+    val framed = framedGlyph(glyph.paths, size, catalog.grid.toFloat())
     return ProjectMarkDrawing(
         parts = glyph.paths.map { SvgPart(it) },
         color = projectMarkColor(project, dark, black),
-        grid = frame.side.toFloat(),
-        strokeWidth = frame.strokeWidth.toFloat(),
-        origin = Offset(frame.minX.toFloat(), frame.minY.toFloat()),
+        side = framed.side,
+        strokeWidth = framed.strokeWidth,
+        origin = framed.origin,
     )
 }
 
@@ -78,15 +98,15 @@ fun ProjectGlyphIcon(
     modifier: Modifier = Modifier,
 ) {
     val parts = remember(paths) { paths.map { SvgPart(it) } }
-    val frame = remember(paths, size, grid) { glyphFrame(paths, size.value.toDouble(), grid.toDouble()) }
+    val framed = remember(paths, size, grid) { framedGlyph(paths, size, grid) }
     SvgIcon(
         parts = parts,
         modifier = modifier,
         size = size,
         color = color,
-        strokeWidth = frame.strokeWidth.toFloat(),
-        grid = frame.side.toFloat(),
-        origin = Offset(frame.minX.toFloat(), frame.minY.toFloat()),
+        strokeWidth = framed.strokeWidth,
+        grid = framed.side,
+        origin = framed.origin,
     )
 }
 
@@ -155,7 +175,7 @@ fun ProjectMark(
         size = size,
         color = drawing.color,
         strokeWidth = drawing.strokeWidth,
-        grid = drawing.grid,
+        grid = drawing.side,
         origin = drawing.origin,
     )
 }

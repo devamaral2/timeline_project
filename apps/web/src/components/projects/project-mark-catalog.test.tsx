@@ -74,6 +74,9 @@ test("the mark reserves its space while the catalog is on the way, then draws th
   const frame = glyphFrame(["M5 1h1"], 16, 32);
   expect(svg).toHaveAttribute("viewBox", `${frame.minX} ${frame.minY} ${frame.side} ${frame.side}`);
   expect(svg).toHaveAttribute("stroke-width", `${frame.strokeWidth}`);
+  expect((svg as SVGSVGElement).style.strokeWidth).toBe(`${frame.strokeWidth}`);
+  expect((svg as SVGSVGElement).style.width).toBe("16px");
+  expect((svg as SVGSVGElement).style.height).toBe("16px");
   expect(net.mock.calls.map(([url]) => url)).toEqual(["/api/projects/mark-catalog"]);
 });
 

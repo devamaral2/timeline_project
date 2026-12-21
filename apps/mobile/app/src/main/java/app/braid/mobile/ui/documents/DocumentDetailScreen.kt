@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -69,7 +70,6 @@ import app.braid.mobile.ui.taskdetail.DetailIcons
 import app.braid.mobile.ui.taskdetail.ModelValue
 import app.braid.mobile.ui.taskdetail.ProviderValue
 import app.braid.mobile.ui.taskdetail.TagText
-import androidx.compose.ui.graphics.Color
 import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
@@ -435,7 +435,7 @@ private fun TaskLinkRow(
     onClick: () -> Unit,
 ) {
     val sub = link.relation + (link.startedAt?.let { " · ${whenLabel(it, now)}" } ?: "")
-    // O ícone do tipo da tarefa: o de agente no contorno verde da marca, sem borda e sem fundo; o de pessoa neutro.
+    // O ícone do tipo da tarefa: o de agente no contorno verde da marca, sem borda e sem fundo; o de pessoa na cor do tipo.
     LinkRow(link.name, sub, onClick) { TaskKindMark(link.kind, brand = true, showCode = false) }
 }
 

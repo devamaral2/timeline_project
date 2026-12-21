@@ -46,7 +46,7 @@ class ProjectMarkTest {
         val paths = catalog.glyphs.single { it.id == "sun" }.paths
         val frame = glyphFrame(paths, 16.0, catalog.grid.toDouble())
         assertEquals(paths, drawing.parts.map { it.pathData })
-        assertEquals(frame.side.toFloat(), drawing.grid)
+        assertEquals(frame.side.toFloat(), drawing.side)
         assertEquals(frame.strokeWidth.toFloat(), drawing.strokeWidth)
         assertEquals(Offset(frame.minX.toFloat(), frame.minY.toFloat()), drawing.origin)
     }

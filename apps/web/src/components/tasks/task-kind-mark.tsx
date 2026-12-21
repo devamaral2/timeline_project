@@ -63,7 +63,7 @@ export function TaskKindMark({ kind, size = 14, className, showCode = true, tone
   showCode?: boolean;
   /**
    * `"brand"`: o desenho do tipo de agente no contorno verde da marca (`--brand`), sem borda e sem fundo. É o das
-   * telas de detalhe (pedidos, vínculos, topo). Só vale para tipo de agente: o de pessoa segue neutro.
+   * telas de detalhe (pedidos, vínculos, topo). Só vale para tipo de agente: o de pessoa segue na cor do tipo.
    */
   tone?: "brand";
 }) {

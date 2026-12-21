@@ -77,7 +77,6 @@ import app.braid.mobile.domain.project.ProjectInfo
 import app.braid.mobile.domain.project.markPreview
 import app.braid.mobile.domain.project.projectAppearanceSummary
 import app.braid.mobile.ui.documents.DocumentIcons
-import app.braid.mobile.ui.tasks.taskKindColor
 import app.braid.mobile.ui.documents.IconLinkRow
 import app.braid.mobile.ui.documents.SavePill
 import app.braid.mobile.ui.documents.TextBox
@@ -89,6 +88,7 @@ import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.TaskRecordSection
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import app.braid.mobile.ui.taskedit.TaskEditIcons
+import app.braid.mobile.ui.tasks.taskKindTone
 
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
@@ -276,7 +276,7 @@ private fun Body(
             card.name,
             projectTaskLine(card, state.now),
             onClick = { onOpenTask(card.id) },
-            tint = taskKindColor(card.kind) ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = taskKindTone(card.kind),
         )
     }
     ProjectListSection(

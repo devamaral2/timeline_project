@@ -15,8 +15,8 @@ export interface TypeCapsuleProps {
 
 /**
  * A cápsula de tipo dos artefatos: 20×20, raio 5, sem fundo, com um fio na cor
- * do tipo a 50% — só o desenho de dentro e o matiz mudam. O nome vai para o
- * leitor de tela, que não vê a cor.
+ * do tipo a 50% no Névoa e no Preto e a 45% no Noite — só o desenho de dentro
+ * e o matiz mudam. O nome vai para o leitor de tela, que não vê a cor.
  */
 export function TypeCapsule({ hue, label, children, className }: TypeCapsuleProps) {
   return (

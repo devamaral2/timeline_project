@@ -1,5 +1,6 @@
 /* A cápsula de tipo ("IM1 · Fio no matiz"): um quadrado de 20 sem fundo, com um
-   fio de 1 px no matiz do tipo a 50% e o desenho no meio. A cor sai do matiz
+   fio de 1 px no matiz do tipo (a 50% no Névoa e no Preto e a 45% no Noite,
+   `--kind-capsule-border-alpha`) e o desenho no meio. A cor sai do matiz
    `--k-hue` e da luminosidade/croma do tema, como as tags. */
 .capsule {
   flex: none;
