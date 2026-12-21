@@ -75,7 +75,7 @@ function openScreen(base: string, options: { ticket?: string; cookie?: string; h
       },
     });
     call.once("upgrade", (_response, socket, head) => {
-      const chunks = [head];
+      const chunks: Buffer[] = [head];
       socket.on("data", (chunk: Buffer) => chunks.push(chunk));
       socket.on("error", () => socket.destroy());
       const closed = new Promise<void>((done) => socket.once("close", () => done()));

@@ -11,8 +11,8 @@
 const SET_PIXEL_FORMAT = 0;
 const SET_ENCODINGS = 2;
 const FRAMEBUFFER_UPDATE_REQUEST = 3;
-const KEY_EVENT = 4;
-const POINTER_EVENT = 5;
+const KEY_INPUT = 4;
+const POINTER_INPUT = 5;
 const CLIENT_CUT_TEXT = 6;
 const QEMU_EXTENSION = 255;
 
@@ -77,9 +77,9 @@ export class RfbReadOnlyFilter {
       }
       case FRAMEBUFFER_UPDATE_REQUEST:
         return whole(10, true);
-      case KEY_EVENT:
+      case KEY_INPUT:
         return whole(8, false);
-      case POINTER_EVENT:
+      case POINTER_INPUT:
         return whole(6, false);
       case CLIENT_CUT_TEXT: {
         if (data.length < 8) return undefined;

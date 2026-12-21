@@ -51,7 +51,10 @@ export class ScreenViewers {
 
   private serve(client: WebSocket): void {
     client.on("error", () => client.terminate());
-    if (this.server.clients.size > (this.options.maxViewers ?? MAX_VIEWERS)) return client.close(1013, "too many viewers");
+    if (this.server.clients.size > (this.options.maxViewers ?? MAX_VIEWERS)) {
+      client.close(1013, "too many viewers");
+      return;
+    }
 
     const vnc = connect(this.options.vncSocket);
     const filter = new RfbReadOnlyFilter();
