@@ -22,10 +22,10 @@ const INITIAL_VALUES = {
 // Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir.
 // O modo modelo (ADR 0019) liga cada provedor cuja chave existe; o token do MCP liga as ferramentas da agenda dele.
 const MCP_SERVER_KEYS = [
-  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN",
+  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
 ];
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
-  "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
+  "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_OWNER_USER_ID",
   // Conexoes do Composio (`/api/ai/connections`): sem a chave, a pagina diz que o Composio nao esta configurado.
   "COMPOSIO_API_KEY",
   // Modelo do agente geral do worker (e do guia inicial das Conexoes): sem o par, o worker sobe e recusa as execucoes.
@@ -36,12 +36,6 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
   // O box do coder no computador do dono (ADR 0057, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
   "AGENT_LOCAL_BOX_URL",
-  // O segredo mestre dos boxes (ADR 0057): o worker deriva dele o segredo do box de cada usuario. Sem ele o `coder` roda como
-  // `researcher`. Nao e o AGENT_RUN_TOKEN_SECRET (o do MCP do app).
-  "AGENT_BOX_MASTER_SECRET",
-  // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
-  // com as ferramentas sem dominio.
-  "AGENT_RUN_TOKEN_SECRET",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   "FREE_MODEL_API_KEY", "FREE_MODEL",
   // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
@@ -56,13 +50,12 @@ const SCOPES = Object.freeze({
   "api-runtime": {
     // O banco e um arquivo SQLite no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024).
     // Enderecos nao sao daqui: vem do manifesto (environments.mjs).
-    required: ["AUTH_INTERNAL_SERVICE_KEY"],
+    required: [],
     optional: [
-      // Modo modelo do chat (ADR 0019): as chaves dos provedores e o MCP da agenda, com o dono que ele representa.
+      // Modo modelo do chat (ADR 0019): as chaves dos provedores e o dono que ele representa (pendente do dono, #431).
       "OPENROUTER_API_KEY",
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
-      "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
       "AGENT_CONFIG_OWNER_USER_ID",
       // Conexoes do Composio (`/api/ai/connections`).
@@ -90,41 +83,17 @@ const SCOPES = Object.freeze({
       "FREE_REQUEST_LIMIT",
       // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
       "VAULT_PRIVATE_KEY",
-      // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
-      "MCP_TOKEN",
+      // Pendente do dono (#431): o `claude_code` (ADR 0037) e o dono da maquina.
       "MCP_OWNER_USER_ID",
-      // O agente geral com papeis (ADR 0050): o segredo dos tokens por execucao e as chaves dos
-      // MCPs externos de config/mcp.json. Servidor sem a variavel fica de fora da execucao; nenhuma e obrigatoria.
-      "AGENT_RUN_TOKEN_SECRET",
-      // Os boxes dos usuarios (ADR 0057): o segredo mestre, de que o worker deriva o segredo do box de cada um. O endereco do box
-      // sai do id do usuario e do AGENT_BOX_NAMESPACE do manifesto. Sem o segredo o coder roda como researcher.
-      "AGENT_BOX_MASTER_SECRET",
-      // O endereco do MCP do app vem do manifesto, nao do 1Password.
-      ...MCP_SERVER_KEYS.filter((key) => key !== "BRAID_MCP_URL"),
+      // O agente geral com papeis (ADR 0050): as chaves dos MCPs externos de config/mcp.json. Servidor sem a variavel fica de
+      // fora da execucao; nenhuma e obrigatoria.
+      ...MCP_SERVER_KEYS,
     ],
   },
   "auth-runtime": {
     // O banco e um arquivo SQLite no volume do pod (AUTH_DATABASE_PATH, no manifesto), sem segredo (ADR 0025). Enderecos,
     // NODE_ENV e limites de senha vem do manifesto; o emissor e o publico do token sao constantes do auth.
-    required: ["AUTH_KEY_ENCRYPTION_KEY", "AUTH_INTERNAL_SERVICE_KEY"],
-    optional: [
-      // O pedido do box de cada usuario novo (ADR 0057): o auth entrega ao apps/box-controller com este token. Sem ele os pedidos
-      // ficam guardados na tabela user_box_requests ate o controlador existir.
-      "BOX_CONTROLLER_TOKEN",
-    ],
-  },
-  // Servidor MCP da agenda, que o Claude Code usa para criar entidades (ADR 004). Age sempre como
-  // MCP_OWNER_USER_ID. O endereco da API (API_SERVICE_URL) vem do manifesto.
-  "mcp-runtime": {
-    required: ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"],
-    // AGENT_RUN_TOKEN_SECRET (ADR 0053): com ele o MCP tambem serve as execucoes do agente geral do worker; sem ele, so o dono.
-    optional: ["AGENT_RUN_TOKEN_SECRET"],
-  },
-  // O controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede. Precisa do segredo mestre
-  // (para gravar no Secret de cada box o segredo derivado dele) e do token que o auth apresenta. O box em si nao carrega o 1Password:
-  // o dono e o segredo dele vem do Secret que o controlador cria.
-  "box-controller-runtime": {
-    required: ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"],
+    required: ["AUTH_KEY_ENCRYPTION_KEY"],
     optional: [],
   },
   // Servico local de transcricao (apps/transcriber, spec #39 e ADR 0029) e relator do pipeline local
@@ -155,7 +124,7 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta interna do auth (faixa 3700-3799), e o endereco por onde o worker a chama.
   "AUTH_INTERNAL_PORT",
   "AUTH_INTERNAL_URL",
-  // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
+  // Por worktree: a porta do MCP e o id do admin da base dessa worktree (pendente do dono, #431).
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
   // Por worktree: a porta do box do coder (faixa 3800-3899).
@@ -165,8 +134,6 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // O dono do box local de `pnpm dev` (o id do usuario) e a pasta onde ele trabalha.
   "AGENT_BOX_LOCAL_OWNER_USER_ID",
   "AGENT_BOX_LOCAL_ROOT",
-  // E o endereco do MCP da worktree (a porta MCP_PORT dela), de onde o worker traz as ferramentas do app.
-  "BRAID_MCP_URL",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",
@@ -174,7 +141,6 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "AUTH_WEB_APP_URL",
   "AUTH_SERVICE_URL",
   "API_SERVICE_URL",
-  "AUTH_INTERNAL_SERVICE_KEY",
   // Um par descartavel do vault no `.env.local` da worktree vale sobre o do Environment e o da configuracao.
   "VAULT_PUBLIC_KEY",
   "VAULT_PRIVATE_KEY",
@@ -245,10 +211,6 @@ export function applyLocalOverrides(environment, overrides) {
   // O box local de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
   if (overrides.AGENT_BOX_PORT && !overrides.AGENT_LOCAL_BOX_URL) {
     env.AGENT_LOCAL_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
-  }
-  // O MCP do app de uma worktree tambem: o worker traz as ferramentas do app do MCP desta worktree, nao do da principal.
-  if (overrides.MCP_PORT && !overrides.BRAID_MCP_URL) {
-    env.BRAID_MCP_URL = `http://127.0.0.1:${overrides.MCP_PORT}/mcp`;
   }
   // POSTGRES_HOST_PORT tambem vale: e o que o .env.local da principal, sem WORKTREE_SLUG, usa.
   if (!overrides.WORKTREE_SLUG && !overrides.POSTGRES_HOST_PORT) return env;

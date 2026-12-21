@@ -98,14 +98,17 @@ test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (mo
   assert.match(dockerfile, /^CMD \["node", "\/app\/apps\/agent-box\/dist\/main\.js"\]$/m);
 });
 
-test("a imagem do controlador dos boxes leva o dist de @repo/runtime e o escopo proprio do 1Password", () => {
+test("a imagem do controlador dos boxes leva o dist de @repo/runtime e nao tem segredo proprio", () => {
   const dockerfile = dockerfiles["box-controller"];
   assert.match(dockerfile, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
-  assert.match(dockerfile, /^ENV ONEPASSWORD_SCOPE=box-controller-runtime$/m);
+  assert.doesNotMatch(dockerfile, /ONEPASSWORD_SCOPE|scripts\/onepassword/);
+  assert.match(dockerfile, /^CMD \["node", "apps\/box-controller\/dist\/main\.js"\]$/m);
 });
 
-test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {
+test("a imagem do MCP leva o dist de @repo/runtime e nao tem segredo proprio", () => {
   assert.match(dockerfiles.mcp, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+  assert.doesNotMatch(dockerfiles.mcp, /ONEPASSWORD_SCOPE|scripts\/onepassword/);
+  assert.match(dockerfiles.mcp, /^CMD \["node", "apps\/mcp\/dist\/main\.js"\]$/m);
 });
 
 test("a imagem do auth leva o dist de @repo/runtime, do token por execucao", () => {

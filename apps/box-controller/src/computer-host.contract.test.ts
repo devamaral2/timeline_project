@@ -37,7 +37,7 @@ const spec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePull
 
 function kubernetesHarness(): Harness {
   const kube = fakeKubernetes();
-  const host = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), masterSecret: "m".repeat(40), spec, pollMs: 1 });
+  const host = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), spec, pollMs: 1 });
   const of = (userId: string) => [...kube.objects.values()].filter((object) => object.metadata.name.startsWith(userBoxId(userId)));
   return {
     host,

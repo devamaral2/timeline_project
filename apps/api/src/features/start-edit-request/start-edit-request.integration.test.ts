@@ -15,7 +15,7 @@ const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", ent
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

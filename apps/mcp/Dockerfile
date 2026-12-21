@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 # Imagem do servidor MCP (apps/mcp). Mesmo molde da API: contexto de build na
-# raiz do monorepo; nenhum segredo entra na imagem — o loader do 1Password
-# (scope mcp-runtime) os le em runtime.
+# raiz do monorepo; nenhum segredo entra na imagem nem em runtime: o MCP nao
+# tem segredo proprio e chama a API de volta pelo auth.
 #
 #   docker build -f apps/mcp/Dockerfile -t braid-mcp .
 
@@ -51,23 +51,20 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # --- runner: Node limpo, sem corepack, pnpm nem /root/.cache -------------------
 FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
-ENV ONEPASSWORD_SCOPE=mcp-runtime
 WORKDIR /app
 COPY --link --from=prod-deps /app/ ./
 
-# O alcance da chave de acesso e o teto do corpo vem de `@repo/contracts` (os mesmos do auth); o token por execucao, de
-# `@repo/runtime/run-token` (o mesmo modulo do worker e do box). So o dist dos pacotes.
+# O alcance da chave de acesso e o teto do corpo vem de `@repo/contracts` (os mesmos do auth); o token por execucao do auth,
+# de `@repo/runtime/auth-run-token`. So o dist dos pacotes.
 COPY --link --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/apps/mcp/dist ./apps/mcp/dist
-COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --link --from=pruner /app/.env.example ./.env.example
 
 # Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a
-# NetworkPolicy do cluster (so a API chega), alem do Bearer.
+# NetworkPolicy do cluster (so o auth chega), alem da credencial.
 ENV MCP_HOST=0.0.0.0
 ENV MCP_PORT=3003
 EXPOSE 3003
 # O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so consegue verificar uid numerico.
 USER 1000:1000
-CMD ["node", "scripts/onepassword/exec.mjs", "node", "apps/mcp/dist/main.js"]
+CMD ["node", "apps/mcp/dist/main.js"]

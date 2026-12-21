@@ -1,32 +1,42 @@
+import { generateKeyPairSync, sign } from "node:crypto";
+import { AUTH_BOX_REQUEST_TYPE, BOX_REQUEST_AUDIENCE, BOX_REQUEST_HEADER } from "@repo/runtime/auth-box-request";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBoxControllerServer } from "./server";
 import { FakeComputerHost } from "./testing/fake-computer-host";
 
-const TOKEN = "t".repeat(40);
 const open: { close(): Promise<void> }[] = [];
 afterEach(async () => {
   for (const service of open.splice(0)) await service.close();
 });
 
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const keys = { publicKeyFor: async (kid: string) => (kid === "k1" ? publicKey.export({ format: "jwk" }) : null) };
+const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const signed = (op: string, userId = "user-a") => {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { sub: userId, op, aud: BOX_REQUEST_AUDIENCE, iat: now - 1, exp: now + 30, jti: "j" };
+  const input = `${part({ alg: "EdDSA", typ: AUTH_BOX_REQUEST_TYPE, kid: "k1" })}.${part(payload)}`;
+  return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
+};
+
 async function start() {
   const host = new FakeComputerHost();
   const logs: string[] = [];
-  const service = createBoxControllerServer({ token: TOKEN, computers: host, revision: "rev-1", log: (message) => logs.push(message) });
+  const service = createBoxControllerServer({ authKeys: keys, computers: host, revision: "rev-1", log: (message) => logs.push(message) });
   open.push(service);
   return { url: `http://127.0.0.1:${await service.listen()}`, host, logs };
 }
 
-// `null` manda sem cabecalho (um `undefined` cairia no padrao e mandaria o token certo).
-const post = (url: string, operation: string, body: unknown, token: string | null = TOKEN) =>
+const post = (url: string, operation: string, body: unknown, userId = "user-a") =>
   fetch(`${url}/v1/boxes/${operation}`, {
     method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { "content-type": "application/json", [BOX_REQUEST_HEADER]: signed(operation, userId) },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 const answer = async (response: Response) => [response.status, await response.json()];
 
 describe("o servidor do controlador", () => {
-  it("com o token do auth atende as cinco operacoes do contrato", async () => {
+  it("com o pedido assinado pelo auth atende as cinco operacoes do contrato", async () => {
     const { url, host } = await start();
     const user = { userId: "user-a" };
 
@@ -41,12 +51,11 @@ describe("o servidor do controlador", () => {
     expect(host.computers.size).toBe(0);
   });
 
-  it("sem token, com outro token, com GET ou com uma operacao que nao existe: nada muda", async () => {
+  it("sem assinatura, com GET ou com uma operacao que nao existe: nada muda", async () => {
     const { url, host } = await start();
 
-    expect((await post(url, "wake", { userId: "user-a" }, null)).status).toBe(401);
-    expect((await post(url, "wake", { userId: "user-a" }, "x".repeat(40))).status).toBe(401);
-    expect((await fetch(`${url}/v1/boxes/wake`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(405);
+    expect((await fetch(`${url}/v1/boxes/wake`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: "user-a" }) })).status).toBe(401);
+    expect((await fetch(`${url}/v1/boxes/wake`, { headers: { [BOX_REQUEST_HEADER]: signed("wake") } })).status).toBe(405);
     for (const operation of ["list", "constructor", "toString", ""]) expect((await post(url, operation, { userId: "user-a" })).status).toBe(404);
     expect(host.computers.size).toBe(0);
   });
@@ -54,8 +63,15 @@ describe("o servidor do controlador", () => {
   it("recusa um id vazio, com espaco, quebra de linha ou longo demais, e corpo que nao e JSON", async () => {
     const { url, host } = await start();
 
-    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) expect((await post(url, "wake", { userId })).status).toBe(400);
-    expect((await post(url, "wake", "nao e json")).status).toBe(400);
+    for (const userId of ["", "a b", "a\nb", "a".repeat(129), 42]) {
+      // A assinatura precisa cobrir o mesmo id do corpo para chegar a validacao do corpo.
+      const body = { userId };
+      const response = await fetch(`${url}/v1/boxes/wake`, { method: "POST", headers: { "content-type": "application/json", [BOX_REQUEST_HEADER]: signed("wake", typeof userId === "string" ? userId : "") }, body: JSON.stringify(body) });
+      if (typeof userId === "string" && userId !== "" && /^[\x21-\x7e]{1,128}$/.test(userId)) expect(response.status).toBe(400);
+      else expect([400, 403]).toContain(response.status);
+    }
+    const badJson = await fetch(`${url}/v1/boxes/wake`, { method: "POST", headers: { "content-type": "application/json", [BOX_REQUEST_HEADER]: signed("wake") }, body: "nao e json" });
+    expect(badJson.status).toBe(400);
     expect(host.computers.size).toBe(0);
   });
 

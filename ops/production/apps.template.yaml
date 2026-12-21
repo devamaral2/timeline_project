@@ -100,8 +100,6 @@ spec:
             - {name: API_HOST, value: "0.0.0.0"}
             - {name: API_PORT, value: "3001"}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
-            # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
-            - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             # A tela do computador de cada pessoa (ADR 0065): a API acha o box pelo nome derivado do id de quem pediu, neste
             # namespace. Ela so abre a tela: o carregador lhe da a raiz da tela, derivada do segredo mestre, nunca o mestre.
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
@@ -150,13 +148,9 @@ spec:
           env:
             # O contrato de variaveis do worker no carregador (a imagem traz o da API).
             - {name: ONEPASSWORD_SCOPE, value: worker-runtime}
-            - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
-            # O agente geral roda no worker (ADR 0050): as ferramentas do app vem do mesmo MCP interno, com o token por execucao que o
-            # worker assina com AGENT_RUN_TOKEN_SECRET (1Password, scope worker-runtime; o mesmo valor no mcp-runtime). Fica como o
-            # caminho anterior; com AUTH_INTERNAL_URL o worker vai ao MCP pelo auth.
-            - {name: BRAID_MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             # O auth interno (ADR 0061 e ADR 0069): o token por execucao sai da porta interna, o MCP do app e chamado pelo auth, e a
-            # credencial de servico projetada (lida a cada pedido) e o que o auth confere.
+            # credencial de servico projetada (lida a cada pedido) e o que o auth confere. Nao ha segredo combinado entre worker, MCP
+            # e box.
             - {name: AUTH_INTERNAL_URL, value: http://auth-internal.braid.svc.cluster.local:3700}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             - {name: AUTH_CREDENTIAL_FILE, value: /var/run/braid/auth/token}
@@ -351,8 +345,7 @@ spec:
             - {name: AUTH_PASSWORD_IP_LIMIT, value: "30"}
             - {name: AUTH_PASSWORD_WINDOW_SECONDS, value: "900"}
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
-            # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
-            # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
+            # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, assinado pelo auth (ADR 0061).
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
             # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
             - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
@@ -447,8 +440,8 @@ spec:
         - {protocol: TCP, port: 3700}
 ---
 # Servidor MCP do app (ADR 004): cria, le e edita entidades da pessoa, sem apagar.
-# Alcancavel apenas pelos pods da API, que o usa no chat e no agente geral, e do auth, que entrega a ele o
-# `https://api.<dominio>/mcp` depois de conferir a chave de acesso (ADR 0060; NetworkPolicy abaixo); sem Ingress proprio.
+# Alcancavel apenas pelo pod do auth, que entrega a ele o `https://api.<dominio>/mcp` depois de conferir a chave de acesso
+# ou o token por execucao (ADR 0060 e 0061; NetworkPolicy abaixo); sem Ingress proprio.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -479,11 +472,8 @@ spec:
             - {name: NODE_ENV, value: production}
             - {name: MCP_HOST, value: "0.0.0.0"}
             - {name: MCP_PORT, value: "3003"}
-            - {name: API_SERVICE_URL, value: http://api.braid.svc.cluster.local:3001}
-            # Com a chave de acesso de uma pessoa o MCP chama a API de volta pelo auth (ADR 0060).
+            # O MCP nao tem segredo proprio: chama a API de volta pelo auth com a credencial que recebeu.
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
-          envFrom:
-            - secretRef: {name: onepassword-loader}
           ports:
             - {containerPort: 3003}
           startupProbe:
@@ -514,37 +504,33 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: api-from-auth-and-mcp-only
+  name: api-from-auth-only
   namespace: braid
 spec:
   podSelector:
     matchLabels: {app: api}
   policyTypes: [Ingress]
-  # Da internet so se chega a API pelo auth, que confere quem chama (ingress.template.yaml). O MCP ainda fala direto com
-  # ela, com a chave do gateway, e sai daqui quando passar pelo auth. O deploy-release.sh prova o bloqueio a cada release.
+  # Da internet so se chega a API pelo auth, que confere quem chama (ingress.template.yaml) e repassa a identidade. So o pod
+  # do auth alcanca a API; o MCP tambem fala com ela pelo auth. O deploy-release.sh prova o bloqueio a cada release.
   ingress:
     - from:
         - podSelector:
             matchLabels: {app: auth}
-        - podSelector:
-            matchLabels: {app: mcp}
       ports:
         - {protocol: TCP, port: 3001}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mcp-from-api-and-auth-only
+  name: mcp-from-auth-only
   namespace: braid
 spec:
   podSelector:
     matchLabels: {app: mcp}
   policyTypes: [Ingress]
-  # Antes se chamava mcp-from-api-only e, antes disso, mcp-from-hermes-only. O deploy-release.sh apaga os objetos antigos.
+  # So o auth alcanca o MCP. O deploy-release.sh apaga os objetos antigos.
   ingress:
     - from:
-        - podSelector:
-            matchLabels: {app: api}
         - podSelector:
             matchLabels: {app: auth}
       ports:

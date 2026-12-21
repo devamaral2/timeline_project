@@ -20,12 +20,11 @@ async function bootstrap(): Promise<void> {
   // worker (ADR 0058), e a API os abre ja migrados (recusa o que esta pendente), sem disputar o schema com o worker.
   const databasePath = getDatabaseEnv().API_DATABASE_PATH;
 
-  const { API_PORT, API_HOST, AUTH_INTERNAL_SERVICE_KEY } = getServerEnv();
+  const { API_PORT, API_HOST } = getServerEnv();
   const runtime = await createApiRuntime({
     databasePath,
     databaseMode: "existing",
     agentsDatabasePath: agentsDatabasePath(),
-    authInternalServiceKey: AUTH_INTERNAL_SERVICE_KEY,
   });
 
   const shutdown = async (): Promise<void> => {

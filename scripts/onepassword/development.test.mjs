@@ -12,7 +12,7 @@ const AUTH = { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "token-auth-xyz", AUTH_OP_ENVIRONM
 const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker-xyz", WORKER_OP_ENVIRONMENT_ID: "id-worker-xyz" };
 
 const OLD_VALUES = {
-  AUTH_KEY_ENCRYPTION_KEY: "kek-antiga", ADMIN_PASSWORD: "senha-antiga", AUTH_INTERNAL_SERVICE_KEY: "chave-interna",
+  AUTH_KEY_ENCRYPTION_KEY: "kek-antiga", ADMIN_PASSWORD: "senha-antiga", MCP_OWNER_USER_ID: "dono",
   OPENROUTER_API_KEY: "openrouter", FREE_MODEL_API_KEY: "free-antiga",
 };
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
@@ -75,7 +75,7 @@ test("com os dois pares, cada Environment e lido com o proprio token e entrega s
   const fake = onePassword({
     auth: { ...AUTH_VALUES, VAULT_PRIVATE_KEY: "vault-no-lugar-errado", OPENROUTER_API_KEY: "fora-da-lista" },
     worker: { ...WORKER_VALUES, AUTH_KEY_ENCRYPTION_KEY: "kek-no-lugar-errado", DESCONHECIDA: "nada" },
-    old: { AUTH_INTERNAL_SERVICE_KEY: "chave-interna", OPENROUTER_API_KEY: "openrouter" },
+    old: { MCP_OWNER_USER_ID: "dono", OPENROUTER_API_KEY: "openrouter" },
   });
 
   const { env } = await loadOnePasswordEnvironment({ ...LEGACY, ...AUTH, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
@@ -93,7 +93,7 @@ test("o par antigo fica so com o que sai nas outras specs: o valor do Environmen
   const { env } = await load({ ...LEGACY, ...AUTH, ...WORKER });
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek-nova");
   assert.equal(env.FREE_MODEL_API_KEY, "free-nova");
-  assert.equal(env.AUTH_INTERNAL_SERVICE_KEY, "chave-interna");
+  assert.equal(env.MCP_OWNER_USER_ID, "dono");
 
   const { env: without } = await load({ ...LEGACY, ...WORKER }, { worker: {} });
   assert.equal(without.FREE_MODEL_API_KEY, undefined);
@@ -129,9 +129,9 @@ test("o que falta e dito por variavel e Environment, sem valor nem id", async ()
   const failing = [
     [{ ...LEGACY, ...AUTH, ...WORKER }, { auth: {} }, [/ADMIN_PASSWORD: falta no Environment auth_dev/]],
     [LEGACY, { old: { ADMIN_PASSWORD: "senha-antiga" } }, [
-      /AUTH_KEY_ENCRYPTION_KEY: falta no Environment antigo/, /AUTH_OP_ENVIRONMENT_ID/, /AUTH_INTERNAL_SERVICE_KEY: falta no Environment antigo/,
+      /AUTH_KEY_ENCRYPTION_KEY: falta no Environment antigo/, /AUTH_OP_ENVIRONMENT_ID/, /OPENROUTER_API_KEY: falta no Environment antigo/,
     ]],
-    [{ ...AUTH, ...WORKER }, {}, [/AUTH_INTERNAL_SERVICE_KEY.*OP_SERVICE_ACCOUNT_TOKEN, OP_ENVIRONMENT_ID.*nao|AUTH_INTERNAL_SERVICE_KEY.*OP_SERVICE_ACCOUNT_TOKEN/]],
+    [{ ...AUTH, ...WORKER }, {}, [/Nenhum par|nenhum par|OP_SERVICE_ACCOUNT_TOKEN.*OP_ENVIRONMENT_ID/]],
   ];
   for (const [source, environments, patterns] of failing) {
     await assert.rejects(load(source, environments), (cause) => {

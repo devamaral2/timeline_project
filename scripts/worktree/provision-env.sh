@@ -247,7 +247,7 @@ Worktree '$SLUG' pronta e rodando.
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   auth interno: $(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT) (token por execucao, so em 127.0.0.1; ADR 0061)
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
-  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; sobe com AGENT_BOX_MASTER_SECRET)
+  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; confere o token pelo JWKS do auth)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

@@ -8,8 +8,7 @@ import { inClusterTransport, KubernetesClient } from "./kubernetes";
 
 async function main(): Promise<void> {
   const [operation = "", userId = ""] = process.argv.slice(2);
-  const placeholder = "x".repeat(32);
-  const { kubernetes } = readConfig({ ...process.env, AGENT_BOX_MASTER_SECRET: placeholder, BOX_CONTROLLER_TOKEN: placeholder });
+  const { kubernetes } = readConfig(process.env);
   if (!kubernetes) throw new Error("KUBERNETES_SERVICE_HOST is not set: run it inside the box controller pod");
   const kube = new KubernetesClient(inClusterTransport(kubernetes));
   console.log(await runCheckComputer({ operation, userId, env: process.env, kube }));

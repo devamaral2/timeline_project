@@ -16,10 +16,11 @@ export const DEV_SERVICES = Object.freeze({
   auth: [...keysOf("auth-runtime"), ...ENVIRONMENTS.auth_dev],
   // AGENT_LLM_*: o worker as le, e em desenvolvimento elas vem do 1Password, fora do contrato de producao dele.
   worker: [...keysOf("worker-runtime"), ...ENVIRONMENTS.worker_dev, "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL"],
-  mcp: keysOf("mcp-runtime"),
-  // O box local e de um usuario so: sem AGENT_BOX_LOCAL_OWNER_USER_ID, o dono dele e o MCP_OWNER_USER_ID, que e um id e nao um
-  // segredo; sem os dois ele nao sobe. Do segredo mestre ele deriva o proprio segredo, e o `scripts/dev.mjs` nao o passa adiante.
-  "agent-box": ["AGENT_BOX_MASTER_SECRET", "MCP_OWNER_USER_ID"],
+  // O MCP nao tem segredo proprio: so a configuracao versionada (porta, enderecos).
+  mcp: [],
+  // O box local e de um usuario so: sem AGENT_BOX_LOCAL_OWNER_USER_ID, o dono dele e o MCP_OWNER_USER_ID (pendente do dono, #431),
+  // que e um id e nao um segredo; sem os dois ele nao sobe. O box confere o token pelo JWKS do auth, sem segredo combinado.
+  "agent-box": ["MCP_OWNER_USER_ID"],
 });
 
 export function serviceEnv(service, env) {

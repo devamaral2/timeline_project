@@ -12,7 +12,6 @@ function setup() {
   const execute = vi.fn(async () => ({ requestId: "r1", taskId: "t1", artifactId: "a1", created: true }));
   const app = createFastifyInstance();
   registerApiRoutes(app, [requestTranscriptionRoute({ execute } as unknown as RequestTranscriptionUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

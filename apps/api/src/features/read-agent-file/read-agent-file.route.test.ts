@@ -17,7 +17,6 @@ async function setup() {
   });
   const app = createFastifyInstance();
   registerApiRoutes(app, [readAgentFileRoute({ read } as unknown as Pick<AgentFilesService, "read">)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, read };

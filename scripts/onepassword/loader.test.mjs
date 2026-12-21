@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { API_COPY, ENVIRONMENTS } from "./environments.mjs";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired, loadOnePasswordEnvironment } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, scopeNames, defaultScope, localDefaults, missingRequired, loadOnePasswordEnvironment } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -142,30 +142,20 @@ test("derives AGENT_LOCAL_BOX_URL from a local AGENT_BOX_PORT override, unless t
   assert.equal(applyLocalOverrides({}, {}).AGENT_LOCAL_BOX_URL, undefined);
 });
 
-test("derives BRAID_MCP_URL from a local MCP_PORT override, over the 1Password value, unless the override gives the URL", () => {
-  const fromOnePassword = { BRAID_MCP_URL: "http://127.0.0.1:3900/mcp" };
-  assert.equal(applyLocalOverrides(fromOnePassword, { MCP_PORT: "3908" }).BRAID_MCP_URL, "http://127.0.0.1:3908/mcp");
-  assert.equal(applyLocalOverrides({}, { MCP_PORT: "3908", BRAID_MCP_URL: "http://mcp:3003/mcp" }).BRAID_MCP_URL, "http://mcp:3003/mcp");
-  assert.equal(applyLocalOverrides(fromOnePassword, {}).BRAID_MCP_URL, "http://127.0.0.1:3900/mcp");
+test("the worker no longer derives or reads a local MCP URL: the app MCP is reached through the auth", () => {
+  assert.equal(applyLocalOverrides({}, { MCP_PORT: "3908" }).BRAID_MCP_URL, undefined);
+  assert.equal(applyLocalOverrides({ BRAID_MCP_URL: "http://127.0.0.1:3900/mcp" }, { MCP_PORT: "3908" }).BRAID_MCP_URL, "http://127.0.0.1:3900/mcp");
 });
 
-test("allows a local override for the shared API/Auth service key", async () => {
-  const client = {
-    environments: {
-      listSecrets: async () => [],
-    },
-  };
-
-  const entries = await resolveEnvironmentWithClient(
-    client,
-    "timeline-local",
-    ["AUTH_INTERNAL_SERVICE_KEY"],
-    { AUTH_INTERNAL_SERVICE_KEY: "timeline-local-internal-service-key-20260920" },
-  );
-
-  assert.deepEqual(entries, [
-    ["AUTH_INTERNAL_SERVICE_KEY", "timeline-local-internal-service-key-20260920"],
-  ]);
+test("the old internal service key is no longer accepted as a local override", () => {
+  const directory = mkdtempSync(join(tmpdir(), "braid-loader-"));
+  try {
+    const file = join(directory, ".env.local");
+    writeFileSync(file, `AUTH_INTERNAL_SERVICE_KEY=${"x".repeat(32)}\nWEB_PORT=3100\n`);
+    assert.deepEqual(readLocalOverrides(file), { WEB_PORT: "3100" });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("keeps the browser backend on Auth and the API service internal", () => {
@@ -237,14 +227,16 @@ test("reports Environment API failures without starting the application", async 
 });
 
 test("defines minimal production scopes without requiring mobile or test variables", () => {
-  assert.deepEqual(scopeKeys("api-runtime").required, ["AUTH_INTERNAL_SERVICE_KEY"]);
+  assert.deepEqual(scopeKeys("api-runtime").required, []);
   assert.deepEqual(scopeKeys("worker-runtime").required, []);
-  assert.ok(scopeKeys("auth-runtime").required.includes("AUTH_KEY_ENCRYPTION_KEY"));
+  assert.deepEqual(scopeKeys("auth-runtime").required, ["AUTH_KEY_ENCRYPTION_KEY"]);
   // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
   assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));
   // A imagem do web e construida so com valores versionados: nao existe scope de build (#451).
   assert.throws(() => scopeKeys("web-build"));
-  assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
+  // O MCP e o controlador dos boxes nao tem segredo proprio (#470): nenhum scope de 1Password.
+  assert.throws(() => scopeKeys("mcp-runtime"));
+  assert.throws(() => scopeKeys("box-controller-runtime"));
 });
 
 test("the transcriber and pipeline scopes carry only their own Environment and require nothing", () => {
@@ -265,21 +257,18 @@ test("the default scope does not require anything from PostgreSQL", () => {
   assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });
 
-test("the box controller scope needs only the box master secret and its own token: no model, MCP or run token key (ADR 0057)", () => {
-  assert.deepEqual(scopeKeys("box-controller-runtime").required, ["AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN"]);
-  assert.deepEqual(scopeKeys("box-controller-runtime").optional, []);
-});
-
-test("there is no 1Password scope for the user box: its owner and secret come from the Secret the controller creates", () => {
+test("there is no 1Password scope for the user box or for the box controller: they have no shared secret", () => {
   assert.throws(() => scopeKeys("agent-box-runtime"));
+  assert.throws(() => scopeKeys("box-controller-runtime"));
 });
 
-test("the box master secret is optional for the worker (default and worker scopes) and never in the API or MCP scope", () => {
-  for (const scope of [defaultScope(), scopeKeys("worker-runtime")]) {
-    assert.ok(scope.optional.includes("AGENT_BOX_MASTER_SECRET"));
-    assert.ok(!scope.required.includes("AGENT_BOX_MASTER_SECRET"));
+test("the box master secret and the run token secret are gone from every scope and from the default scope", () => {
+  for (const scope of [defaultScope(), ...scopeNames().map((name) => scopeKeys(name))]) {
+    for (const key of ["AGENT_BOX_MASTER_SECRET", "AGENT_BOX_TOKEN_SECRET", "AGENT_RUN_TOKEN_SECRET", "BOX_CONTROLLER_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_TOKEN"]) {
+      assert.ok(!scope.optional.includes(key), key);
+      assert.ok(!scope.required.includes(key), key);
+    }
   }
-  for (const name of ["api-runtime", "mcp-runtime"]) assert.ok(!scopeKeys(name).optional.includes("AGENT_BOX_MASTER_SECRET"), name);
 });
 
 test("the content check key and model are optional for the worker (default and worker scopes): without them the app still starts", () => {
@@ -292,7 +281,7 @@ test("the content check key and model are optional for the worker (default and w
 });
 
 test("the default scope loads the external MCP keys when present but requires none", () => {
-  const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
+  const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL"];
   for (const key of keys) {
     assert.ok(defaultScope().optional.includes(key), key);
     assert.ok(!defaultScope().required.includes(key), key);
@@ -302,13 +291,13 @@ test("the default scope loads the external MCP keys when present but requires no
 // Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
 // variavel nova passa por aqui.
 const API_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "FREE_MODEL",
-  "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
+  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "COMPOSIO_API_KEY", "FREE_MODEL",
+  "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
 ];
 const WORKER_KEYS = [
-  "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
-  "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
+  "AGENT_CONFIG_OWNER_USER_ID", "AI_MEMORY_URL",
+  "ANTHROPIC_API_KEY", "COMPOSIO_API_KEY", "EXA_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
@@ -330,33 +319,29 @@ test("each of the two containers receives only the variables of its own contract
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
     assert.equal(worker[key], undefined, key);
   }
-  assert.equal(api.AUTH_INTERNAL_SERVICE_KEY, "segredo-AUTH_INTERNAL_SERVICE_KEY");
-  assert.equal(worker.AGENT_BOX_MASTER_SECRET, "segredo-AGENT_BOX_MASTER_SECRET");
+  assert.equal(api.MCP_OWNER_USER_ID, "segredo-MCP_OWNER_USER_ID");
 });
 
 test("under a scope, what the container already has (the manifest) wins over the local default", async () => {
   // Os dois containers tem de ler a mesma pasta de arquivos do agente, no volume: o padrao local (a pasta pessoal) e de cada
   // container, e o que o Environment disser fica de fora (nao e segredo e nao esta no contrato).
   for (const scope of ["api-runtime", "worker-runtime"]) {
-    const env = await load({ scope, source: { AGENT_FILES_DIR: "/data/agent-files" }, environment: { AUTH_INTERNAL_SERVICE_KEY: "k", AGENT_FILES_DIR: "/tmp/outra" } });
+    const env = await load({ scope, source: { AGENT_FILES_DIR: "/data/agent-files" }, environment: { MCP_OWNER_USER_ID: "dono", AGENT_FILES_DIR: "/tmp/outra" } });
     assert.equal(env.AGENT_FILES_DIR, "/data/agent-files", scope);
   }
 });
 
-test("the run token secret is optional for the worker (default scope) and for the MCP", () => {
-  assert.ok(defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
+test("the run token secret is gone from the default scope and from every scope", () => {
+  assert.ok(!defaultScope().optional.includes("AGENT_RUN_TOKEN_SECRET"));
   assert.ok(!defaultScope().required.includes("AGENT_RUN_TOKEN_SECRET"));
-  for (const scope of ["mcp-runtime"]) {
-    assert.ok(scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
-    assert.ok(!scopeKeys(scope).required.includes("AGENT_RUN_TOKEN_SECRET"), scope);
-  }
+  for (const scope of scopeNames()) assert.ok(!scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
 });
 
 test("the vault pair is optional, and a throwaway pair in .env.local wins over the Environment (ADR 0066)", async () => {
   for (const key of ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY"]) assert.ok(defaultScope().optional.includes(key), key);
 
   const env = await load({
-    environment: { AUTH_INTERNAL_SERVICE_KEY: "k", AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", OPENROUTER_API_KEY: "k", VAULT_PRIVATE_KEY: "v1:do-environment" },
+    environment: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", OPENROUTER_API_KEY: "k", VAULT_PRIVATE_KEY: "v1:do-environment" },
     localOverrides: { VAULT_PUBLIC_KEY: "v1:publica-local", VAULT_PRIVATE_KEY: "v1:privada-local" },
   });
   assert.equal(env.VAULT_PUBLIC_KEY, "v1:publica-local");
@@ -370,7 +355,6 @@ test("without a scope, only secrets have to be in 1Password", () => {
   // Uma chave nova aqui e uma chave a mais que todo ambiente de desenvolvimento precisa ter no 1Password: so segredo.
   assert.deepEqual(missing.sort(), [
     "ADMIN_PASSWORD",
-    "AUTH_INTERNAL_SERVICE_KEY",
     "AUTH_KEY_ENCRYPTION_KEY",
     "OPENROUTER_API_KEY",
   ]);
@@ -385,10 +369,10 @@ test("the local defaults send the browser through Auth and leave optional keys a
 });
 
 test("a production scope never falls back to a local value from the env example", () => {
-  for (const scope of ["api-runtime", "auth-runtime", "mcp-runtime"]) assert.deepEqual(localDefaults(scope), {});
+  for (const scope of ["api-runtime", "auth-runtime"]) assert.deepEqual(localDefaults(scope), {});
 
   const missing = missingRequired(scopeKeys("auth-runtime").required, new Map(), {}, localDefaults("auth-runtime"));
-  assert.deepEqual(missing, ["AUTH_KEY_ENCRYPTION_KEY", "AUTH_INTERNAL_SERVICE_KEY"]);
+  assert.deepEqual(missing, ["AUTH_KEY_ENCRYPTION_KEY"]);
 });
 
 /** Um Environment de mentira, sem SDK: o que `listSecrets` devolveria para estes pares. */
@@ -427,12 +411,11 @@ test("auth in production: what the manifest defines survives a stale Environment
   const env = await load({
     scope: "auth-runtime",
     source: manifest,
-    environment: { ...STALE, AUTH_KEY_ENCRYPTION_KEY: "kek", AUTH_INTERNAL_SERVICE_KEY: "chave-interna" },
+    environment: { ...STALE, AUTH_KEY_ENCRYPTION_KEY: "kek" },
   });
 
   for (const [key, value] of Object.entries(manifest)) assert.equal(env[key], value, key);
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek");
-  assert.equal(env.AUTH_INTERNAL_SERVICE_KEY, "chave-interna");
   for (const key of ["AUTH_ISSUER", "AUTH_AUDIENCE", "AUTH_SERVICE_URL", "DESCONHECIDA"]) {
     assert.equal(env[key], undefined, key);
   }
@@ -449,12 +432,12 @@ test("derives AUTH_INTERNAL_URL from the worktree's own internal port, and never
 });
 
 test("a variavel que falta num scope vai no erro por nome, para o aviso do deploy, sem nenhum valor", async () => {
-  const client = { environments: { listSecrets: async () => [{ name: "BOX_CONTROLLER_TOKEN", value: "s3gr3d0".repeat(6) }] } };
+  const client = { environments: { listSecrets: async () => [{ name: "ADMIN_PASSWORD", value: "s3gr3d0".repeat(6) }] } };
 
   await assert.rejects(
-    loadOnePasswordEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: "t", OP_ENVIRONMENT_ID: "e", ONEPASSWORD_SCOPE: "box-controller-runtime" }, { client }),
+    loadOnePasswordEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: "t", OP_ENVIRONMENT_ID: "e", ONEPASSWORD_SCOPE: "auth-runtime" }, { client }),
     (cause) => {
-      assert.deepEqual(cause.missing, ["AGENT_BOX_MASTER_SECRET"]);
+      assert.deepEqual(cause.missing, ["AUTH_KEY_ENCRYPTION_KEY"]);
       assert.doesNotMatch(cause.message, /s3gr3d0/);
       return true;
     },
@@ -475,16 +458,13 @@ test("o exec deixa o nome que falta na mensagem de termino do container, e so o 
   rmSync(folder, { recursive: true, force: true });
 });
 
-test("api and mcp in production: the manifest address wins, and no loopback is injected when it is absent", async () => {
-  const secrets = { AUTH_INTERNAL_SERVICE_KEY: "chave", MCP_TOKEN: "t", MCP_OWNER_USER_ID: "dono" };
+test("api in production: the manifest address wins, and no loopback is injected when it is absent", async () => {
+  const secrets = { MCP_OWNER_USER_ID: "dono" };
 
   const api = await load({ scope: "api-runtime", source: { AUTH_SERVICE_URL: "http://auth:3002" }, environment: { ...STALE, ...secrets } });
   assert.equal(api.AUTH_SERVICE_URL, "http://auth:3002");
   assert.equal(api.API_SERVICE_URL, undefined);
   assert.equal(api.MCP_URL, undefined);
-
-  const mcp = await load({ scope: "mcp-runtime", source: { API_SERVICE_URL: "http://api:3001" }, environment: { ...STALE, ...secrets } });
-  assert.equal(mcp.API_SERVICE_URL, "http://api:3001");
 
   const bare = await load({ scope: "api-runtime", environment: secrets });
   for (const key of ["AUTH_SERVICE_URL", "API_SERVICE_URL", "API_PORT", "WEB_PORT", "AGENT_FILES_DIR"]) {
@@ -496,7 +476,7 @@ test("in production the manifest also wins over a variable still in transition",
   const env = await load({
     scope: "api-runtime",
     source: { AGENT_CONFIG_OWNER_USER_ID: "do-manifesto" },
-    environment: { AGENT_CONFIG_OWNER_USER_ID: "do-environment", AUTH_INTERNAL_SERVICE_KEY: "chave" },
+    environment: { AGENT_CONFIG_OWNER_USER_ID: "do-environment", MCP_OWNER_USER_ID: "dono" },
   });
 
   assert.equal(env.AGENT_CONFIG_OWNER_USER_ID, "do-manifesto");
@@ -510,7 +490,6 @@ test("in development addresses and ports come from the project and the worktree 
     BRAID_MCP_URL: "http://stale.example.test/mcp",
     ADMIN_PASSWORD: "senha",
     AUTH_KEY_ENCRYPTION_KEY: "kek",
-    AUTH_INTERNAL_SERVICE_KEY: "chave",
     OPENROUTER_API_KEY: "openrouter",
   };
 
@@ -529,14 +508,14 @@ test("in development addresses and ports come from the project and the worktree 
 
 test("o que vem do Secret do servico vence o Environment do 1Password (ADR 0059)", async () => {
   const fromSecret = { AUTH_KEY_ENCRYPTION_KEY: "do-secret-novo" };
-  const environment = { AUTH_KEY_ENCRYPTION_KEY: "do-caminho-antigo", AUTH_INTERNAL_SERVICE_KEY: "k" };
+  const environment = { AUTH_KEY_ENCRYPTION_KEY: "do-caminho-antigo", ADMIN_PASSWORD: "k" };
 
   const env = await load({ scope: "auth-runtime", source: fromSecret, environment });
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "do-secret-novo");
 
   // Sem o Secret, o caminho antigo continua valendo; sem a chave no caminho antigo, o Secret basta.
   assert.equal((await load({ scope: "auth-runtime", environment })).AUTH_KEY_ENCRYPTION_KEY, "do-caminho-antigo");
-  assert.equal((await load({ scope: "auth-runtime", source: fromSecret, environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AUTH_KEY_ENCRYPTION_KEY, "do-secret-novo");
+  assert.equal((await load({ scope: "auth-runtime", source: fromSecret, environment: { ADMIN_PASSWORD: "k" } })).AUTH_KEY_ENCRYPTION_KEY, "do-secret-novo");
 
   // A chave do vault so chega pelo Secret do worker: o contrato dele no carregador nao a pede ao 1Password.
   const worker = await load({ scope: "worker-runtime", source: { VAULT_PRIVATE_KEY: "do-secret-novo" } });

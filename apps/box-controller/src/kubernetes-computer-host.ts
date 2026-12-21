@@ -6,7 +6,6 @@ import { type KubeObject, userBoxManifests } from "./manifests";
 
 export interface KubernetesComputerHostOptions {
   kube: KubeClient;
-  masterSecret: string;
   spec: BoxSpec;
   /** Quanto `wake` espera o computador atender. Padrao: 120 s. */
   wakeTimeoutMs?: number;
@@ -78,7 +77,7 @@ export class KubernetesComputerHost implements ComputerHost {
   }
 
   private objects(userId: string, power: ComputerPower, spec: BoxSpec = this.options.spec): KubeObject[] {
-    return userBoxManifests({ userId, masterSecret: this.options.masterSecret, spec, power });
+    return userBoxManifests({ userId, spec, power });
   }
 
   private object(userId: string, kind: string): KubeObject {

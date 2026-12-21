@@ -30,7 +30,6 @@ export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiR
   try {
     runtime = await createApiRuntime({
       databasePath: env.API_DATABASE_PATH,
-      authInternalServiceKey: env.AUTH_INTERNAL_SERVICE_KEY,
       logger: options.logger ?? { warn() {}, error() {} },
       clock: options.clock,
       agentsDatabasePath: options.agentsDatabasePath,

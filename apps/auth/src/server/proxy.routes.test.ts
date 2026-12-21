@@ -112,7 +112,6 @@ async function startProxyServer(input: {
         env: {
           apiServiceUrl: input.apiServiceUrl,
           mcpServiceUrl: input.mcpServiceUrl ?? "http://127.0.0.1:9",
-          internalServiceKey: "gateway-key",
           issuer: ISSUER,
           audience: AUDIENCE,
         },
@@ -197,7 +196,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(upstream.requests).toHaveLength(1);
     const forwarded = upstream.requests[0];
     expect(forwarded).toMatchObject({ method: "POST", path: "/api/transcription-worker/next", body: "{}" });
-    expect(forwarded?.headers["x-auth-gateway-key"]).toBe("gateway-key");
+    expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
     expect(forwarded?.headers["x-auth-user-id"]).toBe("owner-1");
     expect(forwarded?.headers[DEVICE_PERMISSIONS_HEADER]).toBe(TRANSCRIPTION_WORK_PERMISSION);
     expect(forwarded?.headers["x-auth-device-key-id"]).toBe("device-key-1");
@@ -297,7 +296,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       path: "/api/artifacts?taskId=t1&tagId=g1",
       body: JSON.stringify({ title: "Nota" }),
     });
-    expect(forwarded?.headers["x-auth-gateway-key"]).toBe("gateway-key");
+    expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
     expect(forwarded?.headers["x-auth-user-id"]).toBe("user-1");
     expect(forwarded?.headers["x-auth-session-id"]).toBe("session-1");
     expect(forwarded?.headers["x-auth-permissions"]).toBeUndefined();
@@ -773,7 +772,7 @@ describe("proxy Fastify: stream (SSE) da API", () => {
     expect(proxy.authorized[0]).toMatchObject({ resource: "agent", action: "read" });
     expect(seen["last-event-id"]).toBe("7");
     expect(seen["x-auth-user-id"]).toBe("user-1");
-    expect(seen["x-auth-gateway-key"]).toBe("gateway-key");
+    expect(seen["x-auth-gateway-key"]).toBeUndefined();
   });
 
   it("desligar o gateway com um stream aberto termina logo, sem esperar o cliente", async () => {

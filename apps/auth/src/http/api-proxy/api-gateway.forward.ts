@@ -42,7 +42,7 @@ const headerValue = (value: string | string[] | undefined): string | undefined =
  * Todo `x-auth-*` que o cliente mandou é descartado: só o gateway fala por si.
  */
 export async function forwardToApi(
-  env: Pick<RuntimeEnv, "apiServiceUrl" | "internalServiceKey">,
+  env: Pick<RuntimeEnv, "apiServiceUrl">,
   request: FastifyRequest,
   reply: FastifyReply,
   identity: Readonly<Record<string, string>>,
@@ -53,9 +53,6 @@ export async function forwardToApi(
     const text = headerValue(value);
     if (text !== undefined) headers.set(name, text);
   }
-  const gatewayKey = env.internalServiceKey;
-  if (!gatewayKey) throw new Error("AUTH_INTERNAL_SERVICE_KEY is not configured");
-  headers.set("x-auth-gateway-key", gatewayKey);
   for (const [name, value] of Object.entries(identity)) headers.set(name, value);
 
   await relay(new URL(request.url, env.apiServiceUrl), headers, request, reply);

@@ -99,7 +99,6 @@ beforeAll(async () => {
   openAgentsDatabase(agentsPath).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
@@ -639,7 +638,7 @@ describe("sem o agents.db a rota responde 503", () => {
   test("a API sem o banco dos agentes recusa o relato, sem criar nada no app.db", async () => {
     const own = await createSqliteTestContext();
     const bare = await createApiTestApp({
-      API_DATABASE_PATH: own.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, API_HOST: "0.0.0.0",
+      API_DATABASE_PATH: own.path, API_HOST: "0.0.0.0",
     });
     try {
       const user = newUser();

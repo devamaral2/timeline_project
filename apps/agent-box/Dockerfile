@@ -2,8 +2,8 @@
 
 # Imagem do box do coder (apps/agent-box, ADR 0050 e ADR 0057): o servidor MCP das ferramentas de arquivo, shell e navegador, um
 # container por usuario. Contexto de build na raiz do monorepo. Nenhum segredo entra na imagem, e o box NAO roda o loader do
-# 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
-# para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
+# 1Password: o dono (AGENT_BOX_OWNER_USER_ID) vem do Secret que o apps/box-controller cria para aquele usuario, e o JWKS do auth
+# vem do manifesto. Nenhum segredo combinado chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
 # bash, o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`) e a tela do computador
 # (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox), o `xmodmap` dos acentos, o barramento D-Bus com a arvore de acessibilidade
 # (AT-SPI), por onde o agent-desktop (versao fixada no package.json; o binario vem no pacote npm) le e opera a tela, e o x11vnc, que

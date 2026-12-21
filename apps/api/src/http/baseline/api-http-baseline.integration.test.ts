@@ -84,7 +84,6 @@ beforeAll(async () => {
 
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     // O worker não deve reclamar os jobs criados durante a linha de base.
@@ -125,17 +124,16 @@ describe("inventário e autenticação", () => {
     expect(docs.text).toContain("Braid API");
   });
 
-  test("a chave errada é 403, a identidade sem usuário é 401 e a chave de dispositivo não serve nas rotas de sessão", async () => {
+  test("a chave antiga do gateway é ignorada, a identidade sem usuário é 401 e a chave de dispositivo não serve nas rotas de sessão", async () => {
     const wrongKey = await call("GET", "/api/tasks", {
       headers: { "x-auth-gateway-key": "x".repeat(GATEWAY_KEY.length), "x-auth-user-id": OWNER },
     });
-    expect(wrongKey.status).toBe(403);
-    expect(wrongKey.json).toEqual({ error: "Forbidden" });
+    expect(wrongKey.status).toBe(200);
 
     const shortKey = await call("GET", "/api/tasks", {
       headers: { "x-auth-gateway-key": "short", "x-auth-user-id": OWNER },
     });
-    expect(shortKey.status).toBe(403);
+    expect(shortKey.status).toBe(200);
 
     const noUser = await call("GET", "/api/tasks", { headers: { "x-auth-gateway-key": GATEWAY_KEY } });
     expect(noUser.status).toBe(401);

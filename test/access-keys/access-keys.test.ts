@@ -15,9 +15,6 @@ type Created = { key: string };
  * de cada uma so tem a chave dela, e nada de uma aparece nem muda pela chave da outra.
  */
 
-/** A mesma chave interna que o auth de teste apresenta a API. */
-const GATEWAY_KEY = "test-internal-service-key-32-bytes";
-
 type Entity = { id: string; name: string; revision: number };
 
 let ctx: SqliteTestContext;
@@ -44,7 +41,7 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "access-keys-"));
   const agentsDatabasePath = join(dir, "agents.sqlite");
   openAgentsDatabase(agentsDatabasePath).close();
-  api = await createApiTestApp({ API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY }, { agentsDatabasePath });
+  api = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { agentsDatabasePath });
   auth = await createTestApp({ API_SERVICE_URL: api.url }, { ensureSigningKey: true });
   ana = await personWithKey("ana");
   bruno = await personWithKey("bruno");

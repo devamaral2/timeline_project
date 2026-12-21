@@ -79,10 +79,12 @@ for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$s
 # O dominio da instalacao monta o endereco publico do web (AUTH_WEB_APP_URL), como nos Ingress abaixo.
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
-# A politica de rede do MCP mudou de nome (so a API e o auth chegam la). O `apply` nao apaga o objeto antigo: sem estas linhas
-# ele ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
+# As politicas de rede da API e do MCP mudaram de nome (so o auth chega aos dois). O `apply` nao apaga os objetos antigos: sem estas
+# linhas eles ficariam no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
 kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
 kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found
+kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only --ignore-not-found
+kubectl -n braid delete networkpolicy mcp-from-api-and-auth-only --ignore-not-found
 # Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver na
 # copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
@@ -216,8 +218,8 @@ else
   echo "::warning title=Token do worker::O worker nao conseguiu um token do auth depois de subir: ${REASON}. Confira a credencial projetada e a porta interna (docs/runbook/deploy-k3s.md)." >&2
 fi
 
-# A API so aceita conexao do auth e do MCP (NetworkPolicy api-from-auth-and-mcp-only). Tenta abrir a porta de dentro de
-# um pod e imprime ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
+# A API so aceita conexao do auth (NetworkPolicy api-from-auth-only). Tenta abrir a porta de dentro de um pod e imprime
+# ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
 api_port_from() {
   kubectl -n braid exec "deploy/$1" -- node -e '
     const socket = require("node:net").connect({ host: "api.braid.svc.cluster.local", port: 3001 });
@@ -235,11 +237,12 @@ expect_api_port() {
     [[ "$state" == "$expected" ]] && return 0
     sleep "${API_PORT_RETRY_DELAY:-3}"
   done
-  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-and-mcp-only." >&2
+  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-only." >&2
   return 1
 }
 expect_api_port auth ABERTA
 expect_api_port web FECHADA
+expect_api_port mcp FECHADA
 
 # Os computadores das pessoas (ADR 0057 e 0064), so depois de o app passar: uma release que falha antes disto os deixa como
 # estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia

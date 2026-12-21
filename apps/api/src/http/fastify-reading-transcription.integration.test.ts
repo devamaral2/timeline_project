@@ -85,7 +85,6 @@ beforeAll(async () => {
   agentsStore = new AgentsStore(openUpToDateAgentsDatabase(agentsPath));
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
     // O worker fica parado: o job da formatacao continua na fila para ser observado.
     OPENROUTER_API_KEY: "",

@@ -6,7 +6,10 @@ import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
-import type { UpgradeProxyLogger } from "./api-upgrade-proxy";
+
+export interface UpgradeProxyLogger {
+  warn(message: string): void;
+}
 
 /**
  * O WebSocket da tela do computador (ADR 0065): troca o bilhete pela identidade da sessao, assina a credencial da tela dela e
@@ -23,7 +26,6 @@ const FORWARDED = ["sec-websocket-key", "sec-websocket-version"] as const;
 
 export interface ScreenUpgradeProxyOptions {
   apiServiceUrl: string;
-  internalServiceKey: string | undefined;
   tickets: Pick<ScreenTickets, "consume">;
   /** Lanca quando a sessao, a conta ou o papel nao valem mais. */
   authorize(identity: ScreenIdentity): Promise<void>;
@@ -83,15 +85,12 @@ export class ScreenUpgradeProxy {
 
   private forward(request: IncomingMessage, socket: Duplex, head: Buffer, identity: ScreenIdentity, credential: string): void {
     if (socket.destroyed) return;
-    const gatewayKey = this.options.internalServiceKey;
-    if (!gatewayKey) return void socket.destroy();
     const target = new URL(COMPUTER_SCREEN_PATH, this.options.apiServiceUrl);
     const headers: Record<string, string> = {
       host: target.host,
       connection: "Upgrade",
       upgrade: "websocket",
       "sec-websocket-protocol": SCREEN_PROTOCOL,
-      "x-auth-gateway-key": gatewayKey,
       "x-auth-user-id": identity.userId,
       "x-auth-session-id": identity.sessionId,
       [CREDENTIAL_HEADER]: "session",

@@ -16,7 +16,7 @@ const body = { userId: "owner-1", text: "o que tenho amanhã?", context: { scree
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

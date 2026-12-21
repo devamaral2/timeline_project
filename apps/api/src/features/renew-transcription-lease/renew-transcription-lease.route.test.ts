@@ -17,7 +17,6 @@ const body = { requestId: "p1", leaseToken: "lease-1", stage: "download", percen
 function setup(renew: () => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [renewTranscriptionLeaseRoute({ renew } as unknown as TranscriptionWorkerUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

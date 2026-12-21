@@ -315,7 +315,7 @@ describe("regras de fronteira", () => {
     it("aceita o que e dele: o SDK do MCP, o token por execucao de @repo/runtime, o zod e o node", () => {
       escrever(
         `${area}/src/a.ts`,
-        `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyRunToken } from "@repo/runtime/run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
+        `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyAuthRunToken } from "@repo/runtime/auth-run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
       );
       escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.4.3" } }));
 

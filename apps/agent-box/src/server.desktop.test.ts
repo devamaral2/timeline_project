@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box, type BoxOptions } from "./box/box";
 import { findChromium } from "./browser/testing";
 import type { BoxScreen } from "./screen/computer";
 import { type AgentBox, createAgentBox } from "./server";
+import { testAuth } from "./testing/auth-token";
 
 /**
  * As ferramentas `desktop_*` (ticket #440, ADR 0065): o `agent-desktop mcp` da versao fixada, por execucao, sob a posse da tela. A
@@ -16,7 +16,6 @@ import { type AgentBox, createAgentBox } from "./server";
  * anota o que recebeu. A tela de verdade e provada dentro da imagem, por `scripts/smoke-image.mjs`.
  */
 
-const SECRET = "s".repeat(40);
 const TEST_TIMEOUT_MS = 60_000;
 /** A lista fechada: observar e agir. */
 const DESKTOP_TOOLS = [
@@ -86,6 +85,7 @@ let root: string;
 let log: string;
 let fake: string;
 let clock: { value: number };
+const auth = testAuth({ now: () => clock.value });
 const services: { box: Box; service: AgentBox }[] = [];
 
 const screen: BoxScreen = {
@@ -101,20 +101,20 @@ async function start(options: Partial<BoxOptions> = {}): Promise<{ url: string; 
     idleMs: 30 * 60 * 1000,
     maxRuns: 4,
     now: () => clock.value,
-    env: { PATH: process.env.PATH, HOME: join(root, ".home"), AGENT_BOX_TOKEN_SECRET: SECRET },
+    env: { PATH: process.env.PATH, HOME: join(root, ".home"), OP_SERVICE_ACCOUNT_TOKEN: "segredo-do-1password" },
     browser: { executablePath: findChromium() },
     screen,
     desktop: { command: process.execPath, args: [fake, log] },
     ...options,
   });
   await box.init();
-  const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+  const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   services.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
 }
 
-const token = (runId: string, projectId: string) => signRunToken({ secret: SECRET, userId: "u-1", runId, projectId, role: "coder", ttlMs: 3600_000, now: clock.value });
+const token = (runId: string, projectId: string) => auth.token({ runId, projectId });
 
 async function withClient<T>(url: string, runId: string, projectId: string, key: string | undefined, use: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ name: "teste", version: "1" });
@@ -289,8 +289,8 @@ describe("as regras das outras ferramentas do box valem para as da tela", () => 
 
     const { env } = await firstCall();
     expect(env).toMatchObject({ DISPLAY: ":99", DBUS_SESSION_BUS_ADDRESS: "unix:path=/tmp/bus", ACCESSIBILITY_ENABLED: "1", HOME: join(root, ".home") });
-    expect(env).not.toHaveProperty("AGENT_BOX_TOKEN_SECRET");
-    expect(Object.values(env)).not.toContain(SECRET);
+    expect(env).not.toHaveProperty("OP_SERVICE_ACCOUNT_TOKEN");
+    expect(Object.values(env)).not.toContain("segredo-do-1password");
     // O agent-desktop recusa um diretorio de estado que o grupo ou os outros leem.
     expect((await stat(join(root, ".home", ".agent-desktop"))).mode & 0o777).toBe(0o700);
   });

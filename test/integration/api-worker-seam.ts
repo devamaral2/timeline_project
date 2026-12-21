@@ -30,7 +30,6 @@ import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-moc
 
 /** A chave de mentira do e2e: o provedor so precisa de uma credencial no ambiente para o modelo resolver. */
 const MOCK_API_KEY = "e2e-mocked-key";
-export const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
 export const DEFAULT_LEASE_MS = 900;
 /** A consulta do cancelamento do worker (e a espera maxima que a API reporta): independe do lease. */
 export const DEFAULT_CANCEL_POLL_MS = 200;
@@ -143,7 +142,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   const app = await createApiTestApp(
     {
       API_DATABASE_PATH: appDb.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
       OPENROUTER_API_KEY: "",
@@ -160,7 +158,6 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   );
 
   const headers = (userId: string): Record<string, string> => ({
-    "x-auth-gateway-key": GATEWAY_KEY,
     "x-auth-user-id": userId,
     "x-auth-session-id": `session-${userId}`,
   });

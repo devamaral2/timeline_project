@@ -16,7 +16,6 @@ const CONNECT_TIMEOUT_MS = 10_000;
 
 export interface ScreenUpgradeOptions {
   boxes: ScreenBoxDirectory;
-  internalServiceKey: string | undefined;
 }
 
 /** Instala o ouvinte; devolve quem o tira e derruba as telas abertas (o servidor nao fecha com elas de pe). */
@@ -35,7 +34,7 @@ export function attachScreenUpgrade(server: Server, options: ScreenUpgradeOption
     if ((request.url ?? "").split("?")[0] !== COMPUTER_SCREEN_PATH) return void socket.destroy();
     let userId: string;
     try {
-      const actor = authenticateRequest("gateway-session", request.headers, options.internalServiceKey);
+      const actor = authenticateRequest("gateway-session", request.headers);
       // So a sessao de uma pessoa: nem link da agenda, nem chave de acesso, nem chave de dispositivo.
       if (actor.credential !== "session") return void socket.destroy();
       userId = actor.userId;

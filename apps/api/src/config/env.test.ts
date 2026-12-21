@@ -29,10 +29,7 @@ test("puts the SQLite file of the API under the monorepo root unless told otherw
   expect(getDatabaseEnv({ API_DATABASE_PATH: "tmp/x.sqlite" }).API_DATABASE_PATH).toBe(resolve(root, "tmp/x.sqlite"));
 });
 
-test("o MCP da agenda vale a porta da worktree, e MCP_URL manda sobre ela", () => {
-  vi.stubEnv("MCP_URL", "");
-
-  expect(getServerEnv({ MCP_PORT: "3912" }).MCP_URL).toBe("http://127.0.0.1:3912/mcp");
-  expect(getServerEnv({}).MCP_URL).toBe("http://127.0.0.1:3900/mcp");
-  expect(getServerEnv({ MCP_URL: "http://mcp.braid.svc.cluster.local:3333/mcp" }).MCP_URL).toBe("http://mcp.braid.svc.cluster.local:3333/mcp");
+test("a API nao le mais endereco nem token do MCP: o MCP fica atras do auth", () => {
+  expect(getServerEnv({ MCP_PORT: "3912", MCP_URL: "http://mcp", MCP_TOKEN: "t".repeat(40) })).not.toHaveProperty("MCP_URL");
+  expect(getServerEnv({})).not.toHaveProperty("MCP_URL");
 });

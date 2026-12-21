@@ -21,11 +21,6 @@ const schema = z.object({
    */
   AGENT_BOX_AUTH_JWKS_URL: z.url({ protocol: /^https?$/ }).optional(),
   /**
-   * A credencial anterior, aceita ate ela sair: o segredo deste box, derivado do segredo mestre pelo id do dono
-   * (`deriveUserBoxSecret` de `@repo/runtime/user-box`). Nao e o `AGENT_RUN_TOKEN_SECRET` (o do MCP do app) nem o mestre.
-   */
-  AGENT_BOX_TOKEN_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
-  /**
    * `container` (padrao): o box de um usuario na nuvem, uma pasta por projeto em `WORKSPACE_ROOT`, e so dentro de um container.
    * `local`: o box no computador do dono, com acesso completo, como um harness comum: o diretorio de trabalho e `AGENT_BOX_LOCAL_ROOT`
    * e os caminhos absolutos valem em qualquer lugar da maquina.
@@ -73,8 +68,6 @@ export interface AgentBoxConfig {
   ownerUserId: string;
   /** `AGENT_BOX_AUTH_JWKS_URL`. */
   authJwksUrl: string | undefined;
-  /** O segredo deste box (`AGENT_BOX_TOKEN_SECRET`), a credencial anterior. */
-  tokenSecret: string | undefined;
   mode: "container" | "local";
   layout: BoxLayout;
   /** A pasta do estado do box (diario, posses, saidas longas). */
@@ -143,8 +136,8 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     throw new Error(`Invalid agent box configuration: ${fields}`);
   }
   const env = parsed.data;
-  // Sem nenhuma das duas o box nao teria como aceitar ninguem.
-  if (!env.AGENT_BOX_AUTH_JWKS_URL && !env.AGENT_BOX_TOKEN_SECRET) throw new Error("Invalid agent box configuration: AGENT_BOX_AUTH_JWKS_URL, AGENT_BOX_TOKEN_SECRET");
+  // O box confere so o que o auth assina: sem o JWKS nao teria como aceitar ninguem.
+  if (!env.AGENT_BOX_AUTH_JWKS_URL) throw new Error("Invalid agent box configuration: AGENT_BOX_AUTH_JWKS_URL");
   const local = env.AGENT_BOX_MODE === "local";
   // Arquivos e shell sem a caixa seriam os do host do dono: so com um container de verdade, com o aval explicito do dev, ou no modo
   // `local`, que e justamente o box no computador do dono (o aval e escolher o modo).
@@ -169,7 +162,6 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     host: env.AGENT_BOX_HOST,
     ownerUserId: env.AGENT_BOX_OWNER_USER_ID,
     authJwksUrl: env.AGENT_BOX_AUTH_JWKS_URL,
-    tokenSecret: env.AGENT_BOX_TOKEN_SECRET,
     mode: env.AGENT_BOX_MODE,
     layout,
     stateRoot,

@@ -12,16 +12,15 @@ import { reportStartFailure } from "./termination";
 async function bootstrap(): Promise<void> {
   const config = readConfig();
   if (!config.kubernetes) throw new Error("KUBERNETES_SERVICE_HOST is not set: the box controller runs inside the cluster");
+  if (!config.authJwksUrl) throw new Error("BOX_CONTROLLER_AUTH_JWKS_URL is not set: the controller verifies the signed requests from the auth");
   const computers = new KubernetesComputerHost({
     kube: new KubernetesClient(inClusterTransport(config.kubernetes)),
-    masterSecret: config.masterSecret,
     spec: config.box,
   });
   const service = createBoxControllerServer({
     host: config.host,
     port: config.port,
-    token: config.token,
-    ...(config.authJwksUrl ? { authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl) }) } : {}),
+    authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl) }),
     computers,
     revision: config.revision,
     log: (message) => console.log(message),

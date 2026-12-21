@@ -15,7 +15,6 @@ const stubRoutes = (): ApiRoute[] => DECLARED_API_OPERATIONS.map((operation) => 
 async function serverWith(routes: readonly ApiRoute[]) {
   const app = createFastifyInstance();
   registerApiRoutes(app, routes, {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

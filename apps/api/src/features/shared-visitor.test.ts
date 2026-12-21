@@ -7,8 +7,7 @@ import { ListAgendaTasksUseCase } from "./list-agenda-tasks/list-agenda-tasks.us
 import { ListArtifactsUseCase } from "./list-artifacts/list-artifacts.usecase";
 import { ListTrackedTasksUseCase } from "./list-tracked-tasks/list-tracked-tasks.usecase";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const headers = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner", "x-auth-access": "shared" };
+const headers = { "x-auth-gateway-key": "chave-antiga-do-gateway", "x-auth-user-id": "owner", "x-auth-access": "shared" };
 const visitor = { userId: "owner", shared: true };
 const owner = { userId: "owner", sessionId: "session" };
 
@@ -24,13 +23,13 @@ const statusOf = (run: () => unknown): number => {
 
 describe("a identidade do visitante", () => {
   test("só entra numa rota marcada como leitura compartilhada", () => {
-    expect(authenticateRequest("gateway-session", headers, KEY, { sharedRead: true })).toEqual({ userId: "owner", sessionId: undefined, shared: true });
-    expect(statusOf(() => authenticateRequest("gateway-session", headers, KEY))).toBe(403);
-    expect(statusOf(() => authenticateRequest("transcription-device-key", { ...headers, "x-auth-permissions": "transcription:work" }, KEY))).toBe(403);
+    expect(authenticateRequest("gateway-session", headers, { sharedRead: true })).toEqual({ userId: "owner", sessionId: undefined, shared: true });
+    expect(statusOf(() => authenticateRequest("gateway-session", headers))).toBe(403);
+    expect(statusOf(() => authenticateRequest("transcription-device-key", { ...headers, "x-auth-permissions": "transcription:work" }))).toBe(403);
   });
 
   test("um modo de acesso desconhecido não vira sessão comum", () => {
-    expect(statusOf(() => authenticateRequest("gateway-session", { ...headers, "x-auth-access": "outro" }, KEY, { sharedRead: true }))).toBe(403);
+    expect(statusOf(() => authenticateRequest("gateway-session", { ...headers, "x-auth-access": "outro" }, { sharedRead: true }))).toBe(403);
   });
 });
 

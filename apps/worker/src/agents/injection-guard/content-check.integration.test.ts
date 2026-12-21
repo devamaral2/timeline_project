@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { openTurnHost, type TurnHost } from "../chat-turn/test-host";
 import { createFreeModel } from "../free-model/free-model";
 import { createUserBoxDirectory } from "../general-agent/capabilities/box-directory";
+import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { parseMcpConfig } from "../general-agent/mcp/config";
 import { loadPiMcp } from "../general-agent/mcp/pi-mcp";
 import type { McpRuntime } from "../general-agent/mcp/runtime";
@@ -110,8 +111,8 @@ async function box(tools: readonly FakeHttpTool[], instructions?: string): Promi
     yes: { code: 0.99 },
     projectId: "proj-a",
     environment: {
-      box: { directory: createUserBoxDirectory({ masterSecret: "x".repeat(40), localUrl: new URL(server.url).origin }) },
-      runToken: { secret: "r".repeat(32) },
+      box: { directory: createUserBoxDirectory({ localUrl: new URL(server.url).origin }) },
+      runTokenIssuer: { lease: () => { const refused = new AbortController(); return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() }; } } as RunTokenIssuer,
     },
   };
 }

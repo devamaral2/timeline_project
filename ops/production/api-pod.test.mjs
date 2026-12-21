@@ -50,8 +50,14 @@ describe("o pod da API", () => {
   });
 
   test("cada container pede so o que o proprio codigo usa", () => {
-    for (const name of ["BRAID_MCP_URL", "WORKER_ALIVE_FILE", "AUTH_INTERNAL_URL", "AUTH_CREDENTIAL_FILE"]) {
+    for (const name of ["WORKER_ALIVE_FILE", "AUTH_INTERNAL_URL", "AUTH_CREDENTIAL_FILE"]) {
       assert.ok(worker.env[name], `o worker sem ${name}`);
+      assert.equal(api.env[name], undefined, `a API com ${name}`);
+    }
+    assert.equal(worker.env.AUTH_SERVICE_URL, api.env.AUTH_SERVICE_URL);
+    // O worker chama o MCP do app pelo auth: nao ha mais endereco do MCP nem segredo no manifesto.
+    for (const name of ["BRAID_MCP_URL", "MCP_URL", "MCP_TOKEN", "AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET"]) {
+      assert.equal(worker.env[name], undefined, `o worker com ${name}`);
       assert.equal(api.env[name], undefined, `a API com ${name}`);
     }
     // Os dois processos leem o mesmo valor do cancelamento (ADR 0039, item 7): ou os dois o definem, ou nenhum.

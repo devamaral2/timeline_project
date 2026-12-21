@@ -13,7 +13,6 @@ async function setup() {
   const entries = vi.fn(() => [{ path: "hermes/skills/a/SKILL.md", kind: "skill" as const, hash: "h", missing: false, tags: [], description: "a" }]);
   const app = createFastifyInstance();
   registerApiRoutes(app, [listAgentFilesRoute({ entries } as unknown as Pick<AgentFilesService, "entries">)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, entries };

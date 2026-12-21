@@ -35,7 +35,7 @@ beforeAll(async () => {
   // O lado do worker: quem publica o retrato.
   worker = new AgentsStore(openAgentsDatabase(agentsDatabasePath));
   app = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, VAULT_PUBLIC_KEY: PUBLIC_KEY },
+    { API_DATABASE_PATH: ctx.path, VAULT_PUBLIC_KEY: PUBLIC_KEY },
     { agentsDatabasePath },
   );
 }, 120_000);
@@ -159,6 +159,7 @@ describe("com o retrato publicado", () => {
       expect((await call("GET", "/api/ai/providers", { headers })).status).toBe(403);
     }
     expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(403);
+    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-user-id": undefined, "x-auth-gateway-key": "errada" } })).status).toBe(401);
   });
 });
 

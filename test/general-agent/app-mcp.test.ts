@@ -14,27 +14,38 @@ import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { readConfig } from "../../apps/mcp/src/config";
 import { COMPACTION_TRIGGERS, COMPACTION_TRIGGER_LABELS, ROLES as contractRoles } from "@repo/contracts/agent-runs";
 import { COMPACTION_TRIGGERS as agentTriggers } from "@repo/agents/runtime";
-import { ROLES as runTokenRoles, signRunToken, verifyRunToken } from "@repo/runtime/run-token";
+import { ROLES as runTokenRoles } from "@repo/runtime/auth-run-token";
+import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
+import { createRunTokenIssuer } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 import * as mcpVocabulary from "../../apps/mcp/src/vocabulary";
 import { openRoleHarness, startHoldingProxy, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
 import { createFauxModel } from "@repo/agents/testing";
 
 /**
- * O MCP do app servindo uma execucao do agente com papel no worker (ADR 0050, ADR 0053), de ponta a ponta: o worker assina o
- * token, o laco o leva ao `apps/mcp` de verdade, que age na API de verdade (Fastify e `app.db` temporario) como o usuario do
- * token. O que cada pedaco garante sozinho esta nos testes de `apps/mcp`, `apps/api` e `apps/worker`; aqui ficam as costuras entre
- * eles: o formato do token que um assina e o outro confere, a chave de idempotencia de cada chamada e a retomada depois de uma queda.
+ * O MCP do app servindo uma execucao do agente com papel no worker (ADR 0050, ADR 0053, ADR 0061), de ponta a ponta: o auth
+ * assina o token, o laco o leva ao `apps/mcp` de verdade, que age na API de verdade (Fastify e `app.db` temporario) pelo auth,
+ * como o usuario do token. O que cada pedaco garante sozinho esta nos testes de `apps/mcp`, `apps/api` e `apps/worker`; aqui
+ * ficam as costuras entre eles: a chave de idempotencia de cada chamada e a retomada depois de uma queda.
  */
-const GATEWAY_KEY = "app-mcp-gateway-key-with-32-characters";
-const RUN_SECRET = "r".repeat(40);
 const OWNER = "dono-1";
 const USER = "u1";
 
 let appDb: SqliteTestContext;
 let dir: string;
 let api: ApiTestApp;
+let auth: TestApp;
 let mcp: Server;
 let mcpUrl: string;
+const seeded = new Set<string>();
+
+async function ensureUser(userId: string): Promise<void> {
+  if (seeded.has(userId)) return;
+  await auth.core.database.query(
+    "INSERT INTO users (id,email,name,password_hash,status,created_at,updated_at) VALUES ($1,$2,'Pessoa','sem-login','active','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')",
+    [userId, `${userId}@example.test`],
+  );
+  seeded.add(userId);
+}
 
 beforeAll(async () => {
   appDb = await createSqliteTestContext();
@@ -43,39 +54,44 @@ beforeAll(async () => {
   openAgentsDatabase(agentsPath).close();
   api = await createApiTestApp({
     API_DATABASE_PATH: appDb.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: dir,
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
   }, { agentsDatabasePath: agentsPath });
-  mcp = createMcpHttpServer(
-    readConfig({
-      MCP_TOKEN: "m".repeat(40),
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      MCP_OWNER_USER_ID: OWNER,
-      API_SERVICE_URL: api.url,
-      AGENT_RUN_TOKEN_SECRET: RUN_SECRET,
-    }),
+  auth = await createTestApp(
+    { API_SERVICE_URL: api.url, MCP_SERVICE_URL: "http://127.0.0.1:1" },
+    { ensureSigningKey: true, internalPort: 0 },
   );
+  mcp = createMcpHttpServer(readConfig({ AUTH_SERVICE_URL: auth.url }));
   await new Promise<void>((resolve) => mcp.listen(0, "127.0.0.1", resolve));
   mcpUrl = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
 }, 60_000);
 
 afterAll(async () => {
   await new Promise((resolve) => mcp.close(resolve));
+  await auth.close();
   await api.close();
   appDb.cleanup?.();
   rmSync(dir, { recursive: true, force: true });
 });
 
-const token = (userId = USER, runId = "run-1", projectId?: string) =>
-  signRunToken({ secret: RUN_SECRET, userId, runId, projectId, role: "researcher" });
+const token = async (userId = USER, runId = "run-1", projectId?: string) => {
+  await ensureUser(userId);
+  const issued = await auth.core.issueRunToken.execute({
+    userId,
+    runId,
+    projectId: projectId ?? null,
+    role: "researcher",
+    destination: "app-mcp",
+  });
+  return issued.token;
+};
 
 const apiGet = async (userId: string, path: string) => {
   const response = await fetch(`${api.url}${path}`, {
-    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": userId, "x-auth-session-id": `s-${userId}` },
+    headers: { "x-auth-user-id": userId, "x-auth-session-id": `s-${userId}` },
   });
   return { status: response.status, json: (await response.json()) as unknown };
 };
@@ -83,7 +99,7 @@ const apiGet = async (userId: string, path: string) => {
 /** Uma chamada de ferramenta como o servico a faz (a capability `app` dele): a chave `<runId>:<toolCallId>` vai no cabecalho. */
 async function callTool(name: string, args: Record<string, unknown>, options: { userId?: string; runId?: string; callId: string; projectId?: string }) {
   const runId = options.runId ?? "run-1";
-  const capability = await createAppCapability({ url: mcpUrl, token: token(options.userId, runId, options.projectId), runId });
+  const capability = await createAppCapability({ url: mcpUrl, token: await token(options.userId, runId, options.projectId), runId });
   const found = capability.tools?.find((candidate) => candidate.name === name);
   if (!found) throw new Error(`the MCP does not offer ${name}`);
   try {
@@ -100,21 +116,6 @@ const tracked = async (userId = USER) => {
   if (status !== 200) throw new Error(`GET /api/tasks/tracked answered ${status}`);
   return (Array.isArray(json) ? json : ((json as { tasks?: unknown[]; items?: unknown[] }).tasks ?? (json as { items?: unknown[] }).items ?? [])) as { name: string }[];
 };
-
-describe("o token que o worker assina e o MCP confere", () => {
-  it("o que `signRunToken` do worker assina, `verifyRunToken` do MCP aceita com as mesmas afirmacoes", () => {
-    const signed = signRunToken({ secret: RUN_SECRET, userId: "u-9", runId: "run-9", projectId: "p-1", role: "organizador", now: 1_000_000 });
-
-    expect(verifyRunToken(signed, RUN_SECRET, 1_000_000)).toEqual({
-      userId: "u-9",
-      runId: "run-9",
-      projectId: "p-1",
-      role: "organizador",
-      exp: Math.floor((1_000_000 + 6 * 60 * 60 * 1000) / 1000),
-    });
-    expect(verifyRunToken(signed, "x".repeat(40), 1_000_000)).toBeUndefined();
-  });
-});
 
 describe("as listas fechadas que ficam repetidas (S4/S9): uma so nos contratos, as copias conferidas aqui", () => {
   it("os papeis: o token por execucao repete a lista dos contratos, na mesma ordem", () => {
@@ -218,41 +219,16 @@ describe("o token so age sobre os dados do proprio usuario", () => {
   });
 });
 
-describe("a validade do token que o worker assina para a execucao (P5)", () => {
-  let harness: RoleHarness;
-  let fake: Awaited<ReturnType<typeof startFakeHttpMcp>>;
-  beforeEach(async () => {
-    harness = await openRoleHarness();
-    fake = await startFakeHttpMcp([{ name: "ping", call: () => ({ content: [{ type: "text", text: "pong" }] }) }]);
-  });
-  afterEach(async () => {
-    await harness.close();
-    await fake.close();
-  });
-
-  async function mcpTokenOfRun(config: { ttlMs?: number }) {
-    const model = await createFauxModel();
-    model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
-    const id = await harness.enqueue({ userId: USER });
-    const before = Date.now();
-    await harness.settle(id, harness.options(model, { environment: { appMcpUrl: fake.url, runToken: { secret: RUN_SECRET, ...config } } }));
-    const bearer = fake.headers.map((headers) => headers.authorization).find((value) => typeof value === "string") as string;
-    const claims = JSON.parse(Buffer.from(bearer.replace(/^Bearer /, "").split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
-    return { exp: claims.exp * 1000, before };
-  }
-
-  it("cobre 6 h de execucao por padrao, e nao a hora fixa de antes", async () => {
-    const { exp, before } = await mcpTokenOfRun({});
-
-    expect(exp - before).toBeGreaterThan(5.9 * 60 * 60 * 1000);
-    expect(exp - before).toBeLessThanOrEqual(6 * 60 * 60 * 1000 + 1000);
-  });
-
-  it("segue o valor configurado (AGENT_RUN_TOKEN_TTL_MS)", async () => {
-    const { exp, before } = await mcpTokenOfRun({ ttlMs: 12 * 60 * 60 * 1000 });
-
-    expect(exp - before).toBeGreaterThan(11.9 * 60 * 60 * 1000);
-    expect(exp - before).toBeLessThanOrEqual(12 * 60 * 60 * 1000 + 1000);
+describe("o token por execucao assinado pelo auth", () => {
+  it("recusa como 401 o token HMAC antigo do worker no MCP", async () => {
+    const payload = Buffer.from(JSON.stringify({ userId: "u-old", runId: "run-old", role: "researcher", exp: Math.floor(Date.now() / 1000) + 600 })).toString("base64url");
+    const old = `v1.${payload}.assinatura`;
+    const response = await fetch(mcpUrl, {
+      method: "POST",
+      headers: { authorization: `Bearer ${old}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(response.status).toBe(401);
   });
 });
 
@@ -263,8 +239,14 @@ describe("a proveniencia do que o agente com papel escreve (P2)", () => {
   });
   afterEach(() => harness.close());
 
-  /** O agente do worker com o MCP do app de verdade e o segredo dos tokens. */
-  const withApp = (model: Awaited<ReturnType<typeof createFauxModel>>) => harness.options(model, { environment: { appMcpUrl: mcpUrl, runToken: { secret: RUN_SECRET } } });
+  /** O agente do worker com o MCP do app de verdade e o emissor do auth. */
+  const withApp = (model: Awaited<ReturnType<typeof createFauxModel>>) =>
+    harness.options(model, {
+      environment: {
+        runTokenIssuer: createRunTokenIssuer({ url: auth.internalUrl as string }),
+        authMcpUrl: `${auth.url}/mcp`,
+      },
+    });
 
   const touchedOf = async (runId: string) =>
     (await harness.store.log.read(runId, { afterSeq: 0, limit: 500 })).filter((entry) => entry.type === "entity.touched").map((entry) => entry.payload);
@@ -329,10 +311,15 @@ describe("a retomada depois de uma queda, com as ferramentas do app", () => {
 
   /** O worker A faz `call-7` (a tarefa nasce na API) e some antes de gravar o resultado; o B assume e repete a chamada com o mesmo id. */
   async function crashDuringCreate(userId: string, name: string) {
-    proxy = await startHoldingProxy(mcpUrl, "create_task");
+    proxy = await startHoldingProxy(`${auth.url}/mcp`, "create_task");
     const model = await createFauxModel();
     const { faux, ai } = model;
-    const options = harness.options(model, { environment: { appMcpUrl: proxy.url, runToken: { secret: RUN_SECRET } } });
+    const options = harness.options(model, {
+      environment: {
+        runTokenIssuer: createRunTokenIssuer({ url: auth.internalUrl as string }),
+        authMcpUrl: proxy.url,
+      },
+    });
     faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name, status: "todo" }, { id: "call-7" })], { stopReason: "toolUse" })]);
     const runId = await harness.enqueue({ userId });
 

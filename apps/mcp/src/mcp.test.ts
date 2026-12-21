@@ -7,24 +7,22 @@ import { ApiClient } from "./api-client";
 import { readConfig, type McpConfig } from "./config";
 import { createMcpHttpServer } from "./server";
 
-const env = {
-  MCP_TOKEN: "t".repeat(40),
-  AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40),
-  MCP_OWNER_USER_ID: "owner-1",
-  API_SERVICE_URL: "http://api.test:3001/",
-};
+const KEY = `bak_${"a".repeat(43)}`;
+const env = { AUTH_SERVICE_URL: "http://api.test:3001/" };
 
 describe("readConfig", () => {
   test("trims the trailing slash and applies defaults", () => {
     const config = readConfig(env);
-    expect(config.API_SERVICE_URL).toBe("http://api.test:3001");
+    expect(config.AUTH_SERVICE_URL).toBe("http://api.test:3001");
     expect(config.MCP_HOST).toBe("127.0.0.1");
     expect(config.MCP_PORT).toBe(3900);
   });
 
-  test("refuses a short token and names the field, never the value", () => {
-    expect(() => readConfig({ ...env, MCP_TOKEN: "short" })).toThrow("MCP_TOKEN");
-    expect(() => readConfig({ ...env, MCP_TOKEN: "short" })).not.toThrow(/short/);
+  test("nao le token, dono nem segredo do worker: o MCP nao tem segredo proprio", () => {
+    const config = readConfig({ ...env, MCP_TOKEN: "t".repeat(40), MCP_OWNER_USER_ID: "dono", AGENT_RUN_TOKEN_SECRET: "r".repeat(40) });
+    expect(config).not.toHaveProperty("MCP_TOKEN");
+    expect(config).not.toHaveProperty("MCP_OWNER_USER_ID");
+    expect(config).not.toHaveProperty("AGENT_RUN_TOKEN_SECRET");
   });
 });
 
@@ -52,7 +50,7 @@ describe("MCP over HTTP", () => {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
-        requestInit: { headers: { authorization: `Bearer ${config.MCP_TOKEN}` } },
+        requestInit: { headers: { authorization: `Bearer ${KEY}` } },
       }),
     );
     return client;
@@ -194,10 +192,10 @@ describe("MCP over HTTP", () => {
     const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("http://api.test:3001/api/tasks");
     expect(init.headers).toMatchObject({
-      "x-auth-gateway-key": env.AUTH_INTERNAL_SERVICE_KEY,
-      "x-auth-user-id": "owner-1",
+      authorization: `Bearer ${KEY}`,
       "idempotency-key": "resumo:2026-11-03",
     });
+    expect((init.headers as Record<string, string>)["x-auth-user-id"]).toBeUndefined();
     expect(JSON.parse(init.body as string)).toEqual({ name: "Resumo", priority: "medium" });
     await client.close();
   });
@@ -224,7 +222,7 @@ describe("MCP over HTTP", () => {
       const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
       expect(url).toBe("http://api.test:3001/api/agent/changes");
       expect(init.method).toBe("POST");
-      expect(init.headers).toMatchObject({ "idempotency-key": "refeicao:2026-12-17", "x-auth-user-id": "owner-1" });
+      expect(init.headers).toMatchObject({ "idempotency-key": "refeicao:2026-12-17", authorization: `Bearer ${KEY}` });
       expect(JSON.parse(init.body as string)).toEqual(changes);
       await client.close();
     });
@@ -311,7 +309,7 @@ describe("MCP over HTTP", () => {
       new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
         requestInit: {
           headers: {
-            authorization: `Bearer ${config.MCP_TOKEN}`,
+            authorization: `Bearer ${KEY}`,
             "x-braid-model-provider": "openrouter",
             "x-braid-model": "google/gemini-4-neon",
             "x-auth-user-id": "someone-else",
@@ -326,9 +324,10 @@ describe("MCP over HTTP", () => {
     expect(init.headers).toMatchObject({
       "x-braid-model-provider": "openrouter",
       "x-braid-model": "google/gemini-4-neon",
-      // Só os dois cabeçalhos do modelo passam: o dono continua sendo o da credencial.
-      "x-auth-user-id": "owner-1",
+      authorization: `Bearer ${KEY}`,
     });
+    // A identidade inventada pelo cliente nao chega a API: quem a preenche e o auth.
+    expect((init.headers as Record<string, string>)["x-auth-user-id"]).toBeUndefined();
     await client.close();
   });
 
@@ -379,7 +378,7 @@ describe("MCP over HTTP", () => {
 
     expect(requested()).toEqual(["POST /api/requests/scheduled", "GET /api/requests/scheduled/t1"]);
     const [, init] = fetchApi.mock.calls[0] as [string, RequestInit];
-    expect(init.headers).toMatchObject({ "x-braid-via": "mcp", "idempotency-key": "agenda:emails", "x-auth-user-id": "owner-1" });
+    expect(init.headers).toMatchObject({ "x-braid-via": "mcp", "idempotency-key": "agenda:emails", authorization: `Bearer ${KEY}` });
     expect(JSON.parse(init.body as string)).toEqual({
       name: "Resumo dos e-mails",
       description: "Resuma meus e-mails.",
@@ -466,7 +465,7 @@ describe("MCP over HTTP", () => {
     expect(url).toBe("http://api.test:3001/api/requests/c%2F1/project");
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body as string)).toEqual({ project: "Casa" });
-    expect((init.headers as Record<string, string>)["x-auth-user-id"]).toBe("owner-1");
+    expect((init.headers as Record<string, string>)["authorization"]).toBe(`Bearer ${KEY}`);
     await client.close();
   });
 
@@ -494,7 +493,7 @@ describe("MCP over HTTP", () => {
     expect(url).toBe("http://api.test:3001/api/requests/c%2F1/skip-review");
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body as string)).toEqual({ skipReview: false });
-    expect((init.headers as Record<string, string>)["x-auth-user-id"]).toBe("owner-1");
+    expect((init.headers as Record<string, string>)["authorization"]).toBe(`Bearer ${KEY}`);
     await client.close();
   });
 
@@ -977,7 +976,7 @@ describe("MCP over HTTP", () => {
 
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toContain("API 400: Invalid time zone");
-    expect(JSON.stringify(result.content)).not.toContain(env.AUTH_INTERNAL_SERVICE_KEY);
+    expect(JSON.stringify(result.content)).not.toContain(KEY);
     await client.close();
   });
 });

@@ -7,11 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
 import { findChromium } from "./browser/testing";
 import { type AgentBox, createAgentBox } from "./server";
+import { testAuth } from "./testing/auth-token";
 
 /**
  * O navegador do coder (ticket #417, ADR 0050): o box embrulha o `@playwright/mcp` e expoe as tools dele (`browser_*`) no proprio
@@ -19,13 +19,13 @@ import { type AgentBox, createAgentBox } from "./server";
  * com um Chromium de verdade: `AGENT_BOX_TEST_CHROMIUM`, o do sistema ou o que o `playwright install` deixou no cache.
  */
 
-const SECRET = "s".repeat(40);
 const TEST_TIMEOUT_MS = 60_000;
 
 const CHROMIUM = findChromium();
 
 let root: string;
 let clock: { value: number };
+const auth = testAuth({ now: () => clock.value });
 let page: Server;
 let pageUrl: string;
 const started: { box: Box; service: AgentBox }[] = [];
@@ -39,7 +39,7 @@ async function start(options: { idleMs?: number } = {}): Promise<{ url: string; 
     browser: { executablePath: CHROMIUM },
   });
   await box.init();
-  const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+  const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   started.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
@@ -68,7 +68,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const token = (runId: string, projectId: string) => signRunToken({ secret: SECRET, userId: "u-1", runId, projectId, role: "coder", ttlMs: 3600_000, now: clock.value });
+const token = (runId: string, projectId: string) => auth.token({ runId, projectId });
 
 interface Outcome {
   isError: boolean;

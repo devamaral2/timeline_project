@@ -22,7 +22,6 @@ beforeEach(() => {
 function setup() {
   const app = createFastifyInstance();
   registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] })], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

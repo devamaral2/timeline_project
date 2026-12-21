@@ -18,7 +18,6 @@ async function setup() {
   });
   const app = createFastifyInstance();
   registerApiRoutes(app, [restoreAgentFileRoute({ restoreBackup } as unknown as Pick<AgentFilesService, "restoreBackup">)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, restoreBackup };

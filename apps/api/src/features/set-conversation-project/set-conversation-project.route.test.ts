@@ -35,7 +35,6 @@ function setup() {
   const useCase = new SetConversationProjectUseCase(targets, runtime, { list: async () => CATALOG });
   const app = createFastifyInstance();
   registerApiRoutes(app, [setConversationProjectRoute(useCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, store };

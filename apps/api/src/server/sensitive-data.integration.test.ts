@@ -41,7 +41,6 @@ beforeAll(async () => {
   app = await createApiTestApp(
     {
       API_DATABASE_PATH: ctx.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       AGENT_CONFIG_OWNER_USER_ID: OWNER,
       AGENT_FILES_DIR: join(dir, "files"),
       ANTHROPIC_API_KEY: "sk-test-key",

@@ -63,7 +63,6 @@ beforeAll(async () => {
 
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     // O bind do container: nem fora do loopback a API libera outra origem.
     API_HOST: "0.0.0.0",
     AGENT_CONFIG_OWNER_USER_ID: OWNER,

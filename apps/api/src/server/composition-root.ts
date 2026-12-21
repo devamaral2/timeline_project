@@ -240,8 +240,6 @@ export interface CreateApiRuntimeOptions {
   agentsDatabasePath?: string;
   /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
   agentRunUpdates?: AgentRunUpdatesOptions;
-  /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
-  authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
@@ -274,7 +272,6 @@ function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger(
 export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): Promise<ApiRuntime> {
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
-  const authInternalServiceKey = options.authInternalServiceKey ?? serverEnv.AUTH_INTERNAL_SERVICE_KEY;
 
   // Abre o arquivo e, no modo `migrate`, aplica as migrations pendentes, com uma copia antes de mudar o schema.
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
@@ -555,13 +552,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     assertDeclaredOperations(routes);
     const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
-      authInternalServiceKey,
       idempotencyStore,
       logger: options.logger,
     });
     await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
-    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, internalServiceKey: authInternalServiceKey });
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes });
     fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({

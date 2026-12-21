@@ -37,7 +37,7 @@ import type { AuthRoute } from "./routes";
  * chave de dispositivo. Nada aqui conhece Nest.
  */
 export interface ApiProxyDependencies {
-  readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "mcpServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
+  readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "mcpServiceUrl" | "issuer" | "audience">;
   readonly authorization: Pick<AuthorizationService, "execute" | "executeAccessKey" | "executeSharedRead" | "requireActiveUser">;
   readonly accessKeys: Pick<AuthenticateAccessKeyUseCase, "execute">;
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;

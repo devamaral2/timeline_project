@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { userBoxId } from "@repo/runtime/user-box";
 import { readConfig } from "./config";
 import type { KubeClient } from "./kubernetes";
@@ -25,18 +24,15 @@ export interface CheckComputerInput {
 
 /**
  * Cria (ligado) ou apaga um computador de teste, pelo mesmo caminho dos de verdade, e responde o nome dele. O auth nao o conhece:
- * nao conta no maximo de ligados, nao e reaplicado e so esta conferencia o apaga. O segredo mestre e descartavel, porque ninguem
- * chama as ferramentas dele.
+ * nao conta no maximo de ligados, nao e reaplicado e so esta conferencia o apaga.
  */
 export async function runCheckComputer(input: CheckComputerInput): Promise<string> {
   const { operation, userId } = input;
   if (!CHECK_ID.test(userId)) throw new Error("The check only touches test computers: the id must start with braid-check-");
   if (operation !== "create" && operation !== "delete") throw new Error("Use: create <id> | delete <id>");
-  const throwaway = () => randomBytes(32).toString("hex");
-  const config = readConfig({ ...input.env, AGENT_BOX_STORAGE: CHECK_DISK, AGENT_BOX_MASTER_SECRET: throwaway(), BOX_CONTROLLER_TOKEN: throwaway() });
+  const config = readConfig({ ...input.env, AGENT_BOX_STORAGE: CHECK_DISK });
   const computers = new KubernetesComputerHost({
     kube: input.kube,
-    masterSecret: config.masterSecret,
     spec: config.box,
     ...(input.wakeTimeoutMs ? { wakeTimeoutMs: input.wakeTimeoutMs } : {}),
     ...(input.pollMs ? { pollMs: input.pollMs } : {}),

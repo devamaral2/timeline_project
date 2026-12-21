@@ -13,7 +13,7 @@ const BODY = { path: KNOWN_FILE, request: "seja mais curto", clientMessageId: "e
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [requestAgentFileEditRoute(kitFiles(), kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [requestAgentFileEditRoute(kitFiles(), kit.starts)], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

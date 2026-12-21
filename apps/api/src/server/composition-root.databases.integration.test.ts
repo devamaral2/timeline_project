@@ -22,7 +22,6 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const options = (extra: Record<string, unknown> = {}) => ({
   databasePath: join(dir, "app.sqlite"),
-  authInternalServiceKey: GATEWAY_KEY,
   logger: quiet,
   ...extra,
 });

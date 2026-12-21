@@ -11,7 +11,6 @@ const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
 function setup() {
   const app = createFastifyInstance();
   registerApiRoutes(app, [listProjectsRoute(new ListProjectsUseCase(new InMemoryProjectQuery()))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

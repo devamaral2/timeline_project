@@ -21,7 +21,6 @@ import { type Launched, launch } from "./launch";
  */
 
 const root = resolve(__dirname, "../..");
-const KEY = "pod-test-key-with-32-characters!!!!!!!";
 
 interface Container {
   name: string;
@@ -77,14 +76,12 @@ const processEnv = (extra: Record<string, string> = {}): Record<string, string |
   AGENTS_DATABASE_PATH: agentsPath,
   API_HOST: "127.0.0.1",
   API_PORT: String(port),
-  AUTH_INTERNAL_SERVICE_KEY: KEY,
   AGENT_FILES_DIR: join(dir, "agent-files"),
   // O `.env.local` da raiz nao vale aqui: um valor ja definido (mesmo vazio) ganha dele.
   OPENROUTER_API_KEY: "",
   FREE_MODEL_API_KEY: "",
   ANTHROPIC_API_KEY: "",
   OPENAI_API_KEY: "",
-  MCP_TOKEN: "",
   WORKER_AGENTS_POLL_MS: "50",
   WORKER_DEPLOY_SWEEP_MS: "100",
   WORKER_ALIVE_FILE: aliveFile,

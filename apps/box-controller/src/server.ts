@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type AuthPublicKeys, BOX_REQUEST_HEADER, verifyAuthBoxRequest } from "@repo/runtime/auth-box-request";
@@ -8,9 +7,7 @@ import type { ComputerHost } from "./computer-host";
 export interface BoxControllerServerOptions {
   host?: string;
   port?: number;
-  /** `BOX_CONTROLLER_TOKEN`: a credencial anterior do auth, aceita ate ela sair (ADR 0061). */
-  token: string;
-  /** As chaves publicas do auth, para conferir o pedido que ele assina (ADR 0061). Sem elas so o token anterior vale. */
+  /** As chaves publicas do auth, para conferir o pedido que ele assina (ADR 0061). Sem elas nada e aceito. */
   authKeys?: AuthPublicKeys;
   /** O lugar onde os computadores rodam (ADR 0064). */
   computers: ComputerHost;
@@ -37,13 +34,6 @@ function reply(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
 }
 
-function sameToken(presented: string | undefined, expected: string): boolean {
-  if (!presented?.startsWith("Bearer ")) return false;
-  const given = Buffer.from(presented.slice("Bearer ".length));
-  const wanted = Buffer.from(expected);
-  return given.length === wanted.length && timingSafeEqual(given, wanted);
-}
-
 async function readBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -60,9 +50,8 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
  * computador daquela pessoa (`ensure`, `wake`, `pause`, `delete`, `address`); `GET /health` e aberto e diz a revisao da configuracao
  * dos computadores. Nao lista computadores e nao devolve o segredo de nenhum.
  *
- * Quem pede e o auth, com o pedido que ele assina em `x-braid-box-request` (ADR 0061): presente, ele tem de valer e tem de cobrir a
- * operacao do caminho e a pessoa do corpo, senao nada acontece, qualquer que seja o `Authorization`. Sem ele, o `BOX_CONTROLLER_TOKEN`
- * ainda vale ate sair.
+ * Quem pede e o auth, com o pedido que ele assina em `x-braid-box-request` (ADR 0061): ele tem de valer e cobrir a operacao do caminho
+ * e a pessoa do corpo, senao nada acontece, qualquer que seja o `Authorization`.
  */
 export function createBoxControllerServer(options: BoxControllerServerOptions): { server: Server; listen(): Promise<number>; close(): Promise<void> } {
   const server = createServer(async (req, res) => {
@@ -73,13 +62,11 @@ export function createBoxControllerServer(options: BoxControllerServerOptions): 
       operation = /^\/v1\/boxes\/([a-z]+)$/.exec(path)?.[1];
       const run = OPERATIONS.get(operation ?? "");
       if (!run) return reply(res, 404, { error: "not_found" });
-      const header = options.authKeys ? req.headers[BOX_REQUEST_HEADER] : undefined;
-      let signed: { userId: string; operation: string } | undefined;
-      if (header !== undefined) {
-        signed = await verifyAuthBoxRequest(String(header), { keys: options.authKeys as AuthPublicKeys });
-        if (!signed) return reply(res, 401, { error: "unauthorized" });
-        if (signed.operation !== operation) return reply(res, 403, { error: "not_what_was_signed" });
-      } else if (!sameToken(req.headers.authorization, options.token)) return reply(res, 401, { error: "unauthorized" });
+      const header = req.headers[BOX_REQUEST_HEADER];
+      if (!options.authKeys || typeof header !== "string") return reply(res, 401, { error: "unauthorized" });
+      const signed = await verifyAuthBoxRequest(header, { keys: options.authKeys });
+      if (!signed) return reply(res, 401, { error: "unauthorized" });
+      if (signed.operation !== operation) return reply(res, 403, { error: "not_what_was_signed" });
       if (req.method !== "POST") return reply(res, 405, { error: "method_not_allowed" });
       let body: { userId?: unknown } | null;
       try {

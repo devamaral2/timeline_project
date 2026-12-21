@@ -61,7 +61,6 @@ beforeAll(async () => {
   openAgentsDatabase(agentsPath).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",

@@ -15,7 +15,6 @@ const silentLogger = { warn() {}, error() {} };
 function appWith(routes: readonly ApiRoute[], options: { store?: IdempotencyStore; bodyLimit?: number } = {}) {
   const app = createFastifyInstance({ bodyLimit: options.bodyLimit });
   registerApiRoutes(app, routes, {
-    authInternalServiceKey: KEY,
     idempotencyStore: options.store ?? new InMemoryIdempotencyStore(),
     logger: silentLogger,
   });

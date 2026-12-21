@@ -53,7 +53,7 @@ describe("device key at the gateway", () => {
     expect(upstream.requests).toHaveLength(1);
     const headers = upstream.requests[0]?.headers;
     expect(upstream.requests[0]).toMatchObject({ method: "POST", path: WORKER_ROUTE });
-    expect(headers?.["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
+    expect(headers?.["x-auth-gateway-key"]).toBeUndefined();
     expect(headers?.["x-auth-user-id"]).toBe("user-1");
     expect(headers?.["x-auth-permissions"]).toBe("transcription:work");
     expect(headers?.["x-auth-session-id"]).toBeUndefined();

@@ -22,7 +22,7 @@ function setup(artifacts: Artifact[], tasks: Task[] = []) {
         new GetArtifactUseCase(kit.artifactRepository, new InMemoryArtifactTaskLinkQuery(kit.database), new InMemoryProjectQuery()),
       ),
     ],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return app;
 }

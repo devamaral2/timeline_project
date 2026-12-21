@@ -26,7 +26,6 @@ function setup() {
   const createRecurrence = new CreateRecurrenceUseCase(recurrences, kit.createTask, kit.taskRepository);
   const app = createFastifyInstance();
   registerApiRoutes(app, [listRecurrencesRoute(new ListRecurrencesUseCase(recurrences))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, createRecurrence };

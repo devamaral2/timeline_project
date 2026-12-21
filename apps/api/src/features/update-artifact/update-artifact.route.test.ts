@@ -41,7 +41,7 @@ function setup(artifacts: Artifact[], tasks: Task[] = []) {
         ),
       ),
     ],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return { app, kit };
 }

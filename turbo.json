@@ -1,6 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json", ".env", ".env.local", "packages/normalization/**"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    ".env",
+    ".env.local",
+    "packages/normalization/**"
+  ],
   "globalEnv": [
     "NODE_ENV",
     "BACKEND_URL",
@@ -22,18 +27,14 @@
     "AGENT_FILES_DIR",
     "AGENT_CONFIG_OWNER_USER_ID",
     "AUTH_SERVICE_URL",
-    "AUTH_INTERNAL_SERVICE_KEY",
     "OPENROUTER_*",
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
-    "MCP_URL",
     "MCP_SERVICE_URL",
     "MCP_PORT",
-    "MCP_TOKEN",
     "MCP_OWNER_USER_ID",
     "AGENT_BOX_PORT",
     "AGENT_LOCAL_BOX_URL",
-    "AGENT_BOX_MASTER_SECRET",
     "AGENT_BOX_NAMESPACE",
     "AGENT_BOX_LOCAL_OWNER_USER_ID",
     "AGENT_BOX_LOCAL_ROOT",
@@ -44,15 +45,11 @@
     "AGENT_BOX_MAX_RUNS",
     "AGENT_BOX_JOURNAL_TTL_MS",
     "WORKSPACE_ROOT",
-    "AGENT_RUN_TOKEN_SECRET",
-    "AGENT_RUN_TOKEN_TTL_MS",
     "EXA_API_KEY",
     "FIRECRAWL_API_KEY",
     "FIRECRAWL_API_URL",
     "GITHUB_MCP_TOKEN",
     "AI_MEMORY_URL",
-    "BRAID_MCP_URL",
-    "BRAID_MCP_TOKEN",
     "BRAID_CLAUDE_CODE",
     "BRAID_CLAUDE_EXECUTABLE",
     "BRAID_CLAUDE_CWD",
@@ -75,16 +72,27 @@
   ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "app/build/outputs/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**",
+        "app/build/outputs/**"
+      ]
     },
     "dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "lint": {}
   }

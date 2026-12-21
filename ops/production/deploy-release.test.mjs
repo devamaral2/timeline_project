@@ -70,6 +70,7 @@ describe("deploy-release.sh com stubs", () => {
   }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
+    write(join(root, "api-port-mcp"), apiPort.mcp ?? "FECHADA");
     write(join(root, "api-host"), apiHost);
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
@@ -236,8 +237,8 @@ exit 0
       "api/worker": [loader, own("secretRef", "worker-secrets")],
       "web/web": [],
       "auth/auth": [loader, own("secretRef", "auth-secrets")],
-      "mcp/mcp": [loader],
-      "box-controller/box-controller": [loader],
+      "mcp/mcp": [],
+      "box-controller/box-controller": [],
     });
     assert.doesNotMatch(result.manifest + result.boxes, /secretKeyRef|configMapKeyRef/);
     // Nenhum volume traz os objetos novos por outro caminho.
@@ -299,6 +300,8 @@ exit 0
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found"));
     assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found"));
+    assert.ok(calls.includes("kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only --ignore-not-found"));
+    assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-api-and-auth-only --ignore-not-found"));
   });
 
   test("a release prova que o /mcp do host da API responde 401 sem credencial", () => {
@@ -339,12 +342,12 @@ exit 0
     assert.deepEqual(backendOf("web.x.test"), ["web", "3000"]);
   });
 
-  test("a politica de rede da API aceita so o auth e o MCP, na porta 3001", () => {
+  test("a politica de rede da API aceita so o auth, na porta 3001", () => {
     const { manifest } = deploy({ target: webChange });
-    const policy = manifest.split(/^---$/m).find((doc) => doc.includes("name: api-from-auth-and-mcp-only"));
+    const policy = manifest.split(/^---$/m).find((doc) => doc.includes("name: api-from-auth-only"));
     assert.match(policy, /podSelector:\s+matchLabels: \{app: api\}\s+policyTypes: \[Ingress\]/);
     const allowed = [...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: (\w+)\}/g)].map((match) => match[1]);
-    assert.deepEqual(allowed, ["auth", "mcp"]);
+    assert.deepEqual(allowed, ["auth"]);
     assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3001"]);
   });
 
@@ -490,11 +493,11 @@ exit 0
     const result = deploy({
       target: docsChange,
       running: webChange,
-      controller: { down: true, termination: "variaveis ausentes: AGENT_BOX_MASTER_SECRET, BOX_CONTROLLER_TOKEN valor=s3gr3d0-que-nao-sai" },
+      controller: { down: true, termination: "variaveis ausentes: AGENT_BOX_IMAGE, BOX_CONTROLLER_AUTH_JWKS_URL valor=s3gr3d0-que-nao-sai" },
     });
 
     assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${docsChange}\n`);
-    assert.match(result.all, /::warning title=Controlador dos computadores fora do ar::.*AGENT_BOX_MASTER_SECRET BOX_CONTROLLER_TOKEN/);
+    assert.match(result.all, /::warning title=Controlador dos computadores fora do ar::.*AGENT_BOX_IMAGE BOX_CONTROLLER_AUTH_JWKS_URL/);
     assert.match(result.all, /Diagnostico do rollout de box-controller/);
     assert.doesNotMatch(result.all, /s3gr3d0/);
     assert.doesNotMatch(result.calls.join("\n"), /kubectl .*\blogs\b/);
