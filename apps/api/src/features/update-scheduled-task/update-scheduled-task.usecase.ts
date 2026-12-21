@@ -3,6 +3,7 @@ import { type ProjectQuery, TaskNotFoundError } from "@repo/domain";
 import { assertOwnProject, nextRunAfter, parseScheduledTaskUpdate, scheduledLimitError } from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import type { ScheduledTaskStore } from "../../api-core/scheduled-tasks/scheduled-task-store";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { sameSchedule, scheduleProblem } from "@repo/timeline";
 
@@ -20,6 +21,7 @@ export class UpdateScheduledTaskUseCase {
    */
   async execute(taskId: string, input: unknown, actor: AuthenticatedUser): Promise<void> {
     const update = parseScheduledTaskUpdate(input);
+    if ("name" in update) refuseSensitiveData(update.name, update.description);
     const now = this.clock();
     const current = await this.scheduled.get(actor.userId, taskId);
     if (!current) throw new TaskNotFoundError(`Task not found: ${taskId}`);

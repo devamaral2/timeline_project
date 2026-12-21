@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { sensitiveDataText } from "@repo/contracts";
 import { dayTasksUrl } from "@repo/timeline";
 import { ApiError, authedFetch } from "./authed-fetch";
 
@@ -49,6 +50,16 @@ test("carries the code of a refusal that sends one", async () => {
   const error = await authedFetch("/api/requests/scheduled", { method: "POST" }).catch((cause: unknown) => cause);
 
   expect(error).toMatchObject({ status: 409, code: "scheduled_limit" });
+});
+
+test("carries the server text of a sensitive data refusal, with its kind", async () => {
+  const text = sensitiveDataText("password");
+  const body = JSON.stringify({ error: text, code: "sensitive_data", kind: "password" });
+  vi.mocked(fetch).mockResolvedValue(new Response(body, { status: 400 }));
+
+  const error = await authedFetch("/api/requests", { method: "POST" }).catch((cause: unknown) => cause);
+
+  expect(error).toMatchObject({ status: 400, code: "sensitive_data", userText: text });
 });
 
 test("carries the status of a failed response, and not only a message", async () => {

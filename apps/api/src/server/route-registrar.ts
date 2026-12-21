@@ -10,6 +10,8 @@ import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOpera
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { authenticateRequest } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
+import { SensitiveDataRefusedError } from "../api-core/requests/sensitive-data";
+import { maskSensitiveData } from "@repo/sanitizer";
 
 export interface RegisterApiRoutesOptions {
   /** A chave interna que o gateway Auth apresenta; lida uma vez no composition root. */
@@ -66,9 +68,10 @@ function configureBodyParsers(app: FastifyInstance): void {
     try {
       done(null, JSON.parse(text));
     } catch (error) {
-      // A mensagem do parser cita o texto recebido, que numa rota de segredo iria para a resposta e para o log.
+      // A mensagem do `JSON.parse` cita um pedaco do corpo. Numa rota de segredo, nada dele volta: a mascara so conhece os
+      // formatos comuns. Nas outras, vai mascarada, para a resposta e para o log.
       const { secretBody } = request.routeOptions.config as { secretBody?: boolean };
-      done(new BadRequestError(secretBody ? "Invalid JSON" : (error as Error).message), undefined);
+      done(new BadRequestError(secretBody ? "Invalid JSON" : maskSensitiveData((error as Error).message)), undefined);
     }
   });
   app.addContentTypeParser("*", (_request, _payload, done) => done(null, undefined));
@@ -109,7 +112,7 @@ export function registerApiRoutes(
   });
 
   configureBodyParsers(app);
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     if (isBodyTooLarge(error)) {
       // A linha de base da API, herdada do body-parser do Express: o excesso e
       // 500 com esta mensagem, nao 413.
@@ -120,8 +123,14 @@ export function registerApiRoutes(
 
     const status = httpStatusFor(error);
     const message = error instanceof Error ? error.message : "Invalid request";
-    if (status >= 500) logger.error(message, error instanceof Error ? error.stack : undefined);
-    else logger.warn(`${status} — ${message}`);
+    if (error instanceof SensitiveDataRefusedError) {
+      // O log do bloqueio traz so o tipo e a rota declarada: nem o texto, nem os ids do caminho.
+      logger.warn(`${status} — sensitive_data (${error.kind}) em ${request.method} ${request.routeOptions.url}`);
+    } else if (status >= 500) {
+      logger.error(maskSensitiveData(message), error instanceof Error && error.stack ? maskSensitiveData(error.stack) : undefined);
+    } else {
+      logger.warn(maskSensitiveData(`${status} — ${message}`));
+    }
     reply.code(status).send({ error: message, ...(error instanceof HttpError ? error.details : undefined) });
   });
 

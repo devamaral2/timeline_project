@@ -155,9 +155,13 @@ internal class ChatConversations(
                 opened += ChatMessage.Assistant("${turn.id}-answer", turn.message.orEmpty(), model = view.model)
             }
             if (code != null) {
-                val notice = if (agent != null && turn.errorCode == "unavailable") turn.message else null
+                val refused = code == ChatFailureCode.SensitiveData
+                val agentOff = agent != null && turn.errorCode == "unavailable"
+                val notice = if (agentOff || refused) turn.message else null
+                // Recusada por dado sensível, reenviar o mesmo texto não adianta: sem "Tentar de novo".
+                val retry = if (refused) "" else turn.text
                 opened +=
-                    ChatMessage.Error("${turn.id}-error", notice ?: chatFailureText(code), turn.text, turn.id, reuseMessageId = false)
+                    ChatMessage.Error("${turn.id}-error", notice ?: chatFailureText(code), retry, turn.id, reuseMessageId = false)
             }
         }
         val tail = turns.lastOrNull()?.takeIf { isTurnRunning(it.status, it.message) }
