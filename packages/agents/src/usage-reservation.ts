@@ -1,20 +1,21 @@
-import { decideModel, type FreeUsageSettings, type ModelStateSources, readModelState } from "@repo/agents/catalog";
-import type { UsageReservation } from "@repo/agents/store";
-import type { ModelSelection } from "@repo/contracts";
+import type { FreeUsageSettings } from "./free-usage";
+import type { ModelChoice } from "./model-catalog";
+import { decideModel, type ModelStateSources, readModelState } from "./model-decision";
+import type { UsageReservation } from "./usage-repository";
 
 /** O pedido ao agente que vai nascer. */
 export interface UsageRequest {
   userId: string;
   /** A escolha da conversa (a da mensagem, senao a gravada nela). */
-  model?: ModelSelection | undefined;
+  model?: ModelChoice | undefined;
   /** O Claude Code da assinatura responde o pedido (modo modelo, ADR 0037): a credencial e a da maquina. */
   claudeCode?: boolean;
 }
 
 /**
  * De quem e a credencial e qual o modelo de um pedido (spec #436, ADR 0068), para o registro de uso que nasce junto com a
- * execucao. A decisao e a mesma `decideModel` do worker, com o uso gratis como terceira opcao; o worker so usa a chave do app
- * quando o registro diz `free`.
+ * execucao. Quem cria a execucao a chama (a API e, nos disparos e na transcricao pedida por um agente, o worker): a mesma
+ * `decideModel` da execucao, com o uso gratis como terceira opcao. A chave do app so e usada quando o registro diz `free`.
  */
 export type ReserveUsage = (request: UsageRequest) => Promise<UsageReservation>;
 

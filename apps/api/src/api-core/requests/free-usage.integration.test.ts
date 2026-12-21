@@ -1,4 +1,5 @@
 import { FREE_LIMIT_REACHED_CODE, FREE_PROVIDER_ID } from "@repo/contracts";
+import { createUsageReservation } from "@repo/agents/catalog";
 import { sql } from "@repo/sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
@@ -7,7 +8,6 @@ import { startRequestRoute } from "../../features/start-request/start-request.ro
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { asUser, ChatCreationKit, GATEWAY_KEY } from "./testing/chat-creation-kit";
-import { createUsageReservation } from "./usage-reservation";
 
 /**
  * O uso gratis (spec #436, ADR 0068) pelas rotas que criam pedidos: o registro nasce com a execucao, a vaga e tomada antes de

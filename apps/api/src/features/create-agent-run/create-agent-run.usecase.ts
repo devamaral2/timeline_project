@@ -3,7 +3,7 @@ import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { toAgentRunDto } from "../../api-core/agent-runs/agent-run.dto";
 import type { AgentRuntimeClient } from "../../api-core/agent-runs/agent-runtime-client";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
-import type { ReserveUsage } from "../../api-core/requests/usage-reservation";
+import type { ReserveUsage } from "@repo/agents/catalog";
 import { NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
