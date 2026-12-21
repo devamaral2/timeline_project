@@ -60,13 +60,15 @@ export function createFastifyInstance(options: { bodyLimit?: number } = {}): Fas
 function configureBodyParsers(app: FastifyInstance): void {
   app.removeContentTypeParser("text/plain");
   app.addContentTypeParser("text/plain", (_request, _payload, done) => done(null, undefined));
-  app.addContentTypeParser("application/json", { parseAs: "string" }, (_request, body, done) => {
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
     const text = typeof body === "string" ? body : body.toString("utf8");
     if (text === "") return done(null, {});
     try {
       done(null, JSON.parse(text));
     } catch (error) {
-      done(new BadRequestError((error as Error).message), undefined);
+      // A mensagem do parser cita o texto recebido, que numa rota de segredo iria para a resposta e para o log.
+      const { secretBody } = request.routeOptions.config as { secretBody?: boolean };
+      done(new BadRequestError(secretBody ? "Invalid JSON" : (error as Error).message), undefined);
     }
   });
   app.addContentTypeParser("*", (_request, _payload, done) => done(null, undefined));
@@ -127,6 +129,7 @@ export function registerApiRoutes(
     app.route({
       method: route.method,
       url: route.path,
+      config: { secretBody: route.secretBody === true },
       handler: isStreamRoute(route)
         ? (request, reply) => handleStream(route, request, reply, options, streams, logger)
         : (request, reply) => handleRoute(route, request, reply, options),
@@ -162,6 +165,7 @@ async function handleRoute(
   const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, {
     sharedRead: route.method === "GET" && route.sharedRead === true,
     accessKey: opensToAccessKey(route),
+    sessionOnly: route.sessionOnly,
   });
   const execute = () =>
     route.handler({
@@ -258,7 +262,7 @@ async function handleStream(
   logger: LogSink,
 ): Promise<FastifyReply | undefined> {
   // Um stream segura um socket por muito tempo e nao esta no alcance da chave de acesso: exige sessao.
-  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false });
+  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false, sessionOnly: route.sessionOnly });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
