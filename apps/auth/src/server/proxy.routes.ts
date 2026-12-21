@@ -1,3 +1,4 @@
+import { accessKeyAllows, CREDENTIAL_HEADER, type Credential } from "@repo/contracts/access-key";
 import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -10,9 +11,11 @@ import { SECURITY_POLICY } from "../config/security-policy";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
 import { forwardToApi } from "../http/api-proxy/api-gateway.forward";
-import { policyFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
+import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
 import { AccessDeniedError } from "../common/errors";
 import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
+import { looksLikeAccessKey } from "../domain/access-keys/access-key";
+import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
 import type { AuthRoute } from "./routes";
 
 /**
@@ -22,7 +25,8 @@ import type { AuthRoute } from "./routes";
  */
 export interface ApiProxyDependencies {
   readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
-  readonly authorization: Pick<AuthorizationService, "execute" | "executeSharedRead">;
+  readonly authorization: Pick<AuthorizationService, "execute" | "executeAccessKey" | "executeSharedRead">;
+  readonly accessKeys: Pick<AuthenticateAccessKeyUseCase, "execute">;
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
@@ -61,6 +65,39 @@ function targetUserIdOf(body: unknown): string | undefined {
 
 type ProxyHandler = AuthRoute["handler"];
 
+const credential = (value: Credential): Record<string, string> => ({ [CREDENTIAL_HEADER]: value });
+
+/** A chave de acesso apresentada no `Authorization`, ou `undefined` quando a credencial e outra. */
+function accessKeyOf(request: FastifyRequest): string | undefined {
+  const token = /^Bearer ([^\s]+)$/.exec(firstHeader(request.headers.authorization) ?? "")?.[1];
+  return token && looksLikeAccessKey(token) ? token : undefined;
+}
+
+/**
+ * A chave de acesso (ADR 0060), em qualquer porta do proxy: confere a chave, depois a lista fechada de rotas, no caminho que a
+ * API vai receber, depois o papel da dona. Ela age sempre como a dona: o `userId` do corpo nao e lido, e a execucao que o
+ * cliente disser ter escrito nao passa adiante.
+ */
+async function accessKeyForward(
+  deps: ApiProxyDependencies,
+  key: string,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const identity = await deps.accessKeys.execute(key, request.authContext);
+  const pathname = new URL(request.url, deps.env.apiServiceUrl).pathname;
+  if (!accessKeyAllows(request.method, pathname)) throw new AccessDeniedError("access key does not open this route");
+  for (const policy of policiesFor(request.method, pathname)) {
+    await deps.authorization.executeAccessKey({ userId: identity.userId, ...policy });
+  }
+
+  delete request.headers["x-braid-run-id"];
+  await forwardToApi(deps.env, request, reply, {
+    "x-auth-user-id": identity.userId,
+    ...credential("access-key"),
+  });
+}
+
 /**
  * O visitante com o link da agenda: so leitura, so da lista fechada e com a identidade do dono marcada como visitante.
  * O caminho conferido e o mesmo que `forwardToApi` monta (com `..` e barra invertida ja resolvidos).
@@ -79,6 +116,7 @@ async function sharedForward(
   await forwardToApi(deps.env, request, reply, {
     "x-auth-user-id": owner.userId,
     [ACCESS_MODE_HEADER]: SHARED_ACCESS_MODE,
+    ...credential("share-link"),
   });
 }
 
@@ -92,28 +130,42 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
       return;
     }
 
+    const accessKey = accessKeyOf(request);
+    if (accessKey) {
+      await accessKeyForward(deps, accessKey, request, reply);
+      return;
+    }
+
     const actor = await authenticateBearer(headerCarrier(request), {
       keys: deps.signingKeyService,
       issuer: deps.env.issuer,
       audience: deps.env.audience,
     });
-    const policy = policyFor(request.method, pathnameOf(request.url));
-    await deps.authorization.execute({
-      userId: actor.userId,
-      sessionId: actor.sessionId,
-      resource: policy.resource,
-      action: policy.action,
-      targetUserId: policy.resource === "agent" ? targetUserIdOf(request.body) : undefined,
-    });
+    for (const policy of policiesFor(request.method, pathnameOf(request.url))) {
+      await deps.authorization.execute({
+        userId: actor.userId,
+        sessionId: actor.sessionId,
+        resource: policy.resource,
+        action: policy.action,
+        targetUserId: policy.resource === "agent" ? targetUserIdOf(request.body) : undefined,
+      });
+    }
 
     await forwardToApi(deps.env, request, reply, {
       "x-auth-user-id": actor.userId,
       "x-auth-session-id": actor.sessionId,
+      ...credential("session"),
     });
   };
 
 const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    const accessKey = accessKeyOf(request);
+    if (accessKey) {
+      await accessKeyForward(deps, accessKey, request, reply);
+      return;
+    }
+
     const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
     // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber (com `..` resolvido).
     if (!permissionAllowsPath(key.permission, new URL(request.url, deps.env.apiServiceUrl).pathname)) {
@@ -123,6 +175,7 @@ const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
       "x-auth-user-id": key.userId,
       [DEVICE_PERMISSIONS_HEADER]: key.permission,
       "x-auth-device-key-id": key.keyId,
+      ...credential("device-key"),
     });
   };
 

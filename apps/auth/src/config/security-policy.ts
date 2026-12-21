@@ -42,4 +42,11 @@ export const SECURITY_POLICY = {
    * em `maxRequestBodyBytes`.
    */
   maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  /** Chaves de acesso (ADR 0060) que uma pessoa cria por hora. */
+  accessKeyCreationLimit: { attempts: 10, windowSeconds: 60 * 60 },
+  /**
+   * Pedidos com chave de acesso ruim (desconhecida, revogada, vencida ou de conta parada), por origem. So a falha conta: uma
+   * chave valida nunca e barrada pelas tentativas de outra pessoa, mesmo com todos atras do mesmo endereco.
+   */
+  accessKeyFailedAttemptLimit: { attempts: 30, windowSeconds: 15 * 60 },
 } as const;

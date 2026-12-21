@@ -28,6 +28,6 @@ export async function checkReadiness(
  * porque e ela que o `/health/ready` compara: um banco que nao passou pelas
  * migrations deste build precisa falhar no readiness em vez de atender pela
  * metade. Cada migracao nova sobe este numero junto com o seu `UPDATE`. A 9 e
- * a primeira em SQLite (ADR 0025); ate a 8 foi o Postgres. A 12 traz o pedido do box de cada usuario (ADR 0057).
+ * a primeira em SQLite (ADR 0025); ate a 8 foi o Postgres. A 12 traz o pedido do box de cada usuario (ADR 0057) e a 13 a chave de acesso (ADR 0060).
  */
-export const AUTH_SCHEMA_VERSION = 12;
+export const AUTH_SCHEMA_VERSION = 13;

@@ -4,8 +4,8 @@
 #
 #   docker build -f apps/auth/Dockerfile -t timeline-auth .
 #
-# O auth depende de um unico workspace, @repo/contracts (so as constantes da chave
-# de dispositivo, em @repo/contracts/device-key): o turbo prune poda o monorepo a
+# O auth depende de um unico workspace, @repo/contracts (so as constantes das chaves
+# de dispositivo e de acesso e do link da agenda): o turbo prune poda o monorepo a
 # esses dois. O contexto continua sendo a raiz porque o lockfile e o
 # pnpm-workspace.yaml vivem la.
 #
