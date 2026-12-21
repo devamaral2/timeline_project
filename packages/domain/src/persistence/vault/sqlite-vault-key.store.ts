@@ -89,6 +89,15 @@ export class SqliteVaultKeyStore implements VaultKeyStore {
     );
   }
 
+  async refuseCurrent(id: string, now: Date): Promise<boolean> {
+    const changed = await this.db.execute(
+      sql`UPDATE vault_keys SET status = 'rejected', checked_at = ${now}
+          WHERE id = ${id} AND slot = 'current' AND status = 'valid' RETURNING id`,
+      rowDecoder({ id: c.text }),
+    );
+    return changed.rows.length > 0;
+  }
+
   async claimDue({ now, leaseUntil, limit }: { now: Date; leaseUntil: Date; limit: number }): Promise<DueVaultKey[]> {
     // So leitura quando nao ha nada vencido: o worker pergunta a cada segundo, e a escrita segura o escritor unico.
     const due = await this.db.get(sql`SELECT 1 AS "one" FROM vault_keys WHERE next_check_at <= ${now} LIMIT 1`);

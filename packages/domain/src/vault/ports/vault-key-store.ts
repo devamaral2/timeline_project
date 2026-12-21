@@ -62,6 +62,11 @@ export interface VaultKeyStore {
   remove(userId: string, name: string): Promise<void>;
   /** A chave que uma execucao da pessoa pode usar: a `current` aceita. */
   findUsable(userId: string, name: string): Promise<StoredVaultKey | undefined>;
+  /**
+   * O servico recusou a chave **em uso**: a linha que a execucao leu (`id`) fica `rejected`. Sem efeito (`false`) se ela ja foi
+   * trocada ou apagada: a chave nova da pessoa nao e recusada por causa da anterior.
+   */
+  refuseCurrent(id: string, now: Date): Promise<boolean>;
 
   /** Reserva ate `limit` conferencias vencidas: ninguem as pega de novo antes de `leaseUntil`. */
   claimDue(input: { now: Date; leaseUntil: Date; limit: number }): Promise<DueVaultKey[]>;
