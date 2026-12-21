@@ -151,3 +151,33 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     expect(await idsFor(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
   });
 });
+
+describe("o modelo do app que nao e o gratis (#492)", () => {
+  const lists = routerLists(ok).lists;
+  const free = env({ FREE_MODEL: "~deepseek/deepseek-flash-latest", FREE_REQUEST_LIMIT: "3" });
+  const router: PublishedProviders = [{ id: "openrouter", name: "OpenRouter", models: [{ id: "~deepseek/deepseek-flash-latest", name: "DeepSeek" }, { id: "x-ai/grok-4.7", name: "Grok" }] }];
+  const choice = (model: string) => ({ provider: "free", model, effort: "high" }) as const;
+
+  test("o modelo gratis vale para todos", async () => {
+    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, free, lists)).toBeUndefined();
+    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, free, lists, { admin: true })).toBeUndefined();
+  });
+
+  test("a pessoa comum que pede outro modelo do OpenRouter e recusada com 403, mesmo um que existe", async () => {
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists)).toMatchObject({ status: 403, code: "admin_only_model" });
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists, { admin: false })).toMatchObject({ status: 403, code: "admin_only_model" });
+  });
+
+  test("o administrador escolhe qualquer modelo que o OpenRouter lista", async () => {
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists, { admin: true })).toBeUndefined();
+  });
+
+  test("o administrador nao escolhe um modelo que o OpenRouter nao lista, nem sem o catalogo publicado", async () => {
+    expect(await chatSelectionProblem(choice("x/inventado"), router, free, lists, { admin: true })).toMatchObject({ code: "model_retired" });
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), undefined, free, lists, { admin: true })).toMatchObject({ code: "model_retired" });
+  });
+
+  test("sem o uso gratis neste ambiente nao ha chave do app, nem para o administrador", async () => {
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, { admin: true })).toMatchObject({ code: "model_retired" });
+  });
+});

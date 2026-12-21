@@ -5,6 +5,7 @@ import { isAgentFileArtifactType, type AgentFileData, type ArtifactRepository, t
 import { AgentFileInputError, AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { ForbiddenError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { refusedByRole } from "./free-limit";
 import type { StandaloneRunClient, StandaloneRunKind, StandaloneRunRequest } from "../agent-runs/standalone-run-client";
 import { assertConfigOwner } from "../agent/config/agent-config-access";
 import { InvalidInputError } from "../agent/errors/agent.errors";
@@ -53,13 +54,13 @@ export class StartStandaloneRequests {
     if (isFile) {
       assertConfigOwner(actor);
       const path = await this.fileOf(input, actor.userId);
-      if (path !== undefined) return this.enqueue(actor.userId, "agent-file-edit", { path, request: input.text });
+      if (path !== undefined) return this.enqueue(actor, "agent-file-edit", { path, request: input.text });
       // O artefato que nao e um arquivo editavel (nao e dele, nao existe, mudou de tipo, o arquivo saiu da pasta): o pedido
       // entra como a edicao da entidade, que o handler termina `failed` com `invalid_input`, como o pedido antigo terminava.
     }
     const model = stepsModel(input.model);
     return this.enqueue(
-      actor.userId,
+      actor,
       "entity-edit",
       { text: input.text, entityType: input.entityType, entityId: input.entityId, ...(model ? { model } : {}) },
       { projectId: await this.projectOf(input, actor.userId) },
@@ -68,7 +69,7 @@ export class StartStandaloneRequests {
 
   /** `POST /api/requests/voice`: a fala vira um pedido, e o pedido gera a tarefa. `clientMessageId` repetido devolve o pedido ja aceito. */
   async startVoice(input: StartVoiceRequestInput, actor: AuthenticatedUser): Promise<string> {
-    return this.enqueue(actor.userId, "voice", { transcript: input.transcript }, { dedupeKey: input.clientMessageId });
+    return this.enqueue(actor, "voice", { transcript: input.transcript }, { dedupeKey: input.clientMessageId });
   }
 
   /**
@@ -77,7 +78,7 @@ export class StartStandaloneRequests {
    */
   async startAgentFileEdit(input: AgentFileEditInput, actor: AuthenticatedUser): Promise<RequestDto> {
     const id = await this.enqueue(
-      actor.userId,
+      actor,
       "agent-file-edit",
       { path: input.path, request: input.request },
       { dedupeKey: input.clientMessageId },
@@ -109,7 +110,7 @@ export class StartStandaloneRequests {
   }
 
   private async enqueue<K extends StandaloneRunKind>(
-    userId: string,
+    { userId, admin }: AuthenticatedUser,
     kind: K,
     payload: AgentRunPayload<K>,
     options: { projectId?: string; dedupeKey?: string } = {},
@@ -119,7 +120,9 @@ export class StartStandaloneRequests {
     if (!parsed?.success) throw new InvalidInputError("The request is not valid");
     // Quem paga e com que modelo (spec #436): a vaga gratis e tomada na transacao que cria a execucao; o reenvio nao gasta outra.
     const { model } = parsed.data as { model?: ModelSelection };
-    const usage = await this.reserve({ userId, model });
+    const usage = await this.reserve({ userId, model, admin: admin === true }).catch((error: unknown) => {
+      throw refusedByRole(error);
+    });
     const request: StandaloneRunRequest<K> = {
       usage,
       userId,

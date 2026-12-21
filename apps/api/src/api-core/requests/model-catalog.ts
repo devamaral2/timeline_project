@@ -1,6 +1,7 @@
 import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE, type ModelStateSources, readModelState, type CatalogHttp,
+  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE,
+  type ModelStateSources, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
@@ -107,21 +108,36 @@ export async function claudeCodeSelectionProblem(
   return undefined;
 }
 
+/** Por que uma escolha nao vale: o texto, o `code` quando a tela o trata e o status quando nao e o `400` do pedido mal formado. */
+export interface SelectionProblem {
+  message: string;
+  code?: string;
+  status?: number;
+}
+
 /**
  * Por que a escolha de uma mensagem do chat nao vale; `undefined` quando vale. Do catalogo, so se confere que o modelo
  * existe: sem a chave da pessoa a execucao falha com o erro proprio, que a tela transforma em atalho. Antes de o worker
- * publicar o catalogo, quem decide e ele.
+ * publicar o catalogo, quem decide e ele. `admin`: a pessoa e administradora, como o auth disse neste pedido (#492).
  */
 export async function chatSelectionProblem(
   selection: ModelSelection,
   published: PublishedProviders | undefined,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-): Promise<{ message: string; code?: string } | undefined> {
-  // A escolha do uso gratis (spec #436) vale quando ele esta ligado neste ambiente, e so para o modelo dele.
+  { admin = false }: { admin?: boolean } = {},
+): Promise<SelectionProblem | undefined> {
+  // A escolha do uso gratis (spec #436) vale quando ele esta ligado neste ambiente, e so para o modelo dele; outro modelo do
+  // OpenRouter com a chave do app e so do administrador, e so um que o provedor lista (#492).
   if (selection.provider === FREE_PROVIDER) {
     const free = freeUsageSettings(env).settings;
-    return free?.model === selection.model ? undefined : { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
+    if (!free) return { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
+    if (free.model === selection.model) return undefined;
+    if (!admin) return { status: 403, code: ADMIN_ONLY_MODEL_CODE, message: ADMIN_ONLY_MODEL_MESSAGE };
+    const router = published?.find((item) => item.id === FREE_MODEL_PROVIDER);
+    return router?.models.some((model) => model.id === selection.model)
+      ? undefined
+      : { code: MODEL_RETIRED_CODE, message: `O modelo ${selection.model} não está na lista do OpenRouter.` };
   }
   if (selection.provider === "claude_code") {
     const message = await claudeCodeSelectionProblem(selection, env, lists);
@@ -142,7 +158,7 @@ export async function editSelectionProblem(
   published: PublishedProviders | undefined,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-): Promise<{ message: string; code?: string } | undefined> {
+): Promise<SelectionProblem | undefined> {
   if (selection.provider === FREE_PROVIDER) return { code: MODEL_RETIRED_CODE, message: "O uso grátis ainda não vale para a edição pelo agente." };
   return chatSelectionProblem(selection, published, env, lists);
 }

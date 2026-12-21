@@ -58,8 +58,8 @@ function dataOf(run: AgentRun): TranscriptionRequestData {
 }
 
 /** O pedido de transcricao conta um (spec #436): a vaga gratis e tomada com a execucao; sem ela, `403` e nada e criado. */
-async function openCounted(store: AgentsStore, reserve: ReserveUsage, userId: string, input: Omit<TranscriptionToOpen, "usage">) {
-  const usage = await reserve({ userId });
+async function openCounted(store: AgentsStore, reserve: ReserveUsage, userId: string, input: Omit<TranscriptionToOpen, "usage">, admin?: boolean) {
+  const usage = await reserve({ userId, admin });
   try {
     return await openTranscriptionRun(store, userId, { ...input, usage });
   } catch (error) {
@@ -80,8 +80,8 @@ export class AgentsStoreTranscriptionRuns implements TranscriptionRuns {
     private readonly reserveUsage: ReserveUsage,
   ) {}
 
-  async open(userId: string, input: { url: string; videoId: string; day: string }): Promise<OpenedTranscription> {
-    const { run, created } = await openCounted(this.store, this.reserveUsage, userId, input);
+  async open(userId: string, input: { url: string; videoId: string; day: string }, options: { admin?: boolean } = {}): Promise<OpenedTranscription> {
+    const { run, created } = await openCounted(this.store, this.reserveUsage, userId, input, options.admin);
     return { requestId: run.id, created, data: dataOf(run) };
   }
 

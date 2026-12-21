@@ -34,7 +34,7 @@ export class CreateAgentRunUseCase {
     if (input.projectId !== undefined && !(await this.projects.find(actor.userId, input.projectId))) {
       throw new ProjectNotFoundError();
     }
-    const usage = await this.reserve({ userId: actor.userId });
+    const usage = await this.reserve({ userId: actor.userId, admin: actor.admin === true });
     const run = await this.runtime.createRun({ userId: actor.userId, prompt: input.prompt, projectId: input.projectId, threadId: input.threadId, usage });
     return toAgentRunDto(run);
   }
@@ -46,7 +46,7 @@ export class CreateAgentRunUseCase {
     if (input.projectId !== undefined && input.projectId !== conversation.projectId) {
       throw new InvalidInputError("projectId does not match the conversation's project");
     }
-    const usage = await this.reserve({ userId: actor.userId });
+    const usage = await this.reserve({ userId: actor.userId, admin: actor.admin === true });
     const turn = await this.runtime.createTurn({ userId: actor.userId, conversationId, prompt: input.prompt, idempotencyKey, usage });
     // A conversa pode ter sido apagada entre a conferencia e a gravacao.
     if (!turn) throw new NotFoundError("Conversation not found");

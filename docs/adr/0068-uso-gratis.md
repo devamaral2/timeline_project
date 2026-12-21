@@ -76,7 +76,22 @@ gasta sem contagem.
   gastá-lo.
 - Sem saldo e sem chave nenhum caminho gasta o modelo do app: a execução falha com o motivo antes da roteadora e do
   caminho rápido, e `free-kinds.integration.test.ts` percorre todos os tipos de execução do worker.
-- O administrador ainda segue o limite comum (#492).
+- **O administrador não tem limite e usa qualquer modelo do OpenRouter com a chave do app (#492).** O papel vem sempre do
+  auth, nunca do cliente, e na dúvida a pessoa é comum:
+  - Nos pedidos, a API usa `AuthenticatedUser.admin` (o cabeçalho `x-auth-admin`, só em sessão, #488) e grava no registro
+    a origem `admin`: sem vaga, sem total, sem teto de passos. O administrador escolhe outro modelo pela escolha `free` com o
+    id do modelo; a API só aceita um que o OpenRouter publicado lista. A pessoa comum que manda outro modelo recebe `403` com
+    `code: "admin_only_model"`, também quando a conversa guardou o modelo de quando ela era administradora.
+  - Nos disparos que o worker cria (tarefa agendada, transcrição pedida por um agente, cálculo de comida sem pedido), não há
+    pedido nem identidade: o worker pergunta ao auth, a cada disparo e sem guardar a resposta, pela porta interna
+    (`POST /internal/admin`, `{ userId }` → `{ admin }`, a mesma regra do cabeçalho, pelo que o banco diz agora). Só pergunta
+    quando a chave do app entraria em jogo. Sem `AUTH_INTERNAL_URL` (produção antes do #469), com o auth fora do ar ou
+    recusando o worker, a pessoa segue a regra comum, e o terminal avisa.
+  - O worker confere de novo, no auth, antes de usar a chave do app com um modelo que **não** é o `FREE_MODEL` de agora; sem
+    resposta `sim`, a execução falha com `admin_only_model`, sem nova tentativa, e a chave do app não sai. O registro `admin`
+    com o `FREE_MODEL` roda sem essa conferência, sem vaga e sem teto.
+  - O cálculo de comida nascido de um pedido do administrador segue o registro dele (coberto, `admin`).
+  - O painel de consumo continua fora: o registro tem tudo, mas nada o mostra.
 - A API não tem a chave: com o modelo e o limite configurados e sem `FREE_MODEL_API_KEY` no worker, o pedido é contado e
   falha com `free_unavailable`. O worker avisa no terminal ao subir.
 - O total por pessoa não limita o gasto do app com muitas contas. **Ponha um teto de gasto na chave do OpenRouter** usada em
