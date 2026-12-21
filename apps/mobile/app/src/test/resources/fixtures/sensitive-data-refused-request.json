@@ -1,0 +1,22 @@
+{
+  "id": "req-ed",
+  "kind": "request",
+  "route": "steps",
+  "status": "failed",
+  "title": "Pedido recusado",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:00:00.000Z",
+  "updatedAt": "2026-09-14T14:00:05.000Z",
+  "text": "o cartão é este",
+  "steps": [],
+  "entities": [],
+  "message": "Seu pedido parece ter um número de cartão. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+  "errorCode": "sensitive_data"
+}

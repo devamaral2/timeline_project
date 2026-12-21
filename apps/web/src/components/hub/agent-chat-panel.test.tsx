@@ -1,3 +1,4 @@
+import { sensitiveDataText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
@@ -788,4 +789,28 @@ test("o agente que para numa pergunta (`waiting` com a mensagem) mostra a pergun
   ask("timeline_project");
   await waitFor(() => expect(requestPosts()).toHaveLength(2));
   expect(requestPosts()[1]?.body).toMatchObject({ text: "timeline_project", sessionId: [...requests().keys()][0] });
+});
+
+const passwordRefusal = sensitiveDataText("password");
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(passwordRefusal)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
+  expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+});
+
+test("a recusa do worker chega com o mesmo texto e devolve o que foi escrito ao campo", async () => {
+  render(<Harness />);
+  ask("o cartão é este");
+  await answer(1, { status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(sensitiveDataText("card"))).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("o cartão é este"));
+  expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
 });

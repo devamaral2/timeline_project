@@ -2,6 +2,7 @@ import type { AgentFilesService } from "@repo/agent-files";
 import type { RequestDto } from "@repo/contracts";
 import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
 import type { StartStandaloneRequests } from "../../api-core/requests/start-standalone-requests";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import { clientMessageIdSchema } from "../../api-core/agent/agent-input.schemas";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
@@ -35,6 +36,7 @@ export function requestAgentFileEditRoute(
     handler: async ({ body, actor }): Promise<RequestDto> => {
       assertConfigOwner(actor);
       const input = parseConfigInput(editRequestBody, body);
+      refuseSensitiveData(input.request);
       await configAsNotFound(() => files.read(input.path));
       return requests.startAgentFileEdit(input, actor);
     },

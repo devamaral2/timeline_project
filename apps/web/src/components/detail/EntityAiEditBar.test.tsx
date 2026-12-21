@@ -1,3 +1,4 @@
+import { sensitiveDataText } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -239,4 +240,27 @@ test("sem nenhum provedor neste ambiente o campo fica sem o seletor e o pedido v
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
   expect(screen.queryByRole("button", { name: /Trocar$/ })).toBeNull();
   expect(screen.getByRole("textbox").parentElement).toContainElement(screen.getByRole("button", { name: "Enviar pedido" }));
+});
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  api.failNext("POST", "/api/requests/edit", 400, "sensitive_data", sensitiveDataText("password"));
+  setup();
+  const input = screen.getByRole("textbox", { name: "Pedir à IA para editar esta tarefa" });
+  fireEvent.change(input, { target: { value: "anote que a senha é abacaxi123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+
+  expect(await screen.findByText(sensitiveDataText("password"))).toBeInTheDocument();
+  await waitFor(() => expect(input).toHaveValue("anote que a senha é abacaxi123"));
+});
+
+test("a recusa do worker no pedido de edição devolve o texto ao campo", async () => {
+  setup();
+  const input = screen.getByRole("textbox", { name: "Pedir à IA para editar esta tarefa" });
+  fireEvent.change(input, { target: { value: "anote o cartão" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  await waitFor(() => openedRequest());
+  advanceRequest(api, openedRequest(), { status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+
+  expect(await screen.findByText(sensitiveDataText("card"))).toBeInTheDocument();
+  await waitFor(() => expect(input).toHaveValue("anote o cartão"));
 });
