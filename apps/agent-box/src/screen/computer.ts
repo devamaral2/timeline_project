@@ -19,6 +19,8 @@ const READY_TIMEOUT_MS = 30_000;
 export interface BoxScreen {
   /** O endereco CDP do navegador da tela. */
   readonly cdpEndpoint: string;
+  /** O que liga um programa a sessao grafica (o `DISPLAY`, o barramento D-Bus e a arvore de acessibilidade): as tools `desktop_*`. */
+  readonly env: Readonly<Record<string, string>>;
   /** Espera a tela ficar pronta e diz qual e a vida do navegador: muda quando ele sobe de novo. */
   ready(signal?: AbortSignal): Promise<number>;
   status(): "starting" | "ready";
@@ -31,6 +33,7 @@ export interface ComputerScreenOptions {
   xvfbPath?: string;
   openboxPath?: string;
   x11vncPath?: string;
+  dbusPath?: string;
   cdpPort?: number;
   /** Onde ficam o soquete do X e a pasta da sessao. Padrao: `/tmp` (o Xvfb so cria o soquete ali). */
   tmpDir?: string;
@@ -42,23 +45,33 @@ export interface ComputerScreenOptions {
 }
 
 /** Fecha o navegador pelo CDP (`Browser.close`): e o unico jeito em que ele grava os cookies antes de sair (um SIGTERM os perde). */
-async function closeBrowser(endpoint: string): Promise<void> {
+export async function closeBrowser(endpoint: string): Promise<void> {
   const version = (await (await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(2000) })).json()) as { webSocketDebuggerUrl: string };
   const socket = new WebSocket(version.webSocketDebuggerUrl);
   await new Promise<void>((resolve, reject) => {
-    socket.addEventListener("open", () => socket.send(JSON.stringify({ id: 1, method: "Browser.close" })));
+    let asked = false;
+    socket.addEventListener("open", () => {
+      socket.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+      asked = true;
+    });
     socket.addEventListener("close", () => resolve());
-    socket.addEventListener("error", () => reject(new Error("o navegador nao respondeu ao fechar")));
+    // Saindo, o Chromium pode derrubar a conexao sem o quadro de fechamento (o `error` vem antes do `close`). Com o pedido ja enviado
+    // nao e falha: quem diz que ele saiu e o processo, e um SIGKILL agora perderia os cookies que ele ainda esta gravando.
+    socket.addEventListener("error", () => {
+      if (!asked) reject(new Error("o navegador nao respondeu ao fechar"));
+    });
   });
 }
 
 /**
- * A tela do computador da pessoa (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox) e um Chromium visivel,
- * sempre aberto, com o perfil no volume, e o x11vnc, por onde a pessoa ve a tela. Tudo supervisionado: o que cai volta sozinho, sem
- * tocar no box. Nenhum deles escuta fora do conteiner: o X e o x11vnc so tem soquete local e o CDP so atende o loopback.
+ * A tela do computador da pessoa (ADR 0065): o servidor grafico (Xvfb), o barramento D-Bus da sessao, o gerenciador de janelas
+ * (openbox), um Chromium visivel, sempre aberto, com o perfil no volume, e o x11vnc, por onde a pessoa ve a tela. Tudo supervisionado:
+ * o que cai volta sozinho, sem tocar no box. Nenhum deles escuta fora do conteiner: o X e o x11vnc so tem soquete local e o CDP so
+ * atende o loopback.
  */
 export class ComputerScreen implements BoxScreen {
   readonly cdpEndpoint: string;
+  readonly env: Readonly<Record<string, string>>;
   /** O soquete unix do x11vnc: a tela para ver. Nenhuma porta. */
   readonly vncSocket: string;
   private readonly supervisor: Supervisor;
@@ -81,7 +94,10 @@ export class ComputerScreen implements BoxScreen {
     const vncSocket = join(runtime, "vnc.sock");
     this.vncSocket = vncSocket;
     this.folders = [home, runtime, cache, framebuffer];
-    const env = { ...inherited, DISPLAY, XDG_RUNTIME_DIR: runtime, XDG_CACHE_HOME: cache };
+    // O barramento D-Bus da sessao, num endereco fixo: e por ele que o `agent-desktop` acha a arvore de acessibilidade (AT-SPI).
+    const bus = join(runtime, "bus");
+    this.env = { DISPLAY, XDG_RUNTIME_DIR: runtime, DBUS_SESSION_BUS_ADDRESS: `unix:path=${bus}`, ACCESSIBILITY_ENABLED: "1" };
+    const env = { ...inherited, ...this.env, XDG_CACHE_HOME: cache };
 
     const xvfb: SupervisedProcess = {
       name: "xvfb",
@@ -98,6 +114,15 @@ export class ComputerScreen implements BoxScreen {
       },
       ready: async () => existsSync(socket),
     };
+    const dbus: SupervisedProcess = {
+      name: "dbus",
+      command: options.dbusPath ?? "dbus-daemon",
+      args: ["--session", "--nofork", "--nopidfile", `--address=unix:path=${bus}`],
+      env,
+      needs: ["xvfb"],
+      prepare: () => rm(bus, { force: true }),
+      ready: async () => existsSync(bus),
+    };
     const openbox: SupervisedProcess = { name: "openbox", command: options.openboxPath ?? "openbox", args: [], env, needs: ["xvfb"] };
     const chromium: SupervisedProcess = {
       name: "chromium",
@@ -109,6 +134,8 @@ export class ComputerScreen implements BoxScreen {
         // O conteiner e o isolamento do navegador (sem capabilities ele nao cria o proprio), como o navegador do coder ja roda.
         "--no-sandbox",
         "--test-type",
+        // As paginas entram na arvore de acessibilidade, que e o que as tools `desktop_*` leem.
+        "--force-renderer-accessibility",
         "--no-first-run",
         "--no-default-browser-check",
         // Sem chaveiro no conteiner: os cookies cifrados abrem no conteiner seguinte.
@@ -127,7 +154,7 @@ export class ComputerScreen implements BoxScreen {
         ...(options.chromiumArgs ?? []),
       ],
       env,
-      needs: ["xvfb"],
+      needs: ["xvfb", "dbus"],
       prepare: async () => {
         await mkdir(profile, { recursive: true });
         // A trava do perfil guarda o nome da maquina: no conteiner seguinte o Chromium diria que outro computador o usa.
@@ -148,7 +175,7 @@ export class ComputerScreen implements BoxScreen {
       prepare: () => rm(vncSocket, { force: true }),
       ready: async () => existsSync(vncSocket),
     };
-    this.supervisor = new Supervisor([xvfb, openbox, chromium, x11vnc], options.supervisor);
+    this.supervisor = new Supervisor([xvfb, dbus, openbox, chromium, x11vnc], options.supervisor);
   }
 
   /** Cria as pastas que a sessao precisa e sobe os processos; nao espera a tela ficar pronta. */

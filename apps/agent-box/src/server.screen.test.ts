@@ -30,6 +30,7 @@ let page: Server;
 let pageUrl: string;
 let xvfb: string;
 let openbox: string;
+let dbus: string;
 const screens: ComputerScreen[] = [];
 const services: { box: Box; service: AgentBox }[] = [];
 
@@ -56,6 +57,7 @@ async function startScreen(env: Record<string, string> = {}): Promise<ComputerSc
     chromiumPath: CHROMIUM,
     xvfbPath: xvfb,
     openboxPath: openbox,
+    dbusPath: dbus,
     cdpPort: await freePort(),
     tmpDir: join(base, "tmp"),
     framebufferDir: join(base, "fb"),
@@ -90,6 +92,7 @@ beforeEach(async () => {
   await mkdir(root);
   clock = { value: Date.UTC(2026, 11, 21, 12, 0, 0) };
   xvfb = await program("Xvfb", `mkdir -p '${join(base, "tmp", ".X11-unix")}' && : > '${join(base, "tmp", ".X11-unix", "X99")}'\nexec sleep 1000`);
+  dbus = await program("dbus-daemon", `mkdir -p '${join(base, "tmp", "agent-box-screen")}' && : > '${join(base, "tmp", "agent-box-screen", "bus")}'\nexec sleep 1000`);
   openbox = await program("openbox", `env > '${join(base, "openbox.env")}'\nexec sleep 1000`);
   page = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Pagina do teste</title><h1>Ola do computador</h1>");

@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "passThroughEnv": ["OP_SERVICE_ACCOUNT_TOKEN", "OP_ENVIRONMENT_ID"]
+      "passThroughEnv": ["FREE_REQUEST_LIMIT", "AGENT_SCREEN_ROOT_SECRET"]
     }
   }
 }

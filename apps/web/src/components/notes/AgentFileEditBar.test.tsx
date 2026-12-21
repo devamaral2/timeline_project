@@ -1,3 +1,4 @@
+import { sensitiveDataText } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -144,4 +145,26 @@ test("quem não é o dono não recebe o campo", async () => {
   // Depois que a leitura do texto responde 403, o campo não está mais na tela.
   await waitFor(() => expect(screen.queryByText("Lendo o arquivo…")).not.toBeInTheDocument());
   expect(screen.queryByRole("textbox", { name: FIELD })).not.toBeInTheDocument();
+});
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  install({ owner: true });
+  render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
+  await screen.findByRole("textbox", { name: FIELD });
+  api.failNext("POST", "/api/ai/config/edit-request", 400, "sensitive_data", sensitiveDataText("api_key"));
+  await sendRequest("guarde a chave no passo 1");
+
+  expect(await screen.findByText(sensitiveDataText("api_key"))).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: FIELD })).toHaveValue("guarde a chave no passo 1");
+});
+
+test("a recusa do worker no arquivo devolve o texto ao campo", async () => {
+  install({ owner: true });
+  render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
+  await sendRequest("guarde o PIN no passo 1");
+  await waitFor(() => openedRequest());
+  advanceRequest(api, openedRequest(), { status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("pin") });
+
+  expect(await screen.findByText(sensitiveDataText("pin"))).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: FIELD })).toHaveValue("guarde o PIN no passo 1"));
 });

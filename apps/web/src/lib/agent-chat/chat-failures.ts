@@ -1,4 +1,4 @@
-import { isCancelledRequestStatus, isInterruptedRequestStatus } from "@repo/contracts";
+import { isCancelledRequestStatus, isInterruptedRequestStatus, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -22,7 +22,8 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   invalid_input: "Não consegui ler essa mensagem. Tente escrever de outro jeito.",
   forbidden: "Você não tem permissão para acessar esses dados.",
   limit_reached: "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
-  sensitive_data: "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+  // Sem o tipo; a recusa que o sabe traz o texto do servidor (`refusalText`, `failedRequestText`).
+  sensitive_data: sensitiveDataText(),
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
   unavailable: "A IA está indisponível agora. Tente de novo em instantes.",
   cancelled: "Pedido cancelado.",
@@ -63,9 +64,28 @@ export function agentEndLabel(status: RequestStatus): string | undefined {
  */
 export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
+/** O texto que a API escreveu para recusar o envio (o dado sensivel, com o tipo); `undefined` nas demais falhas. */
+export function refusalText(error: unknown): string | undefined {
+  return error instanceof ApiRequestError || error instanceof ApiError ? error.userText : undefined;
+}
+
+/** O texto da falha de envio: o do servidor, quando ele o escreveu, ou o do codigo. */
+export function startFailureText(error: unknown): string {
+  return refusalText(error) ?? ERROR_TEXTS[startFailureCode(error)];
+}
+
+/**
+ * O texto de um pedido que terminou mal. Na recusa por dado sensivel o worker chega as telas com o texto do servidor no
+ * `message` do pedido, que diz o tipo; nas demais, o texto do codigo.
+ */
+export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {
+  return code === "sensitive_data" && message ? message : ERROR_TEXTS[code];
+}
+
 /** Por que o envio do pedido falhou, do ponto de vista do chat. */
 export function startFailureCode(error: unknown): ChatFailureCode {
   if (error instanceof ApiError && error.status === 401) return "session_expired";
+  if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === SENSITIVE_DATA_CODE) return "sensitive_data";
   if (error instanceof ApiRequestError) {
     if (error.kind === "invalid_input") return "invalid_input";
     if (error.kind === "forbidden") return "forbidden";

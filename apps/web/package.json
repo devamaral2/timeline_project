@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p ${WEB_PORT:-3000}",
+    "dev": "node ../../scripts/onepassword/service.mjs web next dev -p ${WEB_PORT:-3000}",
     "build": "next build",
     "start": "next start",
     "lint": "biome lint .",

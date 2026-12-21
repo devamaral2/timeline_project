@@ -15,7 +15,7 @@ Esse desenho fazia uma execução depender de três peças vivas ao mesmo tempo 
 qualquer uma gastava uma das 3 tentativas do job. Um trabalho longo do `coder` morria em três deploys, com a transcrição
 intacta, e cada queda jogava fora o comando em andamento.
 
-Um teste controlado no `agent-desktop-box` comparou o pi dentro do container com o pi no host e todas as ferramentas dentro
+Um teste controlado num contêiner com tela comparou o pi dentro do container com o pi no host e todas as ferramentas dentro
 (mesma tarefa de computer use, mesmo modelo, 3 rodadas de cada). As medianas ficaram em 63 s e 253 mil tokens dentro contra
 59 s e 230 mil fora, e cada chamada de ferramenta custou ~0,1 s a mais vinda de fora. O lugar do cérebro não pesa. O que pesa é
 todas as ferramentas ficarem do mesmo lado: o primeiro teste do dono falhou por ler no host um print salvo no container.

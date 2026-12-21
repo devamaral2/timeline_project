@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
-// apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, o
-// que fica quando o conteiner e trocado, que a tela se ve pela porta do box so para ver, e que nada escuta fora do loopback alem
-// da porta do box. Precisa do Docker, da imagem
+// apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, as
+// ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, que a tela se ve
+// pela porta do box so para ver, e que nada escuta fora do loopback alem da porta do box. Precisa do Docker, da imagem
 // construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
 //
 //   docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .
@@ -42,6 +42,7 @@ const PAGE_SERVER = `require("node:http").createServer((request, response) => {
   if (request.url.startsWith("/entrar")) response.setHeader("set-cookie", ["login=ana; Max-Age=3600; HttpOnly", "sessao=viva; HttpOnly"]);
   const color = request.url.startsWith("/verde") ? "#00ff55" : "#ff00aa";
   response.setHeader("content-type", "text/html");
+  if (request.url.startsWith("/formulario")) return response.end('<!doctype html><meta charset="utf-8"><title>Formulario</title><body><input aria-label="Campo de teste" id="campo"><button onclick="resultado.textContent=\\'clicado:\\'+campo.value">Enviar teste</button><p id="resultado">nada</p>');
   response.end('<!doctype html><title>Teste</title><body style="margin:0;height:100vh;background:' + color + '"><p id="quem">' + (request.headers.cookie || "ninguem") + "</p>");
 }).listen(${PAGE_PORT}, "127.0.0.1")`;
 const page = (path = "/") => `http://127.0.0.1:${PAGE_PORT}${path}`;
@@ -338,11 +339,30 @@ try {
   await ran("run-c", "proj-c", "browser_navigate", { url: page("/entrar") });
   check(await shows(MAGENTA), "a tela volta a mostrar o que o agente abre");
 
+  // A tela inteira pelas `desktop_*`, depois da volta da sessao grafica (o D-Bus e o AT-SPI voltam com ela).
+  await ran("run-c", "proj-c", "browser_navigate", { url: page("/formulario") });
+  const desktop = (tool, args) => ran("run-c", "proj-c", tool, args);
+  const snapshot = (await desktop("desktop_snapshot", { app: "chromium" })).text;
+  check(snapshot.includes("Enviar teste") && snapshot.includes("Campo de teste"), "o desktop_snapshot le a pagina na arvore de acessibilidade");
+  const refOf = async (label) => /"ref_id":"(@[^"]+)"/.exec((await desktop("desktop_find", { app: "chromium", name: label })).text)?.[1];
+  await desktop("desktop_type", { ref_id: await refOf("Campo de teste"), text: "ação" });
+  await desktop("desktop_click", { ref_id: await refOf("Enviar teste") });
+  const effect = (await desktop("browser_snapshot")).text;
+  check(effect.includes("clicado:ação"), "o desktop_type digita e o desktop_click clica: o browser_snapshot mostra o efeito");
+  const full = (await desktop("desktop_screenshot")).text;
+  const image_ = /`(\.browser\/screen-[^`]+\.png)`/.exec(full)?.[1];
+  const shown = image_ ? (await desktop("read", { path: image_ })).content : [];
+  check(shown.some((block) => block.type === "image" && block.mimeType === "image/png") && full.length < 500, "o print da tela inteira volta como imagem pelo `read`, e so por ele");
+  const blocked = await call("run-z", "proj-z", "desktop_snapshot", { app: "chromium" });
+  check(blocked.isError && /tela.*run-c/.test(blocked.text), "a posse da tela vale para as `desktop_*`");
+
   // O segredo do box nao chega aos processos da tela.
-  const screen = processes().filter((entry) => /Xvfb|openbox|chromium|x11vnc/.test(entry.cmd));
-  // O ambiente dos tres principais tem de ser legivel (senao a prova nao valeria nada).
-  const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], browserPid()].map((pid) => screen.find((entry) => entry.pid === pid));
+  const screen = processes().filter((entry) => /Xvfb|openbox|chromium|x11vnc|dbus-daemon|at-spi|agent-desktop/.test(entry.cmd));
+  // O ambiente dos tres principais tem de ser legivel (senao a prova nao valeria nada). O Chromium escreve o titulo por cima do proprio
+  // `environ`: o ambiente com que ele subiu e o do `chrome_crashpad_handler`, que ele lanca antes disso.
+  const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], pidsOf(/chrome_crashpad_handler/)[0]].map((pid) => screen.find((entry) => entry.pid === pid));
   check(mains.every((entry) => entry?.env.includes("DISPLAY=:99")), "o ambiente do Xvfb, do openbox e do Chromium foi lido");
+  check(screen.some((entry) => /agent-desktop/.test(entry.cmd) && entry.env.includes("DBUS_SESSION_BUS_ADDRESS")), "o ambiente do agent-desktop foi lido");
   check(screen.every((entry) => ![secret, screenSecret, "AGENT_BOX_TOKEN_SECRET", "AGENT_BOX_SCREEN_SECRET"].some((value) => entry.env.includes(value))), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
   check(exposedPorts().join() === "tcp:3800", `depois do uso, so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
 

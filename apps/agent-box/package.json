@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "node ../../scripts/onepassword/service.mjs agent-box node scripts/dev.mjs",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "lint": "biome lint .",
@@ -13,6 +13,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/mcp": "0.0.87",
     "@repo/runtime": "workspace:*",
+    "agent-desktop": "1.4.1",
     "ws": "^8.21.3",
     "zod": "4.4.3"
   },

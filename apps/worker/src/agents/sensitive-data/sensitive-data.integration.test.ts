@@ -9,6 +9,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { SANITIZER_MAX_CHARS } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 import { createAgentsContext } from "..";
+import { createFreeModel } from "../free-model/free-model";
 import { chatTitleOf } from "../chat-turn/title/provisional-title";
 import { CHAT_TITLE_TOOL } from "../chat-turn/prompts/chat-title";
 
@@ -34,6 +35,8 @@ const PASSWORD = ["Tigre", "#2024"].join("");
 const CARD = ["4111", "1111", "1111", "1111"].join(" ");
 const TOKEN = ["ghp", "_", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"].join("");
 const PASSWORD_REQUEST = `a senha do banco é ${PASSWORD}, confere o extrato`;
+/** Onde nada ouve: a roteadora de producao, desviada para ca, faz a chamada (os vigias a veem) e nao recebe resposta. */
+const DEAD_END = "http://127.0.0.1:65123";
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
@@ -47,7 +50,6 @@ beforeEach(async () => {
   faux = await createFauxModel();
   logged.length = 0;
   resolveModel.mockClear();
-  vi.stubEnv("BONSAI_URL", "http://127.0.0.1:65123");
   vi.stubEnv("AGENT_FILES_DIR", dir);
   vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
   fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -87,6 +89,7 @@ async function host(run: () => Promise<void>) {
     pollMs: 10,
     agent: { provider: "teste", model: "faux", resolveModel },
     scheduled: { sweepMs: 20 },
+    freeModel: createFreeModel({ apiKey: "chave-de-teste", fetch: (_url, init) => globalThis.fetch(DEAD_END, init) }),
   });
   for (const feature of context.features) await feature.start();
   try {
@@ -242,7 +245,7 @@ test("o turno seguinte a um recusado nao leva o texto dele ao modelo do titulo, 
       ? faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall(CHAT_TITLE_TOOL, { title: "Extrato do banco" }, { id: "title" })], { stopReason: "toolUse" })
       : faux.ai.fauxAssistantMessage("Ok.");
   };
-  // A roteadora cai (nada ouve na porta) e o agente geral responde; o titulo e pedido junto.
+  // A roteadora cai (nada ouve na porta) e o agente geral responde; o titulo e pedido antes dele.
   faux.faux.setResponses([answer, answer] as never);
   const conversationId = await conversation(chatTitleOf(PASSWORD_REQUEST));
   const refused = await turn("chat-turn", conversationId, { text: PASSWORD_REQUEST, route: "steps" }, "t1");

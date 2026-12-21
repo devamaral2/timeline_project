@@ -48,6 +48,12 @@ internal class ChatStore(
     /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
     val following = mutableSetOf<String>()
 
+    /** O último envio com a janela livre escrita na frente: o que saiu e o que a pessoa tinha digitado. */
+    var windowDraft: Pair<String, String>? = null
+
+    /** O que a pessoa digitou para a mensagem [sent]: sem a janela livre que o chat pôs na frente. */
+    fun typedAs(sent: String): String = windowDraft?.takeIf { it.first == sent }?.second ?: sent
+
     /**
      * O modelo é da conversa, não do seletor: o do primeiro turno vale para todos (a API guarda só esse). O que a conversa da
      * tela fixou. O seletor só vale para a primeira mensagem de uma conversa nova.

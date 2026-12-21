@@ -77,8 +77,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
-| `FREE_MODEL_API_KEY` | none | OpenRouter key used only by the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to the check explicitly. Without it the app starts, warns once in the terminal and outside content is withheld. |
-| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the content check. |
+| `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to both explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent and outside content is withheld. |
+| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router and the content check. |
 | `AGENT_INJECTION_GUARD` | none | No effect since #447: the check cannot be turned off. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
@@ -91,7 +91,7 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `BONSAI_URL` | routing of the chat turn and the fast database path | The Bonsai 9B router (`apps/bonsai`, ADR 0056). Without it every turn goes to the general agent (the sensitive-data pattern filter still runs) and query and write use only the environment model. |
+| `BONSAI_URL` | the fast database path | The Bonsai 9B server (`apps/bonsai`, ADR 0056). Without it query and write use only the environment model. The chat router no longer uses it: it uses `FREE_MODEL_API_KEY`. |
 | `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
@@ -106,7 +106,7 @@ codemode, the compaction and `ask_user`. Code: `apps/worker/src/agents/general-a
 `mcp/`, `capabilities/`, `codemode/`) and `apps/worker/src/agents/chat-turn/destinations/agent.ts`. The transcript and the log
 are written to `agents.db` by the same writer as any other run; there is no other process and no socket.
 
-- **Roles** (`organizador`, `researcher`, `coder`, ADR 0051): the JEV picks one for each request and the worker records it
+- **Roles** (`organizador`, `researcher`, `coder`, ADR 0051): the router picks one for each request and the worker records it
   (`role.applied` when what runs differs from what was asked). A role fixes the capabilities, the external MCP servers, the skills,
   the instructions (`apps/worker/roles/<role>/AGENTS.md`), the turn limit and the compaction. `organizador` and `researcher` never
   depend on the box.
@@ -135,7 +135,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 
 ## The content check
 
-Everything that comes from outside (web, external MCPs, the box's `browser_*`, `read` and `grep` tools, Gmail) is checked before
+Everything that comes from outside (web, external MCPs, the box's `browser_*`, `desktop_*`, `read` and `grep` tools, Gmail) is checked before
 the general agent reads it, in the chat turn and in scheduled runs, also inside a codemode script. Code:
 `apps/worker/src/agents/injection-guard/` and `apps/worker/src/agents/free-model/`.
 

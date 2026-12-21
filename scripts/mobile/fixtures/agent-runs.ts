@@ -199,6 +199,23 @@ const fullLog = updatesPage([
       roleSource: "jev",
     },
   },
+  // A roteadora de hoje (#452): o log dela abre como os das anteriores.
+  {
+    seq: 16,
+    type: "routing.decision",
+    data: {
+      destination: "agent",
+      confidence: 1,
+      answers: {},
+      latencyMs: 620,
+      model: "modelo-do-roteador",
+      source: "router",
+      role: "organizador",
+      roleSource: "router",
+      label: "conversa",
+      tools: "nenhuma",
+    },
+  },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);

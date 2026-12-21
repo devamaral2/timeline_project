@@ -2,12 +2,15 @@ import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { READABLE_NAMES } from "./environments.mjs";
+import { accessNames, accessPrefix } from "./access.mjs";
+import { ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
-const TOKEN_ENV = "OP_SERVICE_ACCOUNT_TOKEN";
-const ENVIRONMENT_ID_ENV = "OP_ENVIRONMENT_ID";
+/** Os Environments de desenvolvimento, um por servico, cada um com o proprio par de acesso (#457). */
+const DEV_ENVIRONMENTS = Object.freeze(["auth_dev", "worker_dev"]);
+/** O par sem prefixo e o Environment de antes: o unico de producao, do MCP, do transcritor e do pipeline, e o da transicao. */
+const LEGACY = "antigo";
 const INITIAL_VALUES = {
   API_PORT: "3001",
   API_SERVICE_URL: "http://127.0.0.1:3001",
@@ -45,6 +48,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "AGENT_RUN_TOKEN_SECRET",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // O resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
+  "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
   // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
   "AGENT_INJECTION_GUARD",
   // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
@@ -297,27 +302,105 @@ async function createClient(token) {
   });
 }
 
-function readEnvironmentVariables(response, environmentId) {
+function readEnvironmentVariables(response, label, allowed) {
   const isSecret = (item) => typeof item?.name === "string" && typeof item?.value === "string";
   if (!Array.isArray(response) || !response.every(isSecret)) {
-    throw error(`o Environment '${environmentId}' retornou uma resposta inválida`);
+    throw error(`o Environment ${label} retornou uma resposta inválida`);
   }
 
-  // So os nomes de environments.mjs: um endereco ou um nome antigo que sobrou no Environment nao chega a ninguem.
-  return new Map(response.filter(({ name }) => READABLE_NAMES.has(name)).map(({ name, value }) => [name, value]));
+  // So os nomes da lista daquele Environment: um endereco, um nome antigo ou uma chave de outro servico que sobrou la nao
+  // chega a ninguem.
+  return new Map(response.filter(({ name }) => allowed.has(name)).map(({ name, value }) => [name, value]));
 }
 
-/** A única leitura do Environment: uma consulta traz tudo; sem `reveal` (o `true`), os valores ocultos viriam vazios. */
-async function readEnvironment(client, environmentId) {
+/**
+ * A única leitura de um Environment: uma consulta traz tudo; sem `reveal` (o `true`), os valores ocultos viriam vazios. O
+ * erro leva o `label` (o nome do Environment), nunca o id nem o token, mesmo que o SDK os repita.
+ */
+async function readEnvironment(client, environmentId, { label = `'${environmentId}'`, allowed = READABLE_NAMES, token } = {}) {
   try {
-    return readEnvironmentVariables(
-      await client.environments.listSecrets(environmentId, true),
-      environmentId,
-    );
+    return readEnvironmentVariables(await client.environments.listSecrets(environmentId, true), label, allowed);
   } catch (cause) {
     if (cause instanceof Error && cause.message.startsWith("[1Password]")) throw cause;
-    throw error(`não foi possível ler o Environment '${environmentId}': ${cause?.message ?? cause}`);
+    let reason = String(cause?.message ?? cause);
+    for (const hidden of [token, environmentId]) if (hidden) reason = reason.replaceAll(hidden, "<oculto>");
+    throw error(`não foi possível ler o Environment ${label}: ${reason}`);
   }
+}
+
+/** O par de um prefixo em `source`: `null` sem nenhum dos dois; com um so, o erro diz qual falta. */
+function readAccess(source, prefix) {
+  const names = accessNames(prefix);
+  const token = source[names.token];
+  const environmentId = source[names.environmentId];
+  if (!token && !environmentId) return null;
+  if (!token) throw error(`${names.token} não está definido`, [names.token]);
+  if (!environmentId) throw error(`${names.environmentId} não está definido`, [names.environmentId]);
+  return { token, environmentId };
+}
+
+async function readWith({ token, environmentId }, label, allowed, { client, createClient: connect = createClient }) {
+  return readEnvironment(client ?? (await connect(token)), environmentId, { label, allowed, token });
+}
+
+/**
+ * O Environment proprio de um servico (`auth_dev`, `transcriber_prod`, …), lido com o par do prefixo do nome e limitado a
+ * lista dele em environments.mjs; `null` sem o par. `client` e `createClient` so sao passados pelos testes.
+ */
+export async function readServiceEnvironment(name, source = process.env, options = {}) {
+  const access = readAccess(source, accessPrefix(name));
+  return access ? readWith(access, name, new Set(ENVIRONMENTS[name]), options) : null;
+}
+
+const pairOf = (name) => Object.values(accessNames(name === LEGACY ? "" : accessPrefix(name))).join(", ");
+
+/**
+ * Desenvolvimento: cada Environment configurado manda na propria lista; o antigo fornece o resto, e a lista de um servico que
+ * ainda nao tem par.
+ */
+async function readDevelopment(source, options) {
+  const legacy = readAccess(source, "");
+  const dedicated = DEV_ENVIRONMENTS.map((name) => ({ name, access: readAccess(source, accessPrefix(name)) }));
+  if (!legacy && dedicated.every(({ access }) => !access)) {
+    const wanted = DEV_ENVIRONMENTS.map((name) => `${pairOf(name)} (${name})`).join("; ");
+    throw error(
+      `nenhum par de acesso está definido. Defina ${wanted} e, enquanto durar a transição, ${pairOf(LEGACY)}`,
+      [...DEV_ENVIRONMENTS, LEGACY].flatMap((name) => pairOf(name).split(", ")),
+    );
+  }
+
+  const variables = legacy ? await readWith(legacy, LEGACY, READABLE_NAMES, options) : new Map();
+  const report = [];
+  const owned = new Set();
+  for (const { name, access } of dedicated) {
+    if (!access) {
+      report.push({ name, configured: false, resolved: [], missing: [] });
+      continue;
+    }
+    const values = await readWith(access, name, new Set(ENVIRONMENTS[name]), options);
+    for (const key of ENVIRONMENTS[name]) {
+      variables.delete(key);
+      owned.add(key);
+      if (values.get(key)) variables.set(key, values.get(key));
+    }
+    report.push({
+      name,
+      configured: true,
+      resolved: ENVIRONMENTS[name].filter((key) => values.get(key)),
+      missing: ENVIRONMENTS[name].filter((key) => !values.get(key)),
+    });
+  }
+  return { variables, report, owned, legacy };
+}
+
+/** Onde uma variavel que falta deveria estar, so com nomes. */
+function whereMissing(key, { report, owned, legacy }) {
+  const environment = DEV_ENVIRONMENTS.find((name) => ENVIRONMENTS[name].includes(key));
+  if (environment && owned.has(key)) return `falta no Environment ${environment}`;
+  const old = legacy ? `falta no Environment antigo` : `o par antigo (${pairOf(LEGACY)}) não está definido`;
+  return environment && !report.find(({ name }) => name === environment).configured
+    ? `${old}, e o par de ${environment} (${pairOf(environment)}) não está definido`
+    : old;
 }
 
 /** Resolve o contrato solicitado a partir de um 1Password Environment. */
@@ -339,7 +422,7 @@ export async function resolveEnvironmentWithClient(client, environmentId, keys, 
 }
 
 export function defaultScope() {
-  const keys = [...new Set(readEnvKeys())];
+  const keys = [...new Set([...readEnvKeys(), ...DEV_ENVIRONMENTS.flatMap((name) => ENVIRONMENTS[name])])];
   return {
     required: keys.filter((key) => !DEFAULT_SCOPE_OPTIONAL_KEYS.has(key)),
     optional: keys.filter((key) => DEFAULT_SCOPE_OPTIONAL_KEYS.has(key)),
@@ -356,47 +439,60 @@ export function scopeKeys(scope) {
   return definition;
 }
 
-export async function resolveOnePasswordSecret(key, source = process.env) {
+export async function resolveOnePasswordSecret(key, source = process.env, options = {}) {
   if (!/^[A-Z][A-Z0-9_]*$/.test(key)) {
     throw error(`nome de variável inválido: '${key}'`);
   }
-  if (!readEnvKeys().includes(key)) {
+  if (!defaultScope().required.concat(defaultScope().optional).includes(key)) {
     throw error(`'${key}' não está declarado em .env.example`);
   }
 
-  const token = source[TOKEN_ENV];
-  const environmentId = source[ENVIRONMENT_ID_ENV];
-  if (!token) throw error(`${TOKEN_ENV} não está definido`);
-  if (!environmentId) throw error(`${ENVIRONMENT_ID_ENV} não está definido`);
+  const read = await readDevelopment(source, options);
+  const value = read.variables.get(key) || INITIAL_VALUES[key];
+  if (!value) throw error(`${key}: ${whereMissing(key, read)}`, [key]);
+  return value;
+}
 
-  const entries = await resolveEnvironmentWithClient(await createClient(token), environmentId, [key], INITIAL_VALUES);
-  return entries[0][1];
+/** Os avisos de desenvolvimento: o servico que ainda usa o Environment antigo e o que o worker nao vai ter. */
+function developmentWarnings(environment, { report }) {
+  const warnings = report
+    .filter(({ configured }) => !configured)
+    .map(({ name }) => `aviso: o par de ${name} (${pairOf(name)}) não está definido; usando o Environment antigo`);
+  const absent = ENVIRONMENTS.worker_dev.filter((key) => !environment[key]);
+  if (absent.length > 0) warnings.push(`aviso: o worker sobe sem ${absent.join(", ")} (faltam em worker_dev)`);
+  return warnings.map((warning) => `[1Password] ${warning}`);
 }
 
 /**
- * Com scope (producao, e o MCP e o transcritor no computador), o que o processo ja recebeu vence: o manifesto nunca e
- * trocado pelo Environment nem por um valor local do carregador. Sem scope (`pnpm dev`), valem o Environment, o
- * .env.local da worktree e os padroes do projeto. `client` e `localOverrides` so sao passados pelos testes.
+ * Le o 1Password e monta o ambiente, sem recusar o que falta: `missing` traz os nomes obrigatorios que nada resolveu e
+ * `report`, por Environment, os nomes resolvidos e os que faltam (`secrets:check`).
+ *
+ * Com scope (producao, e o MCP e o transcritor no computador), le so o Environment antigo e o que o processo ja recebeu vence:
+ * o manifesto nunca e trocado pelo Environment nem por um valor local do carregador. Sem scope (`pnpm dev`), valem os
+ * Environments, o .env.local da worktree e os padroes do projeto. `client`, `createClient` e `localOverrides` so sao passados
+ * pelos testes.
  */
-export async function loadOnePasswordEnvironment(source = process.env, { client, localOverrides = readLocalOverrides() } = {}) {
-  const token = source[TOKEN_ENV];
-  const environmentId = source[ENVIRONMENT_ID_ENV];
-  if (!token) throw error(`${TOKEN_ENV} não está definido`, [TOKEN_ENV]);
-  if (!environmentId) throw error(`${ENVIRONMENT_ID_ENV} não está definido`, [ENVIRONMENT_ID_ENV]);
-
+export async function inspectOnePasswordEnvironment(source = process.env, { localOverrides = readLocalOverrides(), ...options } = {}) {
   const scope = source.ONEPASSWORD_SCOPE;
   const definition = scope ? scopeKeys(scope) : defaultScope();
   const keys = [...new Set([...definition.required, ...definition.optional])];
+
+  let read;
+  if (scope) {
+    const access = readAccess(source, "");
+    if (!access) {
+      const { token } = accessNames();
+      throw error(`${token} não está definido`, [token]);
+    }
+    read = { variables: await readWith(access, LEGACY, READABLE_NAMES, options), report: [], owned: new Set(), legacy: access };
+  } else {
+    read = await readDevelopment(source, options);
+  }
+  const { variables, legacy } = read;
+
   const defaults = localDefaults(scope);
-  const variables = await readEnvironment(client ?? (await createClient(token)), environmentId);
   const given = scope ? Object.fromEntries(Object.entries(source).filter(([, value]) => value)) : {};
   const missing = missingRequired(definition.required, variables, localOverrides, { ...defaults, ...given });
-  if (missing.length > 0) {
-    throw error(
-      `configuração incompleta no Environment '${environmentId}' para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${missing.join("\n- ")}`,
-      missing,
-    );
-  }
   const resolved = Object.fromEntries(
     keys.flatMap((key) => {
       const value = variables.get(key) || localOverrides[key] || defaults[key];
@@ -416,11 +512,43 @@ export async function loadOnePasswordEnvironment(source = process.env, { client,
     const root = deriveScreenRoot(variables.get(SCREEN_ROOT.from));
     if (root) environment[SCREEN_ROOT.to] = root;
   }
+
+  const report = [...read.report];
+  if (legacy) {
+    const expected = keys.filter((key) => READABLE_NAMES.has(key) && !read.owned.has(key));
+    report.push({
+      name: LEGACY,
+      configured: true,
+      resolved: expected.filter((key) => variables.get(key)),
+      missing: expected.filter((key) => !variables.get(key)),
+    });
+  }
+
   return {
     env: applyLocalOverrides(environment, localOverrides),
     keys,
-    environmentId,
+    report,
+    missing,
+    warnings: scope ? [] : developmentWarnings(environment, read),
+    read,
   };
+}
+
+/** Recusa uma leitura com obrigatoria faltando, dizendo cada nome e, sem scope, em qual Environment. */
+export function requireComplete({ missing, read }, scope) {
+  if (missing.length === 0) return;
+  const lines = missing.map((key) => (scope ? key : `${key}: ${whereMissing(key, read)}`));
+  throw error(
+    `configuração incompleta para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${lines.join("\n- ")}`,
+    missing,
+  );
+}
+
+export async function loadOnePasswordEnvironment(source = process.env, options = {}) {
+  const inspected = await inspectOnePasswordEnvironment(source, options);
+  requireComplete(inspected, source.ONEPASSWORD_SCOPE);
+  const { env, keys, warnings } = inspected;
+  return { env, keys, warnings };
 }
 
 export function rootPath() {

@@ -1,38 +1,37 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import type { ConversationProjectResult, RequestDto } from "@repo/contracts";
+import { type ConversationProjectResult, type RequestDto, type SensitiveDataRefusalDto, sensitiveDataText } from "@repo/contracts";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import type { Destination } from "../../apps/worker/src/agents/chat-turn/destination";
 import { createFauxProvider } from "../../apps/worker/src/agents/chat-turn/model/faux-providers";
-import { BONSAI_TEST_URL } from "../e2e/model-mocks.mjs";
+import { createFreeModel } from "../../apps/worker/src/agents/free-model/free-model";
 import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } from "../integration/api-worker-seam";
 
 /**
  * A criacao dos pedidos de chat de ponta a ponta na costura API + worker (S20, spec #346): `POST /api/requests` e
- * `POST /api/requests/model` criam o turno `chat-turn` no `agents.db`, o worker (destinos de producao, Bonsai simulado por HTTP
+ * `POST /api/requests/model` criam o turno `chat-turn` no `agents.db`, o worker (destinos de producao, roteadora simulada por HTTP
  * e modelo roteirizado do pi) o roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. Desde a S22b
  * (#352) esse e o unico caminho de criacao da API.
  */
 let seam: ApiWorkerSeam;
 let stopMock: () => void;
 const stores: AgentsStore[] = [];
-const previousBonsai = process.env.BONSAI_URL;
+/** A porta de producao com uma chave de mentira: o MSW responde no lugar do servico. */
+const freeModel = createFreeModel({ apiKey: "chave-de-teste" });
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
   seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
-  // O endereco do Bonsai de mentira, para o worker (mesmo processo) o ler a cada turno.
-  process.env.BONSAI_URL = BONSAI_TEST_URL;
 }, 120_000);
 afterEach(() => seam.stopWorkers());
 afterAll(async () => {
   for (const store of stores) store.database.close();
   await seam?.close();
   stopMock?.();
-  if (previousBonsai === undefined) delete process.env.BONSAI_URL;
-  else process.env.BONSAI_URL = previousBonsai;
 });
+
+const startWorker = (options: Parameters<ApiWorkerSeam["startWorker"]>[0]) => seam.startWorker({ freeModel, ...options });
 
 const store = (): AgentsStore => {
   const opened = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
@@ -42,6 +41,7 @@ const store = (): AgentsStore => {
 
 let counter = 0;
 const newUser = (): string => `create-${++counter}-${Date.now()}`;
+const CARD = ["4111 1111", " 1111 1111"].join("");
 const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" } as const;
 
 const post = <T = unknown>(user: string, path: string, body: unknown) => seam.call<T>(user, "POST", path, body);
@@ -80,7 +80,7 @@ test("POST /api/requests: 202 com o id da conversa, o worker roteia, o agente ge
   const user = newUser();
   const { faux, ai, model, streamFn } = await createFauxModel();
   script(faux, ai, "Curiosidades", [ai.fauxAssistantMessage("O mel nunca estraga.")]);
-  await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
+  await startWorker({ resolved: { faux, ai, model, streamFn } as never });
 
   const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "me conta uma curiosidade", context: { screen: "agenda" }, clientMessageId: "msg-1" });
 
@@ -95,18 +95,44 @@ test("POST /api/requests: 202 com o id da conversa, o worker roteia, o agente ge
   expect(listed.map((item) => item.id)).toEqual([started.json.requestId]);
 });
 
-test("dado sensivel no pedido: o pedido falha com o codigo sensitive_data no contrato dos clientes, sem chamar modelo", async () => {
+test("dado sensivel no pedido: a API responde 400 com o tipo e nada chega ao agents.db nem ao worker", async () => {
+  const user = newUser();
+
+  const refused = await post<SensitiveDataRefusalDto>(user, "/api/requests", { userId: user, text: `paga a conta com o cartão ${CARD}`, clientMessageId: "msg-1" });
+
+  expect(refused.status).toBe(400);
+  expect(refused.json).toEqual({ error: sensitiveDataText("card"), code: "sensitive_data", kind: "card" });
+  expect((await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json).toEqual([]);
+});
+
+test("um pedido que so fala de senha, com exemplo generico, vai do campo ate o agente", async () => {
+  const user = newUser();
+  const { faux, ai, model, streamFn } = await createFauxModel();
+  script(faux, ai, "Senhas", [ai.fauxAssistantMessage("Use uma frase longa.")]);
+  await startWorker({ resolved: { faux, ai, model, streamFn } as never });
+  const text = "como crio uma senha forte? no exemplo use sua-senha-aqui";
+
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text, clientMessageId: "msg-1" });
+
+  expect(started.status).toBe(202);
+  expect(await settled(user, started.json.requestId)).toMatchObject({ status: "completed", message: "Use uma frase longa.", turns: [{ text }] });
+});
+
+test("o valor que chega por outra origem e recusado pelo worker, e o pedido traz o mesmo texto da API, com o tipo", async () => {
   const user = newUser();
   const { faux, ai, model, streamFn } = await createFauxModel();
   faux.setResponses([ai.fauxAssistantMessage("nunca")]);
-  await seam.startWorker({ resolved: { faux, ai, model, streamFn } as never });
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "paga a conta", clientMessageId: "msg-1" });
+  const runId = (await get(user, started.json.requestId)).json.turns?.[0]?.runId as string;
+  // O texto trocado no `agents.db` faz as vezes de um pedido que nao passou pela API (antes de o worker o pegar).
+  const agents = store();
+  await agents.runs.setPayload(runId, { text: `paga a conta com o cartão ${CARD}`, route: "steps" }, { userId: user });
 
-  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "paga a conta com o cartão 4111 1111 1111 1111", clientMessageId: "msg-1" });
-
-  expect(started.status).toBe(202);
+  await startWorker({ resolved: { faux, ai, model, streamFn } as never });
   const dto = await settled(user, started.json.requestId);
-  expect(requestSchema.safeParse(dto).success).toBe(true);
-  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data" });
+
+  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+  expect(dto.turns?.[0]).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataText("card") });
 });
 
 test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escolhido e a ferramenta de dominio escreve", async () => {
@@ -118,7 +144,7 @@ test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escol
     ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Tarefa do modo modelo" }, { id: "call-1" })], { stopReason: "toolUse" }),
     ai.fauxAssistantMessage("Criei a tarefa."),
   ]);
-  await seam.startWorker({ resolved: { faux, ai, model: resolved.model, streamFn: resolved.streamFn } as never });
+  await startWorker({ resolved: { faux, ai, model: resolved.model, streamFn: resolved.streamFn } as never });
 
   const started = await post<RequestDto>(user, "/api/requests/model", { userId: user, text: "crie uma tarefa", clientMessageId: "msg-1", model: haiku });
 
@@ -136,7 +162,7 @@ test("a segunda mensagem da sessao e o proximo turno da mesma conversa, e o modo
   const user = newUser();
   const { ai, faux, resolved } = await createFauxProvider("anthropic");
   script(faux, ai, "Saudacao", [ai.fauxAssistantMessage("Oi!"), ai.fauxAssistantMessage("Tudo bem.")]);
-  await seam.startWorker({ resolved: { faux, ai, model: resolved.model, streamFn: resolved.streamFn } as never });
+  await startWorker({ resolved: { faux, ai, model: resolved.model, streamFn: resolved.streamFn } as never });
 
   const first = await post<RequestDto>(user, "/api/requests/model", { userId: user, text: "oi", clientMessageId: "msg-1", model: haiku });
   await settled(user, first.json.id);
@@ -169,7 +195,7 @@ function gate() {
 test("um turno aberto: a mensagem so entra na fila (202 na hora), roda depois dele e na ordem; so um turno por vez", async () => {
   const user = newUser();
   const held = gate();
-  await seam.startWorker({ resolved: await createFauxModel(), chatTurn: { destinations: [held.destination], resolveDestination: () => "gate" } });
+  await startWorker({ resolved: await createFauxModel(), chatTurn: { destinations: [held.destination], resolveDestination: () => "gate" } });
 
   const first = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: "um", clientMessageId: "a1" });
   await until(() => held.started.includes("um"), 20_000, "o primeiro turno comecar");

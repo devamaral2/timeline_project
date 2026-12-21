@@ -31,6 +31,7 @@ export const ROUTE_LABELS: Record<string, string> = {
 
 /** Por que o destino nao veio da roteadora. */
 export const ROUTING_SOURCE_LABELS: Record<string, string> = {
+  router: "a roteadora decidiu",
   bonsai: "a roteadora decidiu",
   jev: "a roteadora decidiu",
   forced: "escolha direta do usuário",

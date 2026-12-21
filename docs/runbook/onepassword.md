@@ -6,19 +6,50 @@ incluído no `.env.example`, em imagens ou em manifests versionados.
 
 ## Ambiente local
 
-Crie um Environment para desenvolvimento e configure no shell:
+Em desenvolvimento cada serviço lê o próprio Environment, com o próprio acesso: `auth_dev` para o auth e `worker_dev` para o
+worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 
-```bash
-export OP_SERVICE_ACCOUNT_TOKEN='token-da-service-account-local'
-export OP_ENVIRONMENT_ID='timeline-local'
-pnpm secrets:check
-```
+| Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
+| --- | --- | --- | --- |
+| `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
+| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
+| o antigo (transição) | `OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID` | o que ainda sai nas próximas entregas (`environments.mjs`) | cada serviço, o que o contrato dele pede |
 
-O loader usa `.env.example` como contrato completo no modo padrão. Só segredo precisa
-estar no Environment de desenvolvimento. Endereços, portas, `NODE_ENV` e limites de senha
-**nunca** vêm do 1Password, mesmo que ainda estejam lá: vêm do `.env.example` e, numa
-worktree, do `.env.local`, que não entra no Git. Um segredo fica vazio no `.env.example`
-e, se faltar no Environment, o loader para e diz qual é.
+API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum app recebe um par de acesso.
+
+### Criar os dois Environments e os dois acessos
+
+1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
+   `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
+   está cifrado nos bancos locais do auth (da principal e das worktrees).
+2. Crie o `worker_dev` com as quatro variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
+   avisa quais faltam. A chave do vault e a do modelo de desenvolvimento são próprias, não as de produção.
+3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
+4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
+   ([Developer Tools > Service Accounts](https://www.1password.dev/service-accounts/get-started)). O token aparece uma vez.
+5. Guarde os quatro valores novos, junto do par antigo, no arquivo que a sessão gráfica carrega (por padrão
+   `~/.config/uwsm/env.d/90-secrets`, com `chmod 600`; `BRAID_OP_ENV_FILE` troca o arquivo), uma variável por linha:
+   `export AUTH_OP_SERVICE_ACCOUNT_TOKEN=...`. Os hooks de worktree leem de lá todo par, com qualquer prefixo.
+6. Abra um terminal novo e rode `pnpm secrets:check`: ele mostra, por Environment, só os nomes resolvidos e os que faltam.
+   Sem o aviso de "par não está definido", o desenvolvimento já usa os dois novos.
+
+Quem ainda não criou os Environments novos não precisa fazer nada: com o par antigo tudo continua subindo, e o carregador avisa
+o par que falta.
+
+### O que o carregador faz
+
+- O par antigo continua aceito enquanto durar a transição. Com o par de um Environment novo definido, as variáveis da lista dele
+  vêm **só dele**: o valor novo vence, e o que faltar lá não é buscado no antigo. Sem o par, vêm do antigo.
+- Um nome que não está na lista do Environment é ignorado e não chega a processo nenhum.
+- Quando falta algo, a mensagem diz a variável e o Environment, ou o par de acesso que não foi definido. Nunca mostra um valor
+  nem um id.
+- O `pnpm dev` lê o 1Password uma vez, e o `dev` de cada app passa por `scripts/onepassword/service.mjs`, que entrega só a
+  lista daquele processo (`services.mjs`) e a configuração versionada.
+
+O loader usa `.env.example` como contrato no modo padrão, mais as listas de `auth_dev` e `worker_dev`. Só segredo precisa
+estar num Environment de desenvolvimento. Endereços, portas, `NODE_ENV` e limites de senha **nunca** vêm do 1Password, mesmo
+que ainda estejam lá: vêm do `.env.example` e, numa worktree, do `.env.local`, que não entra no Git. Um segredo fica vazio no
+`.env.example` e, se for obrigatório e faltar, o loader para e diz qual é.
 
 ## A lista fechada
 

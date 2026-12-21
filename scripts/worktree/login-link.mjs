@@ -26,7 +26,7 @@ if (!Number.isInteger(webPort) || webPort <= 0 || !linkFile) {
   process.exit(2);
 }
 if (!password) {
-  console.error("ADMIN_PASSWORD precisa vir do 1Password (rode via scripts/onepassword/exec.mjs).");
+  console.error("ADMIN_PASSWORD precisa vir do Environment auth_dev do 1Password (rode via scripts/onepassword/exec.mjs).");
   process.exit(1);
 }
 
