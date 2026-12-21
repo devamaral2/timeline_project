@@ -27,6 +27,15 @@ export function sensitiveDataText(kind?: SensitiveDataKind): string {
   return `Seu pedido parece ter ${what}. Nada foi enviado nem gravado: tire o dado e tente de novo.`;
 }
 
+/**
+ * O texto de uma execucao que o worker recusou, pelo erro que ela guarda (`sensitive_data: ... (tipo)`); `undefined` para
+ * qualquer outro erro. As telas de execucao mostram o erro cru, e este e o unico que se traduz.
+ */
+export function sensitiveDataRunText(error: string | null | undefined): string | undefined {
+  if (!error?.startsWith(`${SENSITIVE_DATA_CODE}:`)) return undefined;
+  return sensitiveDataText(SENSITIVE_DATA_KINDS.find((kind) => error.endsWith(`(${kind})`)));
+}
+
 /** O corpo da resposta 400 de uma rota que cria pedido ao agente. `error` e o texto inteiro, para mostrar como veio. */
 export interface SensitiveDataRefusalDto {
   error: string;

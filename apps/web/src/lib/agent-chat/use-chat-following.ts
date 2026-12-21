@@ -30,7 +30,7 @@ const PROCESS_POLL_FAILURES = 5;
 export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const {
     disposedRef, followingRef, backgroundRef, onEntitiesChangedRef, pendingRef,
-    commitMessages, commitPending, commitTraces, messagesRef, setOthers, commitReview, reviewSavingRef,
+    commitMessages, commitPending, commitRefused, commitTraces, messagesRef, setOthers, commitReview, reviewSavingRef,
   } = session;
 
   /**
@@ -101,16 +101,18 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           id: `${id}-error`,
           role: "error",
           text: text ?? ERROR_TEXTS[code],
-          retryText: request?.text ?? "",
+          // Reenviar o mesmo texto seria recusado de novo: o campo o devolve para a pessoa corrigir, sem "Tentar de novo".
+          retryText: code === "sensitive_data" ? "" : request?.text ?? "",
           messageId: id,
           reuseMessageId: RESUMABLE.has(code),
         },
       ]);
+      if (code === "sensitive_data" && request) commitRefused({ id, sent: request.text });
       // O pedido acabou sem resposta: o rastro para de girar onde estava.
       commitTraces((current) => current.map((entry) => (entry.id === id ? { ...entry, running: false } : entry)));
       if (code === "connection_lost") onEntitiesChangedRef.current?.();
     },
-    [commitMessages, commitPending, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
+    [commitMessages, commitPending, commitRefused, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
   );
 
   /**
@@ -180,9 +182,9 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       }
       // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
       if (view.entities.length > 0) onEntitiesChangedRef.current?.();
-      // O agente desligado: o servidor escreve o aviso, que diz mais que o texto do codigo.
-      const notice = agentOf(view.route) && view.errorCode === "unavailable" ? view.message : undefined;
-      fail(id, endCode(view.status) ?? view.errorCode ?? "internal", notice);
+      // O agente desligado e o dado sensivel: o servidor escreve o aviso, que diz mais que o texto do codigo.
+      const serverText = view.errorCode === "sensitive_data" || (agentOf(view.route) && view.errorCode === "unavailable");
+      fail(id, endCode(view.status) ?? view.errorCode ?? "internal", serverText ? view.message : undefined);
     },
     [applyView, commitMessages, commitPending, fail, followingRef, onEntitiesChangedRef, pendingRef],
   );

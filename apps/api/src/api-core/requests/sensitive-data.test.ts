@@ -1,5 +1,5 @@
-import { SENSITIVE_DATA_KINDS, sensitiveDataText } from "@repo/contracts";
-import { SENSITIVE_KINDS } from "@repo/sanitizer";
+import { SENSITIVE_DATA_KINDS, sensitiveDataRunText, sensitiveDataText } from "@repo/contracts";
+import { SENSITIVE_KINDS, sensitiveDataMessage } from "@repo/sanitizer";
 import { describe, expect, test } from "vitest";
 import { refuseSensitiveData, SensitiveDataRefusedError } from "./sensitive-data";
 
@@ -14,6 +14,13 @@ describe("a recusa por dado sensivel na API", () => {
     for (const text of texts) expect(text).toMatch(/^Seu pedido parece ter .+\. Nada foi enviado nem gravado: tire o dado e tente de novo\.$/);
     expect(sensitiveDataText("password")).toContain("uma senha");
     expect(sensitiveDataText("cpf")).toContain("um CPF");
+  });
+
+  test("o erro que a execucao do worker guarda vira o mesmo texto, com o tipo", () => {
+    for (const kind of SENSITIVE_KINDS) expect(sensitiveDataRunText(sensitiveDataMessage(kind))).toBe(sensitiveDataText(kind));
+    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (bonsai)")).toBe(sensitiveDataText());
+    expect(sensitiveDataRunText("limit_reached: too many steps")).toBeUndefined();
+    expect(sensitiveDataRunText(null)).toBeUndefined();
   });
 
   test("recusa o primeiro campo com valor, com o tipo, e nunca o valor", () => {
