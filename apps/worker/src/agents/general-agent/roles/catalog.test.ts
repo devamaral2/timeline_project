@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { APP_CAPABILITY } from "../capabilities/app";
@@ -35,44 +34,26 @@ describe("o catalogo de papeis", () => {
     }
   });
 
-  it("nenhum navegador nem desktop roda no host do worker: os servidores de tela sao `docker exec` num container que vem do ambiente", async () => {
+  it("nenhum papel pede um servidor de tela ou de navegador ao worker: os dois sao do computador da pessoa, pelo box", async () => {
     const specs = readMcpConfigFile(MCP_CONFIG, (await loadPiMcp()).validateMcpServerConfig);
-    const raw = JSON.parse(readFileSync(MCP_CONFIG, "utf8")) as { mcpServers: Record<string, { command?: string; args?: string[] }> };
     for (const name of ROLE_NAMES) {
-      expect(catalog.get(name).mcpServers, name).not.toContain("playwright");
       expect(catalog.get(name).instructions, name).not.toMatch(/playwright/i);
-      for (const server of catalog.get(name).mcpServers) {
-        const entry = raw.mcpServers[server];
-        expect([entry?.command ?? "", ...(entry?.args ?? [])].join(" "), `${name}: ${server}`).not.toMatch(/^(npx )?(-y )?(@playwright|playwright|chrom|agent-desktop)/i);
-        if (!/browser|desktop|webtop|shell/.test(server)) continue;
-        expect(specs.get(server)?.kind, server).toBe("stdio");
-        expect(entry?.command, server).toBe("docker");
-        expect(entry?.args?.slice(0, 2), server).toEqual(["exec", "-i"]);
-        expect(entry?.args?.some((arg) => /^\$\{COMPUTER_USE_[A-Z]+_CONTAINER\}$/.test(arg)), server).toBe(true);
-      }
+      for (const server of catalog.get(name).mcpServers) expect(server, name).not.toMatch(/browser|desktop|shell|playwright/);
     }
+    expect([...specs.keys()].filter((server) => /browser|desktop|shell|playwright/.test(server))).toEqual([]);
   });
 
-  it("as telas de computer use so expoem o laco de observar e agir: nada de sandbox, sessao, trace nem codigo solto no container", () => {
-    for (const name of ["researcher", "coder"] as const) {
-      const allow = catalog.get(name).mcpAllowTools ?? {};
-      for (const server of ["desktop", "desktop-browser", "desktop-shell", "webtop", "webtop-browser", "webtop-shell"]) {
-        expect(catalog.get(name).mcpServers, `${name}: ${server}`).toContain(server);
-        expect(allow[server]?.length, `${name}: ${server}`).toBeGreaterThan(0);
-        for (const tool of allow[server] ?? []) {
-          expect(tool, `${name}: ${server}`).not.toMatch(/sandbox|session|trace|cursor_overlay|run_code_unsafe|file_upload|key_down|mouse_down/);
-        }
-      }
-    }
+  it("so o coder tem a tela no prompt; o researcher e o organizador nao a prometem", () => {
+    expect(catalog.get("coder").instructions).toContain("`desktop_snapshot`");
+    for (const name of ["organizador", "researcher"] as const) expect(catalog.get(name).instructions, name).not.toMatch(/desktop_|browser_|a tela\b|screen/i);
   });
 
   it("o organizador so tem o app e a pergunta; a internet e do researcher; os MCPs seguem a tabela do TDD", () => {
     expect(catalog.get("organizador")).toMatchObject({ capabilities: ["app", "ask-user"], mcpServers: [] });
     expect(catalog.get("researcher").capabilities).toEqual(expect.arrayContaining(["web-access", "sub-agent", "mcp"]));
-    const screens = ["desktop", "desktop-browser", "desktop-shell", "webtop", "webtop-browser", "webtop-shell"];
-    expect(catalog.get("researcher").mcpServers).toEqual(["exa", "context7", "firecrawl", ...screens]);
-    // O navegador sem tela do coder chega pelo workspace, que e o box (ticket 417); os das telas, pelos containers de computer use.
-    expect(catalog.get("coder").mcpServers).toEqual(["exa", "context7", "firecrawl", ...screens, "github", "ai-memory"]);
+    expect(catalog.get("researcher").mcpServers).toEqual(["exa", "context7", "firecrawl"]);
+    // O navegador e a tela do coder chegam pelo workspace, que e o box (tickets 417 e 440).
+    expect(catalog.get("coder").mcpServers).toEqual(["exa", "context7", "firecrawl", "github", "ai-memory"]);
     expect(catalog.get("coder").requires).toEqual(["workspace"]);
     // O codemode (ADR 0054) e do researcher e do coder; o organizador faz uma chamada por vez.
     expect(catalog.get("researcher").capabilities).toContain("codemode");

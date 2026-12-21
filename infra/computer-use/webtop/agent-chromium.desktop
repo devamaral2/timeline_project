@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Chromium do agente
-Comment=Chromium com acessibilidade e depuracao em 127.0.0.1:9222 para o agente
-Exec=/usr/local/bin/agent-chromium
-Terminal=false
-X-GNOME-Autostart-enabled=true
