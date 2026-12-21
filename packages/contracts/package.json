@@ -15,6 +15,11 @@
       "types": "./dist/schemas.d.ts",
       "default": "./dist/schemas.js"
     },
+    "./access-key": {
+      "react-native": "./src/access-key.ts",
+      "types": "./dist/access-key.d.ts",
+      "default": "./dist/access-key.js"
+    },
     "./device-key": {
       "react-native": "./src/device-key.ts",
       "types": "./dist/device-key.d.ts",
