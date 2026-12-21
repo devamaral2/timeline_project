@@ -1,13 +1,17 @@
 import {
   decideModel,
   DEFAULT_EFFORT,
+  MODEL_RETIRED_CODE,
   type ModelChoice,
   type ModelSelection,
   ModelUnavailableError,
   type ResolvedModel,
   RunFailedError,
 } from "@repo/agents";
+import { Logger } from "@repo/runtime";
+import { createRunKeys } from "../run-keys/run-keys";
 import type { PersonModels } from "./person-models";
+import type { PersonRunOptions } from "./person-run";
 
 /**
  * SO PARA TESTES: quem decide e resolve sem catalogo nem vault, para as suites que roteirizam o modelo. `provider` e `model`
@@ -31,9 +35,16 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
       try {
         return await options.resolveModel(selection);
       } catch (error) {
-        if (error instanceof ModelUnavailableError) throw new RunFailedError(error.message, false);
+        // O mesmo `code` que o caminho de producao da a um modelo que o catalogo nao roda.
+        if (error instanceof ModelUnavailableError) throw new RunFailedError(`${MODEL_RETIRED_CODE}: ${error.message}`, false);
         throw error;
       }
     },
   };
+}
+
+/** SO PARA TESTES: o que um handler sozinho precisa, com `fixedModels` e uma porta de chaves sem nenhuma chave salva. */
+export function fixedPerson(options: Parameters<typeof fixedModels>[0]): PersonRunOptions {
+  const none = { findUsable: async () => undefined, list: async () => [], refuseCurrent: async () => false };
+  return { models: fixedModels(options), openKeys: createRunKeys({ store: none, logger: new Logger("test") }) };
 }

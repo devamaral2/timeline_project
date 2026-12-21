@@ -6,11 +6,16 @@ import { startEditRequestRoute } from "./start-edit-request.route";
 
 /** `POST /api/requests/edit` sobre o agents.db: as mesmas regras de entrada de antes da #352, a execucao no lugar do pedido antigo. */
 let kit: StandaloneCreationKit;
+const CATALOG = [
+  { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] },
+  { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
+];
+const route = () => startEditRequestRoute(kit.starts, async () => CATALOG);
 const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", entityId: "t1" };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startEditRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -29,7 +34,7 @@ afterEach(() => {
 });
 
 test("a operacao e a de sempre: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startEditRequestRoute(kit.starts);
+  const { method, path, status, authentication } = route();
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/edit", status: 202, authentication: "gateway-session" });
 });
 
@@ -71,8 +76,7 @@ test("userId do corpo diferente do ator e 403", async () => {
   await app.close();
 });
 
-test("aceita o modelo que o campo mostra, quando o provedor esta ligado e o modelo e da lista dele", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+test("aceita o modelo do catalogo que o campo mostra, sem conferir chave: a da pessoa quem confere e o worker", async () => {
   const app = setup();
   const model = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" };
 
@@ -84,11 +88,11 @@ test("aceita o modelo que o campo mostra, quando o provedor esta ligado e o mode
 });
 
 test.each([
-  ["de um provedor sem chave", { provider: "openai", model: "gpt-6.2-sol", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test", OPENAI_API_KEY: "" }],
-  ["fora da lista do provedor", { provider: "anthropic", model: "claude-3", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test" }],
-  ["com esforco desconhecido", { provider: "anthropic", model: "claude-haiku-5-5", effort: "extremo" }, { ANTHROPIC_API_KEY: "sk-test" }],
-])("recusa o modelo %s com 400", async (_label, model, env) => {
-  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  ["fora do catalogo", { provider: "anthropic", model: "claude-3", effort: "low" }],
+  ["de um provedor que o catalogo nao tem", { provider: "azure", model: "claude-haiku-5-5", effort: "low" }],
+  ["do uso gratis, que ainda nao vale na edicao", { provider: "free", model: "deepseek/deepseek-chat", effort: "low" }],
+  ["com esforco desconhecido", { provider: "anthropic", model: "claude-haiku-5-5", effort: "extremo" }],
+])("recusa o modelo %s com 400", async (_label, model) => {
   const app = setup();
 
   expect((await post(app, { ...body, model })).status).toBe(400);

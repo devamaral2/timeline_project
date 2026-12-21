@@ -102,8 +102,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
-| `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
-| `AGENT_LLM_MODEL` | none | Model id of the general agent. |
+| `AGENT_LLM_PROVIDER` | none | No longer read by the worker (each run uses the person's model, spec #434). The name stays until #487. |
+| `AGENT_LLM_MODEL` | none | No longer read by the worker. The name stays until #487. |
 | `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
 | `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
 | `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |

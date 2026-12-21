@@ -6,7 +6,6 @@ import { join, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { AGENT_MODEL, AGENT_PROVIDER } from "./model-mocks.mjs";
 
 const root = resolve(__dirname, "../..");
 /** O lease dos jobs de agente no e2e (o cancelamento nao depende dele: ver `AGENTS_CANCEL_POLL_MS`). */
@@ -142,10 +141,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       // do arquivo nao a substitui.
       MCP_OWNER_USER_ID: "",
       // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
-      // do pi-ai simulado por `model-mocks.mjs` (o modelo existe no catalogo; a chave e a de mentira acima). A API e o worker
+      // do pi-ai simulado por `model-mocks.mjs` (o modelo e a chave sao os do usuario do cenario, `connect-model.ts`). A API e o worker
       // leem a mesma consulta de cancelamento: dela sai a espera maxima que a tela mostra no cancelamento. Fila olhada a cada 100 ms.
-      AGENT_LLM_PROVIDER: AGENT_PROVIDER,
-      AGENT_LLM_MODEL: AGENT_MODEL,
       WORKER_AGENTS_LEASE_MS: String(AGENTS_LEASE_MS),
       WORKER_AGENTS_CANCEL_POLL_MS: String(AGENTS_CANCEL_POLL_MS),
       WORKER_AGENTS_POLL_MS: "100",

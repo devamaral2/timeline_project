@@ -97,14 +97,6 @@ describe("o ambiente do worker", () => {
     },
   );
 
-  test("o provedor e o modelo do agente vem do ambiente, e sem eles ficam ausentes", () => {
-    expect(getWorkerEnv({}).agentLlmProvider).toBeUndefined();
-    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: " ", AGENT_LLM_MODEL: "" }).agentLlmModel).toBeUndefined();
-    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: "openrouter", AGENT_LLM_MODEL: "anthropic/claude" })).toMatchObject({
-      agentLlmProvider: "openrouter",
-      agentLlmModel: "anthropic/claude",
-    });
-  });
   test("a validade dos tokens das execucoes (AGENT_RUN_TOKEN_TTL_MS) precisa ser um inteiro positivo (P5)", () => {
     const base = { AGENT_RUN_TOKEN_SECRET: "r".repeat(32) };
     expect(getWorkerEnv(base).agentRun.runTokenTtlMs).toBeUndefined();

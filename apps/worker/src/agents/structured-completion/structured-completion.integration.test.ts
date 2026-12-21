@@ -4,7 +4,7 @@ import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from
 import { rawSpokenCommandSchema } from "@repo/voice";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
-import { resolveConfiguredModel, structuredCompletionFor, toRunFailure } from "./structured-completion";
+import { structuredCompletionFor, toRunFailure } from "./structured-completion";
 
 /**
  * A porta `StructuredCompletion` dos pacotes de IA sobre o `completeStructured` do runtime: o que os handlers de voz e de
@@ -113,29 +113,5 @@ describe("toRunFailure", () => {
 
     const other = new RunCancelledError();
     expect(toRunFailure(other)).toBe(other);
-  });
-});
-
-describe("resolveConfiguredModel", () => {
-  test("sem provedor ou modelo no ambiente a execucao falha dizendo o que falta, sem nova tentativa", async () => {
-    for (const config of [{}, { provider: "openrouter" }, { model: "x" }]) {
-      const failure = await resolveConfiguredModel(config).catch((error: unknown) => error);
-      expect(failure).toBeInstanceOf(RunFailedError);
-      expect((failure as RunFailedError).retryable).toBe(false);
-      expect((failure as RunFailedError).message).toMatch(/AGENT_LLM_PROVIDER/);
-    }
-  });
-
-  test("um modelo fora do catalogo e recusado com a razao, sem nova tentativa", async () => {
-    const failure = await resolveConfiguredModel({ provider: "openrouter", model: "nao/existe" }).catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(RunFailedError);
-    expect((failure as RunFailedError).retryable).toBe(false);
-    expect((failure as RunFailedError).message).toMatch(/not in the catalog/);
-  });
-
-  test("devolve o modelo que o resolvedor do ambiente entrega", async () => {
-    const resolved = await createFauxModel();
-    const got = await resolveConfiguredModel({ provider: "teste", model: "faux", resolveModel: async () => resolved });
-    expect(got.model).toBe(resolved.model);
   });
 });

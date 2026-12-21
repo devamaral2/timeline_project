@@ -15,13 +15,24 @@ import type {
   ComposioToolkitGuideStateDto,
   StartComposioConnectionResult,
 } from "@repo/contracts";
-import { NotFoundError, TooManyRequestsError } from "../../common/http-errors";
+import { HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
 
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 const SLUG_PATTERN = /^[a-z0-9_-]{1,100}$/;
 const DEFAULT_GUIDE_FAILURE = "Não foi possível gerar o guia inicial deste serviço.";
+/** O erro de modelo gravado e de quem abriu o serviço naquela vez: as outras pessoas não leem o nome do provedor dele. */
+const MODEL_FAILURE = /^model_[a-z_]+: /;
+const MODEL_GUIDE_FAILURE = "Este guia é escrito com o modelo de quem abre o serviço, e da última vez não havia um que desse para usar. Tente de novo.";
+
+/**
+ * Por que a pessoa não tem um modelo para escrever o guia (`model_key_missing`...); `undefined` quando tem. O guia é de todo
+ * mundo e é escrito com o modelo de quem o abre (#480): quem não tem modelo não o enfileira nem o atualiza, para a falha
+ * dela não ficar no guia dos outros nem gastar uma atualização da semana.
+ */
+export type GuideModelProblem = (userId: string) => Promise<{ code: string; message: string } | undefined>;
+const HAS_MODEL: GuideModelProblem = async () => undefined;
 
 const UNAVAILABLE_GUIDE: ComposioToolkitGuideStateDto = {
   status: "unavailable",
@@ -50,7 +61,8 @@ function guideStateFromRecord(
     return { status: "ready", ...previous, error: null };
   }
   if (record.status === "failed") {
-    return { status: "failed", ...previous, error: record.error ?? DEFAULT_GUIDE_FAILURE };
+    const error = record.error && MODEL_FAILURE.test(record.error) ? MODEL_GUIDE_FAILURE : (record.error ?? DEFAULT_GUIDE_FAILURE);
+    return { status: "failed", ...previous, error };
   }
   return { status: "generating", ...previous, error: null };
 }
@@ -131,6 +143,7 @@ export class GetComposioToolkitDetailUseCase {
   constructor(
     private readonly gateway: ConnectionsGateway | undefined,
     private readonly agents?: AgentsStore,
+    private readonly modelProblem: GuideModelProblem = HAS_MODEL,
   ) {}
 
   async execute(userId: string, rawSlug: string): Promise<ComposioToolkitDetailDto> {
@@ -212,6 +225,9 @@ export class GetComposioToolkitDetailUseCase {
       return guideStateFromRecord(existing, refreshAvailableAt);
     }
 
+    const problem = await this.modelProblem(userId);
+    if (problem) return { ...UNAVAILABLE_GUIDE, status: "failed", error: problem.message };
+
     const { guide } = await this.agents.enqueueToolkitGuide({
       userId,
       toolkitSlug,
@@ -226,6 +242,7 @@ export class RefreshComposioToolkitGuideUseCase {
   constructor(
     private readonly gateway: ConnectionsGateway | undefined,
     private readonly agents?: AgentsStore,
+    private readonly modelProblem: GuideModelProblem = HAS_MODEL,
   ) {}
 
   async execute(userId: string, rawSlug: string): Promise<ComposioToolkitGuideStateDto> {
@@ -237,6 +254,9 @@ export class RefreshComposioToolkitGuideUseCase {
     if (!toolkit) throw new NotFoundError("Serviço não encontrado");
 
     if (!this.agents) return UNAVAILABLE_GUIDE;
+
+    const problem = await this.modelProblem(userId);
+    if (problem) throw new HttpError(400, problem.message, { code: problem.code });
 
     try {
       const { guide } = await this.agents.enqueueToolkitGuide({

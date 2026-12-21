@@ -9,6 +9,7 @@ import { Artifact } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { fixedPerson } from "../model-choice/testing";
 import { AGENT_FILE_EDIT_KIND, createAgentFileEditHandler } from "./agent-file-edit";
 
 /**
@@ -82,7 +83,7 @@ const handler = (extra: Partial<Parameters<typeof createAgentFileEditHandler>[0]
   createAgentFileEditHandler({
     appDatabase: app.database,
     // O provedor `openrouter` e do catalogo: e ele que o handler registra em `usage`.
-    agent: { provider: "openrouter", model: "faux", resolveModel: async () => faux },
+    ...fixedPerson({ provider: "openrouter", model: "faux", resolveModel: async () => faux }),
     filesDir: () => dir,
     ownerUserId: () => OWNER,
     ...extra,
@@ -245,7 +246,7 @@ describe("o que impede a execucao de comecar", () => {
   );
 
   test("sem modelo configurado a execucao falha sem nova tentativa", async () => {
-    const error = await handler({ agent: {} })(context(await accept())).catch((caught: unknown) => caught);
+    const error = await handler(fixedPerson({}))(context(await accept())).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(RunFailedError);
     expect(error).toMatchObject({ retryable: false });

@@ -9,7 +9,7 @@ import { webUrl } from "./web-url";
  * `fumaca-worker-tarefa`: uma chamada de `create_task` e a confirmacao) e a execucao termina `succeeded` com a tarefa
  * gravada no `app.db` ligada a ela.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("a run created through the API is taken by the separate worker process, calls the HTTP-level model mock, and ends succeeded with the task it created", async ({ page }) => {
   const workerPid = Number(process.env.E2E_WORKER_PID);

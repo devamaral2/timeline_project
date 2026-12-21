@@ -508,8 +508,8 @@ Endereços, portas, `NODE_ENV` e limites de senha vêm dos manifests versionados
 da instalação (`https://web.DOMAIN`) e o emissor e o público do token são
 constantes do auth.
 
-Se a aplicação usar IA, configure também as chaves de IA (no mínimo a do provedor do modelo padrão, por exemplo
-`OPENROUTER_API_KEY`, e `AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`; a lista completa está em
+Se a aplicação usar IA, configure também o par de chaves do vault (`VAULT_PUBLIC_KEY` e `VAULT_PRIVATE_KEY`: cada pessoa
+usa o modelo e a chave dela) e as chaves de IA do app (a do roteador, por exemplo; a lista completa está em
 [worker.md](./worker.md) e os pré-requisitos de produção em [agent-runs.md](./agent-runs.md)). Sem elas,
 os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende delas.
 
