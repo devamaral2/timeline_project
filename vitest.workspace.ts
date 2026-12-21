@@ -17,6 +17,7 @@ const packageAliases = {
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
+  "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
   "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),

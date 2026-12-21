@@ -3,7 +3,9 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openAgentsDatabase } from "@repo/agents/store";
+import { checkProviderKey } from "@repo/agents";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import type { ProvidersDto } from "@repo/contracts/providers";
 import { VAULT_KEY_NAMES, type VaultDto, type VaultEntryDto, type VaultKeyName } from "@repo/contracts/vault";
 import { openUpToDateAppDatabase, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
@@ -77,7 +79,11 @@ beforeAll(async () => {
   ctx = await createSqliteTestContext();
   dir = mkdtempSync(join(tmpdir(), "vault-flow-"));
   const agentsDatabasePath = join(dir, "agents.sqlite");
-  openAgentsDatabase(agentsDatabasePath).close();
+  const catalog = new AgentsStore(openAgentsDatabase(agentsDatabasePath));
+  await catalog.providerCatalog.publish([
+    { id: "groq", name: "Groq", models: [{ id: "openai/gpt-oss-20b", name: "GPT OSS 20B", efforts: ["low", "medium", "high"] }] },
+  ]);
+  await catalog.database.close();
   api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, VAULT_PUBLIC_KEY: pair.publicKey },
     { agentsDatabasePath, logger: console },
@@ -94,7 +100,21 @@ beforeAll(async () => {
     vault: {
       keyring,
       pollMs: 20,
-      checker: createHttpKeyChecker({ endpoints: Object.fromEntries(VAULT_KEY_NAMES.map((name) => [name, `${base}/${name}`])) }),
+      checker: createHttpKeyChecker({
+        endpoints: Object.fromEntries(VAULT_KEY_NAMES.map((name) => [name, `${base}/${name}`])),
+        // O provedor do catalogo confere pelo pi, com o endereco fixo dele; aqui a chamada vai para o servico de mentira.
+        providers: (name, secret) =>
+          checkProviderKey(name, secret, {
+            fetch: async (input, init) => {
+              const request = new Request(input, init);
+              return fetch(`${base}/provider/${name}`, {
+                method: request.method,
+                headers: request.headers,
+                ...(request.method === "GET" ? {} : { body: await request.text() }),
+              });
+            },
+          }),
+      }),
     },
   });
   for (const feature of context.features) feature.start();
@@ -190,6 +210,28 @@ describe("o vault com duas pessoas", () => {
     expect(await entry(ana, "openrouter")).toEqual({ name: "openrouter", current: null, candidate: null });
     expect(await usable(ana, "openrouter")).toBeUndefined();
     expect(await usable(bruno, "openrouter")).toBe(brunoFirst);
+  });
+
+  it("a chave de um provedor novo do catalogo e salva, conferida de ponta a ponta e liga o provedor so para a pessoa dela", async () => {
+    const anaGroq = value("ana", "groq");
+    accepted.add(anaGroq);
+    expect((await call(ana.accessToken, "PUT", "/api/ai/vault/groq", { value: anaGroq })).status).toBe(202);
+    await checked(ana, "groq" as VaultKeyName);
+
+    const providers = async (person: Person) => (await call(person.accessToken, "GET", "/api/ai/providers")).json as ProvidersDto;
+    expect((await providers(ana)).providers.find((provider) => provider.id === "groq")).toMatchObject({
+      name: "Groq",
+      connected: true,
+      current: { status: "valid", lastFour: anaGroq.slice(-4) },
+      candidate: null,
+    });
+    expect((await providers(bruno)).providers.find((provider) => provider.id === "groq")).toMatchObject({ connected: false, current: null, candidate: null });
+    expect(received.map((request) => `${request.path} ${request.key}`)).toContain(`/provider/groq ${anaGroq}`);
+
+    for (const name of ["azure", "nenhum"]) {
+      expect((await call(ana.accessToken, "PUT", `/api/ai/vault/${name}`, { value: value("ana", name) })).status).toBe(404);
+      expect((await call(ana.accessToken, "DELETE", `/api/ai/vault/${name}`)).status).toBe(404);
+    }
   });
 
   it("a chave de acesso da propria pessoa nao lista, nao salva e nao apaga", async () => {

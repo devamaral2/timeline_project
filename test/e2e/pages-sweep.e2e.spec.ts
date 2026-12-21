@@ -183,6 +183,13 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    route: "/[userId]/chaves-de-acesso",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/chaves-de-acesso`,
+    // O dono da varredura não tem chave: a tela abre no estado vazio.
+    ready: (page) => expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible(),
+  },
+  {
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,

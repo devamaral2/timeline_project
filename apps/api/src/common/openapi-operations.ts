@@ -2,8 +2,9 @@ import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
   saveVaultKeyInputSchema,
-  vaultEntrySchema,
+  savedVaultEntrySchema,
   vaultSchema,
+  providersSchema,
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdateSchema,
@@ -99,8 +100,9 @@ const agentFileSchema = z.object({
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
   SaveVaultKeyInput: saveVaultKeyInputSchema,
-  VaultEntry: vaultEntrySchema,
+  VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
+  Providers: providersSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -546,6 +548,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
   },
 
+  "GET /api/ai/providers": {
+    tag: "Vault",
+    summary: "Lista os provedores de modelos que a pessoa pode ligar",
+    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
+    success: { status: 200, description: "Os provedores.", schema: "Providers" },
+  },
+
   "PUT /api/ai/vault/{name}": {
     tag: "Vault",
     summary: "Salva uma chave",
@@ -554,7 +563,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
     errors: {
       400: invalid,
-      404: "Nome fora da lista.",
+      404: "Nome fora da lista de serviços e dos provedores do catálogo.",
       429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
       503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
     },
@@ -565,7 +574,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Apaga uma chave",
     description: "Remove a chave em vigor e a que esperava conferência. Só sessão.",
     success: { status: 204, description: "A chave foi apagada, ou já não havia." },
-    errors: { 404: "Nome fora da lista." },
+    errors: { 404: "Nome fora da lista de serviços e dos provedores do catálogo, sem chave salva." },
   },
 
   "GET /api/artifacts": {

@@ -101,3 +101,54 @@ export interface AccessKeySummary {
 export interface CreatedAccessKey extends AccessKeySummary {
   key: string;
 }
+
+/*
+ * O que a tela Chaves de acesso, no web e no Android, oferece: daqui saem a ordem e os textos, para os dois ficarem iguais
+ * caractere por caractere. `docs/runbook/mcp.md` mostra os mesmos blocos, e um teste do web confere.
+ */
+
+/** A validade que a pessoa pode escolher, na ordem da tela; a primeira e a padrao. `days: null` nao vence. */
+export const ACCESS_KEY_VALIDITY_OPTIONS = [
+  { value: "never", label: "Não vence", days: null },
+  { value: "30-days", label: "30 dias", days: 30 },
+  { value: "90-days", label: "90 dias", days: 90 },
+  { value: "1-year", label: "1 ano", days: 365 },
+] as const;
+
+/** O que fica no lugar da chave na configuracao pronta depois da criacao: a chave inteira nao volta. */
+export const MCP_KEY_PLACEHOLDER = "COLE_SUA_CHAVE_AQUI";
+
+export interface McpSetup {
+  id: "claude-code" | "codex" | "other";
+  /** O nome do agente, na tela. */
+  title: string;
+  /** Onde a pessoa cola o bloco. */
+  instruction: string;
+  /** O que o botao de copiar leva. */
+  text: string;
+}
+
+/** A configuracao pronta do MCP para cada agente, na ordem da tela. `key: null` poe o espaco reservado. */
+export function mcpSetups(mcpUrl: string, key: string | null): McpSetup[] {
+  const authorization = `Bearer ${key ?? MCP_KEY_PLACEHOLDER}`;
+  return [
+    {
+      id: "claude-code",
+      title: "Claude Code",
+      instruction: "Cole no terminal e aperte Enter. Se já existir um “braid”, apague antes com: claude mcp remove --scope user braid",
+      text: `claude mcp add --transport http --scope user braid ${mcpUrl} --header 'Authorization: ${authorization}'`,
+    },
+    {
+      id: "codex",
+      title: "Codex",
+      instruction: "Cole no fim do arquivo ~/.codex/config.toml e abra o Codex de novo. Se já existir [mcp_servers.braid], troque o bloco antigo por este.",
+      text: `[mcp_servers.braid]\nurl = "${mcpUrl}"\nhttp_headers = { Authorization = "${authorization}" }`,
+    },
+    {
+      id: "other",
+      title: "Outro agente",
+      instruction: "No seu agente, adicione um servidor MCP com este endereço, este transporte e este cabeçalho.",
+      text: `Endereço: ${mcpUrl}\nTransporte: Streamable HTTP\nCabeçalho: Authorization: ${authorization}`,
+    },
+  ];
+}

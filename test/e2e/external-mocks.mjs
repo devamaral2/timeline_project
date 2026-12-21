@@ -6,7 +6,7 @@ import { modelMockHandlers } from "./model-mocks.mjs";
 // Add explicit service-specific handlers here when a scenario needs them.
 const internalOrigins = new Set(
   // O box da tela (`computer-screen`) so existe no ambiente da API.
-  [process.env.API_SERVICE_URL, process.env.AUTH_SERVICE_URL, process.env.AUTH_WEB_APP_URL, process.env.AGENT_LOCAL_BOX_URL]
+  [process.env.API_SERVICE_URL, process.env.AUTH_SERVICE_URL, process.env.AUTH_WEB_APP_URL, process.env.AGENT_LOCAL_BOX_URL, process.env.MCP_SERVICE_URL]
     .filter(Boolean)
     .map((value) => new URL(value).origin),
 );

@@ -2,9 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { SettingsView } from "./settings-view";
 
+const session = vi.hoisted(() => ({ readOnly: false }));
 vi.mock("@/lib/session/use-session", () => ({
   signOut: vi.fn(),
-  useCurrentUser: () => ({ userId: "user-1", readOnly: false }),
+  useCurrentUser: () => ({ userId: "user-1", readOnly: session.readOnly }),
 }));
 
 vi.mock("./share-link-setting", () => ({
@@ -12,6 +13,7 @@ vi.mock("./share-link-setting", () => ({
 }));
 
 afterEach(() => {
+  session.readOnly = false;
   cleanup();
 });
 
@@ -36,4 +38,14 @@ test("Computador aponta para a tela do computador de quem entrou e fecha o paine
   expect(link).toHaveAttribute("href", "/user-1/computador");
   fireEvent.click(link);
   expect(onNavigate).toHaveBeenCalledTimes(1);
+});
+
+test("Chaves de acesso aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+  const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.getByRole("link", { name: /Chaves de acesso/ })).toHaveAttribute("href", "/user-1/chaves-de-acesso");
+
+  unmount();
+  session.readOnly = true;
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: /Chaves de acesso/ })).not.toBeInTheDocument();
 });

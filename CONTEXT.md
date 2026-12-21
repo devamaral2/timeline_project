@@ -298,6 +298,10 @@ _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Ch
 A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI…) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
 _Avoid_: API key, segredo, credencial, token
 
+**Catálogo de provedores**:
+Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi, e a pessoa não informa endereço.
+_Avoid_: lista de modelos (é a de um provedor), integrações
+
 **Chave do Composio**:
 A chave do projeto que uma pessoa tem no Composio, cadastrada no **Vault**. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.
 _Avoid_: API key do Composio, token do Composio, conexão com o Composio

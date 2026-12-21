@@ -7,6 +7,16 @@ import type { CompactionTrigger, LoopUpdate } from "./loop-update";
 export const DEFAULT_DELTA_FLUSH_CHARS = 400;
 
 /**
+ * Quem esconde segredos pelo valor no que a execucao grava (a `SecretMask` de `@repo/runtime`, que este pacote nao importa).
+ * `holdback` diz quantos caracteres do fim de um texto ainda podem ser o comeco de um segredo.
+ */
+export interface SecretRedactor {
+  text(value: string): string;
+  holdback(value: string): number;
+  deep<T>(value: T): T;
+}
+
+/**
  * A metade de persistencia de uma execucao de agente: grava no log do `agents.db` o que o laco produz (`message`, `text`,
  * `tool.*`...), com a posse do job (`fence`) conferida em toda escrita. `runAgent` grava por ele.
  */
@@ -34,6 +44,8 @@ export interface RunLogWriterOptions {
   fence?: JobFence;
   /** Os deltas de texto sao juntados e gravados a cada tanto de caracteres. */
   deltaFlushChars?: number;
+  /** Tudo o que o escritor grava passa por ele, inclusive um segredo partido entre dois pedacos de texto. */
+  redact?: SecretRedactor;
 }
 
 /** O que o log guarda de cada atualizacao: o tipo e o resto como carga. */
@@ -43,13 +55,18 @@ function entryOf(update: Exclude<LoopUpdate, { type: "text" }>): NewRunEvent {
 }
 
 export function createRunLogWriter(options: RunLogWriterOptions): RunLogWriter {
-  const { store, runId, fence } = options;
+  const { store, runId, fence, redact } = options;
   const flushChars = options.deltaFlushChars ?? DEFAULT_DELTA_FLUSH_CHARS;
   let pendingText = "";
 
-  const emit = async (entries: readonly NewRunEvent[]) => {
-    const all = pendingText === "" ? entries : [{ type: "text", payload: { delta: pendingText } }, ...entries];
-    pendingText = "";
+  /** `keepTail`: o texto ainda esta chegando, e o rabo que pode ser o comeco de um segredo espera o pedaco seguinte. */
+  const emit = async (entries: readonly NewRunEvent[], keepTail = false) => {
+    const text = redact ? redact.text(pendingText) : pendingText;
+    const held = redact && keepTail ? redact.holdback(text) : 0;
+    const delta = text.slice(0, text.length - held);
+    pendingText = text.slice(text.length - held);
+    const rows = redact ? entries.map((entry) => ({ ...entry, payload: redact.deep(entry.payload) })) : entries;
+    const all = delta === "" ? rows : [{ type: "text", payload: { delta } }, ...rows];
     if (all.length > 0) await store.log.append(runId, all, fence);
   };
 
@@ -57,7 +74,7 @@ export function createRunLogWriter(options: RunLogWriterOptions): RunLogWriter {
     async update(update) {
       if (update.type === "text") {
         pendingText += update.delta;
-        if (pendingText.length >= flushChars) await emit([]);
+        if (pendingText.length >= flushChars) await emit([], true);
         return;
       }
       await emit([entryOf(update)]);

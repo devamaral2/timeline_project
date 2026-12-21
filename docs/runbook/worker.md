@@ -22,8 +22,31 @@ The worker is organised by context:
   local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
   [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
 
+**Model providers (spec #434).** At start-up the `agents` context (`src/agents/provider-catalog/`) writes a snapshot of the
+installed pi's single-key providers (id, name, chat models, effort levels) to `provider_catalog` in `agents.db`. The API never
+loads pi: `GET /api/ai/providers` reads that row and answers `published: false` before the first one. A failure to publish is
+logged and keeps the previous snapshot. The vault accepts each provider id as a key name, next to the service names. A service
+name is checked by its fixed HTTP call; a provider id is checked through pi with a 16-token completion on its cheapest paid
+model (`checkProviderKey` in `@repo/agents`), with an explicit key and an auth context that reads no environment or files.
+`main.ts` hands that check to the `domain` context. Which providers are left out is `NOT_OFFERED` in
+`packages/agents/src/offered-providers.ts`; a pi upgrade that changes the list fails `offered-providers.test.ts`.
+
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
+
+## The person's keys inside a run
+
+`src/agents/run-keys/` is the only door to the keys of the person who owns a run (spec #435, ADR 0066). One per run, built from
+`run.userId`: a key is read from the vault and opened only when something asks for it, lives in memory until the run ends and
+enters the mask, which replaces it with `[chave oculta]` in the run updates (also when the stream splits it), the transcript, the
+result, the error, the tool calls and results, and every `Logger` line. The key goes only to the HTTP client of the service.
+
+Today one use: the Gmail tools of a chat turn use the person's Composio key. Without one they still use `COMPOSIO_API_KEY` of the
+worker (until #476). Scheduled runs have the door but mount no tool that uses it.
+
+A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
+attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any
+other failure (403, 429, 5xx, network) leaves the key as it is.
 
 ## The pod: startup, health and shutdown
 
