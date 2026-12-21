@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
 import { childEnv, exitLike } from "./child-env.mjs";
 import { loadOnePasswordEnvironment } from "./loader.mjs";
 
@@ -29,20 +28,5 @@ try {
   child.on("exit", exitLike);
 } catch (cause) {
   console.error(cause instanceof Error ? cause.message : `[1Password] ${cause}`);
-  reportMissing(cause?.missing);
   process.exit(1);
-}
-
-/**
- * No Kubernetes, o deploy nao le o log do container: le a mensagem de termino. Nela vao so os nomes das variaveis que faltam.
- * Fora dele o arquivo nao existe e nada e criado.
- */
-function reportMissing(names) {
-  const file = process.env.BRAID_TERMINATION_LOG ?? "/dev/termination-log";
-  if (!names?.length || !existsSync(file)) return;
-  try {
-    writeFileSync(file, `variaveis ausentes: ${names.join(", ")}\n`);
-  } catch {
-    // So o aviso do deploy perde o nome.
-  }
 }

@@ -1,6 +1,6 @@
 /**
  * O unico lugar que diz quais variaveis cada Environment do 1Password tem (spec #430). Sem dependencias: o carregador, o
- * `secrets:push` (#455) e os testes leem daqui.
+ * `secrets:push` (#455) e os testes leem daqui. A lista e fechada: nao ha segundo conjunto "em transicao" (#461).
  */
 const WORKER = Object.freeze(["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
 
@@ -20,22 +20,8 @@ export const ENVIRONMENTS = Object.freeze({
  */
 export const API_COPY = Object.freeze(["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
 
-/**
- * Ainda em uso e fora da lista final: continuam chegando pelo Environment de antes. A chave e a issue que os tira; o
- * ultimo ticket da #430 (#461) so fecha com este objeto vazio.
- */
-export const IN_TRANSITION = Object.freeze({
-  // MCP_OWNER_USER_ID fica pendente do dono (#431): fora do MCP ele ainda diz quem e o dono da maquina.
-  431: Object.freeze(["MCP_OWNER_USER_ID"]),
-  // O dono das notas de skills (decisao 3 na #430) e o que sobrou do Postgres antigo.
-  461: Object.freeze([
-    "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
-    "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-  ]),
-});
-
-/** Os nomes que o carregador aceita de um Environment. Qualquer outro e ignorado. */
-export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object.values(IN_TRANSITION)].flat());
+/** Os nomes que o carregador aceita de um Environment: os da lista fechada. Qualquer outro e ignorado. */
+export const READABLE_NAMES = new Set(Object.values(ENVIRONMENTS).flat());
 
 /**
  * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente, limites de senha, a pasta das
@@ -45,7 +31,7 @@ export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object
  * proprio servico (`Environment=` na unidade do systemd).
  */
 export const VERSIONED_NAMES = Object.freeze([
-  "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST", "POSTGRES_HOST_PORT",
+  "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST",
   "AUTH_INTERNAL_PORT", "AUTH_INTERNAL_URL",
   "AUTH_CREDENTIAL_FILE", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL",
   "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
@@ -56,4 +42,7 @@ export const VERSIONED_NAMES = Object.freeze([
   "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
   // A publica do vault (ADR 0066) nao e segredo: a privada, sim, e fica em worker_prod e worker_dev.
   "VAULT_PUBLIC_KEY",
+  // O id do admin da worktree (dono da maquina, pendente do dono na #431): um id, nao um segredo. Em desenvolvimento vem do
+  // .env.local (scripts/worktree/provision-env.sh o grava); em producao ninguem o define e o `claude_code` fica desligado.
+  "MCP_OWNER_USER_ID",
 ]);

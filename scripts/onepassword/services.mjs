@@ -5,21 +5,17 @@
  */
 import { isAccessName } from "./access.mjs";
 import { API_COPY, ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
-import { scopeKeys } from "./loader.mjs";
-
-const keysOf = (scope) => [...scopeKeys(scope).required, ...scopeKeys(scope).optional];
 
 export const DEV_SERVICES = Object.freeze({
   web: [],
   // A API recebe de worker_dev so a copia que nao e segredo (#489).
-  api: [...keysOf("api-runtime"), ...API_COPY],
-  auth: [...keysOf("auth-runtime"), ...ENVIRONMENTS.auth_dev],
-  worker: [...keysOf("worker-runtime"), ...ENVIRONMENTS.worker_dev],
+  api: [...API_COPY],
+  auth: [...ENVIRONMENTS.auth_dev],
+  worker: [...ENVIRONMENTS.worker_dev],
   // O MCP nao tem segredo proprio: so a configuracao versionada (porta, enderecos).
   mcp: [],
-  // O box local e de um usuario so: sem AGENT_BOX_LOCAL_OWNER_USER_ID, o dono dele e o MCP_OWNER_USER_ID (pendente do dono, #431),
-  // que e um id e nao um segredo; sem os dois ele nao sobe. O box confere o token pelo JWKS do auth, sem segredo combinado.
-  "agent-box": ["MCP_OWNER_USER_ID"],
+  // O box local e de um usuario so e confere o token pelo JWKS do auth, sem segredo combinado: nenhum nome da lista.
+  "agent-box": [],
 });
 
 export function serviceEnv(service, env) {
