@@ -7,6 +7,7 @@ import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
 import { VAULT_KEY_NAMES, VAULT_NOT_READY_CODE, type VaultDto, type VaultEntryDto } from "@repo/contracts/vault";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { sanitize } from "@repo/sanitizer";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { VAULT_SAVES_PER_HOUR } from "../features/vault-keys/vault-keys.usecase";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
@@ -105,6 +106,15 @@ describe("salvar, listar e apagar", () => {
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain("sentinela");
     expect(Buffer.from((rows[0] as { ciphertext: Uint8Array }).ciphertext).includes("sentinela")).toBe(false);
+  });
+
+  it("o sanitizador de dado sensivel fica fora do vault: uma chave que ele recusaria e salva", async () => {
+    // Montada em partes, para nenhum varredor de segredos a ler no repositorio.
+    const realistic = ["sk", "Zq7Rk2Vn9Xc4Lm8Tb3Hw6Pd1"].join("-");
+    expect(sanitize(realistic).ok).toBe(false);
+    const saved = await save("openai", realistic);
+    expect(saved.status).toBe(202);
+    expect(saved.text).not.toContain(realistic);
   });
 
   it("uma chave com menos de 20 caracteres nao mostra nenhum", async () => {
