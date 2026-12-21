@@ -23,12 +23,10 @@ test("does not treat loader credentials as application variables", () => {
 test("resolves the complete contract before returning an environment", async () => {
   const client = {
     environments: {
-      getVariables: async (environmentId) => ({
-        variables: [
-          { name: "DATABASE_URL", value: `value-for-${environmentId}-DATABASE_URL` },
-          { name: "AUTH_KEY_ENCRYPTION_KEY", value: `value-for-${environmentId}-AUTH_KEY_ENCRYPTION_KEY` },
-        ],
-      }),
+      listSecrets: async (environmentId) => [
+        { name: "DATABASE_URL", value: `value-for-${environmentId}-DATABASE_URL`, concealed: true },
+        { name: "AUTH_KEY_ENCRYPTION_KEY", value: `value-for-${environmentId}-AUTH_KEY_ENCRYPTION_KEY`, concealed: true },
+      ],
     },
   };
 
@@ -37,12 +35,46 @@ test("resolves the complete contract before returning an environment", async () 
   );
 });
 
+test("asks 1Password to reveal the values: without reveal a concealed secret comes back empty", async () => {
+  const calls = [];
+  const client = {
+    environments: {
+      listSecrets: async (environmentId, reveal) => {
+        calls.push([environmentId, reveal]);
+        return [{ name: "AUTH_KEY_ENCRYPTION_KEY", value: reveal === true ? "chave-de-teste" : "", concealed: true }];
+      },
+    },
+  };
+
+  const entries = await resolveEnvironmentWithClient(client, "timeline-local", ["AUTH_KEY_ENCRYPTION_KEY"]);
+
+  assert.deepEqual(entries, [["AUTH_KEY_ENCRYPTION_KEY", "chave-de-teste"]]);
+  assert.deepEqual(calls, [["timeline-local", true]]);
+});
+
+test("stops on a response in another format, without printing any value", async () => {
+  const secret = "valor-que-nao-pode-aparecer";
+  const responses = [
+    undefined,
+    { variables: [{ name: "DATABASE_URL", value: secret }] },
+    [null],
+    [{ name: "DATABASE_URL", concealed: true }],
+    [{ value: secret, concealed: true }],
+  ];
+
+  for (const response of responses) {
+    const client = { environments: { listSecrets: async () => response } };
+    await assert.rejects(resolveEnvironmentWithClient(client, "timeline-local", ["DATABASE_URL"]), (cause) => {
+      assert.equal(cause.message, "[1Password] o Environment 'timeline-local' retornou uma resposta inválida");
+      return true;
+    });
+  }
+});
+
 test("throws before startup and reports every unresolved variable", async () => {
   const client = {
     environments: {
-      getVariables: async () => ({
-        variables: [{ name: "DATABASE_URL", value: "" }],
-      }),
+      listSecrets: async () => [{ name: "DATABASE_URL", value: "", concealed: true }],
     },
   };
 
@@ -60,7 +92,7 @@ test("throws before startup and reports every unresolved variable", async () => 
 test("uses safe initial values for non-secret local defaults", async () => {
   const client = {
     environments: {
-      getVariables: async () => ({ variables: [] }),
+      listSecrets: async () => [],
     },
   };
 
@@ -78,7 +110,7 @@ test("uses safe initial values for non-secret local defaults", async () => {
 test("uses a safe API service URL when it is absent from 1Password", async () => {
   const client = {
     environments: {
-      getVariables: async () => ({ variables: [] }),
+      listSecrets: async () => [],
     },
   };
 
@@ -117,7 +149,7 @@ test("derives BRAID_MCP_URL from a local MCP_PORT override, over the 1Password v
 test("allows a local override for the shared API/Auth service key", async () => {
   const client = {
     environments: {
-      getVariables: async () => ({ variables: [] }),
+      listSecrets: async () => [],
     },
   };
 
@@ -200,7 +232,7 @@ test("reads the worktree marker from .env.local", () => {
 test("reports Environment API failures without starting the application", async () => {
   const client = {
     environments: {
-      getVariables: async () => {
+      listSecrets: async () => {
         throw new Error("permission denied");
       },
     },
