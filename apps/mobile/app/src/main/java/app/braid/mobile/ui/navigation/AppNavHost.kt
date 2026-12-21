@@ -254,6 +254,11 @@ fun AppNavHost(
                     val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true
                     if (!showing) navController.navigate(ComputerRoute(fromChat = true))
                 },
+                // O atalho dos erros do modelo da pessoa e da falta de provedor: a tela de Provedores, e o voltar reabre o chat.
+                openProviders = {
+                    val showing = navController.currentBackStackEntry?.destination?.hasRoute(ProvidersRoute::class) == true
+                    if (!showing) navController.navigate(ProvidersRoute(fromChat = true))
+                },
             )
         }
 
@@ -449,6 +454,7 @@ fun AppNavHost(
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                         onOpenComputer = { navController.navigate(ComputerRoute()) },
+                        onOpenProviders = { navController.navigate(ProvidersRoute(fromRun = true)) },
                     )
                 }
                 composable<TasksRoute> {
@@ -521,8 +527,20 @@ fun AppNavHost(
                         },
                     )
                 }
-                composable<ProvidersRoute> {
-                    ProvidersScreen(onBack = backToSettings)
+                composable<ProvidersRoute> { entry ->
+                    val route = entry.toRoute<ProvidersRoute>()
+                    ProvidersScreen(
+                        onBack = {
+                            when {
+                                route.fromRun -> navController.popBackStack()
+                                route.fromChat -> {
+                                    navController.popBackStack()
+                                    chat.open()
+                                }
+                                else -> backToSettings()
+                            }
+                        },
+                    )
                 }
                 composable<VaultRoute> { entry ->
                     val fromConnections = entry.toRoute<VaultRoute>().fromConnections
@@ -567,7 +585,7 @@ fun AppNavHost(
                                 SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
                                 SettingsLink.AccessKeys -> navController.navigate(AccessKeysRoute)
-                                SettingsLink.Providers -> navController.navigate(ProvidersRoute)
+                                SettingsLink.Providers -> navController.navigate(ProvidersRoute())
                                 SettingsLink.Vault -> navController.navigate(VaultRoute())
                             }
                         },

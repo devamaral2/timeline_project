@@ -62,6 +62,10 @@ private val FAILURE_TEXTS =
         "limit_reached" to "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
         "sensitive_data" to
             "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+        // O pedido que terminou assim traz o texto do servidor, que diz o provedor.
+        "model_key_missing" to "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
+        "model_key_refused" to "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
+        "model_retired" to "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores.",
         "prompt_injection" to "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
         "conflict" to "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
         "unavailable" to "A IA está indisponível agora. Tente de novo em instantes.",

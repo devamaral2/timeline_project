@@ -1,22 +1,34 @@
 package app.braid.mobile.domain.request
 
 /**
- * Quem atende o modo modelo (ADR 0019): a API da Anthropic, a da OpenAI, o OpenRouter ou o Claude Code da máquina da API com
- * a assinatura do Claude (ADR 0037, só em desenvolvimento); [code] é o id do contrato.
+ * Quem atende o modelo (spec #434): o id de um provedor do catálogo do servidor (texto livre: o app não conhece a lista, quem
+ * a diz é `GET /api/requests/model/options`). Os quatro que o app sabe nomear ficam como constantes: a API da Anthropic, a da
+ * OpenAI, o OpenRouter e o Claude Code da máquina da API com a assinatura do Claude (ADR 0037, só em desenvolvimento).
  */
-enum class ModelProvider(
+@JvmInline
+value class ModelProvider(
+    /** O id do contrato. */
     val code: String,
-    /** O nome do provedor na tela e para o leitor de tela (`providerNames` do web). */
-    val label: String,
 ) {
-    Anthropic("anthropic", "Anthropic"),
-    OpenAi("openai", "OpenAI"),
-    OpenRouter("openrouter", "OpenRouter"),
-    ClaudeCode("claude_code", "Claude (assinatura)"),
-    ;
+    /** O nome do provedor na tela quando o servidor não manda o dele (`providerNames` do web); sem nome conhecido, o próprio id. */
+    val label: String get() = KNOWN_LABELS[code] ?: code
 
     companion object {
-        fun fromCodeOrNull(code: String?): ModelProvider? = entries.firstOrNull { it.code == code }
+        val Anthropic = ModelProvider("anthropic")
+        val OpenAi = ModelProvider("openai")
+        val OpenRouter = ModelProvider("openrouter")
+        val ClaudeCode = ModelProvider("claude_code")
+
+        private val KNOWN_LABELS =
+            mapOf(
+                Anthropic.code to "Anthropic",
+                OpenAi.code to "OpenAI",
+                OpenRouter.code to "OpenRouter",
+                ClaudeCode.code to "Claude (assinatura)",
+            )
+
+        /** Só o id vazio não é um provedor: o catálogo é do servidor, e o app não recusa um que não conhece. */
+        fun fromCodeOrNull(code: String?): ModelProvider? = code?.takeIf { it.isNotEmpty() }?.let(::ModelProvider)
     }
 }
 
@@ -58,7 +70,12 @@ data class ModelProviderOption(
     val defaultModel: String,
 )
 
-/** `GET /api/requests/model/options`: os provedores com chave neste ambiente, os modelos de cada um e a escolha padrão. */
+/**
+ * `GET /api/requests/model/options`: os provedores que a pessoa pode usar agora, os modelos de cada um e a escolha padrão.
+ * O [default] pode ser de um provedor que já não está na lista (a chave do padrão foi apagada ou recusada, ou o modelo saiu):
+ * o servidor o manda em `unavailableDefault` e o app o trata como o padrão, para o pedido sair com ele e o servidor responder
+ * o erro próprio, em vez de trocar de provedor em silêncio.
+ */
 data class ModelOptions(
     val providers: List<ModelProviderOption>,
     val efforts: List<ModelEffort>,

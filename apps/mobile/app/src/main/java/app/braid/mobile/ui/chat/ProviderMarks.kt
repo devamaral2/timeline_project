@@ -98,6 +98,17 @@ private fun markOf(provider: ModelProvider): Mark =
                     MarkPath("M12 17a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2h-7a1 1 0 0 1-1-1Z"),
                 ),
             )
+        // Os demais provedores do catálogo (spec #434): um círculo genérico, como o `OTHER_MARK` do web.
+        else ->
+            Mark(
+                0f,
+                0f,
+                24f,
+                24f,
+                24.dp,
+                24.dp,
+                listOf(MarkPath("M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z")),
+            )
     }
 
 /**

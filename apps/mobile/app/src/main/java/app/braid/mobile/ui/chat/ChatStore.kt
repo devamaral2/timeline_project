@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.UUID
 
 /**
- * O que a conversa da tela fixou: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo (ausente no
- * Hermes, e quando o primeiro turno foi sem escolha).
+ * O que a conversa da tela guarda: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo que o servidor
+ * gravou nela (ausente no Hermes, e quando o pedido foi sem escolha).
  */
 internal class FixedConversation(
     val id: String,
@@ -55,8 +55,8 @@ internal class ChatStore(
     fun typedAs(sent: String): String = windowDraft?.takeIf { it.first == sent }?.second ?: sent
 
     /**
-     * O modelo é da conversa, não do seletor: o do primeiro turno vale para todos (a API guarda só esse). O que a conversa da
-     * tela fixou. O seletor só vale para a primeira mensagem de uma conversa nova.
+     * A conversa da tela e o modelo que o servidor gravou nela. O seletor mostra esse modelo (ou o padrão da pessoa, numa
+     * conversa sem escolha) e trocar o modelo numa conversa a muda dali em diante, sem mexer no padrão da pessoa.
      */
     var fixed: FixedConversation? = null
 
@@ -91,18 +91,29 @@ internal class ChatStore(
     /** A conversa fixada, se a mensagem de [mode] a continua (a mesma conversa na mesma rota); senão ela abre outra, com o seletor. */
     fun fixedFor(mode: ChatAgent?): FixedConversation? = fixed?.takeIf { it.id == sessionId && it.mode == mode }
 
-    /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes não o mudam. */
+    /**
+     * A conversa da tela e o modelo que o servidor guardou nela: o seletor passa a mostrá-lo (ou o padrão, sem escolha), e o
+     * pedido seguinte da mesma conversa o atualiza se a pessoa trocou o modelo. Nunca mexe no padrão da pessoa.
+     */
     fun rememberConversation(
         id: String,
         mode: ChatAgent?,
         model: ModelSelection?,
     ) {
-        if (fixed?.id == id) {
+        val current = fixed
+        // Um pedido sem modelo na mesma conversa e na mesma rota não diz nada de novo sobre ela.
+        if (current?.id == id && mode == current.mode && model == null) {
             commit { it.copy(taskId = id) }
             return
         }
         fixed = FixedConversation(id, mode, model)
-        commit { it.copy(taskId = id, conversationModel = model, conversationRoute = ConversationRoute(mode)) }
+        // O seletor primeiro: o estado da tela copia o dele a cada mudança.
+        models.showConversation(model)
+        if (current?.id == id) {
+            commit { it.copy(taskId = id, conversationModel = model) }
+        } else {
+            commit { it.copy(taskId = id, conversationModel = model, conversationRoute = ConversationRoute(mode)) }
+        }
     }
 
     /** "Falando com Sonnet 5.5": a escolha é a do pedido; sem ela (um pedido antigo), a atual. */

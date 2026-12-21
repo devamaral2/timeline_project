@@ -106,7 +106,8 @@ internal class ChatSender(
      * porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue nele. A
      * escolha é lida depois das opções: a primeira mensagem pode sair antes de o chat as ter lido. Não liga o modo modelo. O
      * painel do assistente do celular ([ChatUiState.agendaAssistantOnly]) fica sempre no assistente. Uma só escolha decide a
-     * rota e vai no pedido: a da conversa do modelo (deixada com `/app`) ou, numa nova, a do seletor.
+     * rota e vai no pedido: a que o seletor mostra, que é a da conversa aberta (ou a que a pessoa trocou nela) ou, numa nova,
+     * o padrão da pessoa.
      */
     fun sendOutsideMode(
         id: String,
@@ -118,9 +119,8 @@ internal class ChatSender(
         // são lidas não recebe a mensagem.
         val user = userId ?: return
         val session = sessionId
-        val fixedModel = store.fixedFor(ChatAgent.Model)?.model
         scope.launch {
-            val chosen = ChosenSelection(fixedModel ?: models.selectionForRequest(), session)
+            val chosen = ChosenSelection(models.selectionForRequest(), session)
             if (userId != user) return@launch
             if (isClaudeCode(chosen.selection)) {
                 runAgent(ChatAgent.Model, id, text, sentEpoch, chosen)
@@ -146,15 +146,10 @@ internal class ChatSender(
         val sent = sentEpoch
         // A conversa em que a mensagem foi escrita e o modelo dela, lidos antes de esperar as opções.
         val session = if (chosen != null) chosen.session else sessionId
-        val continued = if (chosen != null) null else store.fixedFor(null)
         scope.launch {
-            // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-            val selection =
-                when {
-                    chosen != null -> chosen.selection
-                    continued != null -> continued.model
-                    else -> models.selectionForRequest()
-                }
+            // O seletor mostra o modelo da conversa (ou o padrão, numa conversa nova); trocar o modelo numa conversa a muda
+            // dali em diante. A escolha resolvida por quem decidiu a rota ([chosen]) vale sem reler o seletor.
+            val selection = if (chosen != null) chosen.selection else models.selectionForRequest()
             val requestId =
                 try {
                     repository.start(user, text, session, id, selection)
@@ -230,9 +225,8 @@ internal class ChatSender(
     ) {
         val user = userId ?: return
         val sent = sentEpoch
-        // A conversa e o modelo dela são lidos antes de esperar as opções: a mensagem fora de um modo já os traz ([chosen]).
+        // A conversa é lida antes de esperar as opções: a mensagem fora de um modo já a traz ([chosen]).
         val session = if (chosen != null) chosen.session else sessionId
-        val fixedModel = if (chosen != null) chosen.selection else store.fixedFor(ChatAgent.Model)?.model
         scope.launch {
             var selection: ModelSelection? = null
             val request =
@@ -240,8 +234,8 @@ internal class ChatSender(
                     when (agent) {
                         ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
                         ChatAgent.Model -> {
-                            // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-                            selection = fixedModel ?: models.picker().selection
+                            // O seletor mostra o modelo da conversa; trocar o modelo numa conversa a muda dali em diante.
+                            selection = if (chosen != null) chosen.selection else models.picker().selection
                             repository.sendModel(user, text, session, id, requireNotNull(selection))
                         }
                     }

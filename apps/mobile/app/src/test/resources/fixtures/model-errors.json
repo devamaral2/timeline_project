@@ -1,0 +1,203 @@
+{
+  "agentRunModelError": [
+    {
+      "args": [
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      }
+    },
+    {
+      "args": [
+        "model_key_refused: A OpenAI recusou a sua chave."
+      ],
+      "result": {
+        "code": "model_key_refused",
+        "text": "A OpenAI recusou a sua chave."
+      }
+    },
+    {
+      "args": [
+        "model_retired: O modelo gpt-4 não está mais disponível."
+      ],
+      "result": {
+        "code": "model_retired",
+        "text": "O modelo gpt-4 não está mais disponível."
+      }
+    },
+    {
+      "args": [
+        "model_key_missing:"
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": ""
+      }
+    },
+    {
+      "args": [
+        "model_key_missing:   com espaços   "
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": "com espaços"
+      }
+    },
+    {
+      "args": [
+        "model_key_missing sem dois pontos"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "internal: model_key_missing: boom"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "model_unknown: texto"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "sensitive_data: Seu pedido parece ter uma senha."
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ],
+  "agentRunErrorText": [
+    {
+      "args": [
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      ],
+      "result": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_key_refused: A OpenAI recusou a sua chave."
+      ],
+      "result": "A OpenAI recusou a sua chave."
+    },
+    {
+      "args": [
+        "model_retired: O modelo gpt-4 não está mais disponível."
+      ],
+      "result": "O modelo gpt-4 não está mais disponível."
+    },
+    {
+      "args": [
+        "model_key_missing:"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        "model_key_missing:   com espaços   "
+      ],
+      "result": "com espaços"
+    },
+    {
+      "args": [
+        "model_key_missing sem dois pontos"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "internal: model_key_missing: boom"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "model_unknown: texto"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "sensitive_data: Seu pedido parece ter uma senha."
+      ],
+      "result": "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ],
+  "isModelSettingsFailure": [
+    {
+      "args": [
+        "model_key_missing"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_key_refused"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_retired"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "internal"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "unavailable"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "sensitive_data"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "prompt_injection"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cancelled"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        null
+      ],
+      "result": false
+    }
+  ]
+}

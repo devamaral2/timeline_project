@@ -14,6 +14,9 @@ enum class ChatFailureCode(
     Forbidden("forbidden"),
     LimitReached("limit_reached"),
     SensitiveData("sensitive_data"),
+    ModelKeyMissing("model_key_missing"),
+    ModelKeyRefused("model_key_refused"),
+    ModelRetired("model_retired"),
     PromptInjection("prompt_injection"),
     Conflict("conflict"),
     Unavailable("unavailable"),
@@ -30,6 +33,9 @@ enum class ChatFailureCode(
      * que já aceitou. As demais são do pedido; "Tentar de novo" abre um pedido novo.
      */
     val resumable: Boolean get() = this == ConnectionFailed || this == ConnectionLost || this == SessionExpired
+
+    /** Os erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado): a conversa oferece o atalho para Configurações. */
+    val modelSettings: Boolean get() = this == ModelKeyMissing || this == ModelKeyRefused || this == ModelRetired
 
     companion object {
         fun fromCode(code: String?): ChatFailureCode = entries.firstOrNull { it.code == code } ?: Internal

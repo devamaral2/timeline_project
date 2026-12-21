@@ -250,6 +250,7 @@ internal class ChatFollower(
                             retryText = if (refused) "" else request?.text.orEmpty(),
                             messageId = id,
                             reuseMessageId = code.resumable,
+                            failureCode = code,
                         ),
                 // O pedido acabou sem resposta: o rastro para de girar onde estava.
                 turns = current.turns.map { if (it.id == id) it.copy(running = false) else it },

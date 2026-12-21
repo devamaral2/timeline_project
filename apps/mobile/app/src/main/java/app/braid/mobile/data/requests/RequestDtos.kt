@@ -254,6 +254,8 @@ data class ModelOptionsDto(
     val providers: List<ModelProviderOptionDto> = emptyList(),
     val efforts: List<String> = emptyList(),
     val default: ModelSelectionDto,
+    /** O padrão gravado da pessoa quando não dá para usá-lo agora; o app o usa no lugar de [default] (spec #434). */
+    val unavailableDefault: ModelSelectionDto? = null,
 )
 
 @Serializable
@@ -334,21 +336,24 @@ fun RequestDto.toDomain(): AgentRequest =
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
 
-/** Um provedor ou esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido. */
+/** Um esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido; o provedor é texto livre. */
 fun ModelSelectionDto.toDomain(): ModelSelection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
     val effort = ModelEffort.fromCodeOrNull(effort) ?: return null
     return ModelSelection(provider, model, effort)
 }
 
-/** As opções do servidor; um provedor ou esforço que este app não conhece some da lista. Sem padrão legível, `null`. */
+/**
+ * As opções do servidor; um esforço que este app não conhece some da lista. O padrão é o `unavailableDefault`, quando o
+ * servidor o manda: a escolha da pessoa vale mesmo sem a chave, e o erro dela chega no pedido. Sem padrão legível, `null`.
+ */
 fun ModelOptionsDto.toDomain(): ModelOptions? {
     val providers =
         providers.mapNotNull { option ->
             val id = ModelProvider.fromCodeOrNull(option.id) ?: return@mapNotNull null
             ModelProviderOption(id, option.name, option.models.map { ModelOption(it.id, it.name) }, option.defaultModel)
         }
-    val default = default.toDomain() ?: return null
+    val default = (unavailableDefault ?: default).toDomain() ?: return null
     return ModelOptions(providers, efforts.mapNotNull(ModelEffort::fromCodeOrNull), default)
 }
 
