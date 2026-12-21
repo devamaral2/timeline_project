@@ -12,14 +12,15 @@ import {
 import { SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
+import type { ChoiceCompletion } from "@repo/routing";
 import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
-import { createInjectionTripwire, type InjectionGuard } from "../injection-guard/guard";
-import { injectionGuardFromEnv } from "../injection-guard/from-env";
+import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
+import { createFreeModel } from "../free-model/free-model";
 
 export { SCHEDULED_RUN_KIND };
 
@@ -27,8 +28,8 @@ export interface ScheduledRunHandlerOptions {
   workspace: AgentWorkspace;
   /** O modelo do ambiente do worker (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`), o mesmo do agente geral. */
   agent?: AgentModelConfig;
-  /** O sanitizador do que entra da internet (ADR 0057). Sem valor, o do ambiente; `null` desliga. */
-  injectionGuard?: InjectionGuard | null;
+  /** O modelo barato na nuvem que confere o conteudo de fora (spec #432). Sem valor, o conteudo de fora fica retido. */
+  freeModel?: ChoiceCompletion;
 }
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -86,8 +87,8 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       model: options.agent?.provider && options.agent.model ? artifactModelOf(options.agent.provider, options.agent.model) : undefined,
       updates: storeRunUpdates({ store, runId: run.id, fence }),
     });
-    // A web passa pelo Bonsai antes do modelo (ADR 0057): no primeiro sim de prompt injection a execucao para.
-    const tripwire = createInjectionTripwire(options.injectionGuard === null ? undefined : (options.injectionGuard ?? injectionGuardFromEnv()));
+    // A web passa pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a execucao para.
+    const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }));
     const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
     // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });

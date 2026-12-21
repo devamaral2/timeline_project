@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { startAuth, type AuthCore } from "../composition-root";
 import { AccessDeniedError, AuthenticationFailedError, ConflictError, NotFoundError, RateLimitedError, RequiredDependencyUnavailableError, SemanticInputError } from "../common/errors";
+import type { Clock } from "../common/clock";
 import { RecordingAuthLogger } from "../common/logger";
 import { getRuntimeEnv, type EnvSource } from "../config/env";
 import type { PwnedPasswordsGateway } from "../auth-core/password/pwned-passwords.gateway";
@@ -60,6 +61,8 @@ export interface TestApp {
   url: string;
   /** O grafo do processo, para os testes de startup acionarem a chave. */
   core: AuthCore;
+  /** A porta interna (ADR 0061), quando o teste a pede. */
+  internalUrl?: string;
   /** O socket do Fastify, usado pelos testes de upgrade e teardown. */
   server: Server;
   logger: RecordingAuthLogger;
@@ -81,6 +84,9 @@ export interface TestAppOptions {
    * teste de startup desliga para observar o processo ainda sem chave.
    */
   ensureSigningKey?: boolean;
+  /** Liga a porta interna (0 pede uma efêmera). */
+  internalPort?: number;
+  clock?: Clock;
 }
 
 function testEnv(overrides: EnvSource = {}) {
@@ -107,10 +113,12 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
   const runtime = await startAuth(testEnv(overrides), {
     port: 0,
     host: "127.0.0.1",
+    ...(options.internalPort === undefined ? {} : { internalPort: options.internalPort }),
     ensureSigningKey: options.ensureSigningKey ?? false,
     overrides: {
       pwnedPasswords: options.pwnedPasswords ?? { isCompromised: async () => false },
       deviceKeys: options.deviceKeys,
+      clock: options.clock,
     },
     logger,
     routes: errorProbes(),
@@ -118,6 +126,7 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
 
   return {
     url: runtime.url,
+    internalUrl: runtime.internalUrl,
     core: runtime.core,
     server: runtime.http.server,
     logger,

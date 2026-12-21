@@ -7,6 +7,7 @@
 export const ROUTING_PACKAGE = "@repo/routing";
 
 export type { BonsaiCompletion, BonsaiRequest, BonsaiResponse } from "./bonsai";
+export type { ChoiceCompletion, ChoiceRequest, ChoiceResult, NoAnswerReason } from "./choice";
 export {
   AGENT_TOOLS,
   ROUTER_LABEL_NAMES,

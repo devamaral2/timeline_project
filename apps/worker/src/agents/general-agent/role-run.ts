@@ -34,10 +34,10 @@ export interface MountRoleOptions {
   run: { id: string; userId: string; projectId?: string | null };
   signal: AbortSignal;
   /**
-   * O sanitizador do que entra da internet (ADR 0057): a web, os MCPs externos e o navegador do box passam pelo Bonsai antes do
-   * modelo. Sem ele, as tools vao como vieram.
+   * A conferencia de conteudo (spec #432): a web, os MCPs externos, o navegador e os arquivos do box passam por ela antes do
+   * modelo.
    */
-  guardInternet?: (capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean) => AgentCapability;
+  guardInternet: (capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean) => AgentCapability;
   /** Grava no log da execucao o que a montagem conta; chamado em ordem, e a montagem espera por cada gravacao. */
   record(update: RoleUpdate): Promise<void>;
   /** Grava o que as tools do app tocaram (`entity.touched`), como o `domain-capability` grava (`storeRunUpdates`). */
@@ -59,6 +59,9 @@ export interface MountedRole {
    */
   finish(error?: unknown): Promise<void>;
 }
+
+/** As tools do box que devolvem o texto de arquivos do computador. */
+const BOX_FILE_READERS: ReadonlySet<string> = new Set(["read", "grep"]);
 
 /** Onde o `$keep` do codemode grava no box: uma pasta por chamada do codemode, relativa a raiz do workspace do projeto. */
 const KEEP_FOLDER = ".codemode";
@@ -172,7 +175,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       opened.push(app);
     }
 
-    const guard = options.guardInternet ?? ((capability: AgentCapability) => capability);
+    const guard = options.guardInternet;
     const catalog = [...createCapabilityCatalog(options.model, (capability) => guard(capability, "web")), ...(options.askUser ? [options.askUser] : [])];
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
@@ -208,9 +211,12 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // O codemode se monta depois das outras: o script chama as tools das capabilities ATIVAS, nao as do catalogo inteiro. As do box
     // entram como as outras: o `bash` do script passa pela mesma trava de comando destrutivo do box (que e quem a aplica, o worker
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
-    // Do box, so o navegador traz pagina da internet; os arquivos e o shell sao do proprio workspace.
+    // Do box passam pela conferencia o navegador (paginas da internet) e o texto de `read` e `grep`: sem isso, um arquivo baixado e
+    // depois lido escaparia dela.
     const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
-    const workspace = boxWorkspace ? guard(boxWorkspace, "browser", (tool) => tool.name.startsWith("browser_")) : undefined;
+    const workspace = boxWorkspace
+      ? guard(guard(boxWorkspace, "browser", (tool) => tool.name.startsWith("browser_")), "terminal", (tool) => BOX_FILE_READERS.has(tool.name))
+      : undefined;
     let codemode: AgentCapability | undefined;
     if (names.includes(CODEMODE_CAPABILITY)) {
       const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];

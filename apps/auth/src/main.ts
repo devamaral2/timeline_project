@@ -8,6 +8,7 @@ async function bootstrap(): Promise<void> {
   );
   const runtime = await startAuth(env);
   process.stdout.write(`Auth listening on ${runtime.url}\n`);
+  if (runtime.internalUrl) process.stdout.write(`Auth internal listener on ${runtime.internalUrl}\n`);
 
   let closing = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {

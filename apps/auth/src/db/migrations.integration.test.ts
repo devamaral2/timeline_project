@@ -18,7 +18,7 @@ it("applies every migration, is safe to repeat, and leaves the version the code 
   expect(tables).toEqual(expect.arrayContaining([
     "audit_log", "auth_schema_meta", "device_keys", "invites",
     "rate_limit_buckets", "refresh_tokens", "role_permissions", "roles",
-    "sessions", "share_links", "signing_keys", "user_box_requests", "user_permissions", "user_roles", "users",
+    "sessions", "share_links", "signing_keys", "user_box_requests", "user_computers", "user_permissions", "user_roles", "users",
   ]));
   expect(tables).not.toEqual(expect.arrayContaining(["authentication_attempts", "mfa_challenges", "recovery_codes"]));
 });
@@ -106,4 +106,19 @@ it("a migracao do box pede o box dos usuarios que ja existiam", () => {
   migrateDatabase(db, { migrations });
 
   expect(db.prepare("SELECT user_id FROM user_box_requests").all()).toEqual([{ user_id: "velho" }]);
+});
+
+it("a migracao do estado do computador o cria dormindo para quem ja existia, e apagar o usuario guarda o pedido de exclusao (ADR 0064)", () => {
+  const migrations = loadMigrations(AUTH_MIGRATIONS_DIR);
+  const db = new DatabaseSync(":memory:");
+  migrateDatabase(db, { migrations: migrations.filter((migration) => migration.name < "0004") });
+  db.prepare("INSERT INTO users (id, email, name, status, created_at, updated_at) VALUES ('velho', 'v@example.com', 'V', 'pending_invite', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
+
+  migrateDatabase(db, { migrations });
+  const computers = () => db.prepare("SELECT user_id, state, deletion_requested_at IS NOT NULL AS removing FROM user_computers").all();
+  expect(computers()).toEqual([{ user_id: "velho", state: "paused", removing: 0 }]);
+
+  db.exec("PRAGMA foreign_keys = ON");
+  db.prepare("DELETE FROM users WHERE id = 'velho'").run();
+  expect(computers()).toEqual([{ user_id: "velho", state: "paused", removing: 1 }]);
 });

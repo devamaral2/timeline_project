@@ -39,7 +39,7 @@ A checagem por padrões, sem modelo, do texto que uma pessoa manda antes de qual
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:
-A checagem de prompt injection de todo conteúdo que entra da internet antes de o modelo do **Agente geral** ler: o resultado da web, dos MCPs externos, do navegador do box e do Gmail vai ao Bonsai, que responde só `sim` ou `não` e não tem permissão para nada. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Ligado por `AGENT_INJECTION_GUARD` (ADR 0057). Não é o **Sanitizador**, que não usa modelo.
+A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador do box, o texto de `read` e `grep` do box e Gmail. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
 **Agente de escrita**:
@@ -59,7 +59,7 @@ Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destin
 _Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
 
 **Box do coder** (`apps/agent-box`):
-O servidor MCP por HTTP que só executa as ferramentas que precisam de isolamento (`read`, `write`, `edit`, `bash`, `grep`, `find`, `ls` e o navegador). **Cada usuário tem o seu** (ADR 0057): na nuvem, o container que o `apps/box-controller` cria quando o usuário nasce; no computador do dono, o **modo local**, com acesso completo aos arquivos dele. O box só atende o dono: o segredo dele é derivado do id do dono, e um token de outro usuário é recusado. O laço do agente fica no worker, que acha o box do usuário da execução e o chama uma requisição por chamada com o **token por execução**. Na nuvem, um workspace por projeto (`WORKSPACE_ROOT/<projectId>`), uma execução por projeto de cada vez (a **posse do workspace**) e um **diário de chamadas** que faz a repetição devolver o resultado da primeira (ADR 0050). Não tem chave de modelo, de MCP nem do 1Password: o único segredo é o dele. Sem box para o usuário, o `coder` roda como `researcher`.
+O servidor MCP por HTTP que só executa as ferramentas que precisam de isolamento (`read`, `write`, `edit`, `bash`, `grep`, `find`, `ls` e o navegador). **Cada usuário tem o seu** (ADR 0057): na nuvem, o **computador** da pessoa, um container que o `apps/box-controller` cria dormindo quando o usuário nasce, liga, desliga e apaga (ADR 0064), com um máximo de ligados ao mesmo tempo; no computador do dono, o **modo local**, com acesso completo aos arquivos dele. O box só atende o dono: o segredo dele é derivado do id do dono, e um token de outro usuário é recusado. O laço do agente fica no worker, que acha o box do usuário da execução e o chama uma requisição por chamada com o **token por execução**. Na nuvem, um workspace por projeto (`WORKSPACE_ROOT/<projectId>`), uma execução por projeto de cada vez (a **posse do workspace**) e um **diário de chamadas** que faz a repetição devolver o resultado da primeira (ADR 0050). Não tem chave de modelo, de MCP nem do 1Password: o único segredo é o dele. Sem box para o usuário, o `coder` roda como `researcher`.
 _Avoid_: serviço do agente, sandbox, runtime, sidecar
 
 **Diário de chamadas**:
@@ -75,7 +75,7 @@ Um job tirado do worker pela infraestrutura, e não por falha dele: o desligamen
 _Avoid_: falha, tentativa
 
 **Token por execução**:
-O `Bearer` que o worker assina com `AGENT_RUN_TOKEN_SECRET` para cada execução (`userId`, `runId`, `projectId`, `role`, `exp`). O `apps/mcp` e o **Box do coder** o conferem com o mesmo módulo (`@repo/runtime/run-token`); o projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento.
+O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino só (o MCP do app ou o computador da pessoa). O projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento. O auth o assina com a chave da sessão, de tipo próprio, por pouco tempo, e o worker o renova enquanto a execução vive; quem recebe confere com a chave pública (`@repo/runtime/auth-run-token`, ADR 0061). Até os chamadores trocarem, o `apps/mcp` e o **Box do coder** ainda conferem o que o worker assina com segredo combinado (`@repo/runtime/run-token`, ADR 0053).
 _Avoid_: chave da API, sessão
 
 **Papel** (`role`):

@@ -107,3 +107,7 @@ test("a imagem do controlador dos boxes leva o dist de @repo/runtime e o escopo 
 test("a imagem do MCP leva o dist de @repo/runtime, de onde ele confere o token por execucao", () => {
   assert.match(dockerfiles.mcp, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
 });
+
+test("a imagem do auth leva o dist de @repo/runtime, do token por execucao", () => {
+  assert.match(dockerfiles.auth, /^COPY .*--from=builder \/app\/packages\/runtime\/dist \.\/packages\/runtime\/dist$/m);
+});
