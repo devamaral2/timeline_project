@@ -4,6 +4,7 @@
  * do ambiente sao removidos da requisicao. So o worker.
  */
 import { type ModelSelection, ModelUnavailableError, type ResolvedModel } from "./builtin-model";
+import { FREE_MODEL_PROVIDER } from "./model-decision";
 import { offeredProviders } from "./offered-providers";
 import { type Api, loadPi, type Model, type StreamFn } from "./pi";
 import { explicitKeyFetch, isGoogleKeyRefusal, NO_AMBIENT_AUTH } from "./provider-key-check";
@@ -41,6 +42,43 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
     if (refused) await options.onKeyRefused?.();
     return response;
   };
+  const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
+    models.streamSimple(wantedModel as Model<Api>, context, { ...streamOptions, apiKey: options.apiKey, fetch });
+  return { model, streamFn };
+}
+
+/** Toda chamada do uso gratis sai assim: so um provedor que nao coleta dados e nao retem nada a atende. */
+const FREE_PRIVACY = { data_collection: "deny", zdr: true } as const;
+
+/** O corpo da chamada com as exigencias de privacidade. Um corpo que nao da para reescrever nao sai. */
+function privateBody(body: unknown): string {
+  if (typeof body !== "string") throw new Error("The free model request has no JSON body to restrict");
+  return JSON.stringify({ ...(JSON.parse(body) as Record<string, unknown>), provider: FREE_PRIVACY });
+}
+
+/**
+ * O modelo do uso gratis (spec #436, ADR 0068): o OpenRouter com a chave do app, explicita e sem o ambiente. Um modelo que o
+ * catalogo do pi ainda nao tem (um apelido novo) roda como um modelo sem raciocinio e sem preco conhecido. So o worker, e so
+ * para uma execucao registrada como gratis.
+ */
+export async function resolveFreeModel(modelId: string, options: Pick<ResolveProviderModelOptions, "apiKey" | "fetch">): Promise<ResolvedModel> {
+  const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
+  const found = offered.find((item) => item.provider.id === FREE_MODEL_PROVIDER);
+  const known = found?.models.find((item) => item.id === modelId);
+  const template = found?.models.find((item) => item.api === "openai-completions");
+  if (!found || !(known ?? template)) throw new ModelUnavailableError(`The model "${modelId}" cannot be run on ${FREE_MODEL_PROVIDER}`);
+  const model = known ?? {
+    ...(template as Model<Api>),
+    id: modelId,
+    name: modelId,
+    reasoning: false,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  };
+
+  const models = pi.ai.createModels({ authContext: NO_AMBIENT_AUTH });
+  models.setProvider(found.provider);
+  const send = explicitKeyFetch(options.fetch);
+  const fetch: typeof globalThis.fetch = async (input, init) => send(input, { ...init, body: privateBody(init?.body) });
   const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
     models.streamSimple(wantedModel as Model<Api>, context, { ...streamOptions, apiKey: options.apiKey, fetch });
   return { model, streamFn };

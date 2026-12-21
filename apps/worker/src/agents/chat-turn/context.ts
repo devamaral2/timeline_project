@@ -19,6 +19,7 @@ import { Logger } from "@repo/runtime";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
+import type { FreeRun } from "../free-usage/free-run";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
@@ -44,6 +45,8 @@ export interface TurnContextInput {
   decision: ModelDecision;
   /** Quem chama o modelo com a chave da pessoa. */
   models: PersonModels;
+  /** O pedido gratis (spec #436): o modelo sai dele, com a chave do app, e o teto de passos para o laco. */
+  free?: FreeRun | undefined;
   /** Papeis, skills, MCPs externos e MCP do app do agente geral (lidos na partida do worker); sem ele, so os papeis e as skills. */
   generalAgent?: GeneralAgentEnvironment;
   /**
@@ -61,14 +64,19 @@ export interface TurnContextInput {
 }
 
 function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
-  const { decision, models } = input;
+  const { decision, models, free } = input;
   const choice: ModelChoice | undefined = "choice" in decision ? decision.choice : undefined;
   return {
     requested: input.turn.model,
     choice,
-    async resolve(wanted = choice) {
+    async resolve(wanted = choice, options) {
       const failure = modelDecisionError(decision);
       if (failure || !wanted) throw new RunFailedError(failure ?? "There is no model for this turn", false);
+      if (free) {
+        // A chave do app so atende o modelo gratis: nunca outro, nem o da pessoa com a chave do app.
+        if (wanted.provider !== choice?.provider || wanted.model !== free.model) throw new RunFailedError("The free request has no other model", false);
+        return { ...(await free.resolve(options)), effort: wanted.effort };
+      }
       const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
       return { ...resolved, effort: wanted.effort };
     },
@@ -89,7 +97,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
   });
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
-  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal]);
+  // O pedido gratis tambem para no teto de passos.
+  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, ...(input.free ? [input.free.signal] : [])]);
   const routerCredential = () => readRouterCredential({ userId: run.userId, appDatabase: input.appDatabase, keys });
 
   const ctx: TurnContext = {

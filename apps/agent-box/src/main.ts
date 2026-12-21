@@ -40,8 +40,8 @@ async function bootstrap(): Promise<void> {
   } else {
     console.warn(`[agent-box] ferramentas desligadas: ${config.tools.reason}`);
   }
-  // Quem ve a tela pelo app (ADR 0065): so com tela e com o segredo dela.
-  const viewer = screen && config.screenSecret ? { secret: config.screenSecret, vncSocket: screen.vncSocket, status: () => screen.status() } : undefined;
+  // Quem ve a tela pelo app (ADR 0065): so com tela, com a credencial que o auth assina.
+  const viewer = screen ? { vncSocket: screen.vncSocket, status: () => screen.status() } : undefined;
   const service = createAgentBox({
     host: config.host,
     port: config.port,

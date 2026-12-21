@@ -89,6 +89,8 @@ export interface StartWorkerOptions {
    * spec #434). Sem ele, o modelo do teste vale como o padrao de qualquer pessoa.
    */
   vaultKeyring?: Parameters<typeof createAgentsContext>[0]["vaultKeyring"];
+  /** O uso gratis (spec #436): a chave do app que o worker leu do ambiente. */
+  freeUsage?: Parameters<typeof createAgentsContext>[0]["freeUsage"];
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
   chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
@@ -257,6 +259,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         vaultKeyring: workerOptions.vaultKeyring,
         ...(workerOptions.freeModel ? { freeModel: workerOptions.freeModel } : {}),
         scheduled: workerOptions.scheduled,
+        ...(workerOptions.freeUsage ? { freeUsage: workerOptions.freeUsage } : {}),
       });
       for (const feature of context.features) await feature.start();
       // Deixa o primeiro tick (comecado sem ser esperado) terminar: o SQLite do node e sincrono, e quem escreve no agents.db

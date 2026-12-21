@@ -1,12 +1,14 @@
 import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { generateKeyPairSync, sign } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { type AddressInfo, createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { createAuthPublicKeys } from "@repo/runtime/auth-run-token";
 import { signRunToken } from "@repo/runtime/run-token";
-import { signScreenToken } from "@repo/runtime/screen-token";
+import { userBoxId } from "@repo/runtime/user-box";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { Box } from "./box/box";
@@ -22,7 +24,16 @@ import { type AgentBox, createAgentBox } from "./server";
  */
 
 const SECRET = "s".repeat(40);
-const SCREEN_SECRET = "t".repeat(40);
+/** A chave de assinatura do auth de mentira, e a credencial da tela que ele assina. */
+const AUTH_KEY = generateKeyPairSync("ed25519");
+const authKeys = createAuthPublicKeys({ fetchJwks: async () => ({ keys: [{ ...AUTH_KEY.publicKey.export({ format: "jwk" }), kid: "k1" }] }) });
+
+function screenToken(): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const input = `${part({ alg: "EdDSA", typ: "screen+jwt", kid: "k1" })}.${part({ sub: "u-1", cmp: userBoxId("u-1"), aud: "screen", iat: now, exp: now + 60, jti: "j-1" })}`;
+  return `${input}.${sign(null, Buffer.from(input), AUTH_KEY.privateKey).toString("base64url")}`;
+}
 const TEST_TIMEOUT_MS = 90_000;
 const CHROMIUM = findChromium();
 
@@ -86,7 +97,8 @@ async function startBox(screen: ComputerScreen, options: { graceMs?: number } = 
     box,
     tokenSecret: SECRET,
     ownerUserId: "u-1",
-    viewer: { secret: SCREEN_SECRET, vncSocket: join(base, "vnc.sock"), status: () => "ready" },
+    authKeys,
+    viewer: { vncSocket: join(base, "vnc.sock"), status: () => "ready" },
   });
   const port = await service.listen();
   services.push({ box, service });
@@ -154,7 +166,7 @@ interface State {
 
 /** A pagina da pessoa: o WebSocket da tela, com os pedidos de controle em texto. */
 async function person(url: string) {
-  const socket = new WebSocket(`${url.replace("http", "ws")}/v1/screen`, ["binary"], { headers: { authorization: `Bearer ${signScreenToken({ secret: SCREEN_SECRET, userId: "u-1" })}` } });
+  const socket = new WebSocket(`${url.replace("http", "ws")}/v1/screen`, ["binary"], { headers: { authorization: `Bearer ${screenToken()}` } });
   sockets.push(socket);
   const states: State[] = [];
   socket.on("message", (data: Buffer, isBinary) => {
