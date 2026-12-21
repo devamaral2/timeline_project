@@ -35,7 +35,9 @@ serviço o próprio contrato. De quebra, o supervisor fazia um worker caído der
    manifesto e vence o padrão do carregador.
 6. **Nada do pod da API, do web, do auth, do mcp, do ai-memory e do túnel fala com o Kubernetes**: todos com
    `automountServiceAccountToken: false`. Só o controlador dos boxes recebe credencial. Os containers não dividem o
-   namespace de processos.
+   namespace de processos. (A [ADR 0069](./0069-identidade-do-worker-em-producao.md) muda só o necessário: o pod da API
+   projeta no worker a credencial própria do auth, e o auth lê o JWKS público do cluster com um token projetado só no
+   contêiner dele; o resto segue sem credencial.)
 7. **Encerramento**: o `SIGTERM` chega aos dois; o `exec.mjs` repassa ao filho e sai como ele saiu (código ou sinal). O
    worker devolve à fila o job em andamento. `terminationGracePeriodSeconds: 30`. O supervisor saiu do repositório.
 

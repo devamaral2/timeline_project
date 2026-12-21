@@ -35,7 +35,8 @@ with an id that is not a folder name) is a tool error.
 **The previous credential** (accepted until ticket 9/9 removes it): a token starting with `v1.`, signed by the worker with the secret
 of this box, `deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, ownerUserId)` (`@repo/runtime/user-box`). The box gets only its own
 (`AGENT_BOX_TOKEN_SECRET`, optional), never the master and never `AGENT_RUN_TOKEN_SECRET`. The worker still uses it when it has no
-`AUTH_INTERNAL_URL`, which is production until ticket 8/9. A box needs one of the two settings to start.
+`AUTH_INTERNAL_URL`; in development until ticket 8/9 and, in production, only without the internal port (the manifest now mounts the
+worker's service-account credential for the auth, [ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). A box needs one of the two settings to start.
 
 **The requests to the controller** are signed by the auth too: header `x-braid-box-request`, a JWT `box-request+jwt` with the person,
 the requested operation, audience `box-controller` and 60 seconds (`@repo/runtime/auth-box-request`). With the header the controller
@@ -302,7 +303,7 @@ replaces: going back **twice** to such releases removes the computer images, and
 4. Publish as always. The auth and the API read 1Password only when they start: if this release reused one of them instead of building
    it, restart it (`kubectl -n braid rollout restart deployment/auth deployment/api`).
 5. Check: `kubectl -n braid-boxes get deploy,svc,pvc` shows one computer per user, asleep (`0/0`), and then run the check below.
-6. When the worker starts using the token of the auth (ticket 8/9), check that a computer that is awake reaches the key:
+6. With the worker using the token of the auth (ADR 0069), check that a computer that is awake reaches the key:
    `kubectl -n braid-boxes exec deploy/box-<hash> -- node -e 'fetch(process.env.AGENT_BOX_AUTH_JWKS_URL).then((r) => console.log(r.status))'`
    must print `200`. It leaves through the public address (`auth.<domain>`): a rule at the edge that blocks requests from the VPS
    itself would stop every computer.
