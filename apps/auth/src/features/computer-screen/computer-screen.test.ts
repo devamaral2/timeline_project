@@ -3,6 +3,9 @@ import { createServer, request as httpRequest, type IncomingHttpHeaders } from "
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
+import { verifyScreenToken } from "@repo/runtime/screen-token";
+import { userBoxId } from "@repo/runtime/user-box";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANONYMOUS_CONTEXT } from "../../common/request-context";
 import { CryptoSecretGenerator } from "../../common/secret-generator";
@@ -13,6 +16,7 @@ import { IssueDeviceKeyUseCase } from "../device-keys/usecases/issue-device-key.
 const TICKET_PATH = "/api/computer/screen-ticket";
 const SCREEN_PATH = "/api/computer/screen";
 const GATEWAY_KEY = "test-internal-service-key-32-bytes";
+const CREDENTIAL = "x-auth-screen-credential";
 
 interface Forwarded {
   path: string;
@@ -130,6 +134,13 @@ describe("tela do computador no auth", () => {
     return { ticket, cookie: setCookie.split(";")[0] ?? "", setCookie };
   }
 
+  /** Como o box confere: so com as chaves publicas que o auth publica. */
+  const verified = (credential: string | string[] | undefined) =>
+    verifyScreenToken(String(credential), { keys: createAuthPublicKeys({ fetchJwks: jwksFetcher(`${app.url}/.well-known/jwks.json`) }) });
+  const claimsOf = (person: Person) => ({ userId: person.id, computerId: userBoxId(person.id) });
+  const screenState = (headers: Record<string, string>, query = "") => fetch(`${app.url}${SCREEN_PATH}${query}`, { headers });
+  const bearerOf = (person: Person) => ({ authorization: `Bearer ${person.accessToken}` });
+
   async function watch(person: Person): Promise<Screen> {
     const screen = await openScreen(app.url, await ticketFor(person));
     expect(screen).toBeDefined();
@@ -169,6 +180,50 @@ describe("tela do computador no auth", () => {
     const logged = JSON.stringify([app.logger.records, logs.map((spy) => spy.mock.calls)]);
     expect(logged).not.toContain(ticket);
     expect(logged).not.toContain("imagem-da-tela");
+  });
+
+  it("ao trocar o bilhete o auth assina a credencial da tela daquela pessoa e computador, e a do cliente nao chega a API", async () => {
+    const logs = [vi.spyOn(console, "log"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    const screen = await openScreen(app.url, { ...(await ticketFor(ana)), headers: { [CREDENTIAL]: "forjada" } });
+    await vi.waitFor(() => expect(screen!.received()).toContain("imagem-da-tela"));
+
+    const credential = String(api.upgrades[0]!.headers[CREDENTIAL]);
+    await expect(verified(credential)).resolves.toEqual(claimsOf(ana));
+    expect(screen!.received()).not.toContain(credential);
+    expect(JSON.stringify([app.logger.records, logs.map((spy) => spy.mock.calls)])).not.toContain(credential);
+  });
+
+  it("o estado da tela leva a credencial de quem esta na sessao, e nenhum outro pedido a leva", async () => {
+    expect((await screenState({ ...bearerOf(ana), [CREDENTIAL]: "forjada" }, `?userId=${bruno.id}`)).status).toBe(200);
+    await expect(verified(api.requests[0]!.headers[CREDENTIAL])).resolves.toEqual(claimsOf(ana));
+
+    expect((await fetch(`${app.url}/api/tasks`, { headers: { ...bearerOf(ana), [CREDENTIAL]: "forjada" } })).status).toBe(200);
+    expect(api.requests[1]!.path).toBe("/api/tasks");
+    expect(api.requests[1]!.headers[CREDENTIAL]).toBeUndefined();
+  });
+
+  it("a troca da chave de assinatura nao derruba a tela aberta, e a proxima sai assinada com a chave nova", async () => {
+    const mine = await watch(ana);
+    await vi.waitFor(() => expect(api.open()).toBe(1));
+    const kidOf = (credential: unknown) => (JSON.parse(Buffer.from(String(credential).split(".")[0]!, "base64url").toString()) as { kid: string }).kid;
+
+    const now = new Date();
+    await app.core.signingKeyService.rotate(now, {
+      correlationId: "troca-de-chave", actorUserId: null, action: "key.rotated", targetType: "signing_key", targetId: null,
+      result: "succeeded", reason: null, metadata: {}, context: ANONYMOUS_CONTEXT, occurredAt: now,
+    });
+    // Varias conferencias de sessao passam depois da troca.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(mine.socket.destroyed).toBe(false);
+    mine.socket.write("ainda-aqui");
+    await vi.waitFor(() => expect(api.received()).toContain("ainda-aqui"));
+
+    await watch(ana);
+    await vi.waitFor(() => expect(api.upgrades).toHaveLength(2));
+    const [before, after] = api.upgrades.map((upgrade) => upgrade.headers[CREDENTIAL]);
+    expect(kidOf(after)).not.toBe(kidOf(before));
+    await expect(verified(after)).resolves.toEqual(claimsOf(ana));
   });
 
   it("o bilhete e da sessao que o pediu: nenhum parametro, corpo ou cabecalho o faz de outra pessoa", async () => {
@@ -254,13 +309,19 @@ describe("tela do computador no auth", () => {
     const mine = await watch(ana);
     const theirs = await watch(bruno);
     await vi.waitFor(() => expect(api.open()).toBe(2));
+    const unused = await ticketFor(ana);
 
     await leave(ana);
 
     await mine.closed;
     await vi.waitFor(() => expect(api.open()).toBe(1));
     expect(theirs.socket.destroyed).toBe(false);
-    expect((await askTicket({ authorization: `Bearer ${ana.accessToken}` })).status).toBeGreaterThanOrEqual(401);
+    // Nem outra tela: nem bilhete novo, nem o que ja estava na mao, nem a credencial do estado.
+    expect((await askTicket(bearerOf(ana))).status).toBeGreaterThanOrEqual(401);
+    expect(await openScreen(app.url, unused)).toBeUndefined();
+    expect((await screenState(bearerOf(ana))).status).toBeGreaterThanOrEqual(401);
+    expect(api.upgrades).toHaveLength(2);
+    expect(api.requests).toHaveLength(0);
   });
 
   it("fechar o navegador fecha a ligacao com a API", async () => {

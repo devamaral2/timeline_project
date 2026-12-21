@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// O box com tela no computador de desenvolvimento (ADR 0065): sobe o compose do box para o dono da worktree, com os segredos das
-// ferramentas e da tela derivados do mestre, sem mostrar nenhum dos dois.
+// O box com tela no computador de desenvolvimento (ADR 0065): sobe o compose do box para o dono da worktree, com o segredo das
+// ferramentas derivado do mestre, sem o mostrar. A tela nao tem segredo: o box a confere pelo JWKS do auth desta maquina.
 //
 //   pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs            # up --build -d
 //   pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs down       # outro comando do compose
@@ -25,19 +25,15 @@ if (!master || master.length < 32) fail("sem AGENT_BOX_MASTER_SECRET: rode por `
 const owner = process.env.AGENT_BOX_LOCAL_OWNER_USER_ID?.trim() || process.env.MCP_OWNER_USER_ID?.trim();
 if (!owner) fail("sem dono: defina AGENT_BOX_LOCAL_OWNER_USER_ID (ou o MCP_OWNER_USER_ID da worktree)");
 
-let secrets;
+let tokenSecret;
 try {
   const { deriveUserBoxSecret } = require("../../../packages/runtime/dist/user-box.js");
-  const { deriveScreenRootSecret, deriveUserScreenSecret } = require("../../../packages/runtime/dist/screen-token.js");
-  secrets = {
-    AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(master, owner),
-    AGENT_BOX_SCREEN_SECRET: deriveUserScreenSecret(deriveScreenRootSecret(master), owner),
-  };
+  tokenSecret = deriveUserBoxSecret(master, owner);
 } catch {
   fail("o @repo/runtime ainda nao foi compilado (pnpm turbo run build --filter=@repo/runtime)");
 }
 
-const { AGENT_BOX_MASTER_SECRET: _master, AGENT_SCREEN_ROOT_SECRET: _root, OP_SERVICE_ACCOUNT_TOKEN: _op, ...inherited } = process.env;
+const { AGENT_BOX_MASTER_SECRET: _master, OP_SERVICE_ACCOUNT_TOKEN: _op, ...inherited } = process.env;
 const args = process.argv.slice(2);
 // O auth do `pnpm dev` escuta no host: o box o alcanca por host.docker.internal (extra_hosts do compose).
 const authPort = process.env.AUTH_PORT || "3002";
@@ -46,7 +42,7 @@ const result = spawnSync("docker", ["compose", "-f", compose, ...(args.length > 
   stdio: "inherit",
   env: {
     ...inherited,
-    ...secrets,
+    AGENT_BOX_TOKEN_SECRET: tokenSecret,
     AGENT_BOX_OWNER_USER_ID: owner,
     AGENT_BOX_AUTH_JWKS_URL: jwksUrl,
     AGENT_BOX_PORT: process.env.AGENT_BOX_COMPOSE_PORT || "3900",

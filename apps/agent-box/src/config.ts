@@ -15,7 +15,8 @@ const schema = z.object({
    */
   AGENT_BOX_OWNER_USER_ID: z.string().trim().min(1),
   /**
-   * O JWKS do auth (`/.well-known/jwks.json`), de onde saem as chaves publicas que conferem o token por execucao (ADR 0061). Na
+   * O JWKS do auth (`/.well-known/jwks.json`), de onde saem as chaves publicas que conferem o token por execucao (ADR 0061) e a
+   * credencial da tela (ADR 0065): sem ele ninguem ve a tela pelo app. Na
    * nuvem, o endereco publico do auth, posto pelo box-controller; no modo local, o auth do `pnpm dev`. Nao e segredo.
    */
   AGENT_BOX_AUTH_JWKS_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -57,11 +58,6 @@ const schema = z.object({
    */
   AGENT_BOX_SCREEN: z.string().optional(),
   /**
-   * O segredo da tela deste box (ADR 0065), que abre `/v1/screen` e mais nada. Derivado da raiz da tela pelo id do dono. Sem ele a
-   * tela existe para o coder, mas ninguem a ve pelo app.
-   */
-  AGENT_BOX_SCREEN_SECRET: z.string().min(32).optional(),
-  /**
    * Quanto o controle da tela espera a pagina fechada sem devolver voltar antes de ir para o agente (ADR 0065). Padrao: 60 s, que
    * dao para uma reconexao.
    */
@@ -90,8 +86,6 @@ export interface AgentBoxConfig {
   chromiumPath: string | undefined;
   /** O box sobe com a tela do computador (ADR 0065). */
   screen: boolean;
-  /** O segredo da tela (`AGENT_BOX_SCREEN_SECRET`). */
-  screenSecret: string | undefined;
   /** `AGENT_BOX_CONTROL_GRACE_MS`. */
   controlGraceMs: number;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
@@ -185,7 +179,6 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
     screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
-    screenSecret: env.AGENT_BOX_SCREEN_SECRET,
     controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS,
     tools,
   };

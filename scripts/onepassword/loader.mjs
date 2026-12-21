@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -144,19 +143,6 @@ const SERVICE_SCOPES = Object.freeze({
   "transcriber-runtime": Object.freeze({ environment: "transcriber_prod", soft: true }),
   "pipeline-runtime": Object.freeze({ environment: "pipeline_prod", soft: false }),
 });
-/**
- * A raiz da tela dos computadores (ADR 0065): so abre telas. Sai do segredo mestre dos boxes por HMAC, a mesma conta de
- * `deriveScreenRootSecret` (`@repo/runtime/screen-token`), aqui sem importar o pacote (o carregador roda antes do build).
- */
-const SCREEN_ROOT = { from: "AGENT_BOX_MASTER_SECRET", to: "AGENT_SCREEN_ROOT_SECRET", label: "braid-screen-root:v1" };
-/** Quem recebe a raiz da tela: a API (e o `pnpm dev`, sem scope). O container dela recebe so a raiz, nunca o mestre. */
-const SCREEN_ROOT_SCOPES = new Set([undefined, "api-runtime"]);
-
-export function deriveScreenRoot(master) {
-  // O mesmo minimo do segredo mestre no worker e no controlador: um curto nao vira raiz.
-  return typeof master === "string" && master.length >= 32 ? createHmac("sha256", master).update(SCREEN_ROOT.label).digest("hex") : undefined;
-}
-
 const LOCAL_OVERRIDE_KEYS = new Set([
   // Marca o .env.local de uma worktree: com ele, as URLs entre os servicos saem das portas dela.
   "WORKTREE_SLUG",
@@ -540,11 +526,6 @@ export async function inspectOnePasswordEnvironment(source = process.env, { loca
 
   const environment = { ...source, ...projectValues, ...localOverrides, ...resolved, ...given };
   delete environment.ONEPASSWORD_SCOPE;
-  if (SCREEN_ROOT_SCOPES.has(scope)) {
-    // Sem scope (`pnpm dev`) vale o mestre que o worker e o box daqui recebem, mesmo que venha do ambiente e nao do 1Password.
-    const root = deriveScreenRoot(scope ? variables.get(SCREEN_ROOT.from) : environment[SCREEN_ROOT.from]);
-    if (root) environment[SCREEN_ROOT.to] = root;
-  }
 
   const report = [...read.report];
   if (legacy) {

@@ -1,12 +1,13 @@
 import { request as httpRequest, type IncomingMessage, type Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL } from "@repo/contracts/computer-screen";
+import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenBoxDirectory } from "../../api-core/computer/computer-screen-box";
-import { authenticateRequest } from "../request-identity/gateway-identity";
+import { authenticateRequest, headerReader } from "../request-identity/gateway-identity";
 
 /**
- * A ponte da tela: o auth troca o bilhete e chega aqui com a identidade da sessao; a API abre o WebSocket no box daquela pessoa com a
- * credencial da tela e liga os dois soquetes, sem olhar o que passa. Nada disso vai para log.
+ * A ponte da tela: o auth troca o bilhete e chega aqui com a identidade da sessao e a credencial da tela que ele assinou; a API
+ * abre o WebSocket no box daquela pessoa, repassa a credencial e liga os dois soquetes, sem olhar o que passa. Nada disso vai para log.
  */
 
 /** Os unicos cabecalhos do cliente que seguem para o box: o aperto de mao do WebSocket. */
@@ -41,15 +42,17 @@ export function attachScreenUpgrade(server: Server, options: ScreenUpgradeOption
     } catch {
       return void socket.destroy();
     }
-    const box = options.boxes.resolve(userId);
-    if (!box) return void socket.destroy();
+    // Lida so depois de o gateway ser reconhecido: o cabecalho so vale vindo dele.
+    const credential = headerReader(request.headers)(SCREEN_CREDENTIAL_HEADER);
+    const url = options.boxes.resolve(userId);
+    if (!url || !credential) return void socket.destroy();
 
-    const headers: Record<string, string> = { connection: "Upgrade", upgrade: "websocket", "sec-websocket-protocol": SCREEN_PROTOCOL, authorization: `Bearer ${box.credential}` };
+    const headers: Record<string, string> = { connection: "Upgrade", upgrade: "websocket", "sec-websocket-protocol": SCREEN_PROTOCOL, authorization: `Bearer ${credential}` };
     for (const name of FORWARDED) {
       const value = request.headers[name];
       if (typeof value === "string") headers[name] = value;
     }
-    const upstream = httpRequest(new URL("/v1/screen", box.url), { headers });
+    const upstream = httpRequest(new URL("/v1/screen", url), { headers });
     const timeout = setTimeout(() => upstream.destroy(), CONNECT_TIMEOUT_MS);
     upstream.once("upgrade", (response, boxSocket, boxHead) => {
       clearTimeout(timeout);

@@ -161,13 +161,13 @@ test("em producao o worker usa a porta interna do auth e a credencial de conta d
   assert.match(documentOf(apps, "Deployment", "auth"), /configMap:\n\s+name: kube-root-ca\.crt/);
 });
 
-test("a API acha o box de cada pessoa e abre so a tela: recebe a raiz da tela pelo carregador, nunca o segredo mestre (ADR 0065)", () => {
+test("a API acha o box de cada pessoa e abre so a tela, sem segredo: repassa a credencial que o auth assina (ADR 0065)", () => {
   const api = apps.slice(apps.indexOf("        - name: api\n"), apps.indexOf("        - name: worker\n"));
   assert.equal(envOf(api, "AGENT_BOX_NAMESPACE"), "braid-boxes");
-  assert.doesNotMatch(api, /AGENT_BOX_MASTER_SECRET|AGENT_SCREEN_ROOT_SECRET/);
+  assert.doesNotMatch(api, /AGENT_BOX_MASTER_SECRET|AGENT_BOX_TOKEN_SECRET|SCREEN_(ROOT_)?SECRET/);
   const sources = readdirSync(join(ROOT, "apps/api/src"), { recursive: true }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
   assert.ok(sources.length > 0);
-  for (const file of sources) assert.doesNotMatch(read(join("apps/api/src", file)), /AGENT_BOX_MASTER_SECRET|deriveUserBoxSecret|signRunToken/, file);
+  for (const file of sources) assert.doesNotMatch(read(join("apps/api/src", file)), /AGENT_BOX_MASTER_SECRET|AGENT_BOX_TOKEN_SECRET|deriveUserBoxSecret|signRunToken/, file);
 });
 
 test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de rede so aceita o pod do worker", () => {

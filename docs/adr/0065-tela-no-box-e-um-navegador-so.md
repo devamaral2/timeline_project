@@ -61,6 +61,9 @@ O caminho é `app → auth → API → computador`: só o pod da API entra num b
    credencial dela não chama ferramenta. A API não recebe o segredo mestre: o carregador deriva dele a **raiz da tela**
    (`AGENT_SCREEN_ROOT_SECRET`), que só abre telas. O token vale um minuto e só serve para abrir. É o mecanismo de agora, atrás de uma
    função em cada ponta; o ticket #445 o troca pelo token assinado pelo auth (spec #431).
+
+   **Nota (#445):** o segredo por pessoa e a raiz da tela saíram. O auth assina a credencial (pessoa, computador, finalidade "tela",
+   um minuto) ao trocar o bilhete e no `GET` do estado, a API só a repassa e o box a confere com a chave pública do auth.
 3. **No auth**, a identidade vem só da sessão. Como o navegador não manda `Authorization` num WebSocket, a sessão pede um **bilhete**
    de uso único, que vale 15 segundos e sai preso a um cookie `HttpOnly`; ele vai no subprotocolo, nunca no endereço. Link da agenda,
    chave de dispositivo, chave de acesso e token de execução não pedem bilhete. A tela aberta é conferida a cada 2 segundos: sair da

@@ -1,68 +1,51 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { type AuthPublicKeys, seconds, signedPayload, text } from "./auth-jwt";
+
+export type { AuthPublicKeys };
 
 /**
- * A credencial da tela do computador (ADR 0065), separada da das ferramentas: ela so abre a tela, nao chama ferramenta, e o token de
- * uma execucao nao abre a tela. Ate o token assinado pelo auth (spec #431, ticket #445), usa o mecanismo do box: um segredo por
- * pessoa, derivado. A diferenca e de onde ele sai: a API nao recebe o segredo mestre dos boxes (com ele assinaria token de
- * ferramentas), so a **raiz da tela**, derivada dele, que o carregador do 1Password calcula (`scripts/onepassword/loader.mjs`).
- *
- * - `deriveScreenRootSecret(mestre)`: a raiz. So abre telas.
- * - `deriveUserScreenSecret(raiz, userId)`: o segredo da tela de uma pessoa. O box guarda so o dele (`AGENT_BOX_SCREEN_SECRET`).
- *
- * Importe por `@repo/runtime/screen-token`: sem dependencia, como o `run-token`.
+ * A credencial da tela do computador (ADR 0065), que o **auth** assina ao trocar o bilhete (ADR 0061): um JWT EdDSA com a chave de
+ * assinatura do auth e `typ` proprio, para uma pessoa, o computador dela e a finalidade "tela". Ela so abre a tela: nao chama
+ * ferramenta, e o token de uma execucao nao abre a tela. A API so a repassa e o box a confere com a chave publica. So de Node e
+ * sem dependencia, para o auth e o box o importarem. Importe por `@repo/runtime/screen-token`.
  */
 
-const ROOT_LABEL = "braid-screen-root:v1";
-const USER_LABEL = "braid-user-screen:v1:";
-const VERSION = "screen1";
-const MIN_SECRET_LENGTH = 32;
+/** O `typ` do cabecalho: nem a sessao (`at+jwt`), nem o token por execucao (`run+jwt`), nem o pedido de computador passam por aqui. */
+export const SCREEN_TOKEN_TYPE = "screen+jwt";
+/** A finalidade, assinada dentro do token. */
+export const SCREEN_TOKEN_PURPOSE = "screen";
+/** O cabecalho HTTP em que o auth entrega a credencial a API. O prefixo `x-auth-` faz o auth descartar o que o cliente mandar. */
+export const SCREEN_CREDENTIAL_HEADER = "x-auth-screen-credential";
 /** Vale so para abrir a conexao; a conexao aberta continua. */
-export const SCREEN_TOKEN_TTL_MS = 60_000;
+export const SCREEN_TOKEN_TTL_SECONDS = 60;
 
-function assertSecret(secret: string, name: string): void {
-  if (typeof secret !== "string" || secret.length < MIN_SECRET_LENGTH) throw new Error(`${name} precisa ter pelo menos ${MIN_SECRET_LENGTH} caracteres.`);
+/** O conteudo assinado, exatamente estes campos. */
+export interface ScreenTokenPayload {
+  /** A pessoa. */
+  sub: string;
+  /** O computador dela: o nome do box (`userBoxId` de `@repo/runtime/user-box`). */
+  cmp: string;
+  aud: typeof SCREEN_TOKEN_PURPOSE;
+  iat: number;
+  exp: number;
+  jti: string;
 }
 
-export function deriveScreenRootSecret(masterSecret: string): string {
-  assertSecret(masterSecret, "AGENT_BOX_MASTER_SECRET");
-  return createHmac("sha256", masterSecret).update(ROOT_LABEL).digest("hex");
-}
-
-export function deriveUserScreenSecret(screenRootSecret: string, userId: string): string {
-  assertSecret(screenRootSecret, "A raiz da tela");
-  if (typeof userId !== "string" || userId.trim() === "") throw new Error("A tela precisa do id do usuario.");
-  return createHmac("sha256", screenRootSecret).update(`${USER_LABEL}${userId}`).digest("hex");
-}
+const PAYLOAD_KEYS = ["sub", "cmp", "aud", "iat", "exp", "jti"] as const;
+/** A folga para o relogio do box estar atrasado em relacao ao do auth. O vencimento nao tem folga. */
+const CLOCK_SKEW_SECONDS = 30;
 
 export interface ScreenTokenClaims {
   userId: string;
-  /** Segundos desde a epoca. */
-  exp: number;
+  computerId: string;
 }
 
-export function signScreenToken(input: { secret: string; userId: string; ttlMs?: number; now?: number }): string {
-  const exp = Math.floor(((input.now ?? Date.now()) + (input.ttlMs ?? SCREEN_TOKEN_TTL_MS)) / 1000);
-  const payload = Buffer.from(JSON.stringify({ userId: input.userId, exp })).toString("base64url");
-  const mac = createHmac("sha256", input.secret).update(`${VERSION}.${payload}`).digest("base64url");
-  return `${VERSION}.${payload}.${mac}`;
-}
-
-/** As afirmacoes, ou `undefined` para qualquer coisa que nao vale. */
-export function verifyScreenToken(token: string, secret: string | undefined, now: number = Date.now()): ScreenTokenClaims | undefined {
-  if (!secret) return undefined;
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts[0] !== VERSION) return undefined;
-  const [, payload, mac] = parts as [string, string, string];
-  const expected = createHmac("sha256", secret).update(`${VERSION}.${payload}`).digest();
-  const presented = Buffer.from(mac, "base64url");
-  if (presented.length !== expected.length || !timingSafeEqual(presented, expected)) return undefined;
-  let claims: Partial<ScreenTokenClaims>;
-  try {
-    claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Partial<ScreenTokenClaims>;
-  } catch {
-    return undefined;
-  }
-  const { userId, exp } = claims;
-  if (typeof userId !== "string" || userId === "" || typeof exp !== "number" || !Number.isFinite(exp) || exp * 1000 <= now) return undefined;
-  return { userId, exp };
+/** Confere a credencial. Devolve a pessoa e o computador que ela cobre, ou `undefined` para qualquer coisa que nao vale. */
+export async function verifyScreenToken(token: string, options: { keys: AuthPublicKeys; now?: number }): Promise<ScreenTokenClaims | undefined> {
+  const payload = await signedPayload(token, { type: SCREEN_TOKEN_TYPE, keys: options.keys, fields: PAYLOAD_KEYS });
+  if (!payload) return undefined;
+  const { sub, cmp, aud, iat, exp, jti } = payload;
+  if (!text(sub) || !text(cmp) || !text(jti) || aud !== SCREEN_TOKEN_PURPOSE) return undefined;
+  const now = (options.now ?? Date.now()) / 1000;
+  if (!seconds(iat) || !seconds(exp) || exp <= iat || exp - iat > SCREEN_TOKEN_TTL_SECONDS || exp <= now || iat > now + CLOCK_SKEW_SECONDS) return undefined;
+  return { userId: sub, computerId: cmp };
 }

@@ -168,19 +168,24 @@ Configurações > **Computador** mostra a tela do computador da própria pessoa 
    `braid_screen_<id>`.
 2. O web abre o WebSocket `/api/computer/screen` com os subprotocolos `binary` e `bilhete.<bilhete>`. O auth troca o bilhete pela
    identidade da sessão e encaminha à API; a tela aberta cai quando a sessão, a conta ou o papel deixam de valer.
-3. A API abre `/v1/screen` no box daquela pessoa (`AGENT_LOCAL_BOX_URL`, ou o Service dela em `AGENT_BOX_NAMESPACE`) com a
-   **credencial da tela**: um token de um minuto assinado com o segredo da tela da pessoa
-   (`@repo/runtime/screen-token`), derivado de `AGENT_SCREEN_ROOT_SECRET`, que o carregador do 1Password calcula do mestre. A API
-   nunca recebe o mestre. O box guarda só o seu (`AGENT_BOX_SCREEN_SECRET`), que o controlador põe no Secret dele.
+3. Na mesma troca o auth assina a **credencial da tela** (`x-auth-screen-credential`): um JWT EdDSA com a chave de assinatura do
+   auth, `typ` `screen+jwt`, com a pessoa (`sub`), o computador dela (`cmp`, o `userBoxId`), a finalidade (`aud: "screen"`) e 60
+   segundos (`@repo/runtime/screen-token`). A API só a repassa como `Authorization: Bearer` ao abrir `/v1/screen` no box daquela
+   pessoa (`AGENT_LOCAL_BOX_URL`, ou o Service dela em `AGENT_BOX_NAMESPACE`): ela não tem segredo nenhum da tela e não assina nada.
+   O box a confere com o JWKS do auth (`AGENT_BOX_AUTH_JWKS_URL`, o mesmo do token por execução): vencida, de outra finalidade, de
+   outra chave ou um token de execução são `401`; de outra pessoa ou de outro computador, `403`. Ela não chama ferramenta, e um box
+   sem o JWKS não deixa ninguém ver a tela. A credencial só vale na abertura: quem já está vendo continua depois de ela vencer e de o
+   auth trocar a chave; quem corta a tela aberta é o auth (passo 2).
 4. O box deixa passar do cliente o aperto de mão e os pedidos de imagem; mouse e teclado só da conexão que assumiu o controle
    (abaixo). A área de transferência é sempre descartada.
 
-`GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo). Antes dele, a página pede
-`POST /api/computer/wake` ao auth, que acorda o computador (abaixo); a tela só é pedida quando ele está ligado. Nem bilhete nem
-imagem vão para log.
+`GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo): numa sessão, e só nesse
+pedido, o auth assina a mesma credencial, e a API a usa para perguntar ao box. Antes dele, a página pede `POST /api/computer/wake`
+ao auth, que acorda o computador (abaixo); a tela só é pedida quando ele está ligado. Nem bilhete, nem credencial, nem imagem vão
+para log.
 
-Um box criado antes desta versão não tem o segredo da tela até o controlador aplicar o Secret de novo (o `ensure` reaplica, e a
-anotação do pod muda e o reinicia).
+Um box com a imagem anterior a esta versão ainda espera a credencial antiga e recusa a tela: ele passa a aceitar a nova quando o
+controlador o sobe com a imagem nova.
 
 ### Assumir e devolver o controle
 
@@ -208,7 +213,7 @@ worker consulta `GET /v1/runs/self/screen`, não conta a espera no prazo (nem no
 toda resposta de ferramenta. Fica só na memória do box. Não cobre o que não é campo de senha.
 
 **Cliente VNC.** O `x11vnc` roda com `-pointer_mode 1`, e só entrega o arraste enquanto o cliente tem um pedido de imagem pendente: quem
-escrever um cliente (o Android, #443) mantém um `FramebufferUpdateRequest` incremental no ar, como o noVNC. Os acentos vêm
+escrever um cliente (o do Android é `apps/mobile/.../domain/computer/Rfb.kt`) mantém um `FramebufferUpdateRequest` incremental no ar, como o noVNC. Os acentos vêm
 pré-carregados pelo `xmodmap` que o openbox roda ao subir.
 
 `AGENT_BOX_CONTROL_GRACE_MS` (60000): quanto o controle espera a conexão que caiu. Na nuvem, é a mesma variável no ambiente do
@@ -218,7 +223,8 @@ pré-carregados pelo `xmodmap` que o openbox roda ao subir.
 dono da worktree e aponte o `pnpm dev` para ele:
 
 Se o 1Password de desenvolvimento não tiver o `AGENT_BOX_MASTER_SECRET`, exporte um qualquer no terminal antes dos comandos abaixo, o
-mesmo para todos (`export AGENT_BOX_MASTER_SECRET=$(openssl rand -hex 32)`): o box, o worker e a raiz da tela da API saem dele.
+mesmo para todos (`export AGENT_BOX_MASTER_SECRET=$(openssl rand -hex 32)`): o box e o worker saem dele. A tela não precisa de
+segredo: o box do compose a confere pelo JWKS do auth do `pnpm dev`.
 
 ```sh
 pnpm turbo run build --filter=@repo/runtime
@@ -298,7 +304,7 @@ the computers"):
 3. **The worker asks for it.** The worker never computes an address: for a `coder` run it asks the auth, on the internal port
    (`POST /internal/computers/uses`, with the worker's service-account credential), for the computer of `run.userId`, and gets its
    state and, when it is running, the address the controller gave. A run never gets the address of another user's box. The API
-   still computes the address from the id (`AGENT_BOX_NAMESPACE`) to open the screen.
+   still computes the address from the id (`AGENT_BOX_NAMESPACE`) to open the screen, with the credential the auth signed for it.
 4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
    only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
    the auth or the Kubernetes API. The public key of the auth comes through its **public** address, like any other page of the
@@ -479,8 +485,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
-- **Android does not show the screen or take control of it yet** (ticket #443); local mode has no screen at all. The web has no
-  on-screen keyboard: on a phone browser one can click, drag and scroll, not type. The clipboard of the device is not sent.
+- **Local mode has no screen at all.** The web has no on-screen keyboard: on a phone browser one can click, drag and scroll, not
+  type (the Android app can, ticket #443). The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
@@ -490,6 +496,10 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
   `.box/spill` go when the box starts, not while it runs: a box that stays up for weeks keeps them until the next restart.
 
 ## Tests
+
+The screen credential: `packages/runtime/src/screen-token.test.ts`, `apps/agent-box/src/server.viewer.test.ts`,
+`apps/auth/src/features/computer-screen/computer-screen.test.ts`, `apps/api/src/http/computer-screen/computer-screen.integration.test.ts`
+and `test/arquitetura/tela-sem-segredo.test.ts`.
 
 The credential: `apps/agent-box/src/credential.test.ts` and `test/general-agent/computer-credential.test.ts` (the real auth, the
 controller, the box and the worker: renewal, two people and two boxes, key rotation, suspension), and

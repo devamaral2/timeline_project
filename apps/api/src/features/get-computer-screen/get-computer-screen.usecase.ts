@@ -4,17 +4,17 @@ import type { ScreenBoxDirectory } from "../../api-core/computer/computer-screen
 /** Quanto o box tem para responder como a tela esta. */
 const TIMEOUT_MS = 3000;
 
-/** Como esta a tela do computador de quem pergunta: o box responde, so com a credencial da tela dele. */
+/** Como esta a tela do computador de quem pergunta: o box responde, so com a credencial da tela que o auth assinou para ele. */
 export class GetComputerScreenUseCase {
   constructor(
     private readonly boxes: ScreenBoxDirectory,
     private readonly doFetch: typeof fetch = fetch,
   ) {}
 
-  async execute(userId: string): Promise<ComputerScreenState> {
-    const box = this.boxes.resolve(userId);
-    if (!box) return { state: "unavailable", reason: "not_configured" };
-    const state = await this.ask(box.url, box.credential);
+  async execute(userId: string, credential: string | undefined): Promise<ComputerScreenState> {
+    const url = this.boxes.resolve(userId);
+    if (!url) return { state: "unavailable", reason: "not_configured" };
+    const state = credential ? await this.ask(url, credential) : undefined;
     if (state) return { state };
     // O box local nao tem tela (e o de outra pessoa a recusa): dizer isso, e nao que ele esta fora do ar.
     return { state: "unavailable", reason: this.boxes.local ? "local_mode" : "unreachable" };
