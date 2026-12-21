@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import { type ModelTab, modelRows } from "@/lib/agent-chat/model-favorites";
 import { EFFORT_LABELS, providerName, providerOf } from "@/lib/agent-chat/model-selection";
+import { freeRowNote } from "@/lib/providers/free-usage";
 import type { ModelSelectionControls } from "@/lib/agent-chat/model-selection-store";
 import styles from "./model-picker.module.css";
 import { ProviderMark } from "./provider-marks";
@@ -254,7 +255,9 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
                 >
                   <span className={styles.radio} aria-hidden />
                   <span className={styles.name}>{row.name}</span>
-                  {tab === "favorites" ? <span className={styles.via}>{row.provider}</span> : null}
+                  {freeRowNote(options, row.provider, row.id) ? (
+                    <span className={styles.via} data-model-free>{freeRowNote(options, row.provider, row.id)}</span>
+                  ) : tab === "favorites" ? <span className={styles.via}>{row.provider}</span> : null}
                 </button>
                 {row.default ? <span className={styles.defaultTag} data-model-default>Padrão</span> : null}
                 <button

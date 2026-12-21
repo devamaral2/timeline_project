@@ -70,16 +70,18 @@ describe("as opcoes do modo modelo", () => {
     expect(await chatSelectionProblem({ ...choice, provider: "azure" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
   });
 
-  test("na edicao pelo agente vale a regra do chat, sem o uso gratis, que ainda nao chegou a ela", async () => {
+  test("na edicao pelo agente vale a regra do chat, tambem o uso gratis (#491: a edicao conta um pedido)", async () => {
     const lists = routerLists(ok).lists;
     const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
-    const free = env({ FREE_USAGE: "on", OPENROUTER_API_KEY: "or" });
+    const free = env({ FREE_MODEL: "~deepseek/deepseek-flash-latest", FREE_REQUEST_LIMIT: "10" });
+    const freeChoice = { ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" };
     expect(await editSelectionProblem(choice, CATALOG, env({}), lists)).toBeUndefined();
     expect(await editSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
-    expect(await editSelectionProblem({ ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" }, CATALOG, free, lists)).toEqual({
-      code: "model_retired",
-      message: "O uso grátis ainda não vale para a edição pelo agente.",
-    });
+    expect(await editSelectionProblem(freeChoice, CATALOG, free, lists)).toBeUndefined();
+    // Outro modelo do app e so do administrador, como no chat.
+    expect(await editSelectionProblem({ ...freeChoice, model: "x-ai/grok-4.7" }, CATALOG, free, lists)).toMatchObject({ status: 403, code: "admin_only_model" });
+    // Sem o uso gratis neste ambiente, a escolha dele nao vale.
+    expect(await editSelectionProblem(freeChoice, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
   });
 });
 

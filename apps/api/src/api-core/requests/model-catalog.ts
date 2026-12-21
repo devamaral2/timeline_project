@@ -176,13 +176,16 @@ export async function chatSelectionProblem(
   };
 }
 
-/** A escolha de um pedido de edicao: a mesma do chat, sem o uso gratis, que so chega a este caminho no #491. */
+/**
+ * A escolha de um pedido de edicao: a mesma do chat, tambem o uso gratis (#491: cada edicao por IA conta um pedido, e a
+ * reserva e a mesma). Sem isto a barra de edicao de quem so tem o gratis nao enviaria nada.
+ */
 export async function editSelectionProblem(
   selection: ModelSelection,
   published: PublishedProviders | undefined,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
+  options: { admin?: boolean } = {},
 ): Promise<SelectionProblem | undefined> {
-  if (selection.provider === FREE_PROVIDER) return { code: MODEL_RETIRED_CODE, message: "O uso grátis ainda não vale para a edição pelo agente." };
-  return chatSelectionProblem(selection, published, env, lists);
+  return chatSelectionProblem(selection, published, env, lists, options);
 }

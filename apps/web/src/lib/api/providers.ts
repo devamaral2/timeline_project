@@ -1,10 +1,11 @@
 import type { ModelSelection } from "@repo/contracts";
-import type { DefaultModelDto, ProvidersDto, RouterModelDto, RouterModelSelection } from "@repo/contracts/providers";
+import type { DefaultModelDto, FreeUsageDto, ProvidersDto, RouterModelDto, RouterModelSelection } from "@repo/contracts/providers";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
 export const providersRoutes = {
   listProviders: "GET /api/ai/providers",
+  getFreeUsage: "GET /api/ai/free-usage",
   getDefaultModel: "GET /api/ai/default-model",
   setDefaultModel: "PUT /api/ai/default-model",
   getRouterModel: "GET /api/ai/router-model",
@@ -18,6 +19,11 @@ export const providersRoutes = {
  */
 export function listProviders(): Promise<ProvidersDto> {
   return apiRequest<ProvidersDto>("GET", "/api/ai/providers");
+}
+
+/** Quanto do total de pedidos gratis a pessoa ja usou e quanto resta; o administrador nao tem limite (spec #436). */
+export function getFreeUsage(): Promise<FreeUsageDto> {
+  return apiRequest<FreeUsageDto>("GET", "/api/ai/free-usage");
 }
 
 /** O modelo padrao da pessoa e o estado dele agora (spec #434). */

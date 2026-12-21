@@ -10,11 +10,12 @@ import { TRANSCRIPTION_TEXTS } from "@/lib/transcription/texts";
 import { refusalText, startFailureCode } from "./chat-failures";
 import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import {
-  LEAVE_TEXT, MODEL_OFF_TEXT, modelEnterText, pendingLabelOf,
+  LEAVE_TEXT, modelEnterText, pendingLabelOf,
 } from "./chat-texts";
+import { chatOffText } from "@/lib/providers/free-usage";
 import { isClaudeCode, providerOf, providerOffText } from "./model-selection";
 import {
-  chooseModelProvider, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
+  chooseModelProvider, currentFreeUsage, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
 } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
@@ -165,7 +166,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           commitAgentMode(null);
           followingRef.current.delete(id);
           commitPending(null);
-          commitMessages((current) => [...current, { id: `${id}-${agent}`, role: "assistant", text: MODEL_OFF_TEXT, entities: [] }]);
+          commitMessages((current) => [...current, { id: `${id}-${agent}`, role: "assistant", text: chatOffText(currentFreeUsage()), entities: [] }]);
           return;
         }
         fail(id, startFailureCode(error), refusalText(error));
@@ -204,7 +205,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           commitAgentMode(null);
           followingRef.current.delete(id);
           commitPending(null);
-          commitMessages((current) => [...current, { id: `${id}-notice`, role: "assistant", text: MODEL_OFF_TEXT, entities: [] }]);
+          commitMessages((current) => [...current, { id: `${id}-notice`, role: "assistant", text: chatOffText(currentFreeUsage()), entities: [] }]);
           return;
         }
         fail(id, startFailureCode(error));
@@ -224,7 +225,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         commitPending(null);
         commitMessages((current) => [
           ...current,
-          { id: `${id}-notice`, role: "assistant", text: chosen ? modelEnterText(options, chosen) : MODEL_OFF_TEXT, entities: [] },
+          { id: `${id}-notice`, role: "assistant", text: chosen ? modelEnterText(options, chosen) : chatOffText(currentFreeUsage()), entities: [] },
         ]);
         return;
       }
