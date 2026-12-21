@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
@@ -1077,3 +1078,27 @@ export const contractSchemas = {
   requestStatus: requestStatusSchema,
   requestKind: requestKindSchema,
 } as const;
+
+/**
+ * A chave como a pessoa a cola no vault (ADR 0066). So texto ASCII visivel: ela vai num cabecalho HTTP. O corpo nao aceita
+ * mais nada: a pessoa vem do auth e o endereco do servico e do codigo.
+ */
+export const saveVaultKeyInputSchema = z
+  .object({ value: z.string().trim().min(VAULT_KEY_MIN_LENGTH).max(VAULT_KEY_MAX_LENGTH).regex(/^[\x21-\x7e]+$/) })
+  .strict();
+
+const vaultKeySchema = z
+  .object({
+    lastFour: z.string().nullable(),
+    status: z.enum(VAULT_KEY_STATUSES),
+    checkFailed: z.boolean(),
+    savedAt: z.string(),
+    checkedAt: z.string().nullable(),
+  })
+  .strict();
+
+export const vaultEntrySchema = z
+  .object({ name: z.enum(VAULT_KEY_NAMES), current: vaultKeySchema.nullable(), candidate: vaultKeySchema.nullable() })
+  .strict();
+
+export const vaultSchema = z.object({ ready: z.boolean(), keys: z.array(vaultEntrySchema) }).strict();

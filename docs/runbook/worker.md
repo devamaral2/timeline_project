@@ -15,9 +15,12 @@ The worker is organised by context:
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
   `src/agents/scheduled-tasks/` (see below).
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy and local chat sweeps moved to
-  `agents/reported-runs` when those flows became runs of `agents.db` ([ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6).
-  The context stays as a skeleton until a deterministic job needs it.
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. One today, `vault-key-check`
+  ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
+  the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried
+  a few times and then given up. Without `VAULT_PRIVATE_KEY` the worker starts, warns, and the keys stay waiting. (The deploy and
+  local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
+  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
@@ -77,8 +80,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057). Without it the `coder` runs as `researcher`. |
 | `AGENT_BOX_NAMESPACE` | none | The namespace of the users' boxes in the cluster (`braid-boxes`): the box of a user is the Service named after the hash of their id. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path; it wins over the namespace. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md). |
-| `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to both explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent and outside content is withheld. |
-| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router and the content check. |
+| `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
+| `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
 | `AGENT_INJECTION_GUARD` | none | No effect since #447: the check cannot be turned off. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
@@ -91,8 +94,8 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 | Variable | Read by | Meaning |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `BONSAI_URL` | the fast database path | The Bonsai 9B server (`apps/bonsai`, ADR 0056). Without it query and write use only the environment model. The chat router no longer uses it: it uses `FREE_MODEL_API_KEY`. |
-| `BONSAI_TOKEN` | the Bonsai server | Bearer token, when the server sets one. |
+| `BONSAI_URL` | nothing | No longer read: the router and the fast database path use `FREE_MODEL_API_KEY`. |
+| `BONSAI_TOKEN` | nothing | No longer read, like `BONSAI_URL`. |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |

@@ -5,6 +5,9 @@
 # O timer FAZ DEPLOY EM PRODUCAO sozinho quando a origin/main muda e os testes passam. Por isso o padrao e
 # instalar os dois arquivos sem ligar nada; so `--ativar` liga o timer.
 #
+# O relato do deploy tem acesso proprio ao 1Password, em ~/.config/braid-pipeline/op.env (chmod 600): o par
+# PIPELINE_OP_SERVICE_ACCOUNT_TOKEN e PIPELINE_OP_ENVIRONMENT_ID de pipeline_prod. Trocar o arquivo nao pede reinstalar.
+#
 # Uso: bash scripts/pipeline/install.sh [--ativar | --uninstall]
 # Log: journalctl --user -u braid-pipeline
 set -euo pipefail
@@ -78,8 +81,10 @@ WorkingDirectory=$MAIN_ROOT
 Environment="PATH=${SERVICE_PATH%:}"
 Environment="BRAID_MAIN_ROOT=$MAIN_ROOT"
 Environment="BRAID_PIPELINE_DIR=$CLONE"
-# Opcional: OP_SERVICE_ACCOUNT_TOKEN e OP_ENVIRONMENT_ID (chmod 600), com que o relator do deploy busca no 1Password o
-# endereco da API e a chave de dispositivo (escopo pipeline-runtime). Sem o arquivo, o pipeline roda sem relato.
+# Opcional: PIPELINE_OP_SERVICE_ACCOUNT_TOKEN e PIPELINE_OP_ENVIRONMENT_ID (chmod 600), o acesso de leitura de
+# pipeline_prod, de onde o relator do deploy busca a chave de dispositivo (na transicao, o par sem prefixo tambem vale).
+# As etapas nao o recebem. Sem o arquivo, e sem o par na sessao, o pipeline roda sem relato. Revogar: apague a Service
+# Account de pipeline_prod (o acesso) ou `device-key revoke` (a chave); docs/runbook/pipeline-local.md.
 EnvironmentFile=-%h/.config/braid-pipeline/op.env
 ExecStart="$RUN" --if-changed
 # Os testes sobem varios workers (2 a 4 GB cada) e o gradle: o teto protege o resto da maquina.

@@ -36,3 +36,4 @@ export * from "./tasks/queries/sqlite-task-card.query";
 export * from "./tasks/repositories/sqlite-tag.repository";
 export * from "./tasks/repositories/sqlite-task.repository";
 export * from "./tasks/repositories/task-relations";
+export * from "./vault/sqlite-vault-key.store";
