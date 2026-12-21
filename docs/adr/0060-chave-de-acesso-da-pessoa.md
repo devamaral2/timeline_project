@@ -37,13 +37,20 @@ precisa ser pouco, decidido no servidor e fechado por padrão.
    pessoa; 30 tentativas com chave ruim em 15 minutos por origem, depois `429` com `Retry-After`. Só a falha conta: atrás de
    um proxy todos têm o mesmo endereço, e uma chave válida não pode parar por causa das tentativas de outra pessoa. Adivinhar
    uma chave de 256 bits não depende deste limite.
+7. **O MCP do app atrás do auth.** O caminho público é `agente → auth → MCP → auth → API`, em `api.<domínio>/mcp`
+   (#464). Em `/mcp` só a chave de acesso entra: sessão, link da agenda e chave de dispositivo não. O auth confere a chave e
+   repassa ao MCP uma lista fechada de cabeçalhos, com a própria chave; o MCP não a confere, só chama a API de volta pelo
+   auth com ela, que confere de novo e põe a identidade. Assim a revogação vale no meio de uma conversa e o MCP não ganha
+   segredo nem Ingress. O corpo de `/mcp` e das rotas de escrita que as ferramentas usam tem no auth o mesmo teto do MCP
+   (256 KB); como o teto é aplicado antes de saber a credencial, vale também para a sessão nessas rotas. Ligar um agente:
+   `docs/runbook/mcp.md`.
 
 ## Consequências
 
 - Revogar, vencer, suspender a pessoa ou tirar o papel vale no pedido seguinte.
 - Uma ferramenta nova do MCP que chame rota nova só funciona com a chave depois de a rota entrar na lista, na revisão.
 - A chave não renomeia nem edita a descrição de um projeto, porque nenhuma ferramenta faz isso.
-- O MCP ainda atende pelo segredo da instalação; o caminho público com a chave é o passo seguinte da spec #431 e o segredo
-  sai no fim dela.
+- O MCP ainda atende o agente do app pelo caminho antigo (segredo da instalação e token do worker, ADR 0053), que sai no
+  fim da spec #431.
 - O schema do auth vai para a versão 14 (migration `0005`), que reconstrói `device_keys` e `rate_limit_buckets` com as linhas
   que já existiam.

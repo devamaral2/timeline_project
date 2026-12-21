@@ -1,4 +1,12 @@
-import { accessKeyAllows, ADMIN_HEADER, CREDENTIAL_HEADER, type Credential } from "@repo/contracts/access-key";
+import {
+  ACCESS_KEY_ROUTES,
+  accessKeyAllows,
+  ADMIN_HEADER,
+  CREDENTIAL_HEADER,
+  type Credential,
+  MCP_BODY_LIMIT_BYTES,
+  MCP_PATH,
+} from "@repo/contracts/access-key";
 import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -10,9 +18,9 @@ import type { SigningKeyService } from "../auth-core/security/signing-key.servic
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
-import { forwardToApi } from "../http/api-proxy/api-gateway.forward";
+import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forward";
 import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
-import { AccessDeniedError } from "../common/errors";
+import { AccessDeniedError, AuthenticationFailedError } from "../common/errors";
 import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
 import { looksLikeAccessKey } from "../domain/access-keys/access-key";
 import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
@@ -24,7 +32,7 @@ import type { AuthRoute } from "./routes";
  * chave de dispositivo. Nada aqui conhece Nest.
  */
 export interface ApiProxyDependencies {
-  readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
+  readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "mcpServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
   readonly authorization: Pick<AuthorizationService, "execute" | "executeAccessKey" | "executeSharedRead">;
   readonly accessKeys: Pick<AuthenticateAccessKeyUseCase, "execute">;
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
@@ -75,8 +83,7 @@ function accessKeyOf(request: FastifyRequest): string | undefined {
 
 /**
  * A chave de acesso (ADR 0060), em qualquer porta do proxy: confere a chave, depois a lista fechada de rotas, no caminho que a
- * API vai receber, depois o papel da dona. Ela age sempre como a dona: o `userId` do corpo nao e lido, e a execucao que o
- * cliente disser ter escrito nao passa adiante.
+ * API vai receber, depois o papel da dona. Ela age sempre como a dona: o `userId` do corpo nao e lido.
  */
 async function accessKeyForward(
   deps: ApiProxyDependencies,
@@ -91,12 +98,23 @@ async function accessKeyForward(
     await deps.authorization.executeAccessKey({ userId: identity.userId, ...policy });
   }
 
-  delete request.headers["x-braid-run-id"];
   await forwardToApi(deps.env, request, reply, {
     "x-auth-user-id": identity.userId,
     ...credential("access-key"),
   });
 }
+
+/**
+ * O MCP do app no endereco publico (ADR 0060): so a chave de acesso entra, conferida a cada pedido. Sessao, link da agenda e
+ * chave de dispositivo sao 401. As rotas e o papel sao conferidos quando o MCP chama a API de volta, por este mesmo proxy.
+ */
+const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
+  async (request: FastifyRequest, reply: FastifyReply) => {
+    const accessKey = accessKeyOf(request);
+    if (!accessKey) throw new AuthenticationFailedError("the MCP only takes an access key");
+    await deps.accessKeys.execute(accessKey, request.authContext);
+    await forwardToMcp(deps.env, request, reply);
+  };
 
 /**
  * O visitante com o link da agenda: so leitura, so da lista fechada e com a identidade do dono marcada como visitante.
@@ -183,6 +201,14 @@ const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
   };
 
 /**
+ * As escritas que as ferramentas do MCP fazem, com o teto do MCP: o que coube na ida ao `/mcp` cabe na volta a API, e a
+ * sessao edita depois o que o agente escreveu. O Fastify le o corpo antes de autenticar, entao o teto e da rota, qualquer que
+ * seja a credencial. Uma rota nova na lista da chave de acesso ganha o mesmo teto.
+ */
+const toolWriteRoutes = (handler: ProxyHandler): AuthRoute[] =>
+  ACCESS_KEY_ROUTES.flatMap(({ method, path }) => (method === "GET" ? [] : [{ method, path, bodyLimit: MCP_BODY_LIMIT_BYTES, handler }]));
+
+/**
  * As rotas do proxy declaradas para o Fastify. A ordem reflete a precedência do
  * contrato: as rotas estáticas de limite especial vêm antes dos wildcards, e a
  * porta da chave de dispositivo existe separada da porta da sessão.
@@ -191,6 +217,12 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
   const bearer = bearerForward(deps);
   const device = deviceForward(deps);
   return [
+    {
+      method: "ALL",
+      path: MCP_PATH,
+      bodyLimit: MCP_BODY_LIMIT_BYTES,
+      handler: mcpForward(deps),
+    },
     {
       method: "ALL",
       path: DAILY_READING_PROXY_PATH,
@@ -227,6 +259,7 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       bodyLimit: SECURITY_POLICY.maxRequestBodyBytes,
       handler: device,
     },
+    ...toolWriteRoutes(bearer),
     {
       method: "ALL",
       path: API_PROXY_PATH,

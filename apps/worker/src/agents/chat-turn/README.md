@@ -78,30 +78,32 @@ esta em `DEFAULT_DESTINATIONS`; os testes o registram por `createAgentsContext({
 
 ## A roteadora, o titulo e o agente geral (S09)
 
-**Roteamento (`route.ts`, `createResolveDestination`; o padrao de producao e `defaultResolveDestination`).** O que o handler chama
-para escolher o destino:
+**Roteamento (`route.ts`, `createResolveDestination`; em producao, sobre a porta `freeModel` do handler).** A ordem do turno e
+sanitizador, roteadora, agente. O que o handler chama para escolher o destino:
 
 - rota `model` do payload: destino `model`, sem roteadora e **sem** `routing.decision` (o contrato da decisao so tem
   `query|write|config|agent`);
-- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Bonsai nao e chamado;
+- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), a roteadora nao e chamada (o mesmo com o `/email`);
 - antes de tudo, no handler, o sanitizador (`@repo/sanitizer`) falha com `sensitive_data` o texto com dado sensivel, em
   qualquer rota (`../sensitive-data`);
-- senao `decideRoute` (`@repo/routing`) com o Bonsai como porta (`bonsai/bonsai-client.ts`, ADR 0056): o rotulo `SENSIVEL`
-  falha a execucao com `sensitive_data` (sem nova tentativa, sem `routing.decision`); `consulta`,
+- senao `decideRoute` (`@repo/routing`) com o modelo barato na nuvem como porta (`../free-model`, spec #432): o rotulo
+  `SENSIVEL` falha a execucao com `sensitive_data` e o tipo `other` (sem nova tentativa, sem `routing.decision`); `consulta`,
   `registro` e `config` escolhem o destino; `conversa`, `internet`, `codigo` e `internet+codigo` vao ao `agent` com as
-  ferramentas (`tools`) e o papel delas (`role`); Bonsai fora do ar ou rotulo desconhecido vao ao `agent` como `researcher`;
+  ferramentas (`tools`) e o papel delas (`role`), com `source: "router"`; sem resposta (`reason: "router_no_key"`,
+  `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) o pedido vai ao `agent` como
+  `researcher`;
+- o titulo da conversa so e pedido ao modelo depois que a roteadora aceitou o texto;
 - `config` sem modo modelo (sem escolha do usuario nem `AGENT_LLM_*`, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
-  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo do Bonsai;
+  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo da roteadora;
 - grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
 
 O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12). **Quem le o texto do usuario usa
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 
-**Bonsai (`bonsai/bonsai-client.ts`).** E HTTP, nao um provedor do pi: POST `<BONSAI_URL>/v1/complete` (o servidor de
+**Bonsai (`bonsai/bonsai-client.ts`), hoje so do caminho rapido do banco.** E HTTP, nao um provedor do pi: POST `<BONSAI_URL>/v1/complete` (o servidor de
 `apps/bonsai`) com `{ system, user, choices | grammar, max_tokens }` e, se houver, `Authorization: Bearer BONSAI_TOKEN`.
-`BONSAI_URL` e lida do ambiente do **worker** a cada chamada; sem ela a roteadora responde `agent` com
-`reason: "bonsai_no_url"`. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
+`BONSAI_URL` e lida do ambiente do **worker** a cada chamada; sem ela o caminho rapido do banco nao roda. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
 
 **Caminho rapido do banco (`bonsai/fast-query.ts`, `bonsai/fast-write.ts`).** Os destinos `query` e `write` perguntam antes ao
 Bonsai um comando curto, preso por gramatica (`db-intent.ts` de `@repo/routing`): `agenda | amanha`, `pendentes | Casa`,
@@ -128,7 +130,7 @@ primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("An
 O destino `agent` tem um so laco, o `ctx.runAgent` do worker, que grava a transcricao e o log e e dono da posse do job, do
 cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`):
 
-- **Com papel** (`runRole`): o Bonsai escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
+- **Com papel** (`runRole`): a roteadora escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
   (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
   do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
   (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com

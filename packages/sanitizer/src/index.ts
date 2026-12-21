@@ -70,11 +70,19 @@ export function maskSensitiveData(text: string): string {
 /** O codigo de erro da execucao ou da resposta recusada: o que a aplicacao reconhece. */
 export const SENSITIVE_DATA_ERROR = "sensitive_data";
 
+/**
+ * A recusa de quem sabe que ha um valor sensivel sem saber o tipo (o rotulo da roteadora). Fica fora de `SENSITIVE_KINDS`,
+ * que sao os tipos que o sanitizador acha.
+ */
+export const UNTYPED_SENSITIVE_KIND = "other";
+export type RefusalKind = SensitiveKind | typeof UNTYPED_SENSITIVE_KIND;
+const REFUSAL_KINDS: readonly RefusalKind[] = [...SENSITIVE_KINDS, UNTYPED_SENSITIVE_KIND];
+
 /** A mensagem de erro que a execucao recusada guarda (`agent_runs.error`): o codigo e o tipo, nunca o valor. */
-export const sensitiveDataMessage = (kind: SensitiveKind): string =>
+export const sensitiveDataMessage = (kind: RefusalKind): string =>
   `${SENSITIVE_DATA_ERROR}: the request carries a sensitive value (${kind})`;
 
 /** O tipo de uma mensagem de `sensitiveDataMessage`, para a tela dizer qual foi; `undefined` em qualquer outro erro. */
-export function parseSensitiveDataMessage(message: string): SensitiveKind | undefined {
-  return SENSITIVE_KINDS.find((kind) => message === sensitiveDataMessage(kind));
+export function parseSensitiveDataMessage(message: string): RefusalKind | undefined {
+  return REFUSAL_KINDS.find((kind) => message === sensitiveDataMessage(kind));
 }

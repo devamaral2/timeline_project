@@ -23,27 +23,30 @@ export interface RunCaller {
 }
 
 /**
- * Fala com a API como o gateway de autenticacao falaria: a identidade vai nos
+ * Fala com a API. Com a chave de acesso de uma pessoa, pelo auth e com a mesma chave: e ele que diz quem e, e o MCP nao
+ * manda identidade nenhuma. Nos outros dois casos, direto e como o gateway de autenticacao falaria: a identidade vai nos
  * cabecalhos `x-auth-*`, a do dono ou a do usuario da execucao que o token afirma. Nenhuma ferramenta escolhe o usuario.
  */
 export class ApiClient {
   constructor(
-    private readonly config: Pick<McpConfig, "API_SERVICE_URL" | "AUTH_INTERNAL_SERVICE_KEY" | "MCP_OWNER_USER_ID">,
+    private readonly config: Pick<McpConfig, "API_SERVICE_URL" | "AUTH_SERVICE_URL" | "AUTH_INTERNAL_SERVICE_KEY" | "MCP_OWNER_USER_ID">,
     private readonly fetchImpl: typeof fetch = fetch,
     /** Cabecalhos a mais em toda chamada: quem e o modelo que esta usando as ferramentas. */
     private readonly extraHeaders: Readonly<Record<string, string>> = {},
-    /** Presente quando quem chama e uma execucao do agente geral; ausente, e o dono. */
+    /** Presente quando quem chama e uma execucao do agente geral. */
     readonly run?: RunCaller,
+    /** Presente quando quem chama e o agente de uma pessoa, com a chave dela. */
+    private readonly accessKey?: string,
   ) {}
 
   /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou e, quando e uma execucao, quem ela e. */
-  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run?: RunCaller): ApiClient {
+  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run?: RunCaller, accessKey?: string): ApiClient {
     const forwarded: Record<string, string> = {};
     for (const name of ["x-braid-model-provider", "x-braid-model"]) {
       const value = headers[name];
       if (typeof value === "string" && value) forwarded[name] = value;
     }
-    return new ApiClient(this.config, this.fetchImpl, forwarded, run);
+    return new ApiClient(this.config, this.fetchImpl, forwarded, run, accessKey);
   }
 
   async post<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
@@ -73,6 +76,11 @@ export class ApiClient {
     return this.request<T>("GET", `${path}${suffix}`, {});
   }
 
+  private identity(): Record<string, string> {
+    if (this.accessKey) return { authorization: `Bearer ${this.accessKey}` };
+    return { "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY, "x-auth-user-id": this.run?.userId ?? this.config.MCP_OWNER_USER_ID };
+  }
+
   private async request<T>(
     method: "GET" | "POST" | "PUT" | "PATCH",
     path: string,
@@ -80,8 +88,7 @@ export class ApiClient {
   ): Promise<T> {
     const headers: Record<string, string> = {
       ...this.extraHeaders,
-      "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY,
-      "x-auth-user-id": this.run?.userId ?? this.config.MCP_OWNER_USER_ID,
+      ...this.identity(),
       // Quem pede e a ferramenta de um agente, nao a tela.
       "x-braid-via": "mcp",
       accept: "application/json",
@@ -92,14 +99,19 @@ export class ApiClient {
     if (key && method !== "GET") headers["idempotency-key"] = key;
     if (this.run) headers["x-braid-run-id"] = this.run.runId;
 
-    const response = await this.fetchImpl(`${this.config.API_SERVICE_URL}${path}`, {
+    const base = this.accessKey ? this.config.AUTH_SERVICE_URL : this.config.API_SERVICE_URL;
+    const response = await this.fetchImpl(`${base}${path}`, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: AbortSignal.timeout(30_000),
     });
     const text = await response.text();
-    if (!response.ok) throw new ApiError(response.status, describeFailure(response.status, text));
+    if (!response.ok) {
+      const message = describeFailure(response.status, text);
+      // A mensagem vai ao modelo: mesmo que a resposta repita a chave, ela nao vai junto.
+      throw new ApiError(response.status, this.accessKey ? message.replaceAll(this.accessKey, "[chave]") : message);
+    }
     return (text ? JSON.parse(text) : undefined) as T;
   }
 }

@@ -79,9 +79,10 @@ for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$s
 # O dominio da instalacao monta o endereco publico do web (AUTH_WEB_APP_URL), como nos Ingress abaixo.
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
-# A politica de rede do MCP mudou de nome (so a API chega la). O `apply` nao apaga o objeto antigo: sem esta linha ele
-# ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
+# A politica de rede do MCP mudou de nome (so a API e o auth chegam la). O `apply` nao apaga o objeto antigo: sem estas linhas
+# ele ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
 kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
+kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found
 # Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver na
 # copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
@@ -133,7 +134,7 @@ if kubectl -n braid get svc postgres >/dev/null 2>&1 && [[ "$(auth_users)" == "0
   echo "Auth: dados copiados do Postgres para o SQLite ($(auth_users) usuario(s))."
 fi
 
-# O MCP so atende o Claude Code (ADR 004); web, auth e API nao dependem dele. Se nao
+# O MCP atende os agentes das pessoas (ADR 0060) e o do app; web, auth e API nao dependem dele. Se nao
 # subir, avisa e segue: nao trava a release das aplicacoes. Causa comum: faltam
 # campos do scope mcp-runtime no Environment do 1Password (docs/runbook/onepassword.md).
 MCP_READY=1
@@ -157,6 +158,9 @@ curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/
 # Uma identidade inventada pelo cliente nao vale nada sem sessao.
 API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" -H "x-auth-user-id: smoke" "http://$TRAEFIK_IP/api/tasks")
 test "$API_STATUS" = 401 || { echo "api.$DOMAIN/api/tasks sem sessao devolveu $API_STATUS, e nao 401" >&2; exit 1; }
+# O MCP do app sai no mesmo host, atras do auth (ADR 0060): sem chave de acesso ele nem chega ao MCP.
+MCP_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -X POST -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/mcp")
+test "$MCP_STATUS" = 401 || { echo "api.$DOMAIN/mcp sem credencial devolveu $MCP_STATUS, e nao 401" >&2; exit 1; }
 
 # A API so aceita conexao do auth e do MCP (NetworkPolicy api-from-auth-and-mcp-only). Tenta abrir a porta de dentro de
 # um pod e imprime ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
