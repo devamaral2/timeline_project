@@ -1,9 +1,12 @@
 ---
-status: proposed
+status: superseded
 date: 2026-12-20
 ---
 
 # O Bonsai 9B no lugar do JEV: dado sensível, caminho rápido do banco e as ferramentas do agente
+
+> Substituída pela [ADR 0062](./0062-sanitizador-e-modelo-barato-na-nuvem.md): o sanitizador não usa modelo, e a roteadora,
+> o caminho rápido do banco e a conferência de conteúdo usam um modelo barato na nuvem. O Bonsai saiu do projeto.
 
 ## Contexto
 

@@ -78,6 +78,7 @@ o log de quem estiver no caminho); confiar no `viewOnly` do noVNC ou só no `-vi
 ## Consequências
 
 - O agente age no navegador com os logins da pessoa. O texto das ferramentas `browser_*` segue passando pelo Bonsai (ADR 0057).
+  **Alterado pela ADR 0062**: passa pela conferência de conteúdo, com o modelo barato na nuvem.
 - A posse da tela coordena as execuções, não é uma fronteira de segurança: o `bash` do `coder` roda no mesmo contêiner, com o mesmo
   usuário, e alcança o perfil, o CDP e o soquete do X. O computador é de uma pessoa só, e o isolamento continua sendo o contêiner.
 - Depois de uma queda do navegador ou do contêiner (sem o fechamento pelo CDP), ele pode voltar na página inicial do Debian, em vez

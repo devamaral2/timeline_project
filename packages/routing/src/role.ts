@@ -4,7 +4,7 @@ import type { AgentTools } from "./config";
 export type { AgentRole };
 
 /**
- * O papel do agente geral pelas ferramentas que a roteadora escolheu (ADR 0051 e ADR 0056). Os papeis se contem (o coder tem
+ * O papel do agente geral pelas ferramentas que a roteadora escolheu (ADR 0051 e ADR 0062). Os papeis se contem (o coder tem
  * o do researcher, que tem o do organizador), entao nenhuma escolha deixa de fora uma ferramenta pedida:
  * - nenhuma: `organizador` (tarefas, artefatos, rotinas);
  * - internet: `researcher` (o organizador mais a internet);

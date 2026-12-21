@@ -594,7 +594,7 @@ repeated here.
    `AGENT_FILES_DIR`), and `ops/production/backup.sh` taking the folder into the backup (not done yet). See "Production
    prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
-   `AGENT_LLM_MODEL`), `BONSAI_URL`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
+   `AGENT_LLM_MODEL`), `FREE_MODEL_API_KEY` (and `FREE_MODEL`), `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
    variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
    `worker-runtime` scope of 1Password.
 3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the
