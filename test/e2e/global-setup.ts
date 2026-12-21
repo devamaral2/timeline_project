@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
@@ -64,6 +64,15 @@ async function workerReady(process: { child: ChildProcess; logs: () => string })
   throw new Error(`E2E worker did not become ready\n${process.logs()}`);
 }
 
+/** Um par descartável do vault (ADR 0066) para a rodada do e2e: a API só cifra, o worker abre e confere. */
+function throwawayVaultPair(): { publicKey: string; privateKey: string } {
+  const { publicKey, privateKey } = generateKeyPairSync("x25519", {
+    publicKeyEncoding: { type: "spki", format: "der" },
+    privateKeyEncoding: { type: "pkcs8", format: "der" },
+  });
+  return { publicKey: `v1:${publicKey.toString("base64url")}`, privateKey: `v1:${privateKey.toString("base64url")}` };
+}
+
 async function stop(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null) return;
   child.kill("SIGTERM");
@@ -94,8 +103,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
     const sharedKey = randomBytes(32).toString("base64url");
+    const vault = throwawayVaultPair();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      // A pública do vault vai no ambiente dos serviços; a privada só no processo do worker (como em produção).
+      VAULT_PUBLIC_KEY: vault.publicKey,
       NODE_ENV: "test",
       API_DATABASE_PATH: join(dataDir, "api.sqlite"),
       AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite"),
@@ -158,7 +170,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1", MCP_TOKEN: randomBytes(32).toString("base64url"), MCP_OWNER_USER_ID: "e2e-mcp-owner" });
     processes.push(mcp.child);
     await ready(`http://127.0.0.1:${mcpPort}/health`, mcp);
-    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], env);
+    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], {
+      ...env,
+      VAULT_PRIVATE_KEY: vault.privateKey,
+    });
     processes.push(worker.child);
     await workerReady(worker);
     const web = start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" });
