@@ -1,8 +1,9 @@
+import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ACCESS_KEY_ROUTES, accessKeyAllows } from "@repo/contracts/access-key";
-import { expect, test } from "vitest";
+import { expect, it } from "vitest";
 import { ApiClient } from "./api-client";
 import { readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
@@ -40,7 +41,7 @@ const CALLS: Record<string, Record<string, unknown>> = {
   update_recurrence: { recurrenceId: "a", expectedRevision: 1, timeOfDay: "08:00" },
 };
 
-test("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance não tem rota a mais", async () => {
+it("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance não tem rota a mais", async () => {
   const config = readConfig({ MCP_TOKEN: "t".repeat(40), AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40), MCP_OWNER_USER_ID: "owner-1", API_SERVICE_URL: "http://api.test" });
   const calls: { method: string; path: string }[] = [];
   const fetchApi: typeof fetch = async (input, init) => {
@@ -53,10 +54,12 @@ test("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance
     return Response.json({ taskId: "s", type: "text" });
   };
   const server = createMcpHttpServer(config, new ApiClient(config, fetchApi));
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address: AddressInfo = server.address() as AddressInfo;
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(
-    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`), {
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`), {
       requestInit: { headers: { authorization: `Bearer ${config.MCP_TOKEN}` } },
     }),
   );
@@ -78,5 +81,6 @@ test("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance
   expect(unused).toEqual([]);
 
   await client.close();
-  await new Promise((resolve) => server.close(resolve));
+  server.close();
+  await once(server, "close");
 });

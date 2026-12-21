@@ -8,6 +8,8 @@ import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/cr
 import { seedPerson, signIn, type Person } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 
+type Created = { key: string };
+
 /**
  * A chave de acesso de ponta a ponta (ADR 0060): o auth de verdade na frente da API de verdade, com duas pessoas. O agente
  * de cada uma so tem a chave dela, e nada de uma aparece nem muda pela chave da outra.
@@ -33,7 +35,8 @@ async function personWithKey(label: string): Promise<Person & { key: string }> {
     body: JSON.stringify({ name: `agente de ${label}` }),
   });
   expect(response.status).toBe(201);
-  return { ...person, key: ((await response.json()) as { key: string }).key };
+  const body: Created = (await response.json()) as Created;
+  return { ...person, key: body.key };
 }
 
 beforeAll(async () => {

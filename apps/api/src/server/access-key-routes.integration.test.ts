@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { ACCESS_KEY_ROUTES, accessKeyAllows, CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 import { DECLARED_API_OPERATIONS } from "./declared-operations";
 
@@ -50,12 +50,12 @@ const call = (method: string, path: string, headers: Record<string, string> = {}
   });
 
 describe("o alcance da chave de acesso", () => {
-  test("toda rota da lista existe na API", () => {
+  it("toda rota da lista existe na API", () => {
     const declared = new Set(DECLARED_API_OPERATIONS.map((operation) => `${operation.method} ${operation.path}`));
     expect([...listed].filter((route) => !declared.has(route))).toEqual([]);
   });
 
-  test("o casamento do auth, por caminho, abre exatamente as rotas da lista entre as declaradas", () => {
+  it("o casamento do auth, por caminho, abre exatamente as rotas da lista entre as declaradas", () => {
     for (const operation of DECLARED_API_OPERATIONS) {
       expect(accessKeyAllows(operation.method, concrete(operation.path)), `${operation.method} ${operation.path}`).toBe(
         listed.has(`${operation.method} ${operation.path}`),
@@ -63,7 +63,7 @@ describe("o alcance da chave de acesso", () => {
     }
   });
 
-  test.each(DECLARED_API_OPERATIONS.map((operation) => [operation.method, operation.path] as const))(
+  it.each(DECLARED_API_OPERATIONS.map((operation) => [operation.method, operation.path] as const))(
     "%s %s",
     async (method, path) => {
       const response = await call(method, concrete(path), { [CREDENTIAL_HEADER]: "access-key" });
@@ -74,7 +74,7 @@ describe("o alcance da chave de acesso", () => {
     },
   );
 
-  test("um tipo de credencial que a API nao conhece nunca vira sessao", async () => {
+  it("um tipo de credencial que a API nao conhece nunca vira sessao", async () => {
     expect((await call("GET", "/api/tasks", { [CREDENTIAL_HEADER]: "outra" })).status).toBe(403);
     expect((await call("GET", "/api/tasks", { [CREDENTIAL_HEADER]: "session" })).status).toBe(200);
     expect((await call("POST", "/api/transcription-worker/next", { [CREDENTIAL_HEADER]: "access-key", "x-auth-permissions": "transcription:work" })).status).toBe(403);

@@ -8,6 +8,8 @@ import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { startFakeHttpServer, type FakeHttpServer } from "../../testing/fake-http-server";
 import { IssueDeviceKeyUseCase } from "../device-keys/usecases/issue-device-key.usecase";
 
+type KeyList = { keys: AccessKeySummary[] };
+
 describe("chave de acesso", () => {
   let upstream: FakeHttpServer;
   let app: TestApp;
@@ -46,7 +48,8 @@ describe("chave de acesso", () => {
   const listKeys = async (person: Person): Promise<AccessKeySummary[]> => {
     const response = await call("/auth/access-keys", person.accessToken);
     expect(response.status).toBe(200);
-    return ((await response.json()) as { keys: AccessKeySummary[] }).keys;
+    const body: KeyList = (await response.json()) as KeyList;
+    return body.keys;
   };
 
   const revoke = (person: Person, keyId: string) =>

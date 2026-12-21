@@ -2,6 +2,8 @@ import { ScryptPasswordHasher } from "../auth-core/password/scrypt-password-hash
 import type { AuthDatabase } from "../db/client";
 import type { TestApp } from "./create-test-app";
 
+type SignedIn = { accessToken: string };
+
 export const TEST_PASSWORD = "Integration-password-42!";
 
 export interface SeededPerson {
@@ -33,5 +35,6 @@ export async function signIn(app: Pick<TestApp, "url">, person: SeededPerson): P
     body: JSON.stringify({ email: person.email, password: TEST_PASSWORD }),
   });
   if (response.status !== 201) throw new Error(`login failed with ${response.status}`);
-  return { ...person, accessToken: ((await response.json()) as { accessToken: string }).accessToken };
+  const body: SignedIn = (await response.json()) as SignedIn;
+  return { ...person, accessToken: body.accessToken };
 }
