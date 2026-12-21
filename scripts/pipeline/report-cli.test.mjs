@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { withoutReportSecrets } from "./report.mjs";
 
 const RUN = fileURLToPath(new URL("./run.mjs", import.meta.url));
 const KEY = "bdk_PLANTED-secret_key0123456789";
@@ -58,8 +59,7 @@ async function silentApi() {
 function runPipeline(args, repo, api) {
   const env = {};
   // Nada do ambiente real passa: nem o 1Password, nem um destino de relato da maquina de quem roda o teste.
-  for (const [name, value] of Object.entries(process.env)) if (!/^(OP_|DEPLOY_REPORT_)/.test(name)) env[name] = value;
-  Object.assign(env, {
+  Object.assign(env, withoutReportSecrets(process.env), {
     BRAID_MAIN_ROOT: repo.mainRoot,
     BRAID_PIPELINE_DIR: repo.clone,
     BRAID_DEPLOY_HOST: "x.invalid",

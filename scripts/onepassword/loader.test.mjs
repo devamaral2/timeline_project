@@ -181,15 +181,6 @@ test("keeps the browser backend on Auth and the API service internal", () => {
   assert.equal(environment.AUTH_DATABASE_URL, undefined);
 });
 
-test("never swaps the transcriber production address for a worktree's gateway", () => {
-  // O destino de producao e o par endereco + chave do 1Password; as worktrees o transcritor descobre sozinho.
-  const fromOnePassword = { TRANSCRIBER_API_URL: "https://auth.example.test", AUTH_PORT: "3002", WEB_PORT: "3000" };
-
-  for (const overrides of [{}, { AUTH_PORT: "3102" }, { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102" }]) {
-    assert.equal(applyLocalOverrides(fromOnePassword, overrides).TRANSCRIBER_API_URL, "https://auth.example.test");
-  }
-});
-
 test("keeps the worktree's own web origin", () => {
   const environment = applyLocalOverrides(
     { AUTH_PORT: "3102", WEB_PORT: "3100" },
@@ -256,36 +247,18 @@ test("defines minimal production scopes without requiring mobile or test variabl
   assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
 });
 
-test("the transcriber scope starts without a production target", () => {
-  assert.deepEqual(scopeKeys("transcriber-runtime").required, []);
-  for (const key of ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN"]) {
-    assert.ok(scopeKeys("transcriber-runtime").optional.includes(key));
+test("the transcriber and pipeline scopes carry only their own Environment and require nothing", () => {
+  for (const [scope, environment] of [["transcriber-runtime", "transcriber_prod"], ["pipeline-runtime", "pipeline_prod"]]) {
+    assert.deepEqual(scopeKeys(scope).required, [], scope);
+    assert.deepEqual([...scopeKeys(scope).optional], [...ENVIRONMENTS[environment]], scope);
   }
 });
 
-test("the default scope loads the transcriber keys when present but does not require them", () => {
+test("the default scope (pnpm dev, worktrees) never carries the transcriber or pipeline production keys", () => {
   const scope = defaultScope();
+  const keys = [...scope.required, ...scope.optional];
 
-  for (const key of ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
-  }
-});
-
-test("the pipeline scope carries the deploy report pair and requires nothing", () => {
-  assert.deepEqual(scopeKeys("pipeline-runtime").required, []);
-  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
-    assert.ok(scopeKeys("pipeline-runtime").optional.includes(key));
-  }
-});
-
-test("the default scope loads the deploy report keys when present but does not require them", () => {
-  const scope = defaultScope();
-
-  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
-  }
+  for (const key of [...ENVIRONMENTS.transcriber_prod, ...ENVIRONMENTS.pipeline_prod]) assert.ok(!keys.includes(key), key);
 });
 
 test("the default scope does not require anything from PostgreSQL", () => {
