@@ -59,8 +59,7 @@ Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-
 ## Worker e modelo no e2e
 
 O `global-setup` constrói e sobe também `apps/worker/dist/main.js`, um processo a parte como em produção, com o mesmo preload de
-MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `AGENT_LLM_PROVIDER=openrouter`,
-`AGENT_LLM_MODEL=openai/gpt-4o-mini` (um modelo do catálogo do pi-ai, que o worker resolve de verdade), `WORKER_AGENTS_LEASE_MS=9000`,
+MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `WORKER_AGENTS_LEASE_MS=9000`,
 `WORKER_AGENTS_CANCEL_POLL_MS=2000` (a API lê o mesmo valor: a espera máxima do cancelamento que a tela mostra é a consulta do worker, "até 2 s", e não depende do lease) e `WORKER_AGENTS_POLL_MS=100`.
 O worker não tem porta HTTP: o `global-setup` espera a linha `Worker pronto` do log (e confere que o processo não saiu).
 Como o worker pega **toda** execução `general-agent` do `agents.db`, nenhum cenário conduz o job por conta própria: cria a
@@ -69,8 +68,8 @@ execução (tela ou API), deixa o worker rodar e lê o resultado (`waitForRun`).
 
 O modelo é simulado em HTTP: o provedor `openrouter` do pi-ai faz `POST https://openrouter.ai/api/v1/chat/completions` (SSE,
 `stream: true`, `tools`) com o `fetch` global, que o MSW do preload intercepta (o SDK da OpenAI lê o `fetch` global ao criar o
-cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o do ambiente, `AGENT_MODEL`, ou o
-que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
+cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o padrão do usuário, `AGENT_MODEL`,
+gravado por `connect-model.ts` — `signedInTest(__filename, { model: true })` —, ou o que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
 chat vira um turno `chat-turn` rodado pelo worker: a roteadora (o modelo barato na nuvem) é simulada no mesmo arquivo e os cenários do
 chat (`chat-*.e2e.spec.ts`) são roteiros de `AGENT_SCRIPTS`; `falhaprimeiro` faz as primeiras tentativas do job falharem. **Roteirizar**: acrescente um
 item a `AGENT_SCRIPTS` (`{ match, steps }`) e escreva o prompt do cenário com a palavra que só ele casa e, no fim, um

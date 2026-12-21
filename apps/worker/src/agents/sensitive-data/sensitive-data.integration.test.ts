@@ -88,7 +88,7 @@ async function host(run: () => Promise<void>) {
     appDatabase: app.database,
     logger,
     pollMs: 10,
-    agent: { provider: "teste", model: "faux", resolveModel },
+    models: fixedModels({ provider: "teste", model: "faux", resolveModel }),
     chatTurn: { models: fixedModels({ provider: "teste", model: "faux", resolveModel }) },
     scheduled: { sweepMs: 20 },
     freeModel: createFreeModel({ apiKey: "chave-de-teste", fetch: (_url, init) => globalThis.fetch(DEAD_END, init) }),

@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { createAgentsContext } from "..";
 import { UNVERIFIED_MESSAGE } from "../injection-guard/guard";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
+import { fixedModels } from "../model-choice/testing";
 import { createAdvance } from "./advance";
 import { SweepScheduledTasksUseCase } from "./sweep-scheduled-tasks";
 
@@ -67,11 +68,11 @@ const finished = async (runId: string) => {
 };
 
 async function host(
-  agent: Parameters<typeof createAgentsContext>[0]["agent"],
+  agent: Parameters<typeof fixedModels>[0],
   run: () => Promise<void>,
   freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"],
 ) {
-  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, agent, scheduled: { sweepMs: 60_000 }, freeModel });
+  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, models: fixedModels(agent), scheduled: { sweepMs: 60_000 }, freeModel });
   for (const feature of context.features) await feature.start();
   try {
     await run();
@@ -184,14 +185,14 @@ test.each([
   expect(faux.state.callCount).toBe(0);
 });
 
-test("sem provedor nem modelo no ambiente a execucao e recusada dizendo o que falta, marcada sem volta", async () => {
+test("sem modelo padrao a execucao e recusada dizendo o que falta, marcada sem volta", async () => {
   const created = await scheduledTask();
   const run = await execute(created.agentId);
 
   await host({}, async () => {
     const failed = await finished(run.id);
     expect(failed.status).toBe("failed");
-    expect(failed.error).toMatch(/AGENT_LLM_PROVIDER/);
+    expect(failed.error).toMatch(/^model_key_missing: /);
     expect(failed.meta).toMatchObject({ noRetry: true });
   });
 });

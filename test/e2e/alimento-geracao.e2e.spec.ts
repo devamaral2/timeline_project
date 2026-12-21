@@ -9,7 +9,7 @@ import { webUrl } from "./web-url";
  * abre uma execucao `food-generation` no `agents.db`, o worker de verdade (processo a parte) a pega, chama o modelo simulado
  * por HTTP (roteiro `alimento-http-arroz` de `model-mocks.mjs`) e o pedido termina `completed` com os totais gravados no alimento.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("a food created through the API is filled by the worker and its request ends completed", async ({ page, owner }) => {
   const created = await page.request.post(webUrl("/api/artifacts"), {
