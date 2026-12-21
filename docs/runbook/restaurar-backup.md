@@ -39,7 +39,7 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 | `ai-memory-env` | o token guardado no gerenciador de senhas, ou um novo com os clientes atualizados ([A4](./ai-memory-vps.md)) | 9 |
 | Secrets dos computadores (`braid-boxes`) | o controlador os recria do segredo mestre | 10 |
 | Chaves de assinatura do auth, chaves de dispositivo e de acesso | dentro do `auth.sqlite` | 7 |
-| Chaves que as pessoas salvaram no vault | dentro do `api.sqlite`; só abrem com a mesma `VAULT_PRIVATE_KEY` | 7 e 8 |
+| Chaves que as pessoas salvaram no vault | dentro do `api.sqlite`; cada uma só abre com a privada da versão do par em que foi cifrada ([par trocado depois do backup](#backup-de-antes-de-uma-troca-do-par-do-vault)) | 7 e 8 |
 
 As senhas do PostgreSQL antigo (`postgres-env`, `generated.env`) não voltam: nada mais usa PostgreSQL.
 
@@ -197,6 +197,9 @@ sudo k3s secrets-encrypt status
 
 A última linha deve dizer `Encryption Status: Enabled`.
 
+**Se o par do vault foi trocado depois deste backup** (ou estava sendo trocado), faça antes
+[o que segue](#backup-de-antes-de-uma-troca-do-par-do-vault).
+
 **Seu computador.** Aponte o `BRAID_VPS_ADMIN_HOST` (no `.env.local`) para o `Host` do servidor novo no `~/.ssh/config`, com
 o seu usuário, que precisa estar no grupo `k3s-admin`. Então:
 
@@ -214,6 +217,20 @@ no vault. Num commit anterior a esse comando, os valores vêm só do `onepasswor
 ```bash
 for app in api auth web; do kubectl -n braid rollout status "deployment/$app" --timeout=300s || break; done
 ```
+
+### Backup de antes de uma troca do par do vault
+
+O banco restaurado tem linhas cifradas com a versão antiga (digamos `v1`), e hoje o `worker_prod` só tem a nova (`v2`). Antes
+do `pnpm secrets:push` acima, ponha na `VAULT_PRIVATE_KEY` do `worker_prod`, no aplicativo, a atual na frente e a antiga
+arquivada atrás: `v2:…,v1:…`. O worker abre as duas e recifra as linhas para a `v2`
+([a troca do par](./onepassword.md#trocar-o-par-do-vault)).
+
+- O commit do pacote pode trazer no manifesto a `VAULT_PUBLIC_KEY` antiga: a API volta a cifrar com a `v1`, e o worker segue
+  recifrando. Só tire a `v1` depois de publicar a `main`, com a `v2` no ar, e de o log dizer que ela pode sair
+  (passos 4 a 6 da troca). Um commit anterior à recifragem (#477) abre as duas versões, mas só recifra quando a `main` voltar.
+- **Sem a privada antiga**, aquelas chaves não voltam. O app funciona, o log do worker diz
+  `N linha(s) usam a versao 1 do par, que este worker nao tem`, a execução que precisar de uma delas falha dizendo a versão, e
+  cada pessoa salva as próprias chaves de novo.
 
 ## 9. Túnel, métricas e ai-memory
 

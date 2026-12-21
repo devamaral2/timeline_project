@@ -15,12 +15,16 @@ The worker is organised by context:
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
   `src/agents/scheduled-tasks/` (see below).
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. One today, `vault-key-check`
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Two today, both about the vault: `vault-key-check`
   ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
   the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried
   a few times and then given up. Without `VAULT_PRIVATE_KEY` the worker starts, warns, and the keys stay waiting. (The deploy and
   local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
-  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
+  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.) The other is `vault-reseal`, the swap of the key pair:
+  with two versions in `VAULT_PRIVATE_KEY` (`current,previous`) it seals the rows of the previous one again for the current
+  one (public key derived from the private one), at start-up and every minute, writing a row only if it did not change since it
+  was read. It logs counts and versions only: how many rows still use the previous version, when it can leave, and rows of a
+  version the worker does not have. The order of a swap is in [the 1Password runbook](./onepassword.md#trocar-o-par-do-vault).
 
 **Model providers (spec #434).** At start-up the `agents` context (`src/agents/provider-catalog/`) writes a snapshot of the
 installed pi's single-key providers (id, name, chat models, effort levels) to `provider_catalog` in `agents.db`. The API never
@@ -44,6 +48,9 @@ result, the error, the tool calls and results, and every `Logger` line. The key 
 Two uses: the Gmail tools of a chat turn use the person's Composio key (without one they still use `COMPOSIO_API_KEY` of the
 worker, until #476), and the external MCPs of the general agent use the person's `exa`, `firecrawl`, `github` and `ai-memory` keys
 (see "The general agent, with roles"). Scheduled runs have the door but mount no tool that uses it.
+
+A key sealed with a version of the pair the worker does not have fails the run with its own error, naming the version, and the
+key is not marked: it is not treated as a missing key.
 
 A 401 of the service marks the key in use as `rejected` (never a key saved after the run read it) and fails the run, without a new
 attempt, saying to save another one in the Vault; later runs fail the same way instead of falling back to the environment. Any

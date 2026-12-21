@@ -56,7 +56,7 @@ async function resealPass({ store, keyring, batch = BATCH }: VaultResealOptions,
           unopenable += 1;
         }
       }
-      // Cada linha e uma conta de curva no laco de eventos: entre os lotes, o resto do worker anda.
+      // Cada linha e uma conta de curva, sincrona: entre os lotes, o resto do worker anda.
       await new Promise((resolve) => setImmediate(resolve));
     }
   }
