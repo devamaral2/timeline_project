@@ -97,6 +97,7 @@ import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelRow
 import app.braid.mobile.domain.chat.ModelTab
 import app.braid.mobile.domain.chat.emptyModelListMessage
+import app.braid.mobile.domain.chat.homeTab
 import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.modelRows
 import app.braid.mobile.domain.request.ModelEffort
@@ -252,8 +253,9 @@ private fun Sheet(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner)
-    // As abas são visões: a folha abre na do provedor da escolha atual, e tocar numa aba só troca a lista (e limpa a busca).
-    var tab by remember { mutableStateOf<ModelTab>(ModelTab.OfProvider(picker.selection.provider)) }
+    // As abas são visões: a folha abre na do provedor da escolha atual (ou no primeiro oferecido, se a escolha é de um provedor
+    // que saiu), e tocar numa aba só troca a lista (e limpa a busca).
+    var tab by remember { mutableStateOf(homeTab(picker.options, picker.selection)) }
     var query by remember { mutableStateOf("") }
     // Com o teclado aberto o bloco do esforço sai: os resultados da busca ficam à vista.
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -405,7 +407,7 @@ private fun ProviderBlock(
             is ModelTab.OfProvider ->
                 picker.options.providers
                     .firstOrNull { it.id == tab.id }
-                    ?.name ?: tab.id.code
+                    ?.name ?: tab.id.label
         }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // O X vai 10 dp para fora da margem da folha: o ícone fica no alinhamento do texto e o toque tem 44 dp.
@@ -602,6 +604,7 @@ private fun ModelRowItem(
                 )
             }
         }
+        if (row.default) DefaultTag()
         Box(
             Modifier
                 .size(width = 44.dp, height = RowHeight)
@@ -622,6 +625,25 @@ private fun ModelRowItem(
             )
         }
     }
+}
+
+/** "Padrão": a marca do modelo que é o padrão da pessoa no servidor (`.defaultTag` do web). */
+@Composable
+private fun DefaultTag() {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = "PADRÃO",
+        modifier =
+            Modifier
+                .border(1.dp, scheme.outline, RoundedCornerShape(50))
+                .padding(horizontal = 7.dp, vertical = 1.dp),
+        color = scheme.onSurfaceVariant,
+        fontFamily = BraidMonoFont,
+        fontSize = 10.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.04.em,
+        maxLines = 1,
+    )
 }
 
 /** "Buscar modelo": uma linha de 44 dp com só o fio de baixo (da marca com foco), a lupa e, havendo texto, o limpar. */

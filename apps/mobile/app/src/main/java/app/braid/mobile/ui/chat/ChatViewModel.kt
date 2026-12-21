@@ -93,6 +93,8 @@ class ChatViewModel
                         // Outra conta (ou nenhuma) não herda a conversa da anterior, nem a lista de comandos dela.
                         if (store.userId != null) {
                             conversations.reset()
+                            // As opções e a escolha são da pessoa: a conta que entra lê as dela.
+                            models.forget()
                             follower.stopBackground()
                             mutableState.update { it.copy(claudeCommands = emptyList()) }
                         }
@@ -207,20 +209,14 @@ class ChatViewModel
         fun retry(errorId: String) = sender.retry(errorId)
 
         /**
-         * `/model` numa conversa que já começou: o modelo é o do primeiro turno e não muda, então o chat diz qual é, em vez de
-         * abrir a folha da escolha (que só vale para uma conversa nova).
-         */
-        fun showConversationModel() = conversations.showConversationModel()
-
-        /**
          * Troca o modelo no seletor; com [provider], o provedor junto (a linha escolhida na aba dos favoritos ou de outro
-         * provedor). Vale já e fica no aparelho.
+         * provedor). Vale já e vai nos pedidos seguintes da conversa, sem mudar o padrão da pessoa.
          */
         fun chooseModel(
             model: String,
             provider: ModelProvider? = null,
         ) {
-            viewModelScope.launch { models.chooseModel(model, provider) }
+            models.chooseModel(model, provider)
         }
 
         /** A estrela de uma linha da folha: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
@@ -232,7 +228,7 @@ class ChatViewModel
         }
 
         fun chooseEffort(effort: ModelEffort) {
-            viewModelScope.launch { models.chooseEffort(effort) }
+            models.chooseEffort(effort)
         }
 
         /**
@@ -284,8 +280,8 @@ class ChatViewModel
          * "Em andamento" na conversa nova.
          */
         fun startNewConversation() {
+            // Sai da conversa e o seletor volta ao padrão da pessoa; as opções são lidas de novo, por trás, para a conversa nova.
             conversations.leaveScreen()
-            // O seletor continua no campo; as opções são lidas de novo, por trás, para a conversa nova.
             loadModels()
         }
 

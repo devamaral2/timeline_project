@@ -78,6 +78,8 @@ class ChatEntityLinks(
     val openThreads: (() -> Unit)? = null,
     /** A tela do computador, pelo atalho da conversa. */
     val openComputer: (() -> Unit)? = null,
+    /** A tela de Provedores, pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
+    val openProviders: (() -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null
@@ -164,6 +166,8 @@ internal fun Modifier.bleed(by: Dp): Modifier =
 internal fun ErrorBubble(
     message: ChatMessage.Error,
     onRetry: (() -> Unit)?,
+    /** O atalho para Provedores, oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
+    onOpenProviders: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -173,6 +177,7 @@ internal fun ErrorBubble(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
+        if (onOpenProviders != null && message.failureCode?.modelSettings == true) ModelSettingsLink(onOpenProviders)
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(
                 Modifier

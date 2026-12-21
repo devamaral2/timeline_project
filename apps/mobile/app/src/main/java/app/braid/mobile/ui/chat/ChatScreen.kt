@@ -87,6 +87,8 @@ import app.braid.mobile.domain.chat.ChatCommandItem
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
+import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
+import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
 import app.braid.mobile.domain.chat.completedClaudeCommand
@@ -150,7 +152,6 @@ fun ChatOverlay(
         onConsumeRefusedText = chat::consumeRefusedText,
         onNewConversation = chat::startNewConversation,
         onOpenOther = chat::openOther,
-        onConversationModel = chat::showConversationModel,
         onCancel = chat::cancel,
         onPane = chat::setPane,
         onClearWindow = chat::clearFreeWindow,
@@ -186,8 +187,6 @@ fun ChatScreen(
     onNewConversation: () -> Unit,
     /** Tocar numa linha da faixa "Em andamento": abre a conversa no chat. */
     onOpenOther: (String) -> Unit,
-    /** `/model` numa conversa que já começou: o chat diz qual é o modelo dela. */
-    onConversationModel: () -> Unit,
     onPane: (ChatPane) -> Unit,
     onClearWindow: () -> Unit,
     onClose: () -> Unit,
@@ -263,18 +262,15 @@ fun ChatScreen(
             }
             CommandSubmit.Send -> Unit
         }
-        // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
-        if (state.conversationModel != null && isModelCommand(shown)) {
+        // `/model` abre a folha da escolha do modelo, que o campo não mostra; não vira mensagem. Numa conversa que já começou a
+        // troca vale dali em diante. Sem provedor ligado, o campo já explica e leva a Configurações.
+        if (isModelCommand(shown)) {
             prompt = ""
-            onConversationModel()
-            return
-        }
-        // `/model` abre a folha da escolha do modelo, que o campo não mostra; não vira mensagem.
-        if (showPicker && isModelCommand(shown)) {
-            prompt = ""
-            pickerOpen = true
-            focusManager.clearFocus()
-            keyboardController?.hide()
+            if (showPicker) {
+                pickerOpen = true
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }
             return
         }
         if (shown.isNotBlank() && onSend(shown)) prompt = ""
@@ -342,6 +338,13 @@ fun ChatScreen(
                 onSubmit = ::submit,
                 onCancel = onCancel,
                 onClearWindow = onClearWindow,
+                onOpenProviders =
+                    links.openProviders?.let { open ->
+                        {
+                            onClose()
+                            open()
+                        }
+                    },
                 composerActions = composerActions,
             )
         }
@@ -807,7 +810,18 @@ private fun Conversation(
                         ProcessAnswer(it, links, onClose, onChoose = if (choosable) onChoose else null)
                     }
                 is ChatMessage.AgentSteps -> Unit
-                is ChatMessage.Error -> ErrorBubble(message, onRetry = if (free) ({ onRetry(message.id) }) else null)
+                is ChatMessage.Error ->
+                    ErrorBubble(
+                        message,
+                        onRetry = if (free) ({ onRetry(message.id) }) else null,
+                        onOpenProviders =
+                            links.openProviders?.let { open ->
+                                {
+                                    onClose()
+                                    open()
+                                }
+                            },
+                    )
             }
         }
         if (run != null && computerShown) {
@@ -874,6 +888,8 @@ private fun ChatField(
     onSubmit: () -> Unit,
     onCancel: () -> Unit,
     onClearWindow: () -> Unit,
+    /** O atalho para a tela de Provedores, quando existe. */
+    onOpenProviders: (() -> Unit)?,
     composerActions: @Composable RowScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -895,6 +911,13 @@ private fun ChatField(
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
             )
+        }
+        // Sem nenhum provedor ligado o seletor não existe: o campo explica e leva a Configurações, em vez de sumir sem aviso.
+        if (state.model.status == ModelSelectorStatus.Off && state.ready && !state.readOnly) {
+            Column(Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(text = MODEL_OFF_TEXT, color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+                onOpenProviders?.let { ModelSettingsLink(it) }
+            }
         }
         val notice = state.voice.notice
         if (notice != null) {

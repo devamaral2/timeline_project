@@ -6,7 +6,6 @@ import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
-import app.braid.mobile.domain.chat.conversationModelText
 import app.braid.mobile.domain.chat.toggledReviewChoice
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
@@ -99,6 +98,7 @@ internal class ChatConversations(
                                         "",
                                         id,
                                         reuseMessageId = false,
+                                        failureCode = code,
                                     ),
                         )
                     }
@@ -162,7 +162,14 @@ internal class ChatConversations(
                 // Recusada por dado sensível, reenviar o mesmo texto não adianta: sem "Tentar de novo".
                 val retry = if (refused) "" else turn.text
                 opened +=
-                    ChatMessage.Error("${turn.id}-error", notice ?: chatFailureText(code), retry, turn.id, reuseMessageId = false)
+                    ChatMessage.Error(
+                        "${turn.id}-error",
+                        notice ?: chatFailureText(code),
+                        retry,
+                        turn.id,
+                        reuseMessageId = false,
+                        failureCode = code,
+                    )
             }
         }
         val tail = turns.lastOrNull()?.takeIf { isTurnRunning(it.status, it.message) }
@@ -170,6 +177,8 @@ internal class ChatConversations(
         val local = mode == ChatAgent.Local
         val shownMode = if (local) null else mode
         fixed = FixedConversation(id, shownMode, view.model)
+        // O seletor mostra o modelo da conversa aberta (ou o padrão, numa conversa sem escolha).
+        store.models.showConversation(view.model)
         store.commit {
             it.copy(
                 messages = opened,
@@ -207,16 +216,6 @@ internal class ChatConversations(
             follower.applyView(tail.id, view.asTurn(tail))
             scope.launch { follower.followRequest(tail.id, id) }
         }
-    }
-
-    /**
-     * `/model` numa conversa que já começou: o modelo é o do primeiro turno e não muda, então o chat diz qual é, em vez de
-     * abrir a folha da escolha (que só vale para uma conversa nova).
-     */
-    fun showConversationModel() {
-        val model = fixed?.model ?: return
-        val text = conversationModelText(mutableState.value.model.options, model)
-        store.commit { it.copy(messages = it.messages + ChatMessage.Assistant("${newMessageId()}-model-notice", text)) }
     }
 
     /** Um toque nos ícones de situação: a escolha nova já aparece e a gravação desfaz se falhar (ver [ChatViewModel.toggleReview]). */
@@ -264,6 +263,8 @@ internal class ChatConversations(
         sessionId = null
         openingId = null
         fixed = null
+        // O seletor volta ao padrão da pessoa: o modelo da conversa que saiu não vai para a próxima.
+        store.models.reset()
         turnOfRun.clear()
         store.commit {
             it.copy(
