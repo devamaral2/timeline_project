@@ -133,6 +133,10 @@ data class VaultRoute(
     val fromConnections: Boolean = false,
 )
 
+/** A tela "Provedores" (modelos de IA, chaves e modelo padrão), aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data object ProvidersRoute
+
 /** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data object AccessKeysRoute
