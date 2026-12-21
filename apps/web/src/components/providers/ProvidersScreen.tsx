@@ -1,6 +1,6 @@
 "use client";
 
-import type { ModelEffort } from "@repo/contracts";
+import type { FreeUsageDto, ModelEffort } from "@repo/contracts";
 import {
   VAULT_KEY_MAX_LENGTH,
   VAULT_KEY_MIN_LENGTH,
@@ -22,6 +22,7 @@ import { ApiRequestError } from "@/lib/api/client-request";
 import {
   clearRouterModel,
   getDefaultModel,
+  getFreeUsage,
   getRouterModel,
   listProviders,
   setDefaultModel,
@@ -49,6 +50,7 @@ import {
   usableModels,
   type UsableModel,
 } from "@/lib/providers/labels";
+import { FREE_USAGE_TEXTS, freeUsageView } from "@/lib/providers/free-usage";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./providers.module.css";
@@ -95,6 +97,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const [catalog, setCatalog] = useState<ProvidersDto | null>(null);
   const [defaultModel, setDefaultModelState] = useState<DefaultModelDto | null>(null);
   const [routerModel, setRouterModelState] = useState<RouterModelDto | null>(null);
+  /** O uso grátis (spec #436); `null` quando não deu para ler, e a tela segue sem a seção. */
+  const [freeUsage, setFreeUsage] = useState<FreeUsageDto | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -132,7 +136,10 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     const round = ++roundRef.current;
     try {
-      const [providers, defaults, router] = await Promise.all([listProviders(), getDefaultModel(), getRouterModel()]);
+      // Ler o uso grátis é um extra: se falhar, a tela dos provedores segue sem a seção.
+      const [providers, defaults, router, free] = await Promise.all([
+        listProviders(), getDefaultModel(), getRouterModel(), getFreeUsage().catch(() => null),
+      ]);
       if (round !== roundRef.current) return;
       const previous = catalogRef.current;
       const changes = loadedRef.current && previous ? providerStatusAnnouncements(previous.providers, providers.providers) : [];
@@ -140,6 +147,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       applyCatalog(providers);
       setDefaultModelState(defaults);
       setRouterModelState(router);
+      setFreeUsage(free);
       setListError(null);
       setState("ready");
       if (changes.length > 0) setAnnouncement(changes.join(" "));
@@ -452,6 +460,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
 
   if (!catalog || !defaultModel || !routerModel) return <DetailFrame {...frame} lead={lead}>{null}</DetailFrame>;
 
+  const freeView = freeUsage ? freeUsageView(freeUsage) : null;
   const defaultStatus = defaultModel.status;
   const defaultTone = defaultModelStatusTone(defaultStatus);
   const routerTone = routerModelStatusTone(routerModel.status);
@@ -460,6 +469,36 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     <DetailFrame {...frame} lead={lead}>
       {listError ? <p className={styles.notice} role="alert">{listError}</p> : null}
       {!catalog.ready ? <p className={styles.warning} role="alert">{TEXTS.notReady}</p> : null}
+
+      {freeView ? (
+        <DetailSection title={FREE_USAGE_TEXTS.title} labelId="provedores-gratis">
+          <div className={styles.statusBox} data-tone={freeView.tone} data-free-state={freeView.state} role={freeView.tone === "warning" ? "alert" : undefined}>
+            <span className={styles.badge}>{freeView.badge}</span>
+            <p>{freeView.text}</p>
+            {freeView.used !== undefined && freeView.limit !== undefined ? (
+              <span
+                className={styles.meter}
+                role="progressbar"
+                aria-label="Pedidos grátis usados"
+                aria-valuemin={0}
+                aria-valuemax={freeView.limit}
+                aria-valuenow={Math.min(freeView.used, freeView.limit)}
+              >
+                <span className={styles.meterFill} style={{ width: `${Math.min(100, (freeView.used / freeView.limit) * 100)}%` }} />
+              </span>
+            ) : null}
+          </div>
+          {freeView.hint ? <p className={styles.hint}>{freeView.hint}</p> : null}
+          <p className={styles.hint}>{FREE_USAGE_TEXTS.intro}</p>
+          {freeView.state === "spent" ? (
+            <div className={styles.buttons}>
+              <button type="button" className={styles.action} data-primary onClick={() => listRef.current?.focus()}>
+                {FREE_USAGE_TEXTS.connect}
+              </button>
+            </div>
+          ) : null}
+        </DetailSection>
+      ) : null}
 
       <DetailSection title={TEXTS.defaultTitle} labelId="provedores-padrao">
         <div className={styles.statusBox} data-tone={defaultTone} role={defaultTone === "warning" ? "alert" : undefined}>

@@ -10,6 +10,7 @@ export const FREE_USAGE_TEXTS = {
   intro: "O app oferece um total de pedidos grátis para você começar sem chave. Cada mensagem ao agente, tarefa agendada e transcrição conta um pedido; título, resumo e nova tentativa não contam.",
   available: "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva.",
   unlimited: "Você administra o app: não tem limite de pedidos e pode usar qualquer modelo do OpenRouter com a chave do app.",
+  connect: "Ligar um provedor",
   badgeAvailable: "Grátis",
   badgeSpent: "Esgotado",
   badgeUnlimited: "Sem limite",
