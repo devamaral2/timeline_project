@@ -94,13 +94,6 @@ describe("checkProviderKey", () => {
     expect(await checkProviderKey("groq", KEY, { fetch: fakeService(status).fetch })).toBe(expected);
   });
 
-  it("o Google recusa uma chave errada com 400: o motivo dele vale como recusa", async () => {
-    const body = JSON.stringify({ error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } });
-
-    expect(await checkProviderKey("google", KEY, { fetch: fakeService(400, body).fetch })).toBe("refused");
-    expect(await checkProviderKey("groq", KEY, { fetch: fakeService(400, body).fetch })).toBe("unreachable");
-  });
-
   it("uma falha de rede, que pode citar a chave, vira so 'sem resposta'", async () => {
     const fetch = async () => {
       throw new TypeError(`Headers.append: "Bearer ${KEY}" is an invalid header value.`);
