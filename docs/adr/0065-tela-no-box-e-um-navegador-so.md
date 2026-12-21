@@ -53,10 +53,10 @@ A spec #433 pede que o box vire o **computador** da pessoa: arquivos, terminal, 
 
 O caminho é `app → auth → API → computador`: só o pod da API entra num box (ADR 0057), a rede não muda e nenhuma porta é publicada.
 
-1. **No box**, um quarto processo supervisionado, o `x11vnc`, mostra o `:99` só num soquete unix, com `-viewonly`. Quem chega de
+1. **No box**, um quarto processo supervisionado, o `x11vnc`, mostra o `:99` só num soquete unix. Quem chega de
    fora entra por `GET /v1/screen` (WebSocket na porta 3800), e o box lê o RFB do cliente: passam o aperto de mão e os pedidos de
-   imagem; mouse, teclado e área de transferência são descartados, e qualquer outra coisa fecha a conexão. **A leitura é do box**, não
-   da página.
+   imagem; mouse, teclado e área de transferência são descartados (até a conexão assumir o controle, abaixo), e qualquer outra coisa
+   fecha a conexão. **A leitura é do box**, não da página.
 2. **Credencial própria.** A tela tem o seu segredo por pessoa (`AGENT_BOX_SCREEN_SECRET`): o token de uma execução não a abre, e a
    credencial dela não chama ferramenta. A API não recebe o segredo mestre: o carregador deriva dele a **raiz da tela**
    (`AGENT_SCREEN_ROOT_SECRET`), que só abre telas. O token vale um minuto e só serve para abrir. É o mecanismo de agora, atrás de uma
@@ -68,6 +68,21 @@ O caminho é `app → auth → API → computador`: só o pod da API entra num b
 
 Descartado: a API guardar o segredo mestre (ela passaria a assinar token de ferramentas de qualquer box); o bilhete na URL (iria para
 o log de quem estiver no caminho); confiar no `viewOnly` do noVNC ou só no `-viewonly` do `x11vnc`.
+
+## Assumir e devolver a tela (#438)
+
+1. **Quem julga é o box.** Só a conexão que assumiu tem mouse e teclado repassados; o x11vnc deixou de usar `-viewonly`, e o filtro do
+   box é a única trava. A área de transferência continua descartada.
+2. **O controle vai no mesmo WebSocket**, em quadros de texto (`control.take`, `control.resume`, `control.release`; o box responde
+   `control`). Os binários seguem sendo RFB. O caminho e a credencial não mudam: auth e API só repassam bytes.
+3. **Um controle por vez.** Quem assume tira o de quem o tinha. A ação do agente em andamento termina antes. Uma conexão que cai
+   segura o controle por `AGENT_BOX_CONTROL_GRACE_MS` (60 s) e o retoma com o passe.
+4. **As ferramentas da tela esperam no box**, sem falhar. O worker pergunta por isso, não conta a espera no prazo da ferramenta nem no
+   do script, e avisa a conversa (`screen.wait`). Arquivos e `bash` seguem.
+5. **Leitura velha não age.** Depois da devolução, clique, digitação ou navegação de quem não releu a tela volta pedindo uma leitura
+   nova; as refs do navegador e as do `agent-desktop` são apagadas. A chamada que esperou fica no diário e acontece no máximo uma vez.
+6. **O que a pessoa digita não vai a log, diário nem atualização.** O que ela digitou em campo de senha é mascarado em toda resposta de
+   ferramenta. O resto que ficar visível na tela (o nome de usuário, um código) o agente pode ler.
 
 ## O que muda na ADR 0057
 

@@ -50,9 +50,10 @@ previous credential; the auth sends both while the change lasts.
 | --- | --- |
 | `GET /health` | `{ "ok": true }`, no credential; with a screen also `"screen": "starting"` or `"ready"` |
 | `POST /mcp` | the MCP: `tools/list`, `tools/call`. One `tools/call` per request when `idempotency-key` is sent |
-| `GET /v1/screen` | the screen (ADR 0065): a WebSocket (RFB) or, without upgrade, `{ "screen": "starting" \| "ready" }`. Takes the **screen credential**, not a run token; view only. See "Ver a tela pelo app" |
+| `GET /v1/screen` | the screen (ADR 0065): a WebSocket (RFB, and control messages in text frames) or, without upgrade, `{ "screen": "starting" \| "ready" }`. Takes the **screen credential**, not a run token. See "Ver a tela pelo app" |
 | `POST /v1/runs/self/cancel` | kills the commands in flight of the run in the token and releases its workspace |
 | `POST /v1/runs/self/release` | only releases the workspace (the run ended) |
+| `GET /v1/runs/self/screen` | `{ "waiting": boolean }`: a screen tool of the run is waiting for the person to give the screen back |
 | `GET /v1/workspace/instructions` | `{ text, files, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repository in the project workspace, or `204` |
 
 `initialize.instructions` carries the text the model should read about the tools (`WORKSPACE_INSTRUCTION`).
@@ -117,7 +118,7 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 | `dbus-daemon` | o barramento da sessão (`/tmp/agent-box-screen/bus`); por ele sobe a árvore de acessibilidade (AT-SPI) | o Chromium sai e sobe de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
 | `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada | só ele volta, com o mesmo perfil |
-| `x11vnc` | mostra o `:99` só para ver, num soquete unix em `/tmp/agent-box-screen`, sem porta TCP | só ele volta; quem olhava reconecta. Não conta para o `"screen": "ready"` |
+| `x11vnc` | mostra o `:99` num soquete unix em `/tmp/agent-box-screen`, sem porta TCP; quem filtra mouse e teclado é o box | só ele volta; quem olhava reconecta. Não conta para o `"screen": "ready"` |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
 No log: `[agent-box] tela pronta em N ms` e, numa queda, `<processo> saiu; subindo de novo`.
@@ -159,8 +160,6 @@ que o teste de fumaça lê.
 1,6 a 2,1 s depois do `docker run`; tela parada em cerca de 290 MiB pelo `docker stats` (a spec mediu 660 MB noutro desenho). O pod
 pede 768 MiB, e o limite é `AGENT_BOX_MEMORY_LIMIT` do controlador. No k3s some o tempo de agendar o pod e das sondas.
 
-**Ainda não há** como assumir o controle da tela (ticket #438).
-
 ## Ver a tela pelo app
 
 Configurações > **Computador** mostra a tela do computador da própria pessoa (ADR 0065). O caminho:
@@ -173,7 +172,8 @@ Configurações > **Computador** mostra a tela do computador da própria pessoa 
    **credencial da tela**: um token de um minuto assinado com o segredo da tela da pessoa
    (`@repo/runtime/screen-token`), derivado de `AGENT_SCREEN_ROOT_SECRET`, que o carregador do 1Password calcula do mestre. A API
    nunca recebe o mestre. O box guarda só o seu (`AGENT_BOX_SCREEN_SECRET`), que o controlador põe no Secret dele.
-4. O box deixa passar do cliente só o aperto de mão e os pedidos de imagem: mouse, teclado e área de transferência são descartados.
+4. O box deixa passar do cliente o aperto de mão e os pedidos de imagem; mouse e teclado só da conexão que assumiu o controle
+   (abaixo). A área de transferência é sempre descartada.
 
 `GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo). Antes dele, a página pede
 `POST /api/computer/wake` ao auth, que acorda o computador (abaixo); a tela só é pedida quando ele está ligado. Nem bilhete nem
@@ -181,6 +181,38 @@ imagem vão para log.
 
 Um box criado antes desta versão não tem o segredo da tela até o controlador aplicar o Secret de novo (o `ensure` reaplica, e a
 anotação do pod muda e o reinicia).
+
+### Assumir e devolver o controle
+
+No mesmo WebSocket, em quadros de texto (JSON); os binários são RFB. Os tipos estão em `@repo/contracts/computer-screen`.
+
+| Quem manda | Mensagem | O que é |
+| --- | --- | --- |
+| a página | `{"type":"control.take"}` | assume; tira o controle de quem o tinha |
+| a página | `{"type":"control.resume","token":"…"}` | reassume depois de uma reconexão |
+| a página | `{"type":"control.release"}` | devolve ao agente |
+| o box | `{"type":"control","state":"waiting"}` | o agente está terminando uma ação |
+| o box | `{"type":"control","state":"controlling","token":"…"}` | o mouse e o teclado são desta conexão |
+| o box | `{"type":"control","state":"viewing","reason":"released"\|"taken"\|"expired"}` | só olha |
+
+Um quadro de texto que não é um destes fecha a conexão (`1008`). O box só escreve quadro de texto a quem já mandou um.
+
+**Para o agente.** Na concessão, o box fecha os processos `@playwright/mcp` e `agent-desktop` das execuções. As `browser_*` e
+`desktop_*` esperam (a chamada fica no diário como `waiting`); arquivos e `bash` seguem. Na devolução, o box apaga as leituras do
+`agent-desktop` e toda execução precisa ler a tela de novo (`browser_snapshot`, `browser_take_screenshot`, `desktop_snapshot`,
+`desktop_screenshot` ou `desktop_find`) antes de uma ação; antes disso a ação volta com o recado de leitura velha, sem acontecer. O
+worker consulta `GET /v1/runs/self/screen`, não conta a espera no prazo (nem no do codemode) e grava `screen.wait`
+(`waiting`/`resumed`).
+
+**Senhas.** O que estiver num campo de senha quando a tela é devolvida (e depois, a cada ferramenta da tela) é trocado por `••••` em
+toda resposta de ferramenta. Fica só na memória do box. Não cobre o que não é campo de senha.
+
+**Cliente VNC.** O `x11vnc` roda com `-pointer_mode 1`, e só entrega o arraste enquanto o cliente tem um pedido de imagem pendente: quem
+escrever um cliente (o Android, #443) mantém um `FramebufferUpdateRequest` incremental no ar, como o noVNC. Os acentos vêm
+pré-carregados pelo `xmodmap` que o openbox roda ao subir.
+
+`AGENT_BOX_CONTROL_GRACE_MS` (60000): quanto o controle espera a conexão que caiu. Na nuvem, é a mesma variável no ambiente do
+`box-controller`, que a repassa aos computadores (sem ela, o padrão).
 
 **Em desenvolvimento.** O box do `pnpm dev` é local e não tem tela. Para ver uma, suba o box do compose (imagem, na porta 3900) para o
 dono da worktree e aponte o `pnpm dev` para ele:
@@ -237,7 +269,7 @@ In container mode the tools exist only inside a container (`/.dockerenv`, `/run/
 
 Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_AUTH_JWKS_URL`, `AGENT_BOX_TOKEN_SECRET`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
 `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`, `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`,
-`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
+`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH`, `AGENT_BOX_CONTROL_GRACE_MS` (see `.env.example`).
 
 **The box can sign nothing**: it verifies with the public key, and the only secret it may hold is its own previous one
 (`AGENT_BOX_TOKEN_SECRET`). It does not load 1Password: in the cloud the owner and that secret come from the Kubernetes Secret the
@@ -447,8 +479,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
-- **The screen is view only** (taking control is ticket #438) and Android does not show it yet (ticket #443); local mode has no
-  screen at all.
+- **Android does not show the screen or take control of it yet** (ticket #443); local mode has no screen at all. The web has no
+  on-screen keyboard: on a phone browser one can click, drag and scroll, not type. The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
