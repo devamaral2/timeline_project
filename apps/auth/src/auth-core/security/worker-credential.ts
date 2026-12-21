@@ -142,7 +142,8 @@ export function createWorkerCredentialVerifier(options: WorkerCredentialVerifier
       if (!key) return false;
       let valid = false;
       try {
-        valid = verifySignature(algorithm.hash, Buffer.from(`${headerPart}.${payloadPart}`), key, signature);
+        // O JWT leva a assinatura de curva eliptica como r||s, e nao no DER que o Node espera por padrao.
+        valid = verifySignature(algorithm.hash, Buffer.from(`${headerPart}.${payloadPart}`), { key, dsaEncoding: "ieee-p1363" }, signature);
       } catch {
         return false;
       }
