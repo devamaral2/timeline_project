@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { podOf } from "./manifest.mjs";
@@ -15,6 +15,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 describe("backup.sh com kubectl de mentira", () => {
   let root;
   let box; // o "/opt/braid"
+
+  // Tudo o que e credencial na "VPS" de mentira leva este texto: ele nao pode aparecer dentro do pacote.
+  const SENTINEL = "SENTINELA-DE-CREDENCIAL";
 
   const write = (path, content, mode) => {
     mkdirSync(dirname(path), { recursive: true });
@@ -26,7 +29,7 @@ describe("backup.sh com kubectl de mentira", () => {
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false } = {}) => {
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, postgres = false } = {}) => {
     for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
     for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(root, "pods"));
@@ -34,6 +37,7 @@ describe("backup.sh com kubectl de mentira", () => {
     write(join(root, "state-api"), api);
     write(join(root, "state-auth"), auth);
     write(join(root, "helper"), helper);
+    write(join(root, "postgres"), postgres ? "up" : "gone");
     const run = spawnSync("bash", [join(root, "backup.sh")], {
       cwd: root,
       encoding: "utf8",
@@ -64,6 +68,23 @@ describe("backup.sh com kubectl de mentira", () => {
     return run.status === 0 ? run.stdout.trim() : null;
   };
 
+  /** O pacote inteiro aberto numa pasta, como o ensaio de restauracao faz: todos os arquivos que ele leva, pelo nome. */
+  const everything = () => {
+    const out = mkdtempSync(join(root, "aberto-"));
+    const bundle = execFileSync("openssl", [
+      "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000",
+      "-pass", `file:${join(box, "private/backup-passphrase")}`,
+      "-in", join(destination(), "bundle.tar.gz.enc"),
+    ]);
+    execFileSync("tar", ["-xzf", "-", "-C", out], { input: bundle });
+    return new Map(
+      readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .map((path) => [relative(out, path), readFileSync(path, "utf8")]),
+    );
+  };
+
   /** O que sobrou na pasta do backup, fora de dentro do pacote. */
   const loose = (dir = destination()) => readdirSync(dir).sort();
   const ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.sha256"];
@@ -91,6 +112,11 @@ describe("backup.sh com kubectl de mentira", () => {
     for (const dir of ["k8s", "bin"]) mkdirSync(join(box, dir), { recursive: true });
     write(join(box, "env.sh"), "export DOMAIN=x.test\n");
     write(join(box, "private/backup-passphrase"), "segredo-de-teste\n");
+    // O que mora em private/ numa VPS de verdade: o token do 1Password, a chave do repositorio e as senhas geradas.
+    for (const file of ["onepassword-token", "github-deploy", "generated.env"]) write(join(box, "private", file), `${SENTINEL}\n`);
+    write(join(box, "bin/braid-deploy"), "#!/bin/sh\n");
+    write(join(box, "k8s/apps.yaml"), "kind: Deployment\n");
+    write(join(box, "release.env"), `export SHA=${"a".repeat(40)}\n`);
     write(join(box, "k3s-version.txt"), "v\n");
     write(join(box, "monitoring-version.txt"), "v\n");
     write(join(root, "backup.sh"), readFileSync(join(HERE, "backup.sh"), "utf8").replaceAll("/opt/braid", box));
@@ -137,8 +163,13 @@ if [[ "$args" == *"delete pod"* ]]; then
   exit 0
 fi
 if [[ "$args" == *" wait "* ]]; then [[ "$(cat "$STUB_ROOT/helper")" != never-ready ]] || exit 1; exit 0; fi
-if [[ "$args" == *"get pod postgres-0"* ]]; then exit 1; fi
-if [[ "$args" == *"get secrets"* ]]; then echo "kind: Secret"; fi
+if [[ "$args" == *"get pod postgres-0"* ]]; then [[ "$(cat "$STUB_ROOT/postgres")" == up ]]; exit; fi
+# Como o pg_dumpall de verdade: sem \`--no-role-passwords\`, o resumo da senha de cada papel vai junto.
+if [[ "$args" == *" pg_dumpall "* ]]; then
+  if [[ "$args" == *"--no-role-passwords"* ]]; then echo "CREATE ROLE braid;"; else echo "ALTER ROLE braid PASSWORD '${SENTINEL}';"; fi
+  exit 0
+fi
+if [[ "$args" == *" get secret"* ]]; then echo "kind: Secret"; echo "data: {token: ${SENTINEL}}"; fi
 exit 0
 `,
       0o755,
@@ -196,6 +227,36 @@ exit 0
     assert.match(result.stderr, /Backup antigo mantido::20250102T000000Z/);
     assert.match(result.stderr, /Backup antigo mantido::20250103T000000Z/);
     assert.doesNotMatch(result.stderr, /Backup antigo mantido::20250101T000000Z/);
+  });
+
+  test("o pacote leva os bancos, os manifests e a configuracao, e nenhum Secret do cluster nem arquivo de credencial", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const result = backup({ postgres: true });
+    assert.equal(result.status, 0, result.stderr);
+    const stamp = newest();
+    const files = everything();
+    for (const name of ["api.sqlite", "agents.sqlite", "auth.sqlite", "globals.sql"]) assert.ok(files.has(`backups/${stamp}/${name}`), name);
+    for (const name of ["env.sh", "release.env", "k3s-version.txt", "monitoring-version.txt", "k8s/apps.yaml", "bin/braid-deploy"]) {
+      assert.ok(files.has(name), `falta ${name} no pacote: ${[...files.keys()]}`);
+    }
+    for (const [name, content] of files) assert.ok(!content.includes(SENTINEL), `${name} leva uma credencial`);
+    assert.deepEqual([...files.keys()].filter((name) => /^private\/|secrets?\.ya?ml$/.test(name)), []);
+    // Nem chega a ler um Secret: o que nao sai do cluster nao fica em disco nem por um instante.
+    assert.deepEqual(result.calls.filter((call) => / get secrets?\b/.test(call)), []);
+  });
+
+  test("um Secret escrito a mao num arquivo de manifest fica fora do pacote, com aviso", () => {
+    write(join(box, "k8s/solto.yaml"), `apiVersion: v1\nkind: Secret\nstringData: {token: ${SENTINEL}}\n`);
+    try {
+      const result = backup();
+      assert.equal(result.status, 0, result.stderr);
+      const files = everything();
+      assert.equal(files.has("k8s/solto.yaml"), false);
+      assert.ok(files.has("k8s/apps.yaml"));
+      assert.match(result.stderr, /Manifest fora do backup::k8s\/solto.yaml/);
+    } finally {
+      rmSync(join(box, "k8s/solto.yaml"));
+    }
   });
 
   for (const app of ["api", "auth"]) {
