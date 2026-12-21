@@ -170,6 +170,15 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
+## Free use: refused at creation and stopped by the step ceiling
+
+See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
+
+- At the limit, the routes that create a run (`/api/requests*`, `/api/agent-runs`) answer **403** with
+  `{error, code: "free_limit_reached", used, limit}`. No run and no conversation are created.
+- `run.error` starts with `free_step_limit:` (30 model calls of the agent) or `free_unavailable:` (no `FREE_MODEL_API_KEY` in
+  the worker). Neither is retried.
+
 ## A run stopped by prompt injection (`prompt_injection`)
 
 The cheap model answered that some content from outside (web, external MCP, browser, Gmail or the computer's terminal and
