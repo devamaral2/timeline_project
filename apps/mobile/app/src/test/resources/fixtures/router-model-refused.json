@@ -1,0 +1,10 @@
+{
+  "model": {
+    "provider": "openrouter",
+    "model": "deepseek/v5-flash"
+  },
+  "status": "refused",
+  "providers": [
+    "openrouter"
+  ]
+}

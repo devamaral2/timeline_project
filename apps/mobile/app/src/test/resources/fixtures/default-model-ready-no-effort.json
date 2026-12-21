@@ -1,0 +1,8 @@
+{
+  "default": {
+    "provider": "openrouter",
+    "model": "deepseek/v5-flash",
+    "effort": "medium"
+  },
+  "status": "ready"
+}

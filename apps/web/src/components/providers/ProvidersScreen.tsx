@@ -1,11 +1,7 @@
 "use client";
 
 import type { ModelEffort } from "@repo/contracts";
-import {
-  VAULT_KEY_MAX_LENGTH,
-  VAULT_KEY_MIN_LENGTH,
-  type VaultEntryDto,
-} from "@repo/contracts/vault";
+import { VAULT_KEY_MAX_LENGTH, type VaultEntryDto } from "@repo/contracts/vault";
 import type {
   DefaultModelDto,
   ProviderDto,
@@ -32,10 +28,12 @@ import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import {
   defaultModelBadge,
   defaultModelStatusTone,
+  defaultSaveProblemText,
   defaultStatusText,
   effortOptions,
   filterProviders,
   preferredEffort,
+  providerKeyProblem,
   providerKeyStatusLabel,
   providerKeyStatusTone,
   providerModelKey,
@@ -45,6 +43,7 @@ import {
   providerWaitLabel,
   routerModelBadge,
   routerModelStatusTone,
+  routerSaveProblemText,
   routerStatusText,
   usableModels,
   type UsableModel,
@@ -63,16 +62,6 @@ interface Busy {
 type ChoiceBusy = "default" | "router" | "clear" | null;
 
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
-
-/** A chave digitada segue as mesmas regras da tela do Vault (e do contrato): ASCII visivel, de 8 a 4096 caracteres. */
-function keyProblem(value: string, providerName: string): string | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return TEXTS.keyRequired(providerName);
-  if (trimmed.length < VAULT_KEY_MIN_LENGTH || trimmed.length > VAULT_KEY_MAX_LENGTH || !/^[\x21-\x7e]+$/.test(trimmed)) {
-    return TEXTS.invalidKey;
-  }
-  return undefined;
-}
 
 function modelsByProvider(models: readonly UsableModel[]): { provider: string; providerName: string; models: UsableModel[] }[] {
   const groups = new Map<string, { provider: string; providerName: string; models: UsableModel[] }>();
@@ -246,7 +235,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     event.preventDefault();
     if (busyRef.current || !catalogRef.current?.ready) return;
     const raw = drafts[provider.id] ?? "";
-    const problem = keyProblem(raw, provider.name);
+    const problem = providerKeyProblem(raw, provider.name);
     if (problem) {
       setFormError(provider.id, problem);
       nameRefs.current.get(provider.id)?.focus();
@@ -342,18 +331,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     } catch (error) {
       if (sessionExpired(error)) setState("expired");
       else {
-        const code = error instanceof ApiRequestError ? error.code : undefined;
-        setDefaultFormError(
-          code === "model_key_missing"
-            ? TEXTS.defaultSaveKeyMissing
-            : code === "model_key_refused"
-              ? TEXTS.defaultSaveKeyRefused
-              : code === "model_retired"
-                ? TEXTS.defaultSaveModelRetired
-                : code === "invalid_input"
-                  ? TEXTS.defaultSaveInvalidEffort
-                  : TEXTS.defaultSaveFailure,
-        );
+        setDefaultFormError(defaultSaveProblemText(error instanceof ApiRequestError ? error.code : undefined));
       }
     } finally {
       choiceBusyRef.current = false;
@@ -382,18 +360,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     } catch (error) {
       if (sessionExpired(error)) setState("expired");
       else {
-        const code = error instanceof ApiRequestError ? error.code : undefined;
-        setRouterFormError(
-          code === "model_key_missing"
-            ? TEXTS.routerSaveKeyMissing
-            : code === "model_key_refused"
-              ? TEXTS.routerSaveKeyRefused
-              : code === "model_retired"
-                ? TEXTS.routerSaveModelRetired
-                : code === "model_privacy_unsupported"
-                  ? TEXTS.routerSavePrivacyUnsupported
-                  : TEXTS.routerSaveFailure,
-        );
+        setRouterFormError(routerSaveProblemText(error instanceof ApiRequestError ? error.code : undefined));
       }
     } finally {
       choiceBusyRef.current = false;

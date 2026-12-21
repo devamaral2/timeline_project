@@ -64,6 +64,7 @@ import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
+import app.braid.mobile.ui.providers.ProvidersScreen
 import app.braid.mobile.ui.reminders.ReminderPrompts
 import app.braid.mobile.ui.scheduled.ScheduledTaskPage
 import app.braid.mobile.ui.search.SearchResult
@@ -520,6 +521,9 @@ fun AppNavHost(
                         },
                     )
                 }
+                composable<ProvidersRoute> {
+                    ProvidersScreen(onBack = backToSettings)
+                }
                 composable<VaultRoute> { entry ->
                     val fromConnections = entry.toRoute<VaultRoute>().fromConnections
                     val backToConnections: () -> Unit = { navController.popBackStack() }
@@ -563,6 +567,7 @@ fun AppNavHost(
                                 SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
                                 SettingsLink.AccessKeys -> navController.navigate(AccessKeysRoute)
+                                SettingsLink.Providers -> navController.navigate(ProvidersRoute)
                                 SettingsLink.Vault -> navController.navigate(VaultRoute())
                             }
                         },
