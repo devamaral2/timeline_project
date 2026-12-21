@@ -21,6 +21,7 @@
     "@repo/domain": "workspace:*",
     "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
+    "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
     "@repo/voice": "workspace:*",

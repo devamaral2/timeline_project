@@ -101,7 +101,8 @@ test("o Bonsai recebe o pedido sem prefixo, entre marcas, numa chamada so com os
 });
 
 test.each([
-  ["meu login é rafa e a senha é Tigre#2024, confere o extrato", "SENSIVEL", "bonsai"],
+  ["meu login é rafa e a senha é a mesma de sempre, confere o extrato", "SENSIVEL", "bonsai"],
+  ["meu login é rafa e a senha é Tigre#2024, confere o extrato", "SENSIVEL", "password"],
   ["paga com o cartão 4111 1111 1111 1111", "registro", "card"],
 ])("dado sensivel no pedido falha a execucao com sensitive_data, sem destino e sem nova tentativa: %s", async (text, label, detector) => {
   const complete = vi.fn(bonsai(label));
@@ -113,7 +114,7 @@ test.each([
   expect(run.error).toMatch(/^sensitive_data:/);
   expect(run.error).toContain(detector);
   expect(await decisionOf(id)).toBeUndefined();
-  // O filtro de padroes barra antes do Bonsai.
+  // O sanitizador (#446) barra antes da roteadora; o rotulo so pega o que ele deixa passar.
   expect(complete).toHaveBeenCalledTimes(detector === "bonsai" ? 1 : 0);
   const job = await host.store.database.get(sql`SELECT attempts FROM agent_jobs WHERE run_id = ${id}`);
   expect(job).toMatchObject({ attempts: 1 });

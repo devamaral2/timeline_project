@@ -135,7 +135,7 @@ const HARMLESS: readonly string[] = [
   '{"password": "Digite sua senha"}',
   // caminhos e nomes de variavel
   "Olha o arquivo ~/.ssh/config pra mim",
-  "onde fica /home/rafa/.aws/credentials?",
+  "onde fica /home/ana/.aws/credentials?",
   "A variável DB_PASSWORD está vazia no deploy",
   "configure a API_KEY e o ADMIN_PASSWORD no ambiente",
   "export API_KEY=$OPENAI_API_KEY",

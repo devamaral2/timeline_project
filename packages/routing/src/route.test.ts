@@ -3,7 +3,6 @@ import type { BonsaiCompletion, BonsaiRequest } from "./bonsai";
 import { ROUTER_LABEL_NAMES, ROUTER_SYSTEM_PROMPT } from "./config";
 import { RoutingUnavailableError } from "./ports";
 import { decideRoute, forcedDecision } from "./route";
-import { SensitiveDataError } from "./sensitive";
 
 const clock = () => 1_000;
 
@@ -50,17 +49,8 @@ describe("decideRoute (Bonsai)", () => {
   it("o rotulo SENSIVEL vira SensitiveDataError, sem destino", async () => {
     await expect(decideRoute({ message: "a senha é Tigre#2024" }, { complete: bonsai("SENSIVEL").port, clock })).rejects.toMatchObject({
       name: "SensitiveDataError",
-      detector: "bonsai",
       message: expect.stringMatching(/^sensitive_data:/),
     });
-  });
-
-  it("o filtro de padroes barra antes de chamar o Bonsai", async () => {
-    const { complete, port } = bonsai("registro");
-    const error = await decideRoute({ message: "paga com o cartão 4111 1111 1111 1111" }, { complete: port, clock }).catch((caught) => caught);
-    expect(error).toBeInstanceOf(SensitiveDataError);
-    expect(error).toMatchObject({ detector: "pattern", kind: "card" });
-    expect(complete).not.toHaveBeenCalled();
   });
 
   it.each([

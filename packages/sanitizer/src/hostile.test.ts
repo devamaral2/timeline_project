@@ -8,8 +8,11 @@ import { DETECTORS } from "./detectors";
 import { maskSensitiveData, SANITIZER_MAX_CHARS, sanitize } from "./index";
 import { viewOf } from "./view";
 
-/** Folgado: a maquina e dividida. Um padrao quadratico neste tamanho passa de um segundo. */
-const CEILING_MS = 250;
+/**
+ * Folgado: a maquina e dividida e a suite roda em paralelo. O pior padrao custa perto de 110 ms sozinho e quatro vezes isso
+ * sob carga; um padrao quadratico neste tamanho passa de um segundo.
+ */
+const CEILING_MS = 1_000;
 
 const fill = (unit: string, prefix = "") => (prefix + unit.repeat(Math.ceil(SANITIZER_MAX_CHARS / unit.length))).slice(0, SANITIZER_MAX_CHARS);
 
@@ -81,7 +84,7 @@ describe("entradas hostis no tamanho maximo", () => {
       const view = viewOf(input).text;
       expect(elapsed(() => detector.find(view)), `${id}, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS);
     }
-  });
+  }, 60_000);
 
   it("o texto inteiro, com todos os padroes juntos, tambem responde", () => {
     const inputs = [...new Set(Object.values(HOSTILE).flat()), fill("\u200b"), fill("é\u200b"), fill("é".normalize("NFD")), fill("\u0301", "a")];

@@ -1,6 +1,7 @@
 import { createAgentRunHandler, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { resolveConfiguredModel } from "../structured-completion/structured-completion";
 
 /** O tipo de execucao e de job do agente geral: e por ele que o worker acha este handler. */
@@ -28,11 +29,13 @@ export interface GeneralAgentOptions {
  */
 export function createGeneralAgentHandler(options: GeneralAgentOptions): JobHandler {
   return createAgentRunHandler(async ({ run }) => {
+    const prompt = (run.payload as { prompt?: unknown } | null)?.prompt;
+    // Antes de resolver o modelo, que pode renovar uma credencial fora (#446).
+    if (typeof prompt === "string") refuseSensitiveData(prompt);
     // O modelo do ambiente vem antes do pedido: sem ele a execucao e recusada com a mesma razao de sempre.
     const resolved = await resolveConfiguredModel(options);
     const { provider, model } = options as { provider: string; model: string };
 
-    const prompt = (run.payload as { prompt?: unknown } | null)?.prompt;
     if (typeof prompt !== "string" || prompt.trim() === "") {
       throw new RunFailedError("The run has no prompt: its payload needs a non-empty \"prompt\"", false);
     }

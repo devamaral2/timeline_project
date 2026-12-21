@@ -2,7 +2,7 @@
 // delas muda num arquivo e nao nos outros, ou quando se afasta do package.json / pnpm-lock.yaml de verdade.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -61,6 +61,29 @@ test("a imagem da API leva as tres pastas que o agente com papel do worker le do
   // O .dockerignore tira todo AGENTS.md do contexto; sem a excecao a imagem sobe sem as instrucoes dos papeis e o worker nao parte.
   const ignore = read(".dockerignore").split("\n");
   assert.ok(ignore.indexOf("**/AGENTS.md") !== -1 && ignore.indexOf("!apps/worker/roles/**/AGENTS.md") > ignore.indexOf("**/AGENTS.md"));
+});
+
+test("a imagem da API leva o dist de todo pacote do repo de que a API e o worker dependem em runtime", () => {
+  const manifests = new Map(
+    readdirSync(join(ROOT, "packages")).map((folder) => {
+      const manifest = JSON.parse(read(`packages/${folder}/package.json`));
+      return [manifest.name, { folder, manifest }];
+    }),
+  );
+  const needed = new Set();
+  const visit = (manifest) => {
+    for (const name of Object.keys(manifest.dependencies ?? {})) {
+      const found = manifests.get(name);
+      if (!found || needed.has(found.folder) || !found.manifest.scripts?.build) continue;
+      needed.add(found.folder);
+      visit(found.manifest);
+    }
+  };
+  for (const app of ["api", "worker"]) visit(JSON.parse(read(`apps/${app}/package.json`)));
+  assert.ok(needed.has("sanitizer"), "o worker depende de @repo/sanitizer");
+  for (const folder of needed) {
+    assert.match(dockerfiles.api, new RegExp(`^COPY .*--from=builder /app/packages/${folder}/dist \\./packages/${folder}/dist$`, "m"), folder);
+  }
 });
 
 test("a imagem do box ja nao leva os papeis, a config dos MCPs nem as skills (moram no worker), nem o runtime e o banco dos agentes", () => {

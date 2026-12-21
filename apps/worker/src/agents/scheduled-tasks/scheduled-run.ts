@@ -16,6 +16,7 @@ import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
+import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
 import { createInjectionTripwire, type InjectionGuard } from "../injection-guard/guard";
 import { injectionGuardFromEnv } from "../injection-guard/from-env";
@@ -61,6 +62,10 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     if (typeof instruction !== "string" || instruction.trim() === "") {
       return refuse(context, `The scheduled task "${agent.name}" has no instruction: its agent config needs a non-empty "instruction"`);
     }
+
+    // A instrucao vira o pedido e o nome entra no prompt de sistema: os dois passam pelo sanitizador (#446).
+    const refusal = refusalOf(agent.name, instruction);
+    if (refusal !== undefined) return refuse(context, refusal);
 
     let resolved: Awaited<ReturnType<typeof resolveConfiguredModel>>;
     try {

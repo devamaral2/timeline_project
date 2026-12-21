@@ -17,6 +17,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/sanitizer").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
@@ -152,6 +153,36 @@ describe("regras de fronteira", () => {
 
     it("aceita o que e puro: o proprio codigo, o zod, o node que nao e banco e o contrato", () => {
       escrever(`${area}/src/a.ts`, `import { z } from "zod";\nimport { randomUUID } from "node:crypto";\nimport type { C } from "@repo/contracts";\nimport "./b";`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  describe("packages/sanitizer (so padroes sobre texto, #446)", () => {
+    it.each([
+      "@repo/domain",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/contracts",
+      "@repo/sqlite",
+      "@repo/routing",
+      "@repo/worker",
+      "node:fs",
+      "node:https",
+      "http",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@anthropic-ai/sdk",
+      "openai",
+    ])("nao importa %s", (proibido) => {
+      escrever("packages/sanitizer/src/a.ts", `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`packages/sanitizer/src/a.ts -> ${proibido}`]);
+    });
+
+    it("importa o proprio codigo, e os testes dele leem arquivos", () => {
+      escrever("packages/sanitizer/src/a.ts", `import "./b";`);
+      escrever("packages/sanitizer/src/a.test.ts", `import { readFileSync } from "node:fs";`);
 
       expect(violacoes(raiz)).toEqual([]);
     });
