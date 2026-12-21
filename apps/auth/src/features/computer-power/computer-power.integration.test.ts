@@ -77,7 +77,7 @@ describe("ligar o computador pelo auth", () => {
   });
 
   const bearer = () => ({ authorization: `Bearer ${ana.accessToken}` });
-  const uses = async () => (await app.core.database.query<{ use_id: string; kind: string }>("SELECT use_id, kind FROM user_computer_uses ORDER BY use_id")).rows;
+  const uses = async () => (await app.core.database.query<{ use_id: string; kind: string }>("SELECT use_id, kind FROM user_computer_leases ORDER BY use_id")).rows;
 
   it("a porta interna acorda, responde o endereco e encerra o uso", async () => {
     const ask = () => json(`${app.internalUrl}/internal/computers/uses`, { userId: ana.id, useId: "run-1" }).then((response) => response.json() as Promise<Record<string, unknown>>);

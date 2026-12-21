@@ -57,7 +57,7 @@ tem de sair. Ela também pede que o lugar onde os computadores rodam possa mudar
 
 ## Uso e sono (ticket #442)
 
-- **O computador fica ligado enquanto alguém o usa.** Um uso (`user_computer_uses`, migração 0006) vale 2 minutos e é renovado a
+- **O computador fica ligado enquanto alguém o usa.** Um uso (`user_computer_leases`, migração 0006) vale 2 minutos e é renovado a
   cada 30 s pela execução (o worker), pela página aberta e pela tela aberta (o auth). Quem cai sem avisar deixa o uso vencer. Sem
   uso vivo por `AGENT_BOX_SLEEP_AFTER_MINUTES` (30), o auth o pausa.
 - **O worker pede pela porta interna** (`/internal/computers/uses`, a credencial de conta de serviço da ADR 0069) e usa o endereço

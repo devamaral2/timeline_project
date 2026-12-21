@@ -16,7 +16,7 @@ import { type ComputerSource, useComputer } from "../features/computer-power/com
  */
 export const RUN_TOKEN_PATH = "/internal/run-tokens";
 /** O worker pede o computador da pessoa de uma execucao, renova o uso e o encerra (ADR 0064). */
-export const COMPUTER_USE_PATH = "/internal/computers/uses";
+export const COMPUTER_LEASE_PATH = "/internal/computers/uses";
 export const COMPUTER_RELEASE_PATH = "/internal/computers/uses/release";
 
 export const INTERNAL_HOST = "127.0.0.1";
@@ -109,7 +109,7 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   });
 
   const computers: ComputerSource = dependencies.computers ?? (() => undefined);
-  fastify.post(COMPUTER_USE_PATH, async (request, reply) => {
+  fastify.post(COMPUTER_LEASE_PATH, async (request, reply) => {
     const body = computerUseRequest.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ code: "invalid_request" });
     reply.header("Cache-Control", "no-store");

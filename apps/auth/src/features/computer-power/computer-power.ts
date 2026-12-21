@@ -1,6 +1,6 @@
 import type { ComputerPowerState } from "@repo/contracts/computer-power";
 import type { ComputerUseKind } from "../user-box/computer-uses.repository";
-import { COMPUTER_USE_RENEW_MS, type ComputerLifecycle, type ComputerStatus } from "../user-box/computer-lifecycle";
+import { COMPUTER_LEASE_RENEW_MS, type ComputerLifecycle, type ComputerStatus } from "../user-box/computer-lifecycle";
 
 /** O ciclo de vida, quando a instalacao tem o box-controller; sem ele nada liga nem desliga aqui. */
 export type ComputerSource = () => Pick<ComputerLifecycle, "use" | "release"> | undefined;
@@ -38,7 +38,7 @@ export const screenUseId = (sessionId: string): string => `screen:${sessionId}`;
  * Uma tela aberta impede a pausa, mesmo de um cliente que nao repete o pedido: o auth a ve abrir e fechar. Devolve como parar de
  * renovar; o uso vence sozinho.
  */
-export function keepAwakeWhileOpen(computers: ComputerSource, identity: { userId: string; sessionId: string }, renewMs = COMPUTER_USE_RENEW_MS): () => void {
+export function keepAwakeWhileOpen(computers: ComputerSource, identity: { userId: string; sessionId: string }, renewMs = COMPUTER_LEASE_RENEW_MS): () => void {
   const renew = () =>
     void useComputer(computers, { userId: identity.userId, useId: screenUseId(identity.sessionId), kind: "screen" }).catch((error: unknown) =>
       process.stderr.write(`[user-box] nao renovou o uso de uma tela: ${error instanceof Error ? error.message : String(error)}\n`),

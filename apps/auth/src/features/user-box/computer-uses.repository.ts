@@ -22,7 +22,7 @@ export class ComputerUseRepository {
     await this.db.transaction(async (tx) => {
       await tx.query("INSERT OR IGNORE INTO user_computers (user_id, updated_at) SELECT id, $2 FROM users WHERE id = $1", [use.userId, now]);
       await tx.query(
-        `INSERT INTO user_computer_uses (user_id, use_id, kind, expires_at)
+        `INSERT INTO user_computer_leases (user_id, use_id, kind, expires_at)
           SELECT id, $2, $3, $4 FROM users WHERE id = $1 AND status NOT IN ('suspended', 'disabled')
           ON CONFLICT (user_id, use_id) DO UPDATE SET expires_at = excluded.expires_at, kind = excluded.kind`,
         [use.userId, use.useId, use.kind, expiresAt],
@@ -35,7 +35,7 @@ export class ComputerUseRepository {
   async end(userId: string, useId: string, now: Date): Promise<void> {
     await this.db.transaction(async (tx) => {
       const ended = await tx.query<{ use_id: string }>(
-        "UPDATE user_computer_uses SET expires_at = $3 WHERE user_id = $1 AND use_id = $2 AND expires_at > $3 RETURNING use_id",
+        "UPDATE user_computer_leases SET expires_at = $3 WHERE user_id = $1 AND use_id = $2 AND expires_at > $3 RETURNING use_id",
         [userId, useId, now],
       );
       if (ended.rows.length > 0) await tx.query("UPDATE user_computers SET used_at = $2 WHERE user_id = $1", [userId, now]);
@@ -47,12 +47,12 @@ export class ComputerUseRepository {
    * uso vivo desde antes de `sleepBefore` passa a desligar; e o que venceu e apagado.
    */
   async sweep(now: Date, sleepBefore: Date): Promise<void> {
-    const live = "SELECT 1 FROM user_computer_uses u WHERE u.user_id = user_computers.user_id AND u.expires_at > $1";
+    const live = "SELECT 1 FROM user_computer_leases u WHERE u.user_id = user_computers.user_id AND u.expires_at > $1";
     await this.db.transaction(async (tx) => {
       await tx.query(
         `UPDATE user_computers SET state = CASE state WHEN 'waiting' THEN 'paused' ELSE state END, wanted_seq = NULL, reason = NULL, retry_at = NULL, updated_at = $1
           WHERE state IN ('waiting', 'pausing') AND wanted_seq IS NOT NULL AND deletion_requested_at IS NULL
-            AND EXISTS (SELECT 1 FROM user_computer_uses u WHERE u.user_id = user_computers.user_id) AND NOT EXISTS (${live})`,
+            AND EXISTS (SELECT 1 FROM user_computer_leases u WHERE u.user_id = user_computers.user_id) AND NOT EXISTS (${live})`,
         [now],
       );
       await tx.query(
@@ -61,7 +61,7 @@ export class ComputerUseRepository {
         [now, sleepBefore],
       );
       await tx.query(
-        "DELETE FROM user_computer_uses WHERE expires_at <= $1 AND user_id NOT IN (SELECT user_id FROM user_computers WHERE wanted_seq IS NOT NULL)",
+        "DELETE FROM user_computer_leases WHERE expires_at <= $1 AND user_id NOT IN (SELECT user_id FROM user_computers WHERE wanted_seq IS NOT NULL)",
         [now],
       );
     });

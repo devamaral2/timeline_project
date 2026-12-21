@@ -1,7 +1,7 @@
 -- Quem usa o computador de cada pessoa agora (ADR 0064): uma execucao do agente (`run`) ou uma tela aberta (`screen`). Quem usa
 -- renova o registro enquanto dura; quem sumir deixa o registro vencer sozinho. Sem uso vivo por `AGENT_BOX_SLEEP_AFTER_MINUTES`
 -- desde `user_computers.used_at`, o computador pausa; o disco fica.
-CREATE TABLE user_computer_uses (
+CREATE TABLE user_computer_leases (
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   use_id TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('run', 'screen')),

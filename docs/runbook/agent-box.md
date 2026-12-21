@@ -294,7 +294,7 @@ To see the states: `SELECT user_id, state, reason, attempts, last_error FROM use
 
 #### Waking and sleeping
 
-A computer wakes on use and sleeps without it. A **use** is a row of `user_computer_uses` that lasts 2 minutes and is renewed every
+A computer wakes on use and sleeps without it. A **use** is a row of `user_computer_leases` that lasts 2 minutes and is renewed every
 30 s: a run of the `coder` (from the worker), the computer page open (`POST /api/computer/wake`) and the screen socket (the auth
 renews it while the socket is open). When a worker or a page dies, its use expires and nothing else has to happen. A computer with no
 live use for `AGENT_BOX_SLEEP_AFTER_MINUTES` (30, in the env of the auth) is paused.

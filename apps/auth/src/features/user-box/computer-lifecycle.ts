@@ -27,9 +27,9 @@ export interface ComputerLifecycleOptions {
 
 export type ComputerStatus = ComputerRecord & { max: number };
 
-/** Quem usa o computador renova o uso a cada `COMPUTER_USE_RENEW_MS`; sem isso ele vence em `COMPUTER_USE_TTL_MS`. */
-export const COMPUTER_USE_TTL_MS = 2 * 60_000;
-export const COMPUTER_USE_RENEW_MS = 30_000;
+/** Quem usa o computador renova o uso a cada `COMPUTER_LEASE_RENEW_MS`; sem isso ele vence em `COMPUTER_LEASE_TTL_MS`. */
+export const COMPUTER_LEASE_TTL_MS = 2 * 60_000;
+export const COMPUTER_LEASE_RENEW_MS = 30_000;
 export const DEFAULT_SLEEP_AFTER_MS = 30 * 60_000;
 
 /**
@@ -62,7 +62,7 @@ export class ComputerLifecycle {
   async use(userId: string, useId: string, kind: ComputerUseKind, options: { retry?: boolean } = {}): Promise<ComputerStatus | undefined> {
     const { computers, uses, clock } = this.options;
     const now = clock.now();
-    await uses.renew({ userId, useId, kind }, new Date(now.getTime() + (this.options.useTtlMs ?? COMPUTER_USE_TTL_MS)), now);
+    await uses.renew({ userId, useId, kind }, new Date(now.getTime() + (this.options.useTtlMs ?? COMPUTER_LEASE_TTL_MS)), now);
     if (options.retry) await computers.retryNow(userId, now);
     return this.wake(userId);
   }
