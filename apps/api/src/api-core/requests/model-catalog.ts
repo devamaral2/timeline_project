@@ -1,4 +1,4 @@
-import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
+import type { FreeUsageDto, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
   ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE,
   type ModelStateSources, readModelState, type CatalogHttp,
@@ -62,17 +62,36 @@ export class CatalogModelLists implements ModelLists {
 
 const sharedLists = new CatalogModelLists();
 
+/** O nome do provedor gratis no seletor e o do modelo dele. */
+const FREE_PROVIDER_NAME = "Grátis";
+const FREE_MODEL_NAME = "Modelo grátis";
+
+/** O uso gratis de quem pergunta (spec #436) e, para o administrador, os outros modelos do OpenRouter que ele escolhe (#492). */
+export interface FreeOffer {
+  usage: FreeUsageDto;
+  adminModels?: readonly ModelOptionDto[];
+}
+
+/** O provedor `free` do seletor; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite, entao sempre ha). */
+function freeProvider({ usage, adminModels = [] }: FreeOffer): ModelProviderOptionDto | undefined {
+  if (usage.status === "off" || (usage.status === "limited" && usage.remaining <= 0)) return undefined;
+  const extra = usage.status === "unlimited" ? adminModels.filter((model) => model.id !== usage.model).map((model) => ({ id: model.id, name: model.name })) : [];
+  return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }, ...extra] };
+}
+
 /**
  * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. O Claude Code da assinatura so entra para o dono da
  * maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros. A escolha padrao e a da pessoa
  * quando ela da para usar; senao, o primeiro provedor ligado, e a dela vai em `unavailableDefault` (o web nao troca de
- * provedor em silencio, spec #434).
+ * provedor em silencio, spec #434). O modelo gratis (spec #436) e o ultimo provedor, enquanto ha saldo, e e o padrao de quem
+ * ainda nao tem nenhum (a mesma ordem de `decideModel`); `free` diz quanto resta.
  */
 export async function modelOptions(
   person: PersonProviders,
   viewer: string,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
+  free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
   const providers: ModelProviderOptionDto[] = [...person.providers];
   if (claudeCodeEnabled(env) && viewer === claudeCodeOwner(env)) {
@@ -83,15 +102,20 @@ export async function modelOptions(
       providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models });
     }
   }
+  const freeEntry = free && freeProvider(free);
+  if (freeEntry) providers.push(freeEntry);
   const first = providers[0];
   if (!first) return undefined;
   const chosen = person.default;
   const usable = chosen && providers.find((provider) => provider.id === chosen.provider)?.models.some((model) => model.id === chosen.model);
+  // Sem padrao nenhum, o gratis (se ha) e o que vale; com um padrao que nao da para usar, o primeiro provedor ligado.
+  const initial = !chosen && freeEntry ? freeEntry : first;
   return {
     providers,
     efforts: [...MODEL_EFFORTS],
-    default: usable ? chosen : { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT },
+    default: usable ? chosen : { provider: initial.id, model: initial.defaultModel, effort: DEFAULT_EFFORT },
     ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
+    ...(free && free.usage.status !== "off" ? { free: free.usage } : {}),
   };
 }
 

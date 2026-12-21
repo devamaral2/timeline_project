@@ -49,6 +49,8 @@ import { deliverTranscriptionRoute } from "../features/deliver-transcription/del
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
 import { personProviders } from "../api-core/requests/model-catalog";
+import { freeOfferOf, freeUsageOf, type FreeOfferSources } from "../api-core/requests/free-offer";
+import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
@@ -305,6 +307,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const freeUsage = freeUsageSettings(serverEnv);
     if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
     const reserveUsage = createUsageReservation(modelSources, freeUsage.settings);
+    // O que a pessoa ja usou do total gratis e o que resta, para a tela de Provedores e o seletor do chat (spec #436).
+    const agentsUsage = agents?.usage;
+    const freeSources: FreeOfferSources = {
+      settings: freeUsage.settings,
+      used: agentsUsage ? (userId) => agentsUsage.freeUsed(userId) : undefined,
+      published: () => modelSources.catalog(),
+    };
     // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
     const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents, reserveUsage) : unavailableTranscriptionRuns;
 
@@ -514,7 +523,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
-      getModelOptionsRoute((userId) => personProviders(userId, modelSources)),
+      getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeOfferOf(freeSources, actor)),
+      getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),
       startRequestRoute(chatRequests, modelSources.catalog),
