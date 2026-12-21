@@ -161,10 +161,13 @@ describe("o computador confia so no que o auth assina (ADR 0061)", () => {
     }
   });
 
-  it("o gateway do app (`/api`) recusa o token de destino computador", async () => {
-    const response = await fetch(`${auth.url}/api/tasks`, { headers: { authorization: `Bearer ${await tokenOf("ana")}` } });
+  it("o gateway do app (`/api` e `/mcp`) recusa o token de destino computador", async () => {
+    const authorization = `Bearer ${await tokenOf("ana")}`;
 
-    expect(response.status).toBe(401);
+    const api = await fetch(`${auth.url}/api/tasks`, { headers: { authorization } });
+    const mcp = await fetch(`${auth.url}/mcp`, { method: "POST", headers: { authorization, "content-type": "application/json" }, body: "{}" });
+
+    expect([api.status, mcp.status]).toEqual([401, 401]);
   });
 
   it("depois de trocar a chave do auth, o box no ar, o que estava pausado e o controlador aceitam a chave nova, com os arquivos", async () => {
