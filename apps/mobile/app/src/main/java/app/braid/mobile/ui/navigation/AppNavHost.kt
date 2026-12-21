@@ -2,6 +2,7 @@ package app.braid.mobile.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +63,7 @@ import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
+import app.braid.mobile.ui.panel.PanelScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.reminders.ReminderPrompts
 import app.braid.mobile.ui.scheduled.ScheduledTaskPage
@@ -119,7 +122,7 @@ fun AppNavHost(
         onPauseOrDispose { chat.setVisible(false) }
     }
     val executionState by execution.state.collectAsStateWithLifecycle()
-    // A gaveta de execução só relê com o app à vista; a tela dela é a das três abas (abaixo).
+    // A gaveta de execução só relê com o app à vista; a tela dela é a das abas das seções (abaixo).
     LifecycleResumeEffect(execution) {
         execution.setForeground(true)
         onPauseOrDispose { execution.setForeground(false) }
@@ -138,15 +141,16 @@ fun AppNavHost(
     // O voo do botão do Hermes entre a barra e o ícone de status do chat ou de um detalhe.
     val flight = remember { HermesFlight() }
     flight.reduced = rememberReducedMotion()
-    // Abrir o chat manda o botão voar até o status; fechar o traz de volta, com o painel à vista até o pouso.
+    // Abrir o chat faz o painel subir do chão e fechar o faz descer, à vista até sumir; o robô fica na barra.
     remember(chatState.open) {
-        if (chatState.open) flight.chatOpened(marked = chatState.statusShown) else flight.chatClosed()
+        if (chatState.open) flight.chatOpened() else flight.chatClosed()
         chatState.open
     }
     val navController = rememberNavController()
     val destination = navController.currentBackStackEntryAsState().value?.destination
     val currentTab =
         when {
+            destination?.hasRoute(PanelRoute::class) == true -> MainTab.Panel
             destination?.hasRoute(TasksRoute::class) == true -> MainTab.Tasks
             destination?.hasRoute(AgendaRoute::class) == true -> MainTab.Agenda
             destination?.hasRoute(DocumentsRoute::class) == true -> MainTab.Documents
@@ -158,7 +162,7 @@ fun AppNavHost(
     // threads pelo mesmo gesto das abas; o web faz o mesmo (`onThreads` do `MobileNavigation`).
     val onThreads = destination?.hasRoute(ThreadsRoute::class) == true
     val markedTab = currentTab ?: MainTab.Agenda.takeIf { onThreads }
-    // A gaveta mostra as execuções nas três abas e na lista de Execuções (`markedTab`); o produtor dela fica ligado nas mesmas telas,
+    // A gaveta mostra as execuções nas abas das seções e na lista de Execuções (`markedTab`); o produtor dela fica ligado nas mesmas telas,
     // senão a gaveta ficaria parada, com o estado velho, onde ainda aparece.
     val drawerProducerOn = executionProducerActive(markedTab, signedIn = session is SessionState.SignedIn)
     LaunchedEffect(drawerProducerOn) { execution.setActive(drawerProducerOn) }
@@ -292,20 +296,19 @@ fun AppNavHost(
             else -> barAlpha.snapTo(1f)
         }
     }
-    // O painel do chat entra `flightLandDelay` (Motion) depois de o botão partir e, na volta, se apaga enquanto ele voa.
+    // O painel do chat sobe do chão quando o chat abre (a pílula da barra vai para a aba do Agente) e, fechando, desce
+    // e se apaga: `hubRise` e `hubAway` do web.
     val panelFlight = flight.current?.takeIf { it.role == MarkRole.Chat }
-    val panelAlpha = remember(panelFlight?.serial) { Animatable(if (panelFlight?.kind == FlightKind.Out) 0f else 1f) }
+    val panelLeaving = panelFlight?.kind == FlightKind.Back
+    val panelRise = remember(panelFlight?.serial) { Animatable(if (panelFlight?.kind == FlightKind.Out) 0f else 1f) }
     LaunchedEffect(panelFlight?.serial) {
         when (panelFlight?.kind) {
-            FlightKind.Out -> {
-                delay(PANEL_ENTER_DELAY_MS)
-                panelAlpha.animateTo(1f, tween(PANEL_ENTER_MS))
-            }
-            FlightKind.Back -> panelAlpha.animateTo(0f, tween(PANEL_AWAY_MS))
+            FlightKind.Out -> panelRise.animateTo(1f, tween(PANEL_RISE_MS, easing = PanelRiseEasing))
+            FlightKind.Back -> panelRise.animateTo(0f, tween(PANEL_AWAY_MS, easing = PanelAwayEasing))
             else -> Unit
         }
     }
-    val chatShown = chatState.open || panelFlight?.kind == FlightKind.Back
+    val chatShown = chatState.open || panelLeaving
 
     CompositionLocalProvider(
         LocalSectionMenus provides menus,
@@ -439,6 +442,7 @@ fun AppNavHost(
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                     )
                 }
+                composable<PanelRoute> { PanelScreen() }
                 composable<TasksRoute> {
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
@@ -514,7 +518,16 @@ fun AppNavHost(
                 }
             }
             if (chatShown) {
-                ChatOverlay(chat, commands, links, Modifier.graphicsLayer { alpha = panelAlpha.value })
+                ChatOverlay(
+                    chat,
+                    commands,
+                    links,
+                    Modifier.graphicsLayer {
+                        val shown = panelRise.value
+                        alpha = shown
+                        translationY = (1f - shown) * (if (panelLeaving) PanelAwayDrop else PanelRiseDrop).toPx()
+                    },
+                )
                 if (settingsOpen) {
                     SettingsScreen(
                         settings,
@@ -543,7 +556,7 @@ fun AppNavHost(
                 }
             }
             if (session is SessionState.SignedIn) ReminderPrompts(Modifier.align(Alignment.TopCenter))
-            val barTab = markedTab ?: (lastTab ?: MainTab.entries.first()).takeIf { barAlpha.value > 0f }
+            val barTab = markedTab ?: (lastTab ?: MainTab.Agenda).takeIf { barAlpha.value > 0f }
             if (barTab != null) {
                 if (menuOpen && markedTab != null) {
                     // Tocar fora do menu o fecha; o scrim não pinta nada.
@@ -569,6 +582,8 @@ fun AppNavHost(
                                 chat.close()
                                 if (tab != currentTab) navController.openTab(tab)
                             }
+                            // O Painel não tem menu de opções: tocar de novo nele não faz nada.
+                            tab == barTab && !tab.hasMenu -> Unit
                             // Tocar na aba já selecionada abre ou fecha o menu; em outra, só navega.
                             tab == barTab -> menuOpen = !menuOpen
                             else -> navController.openTab(tab)
@@ -600,7 +615,7 @@ fun AppNavHost(
                     },
                 )
             }
-            // A gaveta de execução, acima da barra e por cima do degradê dela; nas três abas, com a mesma altura.
+            // A gaveta de execução, acima da barra; nas abas das seções, com a mesma altura.
             ExecutionDrawer(
                 state = executionState,
                 // Também na lista de Execuções (barTab é a Agenda ali): o "Em andamento" saiu do topo dela e mora na gaveta.
@@ -631,14 +646,20 @@ private val NAV_FADE_MS = Motion.ms(700)
 private const val BAR_AWAY_MS = Motion.BAR_AWAY_MS
 private const val BAR_RETURN_DELAY_MS = Motion.BAR_RETURN_DELAY_MS.toLong()
 private const val BAR_RETURN_MS = Motion.BAR_RETURN_MS
-private const val PANEL_ENTER_DELAY_MS = Motion.FLIGHT_LAND_DELAY_MS.toLong()
-private const val PANEL_ENTER_MS = Motion.FLIGHT_LAND_MS
+private const val PANEL_RISE_MS = Motion.FLIGHT_OUT_MS
 private const val PANEL_AWAY_MS = Motion.PANEL_AWAY_MS
+
+/** `--ease-out` e `--ease-in` do web, e de onde o painel do chat sobe e até onde desce. */
+private val PanelRiseEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+private val PanelAwayEasing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+private val PanelRiseDrop = 16.dp
+private val PanelAwayDrop = 12.dp
 
 /** Trocar de seção desfaz o que está acima da Agenda: dela o voltar sai do app, das outras volta a ela. */
 private fun NavHostController.openTab(tab: MainTab) {
     val route: Any =
         when (tab) {
+            MainTab.Panel -> PanelRoute
             MainTab.Tasks -> TasksRoute
             MainTab.Agenda -> AgendaRoute
             MainTab.Documents -> DocumentsRoute

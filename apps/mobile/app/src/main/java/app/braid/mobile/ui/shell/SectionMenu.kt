@@ -109,7 +109,7 @@ private const val EMPTY_CHIP_ALPHA = 0.45f
 private const val WHO_FACET_ID = "who"
 
 /**
- * O corpo do menu da seção, que a dock mostra acima das abas quando se toca de novo na aba atual: o nome da seção com a
+ * O corpo do menu da seção, que a barra mostra acima das abas quando se toca de novo na aba atual: o nome da seção com a
  * contagem, "Limpar", a engrenagem, uma fileira de fichas por faceta (a primeira, "Quem", é do shell) e a busca.
  * "Quem" começa com as duas fichas marcadas. Quando as fichas não cabem na largura, todas as fileiras rolam de lado
  * juntas, e só os nomes das facetas ficam parados.

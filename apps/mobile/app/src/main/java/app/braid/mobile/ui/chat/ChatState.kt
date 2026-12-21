@@ -114,7 +114,7 @@ data class ChatOpenTarget(
     val nonce: Int,
 )
 
-/** O estado do robô do botão do agente: segue o chat mesmo com ele fechado. */
+/** O estado do robô da aba do Agente: segue o chat mesmo com ele fechado. */
 enum class BotState { Idle, Listening, Thinking, Done, Error }
 
 /** "Conversa" mostra as respostas; "Processo", a linha do tempo de cada pedido. */

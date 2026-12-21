@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** As regras do voo do botão do Hermes, as do `mobile-navigation.tsx` do web: quando voa, para onde e quando não. */
+/** As regras do voo do robô do Hermes, as do `mobile-navigation.tsx` do web: quando voa (só para o campo de um detalhe), para onde e quando não. */
 class HermesFlightTest {
     private var clock = 10_000L
     private val flight = HermesFlight(now = { clock })
@@ -21,19 +21,22 @@ class HermesFlightTest {
     }
 
     @Test
-    fun `opening the chat flies out and closing it flies back from the icon`() {
+    fun `opening the chat only lifts the panel and closing it only drops it, the robot stays in the bar`() {
         barShown()
         flight.chatOpened()
         assertEquals(FlightKind.Out, flight.current?.kind)
-        assertTrue(flight.hidesMark(MarkRole.Chat))
+        assertTrue(flight.current!!.bare)
+        // O ícone de status do chat nunca se esconde: nada voa até ele.
         flight.markMoved(MarkRole.Chat, chatMark)
-        flight.land(flight.current!!.serial)
         assertFalse(flight.hidesMark(MarkRole.Chat))
+        flight.land(flight.current!!.serial)
 
         flight.chatClosed()
 
         assertEquals(FlightKind.Back, flight.current?.kind)
-        assertEquals(chatMark, flight.current?.mark)
+        assertTrue(flight.current!!.bare)
+        assertNull(flight.current?.mark)
+        assertFalse(flight.hidesMark(MarkRole.Chat))
     }
 
     @Test
@@ -46,31 +49,26 @@ class HermesFlightTest {
     }
 
     @Test
-    fun `an idle conversation has no icon, so opening and closing it only fade the panel`() {
+    fun `an idle conversation has no icon, and opening and closing it still moves the panel`() {
         barShown()
-        // O ícone de uma abertura anterior não é destino do voo.
-        flight.markMoved(MarkRole.Chat, chatMark)
-        flight.markLeft(MarkRole.Chat)
 
-        flight.chatOpened(marked = false)
-        assertTrue(flight.current!!.bare)
+        flight.chatOpened()
+        assertEquals(FlightKind.Out, flight.current?.kind)
         flight.land(flight.current!!.serial)
 
         flight.chatClosed()
         assertEquals(FlightKind.Back, flight.current?.kind)
-        assertTrue(flight.current!!.bare)
-        assertNull(flight.current?.mark)
     }
 
     @Test
-    fun `a reopened chat flies to where its icon was, before the panel is measured`() {
+    fun `the chat icon is forgotten when it leaves the screen`() {
         barShown()
         flight.markMoved(MarkRole.Chat, chatMark)
+        assertEquals(chatMark, flight.mark(MarkRole.Chat))
+
         flight.markLeft(MarkRole.Chat)
 
-        flight.chatOpened()
-
-        assertEquals(chatMark, flight.mark(MarkRole.Chat))
+        assertNull(flight.mark(MarkRole.Chat))
     }
 
     @Test

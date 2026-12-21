@@ -98,7 +98,7 @@ class ExecutionDrawerModelTest {
     }
 
     @Test
-    fun `the drawer shows on the three tabs and nowhere else`() {
+    fun `the drawer shows on the section tabs and nowhere else`() {
         for (tab in MainTab.entries) {
             assertTrue("$tab", executionDrawerShown(tab, hasRuns = true, chatOpen = false, menuOpen = false))
         }

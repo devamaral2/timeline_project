@@ -82,7 +82,7 @@ private fun tierOf(index: Int): RowTier =
 private fun stepOf(index: Int): Int = if (index < EXECUTION_PEEK) index else minOf(index - EXECUTION_PEEK + 1, 3)
 
 /**
- * A gaveta aparece nas três abas e na lista de Execuções (que marca a Agenda), e só nelas: não no detalhe, na edição nem no login; não sem execução; não com o chat
+ * A gaveta aparece nas abas das seções e na lista de Execuções (que marca a Agenda), e só nelas: não no detalhe, na edição nem no login; não sem execução; não com o chat
  * aberto, que cobre a tela; e sai de vista com o menu da seção aberto, que sobe da barra por cima dela.
  */
 fun executionDrawerShown(
@@ -93,7 +93,7 @@ fun executionDrawerShown(
 ): Boolean = tab != null && hasRuns && !chatOpen && !menuOpen
 
 /**
- * O produtor da gaveta (a consulta periódica das execuções) fica ligado nas mesmas telas em que a gaveta aparece: as três abas e a
+ * O produtor da gaveta (a consulta periódica das execuções) fica ligado nas mesmas telas em que a gaveta aparece: as abas das seções e a
  * lista de Execuções, que marca a Agenda ([tab] é a aba marcada da barra). Fora delas, ou sem sessão, fica desligado.
  */
 fun executionProducerActive(

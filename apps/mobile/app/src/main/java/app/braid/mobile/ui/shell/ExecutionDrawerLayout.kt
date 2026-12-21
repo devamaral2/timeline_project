@@ -24,8 +24,8 @@ object ExecutionDrawerLayout {
     /** O que cada tela já reserva por baixo para a barra de navegação (mais a barra do sistema). */
     val NavigationReserve = 120.dp
 
-    /** O alto da barra de navegação: o círculo de 58 dp e os 16 dp de baixo. A gaveta senta acima dela. */
-    val NavigationHeight = 74.dp
+    /** O alto da barra de navegação: o fio de 1 dp, as abas de 64 dp e os 8 dp em cima e embaixo. A gaveta senta acima dela. */
+    val NavigationHeight = 81.dp
 
     /** O respiro do fundo da gaveta, entre ela e a barra de navegação. */
     val DockGap = 8.dp

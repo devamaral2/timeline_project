@@ -10,6 +10,10 @@ data object LoginRoute
 @Serializable
 data object AgendaRoute
 
+/** O Painel, a primeira aba da barra: por enquanto uma tela provisória, vazia. */
+@Serializable
+data object PanelRoute
+
 @Serializable
 data object TasksRoute
 

@@ -73,7 +73,7 @@ fun shownRowCount(
         ExecutionDrawerMode.All -> total
     }
 
-/** A altura que a pessoa escolheu para a gaveta, guardada no aparelho: vale nas três abas e sobrevive a fechar o app. */
+/** A altura que a pessoa escolheu para a gaveta, guardada no aparelho: vale nas abas das seções e sobrevive a fechar o app. */
 interface ExecutionDrawerModeRepository {
     val mode: Flow<ExecutionDrawerMode>
 

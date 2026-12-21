@@ -74,9 +74,9 @@ import app.braid.mobile.ui.tasks.agentStatusLabel
 import app.braid.mobile.ui.tasks.agentToneColor
 
 /**
- * A gaveta de execução: o que os agentes estão fazendo agora, presa acima da barra de navegação nas três abas, em três
+ * A gaveta de execução: o que os agentes estão fazendo agora, presa acima da barra de navegação nas abas das seções, em três
  * alturas (uma linha, três e todas). Tocar no cabeçalho alterna três e todas, a seta dupla recolhe a uma linha e tocar na
- * linha recolhida volta a três. Sem execução, ou fora das três abas, não é desenhada. A altura que ela ocupa agora (a
+ * linha recolhida volta a três. Sem execução, ou fora das abas das seções, não é desenhada. A altura que ela ocupa agora (a
  * animada) vai para [reserve], e cada tela a reserva no fim da sua rolagem.
  *
  * [shown] é falso com o chat aberto ou o menu da seção por cima; a gaveta se apaga em vez de sumir seca, e a reserva fica.

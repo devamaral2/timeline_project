@@ -26,7 +26,7 @@ const val EXECUTION_IDLE_POLL_MS = 30_000L
 
 /**
  * [runs] são as conversas em andamento, da mais recente para a mais antiga; [mode] é a altura escolhida, que
- * vale nas três abas, e [grow] diz se a última troca fez a gaveta crescer (abrir é mais lento e as linhas entram uma
+ * vale nas abas das seções, e [grow] diz se a última troca fez a gaveta crescer (abrir é mais lento e as linhas entram uma
  * depois da outra). [ready] é falso até a altura guardada chegar do aparelho: sem ela a gaveta não anima de três para
  * a altura certa ao abrir o app.
  */
@@ -38,7 +38,7 @@ data class ExecutionDrawerUiState(
 )
 
 /**
- * O que a gaveta de execução mostra e quando relê (as conversas em andamento, de `GET /api/requests`). Um só para o app: a gaveta é a mesma nas três abas. Só lê com a gaveta
+ * O que a gaveta de execução mostra e quando relê (as conversas em andamento, de `GET /api/requests`). Um só para o app: a gaveta é a mesma nas abas das seções. Só lê com a gaveta
  * em cena ([setActive]: a tela atual tem a barra) e o app à vista ([setForeground]). Com execução relê a cada 3 s; parada,
  * ao voltar ao app, logo depois de o próprio app abrir um pedido e a cada 30 s. Falha de leitura mantém o que já está à mostra.
  */
@@ -73,7 +73,7 @@ class ExecutionDrawerViewModel
             viewModelScope.launch { requestStarted.signals.collect { if (enabled) refresh() } }
         }
 
-        /** A tela atual tem a barra de navegação (as três abas), que é onde a gaveta existe. */
+        /** A tela atual tem a barra de navegação (as abas das seções), que é onde a gaveta existe. */
         fun setActive(value: Boolean) = changeEnabled { active = value }
 
         /** O app está à vista: ao voltar a ele, a gaveta relê na hora. */

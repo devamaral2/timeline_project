@@ -53,7 +53,7 @@ class ExecutionDrawerLayoutTest {
     @Test
     fun `the last row of a screen stays above the drawer at every height`() {
         // A rolagem de cada tela acaba em 120 dp + a barra do sistema + o espaço reservado; a gaveta ocupa do alto da
-        // barra de navegação (82 dp + a barra do sistema) até a sua própria altura.
+        // barra de navegação (os 81 dp dela, os 8 dp de respiro e a barra do sistema) até a sua própria altura.
         for (inset in listOf(0.dp, 24.dp, 48.dp)) {
             for (screen in listOf(560.dp, 700.dp, 800.dp, 920.dp)) {
                 for (mode in ExecutionDrawerMode.entries) {

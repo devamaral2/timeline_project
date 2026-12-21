@@ -6,6 +6,15 @@ package app.braid.mobile.core.designsystem
  * lucide-react (o robô e as setas). Na grade de 24.
  */
 object BraidIcons {
+    /** Painel: quatro blocos de alturas diferentes, de 3,5 a 20,5 na grade (`PanelNavIcon` do web). */
+    val panelNav =
+        listOf(
+            SvgPart(svgRect(3.5f, 3.5f, 7.5f, 9.5f, 1.5f)),
+            SvgPart(svgRect(14f, 3.5f, 6.5f, 5f, 1.5f)),
+            SvgPart(svgRect(14f, 11.5f, 6.5f, 9f, 1.5f)),
+            SvgPart(svgRect(3.5f, 16f, 7.5f, 4.5f, 1.5f)),
+        )
+
     /** Tarefas: a caixa aberta num canto, com o check saindo por ele. */
     val tasksNav =
         listOf(

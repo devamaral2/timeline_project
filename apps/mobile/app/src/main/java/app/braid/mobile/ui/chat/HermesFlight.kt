@@ -67,8 +67,8 @@ enum class MarkRole { Chat, Dock }
 enum class FlightKind { Out, Back, Dock, Undock }
 
 /**
- * Um voo: [mark] é o ponto de partida fixo da volta (o ícone já pode ter saído da tela). [bare] é o voo sem disco: a
- * conversa parada não tem ícone de status, então só o painel aparece ou se apaga.
+ * Um voo: [mark] é o ponto de partida fixo da volta (o ícone já pode ter saído da tela). [bare] é o voo sem disco, o
+ * do chat: o robô fica na aba do Agente e só o painel sobe ou desce.
  */
 data class Flight(
     val kind: FlightKind,
@@ -104,8 +104,6 @@ class HermesFlight(
 
     private val marks = mutableStateMapOf<MarkRole, Rect>()
 
-    /** Onde o ícone do chat estava da última vez: abrir de novo já voa para lá, sem esperar o painel ser medido. */
-    private var lastChatMark: Rect? = null
     private var serial = 0
     private var chatUp = false
     private var barShown = false
@@ -116,14 +114,13 @@ class HermesFlight(
         if (current == null) button = bounds
     }
 
-    fun mark(role: MarkRole): Rect? = marks[role] ?: if (role == MarkRole.Chat) lastChatMark else null
+    fun mark(role: MarkRole): Rect? = marks[role]
 
     fun markMoved(
         role: MarkRole,
         bounds: Rect,
     ) {
         marks[role] = bounds
-        if (role == MarkRole.Chat) lastChatMark = bounds
     }
 
     /** O ícone de status de um campo apareceu: o do detalhe chama o botão, se a barra acabou de sair. */
@@ -162,18 +159,17 @@ class HermesFlight(
         }
     }
 
-    /** O chat abriu; [marked] diz se há ícone de status para o botão pousar (com a conversa parada não há). */
-    fun chatOpened(marked: Boolean = true) {
+    /** O chat abriu: o robô fica na barra (a pílula vai para a aba do Agente) e só o painel sobe. */
+    fun chatOpened() {
         chatUp = true
-        start(FlightKind.Out, bare = !marked)
+        start(FlightKind.Out, bare = true)
     }
 
-    /** O chat fechou: com o ícone à vista, ele volta para a barra antes de o painel sumir; sem ele, só o painel se apaga. */
+    /** O chat fechou: o painel desce e se apaga; nada voa de volta para a barra. */
     fun chatClosed() {
-        val mark = marks[MarkRole.Chat]
-        val shown = chatUp || mark != null
+        val shown = chatUp || marks[MarkRole.Chat] != null
         chatUp = false
-        if (shown && current?.kind != FlightKind.Back) start(FlightKind.Back, mark, bare = mark == null)
+        if (shown && current?.kind != FlightKind.Back) start(FlightKind.Back, bare = true)
     }
 
     /** O voo [serial] pousou. */
@@ -181,8 +177,8 @@ class HermesFlight(
         if (current?.serial == serial) current = null
     }
 
-    /** Esconde o ícone de verdade enquanto o voo vai para ele (ou sai dele). */
-    fun hidesMark(role: MarkRole): Boolean = current?.role == role
+    /** Esconde o ícone de verdade enquanto o voo vai para ele (ou sai dele); o do chat nunca, que para ele nada voa. */
+    fun hidesMark(role: MarkRole): Boolean = current?.let { it.role == role && !it.bare } == true
 
     private fun landBack() {
         if (current?.kind == FlightKind.Back) current = null
