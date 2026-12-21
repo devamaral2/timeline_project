@@ -63,6 +63,15 @@ export function accessKeyAllows(method: string, pathname: string): boolean {
   return patterns.some((entry) => entry.method === method && entry.pattern.test(pathname));
 }
 
+/** O caminho do MCP do app, o mesmo no auth (o endereco publico) e no `apps/mcp`. */
+export const MCP_PATH = "/mcp";
+
+/**
+ * O teto do corpo de um pedido ao MCP, igual no auth e no `apps/mcp`. As rotas de escrita de `ACCESS_KEY_ROUTES` aceitam o
+ * mesmo no auth: o que coube na ida ao MCP cabe na volta a API.
+ */
+export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
+
 /** Uma chave de acesso como a lista a mostra. A chave inteira nunca volta aqui. */
 export interface AccessKeySummary {
   id: string;
