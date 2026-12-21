@@ -208,12 +208,14 @@ not renew ([ADR 0068](../adr/0068-uso-gratis.md)). The three variables go togeth
 The API writes the usage record (`agent_usage` in `agents.db`, one row per request) in the transaction that creates the run,
 and refuses with 403 `free_limit_reached` when the total is spent. The worker uses the app's key only for a run whose record
 says `free`, with `provider.data_collection: "deny"` and `provider.zdr: true`, and ends it after 30 model calls of the agent
-(`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`.
+(`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`. A run that fails for
+a reason of the app gives the slot back (`refunded_at`, ADR 0068): the limit counts only the free records without it.
 
 To see what a person has used:
 
 ```sql
-SELECT credential, COUNT(*) FROM agent_usage WHERE user_id = '<user id>' GROUP BY credential;
+SELECT credential, refunded_at IS NOT NULL AS given_back, COUNT(*) FROM agent_usage
+WHERE user_id = '<user id>' GROUP BY credential, given_back;
 ```
 
 ## The content check

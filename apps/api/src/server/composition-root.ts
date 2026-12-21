@@ -280,7 +280,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
   let agents: AgentsStore | undefined;
   try {
-    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId) });
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId), warn: (message) => (options.logger ?? new Logger("AgentsStore")).warn(message) });
     // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
     // D11). Sem o `agents.db` (so os testes sobem assim; `pnpm dev` e o manifesto sempre o configuram) a abertura falha e o aviso sai no log:
     // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.

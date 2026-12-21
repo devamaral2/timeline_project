@@ -1,6 +1,7 @@
 import type { AssembleAgentOptions } from "./assemble-agent";
 import type { AgentsStore } from "./agents-store";
 import { RunFailedError } from "./errors";
+import { turnLimitMessage } from "./free-slot";
 import type { CompactionSettings } from "./compaction";
 import type { AgentMessage, AssistantMessage, Usage } from "./pi";
 import type { JobFence } from "./records";
@@ -102,7 +103,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
 
   await writer.flush();
   if (outcome.turnLimitReached) {
-    throw new RunFailedError(`The run reached the limit of ${options.maxTurns ?? DEFAULT_MAX_TURNS} turns`, false);
+    throw new RunFailedError(turnLimitMessage(options.maxTurns ?? DEFAULT_MAX_TURNS), false);
   }
 
   const messages = [...outcome.messages];

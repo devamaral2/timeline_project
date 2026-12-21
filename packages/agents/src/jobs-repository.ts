@@ -6,6 +6,8 @@ import type { AgentJob, JobFence, NewRunEvent } from "./records";
 import { promoteFinishedOnceOfRunIn } from "./schedule-state";
 import type { StoreContext } from "./store-context";
 import { jobsTable } from "./tables";
+import { TOO_MANY_INTERRUPTIONS } from "./free-slot";
+import { refundFreeSlotIn } from "./usage-repository";
 
 const projection = jobsTable.select();
 const decoder = rowDecoder(jobsTable.columns);
@@ -187,6 +189,11 @@ export class JobsRepository {
           WHERE id = ${current.id}`,
       );
       await settleRun(tx, current, jobStatus, outcome, error, at, retry);
+      if (jobStatus !== "queued") {
+        // A falha que ainda podia tentar de novo e chegou ao fim esgotou as tentativas.
+        const exhausted = outcome.status === "failed" && outcome.retryable;
+        await refundFreeSlotIn(tx, this.context, current.runId, { status: jobStatus as "succeeded" | "failed" | "cancelled", error, exhausted }, at);
+      }
       // A execucao agendada de uma vez que acabou deixa de esperar: a thread dela vira comum (ADR 0045).
       if (jobStatus !== "queued") await promoteFinishedOnceOfRunIn(tx, current.runId, at);
       if (jobStatus !== "queued") {
@@ -228,6 +235,7 @@ export class JobsRepository {
       if (cancelled) {
         await appendInTransaction(tx, current.runId, [{ type: "run.finished", payload: { status } }], at);
         await promoteFinishedOnceOfRunIn(tx, current.runId, at);
+        await refundFreeSlotIn(tx, this.context, current.runId, { status: "cancelled" }, at);
       }
     });
   }
@@ -246,7 +254,7 @@ export class JobsRepository {
         decoder,
       );
       if (!current) throw new LeaseLostError(fence.jobId);
-      return interruptedIn(tx, current, at, { type: "job.released", payload: { reason }, error: "Worker shutting down" });
+      return interruptedIn(tx, this.context, current, at, { type: "job.released", payload: { reason }, error: "Worker shutting down" });
     });
   }
 
@@ -270,7 +278,7 @@ export class JobsRepository {
       );
       const touched: AgentJob[] = [];
       for (const job of expired) {
-        touched.push(await interruptedIn(tx, job, at, { type: "job.lease_expired", payload: {}, error: "Worker lease expired" }));
+        touched.push(await interruptedIn(tx, this.context, job, at, { type: "job.lease_expired", payload: {}, error: "Worker lease expired" }));
       }
       return touched;
     });
@@ -283,12 +291,12 @@ export class JobsRepository {
    */
   async requestCancel(runId: string, userId: string, options: CancelOptions = {}): Promise<CancelResult> {
     const { database, now } = this.context;
-    return database.transaction((tx) => requestCancelIn(tx, runId, userId, now(), options.immediate === true));
+    return database.transaction((tx) => requestCancelIn(tx, this.context, runId, userId, now(), options.immediate === true));
   }
 }
 
 /** `requestCancel` na transacao de quem chama (excluir uma tarefa agendada cancela a execucao aberta junto). */
-export async function requestCancelIn(tx: Tx, runId: string, userId: string, at: Date, immediate = false): Promise<CancelResult> {
+export async function requestCancelIn(tx: Tx, context: StoreContext, runId: string, userId: string, at: Date, immediate = false): Promise<CancelResult> {
   const job = await tx.get(
     sql`SELECT ${projection} FROM agent_jobs WHERE run_id = ${runId} AND user_id = ${userId}
       ORDER BY id DESC LIMIT 1`,
@@ -304,6 +312,7 @@ export async function requestCancelIn(tx: Tx, runId: string, userId: string, at:
     );
     await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: "cancelled" } }], at);
     await promoteFinishedOnceOfRunIn(tx, runId, at);
+    await refundFreeSlotIn(tx, context, runId, { status: "cancelled" }, at);
     return "cancelled";
   }
   if (job.status === "running") {
@@ -320,6 +329,7 @@ export async function requestCancelIn(tx: Tx, runId: string, userId: string, at:
  */
 async function interruptedIn(
   tx: Tx,
+  context: StoreContext,
   job: AgentJob,
   at: Date,
   cause: { type: string; payload: Record<string, unknown>; error: string },
@@ -328,7 +338,7 @@ async function interruptedIn(
   const interruptions = cancelled ? job.interruptions : job.interruptions + 1;
   const exhausted = !cancelled && interruptions > job.maxInterruptions;
   const status = cancelled ? "cancelled" : exhausted ? "failed" : "queued";
-  const error = cancelled ? null : exhausted ? `Too many interruptions (limit ${job.maxInterruptions})` : cause.error;
+  const error = cancelled ? null : exhausted ? `${TOO_MANY_INTERRUPTIONS} (limit ${job.maxInterruptions})` : cause.error;
   const attempts = status === "queued" ? Math.max(0, job.attempts - 1) : job.attempts;
   const finished = status === "queued" ? null : at;
   await tx.execute(
@@ -344,7 +354,10 @@ async function interruptedIn(
       WHERE id = ${job.runId}`,
   );
   await appendInTransaction(tx, job.runId, events, at);
-  if (status !== "queued") await promoteFinishedOnceOfRunIn(tx, job.runId, at);
+  if (status !== "queued") {
+    await promoteFinishedOnceOfRunIn(tx, job.runId, at);
+    await refundFreeSlotIn(tx, context, job.runId, { status, error }, at);
+  }
   return { ...job, status, error, attempts, interruptions, leaseUntil: null, availableAt: at, updatedAt: at, finishedAt: finished };
 }
 
