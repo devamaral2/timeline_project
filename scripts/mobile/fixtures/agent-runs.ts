@@ -16,6 +16,7 @@ import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-lis
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
 import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
+import { promptInjectionMessage } from "../../../packages/contracts/src/agent/prompt-injection";
 import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, swipeTarget, THREAD_CHOICES, THREAD_GROUP_TITLES, THREAD_GROUPS, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { facetViews } from "../../../apps/web/src/lib/filters/facets";
 import { ACAI_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
@@ -236,6 +237,8 @@ const excerptRuns = [
   run({ id: "excerpt-plain", kind: "chat-turn", result: "texto solto" }),
   run({ id: "excerpt-null", kind: "chat-turn" }),
   run({ id: "excerpt-failed", kind: "chat-turn", status: "failed", error: "Sem resposta\ndo modelo" }),
+  run({ id: "excerpt-injection", kind: "chat-turn", status: "failed", error: promptInjectionMessage({ source: "web", tool: "web_fetch" }) }),
+  run({ id: "excerpt-sensitive", kind: "chat-turn", status: "failed", error: "sensitive_data: the request carries a sensitive value (cpf)" }),
   run({ id: "excerpt-asking", kind: "chat-turn", status: "awaiting_user", finishedAt: null, meta: { askUser: { question: "Em qual projeto:\n Casa ou Trabalho?" } } }),
   run({ id: "excerpt-asking-empty", kind: "chat-turn", status: "awaiting_user", finishedAt: null }),
   run({ id: "excerpt-running", kind: "chat-turn", status: "running", finishedAt: null, result: { text: "ainda não" } }),

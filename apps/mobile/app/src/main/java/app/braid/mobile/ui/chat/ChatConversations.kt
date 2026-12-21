@@ -13,6 +13,7 @@ import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.isTurnAnswered
 import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskKind
@@ -157,7 +158,7 @@ internal class ChatConversations(
             if (code != null) {
                 val refused = code == ChatFailureCode.SensitiveData
                 val agentOff = agent != null && turn.errorCode == "unavailable"
-                val notice = if (agentOff || refused) turn.message else null
+                val notice = if (agentOff || explainedByServer(turn.errorCode)) turn.message else null
                 // Recusada por dado sensível, reenviar o mesmo texto não adianta: sem "Tentar de novo".
                 val retry = if (refused) "" else turn.text
                 opened +=

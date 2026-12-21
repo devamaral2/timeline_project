@@ -3722,6 +3722,12 @@
     },
     {
       "args": [
+        "prompt_injection"
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente."
+    },
+    {
+      "args": [
         "conflict"
       ],
       "result": "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo."
