@@ -54,8 +54,12 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
   await sheet.getByRole("button", { name: "Fechar" }).click();
   await expect(sheet).toBeHidden();
 
+  const switched = page.waitForRequest((request) =>
+    request.method() === "POST" && new URL(request.url()).pathname === "/api/requests" && request.postDataJSON()?.text === "mensagem trocada");
   await textbox.fill("mensagem trocada");
   await chat(page).getByRole("button", { name: "Enviar mensagem" }).click();
+  // O pedido leva o modelo trocado, na mesma conversa.
+  expect((await switched).postDataJSON()).toMatchObject({ model: { provider: AGENT_PROVIDER, model: alternate.id } });
   await expect(log.getByText("mensagem trocada")).toBeVisible();
   await expect(log.getByText(AGENT_DEFAULT_ANSWER)).toHaveCount(2, { timeout: 20_000 });
 
