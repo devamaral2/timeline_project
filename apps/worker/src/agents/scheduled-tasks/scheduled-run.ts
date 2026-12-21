@@ -19,7 +19,7 @@ import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
-import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
+import { contentRecorder, createContentCheck, createInjectionTripwire, PromptInjectionError } from "../injection-guard/guard";
 import { createFreeModel } from "../free-model/free-model";
 
 export { SCHEDULED_RUN_KIND };
@@ -88,12 +88,15 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       updates: storeRunUpdates({ store, runId: run.id, fence }),
     });
     // A web passa pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a execucao para.
-    const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }));
+    const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }), {
+      runId: run.id,
+      record: contentRecorder({ store, runId: run.id, fence }),
+    });
     const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
     // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
-    const result = await runAgent({
+    const agentRun = runAgent({
       store,
       runId: run.id,
       fence,
@@ -111,6 +114,11 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       capabilities: [domain, web, subAgent],
       active: [domain.name, web.name, subAgent.name],
       prompt: instruction,
+    });
+    // Parada por prompt injection: nem o job nem o varredor tentam de novo (a mesma pagina daria o mesmo, no horario errado).
+    const result = await agentRun.catch(async (error: unknown) => {
+      if (error instanceof PromptInjectionError) await store.runs.setMeta(run.id, { noRetry: true });
+      throw error;
     });
 
     // Quanto custou, para o rastro da execucao (so provedores do catalogo: o modelo roteirizado dos testes fica de fora).

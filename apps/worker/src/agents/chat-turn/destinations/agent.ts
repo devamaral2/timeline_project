@@ -75,8 +75,9 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
     model: { model: resolved.model, streamFn },
     run: ctx.run,
     signal: ctx.signal,
-    // O que entra da internet (a web, os MCPs externos, o navegador do box) passa pelo Bonsai antes do modelo (ADR 0057).
+    // O que vem de fora (a web, os MCPs externos e o que o box le e devolve) passa pela conferencia de conteudo antes do modelo.
     guardInternet: ctx.guardInternet,
+    screenContent: ctx.screenContent,
     record: (update) => {
       const { type, ...data } = update;
       return ctx.updates.write(type, data as never);
@@ -118,7 +119,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const streamFn = await streamAtEffort(resolved);
 
   const domain = ctx.domain.capability();
-  // A web e o Gmail trazem conteudo de fora: passam pelo Bonsai antes do modelo (ADR 0057), tambem o que o sub-agente le.
+  // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
   const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });

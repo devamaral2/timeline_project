@@ -9,6 +9,7 @@ import type {
   RunAgentResult,
 } from "@repo/agents";
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
+import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -205,6 +206,11 @@ export interface TurnContext {
    * `only` escolhe quais tools (padrao: todas).
    */
   guardInternet(capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean): AgentCapability;
+  /**
+   * A mesma conferencia para um texto de fora que nao vem de uma tool (o `AGENTS.md` do repositorio). Sem valor, pode ser usado; o
+   * texto devolvido diz por que ficou retido. No sim, lanca o `PromptInjectionError` e a execucao para.
+   */
+  screenContent(text: string, origin: ContentOrigin): Promise<string | undefined>;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
   completeStructured<S extends z.ZodType>(
     input: Omit<CompleteStructuredInput<S>, "run">,
