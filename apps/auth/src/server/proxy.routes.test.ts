@@ -119,7 +119,7 @@ async function startProxyServer(input: {
           async execute(request) {
             authorized.push(request);
             await input.authorize?.(request);
-            return { userId: request.userId, sessionId: request.sessionId, email: "", name: "" };
+            return { userId: request.userId, sessionId: request.sessionId, email: "", name: "", admin: false };
           },
           async executeSharedRead() {
             await input.authorizeShared?.();
@@ -182,6 +182,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         "x-auth-user-id": "intruder",
         "x-auth-session-id": "forged",
         "x-auth-permissions": "other",
+        "x-auth-admin": "true",
       },
       body: "{}",
     });
@@ -195,6 +196,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(forwarded?.headers["x-auth-user-id"]).toBe("owner-1");
     expect(forwarded?.headers[DEVICE_PERMISSIONS_HEADER]).toBe(TRANSCRIPTION_WORK_PERMISSION);
     expect(forwarded?.headers["x-auth-device-key-id"]).toBe("device-key-1");
+    expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
     expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
     expect(forwarded?.headers.authorization).toBeUndefined();
   });
@@ -240,6 +242,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         "x-auth-session-id": "forged",
         "x-auth-permissions": "*:manage",
         "x-auth-gateway-key": "forged-key",
+        "x-auth-admin": "true",
         "x-custom": "preserved",
       },
       body: JSON.stringify({ title: "Nota" }),
@@ -264,6 +267,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(forwarded?.headers["x-auth-user-id"]).toBe("user-1");
     expect(forwarded?.headers["x-auth-session-id"]).toBe("session-1");
     expect(forwarded?.headers["x-auth-permissions"]).toBeUndefined();
+    expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
     expect(forwarded?.headers["x-custom"]).toBe("preserved");
     expect(forwarded?.headers.authorization).toBeUndefined();
   });
@@ -343,7 +347,9 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
       proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
 
-      const response = await visit(proxy.base, "/api/tasks/t1", { headers: { "x-auth-user-id": "intruder", "x-auth-session-id": "forged" } });
+      const response = await visit(proxy.base, "/api/tasks/t1", {
+        headers: { "x-auth-user-id": "intruder", "x-auth-session-id": "forged", "x-auth-admin": "true" },
+      });
 
       expect(response.status).toBe(200);
       expect(proxy.authorized).toEqual([]);
@@ -352,6 +358,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect(forwarded?.headers["x-auth-access"]).toBe("shared");
       expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
       expect(forwarded?.headers["x-share-token"]).toBeUndefined();
+      expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
     });
 
     it("deixa o visitante ler o catálogo da marca do projeto, com a leitura condicional de ponta a ponta", async () => {

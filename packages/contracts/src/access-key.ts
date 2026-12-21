@@ -11,6 +11,12 @@ export const CREDENTIAL_HEADER = "x-auth-credential";
 export const CREDENTIALS = ["session", "access-key", "device-key", "share-link"] as const;
 export type Credential = (typeof CREDENTIALS)[number];
 
+/**
+ * O cabecalho em que o auth diz a API que a pessoa e administradora (#488), com o valor `true`, conferido a cada pedido. So a
+ * sessao o leva: chave de acesso, chave de dispositivo, link da agenda e chamador interno sao sempre pessoa comum.
+ */
+export const ADMIN_HEADER = "x-auth-admin";
+
 /** O nome de uma chave de acesso. */
 export const ACCESS_KEY_NAME_MAX_LENGTH = 80;
 

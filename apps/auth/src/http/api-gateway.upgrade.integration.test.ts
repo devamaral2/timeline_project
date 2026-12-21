@@ -65,7 +65,7 @@ interface UpgradeClient {
   close(): void;
 }
 
-async function connectUpgrade(port: number, path: string): Promise<UpgradeClient> {
+async function connectUpgrade(port: number, path: string, headers: Record<string, string> = {}): Promise<UpgradeClient> {
   const socket = connect(port, "127.0.0.1");
   await once(socket, "connect");
   const chunks: Buffer[] = [];
@@ -73,7 +73,9 @@ async function connectUpgrade(port: number, path: string): Promise<UpgradeClient
   const text = () => Buffer.concat(chunks).toString();
   socket.write(
     `GET ${path} HTTP/1.1\r\nHost: auth.test\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n` +
-      "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+      "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n" +
+      Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join("") +
+      "\r\n",
   );
   const waitFor = async (predicate: (value: string) => boolean): Promise<string> => {
     if (predicate(text())) return text();
@@ -132,6 +134,25 @@ describe("upgrade de WebSocket pelo gateway", () => {
       client.socket.write("ping");
       const echoed = await client.waitFor((text) => text.includes("echo:ping"));
       expect(echoed).toContain("echo:ping");
+    } finally {
+      client.close();
+    }
+  });
+
+  // O upgrade nao autentica ninguem: o que o cliente disser ser (#488) nao chega a API.
+  it("descarta todo `x-auth-*` que o cliente mandou", async () => {
+    const client = await connectUpgrade(portOf(app.url), "/api/ai/chat?forged=1", {
+      "X-Auth-Admin": "true",
+      "x-auth-user-id": "intruder",
+      "x-auth-credential": "session",
+      "x-custom": "preserved",
+    });
+    try {
+      await client.waitFor((text) => text.includes("101"));
+      const headers = upstream.seen.at(-1)?.headers ?? {};
+      expect(Object.keys(headers).filter((name) => name.startsWith("x-auth-"))).toEqual([]);
+      expect(headers["x-custom"]).toBe("preserved");
+      expect(headers.upgrade).toBe("websocket");
     } finally {
       client.close();
     }

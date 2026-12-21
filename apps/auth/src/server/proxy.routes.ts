@@ -1,6 +1,7 @@
 import {
   ACCESS_KEY_ROUTES,
   accessKeyAllows,
+  ADMIN_HEADER,
   CREDENTIAL_HEADER,
   type Credential,
   MCP_BODY_LIMIT_BYTES,
@@ -158,19 +159,22 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
       issuer: deps.env.issuer,
       audience: deps.env.audience,
     });
+    let admin = false;
     for (const policy of policiesFor(request.method, pathnameOf(request.url))) {
-      await deps.authorization.execute({
+      ({ admin } = await deps.authorization.execute({
         userId: actor.userId,
         sessionId: actor.sessionId,
         resource: policy.resource,
         action: policy.action,
         targetUserId: policy.resource === "agent" ? targetUserIdOf(request.body) : undefined,
-      });
+      }));
     }
 
     await forwardToApi(deps.env, request, reply, {
       "x-auth-user-id": actor.userId,
       "x-auth-session-id": actor.sessionId,
+      // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
+      ...(admin ? { [ADMIN_HEADER]: "true" } : {}),
       ...credential("session"),
     });
   };
