@@ -75,7 +75,7 @@ export interface TranscriptionRuns {
    * Abre o pedido do video no dia (execucao primeiro, D11): o que ainda espera o servico local ou a formatacao e devolvido
    * sem gravar nada (`created` falso); com o anterior ja terminado, nasce outro.
    */
-  open(userId: string, input: { url: string; videoId: string; day: string }): Promise<OpenedTranscription>;
+  open(userId: string, input: { url: string; videoId: string; day: string }, options?: { admin?: boolean }): Promise<OpenedTranscription>;
   /** O documento ficou gravado: a execucao deixa `placing` e passa a esperar o servico local. */
   placed(userId: string, requestId: string, place: TranscriptionPlace): Promise<void>;
 

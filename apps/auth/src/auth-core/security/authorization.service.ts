@@ -78,6 +78,17 @@ export class AuthorizationService {
     assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
   }
 
+  /**
+   * A pessoa e administradora agora? A mesma regra do `admin` do cabecalho que a API recebe (#488), para quem nao tem sessao nesta
+   * conversa: o worker pergunta antes de usar a chave do app fora do modelo gratis (#492). Conta que nao existe ou nao pode
+   * entrar nao e administradora.
+   */
+  async isAdmin(userId: string): Promise<boolean> {
+    const user = await this.users.findById(userId);
+    if (!user || !canSignIn(user)) return false;
+    return coversSuperAdmin(await this.rbac.resolvedAccessOf(userId));
+  }
+
   /** `admin` (#488) e o super-admin inteiro, a regra de `/auth/admin`, pelo que o banco diz agora e nao pelo JWT. */
   async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string; admin: boolean }> {
     const [session, user] = await Promise.all([

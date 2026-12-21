@@ -34,7 +34,7 @@ export class RequestTranscriptionUseCase {
 
     // O olhar e a gravação ocupam a mesma vez da pessoa: dois cliques no mesmo vídeo dão um pedido só.
     return this.gate.exclusive(actor.userId, async (place) => {
-      const opened = await this.runs.open(actor.userId, { url: video.canonical, videoId: video.id, day });
+      const opened = await this.runs.open(actor.userId, { url: video.canonical, videoId: video.id, day }, { admin: actor.admin === true });
       const { readingTaskId, artifactId } = opened.data;
       if (readingTaskId && artifactId) {
         return { requestId: opened.requestId, taskId: readingTaskId, artifactId, created: opened.created };

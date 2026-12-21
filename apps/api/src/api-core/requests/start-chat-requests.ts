@@ -4,6 +4,7 @@ import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { refusedByRole } from "./free-limit";
 import type { AgentRuntimeClient, ChatTurnInput } from "../agent-runs/agent-runtime-client";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { readMeta } from "./compat";
@@ -74,7 +75,11 @@ export class StartChatRequests {
     const switched = session.conversationId !== undefined && message.model !== undefined;
     const payload = chatTurnPayload({ ...message, ...(model ? { model } : {}) });
     // Quem paga e com que modelo (spec #436): a vaga gratis e tomada na mesma transacao que cria o turno, antes de qualquer modelo.
-    const usage = await this.reserve({ userId, model, claudeCode: message.route === "model" && model?.provider === "claude_code" });
+    const usage = await this.reserve({ userId, model, claudeCode: message.route === "model" && model?.provider === "claude_code", admin: actor.admin === true }).catch(
+      (error: unknown) => {
+        throw refusedByRole(error);
+      },
+    );
     const turn = await this.runtime.createConversationTurn({
       userId,
       ...(session.conversationId ? { conversationId: session.conversationId } : {}),

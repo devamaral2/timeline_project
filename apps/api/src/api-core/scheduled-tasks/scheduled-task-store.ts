@@ -75,6 +75,9 @@ export interface ScheduledTaskStore {
    * `false`: nao e uma tarefa agendada viva deste usuario.
    */
   remove(userId: string, taskId: string): Promise<boolean>;
-  /** "Executar agora": uma execucao, sem tocar no proximo horario; passado o teto, sem nova tentativa. */
-  startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult>;
+  /**
+   * "Executar agora": uma execucao, sem tocar no proximo horario; passado o teto, sem nova tentativa. `admin`: a pessoa e
+   * administradora, como o auth disse neste pedido (#492); a administradora nao gasta vaga gratis.
+   */
+  startRun(userId: string, taskId: string, maxActive: number, admin?: boolean): Promise<StartRunResult>;
 }

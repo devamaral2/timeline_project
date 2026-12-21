@@ -126,9 +126,9 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
     return this.store.schedules.remove(taskId, userId);
   }
 
-  async startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult> {
+  async startRun(userId: string, taskId: string, maxActive: number, admin?: boolean): Promise<StartRunResult> {
     // "Executar agora" e um pedido da pessoa (spec #436): conta um e, sem vaga, e recusado como os outros.
-    const usage = await this.reserve({ userId });
+    const usage = await this.reserve({ userId, admin });
     const result = await this.store.schedules.startExecution(taskId, userId, { maxActive, usage }).catch((error: unknown) => {
       throw refusedByLimit(error);
     });

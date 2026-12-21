@@ -336,6 +336,7 @@ export async function startAuth(
     if (internalPort !== undefined) {
       internal = createAuthInternalServer({
         issueRunToken: core.issueRunToken,
+        isAdmin: (userId) => core.authorizationService.isAdmin(userId),
         computers: () => computers,
         logger,
         ...(workerCredential ? { workerCredential } : {}),

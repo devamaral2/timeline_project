@@ -18,6 +18,8 @@ export const RUN_TOKEN_PATH = "/internal/run-tokens";
 /** O worker pede o computador da pessoa de uma execucao, renova o uso e o encerra (ADR 0064). */
 export const COMPUTER_LEASE_PATH = "/internal/computers/uses";
 export const COMPUTER_RELEASE_PATH = "/internal/computers/uses/release";
+/** O worker pergunta se a pessoa e administradora antes de usar a chave do app fora do modelo gratis (#492). */
+export const ADMIN_CHECK_PATH = "/internal/admin";
 
 export const INTERNAL_HOST = "127.0.0.1";
 /** Em producao o Service interno do cluster precisa alcancar o listener. */
@@ -44,6 +46,7 @@ const runTokenRequest = z.strictObject({
   destination: z.enum(RUN_TOKEN_DESTINATIONS),
 });
 
+const adminCheckRequest = z.strictObject({ userId: id });
 const computerUseRequest = z.strictObject({ userId: id, useId: id, retry: z.boolean().optional() });
 const computerReleaseRequest = z.strictObject({ userId: id, useId: id });
 
@@ -51,6 +54,8 @@ export interface AuthInternalServerDependencies {
   /** O ciclo de vida do computador de cada pessoa; sem ele o pedido responde `unmanaged`. */
   readonly computers?: ComputerSource;
   readonly issueRunToken: Pick<IssueRunTokenUseCase, "execute">;
+  /** O papel de administrador pelo que o banco diz agora (#492); sem ele, ninguem e administrador. */
+  readonly isAdmin?: (userId: string) => Promise<boolean>;
   readonly logger: AuthLogger;
   /** Em producao, confere a credencial do worker (ADR 0069); sem ela, vale o chamador local de desenvolvimento. */
   readonly workerCredential?: WorkerCredentialVerifier;
@@ -106,6 +111,14 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
       if (error instanceof RunTokenRefusedError) return reply.code(403).send({ code: "user_inactive" });
       throw error;
     }
+  });
+
+  // So o papel, nada da conta: a duvida (pessoa que nao existe, sem fonte do papel) e "nao".
+  fastify.post(ADMIN_CHECK_PATH, async (request, reply) => {
+    const body = adminCheckRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    reply.header("Cache-Control", "no-store");
+    return { admin: (await dependencies.isAdmin?.(body.data.userId)) === true };
   });
 
   const computers: ComputerSource = dependencies.computers ?? (() => undefined);

@@ -5,6 +5,7 @@ import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
 import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
+import { createAdminCheck } from "./agents/auth-internal/admin-check";
 import { modelStateSources } from "./agents/model-choice/person-models";
 import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
@@ -73,7 +74,12 @@ async function bootstrap(): Promise<void> {
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
         freeSchema: createFreeSchemaModel(env.freeModel),
-        freeUsage: { apiKey: env.freeModel.apiKey, settings: free.settings },
+        // O administrador (#492): o auth diz o papel, pela porta interna; sem ela (producao antes do #469) vale a regra comum, e o log diz.
+        freeUsage: {
+          apiKey: env.freeModel.apiKey,
+          settings: free.settings,
+          isAdmin: createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) }),
+        },
         vaultKeyring,
       }),
       createDomainContext({

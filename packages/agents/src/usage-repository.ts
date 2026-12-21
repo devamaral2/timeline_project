@@ -36,13 +36,15 @@ export interface UsageRecord {
   counted: boolean;
 }
 
-/** O registro que o gratis atende sem gastar vaga (ver `UsageRepository.cover`). */
+/** O registro que o app paga sem gastar vaga (ver `UsageRepository.cover`). */
 export interface CoveredUsage {
   runId: string;
   userId: string;
   kind: string;
   provider: string;
   model: string;
+  /** De quem e o pedido que o cobre: o gratis (padrao) ou o administrador (#492). */
+  credential?: "free" | "admin";
 }
 
 const decoder = rowDecoder(usageTable.columns);
@@ -139,10 +141,10 @@ export class UsageRepository {
    * Registra como `free`, sem gastar vaga, a execucao que o gratis atende por outro motivo que um pedido dela: o calculo de um
    * alimento. A que ja tem registro fica com o dela.
    */
-  async cover({ runId, userId, kind, provider, model }: CoveredUsage): Promise<void> {
+  async cover({ runId, userId, kind, provider, model, credential = "free" }: CoveredUsage): Promise<void> {
     await this.context.database.execute(
       sql`INSERT INTO agent_usage (run_id, user_id, kind, credential, provider, model, steps, created_at, counted)
-        VALUES (${runId}, ${userId}, ${kind}, 'free', ${provider}, ${model}, 0, ${this.context.now()}, 0)
+        VALUES (${runId}, ${userId}, ${kind}, ${credential}, ${provider}, ${model}, 0, ${this.context.now()}, 0)
         ON CONFLICT (run_id) DO NOTHING`,
     );
   }
