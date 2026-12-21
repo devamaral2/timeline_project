@@ -39,8 +39,11 @@ export interface BoxTuning {
 export interface OpenBoxOptions extends BoxTuning {
   /** O endereco do box do usuario (o diretorio de boxes o da, ADR 0057), sem o caminho: o MCP e `/mcp`, e as rotas de controle `/v1/...`. */
   url: string;
-  /** O token da execucao que o worker assina com o segredo do box do usuario (`run-token.ts`, papel `coder`, com o projeto): o box so aceita esse. */
-  token: string;
+  /**
+   * O token da execucao (papel `coder`, com o projeto), lido a cada requisicao: o do auth se renova enquanto a execucao vive
+   * (ADR 0061). Quando ele nao sai, o cancelamento e a liberacao usam o ultimo que saiu.
+   */
+  token: () => Promise<string>;
   runId: string;
 }
 
@@ -124,7 +127,11 @@ async function withOutageRetry<T>(
 const boxUrl = (base: string, path: string): URL => new URL(path, base.endsWith("/") ? base : `${base}/`);
 
 /** Para onde vai a chamada MCP: o endpoint do box, o token da execucao e o `fetch` do transporte. */
-const targetOf = (options: OpenBoxOptions): McpHttpTarget => ({ url: boxUrl(options.url, "mcp"), token: options.token, ...(options.fetch ? { fetch: options.fetch } : {}) });
+const targetOf = async (options: OpenBoxOptions): Promise<McpHttpTarget> => ({
+  url: boxUrl(options.url, "mcp"),
+  token: await options.token(),
+  ...(options.fetch ? { fetch: options.fetch } : {}),
+});
 
 /** O prazo da propria tool: o do `bash` mais uma folga (o box mata o comando no prazo dele), um valor fixo para o resto. */
 function callTimeoutMs(tool: string, params: unknown): number {
@@ -159,7 +166,7 @@ async function callBox(options: OpenBoxOptions, tool: string, params: unknown, k
         const what = tool === "bash" ? "O comando" : `A chamada de ${tool}`;
         throw new Error(`${what} passou do prazo (${Math.round(toolMs / 1000)} s) sem resposta do box: confira o estado antes de repetir.`);
       }
-      return callMcpTool(targetOf(options), {
+      return callMcpTool(await targetOf(options), {
         name: tool,
         arguments: (params ?? {}) as Json,
         key,
@@ -173,14 +180,15 @@ async function callBox(options: OpenBoxOptions, tool: string, params: unknown, k
   return failIfError(tool, result);
 }
 
-async function control(options: OpenBoxOptions, path: string): Promise<void> {
+async function control(options: OpenBoxOptions, path: string, lastToken: () => string | undefined): Promise<void> {
   const retryMs = Math.min(options.retryMs ?? RETRY_MS, CONTROL_RETRY_MS);
   try {
     await withOutageRetry(
       async () => {
         const response = await fetch(boxUrl(options.url, path), {
           method: "POST",
-          headers: { authorization: `Bearer ${options.token}` },
+          // A pessoa recusada ou o auth fora do ar nao impedem de parar o comando: o token anterior ainda vale no box.
+          headers: { authorization: `Bearer ${await options.token().catch(lastToken)}` },
           signal: AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS),
         });
         if (response.status >= 500) throw new StreamableHTTPError(response.status, `box answered ${response.status}`);
@@ -196,7 +204,7 @@ async function control(options: OpenBoxOptions, path: string): Promise<void> {
 async function repositoryInstructions(options: OpenBoxOptions): Promise<AgentCapability | undefined> {
   try {
     const response = await fetch(boxUrl(options.url, "v1/workspace/instructions"), {
-      headers: { authorization: `Bearer ${options.token}` },
+      headers: { authorization: `Bearer ${await options.token()}` },
       signal: AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS),
     });
     if (response.status !== 200) return undefined;
@@ -214,9 +222,11 @@ async function repositoryInstructions(options: OpenBoxOptions): Promise<AgentCap
  * rodar de novo (por isso as tools nao tem `replay: "never"`). A trava de comando destrutivo e do box, tambem para o `bash` de um
  * script do codemode. O box fora do ar ao abrir e erro: quem chama roda o papel sem workspace.
  */
-export async function openBox(options: OpenBoxOptions): Promise<BoxSession> {
+export async function openBox(opening: OpenBoxOptions): Promise<BoxSession> {
+  let issued: string | undefined;
+  const options: OpenBoxOptions = { ...opening, token: async () => (issued = await opening.token()) };
   const { tools: listed, instructions } = await withMcpClient(
-    targetOf(options),
+    await targetOf(options),
     undefined,
     async (client) => ({
       tools: (await client.listTools(undefined, { timeout: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS })).tools,
@@ -239,7 +249,7 @@ export async function openBox(options: OpenBoxOptions): Promise<BoxSession> {
   return {
     workspace: { name: WORKSPACE_CAPABILITY, tools, ...(instructions ? { instruction: instructions } : {}) },
     repository: await repositoryInstructions(options),
-    cancel: () => control(options, "v1/runs/self/cancel"),
-    release: () => control(options, "v1/runs/self/release"),
+    cancel: () => control(options, "v1/runs/self/cancel", () => issued),
+    release: () => control(options, "v1/runs/self/release", () => issued),
   };
 }

@@ -135,7 +135,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
     // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
-    runAgent: (setup) => runAgent({ ...setup, store, runId: run.id, fence, signal: agentSignal, finalAnswer: () => askedQuestion(store, run) }),
+    runAgent: (setup, stop) =>
+      runAgent({ ...setup, store, runId: run.id, fence, signal: stop ? AbortSignal.any([agentSignal, stop]) : agentSignal, finalAnswer: () => askedQuestion(store, run) }),
     guardInternet: (capability, source, only) => tripwire.guard(capability, source, only),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };

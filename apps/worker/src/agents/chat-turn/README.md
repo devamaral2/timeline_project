@@ -32,8 +32,9 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
     fechar com resultado (`finish("completed", { result })`, o `RequestStepDto.result` da consulta).
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
-  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao e o diretorio dos boxes dos usuarios (`AGENT_BOX_MASTER_SECRET` com
-  `AGENT_BOX_NAMESPACE` ou `AGENT_LOCAL_BOX_URL`, ADR 0057). `mountRole` o le para montar o papel que a roteadora escolheu;
+  externos, o `BRAID_MCP_URL`, o segredo dos tokens por execucao, o emissor do token do auth (`AUTH_INTERNAL_URL`, ADR 0061) e o
+  diretorio dos boxes dos usuarios (`AGENT_BOX_NAMESPACE` ou `AGENT_LOCAL_BOX_URL`, com `AGENT_BOX_MASTER_SECRET` enquanto a
+  credencial anterior vale; ADR 0057). `mountRole` o le para montar o papel que a roteadora escolheu;
   `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
