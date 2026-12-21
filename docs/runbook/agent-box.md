@@ -208,7 +208,7 @@ worker consulta `GET /v1/runs/self/screen`, não conta a espera no prazo (nem no
 toda resposta de ferramenta. Fica só na memória do box. Não cobre o que não é campo de senha.
 
 **Cliente VNC.** O `x11vnc` roda com `-pointer_mode 1`, e só entrega o arraste enquanto o cliente tem um pedido de imagem pendente: quem
-escrever um cliente (o Android, #443) mantém um `FramebufferUpdateRequest` incremental no ar, como o noVNC. Os acentos vêm
+escrever um cliente (o do Android é `apps/mobile/.../domain/computer/Rfb.kt`) mantém um `FramebufferUpdateRequest` incremental no ar, como o noVNC. Os acentos vêm
 pré-carregados pelo `xmodmap` que o openbox roda ao subir.
 
 `AGENT_BOX_CONTROL_GRACE_MS` (60000): quanto o controle espera a conexão que caiu. Na nuvem, é a mesma variável no ambiente do
@@ -479,8 +479,8 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
   production worker reaching a box on the owner's computer needs a connection opened from the computer (a pairing and a reverse
   tunnel), not built yet.
-- **Android does not show the screen or take control of it yet** (ticket #443); local mode has no screen at all. The web has no
-  on-screen keyboard: on a phone browser one can click, drag and scroll, not type. The clipboard of the device is not sent.
+- **Local mode has no screen at all.** The web has no on-screen keyboard: on a phone browser one can click, drag and scroll, not
+  type (the Android app can, ticket #443). The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
