@@ -3,6 +3,10 @@
  * `@repo/contracts/access-key`) e os textos, rotulos, validades e blocos de configuracao do MCP da tela do web, para o
  * Android dizer e copiar o mesmo. As chaves daqui sao inventadas.
  */
+
+import { createdLabel, expiryFrom, expiryLabel, isExpired, lastUsedLabel, waitLabel } from "@/lib/access-keys/labels";
+import { mcpPublicUrl } from "@/lib/access-keys/mcp-url";
+import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 import {
   ACCESS_KEY_NAME_MAX_LENGTH,
   ACCESS_KEY_VALIDITY_OPTIONS,
@@ -11,9 +15,6 @@ import {
   MCP_KEY_PLACEHOLDER,
   mcpSetups,
 } from "../../../packages/contracts/src/access-key";
-import { createdLabel, expiryFrom, expiryLabel, isExpired, lastUsedLabel, waitLabel } from "@/lib/access-keys/labels";
-import { mcpPublicUrl } from "@/lib/access-keys/mcp-url";
-import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 
 /** O fuso em que os rotulos com data sao gerados; o teste do app formata no mesmo. */
 const TIME_ZONE = "America/Sao_Paulo";
