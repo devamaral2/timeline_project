@@ -7,7 +7,7 @@ const AT = "2026-12-01T10:00:00.000Z";
 it("a migracao da chave de acesso preserva as chaves de dispositivo e os contadores que ja existiam (ADR 0060)", () => {
   const migrations = loadMigrations(AUTH_MIGRATIONS_DIR);
   const db = new DatabaseSync(":memory:");
-  migrateDatabase(db, { migrations: migrations.filter((migration) => migration.name < "0004") });
+  migrateDatabase(db, { migrations: migrations.filter((migration) => migration.name < "0005") });
   db.exec(`INSERT INTO users (id, email, name, password_hash, status, created_at, updated_at) VALUES ('u', 'u@example.com', 'U', 'h', 'active', '${AT}', '${AT}')`);
   db.exec(`INSERT INTO device_keys (id, user_id, label, permission, key_hash, created_at, last_used_at, revoked_at) VALUES
     ('k1', 'u', 'pc', 'transcription:work', 'h1', '${AT}', '${AT}', NULL),

@@ -74,6 +74,9 @@ if [ -z "$(read_env_var "$ENV_FILE" WORKTREE_SLUG)" ]; then
   RESERVED_PORTS="$RESERVED_PORTS $MCP_PORT"
   export RESERVED_PORTS
   AGENT_BOX_PORT="$(find_agent_box_port)"
+  RESERVED_PORTS="$RESERVED_PORTS $AGENT_BOX_PORT"
+  export RESERVED_PORTS
+  AUTH_INTERNAL_PORT="$(find_auth_internal_port)"
   # Este arquivo guarda so configuracao local derivada; os segredos continuam
   # vindo do 1Password. Com WORKTREE_SLUG, o carregador deriva das portas as URLs
   # entre os servicos.
@@ -84,6 +87,7 @@ API_PORT=${API_PORT}
 API_HOST=127.0.0.1
 AUTH_PORT=${AUTH_PORT}
 AUTH_HOST=127.0.0.1
+AUTH_INTERNAL_PORT=${AUTH_INTERNAL_PORT}
 MCP_PORT=${MCP_PORT}
 AGENT_BOX_PORT=${AGENT_BOX_PORT}
 AUTH_WEB_APP_URL=${APP_URL}
@@ -110,6 +114,17 @@ else
     NEW_AGENT_BOX_PORT="$(find_agent_box_port)"
     set_env_var "$ENV_FILE" AGENT_BOX_PORT "$NEW_AGENT_BOX_PORT"
     echo "AGENT_BOX_PORT gravado: ${NEW_AGENT_BOX_PORT} (faixa ${AGENT_BOX_PORT_FIRST}-${AGENT_BOX_PORT_LAST})."
+  fi
+  # A porta interna do auth (ADR 0061, na faixa 3700-3799): worktree sem ela ganha uma da faixa. O auth no ar nao a abriu:
+  # os servidores caem para subir de novo com ela.
+  CURRENT_AUTH_INTERNAL_PORT="$(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! auth_internal_port_in_range "$CURRENT_AUTH_INTERNAL_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AUTH_INTERNAL_PORT="$(find_auth_internal_port)"
+    bash "$SCRIPT_DIR/stop-dev.sh"
+    set_env_var "$ENV_FILE" AUTH_INTERNAL_PORT "$NEW_AUTH_INTERNAL_PORT"
+    echo "AUTH_INTERNAL_PORT gravado: ${NEW_AUTH_INTERNAL_PORT} (faixa ${AUTH_INTERNAL_PORT_FIRST}-${AUTH_INTERNAL_PORT_LAST})."
   fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
@@ -230,6 +245,7 @@ Worktree '$SLUG' pronta e rodando.
              (aviso de certificado no navegador? rode uma vez: pnpm caddy:trust)
   login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
+  auth interno: $(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT) (token por execucao, so em 127.0.0.1; ADR 0061)
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
   box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; sobe com AGENT_BOX_MASTER_SECRET)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)

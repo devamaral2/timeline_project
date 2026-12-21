@@ -1,9 +1,9 @@
 # The agent box (`apps/agent-box`)
 
-Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0057](../adr/0057-um-box-por-usuario.md), spec
-#412. This page is what you need to run the box, to call it and to read what it keeps on disk.
+Design: [ADR 0050](../adr/0050-laco-do-agente-no-worker-box-so-ferramentas.md), [ADR 0057](../adr/0057-um-box-por-usuario.md),
+[ADR 0064](../adr/0064-contrato-do-lugar-onde-o-computador-roda.md), specs #412 and #433. This page is what you need to run the box, to call it and to read what it keeps on disk.
 
-**Every user has their own box** (ADR 0057): in the cloud, a container that `apps/box-controller` creates when the user is created;
+**Every user has their own box** (ADR 0057): in the cloud, a container that `apps/box-controller` creates, asleep, when the user is created;
 on the owner's computer, the same server in **local mode**, with full access to the owner's files. A box serves only its owner.
 
 The box is the container where the `coder` role works. It is an **MCP server over streamable HTTP** (`POST /mcp`, no MCP session)
@@ -132,32 +132,72 @@ database: those are the worker's.
 `ops/production/box-controller.yaml` (applied by hand after review; the release does not build or apply it):
 
 1. **The auth asks.** Migration `0003_box_do_usuario.sql` adds `user_box_requests` and a trigger: every `INSERT INTO users` (invite,
-   admin bootstrap, `create-admin`, the copy from Postgres) writes a request in the same transaction; the users that already exist
-   get one too. The auth (`features/user-box`) delivers pending requests to the controller every 5 s (`BOX_CONTROLLER_URL`,
-   `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the token the requests wait in the table. Each request carries
-   a state: `paused` when the user is `suspended` or `disabled`, `running` otherwise; a status change reopens the user's request in
-   the same trigger. Every time the auth starts, it reopens every request, so a user who has no box gets one.
-2. **The controller creates.** `apps/box-controller` (`POST /v1/boxes {userId, state}`, Bearer `BOX_CONTROLLER_TOKEN`) applies, by
-   server-side apply in the namespace `braid-boxes`, the four objects of that user, all named `box-<hash of the user id>`
-   (`userBoxId`): a Secret with the owner and the derived secret, a 5 Gi volume, a Deployment (one pod, `Recreate`, no service account
-   token, no service links, non-root, read-only root filesystem; `replicas: 0` when paused) and a Service. Applying again changes nothing. Its service account
-   can only `get`, `create` and `patch` those four kinds, only in `braid-boxes`.
+   admin bootstrap, `create-admin`, the copy from Postgres) writes an "ensure" request in the same transaction; a status change
+   reopens it, and every time the auth starts it reopens all of them. Migration `0004_computador_do_usuario.sql` adds
+   `user_computers`, the state of each computer (see "The life of a computer"). The auth (`features/user-box`) delivers what is
+   pending every 5 s to the controller (`BOX_CONTROLLER_URL`, `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the
+   token everything waits in the database.
+2. **The controller does.** `apps/box-controller` (`POST /v1/boxes/<operation> {userId}`, Bearer `BOX_CONTROLLER_TOKEN`) has five
+   operations: `ensure`, `wake`, `pause`, `delete`, `address` (the contract of ADR 0064). It applies, by server-side apply in the
+   namespace `braid-boxes`, the four objects of that user, all named `box-<hash of the user id>` (`userBoxId`): a Secret with the
+   owner and the derived secret, a volume, a Deployment (one pod or none, `Recreate`, no service account token, no service links,
+   non-root, read-only root filesystem) and a Service. `ensure` keeps the current `replicas` (a new computer is asleep); `wake` sets
+   1 and answers when the pod is ready (up to 120 s); `pause` sets 0; `delete` removes the four and answers when the volume is gone.
+   Its service account can only `get`, `create`, `patch` and `delete` those four kinds, only in `braid-boxes`.
 3. **The worker finds it.** The API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `api-runtime`).
    For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
-   that box. A run never gets the address or the secret of another user's box.
+   that box. A run never gets the address or the secret of another user's box. (Ticket #442 replaces the computed address by the
+   one the auth got from the controller.)
 4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
    only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
    the auth or the Kubernetes API. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security
    profile.
 
+#### The life of a computer
+
+The state lives in the auth database (`user_computers`), one row per user:
+
+| State | Meaning | Holds a slot |
+| --- | --- | --- |
+| `paused` | asleep: no pod, the disk stays. The state of a new computer | no |
+| `waiting` | someone wants it and there is no slot (`reason: limit`), or the last try failed (`reason: start_failed`) | no |
+| `waking` | `wake` asked, not answering yet | yes |
+| `running` | on, answering | yes |
+| `pausing` | `pause` asked, not confirmed yet | yes |
+
+At most `AGENT_BOX_MAX_AWAKE` computers (default 3) hold a slot; who is over it waits in order of arrival. A `wake` that fails pauses
+the computer, goes to the end of the line and tries again after 30 s. A suspended or disabled user leaves the line, the computer is
+paused and does not wake; reactivating does not wake it. **Deleting the user in the auth database** writes the deletion request in
+the same transaction: the computer and its volume are removed, retried until the controller confirms. There is no screen or command
+to delete or suspend an account yet.
+
+In this version nothing wakes a computer in daily use, and nothing pauses an idle one: that is ticket #442. The auth has the
+operations (`ComputerLifecycle.wake`, `pause`, `status`).
+
+To see the states: `SELECT user_id, state, reason, attempts, last_error FROM user_computers;` on the auth database.
+
+#### Limits, disk and backup
+
+- Per computer: `AGENT_BOX_CPU_LIMIT` (`1`), `AGENT_BOX_MEMORY_LIMIT` (`2Gi`), `AGENT_BOX_STORAGE` (`5Gi`), in the env of the
+  controller; `AGENT_BOX_MAX_AWAKE` (`3`), in the env of the auth. All in `ops/production/`. An invalid value stops the process
+  at start, naming the variable.
+- **The disk limit is not enforced.** The storage is the k3s default (`local-path`): it accepts the requested size and does not
+  apply it, so one computer can fill the disk of the VPS. A new size in the configuration applies only to new volumes.
+- **The files of the computers are not in the backup.** `ops/production/backup.sh` does not copy the volumes of `braid-boxes`: if
+  the disk of the VPS is lost, they are lost.
+
+#### Applying it
+
 Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
 `BOX_CONTROLLER_TOKEN` in `box-controller-runtime` and `auth-runtime`; build and import `braid-agent-box:<sha>` and
 `braid-box-controller:<sha>`; replace `REPLACE_SHA`; `kubectl apply -f ops/production/box-controller.yaml`; deploy the auth (it
-migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc` and `GET /health` of a box from the API pod.
+migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc`: every computer is there and asleep (`0/0` replicas), so `GET /health`
+of a box only answers after a `wake`.
 `ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
 
-To move every existing box to a new image, restart the auth: it reopens every request and the controller re-applies each box (the
-volumes stay). A removed user keeps the volume for now (see Known limits).
+A new box image or a new limit reaches every existing box by itself: the controller announces a revision of the box configuration
+in `GET /health`, and the auth, when it sees another one (or when it starts), reopens every request and the controller re-applies
+each box (the volumes stay, who sleeps stays asleep and who is on restarts with the new image).
 
 ## The worker side (`coder`)
 
@@ -186,8 +226,9 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 ## Known limits
 
-- **A box is paused, never removed.** A suspended or disabled user's box is paused (`replicas: 0`, the volume stays), and a status
-  change back resumes it. A deleted user keeps the volume until someone removes it by hand, and nothing pauses an idle box yet.
+- **Nothing wakes or idles a box in daily use yet** (ticket #442): a `coder` of a cloud box finds it asleep and runs as
+  `researcher` with `box_unavailable`.
+- **The disk limit is not enforced** and the box files are **not backed up** (see "Limits, disk and backup").
 - **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
   a `curl` in `bash` reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A
@@ -207,9 +248,10 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 Isolation between users: `apps/agent-box/src/server.test.ts` ("o box e de um usuario so") starts two real boxes with two owners and
 two secrets and shows that a token of one never opens the other; `packages/runtime/src/user-box.test.ts` and
 `apps/worker/src/agents/general-agent/capabilities/box-directory.test.ts` cover the names, the addresses and the secrets;
-`apps/box-controller/src/*.test.ts` covers the objects of each user (nothing shared) and the controller's HTTP door;
-`apps/auth/src/db/migrations.integration.test.ts` and `features/user-box/*.test.ts` cover the request written with the user and its
-delivery; `test/arquitetura/agente-sem-maos-no-worker.test.ts` keeps `child_process` and writes to disk out of the general agent in
+`apps/box-controller/src/*.test.ts` covers the objects of each user (nothing shared), the contract (the same suite against the
+fake and against Kubernetes with a fake transport) and the controller's HTTP door;
+`apps/auth/src/db/migrations.integration.test.ts` and `features/user-box/*.test.ts` cover what is written with the user and the
+life of the computers (the maximum, failures, suspension, deletion, restart); `test/arquitetura/agente-sem-maos-no-worker.test.ts` keeps `child_process` and writes to disk out of the general agent in
 the worker.
 
 `test/general-agent/coder-box.test.ts` starts the box as a real process and runs the `coder` against it through the worker: reading,

@@ -43,5 +43,5 @@ precisa ser pouco, decidido no servidor e fechado por padrão.
 - A chave não renomeia nem edita a descrição de um projeto, porque nenhuma ferramenta faz isso.
 - O MCP ainda atende pelo segredo da instalação; o caminho público com a chave é o passo seguinte da spec #431 e o segredo
   sai no fim dela.
-- O schema do auth vai para a versão 13 (migration `0004`), que reconstrói `device_keys` e `rate_limit_buckets` com as linhas
+- O schema do auth vai para a versão 14 (migration `0005`), que reconstrói `device_keys` e `rate_limit_buckets` com as linhas
   que já existiam.

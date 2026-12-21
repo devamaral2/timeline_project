@@ -1,6 +1,7 @@
 // O agente geral roda no worker, que mora no pod da API (ADR 0050), e cada usuario tem o proprio box (ADR 0057). Este teste confere
 // a fiacao dos manifestos: o pod da API acha os boxes pelo namespace deles e alcanca o MCP do app; o auth pede o box de cada usuario
-// ao controlador; so o pod da API entra num box, um box nao alcanca outro, e o controlador so mexe no namespace dos boxes.
+// ao controlador; so o pod da API entra num box, um box nao alcanca outro, e o controlador so mexe no namespace dos boxes. Os
+// limites de cada computador e o maximo de ligados (ADR 0064) ficam nos manifestos.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -54,14 +55,24 @@ test("no namespace dos boxes tudo e negado, menos o pod da API entrando e o box 
   for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(egress.includes(range), range);
 });
 
-test("o controlador so cria e atualiza os quatro tipos do box, so no namespace dos boxes: sem list, watch, delete nem curinga", () => {
+test("cada computador tem 1 CPU, 2 GiB e 5 GiB de disco, e no maximo 3 ficam ligados: tudo na configuracao versionada", () => {
+  assert.equal(envOf(boxes, "AGENT_BOX_CPU_LIMIT"), '"1"');
+  assert.equal(envOf(boxes, "AGENT_BOX_MEMORY_LIMIT"), "2Gi");
+  assert.equal(envOf(boxes, "AGENT_BOX_STORAGE"), "5Gi");
+  assert.equal(envOf(apps, "AGENT_BOX_MAX_AWAKE"), '"3"');
+});
+
+test("o controlador cria, atualiza e apaga so os quatro tipos do box, so no namespace dos boxes: sem list, watch nem curinga", () => {
   const role = documentOf(boxes, "Role", "box-controller");
   assert.match(role, /namespace: braid-boxes/);
   const rules = role.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
-  assert.deepEqual([...rules.matchAll(/verbs: \[([^\]]*)\]/g)].map((match) => match[1]), ["get, create, patch", "get, create, patch"]);
+  assert.deepEqual([...rules.matchAll(/verbs: \[([^\]]*)\]/g)].map((match) => match[1]), ["get, create, patch, delete", "get, create, patch, delete"]);
   assert.deepEqual([...rules.matchAll(/resources: \[([^\]]*)\]/g)].map((match) => match[1]), ["secrets, persistentvolumeclaims, services", "deployments"]);
   assert.doesNotMatch(rules, /\*/);
   assert.doesNotMatch(boxes, /kind: ClusterRole/);
+  // Um Role e um RoleBinding so: nenhuma outra permissao para o controlador, em nenhum namespace.
+  assert.equal(boxes.match(/^kind: Role$/gm).length, 1);
+  assert.equal(boxes.match(/^kind: RoleBinding$/gm).length, 1);
   assert.match(documentOf(boxes, "RoleBinding", "box-controller"), /namespace: braid-boxes[\s\S]*name: box-controller\n    namespace: braid/);
 });
 
@@ -74,4 +85,17 @@ test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o c
   assert.doesNotMatch(scope("box-controller-runtime"), /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL|AGENT_RUN_TOKEN_SECRET/);
   assert.equal(scope("agent-box-runtime"), "");
   for (const name of ["api-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
+});
+
+test("a porta interna do auth (o token por execucao, ADR 0061) nao esta em Ingress, Service nem manifesto, e em producao fica desligada", () => {
+  const ingress = read("ops/production/ingress.template.yaml");
+  // Todo Ingress que chega ao auth chega a porta publica.
+  assert.deepEqual([...ingress.matchAll(/name: auth\n\s+port:\n\s+number: (\d+)/g)].map((match) => match[1]), ["3002", "3002"]);
+  assert.deepEqual([...documentOf(apps, "Service", "auth").matchAll(/port: (\d+), targetPort: (\d+)/g)].map((match) => match[1]), ["3002"]);
+  for (const manifest of [apps, ingress, boxes]) assert.doesNotMatch(manifest, /AUTH_INTERNAL_(PORT|URL)|\b3700\b|internal\/run-tokens/);
+  assert.match(read("apps/auth/Dockerfile"), /^ENV NODE_ENV=production$/m);
+  const loader = read("scripts/onepassword/loader.mjs");
+  for (const scope of ["auth-runtime", "api-runtime"]) {
+    assert.doesNotMatch(loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0], /AUTH_INTERNAL_(PORT|URL)/, scope);
+  }
 });

@@ -69,8 +69,8 @@ describe("o alcance da chave de acesso", () => {
       const response = await call(method, concrete(path), { [CREDENTIAL_HEADER]: "access-key" });
       await response.body?.cancel();
 
-      if (listed.has(`${method} ${path}`)) expect(response.status).not.toBe(403);
-      else expect(response.status).toBe(403);
+      // Fora da lista, 403; na lista, qualquer outra resposta.
+      expect(response.status === 403, `status ${response.status}`).toBe(!listed.has(`${method} ${path}`));
     },
   );
 

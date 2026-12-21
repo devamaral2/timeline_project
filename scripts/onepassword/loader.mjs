@@ -154,6 +154,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "API_HOST",
   "AUTH_PORT",
   "AUTH_HOST",
+  // Por worktree: a porta interna do auth (faixa 3700-3799), e o endereco por onde o worker a chama.
+  "AUTH_INTERNAL_PORT",
+  "AUTH_INTERNAL_URL",
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
@@ -230,6 +233,14 @@ export function applyLocalOverrides(environment, overrides) {
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
   }
+  // A porta interna do auth (ADR 0061) e a de cada worktree. Uma worktree ainda sem ela fica sem a porta: o padrao do
+  // `.env.example` e o da principal, e o worker daqui falaria com o auth de la.
+  if (overrides.AUTH_INTERNAL_PORT) {
+    env.AUTH_INTERNAL_URL = overrides.AUTH_INTERNAL_URL ?? `http://127.0.0.1:${overrides.AUTH_INTERNAL_PORT}`;
+  } else if (overrides.WORKTREE_SLUG) {
+    delete env.AUTH_INTERNAL_PORT;
+    delete env.AUTH_INTERNAL_URL;
+  }
   // O box local de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
   if (overrides.AGENT_BOX_PORT && !overrides.AGENT_LOCAL_BOX_URL) {
     env.AGENT_LOCAL_BOX_URL = `http://127.0.0.1:${overrides.AGENT_BOX_PORT}`;
@@ -271,28 +282,30 @@ async function createClient(token) {
 }
 
 function readEnvironmentVariables(response, environmentId) {
-  if (!response || !Array.isArray(response.variables)) {
+  const isSecret = (item) => typeof item?.name === "string" && typeof item?.value === "string";
+  if (!Array.isArray(response) || !response.every(isSecret)) {
     throw error(`o Environment '${environmentId}' retornou uma resposta inválida`);
   }
 
-  return new Map(response.variables.map(({ name, value }) => [name, value]));
+  return new Map(response.map(({ name, value }) => [name, value]));
 }
 
-/**
- * Resolve o contrato solicitado a partir de um 1Password Environment.
- * O SDK retorna todas as variáveis do Environment em uma única consulta.
- */
-export async function resolveEnvironmentWithClient(client, environmentId, keys, fallbacks = {}) {
-  let variables;
+/** A única leitura do Environment: uma consulta traz tudo; sem `reveal` (o `true`), os valores ocultos viriam vazios. */
+async function readEnvironment(client, environmentId) {
   try {
-    variables = readEnvironmentVariables(
-      await client.environments.getVariables(environmentId),
+    return readEnvironmentVariables(
+      await client.environments.listSecrets(environmentId, true),
       environmentId,
     );
   } catch (cause) {
     if (cause instanceof Error && cause.message.startsWith("[1Password]")) throw cause;
     throw error(`não foi possível ler o Environment '${environmentId}': ${cause?.message ?? cause}`);
   }
+}
+
+/** Resolve o contrato solicitado a partir de um 1Password Environment. */
+export async function resolveEnvironmentWithClient(client, environmentId, keys, fallbacks = {}) {
+  const variables = await readEnvironment(client, environmentId);
 
   const failures = keys.flatMap((key) => {
     const value = variables.get(key) || fallbacks[key];
@@ -351,16 +364,7 @@ export async function loadOnePasswordEnvironment(source = process.env) {
   const client = await createClient(token);
   const localOverrides = readLocalOverrides();
   const defaults = localDefaults(scope);
-  let variables;
-  try {
-    variables = readEnvironmentVariables(
-      await client.environments.getVariables(environmentId),
-      environmentId,
-    );
-  } catch (cause) {
-    if (cause instanceof Error && cause.message.startsWith("[1Password]")) throw cause;
-    throw error(`não foi possível ler o Environment '${environmentId}': ${cause?.message ?? cause}`);
-  }
+  const variables = await readEnvironment(client, environmentId);
   const missing = missingRequired(definition.required, variables, localOverrides, defaults);
   if (missing.length > 0) {
     throw error(

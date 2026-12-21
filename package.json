@@ -53,7 +53,7 @@
     "worktree:teardown": "node scripts/onepassword/exec.mjs bash scripts/worktree/teardown.sh",
     "worktree:pr-cleanup": "node scripts/worktree/pr-cleanup.mjs",
     "worktree:pr-cleanup:install": "bash scripts/worktree/pr-cleanup-install.sh",
-    "worktree:test": "node --test scripts/worktree/pr-cleanup.test.mjs scripts/worktree/android-release.test.mjs scripts/worktree/add-args.test.mjs scripts/worktree/hosts.test.mjs scripts/worktree/dev-processes.test.mjs scripts/mobile/auto-version.test.mjs",
+    "worktree:test": "node --test scripts/worktree/pr-cleanup.test.mjs scripts/worktree/android-release.test.mjs scripts/worktree/add-args.test.mjs scripts/worktree/hosts.test.mjs scripts/worktree/dev-processes.test.mjs scripts/worktree/auth-internal-port.test.mjs scripts/mobile/auto-version.test.mjs",
     "ops:test": "node --test ops/production/service-changes.test.mjs ops/production/deploy-release.test.mjs ops/production/backup.test.mjs ops/production/dockerfiles.test.mjs ops/production/agent-wiring.test.mjs ops/production/braid-deploy-wrapper.test.mjs scripts/onepassword/child-env.test.mjs scripts/onepassword/loader.test.mjs",
     "pipeline": "bash scripts/pipeline/run.sh",
     "pipeline:install": "bash scripts/pipeline/install.sh",
@@ -61,7 +61,7 @@
     "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
   },
   "dependencies": {
-    "@1password/sdk": "^0.5.0",
+    "@1password/sdk": "^0.6.0",
     "@typesafe-ai/sdk": "^0.6.0"
   },
   "devDependencies": {

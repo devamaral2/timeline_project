@@ -8,6 +8,11 @@ import {
 /** Security durations and limits are deliberately not deployment knobs. */
 export const SECURITY_POLICY = {
   accessTokenTtlSeconds: 900,
+  /**
+   * O token por execucao (ADR 0061): curto, e sempre menor que `signingKeyRetireDelaySeconds`, o tempo em que uma chave
+   * aposentada continua publicada. O worker o renova antes do fim.
+   */
+  runTokenTtlSeconds: 600,
   refreshTokenTtlSeconds: 30 * 24 * 60 * 60,
   inviteTtlSeconds: 7 * 24 * 60 * 60,
   clockToleranceSeconds: 30,

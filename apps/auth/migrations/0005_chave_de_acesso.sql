@@ -43,4 +43,4 @@ INSERT INTO rate_limit_buckets_new (scope, subject_hash, window_started_at, wind
 DROP TABLE rate_limit_buckets;
 ALTER TABLE rate_limit_buckets_new RENAME TO rate_limit_buckets;
 
-UPDATE auth_schema_meta SET version = 13 WHERE singleton = true;
+UPDATE auth_schema_meta SET version = 14 WHERE singleton = true;
