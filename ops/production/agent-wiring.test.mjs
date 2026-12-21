@@ -197,17 +197,14 @@ test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de 
   assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: api\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
 });
 
-test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", () => {
+test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", async () => {
   // O teste anterior proibia AUTH_INTERNAL_* nos manifestos porque a porta interna nao existia em producao (#467). Com a identidade
   // de servico do worker (#469), o manifesto aponta o worker para a porta interna e o auth para a credencial que confere; o que
   // continua fora do 1Password sao os nomes da porta e da credencial, que sao configuracao versionada, nunca valores secretos.
   assert.match(read("apps/auth/Dockerfile"), /^ENV NODE_ENV=production$/m);
-  const loader = read("scripts/onepassword/loader.mjs");
-  for (const scope of ["auth-runtime", "api-runtime", "worker-runtime"]) {
-    assert.doesNotMatch(
-      loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0],
-      /AUTH_INTERNAL_(PORT|URL)|AUTH_CREDENTIAL_FILE|AUTH_WORKER_/,
-      scope,
-    );
+  // Nenhum Environment da lista fechada guarda a porta interna ou a credencial: elas sao configuracao versionada.
+  const { ENVIRONMENTS } = await import("../../scripts/onepassword/environments.mjs");
+  for (const [environment, names] of Object.entries(ENVIRONMENTS)) {
+    for (const name of names) assert.doesNotMatch(name, /AUTH_INTERNAL_(PORT|URL)|AUTH_CREDENTIAL_FILE|AUTH_WORKER_/, environment);
   }
 });
