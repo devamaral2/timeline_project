@@ -59,6 +59,8 @@ export interface RunKeys {
    * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro.
    */
   get(service: RunKeyName, options?: { modelProvider?: string }): Promise<string | undefined>;
+  /** Poe na mascara e nos logs um segredo que a execucao usa sem sair do vault (a chave do app do uso gratis, spec #436). */
+  hide(value: string): void;
   /**
    * O servico recusou a chave que `get` entregou: marca-a como recusada (so se ainda for a mesma linha), aborta `signal` e
    * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`.
@@ -128,6 +130,11 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
     return {
       mask,
       signal: refusal.signal,
+      hide(value) {
+        if (disposed) return;
+        mask.add(value);
+        unmaskLogs ??= maskLogs(mask);
+      },
       async get(service, options) {
         if (options?.modelProvider !== undefined) modelProviders.set(service, options.modelProvider);
         if (disposed) throw unreadable(service);
