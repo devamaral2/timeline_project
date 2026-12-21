@@ -73,16 +73,18 @@ export class AuthorizationService {
     assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
   }
 
-  async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string }> {
+  /** `admin` (#488) e o super-admin inteiro, a regra de `/auth/admin`, pelo que o banco diz agora e nao pelo JWT. */
+  async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string; admin: boolean }> {
     const [session, user] = await Promise.all([
       this.sessions.findActiveSession({ sessionId: input.sessionId, userId: input.userId }),
       this.users.findById(input.userId),
     ]);
     if (!session || !user || !canSignIn(user)) throw new AuthenticationFailedError("session or user not active");
 
-    assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
+    const access = await this.rbac.resolvedAccessOf(input.userId);
+    assertAllowed(access, input);
 
-    return { userId: user.id, sessionId: session.id, email: user.email, name: user.name };
+    return { userId: user.id, sessionId: session.id, email: user.email, name: user.name, admin: coversSuperAdmin(access) };
   }
 }
 
