@@ -13,7 +13,7 @@ primeiro administrador e mais ninguém.
 ## Executar
 
 ```bash
-pnpm --filter @repo/auth run bootstrap-admin -- --email admin@example.com --name "Nome"
+pnpm --filter @repo/auth run bootstrap-admin --email admin@example.com --name "Nome"
 ```
 
 A saída traz o token do convite, uma única vez. O banco guarda apenas o hash:
@@ -66,8 +66,8 @@ reservar, renovar e entregar transcrições (`/api/transcription-worker/*`) e
 pode ser revogada sem tocar na conta.
 
 ```bash
-pnpm --filter @repo/auth run device-key -- issue --email admin@example.com --label "pc de casa"
-pnpm --filter @repo/auth run device-key -- revoke --id <keyId>
+pnpm --filter @repo/auth run device-key issue --email admin@example.com --label "pc de casa"
+pnpm --filter @repo/auth run device-key revoke --id <keyId>
 ```
 
 A saída de `issue` traz `key=bdk_...` uma única vez: guarde-a no 1Password. O

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# O pacote leva os bancos, os manifests e a configuracao, e nenhum segredo: nem Secret do cluster, nem arquivo de
+# credencial (a pasta private/ inteira fica de fora). Quem restaura os repoe: docs/runbook/restaurar-backup.md.
 set -euo pipefail
 
 source /opt/braid/env.sh
@@ -40,8 +42,9 @@ remove_helper() {
   HELPER_POD=""
 }
 
-# Os bancos e os Secrets so ficam em disco dentro do pacote cifrado. Estas sao as copias em claro que o script escreve na
-# pasta antes de empacotar (`braid.dump`: versoes antigas). Saem na saida, com sucesso ou nao.
+# Os bancos so ficam em disco dentro do pacote cifrado. Estas sao as copias em claro que o script escreve na pasta antes
+# de empacotar. Saem na saida, com sucesso ou nao. Os YAML de Secrets e o `braid.dump` sao de versoes antigas, que os
+# deixavam soltos: este script nao os escreve mais, e os nomes ficam aqui so para limpar as pastas antigas.
 PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite braid_auth.dump braid.dump globals.sql
   timeline-secrets.yaml grafana-secret.yaml tunnel-secret.yaml)
 remove_plaintext() {
@@ -139,15 +142,12 @@ done
 POSTGRES_ARCHIVE=()
 if kubectl -n braid get pod postgres-0 >/dev/null 2>&1; then
   timeout 1800 kubectl -n braid exec postgres-0 -- pg_dump -U postgres -d braid_auth -Fc > "$DEST/braid_auth.dump"
-  timeout 600 kubectl -n braid exec postgres-0 -- pg_dumpall -U postgres --globals-only > "$DEST/globals.sql"
+  # Sem `--no-role-passwords`, o resumo da senha de cada papel iria no pacote.
+  timeout 600 kubectl -n braid exec postgres-0 -- pg_dumpall -U postgres --globals-only --no-role-passwords > "$DEST/globals.sql"
   POSTGRES_ARCHIVE=("backups/$STAMP/braid_auth.dump" "backups/$STAMP/globals.sql")
 else
   echo "Postgres fora do ar; backup dele pulado." >&2
 fi
-kubectl -n braid get secrets -o yaml > "$DEST/timeline-secrets.yaml"
-kubectl -n observability get secrets grafana-admin -o yaml > "$DEST/grafana-secret.yaml"
-kubectl -n edge get secrets cloudflared-token -o yaml > "$DEST/tunnel-secret.yaml"
-
 # `pg_restore --list` le so o cabecalho e o TOC e sai sem consumir o resto do stdin.
 # Com um dump maior que o buffer do stream, o `kubectl exec -i` fica esperando para
 # sempre (travou o deploy de 2026-11-25). O `cat` le o arquivo inteiro antes da
@@ -162,15 +162,22 @@ if [[ ${#POSTGRES_ARCHIVE[@]} -gt 0 ]]; then
   list_dump "$DEST/braid_auth.dump" > "$DEST/auth-list.txt"
 fi
 
-ARCHIVE_PATHS=(private k8s bin env.sh k3s-version.txt monitoring-version.txt)
+# So o que esta nesta lista entra. `private/` (token do 1Password, chave do repositorio, senhas geradas e a passphrase deste
+# proprio pacote) fica de fora.
+ARCHIVE_PATHS=(k8s bin env.sh k3s-version.txt monitoring-version.txt)
 if [[ -f /opt/braid/release.env ]]; then
   ARCHIVE_PATHS+=(release.env)
 fi
 
-tar -C /opt/braid -czf "$DEST/bundle.tar.gz" \
-  "${SQLITE_ARCHIVE[@]}" "${POSTGRES_ARCHIVE[@]}" \
-  "backups/$STAMP/timeline-secrets.yaml" "backups/$STAMP/grafana-secret.yaml" \
-  "backups/$STAMP/tunnel-secret.yaml" "${ARCHIVE_PATHS[@]}"
+# Um Secret escrito a mao num arquivo de manifest tambem nao entra: o arquivo fica de fora, com aviso.
+EXCLUDE=()
+while IFS= read -r file; do
+  EXCLUDE+=("--exclude=${file#/opt/braid/}")
+  echo "::warning title=Manifest fora do backup::${file#/opt/braid/} tem um Secret e nao entrou no pacote." >&2
+done < <(grep -rlE '^[[:space:]]*kind:[[:space:]]*Secret[[:space:]]*$' /opt/braid/k8s || true)
+
+tar -C /opt/braid -czf "$DEST/bundle.tar.gz" "${EXCLUDE[@]}" \
+  "${SQLITE_ARCHIVE[@]}" "${POSTGRES_ARCHIVE[@]}" "${ARCHIVE_PATHS[@]}"
 
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \
