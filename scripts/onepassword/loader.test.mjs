@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { API_COPY, ENVIRONMENTS } from "./environments.mjs";
 import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, localDefaults, missingRequired, loadOnePasswordEnvironment } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
@@ -540,4 +541,25 @@ test("in development addresses and ports come from the project and the worktree 
   assert.equal(worktree.AUTH_PORT, "3102");
   assert.equal(worktree.BACKEND_URL, "http://127.0.0.1:3102");
   assert.equal(worktree.API_SERVICE_URL, "http://127.0.0.1:3101");
+});
+
+test("o que vem do Secret do servico vence o Environment do 1Password (ADR 0059)", async () => {
+  const fromSecret = { AUTH_KEY_ENCRYPTION_KEY: "do-secret-novo" };
+  const environment = { AUTH_KEY_ENCRYPTION_KEY: "do-caminho-antigo", AUTH_INTERNAL_SERVICE_KEY: "k" };
+
+  const env = await load({ scope: "auth-runtime", source: fromSecret, environment });
+  assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "do-secret-novo");
+
+  // Sem o Secret, o caminho antigo continua valendo; sem a chave no caminho antigo, o Secret basta.
+  assert.equal((await load({ scope: "auth-runtime", environment })).AUTH_KEY_ENCRYPTION_KEY, "do-caminho-antigo");
+  assert.equal((await load({ scope: "auth-runtime", source: fromSecret, environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AUTH_KEY_ENCRYPTION_KEY, "do-secret-novo");
+
+  // A chave do vault so chega pelo Secret do worker: o contrato dele no carregador nao a pede ao 1Password.
+  const worker = await load({ scope: "worker-runtime", source: { VAULT_PRIVATE_KEY: "do-secret-novo" } });
+  assert.equal(worker.VAULT_PRIVATE_KEY, "do-secret-novo");
+});
+
+test("a copia da API e um pedaco da lista do worker, sem a chave do vault nem a do modelo", () => {
+  assert.deepEqual(API_COPY, ["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+  assert.deepEqual(API_COPY.filter((name) => !ENVIRONMENTS.worker_prod.includes(name)), []);
 });

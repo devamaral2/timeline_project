@@ -33,7 +33,62 @@ Com `ONEPASSWORD_SCOPE` (produção, e o MCP e o transcritor no computador), o q
 já recebeu vence: o valor do manifesto nunca é trocado pelo Environment nem por um valor
 local do loader.
 
-## Ambiente de produção
+## Um Secret por serviço: `pnpm secrets:push`
+
+Em produção cada serviço recebe os próprios segredos num Secret do cluster, enviado do **computador do dono**
+([ADR 0059](../adr/0059-um-secret-por-servico-enviado-do-computador-do-dono.md)). O servidor não lê o 1Password por este
+caminho.
+
+| Comando | Lê | Grava | Reinicia, se mudou |
+| --- | --- | --- | --- |
+| `pnpm secrets:push auth` | `auth_prod` | Secret `auth-secrets` | o auth |
+| `pnpm secrets:push worker` | `worker_prod` | Secret `worker-secrets` e ConfigMap `api-config` (`FREE_MODEL`, `FREE_REQUEST_LIMIT`) | o container `worker`; o `api` só quando a cópia dele muda |
+| `pnpm secrets:push` | os dois | os três | o que mudou |
+
+Uma vez, no computador do dono:
+
+- 1Password CLI 2.42.0 ou mais nova, com a [integração com o aplicativo](https://www.1password.dev/cli/app-integration)
+  ligada. O comando ignora um token de Service Account que esteja no terminal e pede a aprovação no aplicativo.
+- Os Environments `auth_prod` e `worker_prod`, com esses nomes (um só de cada) e exatamente as variáveis de
+  `scripts/onepassword/environments.mjs`.
+- `BRAID_VPS_ADMIN_HOST`, no shell ou no `.env.local`: o `Host` do `~/.ssh/config` com o **seu** usuário no servidor, que
+  precisa estar no grupo `k3s-admin` (é quem lê o kubeconfig). Não é o `braid-deploy`, que só roda o deploy.
+
+Depois, a cada troca de valor:
+
+```bash
+pnpm secrets:push auth
+```
+
+A saída mostra só nomes, cada um `novo`, `trocado`, `igual` ou `removido` (estava no cluster e saiu da lista). Com uma
+variável faltando, sobrando ou vazia, nada é enviado; com os dois serviços, um problema em um impede o envio dos dois.
+Se o comando parar no meio, ou um serviço não ficar pronto, corrija e rode de novo: o que ficou gravado sem reiniciar é
+reiniciado.
+
+**No primeiro envio:**
+
+- Comece por `pnpm secrets:push auth`. O do worker é recusado enquanto `worker_prod` não tiver `VAULT_PRIVATE_KEY` e as
+  três `FREE_*`.
+- `AUTH_KEY_ENCRYPTION_KEY` em `auth_prod` tem de ser **o mesmo valor que o auth usa hoje**: ela abre o que está cifrado
+  no banco dele. O comando não compara com o Environment antigo e mostra `novo`.
+- Publique antes uma release com os manifests que referenciam os Secrets. Antes dela o envio grava, mas o serviço só
+  passa a usar os valores quando a release recriar o pod.
+
+Enquanto o caminho antigo existir, os pods continuam com o `onepassword-loader`, e o que vier do Secret do serviço vence o
+1Password. Para voltar ao caminho antigo, no servidor, apague o objeto e reinicie só o serviço:
+
+```bash
+kubectl -n braid delete secret auth-secrets && kubectl -n braid rollout restart deployment/auth
+kubectl -n braid delete secret worker-secrets && kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'
+kubectl -n braid delete configmap api-config && kubectl -n braid exec deploy/api -c api -- sh -c 'kill 1'
+```
+
+**Cifra de Secrets.** O comando confere se a [cifra de Secrets do k3s](https://docs.k3s.io/security/secrets-encryption)
+está ativa e avisa quando não está. Ele não pede senha no servidor: se avisar que não conseguiu conferir, entre lá e rode
+`sudo k3s secrets-encrypt status`, que deve dizer `Encryption Status: Enabled`. A instalação descrita em
+[deploy-k3s.md](./deploy-k3s.md) já liga (`secrets-encryption: true`).
+
+## Ambiente de produção (caminho antigo)
 
 Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
 Account somente leitura para ele. Preencha os valores com as credenciais geradas
@@ -128,6 +183,6 @@ O Deployment do web não tem `envFrom` do Secret `onepassword-loader`: o web nã
 segredo, nem em build nem em execução. O deploy (`ops/production/deploy-release.sh`) também
 não acessa o 1Password: só os pods, ao subir.
 
-Depois de alterar uma variável do Environment, reinicie somente os serviços
-afetados. Depois de rotacionar o token da Service Account, atualize o arquivo,
+Depois de alterar uma variável deste Environment, reinicie somente os serviços
+afetados (o que já vem no Secret de um serviço se troca com `pnpm secrets:push`). Depois de rotacionar o token da Service Account, atualize o arquivo,
 recrie o Secret e reinicie API/Auth.
