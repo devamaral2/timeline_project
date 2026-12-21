@@ -43,6 +43,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "AGENT_RUN_TOKEN_SECRET",
   // O sanitizador do que entra da internet (ADR 0057): vazio segue o BONSAI_URL; o manifesto de producao pede required.
   "AGENT_INJECTION_GUARD",
+  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral e o sanitizador fica desligado em `pnpm dev`.
+  "BONSAI_URL", "BONSAI_TOKEN",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
@@ -181,15 +183,28 @@ function error(message) {
   return new Error(`[1Password] ${message}`);
 }
 
-export function readEnvKeys(file = ENV_EXAMPLE) {
+function readEnvEntries(file) {
   if (!existsSync(file)) throw error(`arquivo de contrato não encontrado: ${file}`);
 
   return readFileSync(file, "utf8")
     .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
-    .map((line) => line.match(/^([A-Z][A-Z0-9_]*)\s*=/)?.[1])
-    .filter(Boolean);
+    .map((line) => line.trim().match(/^([A-Z][A-Z0-9_]*)\s*=\s*(.*)$/))
+    .filter(Boolean)
+    .map(([, key, value]) => [key, value]);
+}
+
+export function readEnvKeys(file = ENV_EXAMPLE) {
+  return readEnvEntries(file).map(([key]) => key);
+}
+
+/**
+ * Os valores locais das chaves obrigatorias que nao sao segredo (enderecos, portas, limites): os do .env.example, para que
+ * so segredo precise estar no Environment. Um segredo fica vazio la e continua obrigatorio. Vale so sem scope: producao
+ * nunca herda um endereco local por engano.
+ */
+export function localDefaults(scope, file = ENV_EXAMPLE) {
+  if (scope) return {};
+  return Object.fromEntries(readEnvEntries(file).filter(([key, value]) => value && !DEFAULT_SCOPE_OPTIONAL_KEYS.has(key)));
 }
 
 export function readLocalOverrides(file = resolve(ROOT, ".env.local")) {
@@ -203,9 +218,9 @@ export function readLocalOverrides(file = resolve(ROOT, ".env.local")) {
 }
 
 /** As chaves obrigatorias que nem o Environment, nem o .env.local, nem os padroes locais resolvem. */
-export function missingRequired(required, variables, localOverrides) {
+export function missingRequired(required, variables, localOverrides, defaults = {}) {
   return required.filter((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key];
+    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || defaults[key];
     return typeof value !== "string" || value.length === 0;
   });
 }
@@ -335,6 +350,7 @@ export async function loadOnePasswordEnvironment(source = process.env) {
   const keys = [...new Set([...definition.required, ...definition.optional])];
   const client = await createClient(token);
   const localOverrides = readLocalOverrides();
+  const defaults = localDefaults(scope);
   let variables;
   try {
     variables = readEnvironmentVariables(
@@ -345,14 +361,14 @@ export async function loadOnePasswordEnvironment(source = process.env) {
     if (cause instanceof Error && cause.message.startsWith("[1Password]")) throw cause;
     throw error(`não foi possível ler o Environment '${environmentId}': ${cause?.message ?? cause}`);
   }
-  const missing = missingRequired(definition.required, variables, localOverrides);
+  const missing = missingRequired(definition.required, variables, localOverrides, defaults);
   if (missing.length > 0) {
     throw error(
       `configuração incompleta no Environment '${environmentId}' para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${missing.join("\n- ")}`,
     );
   }
   const entries = keys.flatMap((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key];
+    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || defaults[key];
     return typeof value === "string" && value.length > 0 ? [[key, value]] : [];
   });
   const resolved = Object.fromEntries(entries);
