@@ -41,6 +41,8 @@ export interface EnqueueRunInput {
    * gratis, sem vaga, `FreeLimitReachedError` e nada e criado.
    */
   usage?: UsageReservation;
+  /** A execucao cujo pedido e este mesmo (a mensagem que e so o link de um video): o registro dela deixa de contar. */
+  usageCovers?: string;
 }
 
 export interface EnqueuedRun {
@@ -59,7 +61,9 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   if (existing) return { ...existing, created: false };
   const runId = context.newId();
   const jobId = context.newId();
-  if (input.usage) await reserveUsageIn(tx, { runId, userId: input.userId, kind: input.kind, usage: input.usage }, at);
+  if (input.usage) {
+    await reserveUsageIn(tx, { runId, userId: input.userId, kind: input.kind, usage: input.usage, covers: input.usageCovers }, at);
+  }
   await insertRun(tx, {
     id: runId,
     userId: input.userId,
@@ -97,6 +101,21 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const job = await tx.get(sql`SELECT ${jobsTable.select()} FROM agent_jobs WHERE id = ${jobId}`, jobDecoder);
   if (!run || !job) throw new Error("Run vanished after insert");
   return { run, job, created: true };
+}
+
+/**
+ * A execucao que nasce recusada, na mesma transacao: falhada, com o motivo, e o job fora da fila. Nenhum worker a pega; o
+ * registro de quem pediu e a propria execucao.
+ */
+export async function refuseInTransaction(tx: Tx, { run, job }: EnqueuedRun, error: string, at: Date): Promise<EnqueuedRun> {
+  await tx.execute(sql`UPDATE agent_jobs SET status = 'failed', error = ${error}, updated_at = ${at}, finished_at = ${at} WHERE id = ${job.id}`);
+  await tx.execute(sql`UPDATE agent_runs SET status = 'failed', error = ${error}, updated_at = ${at}, finished_at = ${at} WHERE id = ${run.id}`);
+  await appendInTransaction(tx, run.id, [{ type: "run.finished", payload: { status: "failed", error } }], at);
+  return {
+    run: { ...run, status: "failed", error, updatedAt: at, finishedAt: at },
+    job: { ...job, status: "failed", error, updatedAt: at, finishedAt: at },
+    created: true,
+  };
 }
 
 async function findExisting(tx: Tx, input: EnqueueRunInput): Promise<{ run: AgentRun; job: AgentJob } | undefined> {

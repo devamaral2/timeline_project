@@ -1,6 +1,8 @@
+import type { ReserveUsage } from "@repo/agents/catalog";
 import { type AgentRun, type AgentsStore, type ScheduledState, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import type { ScheduledRunStatus } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
+import { refusedByLimit } from "../../api-core/requests/free-limit";
 import { scheduledTaskStatus } from "../../api-core/scheduled-tasks/scheduled-task.dto";
 import type {
   CreateScheduledResult,
@@ -71,7 +73,10 @@ function toRecord(state: ScheduledState): ScheduledTaskRecord | undefined {
 
 /** A tarefa agendada sobre o `agents.db` (S26): o agente, o agendamento e as execucoes `scheduled-run`. */
 export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
-  constructor(private readonly store: AgentsStore) {}
+  constructor(
+    private readonly store: AgentsStore,
+    private readonly reserve: ReserveUsage,
+  ) {}
 
   async create(task: NewScheduledTask, maxActive: number): Promise<CreateScheduledResult> {
     const result = await this.store.schedules.createLimited({
@@ -122,7 +127,11 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
   }
 
   async startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult> {
-    const result = await this.store.schedules.startExecution(taskId, userId, { maxActive });
+    // "Executar agora" e um pedido da pessoa (spec #436): conta um e, sem vaga, e recusado como os outros.
+    const usage = await this.reserve({ userId });
+    const result = await this.store.schedules.startExecution(taskId, userId, { maxActive, usage }).catch((error: unknown) => {
+      throw refusedByLimit(error);
+    });
     return result.outcome === "started" ? { outcome: "started", runId: result.run.id } : { outcome: result.outcome };
   }
 }

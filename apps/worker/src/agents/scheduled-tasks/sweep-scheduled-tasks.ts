@@ -1,4 +1,4 @@
-import type { AgentRun, AgentSchedule, AgentsStore } from "@repo/agents/store";
+import type { AgentRun, AgentSchedule, AgentsStore, UsageReservation } from "@repo/agents/store";
 import { SCHEDULED_RUN_MAX_ATTEMPTS } from "@repo/contracts";
 import type { LogSink } from "@repo/runtime";
 import type { AdvanceSchedule } from "./advance";
@@ -16,6 +16,8 @@ export interface SweepScheduledTasksOptions {
   logger: LogSink;
   /** O proximo instante de cada tarefa pega (`createAdvance`, do `@repo/timeline`). */
   advance: AdvanceSchedule;
+  /** Quem paga o disparo de cada pessoa (spec #436): o registro de uso nasce com a execucao. */
+  usageFor?: ((userId: string) => Promise<UsageReservation>) | undefined;
   /** O relogio do claim e das esperas; os testes o controlam. */
   clock?: () => Date;
 }
@@ -45,13 +47,15 @@ async function mayHaveActed(store: AgentsStore, runId: string): Promise<boolean>
  * que deu certo nem chegam aqui), com tentativa sobrando, e quando repetir e seguro: a execucao nao pode ter agido, nao pode ter
  * sido marcada sem volta (`meta.noRetry`, o handler a marca quando repetir nao muda nada) e o agendamento nao pode ter mudado
  * depois que ela comecou (`meta.noRetryRunId` do agendamento, que a edicao grava: a instrucao de agora rodaria fora do
- * horario novo).
+ * horario novo). No uso gratis (spec #436), so ha nova tentativa quando a vaga voltou: um disparo nunca gasta duas.
  */
 async function retryFor(store: AgentsStore, schedule: AgentSchedule, run: AgentRun): Promise<{ at: Date; attempt: number } | undefined> {
   const attempt = attemptOf(run);
   if (attempt >= SCHEDULED_RUN_MAX_ATTEMPTS) return undefined;
   if (run.meta.noRetry === true || schedule.meta.noRetryRunId === run.id) return undefined;
   if (await mayHaveActed(store, run.id)) return undefined;
+  const usage = await store.usage.get(run.id);
+  if (usage?.credential === "free" && !usage.refundedAt) return undefined;
   return { at: new Date((run.finishedAt ?? new Date()).getTime() + RETRY_DELAY_MS), attempt: attempt + 1 };
 }
 
@@ -91,7 +95,7 @@ export class SweepScheduledTasksUseCase {
     const { store, advance } = this.options;
     const now = this.clock();
     for (;;) {
-      const claimed = await store.schedules.claimDue({ advance, now, limit: CLAIM_BATCH });
+      const claimed = await store.schedules.claimDue({ advance, now, limit: CLAIM_BATCH, usageFor: this.options.usageFor });
       if (claimed.length < CLAIM_BATCH) return;
     }
   }

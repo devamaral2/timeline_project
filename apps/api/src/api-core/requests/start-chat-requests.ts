@@ -8,7 +8,7 @@ import type { AgentRuntimeClient, ChatTurnInput } from "../agent-runs/agent-runt
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { readMeta } from "./compat";
 import type { RequestTargets } from "./request-targets";
-import type { ReserveUsage } from "./usage-reservation";
+import type { ReserveUsage } from "@repo/agents/catalog";
 
 /** O pedido completo de uma conversa, como `GET /api/requests/:id` o devolve. */
 export type RequestViewer = (userId: string, id: string) => Promise<RequestDto>;

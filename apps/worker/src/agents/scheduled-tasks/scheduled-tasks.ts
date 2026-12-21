@@ -1,4 +1,4 @@
-import type { AgentsStore } from "@repo/agents/store";
+import type { AgentsStore, UsageReservation } from "@repo/agents/store";
 import { LifecycleSweeper, type LogSink } from "@repo/runtime";
 import type { WorkerFeature } from "../../runtime/worker-runtime";
 import { createAdvance } from "./advance";
@@ -15,6 +15,8 @@ export interface ScheduledTasksFeatureOptions {
   sweepMs?: number;
   /** O relogio do claim: os testes o controlam. */
   clock?: () => Date;
+  /** Quem paga o disparo de cada pessoa (spec #436). */
+  usageFor: (userId: string) => Promise<UsageReservation>;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface ScheduledTasksFeatureOptions {
 export function createScheduledTasksFeature(options: ScheduledTasksFeatureOptions): WorkerFeature & { readonly intervalMs: number } {
   const intervalMs = options.sweepMs ?? SCHEDULED_SWEEP_INTERVAL_MS;
   const sweeper = new LifecycleSweeper(
-    new SweepScheduledTasksUseCase({ store: options.store, logger: options.logger, advance: createAdvance(options.logger), clock: options.clock }),
+    new SweepScheduledTasksUseCase({ store: options.store, logger: options.logger, advance: createAdvance(options.logger), clock: options.clock, usageFor: options.usageFor }),
     options.logger,
     intervalMs,
     "Scheduled task",

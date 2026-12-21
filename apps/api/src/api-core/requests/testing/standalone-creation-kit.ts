@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createUsageReservation, type FreeUsageSettings, type ReserveUsage } from "@repo/agents/catalog";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { ProjectDto } from "@repo/contracts";
 import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
@@ -8,6 +9,7 @@ import type { ArtifactRepository, TaskRepository } from "@repo/domain";
 import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource, RequestReadModel, type RequestAppData } from "../compat";
 import { StartStandaloneRequests } from "../start-standalone-requests";
+import { fakeModelSources } from "./chat-creation-kit";
 
 export const PERSONAL: ProjectDto = { id: "project-personal", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };
 export const WORK: ProjectDto = { id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", name: "timeline_project", personal: false, glyph: "sun", glyphChosen: false, hue: 227 };
@@ -46,12 +48,15 @@ export class StandaloneCreationKit {
   readonly runtime: AgentsStoreRuntimeClient;
   readonly readModel: RequestReadModel;
   readonly starts: StartStandaloneRequests;
+  /** O registro de uso de cada pedido: por padrao, sem uso gratis e sem chave de ninguem. */
+  readonly reserve: ReserveUsage;
   readonly tasks = new Map<string, FakeTask>();
   readonly artifacts = new Map<string, FakeArtifact>();
   readonly files = new Set<string>([KNOWN_FILE]);
   private readonly opened: AgentsStore[] = [];
 
-  constructor() {
+  constructor(options: { free?: FreeUsageSettings } = {}) {
+    this.reserve = createUsageReservation(fakeModelSources(), options.free);
     openAgentsDatabase(this.path).close();
     this.store = this.worker();
     this.runtime = new AgentsStoreRuntimeClient(this.store);
@@ -73,6 +78,7 @@ export class StandaloneCreationKit {
         if (!found.found) throw new Error(`request ${id} not found`);
         return found.request;
       },
+      this.reserve,
     );
   }
 
