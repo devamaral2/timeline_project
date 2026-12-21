@@ -15,7 +15,7 @@ export type ScreenView =
 
 /** Esperas entre tentativas, em milissegundos. */
 const RETRY_LOST_MS = [1000, 2000, 4000, 8000, 10_000];
-const RETRY_STARTING_MS = 3000;
+const RETRY_STARTING_MS = 1000;
 const RETRY_UNAVAILABLE_MS = 10_000;
 
 /**

@@ -94,6 +94,18 @@ test("a execucao que chama uma tool da tela, direto ou por um script, passa a us
   expect(scripted.usesScreen).toBe(true);
 });
 
+test("o computador aparece enquanto liga ou espera vaga, some quando fica pronto, e o que nao ligou segue dito", () => {
+  next = 0;
+  const waiting = applyUpdates(emptyTimeline(), [update("computer.state", { state: "waiting", awake: 3, max: 3 })]);
+  expect(waiting.computer).toEqual({ state: "waiting", awake: 3, max: 3 });
+  expect(applyUpdates(waiting, [update("computer.state", { state: "ready" })]).computer).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.finished", { status: "cancelled" })]).computer).toBeUndefined();
+
+  next = 0;
+  const failed = applyUpdates(emptyTimeline(), [update("computer.state", { state: "start_failed" }), update("run.finished", { status: "succeeded" })]);
+  expect(failed.computer).toEqual({ state: "start_failed" });
+});
+
 test("o fim de uma ferramenta cujo inicio ficou numa tentativa anterior entra como uma linha so", () => {
   next = 0;
   const state = applyUpdates(emptyTimeline(), [update("tool.finished", { toolCallId: "t9", name: "list_tasks", isError: false, replayed: true })]);

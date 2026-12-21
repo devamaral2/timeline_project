@@ -49,7 +49,7 @@ import app.braid.mobile.domain.agentrun.runSituationName
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
-import app.braid.mobile.domain.request.sensitiveDataRunText
+import app.braid.mobile.domain.request.agentRunErrorText
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskdetail.ChoiceChip
@@ -151,7 +151,7 @@ internal fun AgentRunScreen(
                         Facts(state.detail, state.now, onOpenProject)
                         state.detail.run.error
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
-                            ?.let { Failure(sensitiveDataRunText(it) ?: it) }
+                            ?.let { Failure(agentRunErrorText(it)) }
                         Body(state.detail.run, deployBody, onOpenScheduled)
                     }
                 }

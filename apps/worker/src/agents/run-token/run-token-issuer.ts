@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
 import { RunFailedError } from "@repo/agents";
 import type { RunTokenDestination } from "@repo/runtime/auth-run-token";
 import type { RunTokenRole } from "@repo/runtime/run-token";
+import { workerAuthorization } from "../auth-internal/worker-authorization";
 
 /**
  * O cliente do token por execucao que o auth emite (ADR 0061). O worker abre um arrendamento (`lease`) ao comecar a execucao: ele
@@ -101,18 +101,13 @@ export function createRunTokenIssuer(options: RunTokenIssuerOptions): RunTokenIs
 
   /** Um pedido. Nenhum erro daqui carrega o corpo da resposta. */
   async function issue(body: RunTokenRequest, closed: AbortSignal): Promise<{ token: string; expiresIn: number }> {
-    const headers: Record<string, string> = { "content-type": "application/json" };
-    if (credentialFile !== undefined) {
-      // A credencial e lida a cada pedido: o volume projetado e trocado pelo kubelet sem reiniciar o processo.
-      let credential: string;
-      try {
-        credential = (await readFile(credentialFile, "utf8")).trim();
-      } catch {
-        throw new RunTokenUnavailableError();
-      }
-      if (!credential) throw new RunTokenUnavailableError();
-      headers.authorization = `Bearer ${credential}`;
+    let authorization: Record<string, string>;
+    try {
+      authorization = await workerAuthorization(credentialFile);
+    } catch {
+      throw new RunTokenUnavailableError();
     }
+    const headers: Record<string, string> = { "content-type": "application/json", ...authorization };
     const response = await request(endpoint, {
       method: "POST",
       headers,

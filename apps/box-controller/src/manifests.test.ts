@@ -82,6 +82,13 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     expect(resources.limits.memory).toBe("2Gi");
   });
 
+  it("a partida nao espera pela sonda: quem acorda o computador fica sabendo em segundos que ele ficou pronto (ADR 0064)", () => {
+    const container = of(userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" }), "Deployment").spec.template.spec.containers[0];
+
+    expect(container.startupProbe).toMatchObject({ periodSeconds: 1, failureThreshold: 300 });
+    expect(container.readinessProbe.periodSeconds).toBeLessThanOrEqual(2);
+  });
+
   it("um id hostil nao vira outro nome, outro namespace nem outro caminho", () => {
     for (const hostile of ["../user-b", "user-a/other", "UPPER", "a".repeat(128)]) {
       for (const object of userBoxManifests({ userId: hostile, masterSecret: MASTER, spec, power: "on" })) {

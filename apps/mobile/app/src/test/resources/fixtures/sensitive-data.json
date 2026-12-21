@@ -102,7 +102,7 @@
       "args": [
         "sensitive_data: the request carries a sensitive value (other)"
       ],
-      "result": "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo."
+      "result": "Parei este pedido porque ele parece ter um dado sensível. O texto ficou na conversa: tire o dado e envie de novo."
     },
     {
       "args": [

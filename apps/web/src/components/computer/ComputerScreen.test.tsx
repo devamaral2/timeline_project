@@ -9,6 +9,8 @@ vi.mock("next/navigation", () => ({
 
 const api = vi.hoisted(() => ({ getComputerScreenState: vi.fn(), createComputerScreenTicket: vi.fn() }));
 vi.mock("@/lib/api/computer", () => api);
+const power = vi.hoisted(() => ({ wakeComputer: vi.fn() }));
+vi.mock("@/lib/api/computer-power", () => power);
 
 const vnc = vi.hoisted(() => ({ opened: [] as FakeScreen[] }));
 interface FakeScreen extends EventTarget {
@@ -47,6 +49,7 @@ beforeEach(() => {
   vnc.opened.length = 0;
   vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => online);
   api.getComputerScreenState.mockReset().mockResolvedValue({ state: "ready" });
+  power.wakeComputer.mockReset().mockResolvedValue({ state: "running" });
   api.createComputerScreenTicket.mockReset().mockImplementation(async () => ({ ticket: `id.segredo-${++tickets}` }));
 });
 
@@ -160,4 +163,57 @@ test("o visitante do link da agenda não pede bilhete nem abre a tela", async ()
   expect(screen.getByText(/só aparece para quem entrou na própria conta/)).toBeInTheDocument();
   expect(api.getComputerScreenState).not.toHaveBeenCalled();
   expect(api.createComputerScreenTicket).not.toHaveBeenCalled();
+});
+
+test("abrir a página acorda o computador, diz que está ligando e a tela entra sozinha quando ele fica pronto", async () => {
+  power.wakeComputer.mockResolvedValueOnce({ state: "waking" }).mockResolvedValueOnce({ state: "waking" });
+  await open();
+
+  expect(power.wakeComputer).toHaveBeenCalledWith(false);
+  expect(status()).toHaveTextContent("Seu computador está ligando");
+  expect(api.getComputerScreenState).not.toHaveBeenCalled();
+
+  await advance(2000);
+  await advance();
+  expect(vnc.opened).toHaveLength(1);
+  await emit("connect");
+  expect(status()).toHaveTextContent("Ao vivo");
+});
+
+test("sem vaga, diz quantos estão ligados e o máximo, e segue quando a vaga abre", async () => {
+  power.wakeComputer.mockResolvedValueOnce({ state: "waiting", awake: 3, max: 3 });
+  await open();
+
+  expect(status()).toHaveTextContent("Esperando vaga: 3 de 3 computadores ligados.");
+  expect(api.getComputerScreenState).not.toHaveBeenCalled();
+
+  await advance(2000);
+  await advance();
+  expect(vnc.opened).toHaveLength(1);
+});
+
+test("não ligou: oferece tentar de novo, sem insistir sozinha, e o botão pede a tentativa na hora", async () => {
+  power.wakeComputer.mockResolvedValueOnce({ state: "start_failed" });
+  await open();
+
+  expect(status()).toHaveTextContent("Seu computador não ligou.");
+  await advance(60_000);
+  expect(power.wakeComputer).toHaveBeenCalledTimes(1);
+
+  await act(async () => screen.getByRole("button", { name: "Tentar de novo" }).click());
+  await advance();
+  await advance();
+
+  expect(power.wakeComputer).toHaveBeenLastCalledWith(true);
+  expect(vnc.opened).toHaveLength(1);
+});
+
+test("com a página aberta o uso é renovado; fechada, para", async () => {
+  const view = await open();
+  await advance(60_000);
+  expect(power.wakeComputer).toHaveBeenCalledTimes(3);
+
+  view.unmount();
+  await advance(60_000);
+  expect(power.wakeComputer).toHaveBeenCalledTimes(3);
 });

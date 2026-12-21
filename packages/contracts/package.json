@@ -59,6 +59,11 @@
       "react-native": "./src/computer-screen.ts",
       "types": "./dist/computer-screen.d.ts",
       "default": "./dist/computer-screen.js"
+    },
+    "./computer-power": {
+      "react-native": "./src/computer-power.ts",
+      "types": "./dist/computer-power.d.ts",
+      "default": "./dist/computer-power.js"
     }
   },
   "files": ["dist", "src"],

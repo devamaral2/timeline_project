@@ -50,6 +50,8 @@ export interface RuntimeEnv {
   boxController?: { url: URL; token: string };
   /** `AGENT_BOX_MAX_AWAKE`: quantos computadores podem estar ligados ao mesmo tempo (ADR 0064). */
   maxAwakeComputers: number;
+  /** `AGENT_BOX_SLEEP_AFTER_MINUTES`: quanto um computador fica ligado sem execucao nem tela aberta (ADR 0064). */
+  computerSleepAfterMs: number;
   passwordBlocklistTimeoutMs: number;
   limits: {
     passwordEmail: { attempts: number; windowSeconds: number };
@@ -62,7 +64,7 @@ const runtimeKeys = [
   "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
   "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL", "MCP_SERVICE_URL",
-  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE",
+  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE", "AGENT_BOX_SLEEP_AFTER_MINUTES",
   "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
@@ -85,6 +87,7 @@ const runtimeSchema = z.object({
   BOX_CONTROLLER_URL: nonEmpty.optional(),
   BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
   AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
+  AGENT_BOX_SLEEP_AFTER_MINUTES: positiveInteger.default(30),
   AUTH_WORKER_TOKEN_ISSUER: nonEmpty.optional(),
   AUTH_WORKER_TOKEN_JWKS_URL: nonEmpty.optional(),
   AUTH_KUBERNETES_TOKEN_FILE: nonEmpty.optional(),
@@ -176,6 +179,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
     ...(boxController ? { boxController } : {}),
     maxAwakeComputers: raw.AGENT_BOX_MAX_AWAKE,
+    computerSleepAfterMs: raw.AGENT_BOX_SLEEP_AFTER_MINUTES * 60_000,
     passwordBlocklistTimeoutMs: raw.AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS,
     limits,
   });

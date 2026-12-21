@@ -1,4 +1,4 @@
-import { sensitiveDataText } from "@repo/contracts";
+import { sensitiveDataText, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
@@ -802,6 +802,17 @@ test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo 
   expect(await within(log).findByText(passwordRefusal)).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
   expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+});
+
+test("o pedido barrado por prompt injection diz de onde o conteudo veio, sem virar link", async () => {
+  const reason = promptInjectionText({ source: "web", tool: "web_fetch", address: "https://exemplo.test/pagina" });
+  render(<Harness />);
+  ask("resuma a página");
+  await answer(1, { status: "failed", errorCode: "prompt_injection", message: reason });
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(reason)).toBeInTheDocument();
+  expect(within(log).queryByRole("link")).not.toBeInTheDocument();
 });
 
 test("a recusa do worker chega com o mesmo texto e devolve o que foi escrito ao campo", async () => {

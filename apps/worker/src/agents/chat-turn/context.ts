@@ -27,7 +27,7 @@ import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "..
 import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
-import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
+import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
 import { createRunKeys, maskCapability, type RunKeys, withRunKeys } from "../run-keys/run-keys";
 
@@ -94,7 +94,10 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
-  const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }));
+  const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }), {
+    runId: run.id,
+    record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
+  });
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
   const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal]);
 
@@ -156,6 +159,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       }),
     // A mascara vem por dentro da conferencia: o que vai ao modelo que confere ja nao tem a chave.
     guardInternet: (capability, source, only) => tripwire.guard(maskCapability(capability, keys.mask), source, only),
+    screenContent: (text, origin) => tripwire.screen(keys.mask.text(text), origin, signal),
     completeStructured: (options) => completeStructured({ ...options, signal: options.signal ?? signal, run: { store, runId: run.id, fence } }),
   };
   return ctx;

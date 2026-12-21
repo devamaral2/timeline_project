@@ -166,6 +166,27 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
+## A run stopped by prompt injection (`prompt_injection`)
+
+The cheap model answered that some content from outside (web, external MCP, browser, Gmail or the computer's terminal and
+files) tries to give orders to the agent. The run ends as `failed` and is never retried, and a scheduled task is not armed
+again for it. The content reaches neither the agent nor the transcript.
+
+- `run.error` is `prompt_injection: <sentence for the person>`. The sentence says where the content came from, with the tool
+  and the masked address; on `/api/requests*` the same sentence is the `message` of the request and `errorCode` is
+  `prompt_injection`. The screens show it as plain text.
+- **Where the owner reads the record** (there is no screen for it):
+  - the run's log (`GET /api/agent-runs/{runId}/updates`): `content.blocked` `{source, tool, address?}`;
+  - the worker's log, logger `ContentCheck`:
+    `Conteudo barrado por prompt injection: execucao=<runId> origem=<source> ferramenta=<tool> endereco=<address>`.
+- When the check gives **no answer** the run goes on without the content: the log gets `content.withheld`
+  `{source, tool, address?, reason}` and the worker writes `Conteudo retido sem conferencia: ... motivo=<reason> ...`.
+  Reasons: `no_key` (no `FREE_MODEL_API_KEY`), `no_provider` (none meets the privacy conditions), `unavailable`, `timeout` and
+  `out_of_list` (see the worker runbook).
+
+`source` is `web`, `mcp`, `browser`, `gmail` or `terminal`. Neither record carries the content; `address` is the URL, path or
+message id the tool was asked for, masked by `@repo/sanitizer`.
+
 ## The SSE stream
 
 - Each frame carries `id: <seq>` and `data: <AgentRunUpdate JSON>`. There is no field line for the type: it is

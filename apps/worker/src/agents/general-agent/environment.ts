@@ -1,6 +1,8 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../run-token/run-token-issuer";
+import { type ComputerClient, createComputerClient } from "../computer/computer-client";
+import type { ComputerTiming } from "../computer/acquire-computer";
 import { createUserBoxDirectory, type UserBoxDirectory } from "./capabilities/box-directory";
 import type { BoxTuning } from "./capabilities/workspace";
 import { loadRoleCatalog, type RoleCatalog } from "./roles/catalog";
@@ -38,12 +40,13 @@ export interface GeneralAgentEnvironment {
   runTokenIssuer?: RunTokenIssuer;
   authMcpUrl?: string;
   /**
-   * Os boxes dos usuarios (ADR 0050, ADR 0057): o diretorio diz o endereco do box do usuario da execucao. Com ele o
-   * `coder` ganha a capability `workspace`; sem ele, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda
-   * como `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
-   * abrir; os prazos de `BoxTuning` so os testes mudam.
+   * Os boxes dos usuarios (ADR 0050, ADR 0057, ADR 0064): o `directory` e o box local do dono; `computers` e o computador de cada
+   * pessoa na nuvem, que o auth liga e de onde vem o endereco (vale quando nao ha box local). Com um deles o `coder` ganha a
+   * capability `workspace`; sem eles, sem box para aquele usuario, ou com o box fora do ar ao abrir a execucao, roda como
+   * `researcher`. `retryMs` e quanto uma chamada espera o box voltar (padrao 30 s) e `connectTimeoutMs` o prazo de conectar ao
+   * abrir; os prazos de `BoxTuning` e de `timing` so os testes mudam.
    */
-  box?: { directory: UserBoxDirectory } & BoxTuning;
+  box?: { directory?: UserBoxDirectory; computers?: ComputerClient; timing?: Partial<ComputerTiming> } & BoxTuning;
   /** Prazo para conectar ao MCP do app e listar as tools. */
   appConnectTimeoutMs?: number;
   /** A compactacao das execucoes, por cima da do papel: so os testes a fixam, para compactar de verdade. */
@@ -54,8 +57,6 @@ export interface LoadGeneralAgentEnvironmentOptions {
   appMcpUrl?: string;
   /** O segredo mestre dos boxes (`AGENT_BOX_MASTER_SECRET`): sem ele e sem o auth nao ha box para ninguem. */
   boxMasterSecret?: string;
-  /** O namespace dos boxes no cluster (`AGENT_BOX_NAMESPACE`). */
-  boxNamespace?: string;
   /** O box no computador do dono (`AGENT_LOCAL_BOX_URL`, modo local). */
   localBoxUrl?: string;
   runTokenSecret?: string;
@@ -68,6 +69,27 @@ export interface LoadGeneralAgentEnvironmentOptions {
   /** De onde saem os `${VAR}` de `config/mcp.json` (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`...). */
   env?: Readonly<Record<string, string | undefined>>;
   mcpConfigFile?: string;
+}
+
+/**
+ * Onde o `coder` trabalha: o box local do dono quando configurado; senao o computador de cada pessoa, que o auth liga e de onde vem
+ * o endereco (so com a porta interna: sem ela ninguem os acorda).
+ */
+function boxOf(options: LoadGeneralAgentEnvironmentOptions): Pick<GeneralAgentEnvironment, "box"> {
+  if (options.localBoxUrl) {
+    if (!options.boxMasterSecret && !options.authInternalUrl) return {};
+    const secret = options.boxMasterSecret ? { masterSecret: options.boxMasterSecret } : {};
+    return { box: { directory: createUserBoxDirectory({ ...secret, localUrl: options.localBoxUrl }) } };
+  }
+  if (!options.authInternalUrl) return {};
+  return {
+    box: {
+      computers: createComputerClient({
+        url: options.authInternalUrl,
+        ...(options.authCredentialFile ? { credentialFile: options.authCredentialFile } : {}),
+      }),
+    },
+  };
 }
 
 /** Os catalogos de papeis e de skills da pasta do worker, conferidos um contra o outro; sem MCPs externos nem MCP do app. */
@@ -113,17 +135,7 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
           }),
         }
       : {}),
-    ...((options.boxMasterSecret || options.authInternalUrl) && (options.boxNamespace || options.localBoxUrl)
-      ? {
-          box: {
-            directory: createUserBoxDirectory({
-              ...(options.boxMasterSecret ? { masterSecret: options.boxMasterSecret } : {}),
-              ...(options.boxNamespace ? { namespace: options.boxNamespace } : {}),
-              ...(options.localBoxUrl ? { localUrl: options.localBoxUrl } : {}),
-            }),
-          },
-        }
-      : {}),
+    ...boxOf(options),
     ...(options.authInternalUrl && options.authServiceUrl
       ? { authMcpUrl: `${options.authServiceUrl.replace(/\/+$/, "")}/mcp` }
       : {}),

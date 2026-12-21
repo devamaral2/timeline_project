@@ -851,7 +851,7 @@ export const requestEditEntityTypeSchema = z.enum([
   "task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact",
 ]);
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
-const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal"]);
+const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled", "internal"]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({

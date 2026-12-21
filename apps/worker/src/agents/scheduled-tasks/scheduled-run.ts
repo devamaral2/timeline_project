@@ -20,9 +20,9 @@ import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
 import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
-import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
+import { contentRecorder, createContentCheck, createInjectionTripwire, PromptInjectionError } from "../injection-guard/guard";
 import { createFreeModel } from "../free-model/free-model";
-import { type OpenRunKeys, type RunKeys, usingRunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
+import { maskCapability, type OpenRunKeys, type RunKeys, usingRunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export { SCHEDULED_RUN_KIND };
 
@@ -96,15 +96,19 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       model: options.agent?.provider && options.agent.model ? artifactModelOf(options.agent.provider, options.agent.model) : undefined,
       updates: storeRunUpdates({ store, runId: run.id, fence }),
     });
+    // As chaves sao de quem e a tarefa (`run.userId`) e saem da memoria quando o laco acaba.
+    const keys = options.openKeys?.(run);
     // A web passa pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a execucao para.
-    const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }));
+    const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }), {
+      runId: run.id,
+      record: contentRecorder({ store, runId: run.id, fence, mask: keys?.mask }),
+    });
     const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
     // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
     const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
-    // As chaves sao de quem e a tarefa (`run.userId`) e saem da memoria quando o laco acaba.
-    const keys = options.openKeys?.(run);
-    const keyed = keys ? (options.keyedCapabilities?.(keys) ?? []) : [];
+    // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
+    const keyed = keys ? (options.keyedCapabilities?.(keys) ?? []).map((capability) => tripwire.guard(maskCapability(capability, keys.mask), "web")) : [];
     const setup = {
       model: resolved.model,
       streamFn: resolved.streamFn,
@@ -126,8 +130,9 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     try {
       result = keys ? await usingRunKeys(keys, () => runIt([keys.signal])) : await runIt([]);
     } catch (error) {
-      // A chave recusada nao muda sozinha: o varredor nao arma outra tentativa da tarefa.
-      if (error instanceof VaultKeyRefusedError) await store.runs.setMeta(run.id, { noRetry: true });
+      // Uma pagina com prompt injection daria o mesmo, no horario errado, e a chave recusada nao muda sozinha: nem o job nem o
+      // varredor tentam de novo.
+      if (error instanceof PromptInjectionError || error instanceof VaultKeyRefusedError) await store.runs.setMeta(run.id, { noRetry: true });
       throw error;
     }
 

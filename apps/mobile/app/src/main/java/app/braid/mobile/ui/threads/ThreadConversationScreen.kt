@@ -43,7 +43,7 @@ import app.braid.mobile.domain.agentrun.RunRole
 import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.turns
 import app.braid.mobile.domain.artifact.whenLabel
-import app.braid.mobile.domain.request.sensitiveDataRunText
+import app.braid.mobile.domain.request.agentRunErrorText
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
 import app.braid.mobile.ui.taskdetail.DetailTopBar
@@ -256,7 +256,7 @@ private fun Turns(
             }
         }
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
-            RunLine(sensitiveDataRunText(run.error) ?: run.error, alert = true)
+            RunLine(agentRunErrorText(run.error), alert = true)
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }

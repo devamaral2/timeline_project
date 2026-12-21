@@ -6,6 +6,16 @@
 
 export const SENSITIVE_DATA_CODE = "sensitive_data";
 
+/** O tipo da recusa da roteadora, que viu um dado sensivel mas nao diz qual (o mesmo do `@repo/sanitizer`). */
+export const UNTYPED_SENSITIVE_DATA_KIND = "other";
+
+/**
+ * A recusa da roteadora chega depois do envio: o texto ja foi ao modelo barato e esta guardado na conversa, entao a frase do
+ * sanitizador ("nada foi enviado nem gravado") nao vale.
+ */
+export const ROUTER_SENSITIVE_DATA_TEXT =
+  "Parei este pedido porque ele parece ter um dado sensível. O texto ficou na conversa: tire o dado e envie de novo.";
+
 export const SENSITIVE_DATA_KINDS = ["private_key", "api_key", "url_credentials", "card", "cpf", "password", "pin", "verification_code"] as const;
 
 export type SensitiveDataKind = (typeof SENSITIVE_DATA_KINDS)[number];
@@ -33,6 +43,7 @@ export function sensitiveDataText(kind?: SensitiveDataKind): string {
  */
 export function sensitiveDataRunText(error: string | null | undefined): string | undefined {
   if (!error?.startsWith(`${SENSITIVE_DATA_CODE}:`)) return undefined;
+  if (error.endsWith(`(${UNTYPED_SENSITIVE_DATA_KIND})`)) return ROUTER_SENSITIVE_DATA_TEXT;
   return sensitiveDataText(SENSITIVE_DATA_KINDS.find((kind) => error.endsWith(`(${kind})`)));
 }
 
