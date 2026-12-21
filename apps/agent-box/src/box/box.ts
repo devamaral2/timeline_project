@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBrowserTools } from "../browser/browser-tools";
@@ -7,6 +7,7 @@ import { type BrowserOptions, BrowserProcess, type BrowserToolDefinition } from 
 import { AgentDesktopProcess, type DesktopOptions, type DesktopToolDefinition } from "../desktop/agent-desktop";
 import { createDesktopTools, offeredDesktopTools } from "../desktop/desktop-tools";
 import type { BoxScreen } from "../screen/computer";
+import { ScreenControl } from "../screen/control";
 import { createOutputSpill } from "../workspace/output";
 import { createWorkspacePaths } from "../workspace/paths";
 import { loadRepositoryInstructions, type RepositoryInstructions } from "../workspace/repository-instructions";
@@ -14,6 +15,7 @@ import type { BoxTool } from "../workspace/tool";
 import { createWorkspaceTools, SCREEN_INSTRUCTION, type WorkspaceTools, WORKSPACE_INSTRUCTION } from "../workspace/workspace-tools";
 import { type CallResult, Journal } from "./journal";
 import { Posses } from "./posses";
+import { CANCELLED_WHILE_WAITING_MESSAGE, screenToolKind, STALE_SCREEN_MESSAGE } from "./screen-reading";
 import { ensureState, fileKey, projectFolder, STATE_FOLDER, statePathsAt, type StatePaths } from "./state";
 
 /**
@@ -28,6 +30,12 @@ const LOCAL_POSSE = "local";
 
 /** A posse da tela e uma so: o computador tem uma tela. */
 const SCREEN_POSSE = "screen";
+
+/** Quanto a tela espera a pagina fechada voltar antes de o controle ir para o agente. */
+export const DEFAULT_CONTROL_GRACE_MS = 60_000;
+
+/** A pasta em que o `agent-desktop` guarda as leituras da tela (as refs), dentro da pasta pessoal. */
+const DESKTOP_STATE_FOLDER = ".agent-desktop";
 
 /** O que o modelo recebe quando o box reiniciou com a chamada no ar: o comando pode ter rodado, e o resultado se perdeu. */
 export const INTERRUPTED_MESSAGE = "A chamada foi interrompida por um reinício do box; o resultado é desconhecido: confira o estado antes de repetir.";
@@ -52,6 +60,8 @@ export interface BoxOptions {
    * so rodam com a posse da tela. Sem ela (modo `local`), cada execucao tem o proprio navegador sem janela e nao ha `desktop_*`.
    */
   screen?: BoxScreen;
+  /** `AGENT_BOX_CONTROL_GRACE_MS`: a tolerancia de quem fecha a pagina sem devolver o controle. Padrao: 60 s. */
+  controlGraceMs?: number;
   /** O programa das tools `desktop_*`; so os testes o trocam. */
   desktop?: DesktopOptions;
   /** Padrao: `{ kind: "projects" }`. */
@@ -128,6 +138,12 @@ export class Box {
   private browserCatalog: Promise<BrowserToolDefinition[]> | undefined;
   private desktopCatalog: Promise<DesktopToolDefinition[]> | undefined;
   private sweeper: NodeJS.Timeout | undefined;
+  /** Quem controla a tela (a pessoa ou o agente); so no box com tela. */
+  readonly control: ScreenControl | undefined;
+  /** As chamadas paradas esperando a pessoa devolver a tela, por execucao. */
+  private readonly waiting = new Map<string, Set<AbortController>>();
+  /** Ate qual devolucao (`control.epoch`) a ultima leitura da tela de cada execucao vale. */
+  private readonly seen = new Map<string, number>();
   readonly bootId: string;
 
   constructor(private readonly options: BoxOptions) {
@@ -150,6 +166,29 @@ export class Box {
       hasCallsInFlight: (runId) => (this.active.get(runId)?.size ?? 0) > 0,
       busy: (runId) => `A tela do computador está em uso pela execução ${runId}; tente de novo quando ela acabar.`,
     });
+    if (options.screen) {
+      this.control = new ScreenControl({
+        graceMs: options.controlGraceMs ?? DEFAULT_CONTROL_GRACE_MS,
+        // Com a pessoa no controle o agente nao pode ter nada preso a tela: um Playwright ligado a pagina responderia dialogos e
+        // seletores de arquivo, e guardaria as refs de antes.
+        onGrant: () => Promise.all(this.runsWithProcesses().map((runId) => this.closeProcesses(runId))).then(() => undefined),
+        onHandback: () => this.forgetDesktopReadings(),
+      });
+    }
+  }
+
+  /** Apaga as leituras da tela que o `agent-desktop` guardou: as refs de antes de a pessoa mexer nao servem mais. */
+  private async forgetDesktopReadings(): Promise<void> {
+    const home = (this.options.env ?? process.env).HOME;
+    if (!home) return;
+    const folder = join(home, DESKTOP_STATE_FOLDER);
+    const entries = await readdir(folder).catch(() => [] as string[]);
+    await Promise.all(entries.map((entry) => rm(join(folder, entry), { recursive: true, force: true })));
+  }
+
+  /** A execucao tem uma chamada parada esperando a pessoa devolver a tela? */
+  screenWaiting(runId: string): boolean {
+    return (this.waiting.get(runId)?.size ?? 0) > 0;
   }
 
   /** O que o modelo le sobre as ferramentas (`initialize.instructions` do MCP). */
@@ -271,6 +310,9 @@ export class Box {
     const workspace = this.workspaceOf(call.projectId);
     if ("error" in workspace) return failure(workspace.error);
     const posse = workspace.posse;
+    // A devolucao em que a chamada chegou: se a pessoa usar a tela antes de ela rodar, o que ela ia fazer ficou velho.
+    const arrival = this.control?.epoch;
+    let restartedWhileWaiting = false;
 
     if (key !== undefined) {
       const entry = await this.journal.read(runId, key);
@@ -282,6 +324,8 @@ export class Box {
         await this.journal.finish(runId, key, interrupted, entry.startedAt);
         return interrupted;
       }
+      // Ainda na fila quando o box reiniciou: nada rodou, mas a pessoa estava com a tela.
+      restartedWhileWaiting = entry?.state === "waiting";
     }
 
     const busy = await this.posses.acquire(posse, runId);
@@ -291,27 +335,72 @@ export class Box {
     const tool = session.tools.find((candidate) => candidate.name === call.name);
     if (!tool) return failure(`O box não tem a ferramenta "${call.name}".`);
 
-    if (tool.screen) {
-      const taken = await this.enterScreen(runId);
-      if (taken) return failure(taken);
-    }
-
+    // A chamada em curso (mesmo a que ainda espera) segura as posses e pode ser cancelada.
     const controller = new AbortController();
     const calls = this.active.get(runId) ?? new Set<AbortController>();
     this.active.set(runId, calls);
     calls.add(controller);
 
+    const control = tool.screen ? this.control : undefined;
     const startedAt = this.now();
+    let entered = false;
     try {
+      let waited = restartedWhileWaiting;
+      if (control) {
+        if (control.held) {
+          waited = true;
+          if (key !== undefined) await this.journal.wait(runId, key);
+        }
+        if (!(await this.awaitTurn(control, runId, controller))) {
+          const cancelled = failure(CANCELLED_WHILE_WAITING_MESSAGE);
+          if (key !== undefined) await this.journal.finish(runId, key, cancelled, startedAt);
+          return cancelled;
+        }
+        entered = true;
+      }
+
+      if (tool.screen) {
+        const taken = await this.enterScreen(runId);
+        if (taken) {
+          if (key !== undefined && waited) await this.journal.forget(runId, key);
+          return failure(taken);
+        }
+      }
+
+      const kind = screenToolKind(call.name, call.args);
+      const seen = this.seen.get(runId);
+      const stale = control !== undefined && kind === "action" && (restartedWhileWaiting || control.epoch !== arrival || (seen !== undefined && seen !== control.epoch));
+
       if (key !== undefined) await this.journal.start(runId, key);
-      const result = await this.run(tool, call, controller.signal);
+      const result = stale ? failure(STALE_SCREEN_MESSAGE) : await this.run(tool, call, controller.signal);
+      // Uma leitura renova a da execucao; uma acao que passou so marca que ela ja viu a tela.
+      if (control && !stale && !result.isError && kind !== "passive") this.seen.set(runId, control.epoch);
       if (key !== undefined) await this.journal.finish(runId, key, result, startedAt);
       return result;
     } finally {
+      if (entered) control?.leaveAgent();
       calls.delete(controller);
       if (calls.size === 0) this.active.delete(runId);
       await this.posses.renew(posse, runId);
       if (tool.screen) await this.screenPosses.renew(SCREEN_POSSE, runId);
+    }
+  }
+
+  /** Espera a pessoa devolver a tela; `false` quando a execucao foi cancelada ou liberada na espera. */
+  private async awaitTurn(control: ScreenControl, runId: string, controller: AbortController): Promise<boolean> {
+    const queued = this.waiting.get(runId) ?? new Set<AbortController>();
+    if (control.held) {
+      this.waiting.set(runId, queued);
+      queued.add(controller);
+    }
+    try {
+      await control.enterAgent(controller.signal);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      queued.delete(controller);
+      if (queued.size === 0) this.waiting.delete(runId);
     }
   }
 
@@ -448,6 +537,8 @@ export class Box {
   async close(): Promise<void> {
     if (this.sweeper) clearInterval(this.sweeper);
     this.sweeper = undefined;
+    this.control?.close();
+    for (const queued of this.waiting.values()) for (const controller of queued) controller.abort();
     await Promise.allSettled(this.runsWithProcesses().map((runId) => this.closeProcesses(runId)));
   }
 
@@ -466,6 +557,8 @@ export class Box {
 
   /** `POST /v1/runs/self/release`: larga a posse (a execucao acabou) e fecha o navegador; nao mexe nos comandos no ar. */
   async releaseRun(runId: string, projectId: string | undefined): Promise<{ released: boolean }> {
+    for (const controller of this.waiting.get(runId) ?? []) controller.abort();
+    this.seen.delete(runId);
     this.sessions.delete(runId);
     await this.closeProcesses(runId);
     await this.screenPosses.release(SCREEN_POSSE, runId);

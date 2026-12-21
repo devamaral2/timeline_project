@@ -76,7 +76,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const { box } = options;
   const now = options.now ?? Date.now;
   const viewer = options.viewer;
-  const viewers = viewer ? new ScreenViewers(viewer) : undefined;
+  const viewers = viewer ? new ScreenViewers({ control: box?.control, ...viewer }) : undefined;
 
   /** Quem pode ver a tela: o dono, com a credencial da tela. O status da recusa, ou nada quando pode. */
   function screenRefusal(req: IncomingMessage): 401 | 403 | undefined {
@@ -139,7 +139,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
       }
       if (!box) return reply(res, 404);
 
-      const routes = ["/mcp", "/v1/runs/self/cancel", "/v1/runs/self/release", "/v1/workspace/instructions"];
+      const routes = ["/mcp", "/v1/runs/self/screen", "/v1/runs/self/cancel", "/v1/runs/self/release", "/v1/workspace/instructions"];
       if (!path || !routes.includes(path)) return reply(res, 404);
       const claims = await authenticate(req, res);
       if (!claims) return;
@@ -149,6 +149,11 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
         if (req.method !== "GET") return reply(res, 405, { error: "method_not_allowed" });
         const instructions = await box.repositoryInstructions(claims.projectId);
         return instructions ? reply(res, 200, instructions) : reply(res, 204);
+      }
+      if (path === "/v1/runs/self/screen") {
+        if (req.method !== "GET") return reply(res, 405, { error: "method_not_allowed" });
+        // O worker pergunta enquanto uma ferramenta da tela esta no ar: e assim que a conversa diz que o agente espera a pessoa.
+        return reply(res, 200, { waiting: box.screenWaiting(claims.runId) });
       }
       if (req.method !== "POST") return reply(res, 405, { error: "method_not_allowed" });
       if (path === "/v1/runs/self/cancel") return reply(res, 200, { ok: true, ...(await box.cancelRun(claims.runId, claims.projectId)) });

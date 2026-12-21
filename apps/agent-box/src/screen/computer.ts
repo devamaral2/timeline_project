@@ -163,12 +163,13 @@ export class ComputerScreen implements BoxScreen {
       ready: async () => (await fetch(`${this.cdpEndpoint}/json/version`, { signal: AbortSignal.timeout(1000) })).ok,
       quit: () => closeBrowser(this.cdpEndpoint),
     };
-    // Quem mostra a tela a pessoa (ADR 0065): so le (`-viewonly`, e o box filtra de novo), so atende o soquete unix, sem comandos
+    // Quem mostra a tela a pessoa (ADR 0065) e recebe o mouse e o teclado de quem a controla: quem deixa a entrada passar e o filtro do
+    // box (`rfb-filter`), por isso nao leva `-viewonly`. So atende o soquete unix, sem comandos
     // externos, sem controle remoto, sem area de transferencia e sem ler o `.x11vncrc` da pasta pessoal.
     const x11vnc: SupervisedProcess = {
       name: "x11vnc",
       command: options.x11vncPath ?? "x11vnc",
-      args: ["-display", DISPLAY, "-unixsock", vncSocket, "-rfbport", "0", "-rfbportv6", "-1", "-noipv6", "-no6", "-viewonly", "-forever", "-shared", "-nopw", "-norc", "-noremote", "-nocmds", "-nosel", "-noxdamage", "-quiet"],
+      args: ["-display", DISPLAY, "-unixsock", vncSocket, "-rfbport", "0", "-rfbportv6", "-1", "-noipv6", "-no6", "-forever", "-shared", "-nopw", "-norc", "-noremote", "-nocmds", "-nosel", "-noxdamage", "-quiet"],
       env,
       needs: ["xvfb"],
       optional: true,
