@@ -32,10 +32,10 @@ export interface WorkerEnv {
   /**
    * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
    * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
-   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o box do usuario da execucao
-   * (ADR 0057): `AGENT_BOX_NAMESPACE` (o namespace dos boxes no cluster) ou `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho), e a
-   * credencial: o token do auth (`AUTH_INTERNAL_URL`, abaixo) ou, sem ele, `AGENT_BOX_MASTER_SECRET` (o segredo mestre, de que sai o de
-   * cada box). Sem o endereco e uma credencial, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). As chaves dos MCPs externos
+   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o computador do usuario
+   * da execucao (ADR 0057, ADR 0064): na nuvem o worker o pede ao auth (`AUTH_INTERNAL_URL`, abaixo), que o liga e responde o
+   * endereco; no modo local, `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho), com o token do auth ou o de
+   * `AGENT_BOX_MASTER_SECRET`. Sem nenhum, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). As chaves dos MCPs externos
    * (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) sao lidas de `process.env` na hora de conectar.
    */
   /**
@@ -45,7 +45,7 @@ export interface WorkerEnv {
   freeModel: { apiKey?: string; model?: string };
   /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`): a chave dele, que e de cada pessoa, e conferida nele. */
   aiMemoryUrl?: string;
-  agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  agentRun: { appMcpUrl?: string; boxMasterSecret?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
    * auth. Sem ela (a producao, ate o ticket 8/9) vale o caminho anterior, com o token que o proprio worker assina.
@@ -94,10 +94,6 @@ function httpUrl(source: Source, name: string): string | undefined {
 function agentRun(source: Source): WorkerEnv["agentRun"] {
   const appMcpUrl = httpUrl(source, "BRAID_MCP_URL");
   const localBoxUrl = httpUrl(source, "AGENT_LOCAL_BOX_URL");
-  const boxNamespace = text(source, "AGENT_BOX_NAMESPACE");
-  if (boxNamespace !== undefined && !/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(boxNamespace)) {
-    throw new Error(`AGENT_BOX_NAMESPACE precisa ser um rotulo DNS (recebi "${boxNamespace}")`);
-  }
   const boxMasterSecret = text(source, "AGENT_BOX_MASTER_SECRET");
   if (boxMasterSecret !== undefined && boxMasterSecret.length < 32) {
     throw new Error("AGENT_BOX_MASTER_SECRET precisa ter pelo menos 32 caracteres");
@@ -114,7 +110,6 @@ function agentRun(source: Source): WorkerEnv["agentRun"] {
   return {
     ...(appMcpUrl === undefined ? {} : { appMcpUrl }),
     ...(boxMasterSecret === undefined ? {} : { boxMasterSecret }),
-    ...(boxNamespace === undefined ? {} : { boxNamespace }),
     ...(localBoxUrl === undefined ? {} : { localBoxUrl }),
     ...(runTokenSecret === undefined ? {} : { runTokenSecret }),
     ...(ttl === undefined ? {} : { runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) }),

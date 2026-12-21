@@ -1,5 +1,6 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
+import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
@@ -35,6 +36,10 @@ export interface MountRoleOptions {
   model: Pick<ResolvedModel, "model" | "streamFn">;
   run: { id: string; userId: string; projectId?: string | null };
   signal: AbortSignal;
+  /** O box ja obtido (`acquireRoleBox`); sem ele, quem monta o obtem aqui. */
+  box?: RoleBox;
+  /** Grava o que mudou no computador (`computer.state`), quando e a montagem que o pede. */
+  recordComputer?(update: ComputerUpdate): Promise<void>;
   /**
    * A conferencia de conteudo (spec #432): a web, os MCPs externos, o navegador e os arquivos do box passam por ela antes do
    * modelo.
@@ -91,6 +96,53 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
   return "ended";
 }
 
+/** O box de uma execucao de papel que exige o `workspace`: o endereco (e, na nuvem, o uso do computador), ou por que nao ha. */
+export type RoleBox = { url: string; secret?: string; computer?: ComputerUse } | { missing: DowngradeReason };
+
+export interface AcquireRoleBoxOptions {
+  environment: GeneralAgentEnvironment;
+  requested: AgentRole;
+  run: { id: string; userId: string; projectId?: string | null };
+  signal: AbortSignal;
+  recordComputer?(update: ComputerUpdate): Promise<void>;
+  /** O ultimo `computer.state` que esta execucao gravou. */
+  previousComputer?: ComputerUpdate;
+}
+
+/**
+ * O box do papel pedido, antes da montagem; nada quando o papel nao o exige. Na nuvem e o computador da pessoa (ADR 0064): pede ao
+ * auth e espera ele ligar; sem vaga, lanca `RunDeferredError` e a execucao volta a fila. Quem obteve um box com computador o encerra
+ * (`MountedRole.finish`, ou `closeRoleBox` se nao chegou a montar).
+ */
+export async function acquireRoleBox(options: AcquireRoleBoxOptions): Promise<RoleBox | undefined> {
+  const { environment: env, run, signal } = options;
+  if (!env.roles.get(options.requested).requires?.includes("workspace")) return undefined;
+  if (!env.box || !run.projectId) return { missing: "no_workspace" };
+  const local = env.box.directory?.resolve(run.userId);
+  if (local) return env.runTokenIssuer || local.secret ? local : { missing: "no_workspace" };
+  // O computador so aceita o token do auth aqui: sem o emissor o worker nao teria o que mandar a ele.
+  if (!env.box.computers || !env.runTokenIssuer) return { missing: "no_workspace" };
+  const computer = await acquireComputer({
+    client: env.box.computers,
+    userId: run.userId,
+    runId: run.id,
+    signal,
+    record: async (update) => options.recordComputer?.(update),
+    ...(options.previousComputer ? { previous: options.previousComputer } : {}),
+    ...(env.box.timing ? { timing: env.box.timing } : {}),
+  });
+  if (computer === "unmanaged") return { missing: "no_workspace" };
+  if (!computer) return { missing: "box_unavailable" };
+  return { url: computer.url, computer };
+}
+
+/** Encerra o uso do computador como a execucao acabou; a interrompida so para de renovar, e a retomada o reencontra. */
+export async function closeRoleBox(box: RoleBox | undefined, error: unknown, signal: AbortSignal): Promise<void> {
+  if (!box || "missing" in box || !box.computer) return;
+  if (endOf(error, signal) === "interrupted") box.computer.stop();
+  else await box.computer.release();
+}
+
 /**
  * O que uma execucao do agente geral usa, montado no worker (ADR 0050, ADR 0051): aplica o papel escolhido pela roteadora, escolhe as
  * capabilities dele na ordem fixa do catalogo (a ordem do prompt, e portanto do cache), conecta os MCPs externos do papel, monta o
@@ -98,7 +150,8 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
  * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0057): a capability `workspace` e o `AGENTS.md` do repositorio,
- * que fecha o prompt depois das skills. O endereco do box sai do `userId` da execucao pelo diretorio de boxes. O token do coder e o que o
+ * que fecha o prompt depois das skills. O endereco do box e o que o auth responde ao ligar o computador da pessoa, ou o do box local
+ * (`acquireRoleBox`, ADR 0064). O token do coder e o que o
  * auth assina para a execucao, de destino `computer`, renovado enquanto ela vive (ADR 0061); sem o auth, o anterior, assinado com o
  * segredo daquele box. O box de outro usuario nao aceita nenhum dos dois. Sem box para o usuario ou sem projeto, ou com o box
  * fora do ar (ou recusando o token) ao abrir a execucao, o papel que exige o `workspace` roda como `researcher`, com `role.applied`
@@ -112,29 +165,27 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
   // O token do auth para o computador (ADR 0061), um arrendamento por execucao, fechado depois do ultimo pedido ao box.
   let lease: RunTokenLease | undefined;
   let missing: DowngradeReason | undefined;
-  if (env.roles.get(options.requested).requires?.includes("workspace")) {
-    const target = env.box && run.projectId ? env.box.directory.resolve(run.userId) : undefined;
-    const secret = target?.secret;
-    if (!env.box || !target || !(env.runTokenIssuer || secret)) missing = "no_workspace";
-    else {
-      const { directory: _directory, ...tuning } = env.box;
-      // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-      lease = env.runTokenIssuer?.lease({ userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: "coder", destination: "computer" });
-      // Sem o auth, o token anterior, assinado uma vez com o segredo do box.
-      const signed = lease ? undefined : runTokenOf({ secret: secret as string, ttlMs: env.runToken?.ttlMs }, run, "coder");
-      try {
-        box = await openBox({
-          ...tuning,
-          url: target.url,
-          token: lease ? () => (lease as RunTokenLease).token() : async () => signed as string,
-          runId: run.id,
-        });
-      } catch (error) {
-        lease?.close();
-        // A pessoa recusada nao vira um papel menor: a execucao acaba aqui, sem nova tentativa.
-        if (error instanceof RunTokenRefusedError) throw error;
-        missing = "box_unavailable";
-      }
+  const roleBox = options.box ?? (await acquireRoleBox(options));
+  if (roleBox && "missing" in roleBox) missing = roleBox.missing;
+  else if (roleBox) {
+    const { directory: _directory, computers: _computers, timing: _timing, ...tuning } = env.box ?? {};
+    // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
+    lease = env.runTokenIssuer?.lease({ userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: "coder", destination: "computer" });
+    // Sem o auth, o token anterior, assinado uma vez com o segredo do box.
+    const signed = lease ? undefined : runTokenOf({ secret: roleBox.secret as string, ttlMs: env.runToken?.ttlMs }, run, "coder");
+    try {
+      box = await openBox({
+        ...tuning,
+        url: roleBox.url,
+        token: lease ? () => (lease as RunTokenLease).token() : async () => signed as string,
+        runId: run.id,
+      });
+    } catch (error) {
+      lease?.close();
+      await closeRoleBox(roleBox, error, signal);
+      // A pessoa recusada nao vira um papel menor: a execucao acaba aqui, sem nova tentativa.
+      if (error instanceof RunTokenRefusedError) throw error;
+      missing = "box_unavailable";
     }
   }
   const finish = async (error?: unknown) => {
@@ -146,6 +197,7 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
       else if (end === "ended") await session.release();
     }
     lease?.close();
+    await closeRoleBox(roleBox, error, signal);
   };
 
   try {

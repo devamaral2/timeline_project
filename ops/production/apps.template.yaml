@@ -160,10 +160,9 @@ spec:
             - {name: AUTH_INTERNAL_URL, value: http://auth-internal.braid.svc.cluster.local:3700}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             - {name: AUTH_CREDENTIAL_FILE, value: /var/run/braid/auth/token}
-            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado pelo release): o worker acha o box do usuario da
-            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
-            # AGENT_BOX_MASTER_SECRET, scope worker-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
-            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            # O computador de cada pessoa (ADR 0064): o worker o pede ao auth pela porta interna acima, que o liga e responde o
+            # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
+            # (role.applied: box_unavailable).
             # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
             # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.

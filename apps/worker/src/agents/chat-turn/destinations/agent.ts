@@ -6,16 +6,17 @@ import {
   isCatalogProvider,
   type ModelChoice,
 } from "@repo/agents";
+import type { AgentRole } from "@repo/contracts/agent-runs";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
-import { mountRole } from "../../general-agent/role-run";
+import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { recordedRole } from "../route";
+import { recordedComputer, recordedRole } from "../route";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -55,6 +56,28 @@ const resolveAddresses = async (hostname: string): Promise<string[]> => (await l
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
 async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
+  const requested = await recordedRole(ctx);
+  const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
+  // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
+  const box = await acquireRoleBox({
+    environment: ctx.generalAgent,
+    requested,
+    run: ctx.run,
+    signal: ctx.signal,
+    recordComputer: (update) => ctx.updates.write("computer.state", update),
+    ...(previousComputer ? { previousComputer } : {}),
+  });
+  try {
+    await ctx.updates.write("progress", { text: AGENT_PROGRESS });
+    return await runMountedRole(ctx, choice, requested, box);
+  } catch (error) {
+    // Cobre o que falhou antes de o papel montar; depois disso `finish` ja encerrou o uso.
+    await closeRoleBox(box, error, ctx.signal);
+    throw error;
+  }
+}
+
+async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined, requested: AgentRole, box: RoleBox | undefined): Promise<TurnOutcome> {
   const resolved = await ctx.model.resolve(choice);
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
@@ -68,7 +91,8 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   const chat = chatCapabilities(ctx);
   const mounted = await mountRole({
     environment: ctx.generalAgent,
-    requested: await recordedRole(ctx),
+    requested,
+    ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
@@ -113,10 +137,10 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
 }
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
-  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const choice = agentChoice(ctx);
   // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
   if (!(await usesGmail(ctx))) return runRole(ctx, choice);
+  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const resolved = await ctx.model.resolve(choice);
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
