@@ -270,6 +270,10 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 
 ### Acesso
 
+**Chave de acesso**:
+A credencial que a pessoa cria, com um nome e uma validade opcional, para o agente dela (Claude Code, Codex ou outro) usar o app no lugar dela, com o prefixo `bak_` (ADR 0060). A chave inteira só aparece na criação; o banco guarda o hash e os 4 últimos caracteres. Vale o papel da pessoa, conferido a cada pedido, e só nas rotas da API que as ferramentas do **MCP do app** chamam: não apaga, não cria conversa nem execução, não chega à conta, ao **Vault** nem à gestão de chaves, que exigem sessão. Criar e revogar exigem sessão. Não é a **Chave de dispositivo** (de um serviço, emitida por comando) nem a **Chave de provedor** (de um provedor de modelos, guardada no Vault).
+_Avoid_: token de API, chave de API, token pessoal
+
 **Chave de dispositivo**:
 Credencial de vida longa e revogável que um serviço fora da VPS (o serviço local de transcrição) usa no lugar de uma sessão. Emitida para um usuário, tem uma única permissão (trabalhar em transcrições) e só vale nas três operações desse serviço; nenhuma outra rota a aceita. Emitida e revogada por comando, sem tela. O banco guarda só o hash.
 _Avoid_: token de serviço, API key, sessão do serviço

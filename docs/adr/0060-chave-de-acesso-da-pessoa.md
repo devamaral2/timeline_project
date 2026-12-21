@@ -1,0 +1,47 @@
+---
+status: proposed
+date: 2026-12-21
+---
+
+# Chave de acesso da pessoa: a chave de dispositivo com outro prefixo e uma lista fechada de rotas
+
+## Contexto
+
+A pessoa quer ligar o próprio agente (Claude Code, Codex ou outro) ao app e que ele aja como ela (spec #431). Até aqui só
+havia a sessão, que dura pouco e pede senha, e a **Chave de dispositivo**, emitida por comando para os serviços do computador
+de casa. O MCP do app aceita um segredo único da instalação, preso a uma pessoa na configuração.
+
+Uma credencial de vida longa que fica no arquivo de configuração de um agente vaza mais fácil que uma sessão. O que ela abre
+precisa ser pouco, decidido no servidor e fechado por padrão.
+
+## Decisão
+
+1. **A mesma tabela e o mesmo cuidado da chave de dispositivo.** `device_keys` ganha `kind` (`device` ou `access`), o final
+   da chave e a validade. O prefixo é `bak_`. O banco guarda o hash SHA-256 (a chave tem 256 bits), os 4 últimos caracteres,
+   o nome, a criação, a validade, o último uso e a revogação. A chave inteira só existe na resposta da criação.
+2. **Gestão só com sessão.** `GET`, `POST /auth/access-keys` e `DELETE /auth/access-keys/{id}` valem só sobre as chaves da
+   própria pessoa; a de outra responde como um id que não existe. O comando das chaves de dispositivo não alcança as de acesso.
+3. **Alcance numa lista fechada.** `ACCESS_KEY_ROUTES` (`@repo/contracts/access-key`) traz exatamente as rotas da API que as
+   ferramentas do MCP do app chamam. O auth a confere antes de repassar, no caminho que a API vai receber, e a API a confere
+   de novo na rota declarada. Rota nova nasce fora. Um teste percorre as rotas da API, outro chama cada ferramenta do MCP e
+   falha com rota fora da lista ou com rota da lista que ninguém chama. Ficam de fora apagar, criar conversa e execução,
+   configuração do agente, conexões, conta, papéis, gestão de chaves e administração.
+4. **O papel da pessoa, a cada pedido.** A chave não tem permissões próprias. Ela age sempre como a dona: o `userId` do corpo
+   não é lido, e o cabeçalho de execução (`x-braid-run-id`) que o cliente mandar é descartado.
+5. **A API sabe a credencial.** O auth manda `x-auth-credential` (`session`, `access-key`, `device-key` ou `share-link`). Fora
+   da lista, a chave de acesso é `403`: toda outra rota exige sessão. Uma rota que também não pode aceitar um chamador interno
+   sem cabeçalho (o Vault, spec #435) exige `credential === "session"`.
+6. **Limites no mecanismo do login** (`rate_limit_buckets`), com os números em `SECURITY_POLICY`: 10 criações por hora por
+   pessoa; 30 tentativas com chave ruim em 15 minutos por origem, depois `429` com `Retry-After`. Só a falha conta: atrás de
+   um proxy todos têm o mesmo endereço, e uma chave válida não pode parar por causa das tentativas de outra pessoa. Adivinhar
+   uma chave de 256 bits não depende deste limite.
+
+## Consequências
+
+- Revogar, vencer, suspender a pessoa ou tirar o papel vale no pedido seguinte.
+- Uma ferramenta nova do MCP que chame rota nova só funciona com a chave depois de a rota entrar na lista, na revisão.
+- A chave não renomeia nem edita a descrição de um projeto, porque nenhuma ferramenta faz isso.
+- O MCP ainda atende pelo segredo da instalação; o caminho público com a chave é o passo seguinte da spec #431 e o segredo
+  sai no fim dela.
+- O schema do auth vai para a versão 13 (migration `0004`), que reconstrói `device_keys` e `rate_limit_buckets` com as linhas
+  que já existiam.
