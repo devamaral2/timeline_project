@@ -1,8 +1,8 @@
 /**
- * O roteamento de um pedido (o Bonsai de entrada, ADR 0056), sem banco e sem dominio: a chamada ao Bonsai e o relogio
+ * O roteamento de um pedido (a roteadora de entrada, spec #432), sem banco e sem dominio: a chamada ao modelo e o relogio
  * chegam por portas, injetados pelo worker. A decisao vira a atualizacao `routing.decision` da execucao no `agents.db`,
  * escrita por quem a pediu; um dado sensivel vira `SensitiveDataError`. O prefixo `fallback:` e os comandos de barra ficam
- * com quem despacha. Os comandos curtos do caminho rapido do banco (`db-intent.ts`) tambem moram aqui.
+ * com quem despacha. Os comandos curtos do caminho rapido do banco (`db-intent.ts`, ainda no Bonsai) tambem moram aqui.
  */
 export const ROUTING_PACKAGE = "@repo/routing";
 

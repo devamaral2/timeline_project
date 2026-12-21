@@ -8,7 +8,7 @@ import { PERSONAL_PROJECT } from "./project";
 
 const RUN_ERRORS = [
   ...SENSITIVE_DATA_KINDS.map((kind) => `sensitive_data: the request carries a sensitive value (${kind})`),
-  "sensitive_data: the request carries a sensitive value (bonsai)",
+  "sensitive_data: the request carries a sensitive value (other)",
   "internal: boom (password)",
   "",
 ];

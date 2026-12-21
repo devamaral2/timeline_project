@@ -1,7 +1,7 @@
 /**
  * A porta da escolha numa lista fechada (spec #432): um texto de sistema fixo, um texto e as respostas aceitas; volta um item da
- * lista ou "sem resposta", com o motivo. Sem ferramentas e sem raciocinio. A conferencia de conteudo do worker a usa; a
- * roteadora (ticket 5/8) e o caminho rapido do banco (6/8) usam a mesma. Quem a implementa e o worker; aqui so a forma.
+ * lista ou "sem resposta", com o motivo. Sem ferramentas e sem raciocinio. A conferencia de conteudo do worker e a roteadora
+ * a usam; o caminho rapido do banco (6/8) usa a mesma. Quem a implementa e o worker; aqui so a forma.
  */
 export interface ChoiceRequest<C extends string = string> {
   /** O texto de sistema, fixo entre os pedidos. */

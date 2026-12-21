@@ -18,7 +18,7 @@ describe("a recusa por dado sensivel na API", () => {
 
   test("o erro que a execucao do worker guarda vira o mesmo texto, com o tipo", () => {
     for (const kind of SENSITIVE_KINDS) expect(sensitiveDataRunText(sensitiveDataMessage(kind))).toBe(sensitiveDataText(kind));
-    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (bonsai)")).toBe(sensitiveDataText());
+    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (other)")).toBe(sensitiveDataText());
     expect(sensitiveDataRunText("limit_reached: too many steps")).toBeUndefined();
     expect(sensitiveDataRunText(null)).toBeUndefined();
   });

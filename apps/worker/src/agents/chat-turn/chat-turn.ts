@@ -4,6 +4,7 @@ import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
+import { createFreeModel } from "../free-model/free-model";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { askedQuestion } from "./ask-user/ask-user";
@@ -12,7 +13,7 @@ import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
 import { compactConversation } from "./history";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
-import { defaultResolveDestination, type ResolveDestination } from "./route";
+import { createResolveDestination, type ResolveDestination } from "./route";
 import { DEFAULT_DESTINATIONS, DEFAULT_PROVIDER_TURNS } from "./wiring";
 
 /** O tipo de execucao e de job do turno de conversa: e por ele que o worker acha este handler. */
@@ -30,14 +31,17 @@ export interface ChatTurnHandlerOptions {
   destinations?: readonly Destination[];
   /** Os turnos de provedor; o padrao e `DEFAULT_PROVIDER_TURNS` (`providers/`). */
   providers?: readonly ProviderTurn[];
-  /** Quem escolhe o destino; o padrao e `defaultResolveDestination` (S09 o troca pela roteadora). */
+  /** Quem escolhe o destino; o padrao e a roteadora sobre `freeModel` (`createResolveDestination`). */
   resolveDestination?: ResolveDestination;
   /**
    * O orcamento do historico da conversa e o gatilho do resumo (`historyBudgetTokens`, `summaryTriggerTokens`; o que faltar fica
    * no padrao). Parametro para o catalogo de papeis (#393) ligar valores proprios a cada papel.
    */
   history?: Partial<HistorySettings>;
-  /** O modelo barato na nuvem que confere o conteudo de fora (`free-model/`). Sem valor, o conteudo de fora fica retido. */
+  /**
+   * O modelo barato na nuvem (`free-model/`): a roteadora e a conferencia do conteudo de fora. Sem valor, o pedido vai ao
+   * agente geral e o conteudo de fora fica retido.
+   */
   freeModel?: ChoiceCompletion;
 }
 
@@ -50,7 +54,8 @@ export interface ChatTurnHandlerOptions {
 export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandler {
   const destinations = createDestinationRegistry(options.destinations ?? DEFAULT_DESTINATIONS);
   const providers = createProviderRegistry(options.providers ?? DEFAULT_PROVIDER_TURNS);
-  const resolveDestination = options.resolveDestination ?? defaultResolveDestination;
+  const freeModel = options.freeModel ?? createFreeModel();
+  const resolveDestination = options.resolveDestination ?? createResolveDestination({ complete: freeModel });
   const { provider, model, resolveModel } = options.agent ?? {};
   const fallback = provider && model ? { provider, model } : undefined;
 
@@ -72,7 +77,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       resolveModel,
       generalAgent: options.generalAgent,
       history: options.history,
-      freeModel: options.freeModel,
+      freeModel,
     });
     // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
     // `claude_code` tem o `/compact` dele e a conversa dele fica la.

@@ -23,7 +23,7 @@ const KIND_LABELS: Record<SensitiveDataKind, string> = {
 
 /** O texto da recusa. Sem o tipo (o rotulo da roteadora, ou uma API mais antiga), o texto generico. */
 export function sensitiveDataText(kind?: SensitiveDataKind): string {
-  const what = kind ? KIND_LABELS[kind] : "uma senha, uma chave ou um dado pessoal";
+  const what = (kind && KIND_LABELS[kind]) || "uma senha, uma chave ou um dado pessoal";
   return `Seu pedido parece ter ${what}. Nada foi enviado nem gravado: tire o dado e tente de novo.`;
 }
 
