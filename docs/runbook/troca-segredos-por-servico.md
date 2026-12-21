@@ -246,7 +246,7 @@ passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo 
 
 - [ ] passos 1 a 4 feitos e conferidos, em produção e no computador de casa;
 - [ ] da spec #431: o #470 no ar (saem `AUTH_INTERNAL_SERVICE_KEY`, o segredo do token de execução, o mestre dos
-  computadores, o token do controlador, o `MCP_TOKEN` e o `MCP_OWNER_USER_ID`);
+  computadores, o token do controlador e o `MCP_TOKEN`; o `MCP_OWNER_USER_ID` sai do MCP, mas fica como dono da máquina, ADR 0070);
 - [ ] da spec #432: o #458 no ar (o modelo local sai de vez, com o que ele pedia, ADR 0062);
 - [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente), com cada pessoa já com as
   próprias chaves salvas no vault e as contas do Composio religadas;

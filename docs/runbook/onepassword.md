@@ -241,38 +241,31 @@ no [runbook de deploy k3s](./deploy-k3s.md), sem reutilizar senhas locais.
 Os scopes de produção são (só segredo e o que ainda está em transição; o resto está nos
 manifests de `ops/production`):
 
-- `api-runtime` (o container `api`): `AUTH_INTERNAL_SERVICE_KEY` (o banco é um arquivo SQLite no volume do pod, sem
-  segredo; ADR 0024). Opcionais: as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OPENAI_API_KEY`), `MCP_TOKEN`, `MCP_OWNER_USER_ID` e `AGENT_CONFIG_OWNER_USER_ID`.
+- `api-runtime` (o container `api`): nenhuma obrigatória (o banco é um arquivo SQLite no volume do pod, sem segredo; ADR 0024;
+  a API só é alcançada pelo auth e confia nos cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Opcionais: as chaves
+  dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `MCP_OWNER_USER_ID` (o dono da
+  máquina: quem usa o modo modelo e o `claude_code`; pendente do dono, #431) e `AGENT_CONFIG_OWNER_USER_ID`.
 - `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
   obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
-- `auth-runtime`: `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_INTERNAL_SERVICE_KEY`.
+- `auth-runtime`: `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao controlador dos boxes e a
+  credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.
 
 A imagem do web não tem scope: é construída só com valores versionados
 (`apps/web/Dockerfile`), sem token e sem id de Environment. O emissor e o público do token
 de acesso são constantes do auth (`braid-auth` e `braid-api`).
 
-- `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY` e `MCP_OWNER_USER_ID`. Opcional:
-  `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker): com ele o MCP
-  também serve as execuções do agente geral do worker (ADR 0053), agindo como o usuário do
-  token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
+O MCP e o controlador dos boxes **não têm scope**: sobem sem nenhum segredo próprio (ADR 0070). O MCP só confere a chave de acesso
+da pessoa ou o token por execução do auth; o controlador só aceita o pedido assinado pelo auth. O box de cada usuário também não
+carrega o 1Password (ADR 0057). Ver [o runbook do box](./agent-box.md).
 
-- `box-controller-runtime`: `AGENT_BOX_MASTER_SECRET` (32+ caracteres, o mesmo valor do
-  `worker-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
-  `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
-  box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
-  [o runbook do box](./agent-box.md).
-- `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
-  pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
-  `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
-  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
+  `AGENT_CONFIG_OWNER_USER_ID` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
+  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`). Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
   `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
-  chave no Vault (saem no #487). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
-  dispensam o 1Password em produção: o manifesto do pod da API os traz
-  (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
+  chave no Vault (saem no #487). `AGENT_BOX_NAMESPACE`
+  dispensa o 1Password em produção: o manifesto do pod da API o traz
+  (`ops/production/apps.template.yaml`). O box de um usuário não tem
   nenhuma chave de modelo, de MCP nem do 1Password. Ver
   [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
 - `transcriber-runtime` e `pipeline-runtime` não são da VPS nem deste Environment: são o transcritor e o relator do

@@ -38,7 +38,6 @@ export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?
   const store = new AgentsStore(openAgentsDatabase(agentsPath));
   const app: ApiTestApp = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",

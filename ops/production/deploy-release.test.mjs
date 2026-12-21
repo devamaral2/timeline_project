@@ -304,6 +304,22 @@ exit 0
     assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-api-and-auth-only --ignore-not-found"));
   });
 
+  test("a API assenta antes de o auth ser solto: a API antiga recusa o que o auth novo manda sem a chave (#470)", () => {
+    const { calls } = deploy({ target: webChange });
+    const at = (part) => calls.findIndex((call) => call.includes(part));
+    assert.ok(at("rollout pause deployment/auth") > -1, "segura o auth");
+    assert.ok(at("rollout pause deployment/auth") < at("apply -f " + join(box, "k8s/apps.yaml")), "segura antes de aplicar");
+    assert.ok(at("rollout status deployment/api") < at("rollout resume deployment/auth"), "solta so depois da API");
+    assert.ok(at("rollout resume deployment/auth") < at("rollout status deployment/auth"), "e espera o auth depois de solto");
+  });
+
+  test("se a API nao assenta, o auth e solto mesmo assim para nao ficar parado numa release que falhou", () => {
+    const stuck = failure({ target: webChange, stuck: "api" });
+    assert.match(stuck, /Diagnostico do rollout de api/);
+    const calls = readFileSync(join(root, "calls.log"), "utf8");
+    assert.match(calls, /rollout resume deployment\/auth/, "o auth e solto antes de a release falhar");
+  });
+
   test("a release prova que o /mcp do host da API responde 401 sem credencial", () => {
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes("-X POST") && call.includes("Host: api.x.test") && call.endsWith("/mcp")));

@@ -63,17 +63,16 @@ Cadastre só os segredos, com os valores atuais de produção:
 
 | Escopo no código | Variáveis obrigatórias no Environment                    |
 | ---------------- | -------------------------------------------------------- |
-| `api-runtime`    | `AUTH_INTERNAL_SERVICE_KEY`                              |
+| `api-runtime`    | nenhuma (a API não tem segredo obrigatório)              |
 | `worker-runtime` | nenhuma (lista em [onepassword.md](./onepassword.md)) |
-| `auth-runtime`   | `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`   |
+| `auth-runtime`   | `AUTH_KEY_ENCRYPTION_KEY`                                |
 
 
 Endereços, portas, `NODE_ENV` e limites de senha **não** vão para o Environment:
 vêm dos manifests versionados (`ops/production/apps.template.yaml`), e o endereço
 público do web sai do `DOMAIN` da instalação (`https://web.DOMAIN`).
 
-A `AUTH_INTERNAL_SERVICE_KEY` precisa ter pelo menos 32 caracteres e ser **a
-mesma** para API e Auth. A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
+Não há segredo combinado entre API e Auth: a API só é alcançada pelo Auth (regra de rede). A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
 preservada: trocá-la pode impedir a leitura das chaves de assinatura atuais.
 Se usar OpenRouter, copie também `OPENROUTER_API_KEY`. Não inclua
 `ADMIN_PASSWORD` nem `AUTH_TEST_DATABASE_URL`.

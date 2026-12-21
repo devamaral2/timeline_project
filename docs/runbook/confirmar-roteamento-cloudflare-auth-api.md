@@ -16,7 +16,7 @@ O procedimento foi escrito para a infraestrutura deste projeto:
 - Service da API: `api:3001`.
 
 Não copie valores de Secrets para o terminal ou para este documento. Os comandos
-abaixo não precisam exibir tokens, senhas ou a `AUTH_INTERNAL_SERVICE_KEY`.
+abaixo não precisam exibir tokens nem senhas.
 
 ## 1. Resultado que deve ser comprovado
 
@@ -715,11 +715,10 @@ kubectl -n braid exec deployment/web -- node -e 'fetch("http://api:3001/api/task
 ```
 
 Resultado esperado: `bloqueado`. Se sair `ALCANCOU`, confira a NetworkPolicy
-`api-from-auth-and-mcp-only`. O deploy repete essa prova a cada release.
+`api-from-auth-only`. O deploy repete essa prova a cada release.
 
 O 401 acima prova que até uma chamada interna precisa da identidade adicionada pelo
-Auth gateway. Não tente passar manualmente `x-auth-gateway-key` e não imprima a
-chave interna.
+Auth gateway. Não tente forjar `x-auth-user-id`: o Auth apaga todo `x-auth-*` que o cliente manda.
 
 ## 11. Confirmar que a VPS não expõe portas web ou dos apps
 
@@ -930,7 +929,6 @@ Não guarde:
 - conteúdo de Kubernetes Secrets;
 - JWT de usuário;
 - chave SSH;
-- `AUTH_INTERNAL_SERVICE_KEY`;
 - URLs de banco com senha.
 
 ## 16. Checklist final

@@ -40,8 +40,8 @@ servidor a subir no k3s; este roteiro publica a API que ele poderá consumir.
 > **Revisão necessária antes do deploy:** as migrations do auth agora chegam à
 > versão 6. A `0004_email_otp_mfa.sql` é histórica; a `0009` remove as tabelas
 > MFA inativas. Faça backup e valide as migrations e a readiness no ambiente
-> de destino antes de seguir. A chave `AUTH_INTERNAL_SERVICE_KEY` deve ser a
-> mesma em API e auth e permanecer privada à rede interna.
+> de destino antes de seguir. A API só é alcançada pelo auth
+> (regra de rede `api-from-auth-only`); não há chave combinada entre eles.
 
 ## Como executar este documento
 
@@ -500,7 +500,6 @@ No Environment de produção ficam só os segredos:
 
 ```dotenv
 AUTH_KEY_ENCRYPTION_KEY=...
-AUTH_INTERNAL_SERVICE_KEY=...
 ```
 
 Endereços, portas, `NODE_ENV` e limites de senha vêm dos manifests versionados
@@ -533,7 +532,6 @@ AUTH_OWNER_PASSWORD=$(openssl rand -hex 24)
 AUTH_RUNTIME_PASSWORD=$(openssl rand -hex 24)
 GRAFANA_PASSWORD=$(openssl rand -hex 24)
 AUTH_KEY_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')
-AUTH_INTERNAL_SERVICE_KEY=$(openssl rand -hex 32)
 
 printf '%s\n' \
   "PG_ADMIN_PASSWORD=$PG_ADMIN_PASSWORD" \
@@ -542,7 +540,6 @@ printf '%s\n' \
   "AUTH_RUNTIME_PASSWORD=$AUTH_RUNTIME_PASSWORD" \
   "GRAFANA_PASSWORD=$GRAFANA_PASSWORD" \
   "AUTH_KEY_ENCRYPTION_KEY=$AUTH_KEY_ENCRYPTION_KEY" \
-  "AUTH_INTERNAL_SERVICE_KEY=$AUTH_INTERNAL_SERVICE_KEY" \
   > /opt/braid/private/generated.env
 chmod 600 /opt/braid/private/generated.env
 
@@ -572,7 +569,7 @@ DATABASE_URL=postgres://braid:<PG_APP_PASSWORD>@postgres.braid.svc.cluster.local
 AUTH_DATABASE_URL=postgres://auth_runtime:<AUTH_RUNTIME_PASSWORD>@postgres.braid.svc.cluster.local:5432/braid_auth
 ```
 
-Inclua também `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`, os URLs
+Inclua também `AUTH_KEY_ENCRYPTION_KEY`, os URLs
 internos/externos do passo 8 e `NODE_ENV=production`. O `PG_ADMIN_PASSWORD`,
 `AUTH_OWNER_PASSWORD` e a senha do Grafana continuam nos Secrets
 locais correspondentes; não os reutilize como senha de login.
@@ -942,7 +939,7 @@ Depois da primeira instalação, os três Ingress são reaplicados a cada deploy
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
 que uma cópia manual em `/opt/braid/k8s` não deixe um host apontando para outro
 serviço. O host da API aponta para o **auth** de propósito, e a NetworkPolicy
-`api-from-auth-and-mcp-only` impede qualquer outro pod, inclusive o Traefik, de
+`api-from-auth-only` impede qualquer outro pod, inclusive o Traefik, de
 abrir conexão com a API. O deploy prova as duas coisas e falha se alguma não valer.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
@@ -1424,7 +1421,7 @@ worker juntos, sob um supervisor, e não tem o passo de migrations que o pod nov
 
 **Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
 direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
-antes: `kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only`. A volta só da imagem, acima, não precisa disso.
+antes: `kubectl -n braid delete networkpolicy api-from-auth-only`. A volta só da imagem, acima, não precisa disso.
 
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
 template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
@@ -1528,9 +1525,10 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
-Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). **Nada aqui pede valor novo no
-1Password**: os segredos antigos (`AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET`, etc.) ficam onde estão até o #470, e
-por isso a volta para a release anterior funciona sem passo manual. A credencial do worker é criada pelo próprio Kubernetes
+Esta versão traz os dois caminhos: o novo (o que o auth assina) e o antigo (os segredos combinados). **Nada aqui pede valor novo no
+1Password**: os segredos antigos (`AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET`, etc.) ficam onde estão até a versão que os
+remove (#470, ADR 0070, seção "Saem os segredos antigos" abaixo), e por isso a volta para a release anterior funciona sem passo
+manual enquanto essa versão não sai. A credencial do worker é criada pelo próprio Kubernetes
 a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS público do cluster.
 
 Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:
@@ -1582,6 +1580,62 @@ for app in api auth; do kubectl -n braid rollout status "deployment/$app" --time
 O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imagem anterior do auth não escuta essa porta.
 Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
 como nos comandos acima desta seção.
+
+### Saem os segredos antigos (#470, ADR 0070)
+
+Esta é a **segunda** versão: a que remove o caminho antigo. Ela só vai ao ar depois da versão com os dois caminhos (a seção
+acima, #419 e #469), publicada e conferida. Não junte as duas: a versão intermediária é o que permite voltar atrás, porque a volta
+para a release anterior depende dos segredos antigos, que só saem desta.
+
+**Antes de publicar (a versão com os dois caminhos já no ar):**
+
+1. Os cinco passos da seção acima passaram, e uma execução do agente geral com papel `coder` usou o token do auth para o MCP do app
+   e para o computador (nada do caminho antigo).
+2. O controlador já confere o pedido assinado: `kubectl -n braid get deploy box-controller -o jsonpath='{.spec.template.spec.containers[0].env[*].name}'`
+   lista `BOX_CONTROLLER_AUTH_JWKS_URL` e `AGENT_BOX_AUTH_JWKS_URL`. Sem a primeira, o controlador antigo recusaria o pedido do auth novo.
+3. Um computador ligado já tem o JWKS do auth no pod: `kubectl -n braid-boxes get deploy -o jsonpath='{.items[0].spec.template.spec.containers[0].env[*].name}'`
+   lista `AGENT_BOX_AUTH_JWKS_URL`. Sem ele o box antigo só aceitaria o token antigo.
+4. Anote as revisões para a volta: `kubectl -n braid rollout history deployment/api` (e `auth`, `mcp`, `box-controller`).
+
+**Ordem dos serviços**, para nenhum pedido ser recusado entre um reinício e outro. O `deploy-release.sh` já a segue:
+
+1. **API e worker primeiro.** A API antiga exige a chave `x-auth-gateway-key`; o auth novo não a manda mais. A API nova ignora a
+   chave e serve o auth antigo e o novo. Por isso o script segura o auth (`rollout pause`) antes do `apply`, espera a API assentar e só
+   então o solta (`rollout resume`). Se a API não assentar, o script solta o auth e falha.
+2. **Depois o auth.** Já sem a chave. Um pedido sem identidade recebe 401 da API, e o Auth apaga qualquer `x-auth-*` que o cliente mandar.
+3. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
+   direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth) assentar.
+4. **O controlador e os computadores por último.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o
+   segredo e o pod deixa de levar a anotação `braid.dev/secret-version`: **todo computador ligado reinicia uma vez** (os volumes ficam).
+   Quem estava no meio de uma execução perde a execução em curso; escolha um horário calmo.
+
+**Conferir depois** (o script já prova os três primeiros, de dentro dos pods):
+
+- O auth alcança a API e o web e o MCP não: a verificação `expect_api_port auth ABERTA`, `web FECHADA` e `mcp FECHADA`.
+- O `/mcp` do host da API responde 401 sem credencial, e `/internal/run-tokens` responde 404 nos dois hosts públicos.
+- `Worker: o auth emitiu o token da execucao com a credencial de servico.`
+- `kubectl -n braid get networkpolicy` não lista mais as políticas antigas (`api-from-auth-and-mcp-only`,
+  `mcp-from-api-and-auth-only`, `mcp-from-api-only`, `mcp-from-hermes-only`); o script as apaga.
+- Uma execução `coder` e a tela de um computador funcionam. Com o token antigo de um box (`v1.…`) a resposta é 401.
+- Nenhum segredo antigo voltou: `kubectl -n braid-boxes get secret` não traz `AGENT_BOX_TOKEN_SECRET` nem `AGENT_BOX_MASTER_SECRET` nos
+  Secrets dos boxes depois de o controlador reconciliar (o auth reabre todos os pedidos quando sobe); confira só os nomes das
+  chaves, nunca os valores.
+
+**Voltar à release anterior** (`rollout undo` de `auth`, `api`, `mcp` e `box-controller`, nessa ordem) **só funciona enquanto os
+segredos antigos existirem** no 1Password e nos Secrets: `AUTH_INTERNAL_SERVICE_KEY`, `MCP_TOKEN`, `AGENT_RUN_TOKEN_SECRET`,
+`AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. Esta release não os usa e o manifesto dela não os monta; eles só ficam guardados,
+e é só nesta versão que o dono pode apagá-los. Volte o **auth antes da API**: o auth antigo manda a chave que a API antiga exige, e a
+API nova a ignora; o contrário (a API antiga com o auth novo) recusa todo pedido com 401. Como o manifesto desta release mudou o
+Secret e o pod de cada box, a volta também reinicia os computadores ligados.
+
+**O que o dono apaga no 1Password no fim**, só depois de a release nova estar estável (pelo menos um dia sem precisar voltar atrás):
+
+- `AUTH_INTERNAL_SERVICE_KEY`, `MCP_TOKEN` (e `MCP_URL`), `AGENT_RUN_TOKEN_SECRET` (e `AGENT_RUN_TOKEN_TTL_MS`),
+  `AGENT_BOX_MASTER_SECRET`, `BOX_CONTROLLER_TOKEN` e `BRAID_MCP_TOKEN` (e `BRAID_MCP_URL`), de todos os Environments em que
+  existirem (o de produção e os de desenvolvimento).
+- As entradas dos escopos `mcp-runtime` e `box-controller-runtime`, que deixaram de existir, e o Secret `AGENT_BOX_MASTER_SECRET`
+  que o controlador tenha gravado antes.
+- **Não apague** `MCP_OWNER_USER_ID`: é o dono da máquina para o `claude_code`, o modo modelo e o computador local (pendente do dono, #431).
 
 ### Migration que falha na subida (API ou auth reiniciando)
 
