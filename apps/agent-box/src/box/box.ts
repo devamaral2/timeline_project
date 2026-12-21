@@ -46,7 +46,7 @@ export interface BoxOptions {
   /** O navegador do coder (as tools `browser_*`, ticket #417): o Chromium que o Playwright MCP usa. */
   browser?: BrowserOptions;
   /**
-   * A tela do computador (ADR 0064): com ela as tools `browser_*` dirigem o navegador visivel e so rodam com a posse da tela. Sem ela
+   * A tela do computador (ADR 0065): com ela as tools `browser_*` dirigem o navegador visivel e so rodam com a posse da tela. Sem ela
    * (modo `local`), cada execucao tem o proprio navegador sem janela, como antes.
    */
   screen?: BoxScreen;
@@ -289,7 +289,7 @@ export class Box {
   }
 
   /**
-   * O unico ponto por onde toda ferramenta da tela passa (ADR 0064): uma execucao por vez. Devolve o motivo de nao poder usar a tela,
+   * O unico ponto por onde toda ferramenta da tela passa (ADR 0065): uma execucao por vez. Devolve o motivo de nao poder usar a tela,
    * ou `undefined`. Quem pega a tela fecha a conexao que outra execucao (vencida) ainda tinha com o navegador.
    */
   private async enterScreen(runId: string): Promise<string | undefined> {

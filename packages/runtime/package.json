@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./auth-run-token": {
+      "types": "./dist/auth-run-token.d.ts",
+      "default": "./dist/auth-run-token.js"
+    },
     "./run-token": {
       "types": "./dist/run-token.d.ts",
       "default": "./dist/run-token.js"

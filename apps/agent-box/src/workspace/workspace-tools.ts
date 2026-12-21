@@ -35,7 +35,7 @@ export const WORKSPACE_INSTRUCTION = [
   "Browser tools (`browser_*`): a headless Chromium that belongs to this run, with its own tabs and cookies, started at the first browser call and closed when the run ends. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",
 ].join("\n");
 
-/** O mesmo texto para o box com tela (ADR 0064): o navegador e o da pessoa, um so, e fica. */
+/** O mesmo texto para o box com tela (ADR 0065): o navegador e o da pessoa, um so, e fica. */
 export const SCREEN_INSTRUCTION = [
   ...FILE_INSTRUCTIONS,
   "Browser tools (`browser_*`): the visible Chromium of the person's computer, always open and shared by all runs, with one profile: its tabs, cookies and logins are the person's and stay after the run ends. The person may see this screen. Act in their accounts only as far as the request asks. One run at a time uses the screen; while another holds it these tools fail and say so. It opens http(s) pages (a server on the container's own address works), not `file://`. Screenshots and snapshots are saved in the `.browser/` folder of the workspace and the result names the file: look at a screenshot with `read` (it shows the image); a snapshot is text.",

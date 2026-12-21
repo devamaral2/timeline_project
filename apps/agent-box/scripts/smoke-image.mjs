@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fumaca da imagem do box (ADR 0050, 0057 e 0064): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
+// Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
 // apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, o
 // que fica quando o conteiner e trocado, e que nada escuta fora do loopback alem da porta do box. Precisa do Docker, da imagem
 // construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).

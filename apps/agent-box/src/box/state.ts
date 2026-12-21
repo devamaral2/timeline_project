@@ -9,7 +9,7 @@ export const STATE_FOLDER = ".box";
 export interface StatePaths {
   readonly journal: string;
   readonly posses: string;
-  /** A posse da tela (ADR 0064), separada: nao conta no teto de execucoes com workspace. */
+  /** A posse da tela (ADR 0065), separada: nao conta no teto de execucoes com workspace. */
   readonly screen: string;
   readonly spill: string;
 }

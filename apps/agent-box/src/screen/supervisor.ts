@@ -54,7 +54,7 @@ function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
 }
 
 /**
- * A supervisao da sessao grafica (ADR 0064): o processo que cai volta sozinho, e so ele e quem depende dele. Nada disso toca o box: um
+ * A supervisao da sessao grafica (ADR 0065): o processo que cai volta sozinho, e so ele e quem depende dele. Nada disso toca o box: um
  * comando do `bash` em andamento e o diario das chamadas seguem como estao.
  */
 export class Supervisor {

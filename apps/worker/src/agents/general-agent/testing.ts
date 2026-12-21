@@ -1,6 +1,7 @@
 import type { createFauxModel } from "@repo/agents/testing";
 import type { AgentsStore } from "@repo/agents/store";
-import type { BonsaiCompletion } from "@repo/routing";
+import type { BonsaiCompletion, ChoiceCompletion } from "@repo/routing";
+import { fakeContentModel } from "../injection-guard/testing";
 import type { ChatTurnHandlerOptions } from "../chat-turn/chat-turn";
 import { agentDestination } from "../chat-turn/destinations/agent";
 import { createResolveDestination } from "../chat-turn/route";
@@ -24,6 +25,8 @@ export interface RoleTurnOptions {
   contextWindow?: number;
   /** O que o ambiente do agente geral tem alem dos papeis e das skills (MCP do app, MCPs externos, compactacao...). */
   environment?: Partial<GeneralAgentEnvironment>;
+  /** O modelo da conferencia de conteudo; padrao: o de mentira (`fakeContentModel`). */
+  freeModel?: ChoiceCompletion;
 }
 
 /** As opcoes do handler do `chat-turn` para o destino `agent` com o Bonsai de mentira e o modelo roteirizado. */
@@ -34,6 +37,7 @@ export function roleTurnOptions(model: Awaited<ReturnType<typeof createFauxModel
     resolveDestination: createResolveDestination({ complete: bonsai(options.yes) }),
     agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: scripted, streamFn: model.streamFn }) },
     generalAgent: { ...defaultGeneralAgentEnvironment(), ...options.environment },
+    freeModel: options.freeModel ?? fakeContentModel(),
   };
 }
 

@@ -5,7 +5,7 @@
 # 1Password: o dono (AGENT_BOX_OWNER_USER_ID) e o segredo dele (AGENT_BOX_TOKEN_SECRET) vem do Secret que o apps/box-controller cria
 # para aquele usuario. O token do 1Password nunca chega ao box. Diferente das outras, o runner traz o que o coder usa: git, ripgrep e fd (grep e find),
 # bash, o Chromium do Debian (o navegador do coder, que o box aciona pelo @playwright/mcp fixado, sem `npx`) e a tela do computador
-# (ADR 0064): o servidor grafico (Xvfb) e o gerenciador de janelas (openbox). So a porta do box e exposta: o X so tem soquete local e
+# (ADR 0065): o servidor grafico (Xvfb) e o gerenciador de janelas (openbox). So a porta do box e exposta: o X so tem soquete local e
 # a depuracao do Chromium so atende o loopback.
 #
 #   docker build -f apps/agent-box/Dockerfile -t braid-agent-box .

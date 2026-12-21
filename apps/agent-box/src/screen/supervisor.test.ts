@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Supervisor, type SupervisedProcess } from "./supervisor";
 
-/** A supervisao da sessao grafica (ADR 0064), com processos de verdade: o que cai volta, o que depende dele volta junto. */
+/** A supervisao da sessao grafica (ADR 0065), com processos de verdade: o que cai volta, o que depende dele volta junto. */
 
 let folder: string;
 const started: Supervisor[] = [];

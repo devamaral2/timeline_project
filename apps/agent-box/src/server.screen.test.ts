@@ -13,7 +13,7 @@ import { ComputerScreen } from "./screen/computer";
 import { type AgentBox, createAgentBox } from "./server";
 
 /**
- * O box com tela (ADR 0064): um Chromium so, sempre aberto, que as tools `browser_*` dirigem, e uma posse da tela. O Chromium e o MCP
+ * O box com tela (ADR 0065): um Chromium so, sempre aberto, que as tools `browser_*` dirigem, e uma posse da tela. O Chromium e o MCP
  * sao de verdade; o servidor grafico e o gerenciador de janelas sao de mentira (o host de teste nao tem Xvfb, e o navegador sobe em
  * `--headless=new`). A tela de verdade e provada dentro da imagem, por `scripts/smoke-image.mjs`.
  */

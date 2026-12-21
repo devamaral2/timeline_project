@@ -48,7 +48,7 @@ const schema = z.object({
   /** O diario e as saidas longas de uma execucao parada ha tanto tempo saem do volume na subida do box. Padrao: 7 dias. */
   AGENT_BOX_JOURNAL_TTL_MS: z.coerce.number().int().positive().default(7 * 24 * 60 * 60 * 1000),
   /**
-   * `1` liga a tela do computador (ADR 0064): Xvfb, openbox e um Chromium visivel, sempre aberto, que as tools `browser_*` dirigem. A
+   * `1` liga a tela do computador (ADR 0065): Xvfb, openbox e um Chromium visivel, sempre aberto, que as tools `browser_*` dirigem. A
    * imagem o define. So vale no modo `container`: no modo `local` o navegador e o de sempre, sem janela, um por execucao.
    */
   AGENT_BOX_SCREEN: z.string().optional(),
@@ -72,7 +72,7 @@ export interface AgentBoxConfig {
   maxRuns: number;
   journalTtlMs: number;
   chromiumPath: string | undefined;
-  /** O box sobe com a tela do computador (ADR 0064). */
+  /** O box sobe com a tela do computador (ADR 0065). */
   screen: boolean;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };

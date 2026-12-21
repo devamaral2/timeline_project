@@ -39,6 +39,25 @@ find_agent_box_port() {
   printf '%s' "$port"
 }
 
+# A porta interna do auth (ADR 0061, so em 127.0.0.1) de toda worktree fica nesta faixa. A primeira porta e a da principal.
+AUTH_INTERNAL_PORT_FIRST=3700
+AUTH_INTERNAL_PORT_LAST=3799
+
+auth_internal_port_in_range() {
+  [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge "$AUTH_INTERNAL_PORT_FIRST" ] && [ "$1" -le "$AUTH_INTERNAL_PORT_LAST" ]
+}
+
+# Porta livre e nao reservada para a porta interna do auth de uma worktree secundaria (nunca a da principal).
+find_auth_internal_port() {
+  local port
+  port="$(find_unreserved_port $((AUTH_INTERNAL_PORT_FIRST + 1)))"
+  if ! auth_internal_port_in_range "$port"; then
+    echo "Sem porta livre para a porta interna do auth entre $((AUTH_INTERNAL_PORT_FIRST + 1)) e ${AUTH_INTERNAL_PORT_LAST}; remova worktrees que nao usa." >&2
+    return 1
+  fi
+  printf '%s' "$port"
+}
+
 # Grava KEY=value num arquivo de env, trocando a linha que ja houver.
 set_env_var() {
   local file="$1" key="$2" value="$3" tmp
@@ -105,7 +124,7 @@ worktree_slugs() {
 reserved_ports() {
   local path
   while read -r path; do
-    for key in WEB_PORT API_PORT AUTH_PORT MCP_PORT AGENT_BOX_PORT; do
+    for key in WEB_PORT API_PORT AUTH_PORT AUTH_INTERNAL_PORT MCP_PORT AGENT_BOX_PORT; do
       read_env_var "$path/.env.local" "$key"
     done
   done < <(git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}')

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { inheritedEnv } from "../safe-env";
 import { type SupervisedProcess, Supervisor, type SupervisorOptions } from "./supervisor";
 
-/** A tela do computador (ADR 0064): o numero do display do Xvfb e o tamanho dele. */
+/** A tela do computador (ADR 0065): o numero do display do Xvfb e o tamanho dele. */
 export const DISPLAY = ":99";
 export const SCREEN_WIDTH = 1440;
 export const SCREEN_HEIGHT = 900;
@@ -52,7 +52,7 @@ async function closeBrowser(endpoint: string): Promise<void> {
 }
 
 /**
- * A tela do computador da pessoa (ADR 0064): o servidor grafico (Xvfb), o gerenciador de janelas (openbox) e um Chromium visivel,
+ * A tela do computador da pessoa (ADR 0065): o servidor grafico (Xvfb), o gerenciador de janelas (openbox) e um Chromium visivel,
  * sempre aberto, com o perfil no volume. Tudo supervisionado: o que cai volta sozinho, sem tocar no box. Nenhum deles escuta fora do
  * conteiner: o X so tem soquete local e o CDP so atende o loopback.
  */

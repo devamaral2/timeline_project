@@ -15,7 +15,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
       scheduledSweepMs: 30_000,
-      injectionGuard: "off",
+      freeModel: {},
       agentRun: {},
     });
   });
@@ -41,7 +41,7 @@ describe("o ambiente do worker", () => {
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
       scheduledSweepMs: 5000,
-      injectionGuard: "off",
+      freeModel: {},
       agentRun: {},
     });
   });
@@ -54,12 +54,14 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
   });
 
-  test("AGENT_INJECTION_GUARD: sem valor segue o BONSAI_URL, required liga sempre, off desliga, outro valor derruba (ADR 0057)", () => {
-    expect(getWorkerEnv({}).injectionGuard).toBe("off");
-    expect(getWorkerEnv({ BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("on");
-    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "required" }).injectionGuard).toBe("on");
-    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "off", BONSAI_URL: "http://127.0.0.1:8090" }).injectionGuard).toBe("off");
-    expect(() => getWorkerEnv({ AGENT_INJECTION_GUARD: "sempre" })).toThrow("AGENT_INJECTION_GUARD");
+  test("FREE_MODEL_API_KEY e FREE_MODEL sao opcionais e chegam como estao a porta do modelo barato", () => {
+    expect(getWorkerEnv({}).freeModel).toEqual({});
+    expect(getWorkerEnv({ FREE_MODEL_API_KEY: " ", FREE_MODEL: "" }).freeModel).toEqual({});
+    expect(getWorkerEnv({ FREE_MODEL_API_KEY: "chave", FREE_MODEL: "um/modelo" }).freeModel).toEqual({ apiKey: "chave", model: "um/modelo" });
+  });
+
+  test("nada desliga a conferencia de conteudo: AGENT_INJECTION_GUARD nao e mais lida", () => {
+    expect(getWorkerEnv({ AGENT_INJECTION_GUARD: "off" })).toEqual(getWorkerEnv({}));
   });
 
   test("AGENT_LOCAL_BOX_URL e o box local do coder: lido como esta, recusado se nao for http(s)", () => {
@@ -109,5 +111,12 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun.runTokenTtlMs).toBe(7_200_000);
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "0" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
+  });
+
+  test("a porta interna do auth (AUTH_INTERNAL_URL, ADR 0061) e opcional e precisa ser http", () => {
+    expect(getWorkerEnv({}).authInternalUrl).toBeUndefined();
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: " " }).authInternalUrl).toBeUndefined();
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700" }).authInternalUrl).toBe("http://127.0.0.1:3700");
+    expect(() => getWorkerEnv({ AUTH_INTERNAL_URL: "auth:3700" })).toThrow("AUTH_INTERNAL_URL");
   });
 });

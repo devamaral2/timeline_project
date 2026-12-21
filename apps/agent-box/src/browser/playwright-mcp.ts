@@ -17,7 +17,7 @@ export const browserToolName = (name: string): string => (name.startsWith("brows
 export interface BrowserOptions {
   /** O Chromium a usar (`AGENT_BOX_CHROMIUM_PATH`); sem ele o Playwright procura o proprio, que a imagem do box nao traz. */
   executablePath?: string;
-  /** O navegador da tela (ADR 0064): com ele o processo se prende ao Chromium que ja esta no ar, em vez de abrir um. */
+  /** O navegador da tela (ADR 0065): com ele o processo se prende ao Chromium que ja esta no ar, em vez de abrir um. */
   cdpEndpoint?: string;
 }
 

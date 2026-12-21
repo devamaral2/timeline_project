@@ -7,13 +7,13 @@ import { createAgentBox } from "./server";
 /**
  * O box do coder (ADR 0050, ADR 0057): o laco do agente roda no worker, e o box so executa as ferramentas que precisam de isolamento
  * (arquivos, shell e navegador), como um servidor MCP por HTTP, e responde `GET /health`. Cada usuario tem o seu: na nuvem, o
- * container que o `apps/box-controller` cria quando o usuario nasce, com a tela do computador (ADR 0064); no computador do dono, o
+ * container que o `apps/box-controller` cria quando o usuario nasce, com a tela do computador (ADR 0065); no computador do dono, o
  * modo `local`, com acesso completo e sem tela.
  */
 async function bootstrap(): Promise<void> {
   const config = readConfig();
   let box: Box | undefined;
-  // A tela do computador (ADR 0064): sobe junto, sem segurar o box, e se cuida sozinha (o que cai volta).
+  // A tela do computador (ADR 0065): sobe junto, sem segurar o box, e se cuida sozinha (o que cai volta).
   const screen = config.screen ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium" }) : undefined;
   if (config.tools.enabled) {
     box = new Box({

@@ -15,6 +15,7 @@ import {
   runAgent,
 } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
+import type { ChoiceCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
@@ -25,8 +26,8 @@ import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "..
 import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
-import { createInjectionTripwire, type InjectionGuard } from "../injection-guard/guard";
-import { injectionGuardFromEnv } from "../injection-guard/from-env";
+import { createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
+import { createFreeModel } from "../free-model/free-model";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -49,10 +50,10 @@ export interface TurnContextInput {
    */
   history?: Partial<HistorySettings>;
   /**
-   * O sanitizador do que entra da internet (ADR 0057): o Bonsai diz sim ou nao para prompt injection. Sem valor, o do ambiente
-   * (`AGENT_INJECTION_GUARD`, `BONSAI_URL`); `null` desliga.
+   * O modelo barato na nuvem que confere o conteudo de fora (spec #432). Sem valor, a porta sem chave: o conteudo de fora fica
+   * retido. Nada desliga a conferencia.
    */
-  injectionGuard?: InjectionGuard | null;
+  freeModel?: ChoiceCompletion;
 }
 
 function createTurnModel(input: TurnContextInput): TurnModel {
@@ -85,8 +86,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const model = createTurnModel(input);
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
-  // O primeiro sim do Bonsai aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
-  const tripwire = createInjectionTripwire(input.injectionGuard === null ? undefined : (input.injectionGuard ?? injectionGuardFromEnv()));
+  // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
+  const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }));
   const agentSignal = AbortSignal.any([signal, tripwire.signal]);
 
   const ctx: TurnContext = {

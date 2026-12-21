@@ -13,6 +13,7 @@ import {
   SqliteWorkoutCatalog,
   useFoodGenerationRuns,
 } from "@repo/domain/persistence";
+import type { ChoiceCompletion } from "@repo/routing";
 import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
@@ -57,6 +58,8 @@ export interface AgentsContextOptions {
   chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
   /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
   scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
+  /** O modelo barato na nuvem (`free-model/`), com a chave que a config leu. Sem ele, o conteudo de fora fica retido. */
+  freeModel?: ChoiceCompletion;
   /** Gateway do Composio para gerar guias de conexoes (`toolkit-guide`); padrao usa `COMPOSIO_API_KEY`. */
   connections?: ConnectionsGateway;
 }
@@ -101,12 +104,12 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
             writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }),
             resolveModel: options.agent?.resolveModel,
           }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, ...options.chatTurn }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, generalAgent: options.generalAgent, freeModel: options.freeModel, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
-          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent }),
+          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent, freeModel: options.freeModel }),
           [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ gateway: connections, agent: options.agent }),
           ...options.handlers,
         },
