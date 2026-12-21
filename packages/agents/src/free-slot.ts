@@ -20,8 +20,11 @@ const TURN_LIMIT = /^The run reached the limit of \d+ turns$/;
  * que deva gastar entra aqui; sem isso a vaga volta e o motivo vai ao log.
  */
 const SPENDING_CODES: ReadonlySet<string> = new Set(["sensitive_data", "prompt_injection", FREE_STEP_LIMIT_CODE]);
-/** As falhas nossas que ja tem nome: devolvem sem aviso. */
-const OUR_CODES: ReadonlySet<string> = new Set([FREE_UNAVAILABLE_CODE, "empty", "query_rejected"]);
+/**
+ * Os codigos ja conhecidos que **devolvem**, sem aviso: as falhas nossas e o `invalid_input` (o texto grande demais, recusado
+ * antes de qualquer modelo; nao e dado sensivel).
+ */
+const RETURNING_CODES: ReadonlySet<string> = new Set([FREE_UNAVAILABLE_CODE, "empty", "query_rejected", "invalid_input"]);
 
 /** Como a execucao acabou, visto por quem a encerra. */
 export interface RunEnd {
@@ -50,6 +53,6 @@ export function freeSlotVerdict(end: RunEnd & { steps: number }): FreeSlotVerdic
   const error = end.error ?? "";
   const code = /^([a-z][a-z0-9_]*):/.exec(error)?.[1];
   if ((code !== undefined && SPENDING_CODES.has(code)) || TURN_LIMIT.test(error)) return { refund: false };
-  if (end.exhausted || error.startsWith(TOO_MANY_INTERRUPTIONS) || (code !== undefined && OUR_CODES.has(code))) return { refund: true };
+  if (end.exhausted || error.startsWith(TOO_MANY_INTERRUPTIONS) || (code !== undefined && RETURNING_CODES.has(code))) return { refund: true };
   return { refund: true, unclassified: code ?? "sem codigo" };
 }

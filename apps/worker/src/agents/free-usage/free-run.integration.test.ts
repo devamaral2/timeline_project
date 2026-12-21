@@ -2,6 +2,7 @@ import { AgentWorker, resolveFreeModel } from "@repo/agents";
 import { Logger } from "@repo/runtime";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import type { ChoiceCompletion } from "@repo/routing";
+import { SANITIZER_MAX_CHARS } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Destination } from "../chat-turn/destination";
 import { agentDestination } from "../chat-turn/destinations/agent";
@@ -316,8 +317,8 @@ describe("a vaga no fim do turno gratis", () => {
 });
 
 describe("a execucao solta do agente geral", () => {
-  async function runGeneral(usage: typeof free | { credential: "own" }) {
-    const { run } = await host.store.enqueueRun({ userId: USER, kind: "general-agent", payload: { prompt: "oi" }, usage });
+  async function runGeneral(usage: typeof free | { credential: "own" }, prompt = "oi") {
+    const { run } = await host.store.enqueueRun({ userId: USER, kind: "general-agent", payload: { prompt }, usage });
     const handler = createGeneralAgentHandler({ workspace: host.workspace, openKeys: openKeys(), freeUsage });
     const worker = new AgentWorker({ store: host.store, handlers: { "general-agent": handler }, heartbeatMs: 0 });
     await worker.tick();
@@ -338,6 +339,18 @@ describe("a execucao solta do agente geral", () => {
     expect(run.result).toMatchObject({ text: "feito" });
     expect(sent.map((request) => [request.authorization, request.body.model])).toEqual([[`Bearer ${APP_KEY}`, MODEL]]);
     expect((await host.store.usage.get(run.id))?.steps).toBe(1);
+  });
+
+  it("o texto grande demais, recusado antes de qualquer modelo, devolve a vaga sem aviso", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const run = await runGeneral(free, "a ".repeat(SANITIZER_MAX_CHARS));
+
+    expect(run.error).toContain("invalid_input:");
+    expect(sent).toEqual([]);
+    expect((await host.store.usage.get(run.id))?.refundedAt).toBeInstanceOf(Date);
+    expect(warned.mock.calls.map(String).filter((line) => line.includes("sem classificacao"))).toEqual([]);
+    warned.mockRestore();
   });
 
   it("propria, segue o modelo do ambiente como antes", async () => {

@@ -51,6 +51,7 @@ gasta sem contagem.
    | cancelada antes da primeira chamada (`steps` zero) | volta |
    | `free_unavailable`, erro, limite ou prazo do provedor depois das novas tentativas | volta |
    | erro interno do app, interrupções esgotadas, varrida sem sinal | volta |
+   | `invalid_input` (texto grande demais, recusado antes de qualquer modelo) | volta |
    | motivo que ninguém classificou | volta, e o terminal avisa |
 
    A conferência de conteúdo que **não respondeu** não para a execução (o conteúdo fica retido e o agente segue): concluída,
