@@ -170,7 +170,7 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
-## Free use: refused at creation and stopped by the step ceiling
+## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 
 See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
 
@@ -178,6 +178,11 @@ See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#f
   `{error, code: "free_limit_reached", used, limit}`. No run and no conversation are created.
 - `run.error` starts with `free_step_limit:` (30 model calls of the agent) or `free_unavailable:` (no `FREE_MODEL_API_KEY` in
   the worker). Neither is retried.
+- A free run that ends by a failure of the app gives the slot back, in the transaction that ends the run; the record stays,
+  with `agent_usage.refunded_at`. Which ending spends it and which returns it is the table of ADR 0068
+  (`packages/agents/src/free-slot.ts`). A reason nobody classified returns it and writes
+  `Vaga gratis devolvida por um motivo sem classificacao: execucao=<runId> tipo=<kind> motivo=<code>` in the terminal of the
+  process that ended the run (worker or API).
 
 ## A run stopped by prompt injection (`prompt_injection`)
 

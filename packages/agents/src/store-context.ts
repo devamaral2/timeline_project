@@ -18,6 +18,8 @@ export interface StoreOptions {
   defaultProject?: (userId: string) => Promise<string>;
   /** Os tetos do log por fluxo; o que faltar fica com o padrao (1 MiB por fluxo, 8 MiB por execucao). */
   logCaps?: Partial<LogCaps>;
+  /** O aviso ao terminal do processo que abriu o banco (a vaga gratis devolvida sem classificacao). Padrao: `console.warn`. */
+  warn?: (message: string) => void;
 }
 
 /** Os tetos do log por fluxo (bytes de texto guardado): o meio sai, o comeco e o fim ficam. */
@@ -48,6 +50,7 @@ export interface StoreContext {
   readonly cancelPollMs: number;
   readonly logCaps: LogCaps;
   readonly defaultProject: ((userId: string) => Promise<string>) | undefined;
+  readonly warn: (message: string) => void;
 }
 
 export const DEFAULT_LEASE_MS = 60_000;
@@ -69,5 +72,6 @@ export function createStoreContext(database: SqliteDatabase, options: StoreOptio
     cancelPollMs: options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS,
     logCaps: { ...DEFAULT_LOG_CAPS, ...options.logCaps },
     defaultProject: options.defaultProject,
+    warn: options.warn ?? ((message) => console.warn(message)),
   };
 }
