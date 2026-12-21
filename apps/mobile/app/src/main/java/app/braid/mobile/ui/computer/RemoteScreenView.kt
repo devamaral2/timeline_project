@@ -93,7 +93,10 @@ internal class RemoteScreenView(
     fun showKeyboard() {
         if (!gestures.controlling) return
         requestFocus()
-        context.getSystemService<InputMethodManager>()?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+        val keyboard = context.getSystemService<InputMethodManager>() ?: return
+        // A vista pode ter ganhado o foco antes do controle, quando ainda não aceitava texto.
+        keyboard.restartInput(this)
+        keyboard.showSoftInput(this, 0)
     }
 
     private fun hideKeyboard() {
