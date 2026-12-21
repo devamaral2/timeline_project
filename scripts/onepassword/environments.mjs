@@ -15,6 +15,12 @@ export const ENVIRONMENTS = Object.freeze({
 });
 
 /**
+ * O que a API le de `worker_prod` e `worker_dev` sem ser segredo: o `secrets:push` a entrega num ConfigMap dela, sem a
+ * chave do vault nem a do modelo.
+ */
+export const API_COPY = Object.freeze(["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+
+/**
  * Ainda em uso e fora da lista final: continuam chegando pelo Environment de antes. A chave e a issue que os tira; o
  * ultimo ticket da #430 (#461) so fecha com este objeto vazio.
  */

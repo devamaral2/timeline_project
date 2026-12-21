@@ -1,0 +1,97 @@
+// Uma bancada de mentira para o `secrets:push`: pasta propria, `HOME` e `TMPDIR` vazios e os dubles no PATH.
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PUSH = join(HERE, "..", "push.mjs");
+const STUBS = join(HERE, "stubs.mjs");
+// Onde um valor pode existir: o cofre e o cluster de mentira.
+const HOLDERS = ["vault.json", "cluster.json"];
+
+const container = (name) => ({ name, ready: true, restartCount: 0 });
+const pod = (name, containers) => ({ metadata: { name }, status: { containerStatuses: containers.map(container) } });
+
+export function createLab(environments) {
+  const dir = mkdtempSync(join(tmpdir(), "secrets-push-"));
+  const bin = join(dir, "bin");
+  for (const folder of [bin, join(dir, "home"), join(dir, "tmp")]) mkdirSync(folder);
+  const script = (name, content) => {
+    writeFileSync(join(bin, name), content);
+    chmodSync(join(bin, name), 0o755);
+  };
+  for (const name of ["op", "kubectl", "k3s"]) script(name, `#!/bin/sh\nexec "${process.execPath}" "${STUBS}" ${name} "$@"\n`);
+  script("sudo", "#!/bin/sh\necho 'sudo: a password is required' >&2\nexit 1\n");
+  // O ultimo argumento e o comando remoto; o stdin segue para ele, como no ssh.
+  script("ssh", `#!/bin/sh\necho "$*" >> "$LAB_DIR/ssh.log"\nfor last; do :; done\nexec sh -c "$last"\n`);
+
+  const json = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
+  const save = (file, value) => writeFileSync(join(dir, file), JSON.stringify(value));
+  save("vault.json", { version: "2.44.0", environments });
+  save("cluster.json", {
+    encryption: "Encryption Status: Enabled\nCurrent Rotation Stage: start",
+    objects: {},
+    stuck: [],
+    failWrite: null,
+    pods: { api: pod("api-7d9f-abc12", ["api", "worker"]) },
+  });
+  const edit = (file, change) => {
+    const value = json(file);
+    change(value);
+    save(file, value);
+  };
+  const lines = (file) => (existsSync(join(dir, file)) ? readFileSync(join(dir, file), "utf8").split("\n").filter(Boolean) : []);
+  let output = "";
+
+  const push = (service, env = {}) => {
+    for (const log of ["calls.log", "ssh.log"]) rmSync(join(dir, log), { force: true });
+    const run = spawnSync(process.execPath, [PUSH, ...(service ? [service] : [])], {
+      encoding: "utf8",
+      env: {
+        PATH: `${bin}:/usr/bin:/bin`,
+        HOME: join(dir, "home"),
+        TMPDIR: join(dir, "tmp"),
+        LAB_DIR: dir,
+        BRAID_VPS_ADMIN_HOST: "servidor-de-teste",
+        BRAID_SECRETS_WAIT_SECONDS: "1",
+        BRAID_SECRETS_POLL_SECONDS: "0.05",
+        ...env,
+      },
+    });
+    const all = run.stdout + run.stderr;
+    output += all;
+    const calls = lines("calls.log").map((line) => JSON.parse(line));
+    const kubectl = calls.filter((call) => call.program === "kubectl").map((call) => call.args.join(" "));
+    const restarted = kubectl.flatMap((line) => line.match(/ exec \S+ -c (\S+) /)?.[1] ?? line.match(/rollout restart deployment\/(\S+)/)?.[1] ?? []);
+    const op = calls.filter((call) => call.program === "op");
+    const reads = op.filter((call) => call.args[0] === "environment").map((call) => call.args[3]);
+    // Os argumentos de tudo o que rodou tambem entram na procura de vazamentos.
+    output += JSON.stringify(calls) + lines("ssh.log").join("\n");
+    return { status: run.status, stdout: run.stdout, stderr: run.stderr, all, ssh: lines("ssh.log"), kubectl, restarted, op, reads };
+  };
+
+  const files = (folder) =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(folder, entry.name)) : [join(folder, entry.name)]));
+
+  return {
+    push,
+    setEnvironment: (name, variables) => edit("vault.json", (vault) => (vault.environments[name] = variables)),
+    setRawEnvironment: (name, raw) => edit("vault.json", (vault) => (vault.environments[name] = raw)),
+    setOpVersion: (version) => edit("vault.json", (vault) => (vault.version = version)),
+    editCluster: (change) => edit("cluster.json", change),
+    object: (kind, name) => json("cluster.json").objects[`${kind}/${name}`],
+    data: (kind, name) => {
+      const { data = {} } = json("cluster.json").objects[`${kind}/${name}`] ?? {};
+      return kind === "secret" ? Object.fromEntries(Object.entries(data).map(([key, value]) => [key, Buffer.from(value, "base64").toString("utf8")])) : data;
+    },
+    /** Onde o sentinela apareceu fora do cofre e do cluster: nos argumentos, na saida ou num arquivo, cru ou em base64. */
+    leaks(sentinel) {
+      const needles = [sentinel, ...[0, 1, 2].map((offset) => Buffer.from("x".repeat(offset) + sentinel).toString("base64").slice(4, -4))];
+      const places = [["saida e argumentos", output], ...files(dir).filter((file) => !HOLDERS.includes(relative(dir, file))).map((file) => [relative(dir, file), readFileSync(file, "utf8")])];
+      return places.filter(([, text]) => needles.some((needle) => text.includes(needle))).map(([place]) => place);
+    },
+    close: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}

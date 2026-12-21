@@ -36,6 +36,20 @@ test("o pod da API recebe o endereco do MCP do app, o mesmo do servico `mcp`", (
   assert.equal(envOf(apps, "BRAID_MCP_URL"), envOf(apps, "MCP_URL"));
 });
 
+test("o MCP do app atende no host da API, atras do auth: sem Ingress proprio, aceitando o auth, e chamando a API de volta por ele", () => {
+  assert.equal(envOf(apps, "MCP_SERVICE_URL"), "http://mcp.braid.svc.cluster.local:3003");
+  const deployment = (name) => documentOf(apps, "Deployment", name);
+  assert.equal(envOf(deployment("auth"), "MCP_SERVICE_URL"), "http://mcp.braid.svc.cluster.local:3003");
+  assert.equal(envOf(deployment("mcp"), "AUTH_SERVICE_URL"), "http://auth.braid.svc.cluster.local:3002");
+  const ingresses = read("ops/production/ingress.template.yaml");
+  assert.doesNotMatch(ingresses, /name: mcp\b/);
+  assert.doesNotMatch(apps, /^kind: Ingress$/m);
+  const policy = documentOf(apps, "NetworkPolicy", "mcp-from-api-and-auth-only");
+  assert.match(policy, /podSelector:\n    matchLabels: \{app: mcp\}\n  policyTypes: \[Ingress\]/);
+  assert.deepEqual([...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["api", "auth"]);
+  assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3003"]);
+});
+
 test("o auth pede os boxes ao Service do controlador, e so o pod do auth chega a ele", () => {
   assert.equal(envOf(apps, "BOX_CONTROLLER_URL"), "http://box-controller.braid.svc.cluster.local:3810");
   assert.match(documentOf(boxes, "Service", "box-controller"), /namespace: braid\n[\s\S]*- \{port: 3810, targetPort: 3810\}/);

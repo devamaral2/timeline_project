@@ -50,4 +50,13 @@ describe("AuthorizationService", () => {
     await expect(subject(["member"], ["task:read"], ["task:read"]).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(subject(["member"], []).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
   });
+
+  // O papel que a API recebe (#488): o super-admin inteiro, a mesma regra de `/auth/admin`.
+  it("says who is an administrator", async () => {
+    const onTask = { ...request, action: "read" as const };
+    await expect(subject(["admin"], ["*:manage"]).execute(onTask)).resolves.toMatchObject({ admin: true });
+    await expect(subject(["admin"], ["*:manage"], ["task:delete"]).execute(onTask)).resolves.toMatchObject({ admin: false });
+    await expect(subject(["member"], ["task:read"]).execute(onTask)).resolves.toMatchObject({ admin: false });
+    await expect(subject(["viewer"], ["task:read"]).execute(onTask)).resolves.toMatchObject({ admin: false });
+  });
 });

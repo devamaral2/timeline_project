@@ -61,3 +61,41 @@ describe("a chave de dispositivo do serviço local", () => {
     expect(statusOf(withoutUser, "transcription-device-key")).toBe(401);
   });
 });
+
+// O papel (#488) so vem do auth e so numa sessao: sem a credencial, e um chamador interno e nunca administra.
+describe("o papel de administrador", () => {
+  const admin = { ...session, "x-auth-credential": "session", "x-auth-admin": "true" };
+
+  test("a sessao marcada pelo auth e administradora", () => {
+    expect(authenticateRequest("gateway-session", admin, GATEWAY_KEY)).toMatchObject({ userId: "user-1", admin: true });
+  });
+
+  test("a sessao sem a marca e comum", () => {
+    expect(authenticateRequest("gateway-session", { ...session, "x-auth-credential": "session" }, GATEWAY_KEY)).not.toHaveProperty("admin");
+  });
+
+  test("chave de acesso, link da agenda e chamador interno nunca administram", () => {
+    const options = { accessKey: true, sharedRead: true };
+    for (const headers of [
+      { ...admin, "x-auth-credential": "access-key" },
+      { ...admin, "x-auth-credential": "share-link", "x-auth-access": "shared" },
+      { ...admin, "x-auth-credential": "session", "x-auth-access": "shared" },
+      { ...session, "x-auth-admin": "true" },
+    ]) {
+      expect(authenticateRequest("gateway-session", headers, GATEWAY_KEY, options)).not.toHaveProperty("admin");
+    }
+  });
+
+  test("a chave de dispositivo nunca administra", () => {
+    const headers = { ...device, "x-auth-credential": "device-key", "x-auth-admin": "true" };
+    expect(authenticateRequest("transcription-device-key", headers, GATEWAY_KEY)).not.toHaveProperty("admin");
+  });
+
+  test("um valor que a API nao conhece e recusado", () => {
+    expect(statusOf({ ...admin, "x-auth-admin": "yes" }, "gateway-session")).toBe(403);
+  });
+
+  test("sem a chave do gateway a marca nao vale nada", () => {
+    expect(statusOf({ "x-auth-user-id": "user-1", "x-auth-credential": "session", "x-auth-admin": "true" }, "gateway-session")).toBe(401);
+  });
+});

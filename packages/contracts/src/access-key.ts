@@ -11,6 +11,12 @@ export const CREDENTIAL_HEADER = "x-auth-credential";
 export const CREDENTIALS = ["session", "access-key", "device-key", "share-link"] as const;
 export type Credential = (typeof CREDENTIALS)[number];
 
+/**
+ * O cabecalho em que o auth diz a API que a pessoa e administradora (#488), com o valor `true`, conferido a cada pedido. So a
+ * sessao o leva: chave de acesso, chave de dispositivo, link da agenda e chamador interno sao sempre pessoa comum.
+ */
+export const ADMIN_HEADER = "x-auth-admin";
+
 /** O nome de uma chave de acesso. */
 export const ACCESS_KEY_NAME_MAX_LENGTH = 80;
 
@@ -62,6 +68,15 @@ const patterns = ACCESS_KEY_ROUTES.map((route) => ({
 export function accessKeyAllows(method: string, pathname: string): boolean {
   return patterns.some((entry) => entry.method === method && entry.pattern.test(pathname));
 }
+
+/** O caminho do MCP do app, o mesmo no auth (o endereco publico) e no `apps/mcp`. */
+export const MCP_PATH = "/mcp";
+
+/**
+ * O teto do corpo de um pedido ao MCP, igual no auth e no `apps/mcp`. As rotas de escrita de `ACCESS_KEY_ROUTES` aceitam o
+ * mesmo no auth: o que coube na ida ao MCP cabe na volta a API.
+ */
+export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
 
 /** Uma chave de acesso como a lista a mostra. A chave inteira nunca volta aqui. */
 export interface AccessKeySummary {
