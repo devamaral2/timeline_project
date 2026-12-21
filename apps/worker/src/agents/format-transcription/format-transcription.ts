@@ -156,9 +156,9 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
           }
         }
         return { format, commentsSummary, commentsSummaryFailed, writer: person.choice };
-      }).catch(async (error: unknown) => {
+      }, undefined, transcriptionRunId).catch(async (error: unknown) => {
         // Sem modelo da pessoa (nao escolhido, sem chave, recusada, aposentado): o documento diz que nao saiu, com o erro proprio.
-        if (!signal.aborted && error instanceof RunFailedError && /^model_[a-z_]+:/.test(error.message)) return await fail(error);
+        if (!signal.aborted && error instanceof RunFailedError && /^(model|free)_[a-z_]+:/.test(error.message)) return await fail(error);
         throw error;
       });
       const { format, commentsSummary, commentsSummaryFailed, writer } = written;

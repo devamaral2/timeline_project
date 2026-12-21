@@ -1,4 +1,5 @@
 import type { JobHandler } from "@repo/agents";
+import { createUsageReservation } from "@repo/agents/catalog";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
 import {
@@ -79,6 +80,46 @@ export interface AgentsContextOptions {
   connections?: PersonGateways;
 }
 
+/** Quem decide o registro de uso das execucoes que o worker cria (spec #436). */
+const usageReservationOf = (options: AgentsContextOptions) =>
+  createUsageReservation(modelStateSources(options.store, options.appDatabase), options.freeUsage?.settings);
+
+/** Os handlers, um por tipo de execucao: e por este mapa que o teste do uso gratis percorre os pontos que chamam um modelo. */
+export function createAgentHandlers(options: AgentsContextOptions): Readonly<Record<string, JobHandler>> {
+  const reserve = usageReservationOf(options);
+  const artifacts = new SqliteArtifactRepository(options.appDatabase);
+  const taskCards = new SqliteTaskCardQuery(options.appDatabase);
+  const recurrences = new SqliteRecurrenceRepository(options.appDatabase);
+  const openKeys = createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), keyring: options.vaultKeyring, logger: options.logger });
+  const connections = options.connections ?? createPersonGateways();
+  // O modelo de tudo o que roda em nome de alguem: o padrao da pessoa, com a chave dela (spec #434).
+  const models = options.models ?? createPersonModels(modelStateSources(options.store, options.appDatabase));
+  const workspace = new AgentWorkspace({
+    tasks: new SqliteTaskRepository(options.appDatabase),
+    artifacts,
+    taskCards,
+    projects: new SqliteProjectQuery(options.appDatabase),
+    recurrences,
+    workouts: new SqliteWorkoutCatalog(options.appDatabase),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(options.store, reserve), taskCards, artifacts, recurrences }),
+    batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
+    places: createPlaceResolver({ search: photonPlaceSearch() }),
+  });
+  const person = { models, openKeys, freeUsage: options.freeUsage };
+  return {
+    [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...person }),
+    [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({ writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), ...person }),
+    [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, freeUsage: options.freeUsage, openKeys, models: options.models, ...options.chatTurn }),
+    [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
+    [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
+    [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
+    [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, reserve, ...person }),
+    [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
+    [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),
+    ...options.handlers,
+  };
+}
+
 /**
  * O contexto `agents`: os fluxos de IA, sobre `packages/agents` e o `agents.db`. O laco que pega os jobs e o handler de cada
  * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
@@ -88,25 +129,9 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
   useFoodGenerationRuns(options.appDatabase, createFoodGenerationRuns(options.store), (error) =>
     options.logger.warn(`A execucao food-generation nao foi aberta (a varredura repara): ${error instanceof Error ? error.message : String(error)}`),
   );
-  const artifacts = new SqliteArtifactRepository(options.appDatabase);
-  const taskCards = new SqliteTaskCardQuery(options.appDatabase);
-  const recurrences = new SqliteRecurrenceRepository(options.appDatabase);
-  const workspace = new AgentWorkspace({
-    tasks: new SqliteTaskRepository(options.appDatabase),
-    artifacts,
-    taskCards,
-    projects: new SqliteProjectQuery(options.appDatabase),
-    recurrences,
-    workouts: new SqliteWorkoutCatalog(options.appDatabase),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(options.store), taskCards, artifacts, recurrences }),
-    batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
-    places: createPlaceResolver({ search: photonPlaceSearch() }),
-  });
   const openKeys = createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), keyring: options.vaultKeyring, logger: options.logger });
   const connections = options.connections ?? createPersonGateways();
-  // O modelo de tudo o que roda em nome de alguem: o padrao da pessoa, com a chave dela (spec #434).
-  const models = options.models ?? createPersonModels(modelStateSources(options.store, options.appDatabase));
-  const person = { models, openKeys };
+  const reserve = usageReservationOf(options);
   return {
     name: "agents",
     features: [
@@ -114,18 +139,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       createProviderCatalogFeature({ store: options.store, logger: options.logger }),
       createAgentJobsFeature({
         store: options.store,
-        handlers: {
-          [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, freeUsage: options.freeUsage, ...person }),
-          [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({ writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), ...person }),
-          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, freeUsage: options.freeUsage, openKeys, models: options.models, ...options.chatTurn }),
-          [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
-          [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
-          [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
-          [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, ...person }),
-          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
-          [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),
-          ...options.handlers,
-        },
+        handlers: createAgentHandlers({ ...options, connections }),
         logger: options.logger,
         pollMs: options.pollMs,
         concurrency: options.concurrency,
@@ -140,7 +154,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         store: options.store, writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), logger: options.logger, intervalMs: options.reportedRunsSweepMs,
       }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
-      createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
+      createScheduledTasksFeature({ store: options.store, logger: options.logger, usageFor: (userId) => reserve({ userId }), ...options.scheduled }),
     ],
   };
 }

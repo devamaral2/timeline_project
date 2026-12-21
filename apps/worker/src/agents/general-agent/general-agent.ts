@@ -10,9 +10,8 @@ import {
 } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
-import { type FreeUsageOptions, openFreeRun } from "../free-usage/free-run";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
-import { usingRunKeys, withRunKeys } from "../run-keys/run-keys";
+import { withRunKeys } from "../run-keys/run-keys";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 
 /** O tipo de execucao e de job do agente geral: e por ele que o worker acha este handler. */
@@ -27,8 +26,6 @@ export const GENERAL_AGENT_INSTRUCTIONS = [
 
 export interface GeneralAgentOptions extends PersonRunOptions {
   workspace: AgentWorkspace;
-  /** O uso gratis (spec #436): a chave do app das execucoes registradas como gratis. */
-  freeUsage?: FreeUsageOptions | undefined;
 }
 
 function promptOfRun({ run }: JobContext): unknown {
@@ -76,23 +73,12 @@ function refuseSensitivePrompt(context: JobContext): void {
  * gratis (spec #436) roda no modelo gratis, com a chave do app e o teto de passos.
  */
 export function createGeneralAgentHandler(options: GeneralAgentOptions): JobHandler {
-  const asPerson = (context: JobContext) =>
-    withPersonModel(options, context, async ({ model, choice, keys, signal }) => {
+  return async (context) => {
+    refuseSensitivePrompt(context);
+    return withPersonModel(options, context, async ({ model, choice, keys, signal }) => {
       const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
       const setup = generalAgentSetup(options, context, { model: model.model, streamFn }, choice);
       return createAgentRunHandler(() => withRunKeys(setup, keys))({ ...context, signal });
-    });
-
-  return async (context) => {
-    refuseSensitivePrompt(context);
-    if ((await context.store.usage.get(context.run.id))?.credential !== "free") return asPerson(context);
-    const keys = options.openKeys(context.run);
-    return usingRunKeys(keys, async () => {
-      const free = await openFreeRun(context, options.freeUsage ?? {}, (value) => keys.hide(value));
-      if (!free) throw new RunFailedError("The free run has no model in its usage record", false);
-      const resolved = await free.resolve();
-      const setup = generalAgentSetup(options, context, resolved, { provider: resolved.model.provider, model: free.model });
-      return createAgentRunHandler(() => withRunKeys(setup, keys))({ ...context, signal: AbortSignal.any([context.signal, free.signal]) });
     });
   };
 }
