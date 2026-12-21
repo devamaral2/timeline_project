@@ -225,7 +225,8 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
-export const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
+/** O id de um provedor: os conhecidos mais os do catalogo publicado no vault (spec #434). */
+export const modelProviderSchema = z.string().min(1).max(64);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
@@ -851,7 +852,10 @@ export const requestEditEntityTypeSchema = z.enum([
   "task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact",
 ]);
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
-const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled", "internal"]);
+const requestErrorCodeSchema = z.enum([
+  "invalid_input", "forbidden", "limit_reached", "sensitive_data", "conflict", "unavailable", "cancelled",
+  "model_key_missing", "model_key_refused", "model_retired", "internal",
+]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({
@@ -1119,6 +1123,7 @@ export const providersSchema = z
         .object({
           id: z.string(),
           name: z.string(),
+          defaultModel: z.string(),
           models: z.array(providerModelSchema),
           connected: z.boolean(),
           current: vaultKeySchema.nullable(),
@@ -1127,4 +1132,11 @@ export const providersSchema = z
         .strict(),
     ),
   })
+  .strict();
+
+export const defaultModelStatusSchema = z.enum(["unset", "ready", "missing_key", "retired"]);
+
+/** `GET`/`PUT /api/ai/default-model`: o modelo padrao da pessoa e o seu estado agora. */
+export const defaultModelSchema = z
+  .object({ default: modelSelectionSchema.nullable(), status: defaultModelStatusSchema })
   .strict();

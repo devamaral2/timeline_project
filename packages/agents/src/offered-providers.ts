@@ -50,15 +50,34 @@ function effortsOf(pi: Pi, model: Model<Api>): ModelEffort[] {
   return efforts;
 }
 
+/** O modelo padrao de um provedor: o curado quando existe no catalogo; senao o primeiro em ordem de nome. */
+const CURATED_DEFAULT_MODELS: Readonly<Record<string, string>> = {
+  anthropic: "claude-haiku-5-5",
+  openai: "gpt-6.2-sol",
+  openrouter: "google/gemini-4-neon",
+};
+
+function defaultModelOf(providerId: string, models: readonly ProviderModelSnapshot[]): string {
+  const curated = CURATED_DEFAULT_MODELS[providerId];
+  if (curated && models.some((model) => model.id === curated)) return curated;
+  return models[0]?.id ?? "";
+}
+
 /** O que o worker publica: provedores e modelos em ordem de nome, sem endereco, custo nem nada de credencial. */
 export async function providerSnapshot(): Promise<ProviderSnapshot[]> {
   const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
   const byName = <T extends { name: string }>(left: T, right: T) => left.name.localeCompare(right.name, "pt-BR");
   return offered
-    .map(({ provider, models }) => ({
-      id: provider.id,
-      name: provider.name,
-      models: models.map((model): ProviderModelSnapshot => ({ id: model.id, name: model.name, efforts: effortsOf(pi, model) })).sort(byName),
-    }))
+    .map(({ provider, models }) => {
+      const snapshots = models
+        .map((model): ProviderModelSnapshot => ({ id: model.id, name: model.name, efforts: effortsOf(pi, model) }))
+        .sort(byName);
+      return {
+        id: provider.id,
+        name: provider.name,
+        defaultModel: defaultModelOf(provider.id, snapshots),
+        models: snapshots,
+      };
+    })
     .sort(byName);
 }

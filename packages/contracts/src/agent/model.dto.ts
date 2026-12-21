@@ -4,10 +4,16 @@
  */
 
 /**
- * Quem atende o modelo: a API da Anthropic, a da OpenAI, o OpenRouter ou o Claude Code da maquina da API com a
- * assinatura do Claude (`claude_code`, ADR 0037), que roda o turno inteiro com as ferramentas e os comandos dele.
+ * Os provedores que os clientes antigos conheciam: a Anthropic, a OpenAI, o OpenRouter e o Claude Code da assinatura
+ * (`claude_code`, ADR 0037). O contrato aceita tambem os ids do catalogo publicado no vault (spec #434); o tipo fica a
+ * lista fechada para os clientes que ainda nao conhecem os outros.
  */
 export type ModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code";
+
+/** Os `code` dos erros proprios do modelo padrao (spec #434, #479). O texto da execucao comeca com `<code>: `. */
+export const MODEL_KEY_MISSING_CODE = "model_key_missing" as const;
+export const MODEL_KEY_REFUSED_CODE = "model_key_refused" as const;
+export const MODEL_RETIRED_CODE = "model_retired" as const;
 
 /** Quanto o modelo pensa: Baixo, Medio, Alto e Maximo. Cada provedor traduz para a propria escala. */
 export type ModelEffort = "low" | "medium" | "high" | "max";

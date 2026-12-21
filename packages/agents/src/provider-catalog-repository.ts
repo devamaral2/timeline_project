@@ -12,6 +12,8 @@ export interface ProviderSnapshot {
   /** O id do provedor no pi; e tambem o nome da chave dele no vault. */
   id: string;
   name: string;
+  /** O modelo que vira o padrao da pessoa quando a primeira chave deste provedor e ligada. */
+  defaultModel: string;
   models: ProviderModelSnapshot[];
 }
 
