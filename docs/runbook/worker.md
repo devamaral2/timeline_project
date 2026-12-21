@@ -116,8 +116,6 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
-| `AGENT_LLM_PROVIDER` | none | No longer read by the worker (each run uses the person's model, spec #434). The name stays until #487. |
-| `AGENT_LLM_MODEL` | none | No longer read by the worker. The name stays until #487. |
 | `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools and the box of the `coder` ([agent-box](agent-box.md#credential)) use that token. In production the manifest points it at `http://auth-internal.braid.svc.cluster.local:3700` ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). |
 | `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). In production `http://auth.braid.svc.cluster.local:3002`. |
 | `AUTH_CREDENTIAL_FILE` | none | Only with `AUTH_INTERNAL_URL`, in production: the mounted file of the worker's Kubernetes service-account credential (`/var/run/braid/auth/token`). The worker reads it on every request, so kubelet rotation needs no restart. Without it (development), the auth internal port accepts the local caller. Never printed. |
@@ -134,7 +132,6 @@ message) and never stops the worker. They come from the `worker-runtime` scope o
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
 | `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_PORT`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token the auth signs; without it the turn runs without the app tools. |
@@ -165,7 +162,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
   Requests with a key never follow a redirect.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
-  repository is public). The Vault checks the person's key against the same address. `AI_MEMORY_URL` is no longer read.
+  repository is public). The Vault checks the person's key against the same address. No environment variable gives or overrides it.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
   auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
   expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being
@@ -184,8 +181,9 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   ([ADR 0054](../adr/0054-codemode-no-worker.md)).
 - **Interruptions**: a deploy in the middle of a run puts the job back in the queue and does not spend an attempt (see "Attempts
   and interruptions" below); the resumed run reads the transcript, repeats the pending tool calls with the same keys and goes on.
-- **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
-  The box has none of them.
+- **Keys of the models**: none comes from the environment. Each run takes the key of the provider of the model it uses from the
+  person's Vault, when the run starts (see "The person's keys inside a run"), and the box never has one. The only model key of the
+  installation is `FREE_MODEL_API_KEY` (free use and the cheap cloud model).
 
 ## The person's router model
 

@@ -51,8 +51,8 @@ então o item "rodar o sync das skills" da nota deixou de ser pendência manual.
 | Linger do usuário | `yes` | `loginctl show-user` (o serviço sobe no boot, sem login) |
 | `TRANSCRIBER_API_URL` no Environment local | **Ausente** | presença conferida sem imprimir |
 | `TRANSCRIBER_DEVICE_KEY` no Environment local | Presente; **não conferido se foi emitida em produção** | presença conferida sem imprimir |
-| `HF_TOKEN` e `ANTHROPIC_API_KEY` no Environment local | Presentes | presença conferida sem imprimir |
-| `ANTHROPIC_API_KEY` no Environment de produção | **Não conferido** | só dá para ver na VPS (passo 2.A3) |
+| `HF_TOKEN` no Environment local | Presente | presença conferida sem imprimir |
+| Modelo da formatação | O padrão de quem pediu, com a chave dela no Vault (#487) | não há chave de provedor no ambiente da instalação |
 | `POST` sem chave em `auth.` e em `api.` | `401` com `x-correlation-id`, sem redirecionamento | `curl` do passo 2.A6 |
 
 ### Por que a produção não transcreve hoje
@@ -297,25 +297,12 @@ kubectl -n braid exec deploy/auth -- ls apps/auth/dist/cli/device-key.cli.js
 Esperado: o caminho impresso. O `tsc` compila todo o `src`, então ela deve estar lá; este passo
 existe porque o comando ainda não foi rodado em produção.
 
-**A3. Conferir a chave da Anthropic sem imprimi-la.**
+**A3. Conferir que a formatação usa o modelo de quem pediu.** O worker não lê chave de provedor do ambiente (#487, ADR 0067): a
+formatação roda no **modelo padrão** da pessoa que guardou o vídeo, com a chave dela no Vault. Quem ainda não escolheu um padrão
+nem tem uso grátis vê o erro da execução (`model_key_missing`: "Salve a chave em Configurações → Provedores"). Não há nada a
+copiar para o 1Password nem a reiniciar.
 
-```bash
-kubectl -n braid exec deploy/api -c worker -- node scripts/onepassword/exec.mjs node -e 'console.log("ANTHROPIC_API_KEY:", process.env.ANTHROPIC_API_KEY ? "presente" : "AUSENTE")'
-```
-
-**A4. Só se saiu `AUSENTE`.** No 1Password, abra o Environment de produção, crie
-`ANTHROPIC_API_KEY` e cole a chave. Depois reinicie só o pod da API (a API e o worker):
-
-```bash
-kubectl -n braid rollout restart deploy/api
-```
-
-```bash
-kubectl -n braid rollout status deploy/api
-```
-
-Repita o A3: tem de sair `presente`. Efeito colateral bom: a mesma chave liga o provedor
-Anthropic no modo modelo do chat (ADR 0019).
+**A4.** (Sem passo: era a chave da Anthropic no ambiente, que saiu.)
 
 **A5. Emitir a chave de dispositivo.** Use o e-mail da conta com que você entra na produção: o
 transcritor só enxerga os pedidos **dessa conta**.
@@ -551,7 +538,7 @@ cada 30 s, então o início pode demorar até meio minuto.
 | `401` nas buscas | chave revogada ou de outro ambiente | emitir outra (A5) e trocar no `transcriber_prod` |
 | `302`/`403` com HTML nas buscas | Cloudflare Access no host | repetir o teste sem chave (2.A6) e revisar a regra do Access |
 | Pedido parado em "na fila" | serviço parado, ou a chave é de outra conta que não a da extensão | `systemctl --user status`; conferir o e-mail do A5 |
-| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | `ANTHROPIC_API_KEY` ausente ou inválida no worker | A3 e A4 |
+| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | a pessoa não tem modelo padrão com chave no Vault, ou a chave foi recusada | A3: Configurações → Provedores |
 | Pedido `failed` em vídeo sem legenda | `whisper-cli` ausente ou modelo fora do caminho | C2 |
 | Tudo sai como `Falante 1` | pyannote não carregou o modelo (token ou termos) | conferir `HF_TOKEN` e os três termos aceitos |
 | Pedido `failed` depois de ~25 min | cinco reservas de 5 min venceram sem entrega (`TRANSCRIPTION_MAX_ATTEMPTS`) | ver no log por que o trabalho não terminou |
@@ -605,8 +592,8 @@ journalctl --user -u braid-transcriber -f
 3. Aponte a extensão para a worktree (seção 1.3 ou, depois da mudança, o seletor da 1.4), entre
    como `admin@admin.com` e guarde um vídeo. A linha do pedido sai com o nome da worktree:
    `[<worktree>] [pedido …]`.
-4. A formatação precisa da `ANTHROPIC_API_KEY` no Environment local, que o worker da worktree lê; sem ela a formatação
-   falha na worktree também.
+4. A formatação usa o modelo padrão de quem guardou o vídeo, com a chave dela no Vault da worktree; sem ela a formatação falha
+   com `model_key_missing`, na worktree também.
 
 Para testar uma mudança **no próprio transcritor**, pare o serviço instalado, que também
 atenderia a worktree, e rode o da branch no terminal, na worktree dela:
@@ -625,7 +612,7 @@ De uma worktree ele atende só as worktrees: nada vai à produção. Depois, `sy
 
 ## 4. Ordem resumida
 
-1. VPS: A1, A2, A3 (A4 se preciso), A5, A6.
+1. VPS: A1, A2, A3, A5, A6.
 2. 1Password: o Environment `transcriber_prod`, a Service Account dele e o `secrets:check`. Numa instalação que ainda usa o
    Environment antigo, siga o [roteiro da troca](./troca-segredos-por-servico.md).
 3. Casa: C1 a C8.

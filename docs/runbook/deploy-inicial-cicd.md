@@ -74,7 +74,7 @@ público do web sai do `DOMAIN` da instalação (`https://web.DOMAIN`).
 
 Não há segredo combinado entre API e Auth: a API só é alcançada pelo Auth (regra de rede). A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
 preservada: trocá-la pode impedir a leitura das chaves de assinatura atuais.
-Se usar OpenRouter, copie também `OPENROUTER_API_KEY`. Não inclua
+Não copie chave de provedor de modelo (cada pessoa salva as suas no Vault, #487). Não inclua
 `ADMIN_PASSWORD` nem `AUTH_TEST_DATABASE_URL`.
 
 O SDK faz a leitura no início dos processos da API, do Auth e do MCP. O Web não

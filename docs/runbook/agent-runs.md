@@ -325,8 +325,9 @@ and of an agent file, food calculation, transcription formatting, connection gui
 their own provider key from the vault (spec #434). Outside a conversation it is their default model; an edit request may
 carry its own choice. The worker resolves it in one place, `apps/worker/src/agents/model-choice/person-run.ts`. Without a
 usable key the run fails once, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of
-`run.error`; a scheduled task records the reason and does not try again. `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL` and the
-provider keys of the environment are not read by these runs. `test/arquitetura/modelo-fixo.test.ts` keeps model names out
+`run.error`; a scheduled task records the reason and does not try again. No variable of the environment
+chooses a provider, a model or a key for these runs: `test/arquitetura/chaves-de-provedor.test.ts` keeps those names out of the code,
+and `test/agent-runs/default-model.test.ts` runs a chat with them all set to a sentinel that never reaches the provider. `test/arquitetura/modelo-fixo.test.ts` keeps model names out
 of the code.
 
 ## The `transcription` run (the request) and the `save-content` run

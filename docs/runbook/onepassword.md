@@ -242,8 +242,8 @@ Os scopes de produção são (só segredo e o que ainda está em transição; o 
 manifests de `ops/production`):
 
 - `api-runtime` (o container `api`): nenhuma obrigatória (o banco é um arquivo SQLite no volume do pod, sem segredo; ADR 0024;
-  a API só é alcançada pelo auth e confia nos cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Opcionais: as chaves
-  dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `MCP_OWNER_USER_ID` (o dono da
+  a API só é alcançada pelo auth e confia nos cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Opcionais:
+  `MCP_OWNER_USER_ID` (o dono da
   máquina: quem usa o modo modelo e o `claude_code`; pendente do dono, #431) e `AGENT_CONFIG_OWNER_USER_ID`.
 - `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
   obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
@@ -258,12 +258,10 @@ O MCP e o controlador dos boxes **não têm scope**: sobem sem nenhum segredo pr
 da pessoa ou o token por execução do auth; o controlador só aceita o pedido assinado pelo auth. O box de cada usuário também não
 carrega o 1Password (ADR 0057). Ver [o runbook do box](./agent-box.md).
 
-- **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
-  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
-  `AGENT_CONFIG_OWNER_USER_ID` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`). Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
-  `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
-  chave no Vault (saem no #487). `AGENT_BOX_NAMESPACE`
+- **O que é do worker** (escopo `worker-runtime`; a API não recebe): `AGENT_CONFIG_OWNER_USER_ID` e `MCP_OWNER_USER_ID`, a chave e o
+  modelo do uso grátis e da conferência do que entra de fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`) e a privada do Vault. Nenhuma é
+  obrigatória. **Nenhuma chave de provedor de modelo nem de serviço externo (Exa, Firecrawl, GitHub, ai-memory) vem do 1Password**
+  (#487, [ADR 0067](../adr/0067-chave-explicita-e-modelo-padrao-da-pessoa.md)): cada pessoa salva as suas no Vault. `AGENT_BOX_NAMESPACE`
   dispensa o 1Password em produção: o manifesto do pod da API o traz
   (`ops/production/apps.template.yaml`). O box de um usuário não tem
   nenhuma chave de modelo, de MCP nem do 1Password. Ver

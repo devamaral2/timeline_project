@@ -1645,6 +1645,38 @@ Secret e o pod de cada box, a volta também reinicia os computadores ligados.
   que o controlador tenha gravado antes.
 - **Não apague** `MCP_OWNER_USER_ID`: é o dono da máquina para o `claude_code`, o modo modelo e o computador local (pendente do dono, #431).
 
+### Saem as chaves de provedor e de serviço do ambiente (#487, ADR 0067)
+
+Esta versão tira da instalação toda chave de provedor de modelo e de serviço externo. A API e o worker não leem mais nenhuma delas
+(e o carregador não as pede mais ao 1Password): o modelo de cada chamada sai da escolha da conversa, do **modelo padrão** da pessoa
+ou do uso grátis, e a chave, do Vault da própria pessoa. Os MCPs externos usam a chave da pessoa, e o endereço do ai-memory fica
+versionado em `apps/worker/config/mcp.json`, sem usuário, senha nem token.
+
+**Antes de publicar (o dono, e cada pessoa que usa o app):**
+
+1. Cada pessoa, **inclusive o dono**, salva as próprias chaves no Vault: em Configurações → Provedores, a do provedor do modelo, e,
+   em Configurações → Vault, as de `exa`, `firecrawl`, `github` e `ai-memory` que quiser usar. O dono **não** cola o valor antigo de
+   `AI_MEMORY_URL` (ele pode trazer credencial): cola só a chave, e o endereço é o do arquivo versionado.
+2. Cada pessoa escolhe o modelo padrão (a primeira chave ligada já o define). Quem não tiver chave nem uso grátis vê, ao falar com o
+   agente, `model_key_missing`, com o texto "Salve a chave em Configurações → Provedores"; nada cai no modelo de outro provedor sozinho.
+3. Confira que o dono ainda tem os valores antigos no 1Password (a volta, abaixo, depende deles). **Não apague nada agora.**
+
+**Depois de publicar, conferir:** uma conversa do dono usa o modelo padrão dele com a chave dele, e uma pessoa sem chave nem uso grátis
+recebe a mensagem acima, em vez de uma resposta. `GET /api/requests/model/options` responde 404 para quem não tem provedor ligado,
+mesmo que o 1Password ainda guarde os valores antigos: nenhum deles chega ao processo.
+
+**Voltar à release anterior** (`rollout undo`, na ordem da seção acima) **só funciona enquanto estes nomes existirem no 1Password**: a
+release anterior os pede ao Environment na subida, e sem eles ela não tem provedor de modelo, Exa, Firecrawl, GitHub nem
+ai-memory (sobe e recusa as execuções). Esta release não os usa e o manifesto dela não os monta; eles só ficam guardados. As chaves
+que as pessoas salvaram no Vault ficam intactas no banco e voltam a valer quando a release nova voltar. Se a release anterior for
+anterior a migrations já aplicadas, restaure os bancos como em [a troca de segredos por serviço](./troca-segredos-por-servico.md).
+
+**O que o dono apaga no 1Password no fim** (só depois de a release estar estável, pelo menos um dia sem precisar voltar atrás, e de
+todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
+`OPENAI_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN` e `AI_MEMORY_URL`, de todos os
+Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
+`FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), nem `MCP_OWNER_USER_ID` (pendente do dono, #431).
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod
