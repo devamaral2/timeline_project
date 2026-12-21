@@ -160,6 +160,9 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "API_HOST",
   "AUTH_PORT",
   "AUTH_HOST",
+  // Por worktree: a porta interna do auth (faixa 3700-3799), e o endereco por onde o worker a chama.
+  "AUTH_INTERNAL_PORT",
+  "AUTH_INTERNAL_URL",
   // Por worktree: a porta do MCP e o id do admin da base dessa worktree.
   "MCP_PORT",
   "MCP_OWNER_USER_ID",
@@ -235,6 +238,14 @@ export function applyLocalOverrides(environment, overrides) {
   const env = { ...environment, ...overrides };
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
+  }
+  // A porta interna do auth (ADR 0061) e a de cada worktree. Uma worktree ainda sem ela fica sem a porta: o padrao do
+  // `.env.example` e o da principal, e o worker daqui falaria com o auth de la.
+  if (overrides.AUTH_INTERNAL_PORT) {
+    env.AUTH_INTERNAL_URL = overrides.AUTH_INTERNAL_URL ?? `http://127.0.0.1:${overrides.AUTH_INTERNAL_PORT}`;
+  } else if (overrides.WORKTREE_SLUG) {
+    delete env.AUTH_INTERNAL_PORT;
+    delete env.AUTH_INTERNAL_URL;
   }
   // O box local de uma worktree escuta na porta dela: o worker o acha por ela, a menos que o `.env.local` diga outro endereco.
   if (overrides.AGENT_BOX_PORT && !overrides.AGENT_LOCAL_BOX_URL) {

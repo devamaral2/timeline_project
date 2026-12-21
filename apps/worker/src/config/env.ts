@@ -39,6 +39,11 @@ export interface WorkerEnv {
    */
   freeModel: { apiKey?: string; model?: string };
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  /**
+   * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
+   * auth. Sem ela (a producao, ate o ticket 8/9) vale o caminho anterior, com o token que o proprio worker assina.
+   */
+  authInternalUrl?: string;
 }
 
 type Source = Record<string, string | undefined>;
@@ -120,5 +125,6 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
     agentRun: agentRun(source),
+    ...(text(source, "AUTH_INTERNAL_URL") === undefined ? {} : { authInternalUrl: httpUrl(source, "AUTH_INTERNAL_URL") }),
   };
 }
