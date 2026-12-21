@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { maskSensitiveData, sanitize, type SensitiveKind, SENSITIVE_KINDS } from "./index";
+import {
+  maskSensitiveData,
+  parseSensitiveDataMessage,
+  sanitize,
+  type SensitiveKind,
+  SENSITIVE_KINDS,
+  sensitiveDataMessage,
+  UNTYPED_SENSITIVE_KIND,
+} from "./index";
 
 // Todo valor daqui e inventado. Os prefixos sao montados por concatenacao para nao parecerem chaves de verdade a quem
 // varre o repositorio.
@@ -192,6 +200,21 @@ describe("sanitize: recusa o valor de verdade e diz o tipo", () => {
 describe("sanitize: nao recusa o que so fala do assunto", () => {
   it.each(HARMLESS)("deixa passar %j", (text) => {
     expect(sanitize(text)).toEqual({ ok: true });
+  });
+});
+
+describe("a mensagem da execucao recusada", () => {
+  it.each([...SENSITIVE_KINDS, UNTYPED_SENSITIVE_KIND] as const)("se le de volta: %s", (kind) => {
+    expect(parseSensitiveDataMessage(sensitiveDataMessage(kind))).toBe(kind);
+  });
+
+  it("a recusa sem tipo (a da roteadora) nao e um dos tipos que o sanitizador acha", () => {
+    expect(SENSITIVE_KINDS).not.toContain(UNTYPED_SENSITIVE_KIND);
+    expect(sensitiveDataMessage(UNTYPED_SENSITIVE_KIND)).toBe("sensitive_data: the request carries a sensitive value (other)");
+  });
+
+  it("outro erro nao e recusa", () => {
+    expect(parseSensitiveDataMessage("sensitive_data: something else")).toBeUndefined();
   });
 });
 
