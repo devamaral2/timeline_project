@@ -98,7 +98,7 @@ test("nenhum app pede ao turbo o par de acesso", () => {
   }
 });
 
-test("o turbo entrega as variaveis novas de worker_dev so ao dev de quem as tem na lista", () => {
+test("o turbo entrega cada segredo de auth_dev e worker_dev so ao dev do app que o usa", () => {
   const json = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
   const { globalEnv, globalPassThroughEnv = [] } = json("turbo.json");
   const passedTo = (app) => {
@@ -108,13 +108,21 @@ test("o turbo entrega as variaveis novas de worker_dev so ao dev de quem as tem 
       return [];
     }
   };
-  // A chave do vault nao entra em tarefa nenhuma alem do dev do worker: nem nos builds, nem nos outros apps.
-  for (const name of ["VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT"]) assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);
-  for (const service of Object.keys(EXPECTED)) {
-    assert.equal(passedTo(service).includes("VAULT_PRIVATE_KEY"), service === "worker", service);
-    assert.equal(passedTo(service).includes("FREE_REQUEST_LIMIT"), ["api", "worker"].includes(service), service);
+  // Pelo `globalEnv` um segredo chegaria a todo processo do turbo, inclusive builds e os outros apps. ADMIN_PASSWORD nao vai a
+  // tarefa nenhuma: so os scripts que criam o admin e o link de login a usam, pelo `exec.mjs`.
+  const owners = {
+    AUTH_KEY_ENCRYPTION_KEY: ["auth"],
+    ADMIN_PASSWORD: [],
+    VAULT_PRIVATE_KEY: ["worker"],
+    FREE_MODEL_API_KEY: ["worker"],
+    FREE_REQUEST_LIMIT: ["api", "worker"],
+  };
+  for (const [name, apps] of Object.entries(owners)) {
+    assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);
+    assert.deepEqual(Object.keys(EXPECTED).filter((app) => passedTo(app).includes(name)).sort(), apps, name);
   }
-  for (const name of ["FREE_MODEL_API_KEY", "FREE_MODEL", "AUTH_KEY_ENCRYPTION_KEY"]) assert.ok(globalEnv.includes(name), name);
+  // Nao e segredo.
+  assert.ok(globalEnv.includes("FREE_MODEL"));
 });
 
 test("do 1Password ate o processo: o que o Environment tem fora da lista dele nao chega a ninguem", async () => {
