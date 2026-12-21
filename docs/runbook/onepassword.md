@@ -99,6 +99,8 @@ OP_SERVICE_ACCOUNT_TOKEN="$(cat /opt/braid/private/onepassword-token)" \
   ONEPASSWORD_SCOPE=api-runtime node scripts/onepassword/check.mjs
 ```
 
+Repita com `ONEPASSWORD_SCOPE=worker-runtime` e `auth-runtime`.
+
 Com `ONEPASSWORD_SCOPE`, o carregador (`scripts/onepassword/exec.mjs`) não repassa o
 `OP_SERVICE_ACCOUNT_TOKEN` ao processo filho: o token (que abre o Environment inteiro) sai
 do ambiente do app, do `next build` e dos scripts das dependências. Isso não isola o
