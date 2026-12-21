@@ -138,7 +138,7 @@ describe("escritas e ask_user dentro do script", () => {
       { name: "wipe", annotations: { readOnlyHint: false }, call: () => ({ content: [{ type: "text", text: "apagado" }] }) },
     ]);
     const specs = [...parseMcpConfig({ mcpServers: { ext: { url: server.url, readOnly: true } } }, (await loadPiMcp()).validateMcpServerConfig).values()];
-    const mcp = await createMcpCapability({ servers: specs, env: {}, onUpdate: () => undefined, closeTimeoutMs: 1000 });
+    const mcp = await createMcpCapability({ servers: specs, onUpdate: () => undefined });
     try {
       const { run } = await open([mcp]);
 

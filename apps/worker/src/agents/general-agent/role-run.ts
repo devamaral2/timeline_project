@@ -13,7 +13,7 @@ import type { GeneralAgentEnvironment } from "./environment";
 import type { InternetSource } from "../injection-guard/guard";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
 import { type RunTokenIssuer, type RunTokenLease, RunTokenRefusedError } from "../run-token/run-token-issuer";
-import { createMcpCapability, MCP_CAPABILITY, type McpUpdate } from "./mcp/capability";
+import { createMcpCapability, MCP_CAPABILITY, type McpKeys, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
@@ -36,6 +36,8 @@ export interface MountRoleOptions {
   /** O modelo da execucao ja resolvido pelo worker, no esforco escolhido. */
   model: Pick<ResolvedModel, "model" | "streamFn">;
   run: { id: string; userId: string; projectId?: string | null };
+  /** A porta das chaves desta execucao (spec #435): os MCPs externos que pedem chave usam a de quem e dona dela. */
+  keys: McpKeys;
   signal: AbortSignal;
   /** O box ja obtido (`acquireRoleBox`); sem ele, quem monta o obtem aqui. */
   box?: RoleBox;
@@ -65,7 +67,7 @@ export interface MountedRole {
    * junta ao sinal da execucao. Sem token do auth, nao ha.
    */
   readonly refused?: AbortSignal;
-  /** Fecha o que a montagem abriu (os processos stdio dos MCPs, as conexoes). Idempotente; o laco ja a chama ao fim, e quem monta a chama se o laco nao chegou a rodar. */
+  /** Fecha o que a montagem abriu (as conexoes dos MCPs e do app). Idempotente; o laco ja a chama ao fim, e quem monta a chama se o laco nao chegou a rodar. */
   dispose(): Promise<void>;
   /**
    * Diz ao box como a execucao acabou (ADR 0050); sem box, nao faz nada. `error` e o que o laco lancou, ou nada quando ele
@@ -334,14 +336,13 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
           ? {
               servers: serversOf(runtime, role.applied, role.definition.mcpServers),
               allowTools: role.definition.mcpAllowTools,
-              env: runtime.env,
+              keys: options.keys,
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,
-              closeTimeoutMs: runtime.closeTimeoutMs,
               signal,
               onUpdate: (update) => updates.push(update),
             }
-          : { servers: [], env: {}, onUpdate: () => undefined },
+          : { servers: [], onUpdate: () => undefined },
       );
       opened.push(mcp);
       for (const update of updates) await options.record(update);

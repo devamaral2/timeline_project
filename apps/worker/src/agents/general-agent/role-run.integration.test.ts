@@ -73,12 +73,13 @@ const enqueue = (options: RunOptions) =>
   enqueueRoleTurn(host.store, { userId: USER, text: options.text, conversation: options.conversation, projectId: options.projectId });
 const handler = (model: Awaited<ReturnType<typeof createFauxModel>>, options: RunOptions) => roleTurnOptions(model, options);
 
-/** Os servidores do catalogo, cada um numa variavel de ambiente que falta: o worker os tenta e diz `missing_env`, sem rede nem processo. */
-async function missingEnvRuntime(overrides: Record<string, unknown> = {}): Promise<McpRuntime> {
-  const names = ["exa", "context7", "firecrawl", "github", "ai-memory"];
-  const servers = Object.fromEntries(names.map((name) => [name, { url: `\${${name.replace("-", "_").toUpperCase()}_URL}` }]));
+/** Os servidores do catalogo, cada um a pedir uma chave que a pessoa nao salvou: o worker diz `not_connected`, sem rede. */
+async function notConnectedRuntime(overrides: Record<string, unknown> = {}): Promise<McpRuntime> {
+  const keyed = (name: string) => ({ url: `https://${name}.invalid/mcp`, vaultKey: name, headers: { authorization: "Bearer ${VAULT_KEY}" } });
+  const names = ["exa", "firecrawl", "github", "ai-memory"];
+  const servers = { ...Object.fromEntries(names.map((name) => [name, keyed(name)])), context7: { url: "http://127.0.0.1:1/mcp" } };
   const specs: Map<string, McpServerSpec> = parseMcpConfig({ mcpServers: { ...servers, ...overrides } }, (await loadPiMcp()).validateMcpServerConfig);
-  return { specs, env: {}, cache: new ToolListCache(), connectTimeoutMs: 1500, closeTimeoutMs: 500 };
+  return { specs, cache: new ToolListCache(), connectTimeoutMs: 1500 };
 }
 
 describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
@@ -318,18 +319,18 @@ describe("o app do papel (ADR 0053)", () => {
 
 describe("os servidores MCP do papel", () => {
   it("cada papel conecta so os servidores dele (o catalogo de papeis diz quais)", async () => {
-    const environment = { mcp: await missingEnvRuntime() };
+    const environment = { mcp: await notConnectedRuntime() };
 
     const organizador = await run({ environment });
     const researcher = await run({ environment, yes: { web: 0.99 } });
 
     expect(unavailableOf(organizador.log).filter((name) => name.startsWith("mcp:"))).toEqual([]);
     expect(unavailableOf(researcher.log).filter((name) => name.startsWith("mcp:")).sort()).toEqual(["mcp:context7", "mcp:exa", "mcp:firecrawl"]);
-    expect(researcher.log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "mcp:exa", reason: "missing_env: EXA_URL" });
+    expect(researcher.log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "mcp:exa", reason: "not_connected" });
   });
 
   it("o `braid` nunca entra pela capability mcp, mesmo estando no arquivo", async () => {
-    const environment = { mcp: await missingEnvRuntime({ braid: { url: "${BRAID_URL}", prefixTools: false } }) };
+    const environment = { mcp: await notConnectedRuntime({ braid: { url: "${BRAID_URL}", prefixTools: false } }) };
 
     const { log } = await run({ environment, yes: { web: 0.99 } });
 
@@ -337,7 +338,7 @@ describe("os servidores MCP do papel", () => {
   });
 
   it("o `serversFor` do ambiente, quando existe, vale mais que o catalogo", async () => {
-    const environment = { mcp: { ...(await missingEnvRuntime()), serversFor: () => ["github"] } };
+    const environment = { mcp: { ...(await notConnectedRuntime()), serversFor: () => ["github"] } };
 
     const { log } = await run({ environment, yes: { web: 0.99 } });
 
@@ -358,7 +359,7 @@ describe("os servidores MCP do papel", () => {
       researcher: { ...real.get("researcher"), mcpServers: ["ai-memory"], mcpAllowTools: { "ai-memory": ["memory_query", "memory_read_page"] } },
       coder: real.get("coder"),
     });
-    const environment = { roles, mcp: await missingEnvRuntime({ "ai-memory": { url: memory.url } }) };
+    const environment = { roles, mcp: await notConnectedRuntime({ "ai-memory": { url: memory.url } }) };
 
     const { seen, log } = await run({ environment, yes: { web: 0.99 } });
 

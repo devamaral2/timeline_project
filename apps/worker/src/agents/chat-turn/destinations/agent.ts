@@ -98,6 +98,7 @@ async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined,
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
     run: ctx.run,
+    keys: ctx.keys,
     signal: ctx.signal,
     // O que vem de fora (a web, os MCPs externos e o que o box le e devolve) passa pela conferencia de conteudo antes do modelo.
     guardInternet: ctx.guardInternet,
