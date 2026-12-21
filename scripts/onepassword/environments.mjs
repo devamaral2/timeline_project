@@ -45,12 +45,13 @@ export const IN_TRANSITION = Object.freeze({
 export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object.values(IN_TRANSITION)].flat());
 
 /**
- * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente e limites de senha. Em producao
- * vem dos manifests (ops/production) e do Dockerfile do web; em desenvolvimento, do .env.example e do .env.local.
+ * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente, limites de senha e a pasta das
+ * skills. Em producao vem dos manifests (ops/production) e do Dockerfile do web; em desenvolvimento, do .env.example, do
+ * .env.local e dos padroes do carregador.
  */
 export const VERSIONED_NAMES = Object.freeze([
   "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST", "POSTGRES_HOST_PORT",
   "BACKEND_URL", "API_SERVICE_URL", "AUTH_SERVICE_URL", "AUTH_WEB_APP_URL", "BRAID_MCP_URL", "AGENT_LOCAL_BOX_URL",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
-  "AUTH_PASSWORD_WINDOW_SECONDS",
+  "AUTH_PASSWORD_WINDOW_SECONDS", "AGENT_FILES_DIR",
 ]);
