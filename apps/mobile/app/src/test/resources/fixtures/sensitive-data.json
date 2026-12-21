@@ -1,0 +1,120 @@
+{
+  "text": [
+    {
+      "args": [
+        "private_key"
+      ],
+      "result": "Seu pedido parece ter uma chave privada. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "api_key"
+      ],
+      "result": "Seu pedido parece ter uma chave de acesso. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "url_credentials"
+      ],
+      "result": "Seu pedido parece ter um endereço com senha. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "card"
+      ],
+      "result": "Seu pedido parece ter um número de cartão. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "cpf"
+      ],
+      "result": "Seu pedido parece ter um CPF. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "password"
+      ],
+      "result": "Seu pedido parece ter uma senha. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "pin"
+      ],
+      "result": "Seu pedido parece ter um PIN. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "verification_code"
+      ],
+      "result": "Seu pedido parece ter um código de verificação. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    }
+  ],
+  "runText": [
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (private_key)"
+      ],
+      "result": "Seu pedido parece ter uma chave privada. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (api_key)"
+      ],
+      "result": "Seu pedido parece ter uma chave de acesso. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (url_credentials)"
+      ],
+      "result": "Seu pedido parece ter um endereço com senha. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (card)"
+      ],
+      "result": "Seu pedido parece ter um número de cartão. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (cpf)"
+      ],
+      "result": "Seu pedido parece ter um CPF. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (password)"
+      ],
+      "result": "Seu pedido parece ter uma senha. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (pin)"
+      ],
+      "result": "Seu pedido parece ter um PIN. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (verification_code)"
+      ],
+      "result": "Seu pedido parece ter um código de verificação. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (bonsai)"
+      ],
+      "result": "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "internal: boom (password)"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ]
+}

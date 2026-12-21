@@ -4,6 +4,11 @@ package app.braid.mobile.domain.request
 const val PROMPT_MAX_LENGTH = 4000
 
 /** O campo com o que o microfone ouviu acrescentado ao que já estava escrito, dentro do limite. */
+fun restoreRefused(
+    current: String,
+    refused: String,
+): String = if (current.isBlank()) refused else appendTranscript(refused, current)
+
 fun appendTranscript(
     current: String,
     transcript: String,

@@ -191,7 +191,9 @@ class ChatViewModel
 
         private fun sendWithWindow(text: String): Boolean {
             val window = mutableState.value.freeWindow
-            val sent = send(if (window != null) requestWithWindow(window, text) else text)
+            val message = if (window != null) requestWithWindow(window, text) else text
+            if (window != null) store.windowDraft = message.trim() to text
+            val sent = send(message)
             if (sent) clearFreeWindow()
             return sent
         }
@@ -264,6 +266,9 @@ class ChatViewModel
 
         /** A tela cumpriu o pedido de turno e de foco da conversa aberta: tira-o, para o destaque e o foco valerem uma vez só. */
         fun consumeOpenTarget() = conversations.consumeOpenTarget()
+
+        /** A tela pôs o texto recusado de volta no campo. */
+        fun consumeRefusedText() = store.commit { it.copy(refusedText = null) }
 
         /**
          * Tocar numa linha da faixa "Em andamento": abre a conversa no chat, o mesmo caminho do "Continuar de onde parou" do

@@ -15,10 +15,12 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.RequestFollow
+import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.endCode
 import app.braid.mobile.domain.request.followRequest
+import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.request.runningStepLabel
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
@@ -179,12 +181,12 @@ class EntityEditViewModel
                         throw cancelled
                     } catch (failure: Exception) {
                         mutableState.update {
-                            it.copy(phase = EditPhase.Failed, error = agentFailureText(startFailureCode(failure)), draft = text)
+                            it.copy(phase = EditPhase.Failed, error = startFailureText(failure), draft = text)
                         }
                         return@launch
                     }
                 mutableState.update { it.copy(phase = EditPhase.Running) }
-                follow(id)
+                follow(id, text)
             }
         }
 
@@ -194,7 +196,10 @@ class EntityEditViewModel
             mutableState.update { it.copy(phase = EditPhase.Idle, request = null, error = null) }
         }
 
-        private suspend fun follow(id: String) {
+        private suspend fun follow(
+            id: String,
+            sent: String,
+        ) {
             // Ao contrário da barra do arquivo, a primeira leitura só vem depois da primeira espera (como no web).
             val outcome =
                 followRequest(
@@ -204,16 +209,23 @@ class EntityEditViewModel
                     beforeRead = { visible.first { it } },
                 )
             when (outcome) {
-                is RequestFollow.Closed -> finish(outcome.request)
+                is RequestFollow.Closed -> finish(outcome.request, sent)
                 RequestFollow.Lost -> fail(EDIT_LOST_TEXT)
                 RequestFollow.TimedOut -> fail(EDIT_TIMEOUT_TEXT)
             }
         }
 
-        private fun finish(view: AgentRequest) {
+        /** Recusado pelo worker por dado sensível, o que foi escrito volta ao campo, com a frase que o servidor escreveu. */
+        private fun finish(
+            view: AgentRequest,
+            sent: String,
+        ) {
             if (isSuccessAgentStatus(view.status)) {
                 mutableState.update { it.copy(phase = EditPhase.Done) }
                 if (view.entities.isNotEmpty()) mutableEdited.tryEmit(Unit)
+            } else if (view.errorCode == SENSITIVE_DATA_CODE) {
+                mutableState.update { it.copy(draft = restoreRefused(it.draft, sent)) }
+                fail(view.message ?: agentFailureText(SENSITIVE_DATA_CODE))
             } else {
                 fail(agentFailureText(endCode(view.status) ?: view.errorCode))
             }
