@@ -177,6 +177,28 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
   The box has none of them.
 
+## Free use (`FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`)
+
+A person without a provider key talks to the agent for free, on the app's model and key, up to a total per person that does
+not renew ([ADR 0068](../adr/0068-uso-gratis.md)). The three variables go together:
+
+| Variable | Who reads it | Notes |
+| --- | --- | --- |
+| `FREE_MODEL_API_KEY` | the worker only | The same OpenRouter key as the cheap model. **Set a spending cap on this key** in the OpenRouter console: the per-person total does not cap what many accounts spend. |
+| `FREE_MODEL` | the API and the worker | The free model. It must be written for free use to exist (the code default only serves the cheap model). |
+| `FREE_REQUEST_LIMIT` | the API (the worker only warns) | Free requests per person, in total. Absent, invalid or zero: no free use, with a warning in the terminal. Raising it takes effect on the next start of the API. |
+
+The API writes the usage record (`agent_usage` in `agents.db`, one row per request) in the transaction that creates the run,
+and refuses with 403 `free_limit_reached` when the total is spent. The worker uses the app's key only for a run whose record
+says `free`, with `provider.data_collection: "deny"` and `provider.zdr: true`, and ends it after 30 model calls of the agent
+(`free_step_limit`). Without `FREE_MODEL_API_KEY` in the worker such a run fails with `free_unavailable`.
+
+To see what a person has used:
+
+```sql
+SELECT credential, COUNT(*) FROM agent_usage WHERE user_id = '<user id>' GROUP BY credential;
+```
+
 ## The content check
 
 Everything that comes from outside (web, external MCPs, Gmail, every tool of the box but `write`, `edit` and `desktop_skills_get`,

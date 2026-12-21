@@ -128,6 +128,9 @@ async function startProxyServer(input: {
           async executeAccessKey() {},
           async requireActiveUser() {},
         },
+        async screenCredential() {
+          return "credencial-da-tela";
+        },
         accessKeys: {
           async execute(value) {
             if (value !== input.accessKey) throw new AuthenticationFailedError("access key not valid");

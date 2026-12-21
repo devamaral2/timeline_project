@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -303,13 +302,13 @@ test("the default scope loads the external MCP keys when present but requires no
 // Os contratos sao fechados (#453): a API e o worker sao dois containers, e cada um pede so o que o proprio codigo le. Uma
 // variavel nova passa por aqui.
 const API_KEYS = [
-  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN",
-  "OPENAI_API_KEY", "OPENROUTER_API_KEY",
+  "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "COMPOSIO_API_KEY", "FREE_MODEL",
+  "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
 ];
 const WORKER_KEYS = [
   "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
   "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
@@ -325,7 +324,7 @@ test("each of the two containers receives only the variables of its own contract
   const api = await load({ scope: "api-runtime", environment: everything });
   const worker = await load({ scope: "worker-runtime", environment: everything });
 
-  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY"]) {
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY"]) {
     assert.equal(api[key], undefined, key);
   }
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
@@ -333,24 +332,6 @@ test("each of the two containers receives only the variables of its own contract
   }
   assert.equal(api.AUTH_INTERNAL_SERVICE_KEY, "segredo-AUTH_INTERNAL_SERVICE_KEY");
   assert.equal(worker.AGENT_BOX_MASTER_SECRET, "segredo-AGENT_BOX_MASTER_SECRET");
-});
-
-test("the API gets only the screen root derived from the box master secret, never the master; the worker does not get it (ADR 0065)", async () => {
-  const master = "m".repeat(40);
-  const environment = { AUTH_INTERNAL_SERVICE_KEY: "k", AGENT_BOX_MASTER_SECRET: master };
-  const expected = createHmac("sha256", master).update("braid-screen-root:v1").digest("hex");
-
-  const api = await load({ scope: "api-runtime", environment });
-  assert.equal(api.AGENT_SCREEN_ROOT_SECRET, expected);
-  assert.equal(api.AGENT_BOX_MASTER_SECRET, undefined);
-  assert.equal((await load({ scope: "worker-runtime", environment })).AGENT_SCREEN_ROOT_SECRET, undefined);
-  assert.equal((await load({ scope: "api-runtime", environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
-  assert.equal((await load({ scope: "api-runtime", environment: { ...environment, AGENT_BOX_MASTER_SECRET: "curto" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
-  // No `pnpm dev`, um mestre exportado no terminal (o que o worker e o box locais usam) tambem vira raiz; num container, nao.
-  const source = { AGENT_BOX_MASTER_SECRET: master };
-  const required = Object.fromEntries(defaultScope().required.map((key) => [key, "k"]));
-  assert.equal((await load({ source, environment: required })).AGENT_SCREEN_ROOT_SECRET, expected);
-  assert.equal((await load({ scope: "api-runtime", source, environment: { AUTH_INTERNAL_SERVICE_KEY: "k" } })).AGENT_SCREEN_ROOT_SECRET, undefined);
 });
 
 test("under a scope, what the container already has (the manifest) wins over the local default", async () => {

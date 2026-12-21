@@ -1,12 +1,13 @@
-import { generateKeyPairSync, sign } from "node:crypto";
+import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAuthPublicKeys } from "@repo/runtime/auth-run-token";
 import { signRunToken } from "@repo/runtime/run-token";
-import { deriveScreenRootSecret, deriveUserScreenSecret, signScreenToken } from "@repo/runtime/screen-token";
+import { userBoxId } from "@repo/runtime/user-box";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
+import type { Box } from "./box/box";
 import { FAKE_HEIGHT, FAKE_WIDTH, type FakeVnc, startFakeVnc } from "./screen/testing";
 import { type AgentBox, createAgentBox } from "./server";
 
@@ -14,20 +15,32 @@ import { type AgentBox, createAgentBox } from "./server";
  * A rota da tela do box (`/v1/screen`, ADR 0065): quem entra, o que volta e o que e descartado. O x11vnc e de mentira.
  */
 
-const ROOT = deriveScreenRootSecret("m".repeat(40));
-const SECRET = deriveUserScreenSecret(ROOT, "u-1");
 const TOOL_SECRET = "s".repeat(40);
 
-/** Um token por execucao assinado pelo auth (ADR 0061), como o box o recebe depois do #468. */
-const AUTH_KEY = (() => {
+/** A chave de assinatura do auth de mentira: o JWKS publica so a da vez, como depois de uma troca sem a anterior. */
+let signing: { kid: string; privateKey: KeyObject; jwk: object };
+function rotate(kid: string): void {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-  return { privateKey, jwks: async () => ({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1" }] }) };
-})();
-function authRunToken(userId = "u-1"): string {
+  signing = { kid, privateKey, jwk: { ...publicKey.export({ format: "jwk" }), kid } };
+}
+
+function jwt(typ: string, payload: object, privateKey: KeyObject = signing.privateKey): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const input = `${part({ alg: "EdDSA", typ, kid: signing.kid })}.${part(payload)}`;
+  return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
+}
+
+/** Um token por execucao assinado pelo auth (ADR 0061), como o box o recebe depois do #468. */
+function authRunToken(userId = "u-1"): string {
   const now = Math.floor(Date.now() / 1000);
-  const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "k1" })}.${part({ sub: userId, run: "r-1", role: "coder", prj: "p-1", aud: "computer", iat: now, exp: now + 600, jti: "j-1" })}`;
-  return `${input}.${sign(null, Buffer.from(input), AUTH_KEY.privateKey).toString("base64url")}`;
+  return jwt("run+jwt", { sub: userId, run: "r-1", role: "coder", prj: "p-1", aud: "computer", iat: now, exp: now + 600, jti: "j-1" });
+}
+
+/** A credencial da tela como o auth a assina; `claims` troca um campo de cada vez. */
+function screenToken(claims: Record<string, unknown> = {}, privateKey?: KeyObject): string {
+  const sub = (claims.sub as string | undefined) ?? "u-1";
+  const now = Math.floor(Date.now() / 1000);
+  return jwt("screen+jwt", { sub, cmp: userBoxId(sub), aud: "screen", iat: now, exp: now + 60, jti: "j-2", ...claims }, privateKey);
 }
 
 let dir: string;
@@ -35,15 +48,20 @@ let vnc: FakeVnc;
 let service: AgentBox;
 let base: string;
 const sockets: WebSocket[] = [];
+/** Quanto o relogio do box anda a frente. */
+const clock = { ahead: 0 };
 
 beforeEach(async () => {
+  rotate("k1");
+  clock.ahead = 0;
   dir = await mkdtemp(join(tmpdir(), "box-viewer-"));
   vnc = await startFakeVnc(join(dir, "vnc.sock"));
   service = createAgentBox({
     ownerUserId: "u-1",
     tokenSecret: TOOL_SECRET,
-    authKeys: createAuthPublicKeys({ fetchJwks: AUTH_KEY.jwks }),
-    viewer: { secret: SECRET, vncSocket: join(dir, "vnc.sock"), status: () => "ready", pingMs: 50 },
+    authKeys: createAuthPublicKeys({ fetchJwks: async () => ({ keys: [signing.jwk] }), minRefetchMs: 0 }),
+    now: () => Date.now() + clock.ahead,
+    viewer: { vncSocket: join(dir, "vnc.sock"), status: () => "ready", pingMs: 50 },
   });
   base = `127.0.0.1:${await service.listen()}`;
 });
@@ -56,8 +74,6 @@ afterEach(async () => {
 });
 
 const bearer = (token: string | undefined) => (token ? { authorization: `Bearer ${token}` } : {});
-const screenToken = (userId = "u-1", secret = SECRET) => signScreenToken({ secret, userId });
-
 interface Viewer {
   socket: WebSocket;
   bytes(): Buffer;
@@ -121,25 +137,60 @@ describe("a rota da tela", () => {
     expect(await viewer.closed).toBe(1008);
   });
 
+  const agora = () => Math.floor(Date.now() / 1000);
+
   it.each([
-    ["sem credencial", undefined, 401],
-    ["com o token de uma execucao", signRunToken({ secret: TOOL_SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
-    ["com o token de uma execucao assinado com o segredo da tela", signRunToken({ secret: SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
-    ["com o token de uma execucao assinado pelo auth", authRunToken(), 401],
-    ["com a tela de outra pessoa, assinada com o segredo dela", signScreenToken({ secret: deriveUserScreenSecret(ROOT, "u-2"), userId: "u-2" }), 401],
-    ["com o nome de outra pessoa assinado com este segredo", signScreenToken({ secret: SECRET, userId: "u-2" }), 403],
-    ["com um token vencido", signScreenToken({ secret: SECRET, userId: "u-1", now: Date.now() - 120_000 }), 401],
-  ])("recusa %s", async (_name, token, status) => {
+    ["sem credencial", () => undefined, 401],
+    ["com o token de uma execucao", () => signRunToken({ secret: TOOL_SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
+    ["com o token de uma execucao assinado pelo auth", () => authRunToken(), 401],
+    ["com a tela de outra pessoa", () => screenToken({ sub: "u-2" }), 403],
+    ["com a tela de outra pessoa dita deste computador", () => screenToken({ sub: "u-2", cmp: userBoxId("u-1") }), 403],
+    ["com a tela de outro computador", () => screenToken({ cmp: userBoxId("u-2") }), 403],
+    ["com outra finalidade", () => screenToken({ aud: "computer" }), 401],
+    ["com uma credencial vencida", () => screenToken({ iat: agora() - 120, exp: agora() - 60 }), 401],
+    ["com uma assinatura que nao e do auth", () => screenToken({}, generateKeyPairSync("ed25519").privateKey), 401],
+  ])("recusa %s", async (_name, credential, status) => {
+    const token = credential();
     const state = await fetch(`http://${base}/v1/screen`, { headers: bearer(token) });
     expect(state.status).toBe(status);
     await expect(open(token)).rejects.toThrow(String(status));
     expect(vnc.connections()).toBe(0);
   });
 
+  it("a credencial so vale na abertura: quem ja esta vendo continua depois de ela vencer e de o auth trocar a chave", async () => {
+    const old = screenToken();
+    const viewer = await open(old);
+    await watch(viewer);
+    const pinged = vi.fn();
+
+    rotate("k2");
+    clock.ahead = 3_600_000;
+    viewer.socket.on("ping", pinged);
+    await vi.waitFor(() => expect(pinged.mock.calls.length).toBeGreaterThan(3));
+    expect(viewer.socket.readyState).toBe(WebSocket.OPEN);
+
+    // A de antes nao abre outra, e a da chave nova abre.
+    await expect(open(old)).rejects.toThrow("401");
+    clock.ahead = 0;
+    await watch(await open(screenToken()));
+  });
+
   it("a credencial da tela nao chama ferramentas", async () => {
-    const response = await fetch(`http://${base}/v1/workspace/instructions`, { headers: bearer(screenToken()) });
-    // Sem as ferramentas neste box de teste a rota nem existe; com elas, o token da tela nao verifica.
-    expect([401, 404]).toContain(response.status);
+    const tools = createAgentBox({ ownerUserId: "u-1", authKeys: createAuthPublicKeys({ fetchJwks: async () => ({ keys: [signing.jwk] }) }), box: {} as Box });
+    const port = await tools.listen();
+    for (const path of ["/mcp", "/v1/workspace/instructions", "/v1/runs/self/screen", "/v1/runs/self/cancel", "/v1/runs/self/release"]) {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, { method: "POST", headers: bearer(screenToken()) });
+      expect(response.status, path).toBe(401);
+    }
+    await tools.close();
+  });
+
+  it("um box sem as chaves do auth nao deixa ninguem ver a tela", async () => {
+    const blind = createAgentBox({ ownerUserId: "u-1", tokenSecret: TOOL_SECRET, viewer: { vncSocket: join(dir, "vnc.sock"), status: () => "ready" } });
+    const port = await blind.listen();
+    const response = await fetch(`http://127.0.0.1:${port}/v1/screen`, { headers: bearer(screenToken()) });
+    expect(response.status).toBe(401);
+    await blind.close();
   });
 
   it("diz como a tela esta a quem pode ve-la", async () => {

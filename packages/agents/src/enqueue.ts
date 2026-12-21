@@ -4,6 +4,7 @@ import type { AgentJob, AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun } from "./run-insert";
 import type { StoreContext } from "./store-context";
 import { jobsTable } from "./tables";
+import { reserveUsageIn, type UsageReservation } from "./usage-repository";
 
 export interface EnqueueRunInput {
   userId: string;
@@ -35,6 +36,11 @@ export interface EnqueueRunInput {
   maxAttempts?: number;
   /** O teto de interrupcoes de infraestrutura do job (padrao do banco: 10). */
   maxInterruptions?: number;
+  /**
+   * O pedido ao agente (spec #436): o registro de uso nasce junto com a execucao, e a que ja existe nao gasta outra vaga. No
+   * gratis, sem vaga, `FreeLimitReachedError` e nada e criado.
+   */
+  usage?: UsageReservation;
 }
 
 export interface EnqueuedRun {
@@ -53,6 +59,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   if (existing) return { ...existing, created: false };
   const runId = context.newId();
   const jobId = context.newId();
+  if (input.usage) await reserveUsageIn(tx, { runId, userId: input.userId, kind: input.kind, usage: input.usage }, at);
   await insertRun(tx, {
     id: runId,
     userId: input.userId,

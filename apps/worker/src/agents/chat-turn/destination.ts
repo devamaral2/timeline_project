@@ -144,7 +144,10 @@ export interface TurnModel {
    * O modelo do pi para a escolha (por padrao `choice`), com a chave da pessoa. Sem escolha, sem chave, com a chave recusada
    * ou com o modelo fora do catalogo: `RunFailedError` sem nova tentativa, com o `code` (`model_key_missing`...).
    */
-  resolve(choice?: ModelChoice): Promise<ResolvedChoice>;
+  /**
+   * `step: false` (titulo e resumo) nao conta no teto de passos de um pedido gratis (spec #436); fora dele nada muda.
+   */
+  resolve(choice?: ModelChoice, options?: { step?: boolean }): Promise<ResolvedChoice>;
 }
 
 /** O pedido ao turno de um provedor: o que o destino de modelo (S12) entrega. */

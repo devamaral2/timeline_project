@@ -1,4 +1,4 @@
-import { jsonMerge, rowDecoder, sql, type SqlFragment } from "@repo/sqlite";
+import { jsonMerge, rowDecoder, sql, type SqlFragment, type Tx } from "@repo/sqlite";
 import type { AgentConversation } from "./records";
 import type { StoreContext } from "./store-context";
 import { insertThreadIn } from "./threads-repository";
@@ -31,45 +31,56 @@ export interface ConversationListFilter {
   limit?: number;
 }
 
+/** A conversa nasce com um projeto: o dado ou o padrao da pessoa, que se resolve antes da transacao. */
+export async function prepareConversation(context: StoreContext, input: NewConversation): Promise<NewConversation> {
+  return { ...input, projectId: input.projectId ?? (await context.defaultProject?.(input.userId)) };
+}
+
+/** Cria a conversa (ou devolve a da mesma identidade externa) na transacao de quem chama; `input` ja preparada. */
+export async function createConversationIn(
+  tx: Tx,
+  context: StoreContext,
+  input: NewConversation,
+): Promise<{ conversation: AgentConversation; created: boolean }> {
+  const { now, newId } = context;
+  const kind = input.kind ?? "chat";
+  if (input.externalKey !== undefined) {
+    const existing = await tx.get(
+      sql`SELECT ${projection} FROM agent_conversations
+        WHERE user_id = ${input.userId} AND kind = ${kind} AND external_key = ${input.externalKey}`,
+      decoder,
+    );
+    if (existing) return { conversation: existing, created: false };
+  }
+  const id = newId();
+  const at = now();
+  await tx.execute(
+    conversationsTable.insert({
+      id,
+      userId: input.userId,
+      kind,
+      title: input.title ?? null,
+      projectId: input.projectId ?? null,
+      externalKey: input.externalKey ?? null,
+      meta: input.meta ?? {},
+      createdAt: at,
+      updatedAt: at,
+    }),
+  );
+  // A conversa e uma thread de mesmo id: o titulo e o projeto moram nas duas (a escrita de uma leva a outra, abaixo).
+  await insertThreadIn(tx, { id, userId: input.userId, kind, title: input.title ?? null, projectId: input.projectId ?? null, at });
+  const conversation = await tx.get(sql`SELECT ${projection} FROM agent_conversations WHERE id = ${id}`, decoder);
+  if (!conversation) throw new Error(`Conversation ${id} vanished after insert`);
+  return { conversation, created: true };
+}
+
 export class ConversationsRepository {
   constructor(private readonly context: StoreContext) {}
 
   /** Cria a conversa; com `externalKey` ja usada (mesmo usuario e tipo), devolve a que existe, sem muda-la. */
   async create(input: NewConversation): Promise<{ conversation: AgentConversation; created: boolean }> {
-    const { database, now, newId } = this.context;
-    // A conversa nasce com um projeto: o dado ou o padrao da pessoa (resolvido antes da transacao).
-    const projectId = input.projectId ?? (await this.context.defaultProject?.(input.userId));
-    return database.transaction(async (tx) => {
-      const kind = input.kind ?? "chat";
-      if (input.externalKey !== undefined) {
-        const existing = await tx.get(
-          sql`SELECT ${projection} FROM agent_conversations
-            WHERE user_id = ${input.userId} AND kind = ${kind} AND external_key = ${input.externalKey}`,
-          decoder,
-        );
-        if (existing) return { conversation: existing, created: false };
-      }
-      const id = newId();
-      const at = now();
-      await tx.execute(
-        conversationsTable.insert({
-          id,
-          userId: input.userId,
-          kind,
-          title: input.title ?? null,
-          projectId: projectId ?? null,
-          externalKey: input.externalKey ?? null,
-          meta: input.meta ?? {},
-          createdAt: at,
-          updatedAt: at,
-        }),
-      );
-      // A conversa e uma thread de mesmo id: o titulo e o projeto moram nas duas (a escrita de uma leva a outra, abaixo).
-      await insertThreadIn(tx, { id, userId: input.userId, kind, title: input.title ?? null, projectId: projectId ?? null, at });
-      const conversation = await tx.get(sql`SELECT ${projection} FROM agent_conversations WHERE id = ${id}`, decoder);
-      if (!conversation) throw new Error(`Conversation ${id} vanished after insert`);
-      return { conversation, created: true };
-    });
+    const prepared = await prepareConversation(this.context, input);
+    return this.context.database.transaction((tx) => createConversationIn(tx, this.context, prepared));
   }
 
   /** A conversa do usuario; a de outro usuario nao existe para quem pergunta. */
