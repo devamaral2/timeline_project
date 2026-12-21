@@ -82,7 +82,7 @@ export interface AgentsContextOptions {
 
 /** Quem decide o registro de uso das execucoes que o worker cria (spec #436). */
 const usageReservationOf = (options: AgentsContextOptions) =>
-  createUsageReservation(modelStateSources(options.store, options.appDatabase), options.freeUsage?.settings);
+  createUsageReservation(modelStateSources(options.store, options.appDatabase), options.freeUsage?.settings, { isAdmin: options.freeUsage?.isAdmin });
 
 /** Os handlers, um por tipo de execucao: e por este mapa que o teste do uso gratis percorre os pontos que chamam um modelo. */
 export function createAgentHandlers(options: AgentsContextOptions): Readonly<Record<string, JobHandler>> {

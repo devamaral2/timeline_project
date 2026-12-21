@@ -6,7 +6,8 @@
  *
  * **Uso gratis (spec #436, ADR 0068):** quem diz que a execucao e gratis e o registro de uso que nasceu com ela (ou o da
  * execucao que a paga); o worker nao decide de novo. So entao a chamada sai no modelo do app, com a chave dele e o teto de
- * passos. Sem esse registro, quem nao tem chave recebe o erro proprio e a chave do app nunca e usada.
+ * passos. Sem esse registro, quem nao tem chave recebe o erro proprio e a chave do app nunca e usada. O registro `admin` (#492) usa
+ * a chave do app do mesmo jeito, sem teto de passos e conferido de novo no auth fora do `FREE_MODEL` (`openFreeRun`).
  */
 import {
   DEFAULT_EFFORT,
@@ -59,7 +60,8 @@ export async function withPersonModel<T>(
   conversation?: ModelChoice,
   payingRunId: string = job.run.id,
 ): Promise<T> {
-  if ((await job.store.usage.get(payingRunId))?.credential === "free") return withFreeModel(options, job, work, conversation, payingRunId);
+  const credential = (await job.store.usage.get(payingRunId))?.credential;
+  if (credential === "free" || credential === "admin") return withFreeModel(options, job, work, conversation, payingRunId);
   const choice = await decidePersonModel(options.models, job.run.userId, conversation);
   const keys = options.openKeys(job.run);
   return usingRunKeys(keys, async () => {
@@ -68,7 +70,7 @@ export async function withPersonModel<T>(
   });
 }
 
-/** O pedido gratis: o modelo do registro, com a chave do app. O teto de passos falha a execucao com o motivo dele. */
+/** O pedido gratis ou do administrador: o modelo do registro, com a chave do app. O teto de passos falha a execucao com o motivo dele. */
 async function withFreeModel<T>(
   options: PersonRunOptions,
   job: Pick<JobContext, "run" | "signal" | "store">,
