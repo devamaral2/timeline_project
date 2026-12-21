@@ -36,13 +36,23 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
 7. **O worker renova** (`apps/worker/src/agents/run-token`, `AUTH_INTERNAL_URL`): pede ao abrir a execução, renova a dois terços da
    validade, tenta de novo as falhas passageiras, para de vez quando o auth recusa a pessoa e para quando a execução acaba. Quem usa
    o token o lê a cada chamada.
+8. **As ferramentas do app usam o token** (ticket 6/9): com o emissor, o agente geral e o `claude_code` chamam
+   `<AUTH_SERVICE_URL>/mcp` (`worker → auth → MCP → auth → API`). O auth aceita o token de destino `app-mcp` no `/mcp` e na mesma
+   lista fechada da chave de acesso ([ADR 0060](./0060-chave-de-acesso-para-agentes-de-fora.md)), com o mesmo recorte pelo papel, e
+   recusa o resto. A cada pedido ele confere a assinatura, o prazo e se a pessoa continua ativa. A pessoa e a execução
+   (`x-braid-run-id`) que a API recebe saem do token, e toda escrita exige `Idempotency-Key` começando por `<execução>:`. O MCP
+   confere o token com o JWKS, só para saber a execução e o projeto dela (o projeto do que nasce sem projeto dito), e o repassa ao
+   auth; não há segredo combinado entre o worker e o MCP.
+9. **O `claude_code` fala com um repasse local do turno.** O `claude` recebe os cabeçalhos do MCP uma vez só, e o token vence antes
+   de um turno longo acabar. O worker abre um servidor em `127.0.0.1`, com um segredo do turno, que põe o token daquela hora e a
+   chave `<execução>:<chamada>` em cada pedido e fecha com o turno. O token não chega ao `claude`.
 
 ## O que muda nas ADRs anteriores
 
-Nada muda ainda: o token HMAC (`@repo/runtime/run-token`) segue valendo, e nenhum chamador usa o do auth.
+O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (a produção, até o ticket 8/9) e no box do `coder`.
 
-- **0053**, itens 2 e 4: o token deixa de ser assinado pelo worker com `AGENT_RUN_TOKEN_SECRET`. O ticket 6/9 passa as ferramentas
-  do app para o token do auth, de destino `app-mcp`.
+- **0053**, itens 2 e 4: com o emissor, o token deixa de ser assinado pelo worker com `AGENT_RUN_TOKEN_SECRET`, e o worker deixa
+  de usar o `BRAID_MCP_URL` (ticket 6/9).
 - **0057**, itens 1 e 2: o box deixa de conferir um segredo derivado do mestre. O ticket 7/9 passa o computador e o controlador a
   conferir o que o auth assina, com destino `computer`.
 - O ticket 9/9 retira `AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET` e o caminho antigo.
