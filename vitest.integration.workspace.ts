@@ -12,6 +12,7 @@ const resolve = (relativePath: string) =>
 const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
   "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
+  "@repo/contracts/access-key": resolve("./packages/contracts/src/access-key.ts"),
   "@repo/contracts/device-key": resolve("./packages/contracts/src/device-key.ts"),
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
@@ -182,6 +183,19 @@ export default defineWorkspace([
       hookTimeout: 60_000,
       testTimeout: 60_000,
       fileParallelism: false,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // A chave de acesso (ADR 0060): o auth de verdade na frente da API de verdade, com duas pessoas.
+      name: "access-keys",
+      root: "./test/access-keys",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
     },
   },
   {
