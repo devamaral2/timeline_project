@@ -24,7 +24,9 @@ import org.junit.Test
 
 /**
  * A escolha de modelo do app (o que o chat e a barra de edição dos detalhes dividem) pela rede: o repositório real, com
- * Retrofit e OkHttp reais, contra o servidor de teste. Só o armazenamento da escolha é trocado.
+ * Retrofit e OkHttp reais, contra o servidor de teste. Só o armazenamento dos favoritos é trocado. Os casos do
+ * `model-selection-store.test.ts` do web (#483): o padrão é o da pessoa, a conversa mantém o modelo dela, nada troca de
+ * provedor em silêncio.
  */
 class ModelSelectorTest {
     private val optionsPath = "/api/requests/model/options"
@@ -68,7 +70,7 @@ class ModelSelectorTest {
             assertNull(state().picker)
             assertNull(state().options)
             assertEquals(ModelEffort.High, state().selection?.effort)
-            assertEquals(ModelEffort.High, store.stored?.current?.effort)
+            assertEquals(ModelSelectorStatus.Off, state().status)
             assertEquals(3, reads())
         }
 
@@ -100,7 +102,7 @@ class ModelSelectorTest {
             // Sem as opções não há o que trocar.
             selector.chooseEffort(ModelEffort.Max)
             assertNull(state().selection)
-            assertNull(store.stored)
+            assertEquals(ModelSelectorStatus.Off, state().status)
 
             // O modo desligado fica lembrado: o pedido vai sem escolha e não pergunta de novo ao servidor.
             assertNull(selector.selectionForRequest())
@@ -136,7 +138,7 @@ class ModelSelectorTest {
             // O modelo da Anthropic que a linha traz vale; o do OpenRouter fica guardado para quando ele voltar.
             selector.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
             assertEquals(ModelSelection(ModelProvider.Anthropic, "claude-opus-5-5", ModelEffort.Medium), state().picker?.selection)
-            assertEquals("google/gemini-4-neon", store.stored?.models?.get(ModelProvider.OpenRouter))
+            assertEquals("google/gemini-4-neon", state().stored?.models?.get(ModelProvider.OpenRouter))
             selector.chooseProvider(ModelProvider.OpenRouter)
             assertEquals("google/gemini-4-neon", state().picker?.selection?.model)
 
@@ -179,5 +181,191 @@ class ModelSelectorTest {
 
             // A lista guarda também o que o servidor já não oferece (a OpenAI); quem a mostra é que filtra.
             assertEquals(kept, selector.picker().favorites)
+        }
+
+    private val groq = ModelSelection(ModelProvider("groq"), "llama-5-70b", ModelEffort.Low)
+    private val gemini = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.High)
+
+    @Test
+    fun `the first choice is the server default, and nothing of the choice stays on the device`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            assertEquals(ModelSelectorStatus.Ready, state().status)
+            assertEquals(sonnet, state().selection)
+
+            selector.chooseModel("claude-opus-5-5")
+            selector.chooseEffort(ModelEffort.Max)
+
+            // Outra abertura do app (outro seletor, o mesmo aparelho) abre no padrão: a troca não foi guardada.
+            val graph = TestGraph(backend)
+            graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
+            graph.sessionRepository.restore()
+            val reopened = ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), store)
+            assertEquals(sonnet, reopened.picker().selection)
+        }
+
+    @Test
+    fun `back to the default after any change, which is a new conversation`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            selector.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            selector.chooseEffort(ModelEffort.Low)
+            assertEquals(ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Low), state().selection)
+
+            selector.reset()
+
+            assertEquals(sonnet, state().selection)
+            assertEquals(SelectionOrigin.Default, state().origin)
+        }
+
+    @Test
+    fun `an open conversation pins its model on the picker even outside the options, and nothing switches provider on its own`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+
+            // O modelo da conversa saiu do ambiente (a chave do OpenAI foi apagada): fica no seletor, como está.
+            val gone = ModelSelection(ModelProvider.OpenAi, "gpt-6.2-sol", ModelEffort.High)
+            selector.showConversation(gone)
+            assertEquals(gone, state().picker?.selection)
+
+            // Reler as opções não a troca por outro provedor.
+            selector.load()
+            assertEquals(gone, state().picker?.selection)
+            assertEquals(SelectionOrigin.Conversation, state().origin)
+
+            // Uma conversa sem escolha (um pedido antigo) volta ao padrão.
+            selector.showConversation(null)
+            assertEquals(sonnet, state().picker?.selection)
+        }
+
+    @Test
+    fun `with no choice from the person, reading the options again follows the new server default`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"), fixture("chat-model-options-extra-provider"))
+            selector.load()
+            assertEquals(sonnet, state().selection)
+
+            selector.load()
+
+            assertEquals(groq, state().selection)
+        }
+
+    @Test
+    fun `a choice the person made survives reading the options again, even when the server default changes`() =
+        runBlocking {
+            backend.route(
+                "GET",
+                optionsPath,
+                fixture("chat-model-options"),
+                fixture("chat-model-options"),
+                fixture("chat-model-options-extra-provider"),
+            )
+            selector.load()
+            selector.chooseModel("claude-opus-5-5")
+
+            selector.load()
+            assertEquals(sonnet.copy(model = "claude-opus-5-5"), state().selection)
+
+            // O servidor trocou o padrão (agora é o Groq), mas a escolha da pessoa continua oferecida: fica.
+            selector.load()
+            assertEquals(sonnet.copy(model = "claude-opus-5-5"), state().selection)
+        }
+
+    @Test
+    fun `the default the person cannot use now stays the default, so no provider is chosen for them`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options-unavailable-default"))
+
+            selector.load()
+
+            // O servidor devolveu o primeiro provedor ligado como `default` e o da pessoa em `unavailableDefault`.
+            assertEquals(gemini, state().options?.default)
+            assertEquals(gemini, state().picker?.selection)
+            assertEquals(ModelSelectorStatus.Ready, state().status)
+            // Reler segue com o dela; nada escolhe a Anthropic por ela.
+            selector.load()
+            assertEquals(gemini, state().picker?.selection)
+        }
+
+    @Test
+    fun `the sheet opens on the first offered provider when the choice is off, and the default is marked only where offered`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options-unavailable-default"))
+            selector.load()
+            val options = requireNotNull(state().options)
+
+            // O padrão da pessoa é do OpenRouter, que não está ligado: a folha abre na Anthropic, a primeira oferecida.
+            assertEquals(ModelTab.OfProvider(ModelProvider.Anthropic), homeTab(options, gemini))
+            assertEquals(ModelTab.OfProvider(ModelProvider.Anthropic), homeTab(options, sonnet))
+            assertTrue(modelRows(options, emptyList(), gemini, ModelTab.OfProvider(ModelProvider.Anthropic), "").none { it.default })
+        }
+
+    @Test
+    fun `the row of the default of the person is marked in its provider`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            val options = requireNotNull(state().options)
+
+            val rows = modelRows(options, emptyList(), sonnet, ModelTab.OfProvider(ModelProvider.Anthropic), "")
+            assertEquals(listOf("claude-sonnet-5-5"), rows.filter { it.default }.map { it.id })
+        }
+
+    @Test
+    fun `a provider the app does not name arrives as any other`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options-extra-provider"))
+
+            val picker = selector.picker()
+
+            assertEquals(listOf("anthropic", "openrouter", "groq"), picker.options.providers.map { it.id.code })
+            assertEquals("Groq", providerName(picker.options, ModelProvider("groq")))
+            assertEquals(groq, picker.selection)
+            selector.chooseModel("llama-5-70b", ModelProvider("groq"))
+            assertEquals(groq, state().selection)
+        }
+
+    @Test
+    fun `no provider at all is the off state, not a choice that vanishes without a reason`() =
+        runBlocking {
+            backend.route("GET", optionsPath, status(404))
+
+            selector.load()
+
+            assertEquals(ModelSelectorStatus.Off, state().status)
+            assertNull(state().picker)
+        }
+
+    @Test
+    fun `a network failure on the first read is the error state, and a failure after a good read keeps it ready`() =
+        runBlocking {
+            backend.route("GET", optionsPath, status(500), fixture("chat-model-options"), status(500))
+
+            selector.load()
+            assertEquals(ModelSelectorStatus.Error, state().status)
+
+            selector.load()
+            assertEquals(ModelSelectorStatus.Ready, state().status)
+            selector.load()
+            assertEquals(ModelSelectorStatus.Ready, state().status)
+            assertEquals(sonnet, state().picker?.selection)
+        }
+
+    @Test
+    fun `another account does not inherit the options or the choice`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            selector.chooseModel("claude-opus-5-5")
+
+            selector.forget()
+
+            assertNull(state().picker)
+            assertEquals(ModelSelectorStatus.Idle, state().status)
+            selector.load()
+            assertEquals(sonnet, state().selection)
         }
 }
