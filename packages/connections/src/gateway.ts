@@ -27,8 +27,8 @@ export interface ComposioToolkitDetails {
 }
 
 /**
- * O Composio visto pela API: o catalogo de servicos, as contas de um usuario e o Connect Link. O `userId` e o id do
- * usuario no app; a chave do projeto Composio (`COMPOSIO_API_KEY`) nunca sai do servidor.
+ * O Composio visto pelo app: o catalogo de servicos, as contas de um usuario e o Connect Link. O `userId` e o id do usuario no
+ * app; a chave do projeto Composio e a de cada pessoa, guardada no vault, e so o worker a abre (#476).
  */
 export interface ConnectionsGateway {
   /** O catalogo, filtrado pelo texto quando ha, mais usados primeiro. */

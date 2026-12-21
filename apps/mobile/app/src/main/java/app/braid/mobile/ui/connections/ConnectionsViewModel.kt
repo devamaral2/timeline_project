@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.Toolkit
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,8 @@ import javax.inject.Inject
 /** Espera depois da última tecla antes de buscar no catálogo; a mesma pausa do web. */
 const val CONNECTIONS_SEARCH_DELAY_MILLIS = 300L
 
+internal const val COMPOSIO_KEY_MISSING =
+    "Falta a sua chave do Composio. Salve-a no Vault para ver o catálogo e ligar as suas contas; ela vale depois de conferida."
 internal const val CONNECTIONS_FAILURE = "Não foi possível falar com o servidor. Tente novamente."
 internal const val CONNECTIONS_START_FAILURE = "Não foi possível abrir a conexão. Tente novamente."
 internal const val CONNECTIONS_DISCONNECT_FAILURE = "Não foi possível desconectar. Tente novamente."
@@ -166,6 +169,9 @@ class ConnectionsViewModel
                         mutableState.update { it.copy(toolkits = found, searchFailed = false) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (_: ConnectionKeyMissingException) {
+                        // A chave deixou de valer depois da leitura das contas: a releitura mostra o que falta.
+                        load()
                     } catch (_: Exception) {
                         mutableState.update { it.copy(searchFailed = true) }
                     }
@@ -186,7 +192,8 @@ class ConnectionsViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null) }
@@ -217,7 +224,8 @@ class ConnectionsViewModel
                     load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_DISCONNECT_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null, confirming = null) }

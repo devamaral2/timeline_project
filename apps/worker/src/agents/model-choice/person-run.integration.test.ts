@@ -105,13 +105,20 @@ const gateway: ConnectionsGateway = {
   deleteAccount: async () => undefined,
 };
 
-async function saveKey(): Promise<void> {
+async function saveVaultKey(name: string, value: string): Promise<void> {
   const limit = { max: 50, windowMs: 3_600_000 };
-  await vault.saveCandidate({ userId: USER, name: "groq", sealed: sealSecret(publicKey, { userId: USER, name: "groq" }, KEY), lastFour: KEY.slice(-4), now: new Date(), limit });
+  await vault.saveCandidate({ userId: USER, name, sealed: sealSecret(publicKey, { userId: USER, name }, value), lastFour: value.slice(-4), now: new Date(), limit });
   const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
   if (!due) throw new Error("a chave nao entrou na fila de conferencia");
   await vault.accept(due.id, new Date());
 }
+
+async function saveKey(): Promise<void> {
+  await saveVaultKey("groq", KEY);
+}
+
+/** O guia de conexao le as ferramentas com a chave do Composio da pessoa (spec #435, #476). */
+const COMPOSIO_KEY = "ck_bia_de_mentira_0123456789";
 
 async function startContext(): Promise<void> {
   const context = createAgentsContext({
@@ -120,7 +127,7 @@ async function startContext(): Promise<void> {
     logger,
     pollMs: 10,
     vaultKeyring: keyring,
-    connections: gateway,
+    connections: () => gateway,
     scheduled: { sweepMs: 60_000 },
     models: createPersonModels(modelStateSources(store, app.database), {
       resolveProvider: (selection, options) => resolveProviderModel(selection, { ...options, fetch: service }),
@@ -234,6 +241,7 @@ const PATHS: Path[] = [
   {
     name: "guia de conexao",
     async start() {
+      await saveVaultKey("composio", COMPOSIO_KEY);
       const { run } = await store.enqueueToolkitGuide({ userId: USER, toolkitSlug: "gmail", mode: "first-visit" });
       if (!run) throw new Error("o guia nao foi enfileirado");
       return { run: byId(run.id) };

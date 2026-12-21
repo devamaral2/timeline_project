@@ -250,7 +250,9 @@ passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo 
 - [ ] da spec #432: o #458 no ar (o modelo local sai de vez, com o que ele pedia, ADR 0062);
 - [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente), com cada pessoa já com as
   próprias chaves salvas no vault e as contas do Composio religadas;
-- [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente);
+- [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente),
+  com cada pessoa já com a própria chave do Composio no Vault e as contas religadas no projeto dela (as contas do projeto antigo
+  não vêm junto; apagá-las, e a chave antiga, é passo do dono);
 - [ ] no PR do #461, a sua confirmação de que a troca foi feita.
 
 Enquanto aquelas specs não entrarem, as variáveis delas continuam só no Environment antigo. O #461 é sempre uma **segunda

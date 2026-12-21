@@ -55,6 +55,8 @@ interface PageCase {
   expectedUnauthorized?: string[];
   /** Como `expectedUnauthorized`, para o 404 de uma página que existe para dizer que o recurso não foi encontrado. */
   expectedNotFound?: string[];
+  /** Como `expectedUnauthorized`, para o 409 de uma página que existe para dizer o que falta à pessoa. */
+  expectedConflict?: string[];
 }
 
 // A varredura usa uma pessoa sem provedor ligado (a tela do vault exige o estado vazio): para ela o modo modelo não
@@ -214,15 +216,15 @@ const CASES: PageCase[] = [
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,
-    // O e2e não tem chave do Composio: a tela mostra o aviso, sem chamar o serviço.
-    ready: (page) => expect(page.getByText("O Composio não está configurado neste servidor")).toBeVisible(),
+    // O dono da varredura não tem chave do Composio: a tela diz o que falta, sem chamar o serviço.
+    ready: (page) => expect(page.getByText("Falta a sua chave do Composio.", { exact: false })).toBeVisible(),
   },
   {
     route: "/[userId]/conexoes/[slug]",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes/gmail`,
-    ready: (page) => expect(page.getByText("Serviço não encontrado ou Composio não configurado neste servidor.")).toBeVisible(),
-    expectedNotFound: ["/api/ai/connections/toolkits/gmail"],
+    ready: (page) => expect(page.getByText("Falta a sua chave do Composio.", { exact: false })).toBeVisible(),
+    expectedConflict: ["/api/ai/connections/toolkits/gmail"],
   },
   {
     route: "/[userId]/computador",
@@ -313,10 +315,10 @@ interface Problems {
   inFlight: Set<Request>;
 }
 
-type ExpectedFailures = Pick<PageCase, "expectedUnauthorized" | "expectedNotFound">;
+type ExpectedFailures = Pick<PageCase, "expectedUnauthorized" | "expectedNotFound" | "expectedConflict">;
 
 /** Registra tudo o que uma página faz de errado desde já (antes da navegação). */
-function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound = [] }: ExpectedFailures = {}): Problems {
+function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound = [], expectedConflict = [] }: ExpectedFailures = {}): Problems {
   const problems: Problems = { pageErrors: [], consoleErrors: [], externalRequests: [], inFlight: new Set() };
   const appOrigin = new URL(webUrl()).origin;
   page.on("pageerror", (error) => problems.pageErrors.push(error.message));
@@ -326,7 +328,7 @@ function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound
     const expected = (status: number, paths: string[]) =>
       message.text().startsWith(`Failed to load resource: the server responded with a status of ${status}`) &&
       paths.includes(new URL(url || "about:blank").pathname);
-    if (!expected(401, expectedUnauthorized) && !expected(404, expectedNotFound)) problems.consoleErrors.push(`${message.text()} (${url})`);
+    if (!expected(401, expectedUnauthorized) && !expected(404, expectedNotFound) && !expected(409, expectedConflict)) problems.consoleErrors.push(`${message.text()} (${url})`);
   });
   // `blockExternalBrowserRequests` aborta o que sai da origem do app; aqui cada tentativa vira falha do teste.
   page.on("request", (request) => {

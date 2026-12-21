@@ -1,7 +1,8 @@
 export {
+  type CatalogCache,
   ComposioConnectionsGateway,
   ComposioToolExecutor,
-  composioToolExecutorFromEnv,
+  createCatalogCache,
 } from "./composio-gateway";
 export {
   type ComposioAccount,
@@ -10,11 +11,13 @@ export {
   type ExternalToolExecutor,
   VISIBLE_STATUSES,
 } from "./gateway";
+export { composioHttpStatus } from "./http-status";
+export { type ConnectionsRequest, type ConnectionsResponse, remoteConnectionsGateway, runConnectionsRequest } from "./remote";
 export {
   CHAT_ENABLED_TOOL_SLUGS,
-  classifyToolAccess,
   COMPOSIO_MCP_DOC_URL,
   type ComposioToolkitDocLinks,
+  classifyToolAccess,
   extractToolParams,
   isToolEnabledInChat,
   type RawToolClassificationInput,
