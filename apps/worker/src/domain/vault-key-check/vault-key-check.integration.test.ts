@@ -1,0 +1,118 @@
+import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { generateVaultKeyPair } from "@repo/vault/keygen";
+import { loadVaultKeyring } from "@repo/vault/open";
+import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { createDomainContext } from "..";
+import { loadWorkerVaultKeyring } from "../../config/vault-keyring";
+import type { VaultCheckResult, VaultKeyChecker } from "./key-checker";
+import { checkDueVaultKeys, MAX_VAULT_CHECK_ATTEMPTS, VAULT_CHECK_RETRY_DELAYS_MS } from "./vault-key-check";
+
+const pair = generateVaultKeyPair(1);
+const publicKey = loadVaultPublicKey(pair.publicKey);
+const keyring = loadVaultKeyring(pair.privateKey);
+const SECRET = "sk-sentinela-da-rodada-0123456789";
+
+let ctx: SqliteTestContext;
+let store: SqliteVaultKeyStore;
+let now: Date;
+let logs: string[];
+
+beforeAll(async () => {
+  ctx = await createSqliteTestContext();
+  store = new SqliteVaultKeyStore(ctx.db);
+}, 30_000);
+
+beforeEach(async () => {
+  await ctx.reset();
+  now = new Date("2026-12-21T12:00:00.000Z");
+  logs = [];
+});
+
+afterAll(async () => {
+  await ctx?.stop();
+});
+
+const logger = { warn: (message: string) => logs.push(message), error: (message: string) => logs.push(message) };
+const save = (userId: string, sealedFor = userId) =>
+  store.saveCandidate({
+    userId,
+    name: "openai",
+    sealed: sealSecret(publicKey, { userId: sealedFor, name: "openai" }, SECRET),
+    lastFour: "6789",
+    now,
+    limit: { max: 10, windowMs: 3_600_000 },
+  });
+
+function checker(...results: VaultCheckResult[]): VaultKeyChecker & { values: string[] } {
+  const values: string[] = [];
+  return {
+    values,
+    async check(_name, value) {
+      values.push(value);
+      return results[Math.min(values.length, results.length) - 1] as VaultCheckResult;
+    },
+  };
+}
+
+const round = (fake: VaultKeyChecker) => checkDueVaultKeys({ store, keyring, checker: fake, logger, clock: () => now });
+const later = (ms: number) => {
+  now = new Date(now.getTime() + ms);
+};
+const listed = async (userId = "ana") => (await store.list(userId))[0];
+
+describe("a rodada da conferencia", () => {
+  test("sem resposta, tenta de novo com espera e depois desiste, ainda conferindo", async () => {
+    await save("ana");
+    const fake = checker("unreachable");
+    await round(fake);
+    for (const delay of VAULT_CHECK_RETRY_DELAYS_MS) {
+      expect(await listed()).toMatchObject({ status: "checking", awaitingCheck: true });
+      later(delay - 1);
+      await round(fake);
+      later(1);
+      await round(fake);
+    }
+    expect(fake.values).toHaveLength(MAX_VAULT_CHECK_ATTEMPTS);
+    expect(await listed()).toMatchObject({ status: "checking", awaitingCheck: false });
+    later(3_600_000);
+    await round(fake);
+    expect(fake.values).toHaveLength(MAX_VAULT_CHECK_ATTEMPTS);
+  });
+
+  test("uma nova tentativa que o servico aceita torna a chave valida", async () => {
+    await save("ana");
+    const fake = checker("unreachable", "accepted");
+    await round(fake);
+    later(VAULT_CHECK_RETRY_DELAYS_MS[0] as number);
+    await round(fake);
+    expect(await listed()).toMatchObject({ slot: "current", status: "valid" });
+    expect(fake.values).toEqual([SECRET, SECRET]);
+  });
+
+  test("um texto cifrado que e de outra pessoa nao abre e nunca chega ao servico", async () => {
+    // A linha e da bia, o texto cifrado foi feito para a ana (copiado de uma para a outra).
+    await save("bia", "ana");
+    const fake = checker("accepted");
+    await round(fake);
+    expect(fake.values).toEqual([]);
+    expect(await store.findUsable("bia", "openai")).toBeUndefined();
+    expect(logs).toEqual([expect.stringContaining("cannot_open")]);
+    expect(logs.join()).not.toContain("sentinela");
+  });
+});
+
+describe("o worker sem a chave privada", () => {
+  test.each([[undefined], ["fora-do-formato"]])("sobe com um aviso e sem a conferencia (%s)", (value) => {
+    const context = createDomainContext({ database: ctx.database, logger, vault: { keyring: loadWorkerVaultKeyring(value, logger) } });
+    expect(context.features).toEqual([]);
+    expect(logs).toEqual([expect.stringContaining("VAULT_PRIVATE_KEY")]);
+  });
+
+  test("com ela, o contexto traz a conferencia", () => {
+    const context = createDomainContext({ database: ctx.database, logger, vault: { keyring: loadWorkerVaultKeyring(pair.privateKey, logger) } });
+    expect(context.features.map((feature) => feature.name)).toEqual(["vault-key-check"]);
+    expect(logs).toEqual([]);
+  });
+});

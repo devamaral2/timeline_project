@@ -43,6 +43,13 @@ export interface WorkerEnv {
    * sobe, avisa no terminal e o conteudo de fora fica retido.
    */
   freeModel: { apiKey?: string; model?: string };
+  /**
+   * A chave privada do vault (`VAULT_PRIVATE_KEY`, ADR 0066), que so o worker recebe: `vN:<chave>`, ou `atual,anterior`
+   * durante uma troca. Sem ela o worker sobe, avisa, e nenhuma chave salva e conferida nem aberta.
+   */
+  vaultPrivateKey?: string;
+  /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`): a chave dele, que e de cada pessoa, e conferida nele. */
+  aiMemoryUrl?: string;
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; boxNamespace?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
@@ -130,6 +137,8 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
     freeModel: freeModel(source),
+    vaultPrivateKey: text(source, "VAULT_PRIVATE_KEY"),
+    aiMemoryUrl: text(source, "AI_MEMORY_URL"),
     agentRun: agentRun(source),
     ...(text(source, "AUTH_INTERNAL_URL") === undefined ? {} : { authInternalUrl: httpUrl(source, "AUTH_INTERNAL_URL") }),
   };
