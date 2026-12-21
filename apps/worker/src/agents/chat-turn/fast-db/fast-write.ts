@@ -53,7 +53,7 @@ const hhmmOf = (iso: string) => new Date(Date.parse(iso) - 3 * 60 * 60 * 1000).t
 
 /**
  * O comando so vale quando o que ele traz esta no pedido: um modelo pequeno as vezes inventa uma hora, um dia ou um projeto
- * (no teste do modelo local, "acrescenta ovos na lista de compras" virou uma tarefa as 18:48 num projeto novo "Lista de
+ * (num teste, "acrescenta ovos na lista de compras" virou uma tarefa as 18:48 num projeto novo "Lista de
  * compras"). Fora disso o pedido segue o agente de escrita, que le o contexto inteiro.
  * - a hora: o numero dela aparece no pedido, ou e a hora que a tarefa ja tinha ("no mesmo horario");
  * - o dia: a palavra (ou a data) aparece no pedido;

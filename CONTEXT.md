@@ -31,7 +31,7 @@ _Avoid_: evento (palavra proibida fora de `packages/agents`), entrada, trace (co
 _Avoid_: tarefa relatada, relato (que é a chamada, não a execução)
 
 **Roteamento**:
-A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto, com as ferramentas do próximo agente: nenhuma, internet, código ou as duas, que dão o **Papel**). A ordem do turno é **Sanitizador**, roteamento, agente: o sanitizador já recusou o dado sensível de forma reconhecível, e o que ele deixa passar o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) ainda pode rotular como sensível. Nos dois casos a execução falha com `sensitive_data` e o destino não é escolhido. O modelo responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio; sem chave, fora do ar, com o prazo estourado ou com resposta fora da lista, o destino é o **Agente geral** como `researcher`. A decisão fica no log como a **Atualização** `routing.decision`, com a origem `router` (`bonsai` e `jev` são de roteadoras anteriores). Não acontece quando a pessoa escolheu um modelo, nem com o prefixo `fallback:` ou o `/email`. É o pacote `packages/routing`.
+A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto, com as ferramentas do próximo agente: nenhuma, internet, código ou as duas, que dão o **Papel**). A ordem do turno é **Sanitizador**, roteamento, agente: o sanitizador já recusou o dado sensível de forma reconhecível, e o que ele deixa passar o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) ainda pode rotular como sensível. Nos dois casos a execução falha com `sensitive_data` e o destino não é escolhido. O modelo responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio; sem chave, fora do ar, com o prazo estourado ou com resposta fora da lista, o destino é o **Agente geral** como `researcher`. A decisão fica no log como a **Atualização** `routing.decision`, com a origem `router` (as outras origens de roteadora só aparecem em execuções antigas). Não acontece quando a pessoa escolheu um modelo, nem com o prefixo `fallback:` ou o `/email`. É o pacote `packages/routing`.
 _Avoid_: agente de roteamento, roteador, classificador, despacho
 
 **Sanitizador**:
@@ -39,7 +39,7 @@ A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:
-A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador do box, o texto de `read` e `grep` do box e Gmail. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
+A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
 **Agente de escrita**:
@@ -87,7 +87,7 @@ O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino s�
 _Avoid_: chave da API, sessão
 
 **Papel** (`role`):
-O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). O **Roteamento** o escolhe pelas ferramentas (ADR 0056); na dúvida, `researcher` (ADR 0051).
+O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). O **Roteamento** o escolhe pelas ferramentas (ADR 0062); na dúvida, `researcher` (ADR 0051).
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:

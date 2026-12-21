@@ -183,13 +183,28 @@
           "source": "terminal",
           "tool": "bash"
         }
+      },
+      {
+        "seq": 19,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 1,
+          "answers": {},
+          "latencyMs": 2500,
+          "model": "modelo-antigo",
+          "source": "bonsai",
+          "role": "researcher",
+          "roleSource": "bonsai"
+        }
       }
     ],
-    "cursor": 18,
+    "cursor": 19,
     "finished": true
   },
   "expected": {
-    "cursor": 18,
+    "cursor": 19,
     "messages": [
       {
         "role": "user",

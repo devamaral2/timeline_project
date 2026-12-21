@@ -48,10 +48,6 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
   // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
-  // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
-  "AGENT_INJECTION_GUARD",
-  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
-  "BONSAI_URL", "BONSAI_TOKEN",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
 ]);
@@ -83,17 +79,12 @@ const SCOPES = Object.freeze({
       "OPENAI_API_KEY",
       "COMPOSIO_API_KEY",
       "AGENT_CONFIG_OWNER_USER_ID",
-      // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
-      "BONSAI_URL",
-      "BONSAI_TOKEN",
-      // O modelo barato da conferencia do que entra de fora (#447): a chave e o id do modelo. Sem a chave o conteudo de fora fica
-      // retido.
+      // O modelo barato na nuvem, da roteadora, do caminho rapido do banco e da conferencia do que entra de fora: a chave e o id
+      // do modelo. Sem a chave o turno vai ao agente geral e o conteudo de fora fica retido.
       "FREE_MODEL_API_KEY",
       "FREE_MODEL",
       // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
       "VAULT_PRIVATE_KEY",
-      // Sem efeito desde #447: o manifesto ainda o traz, e o que ele traz vence; aqui so para nao recusar um valor.
-      "AGENT_INJECTION_GUARD",
       // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
