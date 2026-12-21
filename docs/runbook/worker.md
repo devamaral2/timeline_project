@@ -15,9 +15,12 @@ The worker is organised by context:
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
   `src/agents/scheduled-tasks/` (see below).
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy and local chat sweeps moved to
-  `agents/reported-runs` when those flows became runs of `agents.db` ([ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6).
-  The context stays as a skeleton until a deterministic job needs it.
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. One today, `vault-key-check`
+  ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
+  the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried
+  a few times and then given up. Without `VAULT_PRIVATE_KEY` the worker starts, warns, and the keys stay waiting. (The deploy and
+  local chat sweeps live in `agents/reported-runs` since those flows became runs of `agents.db`,
+  [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6.)
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.

@@ -2,7 +2,7 @@ import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getWorkerEnv } from "./config/env";
-import { loadWorkerVaultKeyring } from "./config/vault-keyring";
+import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
 import { createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
@@ -24,8 +24,7 @@ async function bootstrap(): Promise<void> {
   // `${VAR}` do `config/mcp.json`.
   delete process.env.FREE_MODEL_API_KEY;
   // A privada do vault tambem: vira o chaveiro aqui e sai do ambiente.
-  const vaultKeyring = loadWorkerVaultKeyring(env.vaultPrivateKey, logger);
-  delete process.env.VAULT_PRIVATE_KEY;
+  const vaultKeyring = takeVaultKeyring(process.env, logger);
 
   const appDatabase = openUpToDateAppDatabase(env.appDatabasePath);
   let agentsDatabase: ReturnType<typeof openUpToDateAgentsDatabase>;

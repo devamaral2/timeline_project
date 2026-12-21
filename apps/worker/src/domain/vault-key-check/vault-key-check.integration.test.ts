@@ -5,7 +5,7 @@ import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createDomainContext } from "..";
-import { loadWorkerVaultKeyring } from "../../config/vault-keyring";
+import { takeVaultKeyring } from "../../config/vault-keyring";
 import type { VaultCheckResult, VaultKeyChecker } from "./key-checker";
 import { checkDueVaultKeys, MAX_VAULT_CHECK_ATTEMPTS, VAULT_CHECK_RETRY_DELAYS_MS } from "./vault-key-check";
 
@@ -103,16 +103,22 @@ describe("a rodada da conferencia", () => {
   });
 });
 
-describe("o worker sem a chave privada", () => {
-  test.each([[undefined], ["fora-do-formato"]])("sobe com um aviso e sem a conferencia (%s)", (value) => {
-    const context = createDomainContext({ database: ctx.database, logger, vault: { keyring: loadWorkerVaultKeyring(value, logger) } });
-    expect(context.features).toEqual([]);
+describe("a chave privada na subida do worker", () => {
+  const context = (source: Record<string, string | undefined>) =>
+    createDomainContext({ database: ctx.database, logger, vault: { keyring: takeVaultKeyring(source, logger) } });
+
+  test.each([[undefined], ["fora-do-formato"]])("sem ela, ou torta, sobe com um aviso que nao repete o valor (%s)", (value) => {
+    const source = { VAULT_PRIVATE_KEY: value };
+    expect(context(source).features).toEqual([]);
+    expect(source).toEqual({});
     expect(logs).toEqual([expect.stringContaining("VAULT_PRIVATE_KEY")]);
+    expect(logs.join()).not.toContain("fora-do-formato");
   });
 
-  test("com ela, o contexto traz a conferencia", () => {
-    const context = createDomainContext({ database: ctx.database, logger, vault: { keyring: loadWorkerVaultKeyring(pair.privateKey, logger) } });
-    expect(context.features.map((feature) => feature.name)).toEqual(["vault-key-check"]);
+  test("com ela, o contexto traz a conferencia e ela sai do ambiente", () => {
+    const source = { VAULT_PRIVATE_KEY: pair.privateKey };
+    expect(context(source).features.map((feature) => feature.name)).toEqual(["vault-key-check"]);
+    expect(source).toEqual({});
     expect(logs).toEqual([]);
   });
 });
