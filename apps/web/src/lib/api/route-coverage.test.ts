@@ -16,7 +16,7 @@ import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
-import { getDefaultModel, listProviders, providersRoutes, setDefaultModel } from "./providers";
+import { clearRouterModel, getDefaultModel, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -249,6 +249,9 @@ const cases: Case[] = [
     listProviders: () => listProviders(),
     getDefaultModel: () => getDefaultModel(),
     setDefaultModel: () => setDefaultModel({ provider: "groq", model: "ID", effort: "low" }),
+    getRouterModel: () => getRouterModel(),
+    setRouterModel: () => setRouterModel({ provider: "openrouter", model: "ID" }),
+    clearRouterModel: () => clearRouterModel(),
   }),
 ];
 

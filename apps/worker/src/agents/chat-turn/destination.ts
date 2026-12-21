@@ -18,6 +18,7 @@ import type { z } from "zod";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { InternetSource } from "../injection-guard/guard";
+import type { RouterCredential } from "../model-choice/router-model";
 import type { RunKeys } from "../run-keys/run-keys";
 
 /**
@@ -226,8 +227,11 @@ export interface TurnContext {
    * texto devolvido diz por que ficou retido. No sim, lanca o `PromptInjectionError` e a execucao para.
    */
   screenContent(text: string, origin: ContentOrigin): Promise<string | undefined>;
+  /** O modelo e a chave do roteador deste turno: os do app ou os que a pessoa escolheu (#481). */
+  routerCredential(): Promise<RouterCredential>;
   /**
-   * O modelo barato na nuvem que preenche um esquema (spec #432), do caminho rapido do banco. Sem chave, nunca responde.
+   * O modelo barato na nuvem que preenche um esquema (spec #432), do caminho rapido do banco, com o modelo e a chave do
+   * roteador da pessoa quando ela escolheu um. Sem chave, nunca responde.
    */
   readonly freeSchema: SchemaCompletion;
   /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */

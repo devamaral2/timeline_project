@@ -26,10 +26,11 @@ export interface ChoiceRequest<C extends string = string> {
 
 /**
  * Por que nao houve resposta, sem nome de fornecedor nem de modelo. `no_provider`: ninguem atende as condicoes de privacidade e de
- * formato pedidas. `unavailable`: rede ou erro do servico. `out_of_list`: a resposta saiu do formato pedido (fora da lista, ou
+ * formato pedidas. `key_refused`: o provedor nao aceitou a chave (401 ou 403). `key_missing`: a pessoa escolheu um modelo
+ * proprio (#481) e nao tem chave em vigor para ele; nada sai, nunca com a chave do app. `unavailable`: rede ou erro do servico. `out_of_list`: a resposta saiu do formato pedido (fora da lista, ou
  * fora do esquema).
  */
-export type NoAnswerReason = "no_key" | "no_provider" | "unavailable" | "timeout" | "out_of_list" | "cancelled";
+export type NoAnswerReason = "no_key" | "key_missing" | "key_refused" | "no_provider" | "unavailable" | "timeout" | "out_of_list" | "cancelled";
 
 export type ChoiceResult<C extends string = string> = { answer: C; model: string } | { answer: null; reason: NoAnswerReason };
 

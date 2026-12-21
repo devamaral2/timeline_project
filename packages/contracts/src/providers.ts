@@ -51,3 +51,25 @@ export interface DefaultModelDto {
   default: ModelSelection | null;
   status: DefaultModelStatus;
 }
+
+/** O modelo que a pessoa escolhe para o roteador (spec #434, #481). O corpo do `PUT`. */
+export interface RouterModelSelection {
+  provider: string;
+  model: string;
+}
+
+/**
+ * - `app`: sem escolha, vale o modelo do app;
+ * - `ready`: a escolha e usada;
+ * - `missing_key` e `refused`: a chave foi apagada ou recusada, e os pedidos vao direto ao agente geral;
+ * - `retired`: o modelo saiu do catalogo.
+ */
+export type RouterModelStatus = "app" | "ready" | "missing_key" | "refused" | "retired";
+
+/** `GET`, `PUT` e `DELETE /api/ai/router-model`. */
+export interface RouterModelDto {
+  model: RouterModelSelection | null;
+  status: RouterModelStatus;
+  /** Os ids dos provedores que podem atender o roteador (os que garantem a privacidade em cada pedido). */
+  providers: string[];
+}

@@ -1140,3 +1140,14 @@ export const defaultModelStatusSchema = z.enum(["unset", "ready", "missing_key",
 export const defaultModelSchema = z
   .object({ default: modelSelectionSchema.nullable(), status: defaultModelStatusSchema })
   .strict();
+
+export const routerModelSelectionSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
+
+/** `GET`/`PUT`/`DELETE /api/ai/router-model`: o modelo do roteador da pessoa e o seu estado agora (#481). */
+export const routerModelSchema = z
+  .object({
+    model: routerModelSelectionSchema.nullable(),
+    status: z.enum(["app", "ready", "missing_key", "refused", "retired"]),
+    providers: z.array(z.string()),
+  })
+  .strict();
