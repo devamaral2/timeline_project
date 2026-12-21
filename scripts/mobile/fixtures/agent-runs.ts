@@ -217,6 +217,9 @@ const fullLog = updatesPage([
       tools: "nenhuma",
     },
   },
+  // A conferencia de conteudo (#449): o conteudo retido e o barrado entram no log e a conversa passa por eles sem mudar.
+  { seq: 17, type: "content.withheld", data: { source: "web", tool: "web_read", address: "https://exemplo.test/a", reason: "timeout" } },
+  { seq: 18, type: "content.blocked", data: { source: "terminal", tool: "bash" } },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);
